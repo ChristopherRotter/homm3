@@ -5,24 +5,27 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E09** (towns): increments 1 to 5 closed (T10, T20, T30, T41, T51; `E09-archive.md`, design
-  notes Parts A to G). **Increment 6** (the town's trades; decisions 196–229): T52 the survey
+  notes Parts A to G). **Increment 6** (the town's trades; decisions 196–230): T52 the survey
   `docs/rules/surveys/E09-trades.md`; T53 the design note's Part H §101 to §120; T54 batch TWN-6
   (survey §14); T55 `shared/` (the ADRs, `TWN-QUIRK-15`'s and `-16`'s flags 54, 55); T56 the town
   part v10 (TWN-TRD-001); T57 the stock (TWN-STK-001, -002); T58 the market at a town
   (TWN-MKT-001 to -005); T59a the war machines and the boat (TWN-SMT-001, TWN-SHY-001, decision
   227); T59b1 the University (TWN-UNI-001, decision 228); **T59b2** the Transformer (TWN-TRF-001:
-  `Transform`, `TWN-QUIRK-23`, decision 229). **Next:** **T60** (`QUEUE.md`: the trades map; the
-  plans meet no boat, no plan town has a spot, no University, and a Transformer only for the
-  upper bar's army), then T61. In the
+  `Transform`, `TWN-QUIRK-23`, decision 229); **T60** cut in three (decision 230): **T60a in
+  progress** on `town/e09-t60a` (pushed, no pull request yet): the stock's and the count's
+  properties done; the census of the town's trades written but **not yet run** (the user's
+  computer went offline: stage T50's five files, run `--with-original-data`, pin or explain the
+  printed counts, finish the log's T60a record, then open the pull request, `cross-lane`).
+  **Next:** T60b (the plans meet every service), T60c (the trades map), T61. In the
   inbox for review: E08 T141a's note (2) (the Thieves' Guild's best hero row may follow
   `AdventureState::hero_list`); the AI lane's E31 note (a town's creature upgrade: where planned?).
   For the next `shared/` pull request: ADR-0028 point 6's `marketplaces(store, part, player)` is
-  `(store, part, towns)` as built (design §103's *As built*). For T60: the towns' cover test met
+  `(store, part, towns)` as built (design §103's *As built*). For T60b: the towns' cover test met
   one artifact sale (thin). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`
   (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment
   8), `-18` (E13), `-21` (E10's teams).
-- **Open pull requests:** T59b2's **#1230** (`town/e09-t59b2`, `cross-lane`); watch it until it
-  merges (T59b1's #1224 merged 2026-11-28).
+- **Open pull requests:** none (T59b2's #1230 merged 2026-11-28); T60a's branch
+  `town/e09-t60a` waits for the census's run before its pull request.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -35,7 +38,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   env's action encoding (v26 by T59b2) and the protocol's (v90 by T59b2) are bumped `cross-lane`
   (each task's record in `E09-log.md`). Shared: core ruleset hash v53 (T55's base `faithful` hash 0x3f1f68842dab4e0c,
   `strict-fixed` 0x0bd901a144728cc7), pack format v53, quirk flags 55.
-- **Ids** (next): questions `TWN-Q38`; decisions 230; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`; experiment batch `TWN-7`; disputes
+- **Ids** (next): questions `TWN-Q38`; decisions 231; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`; experiment batch `TWN-7`; disputes
   `TD-32`; quirk candidates `T-29`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule
   `verified` but TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
@@ -46,6 +49,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-11-28 — T60a: the census and the stock's properties (`cross-lane`; in progress)
+
+Baseline db1b64f (#1230 merged at the start; the setup's full run stopped once CI's run on
+`master` passed its gates, replays and bench). The user cut T60 in three (decision 230). The
+user's computer went offline right after: nothing staged. Done and pushed: the properties
+(`check_stock`, the month's redraw in `check_trades`, `town_count` in the listing's check and the
+towns' cover test, the forks' stock; two mutations caught), the census code (compiles, never
+run), the docs; the scoped verify without original data. **In progress:** the census's run, then
+the pull request. No sub-agents.
 
 ### 2026-11-28 — T59b2: the Skeleton Transformer at a town (`cross-lane`)
 
@@ -65,13 +78,3 @@ for a seam in big tasks: T59b cut into T59b1 the University and T59b2 the Transf
 (`UniversityPlace`, game state hash v42, the 130 goldens re-recorded), the wire v88, the word
 format v30, the env's two entries v25, the plans. `legal-towns-36` +0.45 % on `master`'s games
 (no University on the town map). No sub-agents. PR **#1224**, CI running at the session's end.
-
-### 2026-11-27 — T59a: the war machines and the boat (`cross-lane`)
-
-Baseline be38c3e (#1216; CI's fingerprint, the setup's light gates); 7 files staged. The user
-kept T59a whole (decision 227) over the recommended cut by command. The rules, the game, the
-listing (`town/services.rs`), the wire v87, the words (format v29: the goldens' `format` lines),
-the env's three entries (v24), the plans (11 machines, no boat: no spot), the town map's seed
-128. One design pass on `legal-towns-36` (+2.79 % to +1.98 % on `master`'s games); it and
-`week-start-taverns-36` re-baselined (the games changed course). No sub-agents. CI green on #1221
-after one re-run (an `h3-server` clock test under coverage).
