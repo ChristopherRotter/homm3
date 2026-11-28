@@ -15,15 +15,18 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
     let seen = observe(&state, &rules, Viewer::Player(BLUE));
     assert_eq!(seen.viewer, BLUE);
     assert_eq!(seen.day, 1);
+    // Each player on a team of its own, its index, without teams (GAM-TEM-004, E10 T3b2).
     assert_eq!(
         seen.players,
         [
             PlayerView {
                 colour: 0,
+                team: 0,
                 acting: true,
             },
             PlayerView {
                 colour: 1,
+                team: 1,
                 acting: false,
             },
         ]

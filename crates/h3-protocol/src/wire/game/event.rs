@@ -125,6 +125,14 @@ pub enum GameEvent {
         at: ArmySlot,
         stack: Option<ArmyStack>,
     },
+    // E10 T3b2 (v90): a slot of an ally's hero's army as the ally sees it (GAM-TEM-004), after the
+    // command's other events and before the owners' `MovementChanged`.
+    HeroStackSeen {
+        player: u8,
+        hero: u16,
+        slot: u8,
+        stack: Option<ArmyStack>,
+    },
     FormationSet {
         player: u8,
         hero: u16,

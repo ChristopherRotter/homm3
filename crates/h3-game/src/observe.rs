@@ -69,7 +69,7 @@ pub struct GameObservation {
     /// The heroes the viewer sees on the adventure map (its own and the others its explored tiles
     /// show) and, since E09 T28a, its own garrison heroes, by id: each hero's type (and so its
     /// class), and the details of its own only (GAM-HER-001, E08 T18b; survey `E08-battles.md`
-    /// §9).
+    /// §9); since E10 T3b2 the army of each of its allies' (GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
     /// The viewer's list of heroes (GAM-HER-003; E08 T141a, decision 413): its heroes on the map in
     /// the order they joined it, its towns' garrison heroes not among them
@@ -410,9 +410,11 @@ pub struct HeroInfo {
     /// for its owner only; since E10 T3b1 also for the visitor's owner while its meeting with this
     /// hero, an ally's, is open (GAM-TEM-003: the exchange screen's other hero).
     pub details: Option<Arc<HeroDetails>>,
-    /// Its army by slot, for the visitor's owner while its meeting with this hero, an ally's, is
-    /// open (GAM-TEM-003; E10 T3b1); none otherwise (its owner's own is the adventure map's
-    /// view, [`h3_adventure::OwnHeroView::army`]).
+    /// Its army by slot, exact, for a viewer of its owner's team that is not its owner (GAM-TEM-004;
+    /// E10 T3b2: the original's popup at its top level for the team; before, since E10 T3b1, the
+    /// visitor's owner's while its meeting with this hero, an ally's, is open, GAM-TEM-003); none
+    /// otherwise (its owner's own is the adventure map's view, [`h3_adventure::OwnHeroView::army`]),
+    /// kept current by [`GameEvent::HeroStackSeen`].
     pub army: Option<Vec<ArmyStack>>,
 }
 
@@ -421,6 +423,11 @@ pub struct HeroInfo {
 pub struct PlayerView {
     /// Its colour (0 red to 7 pink).
     pub colour: u8,
+    /// Its team (GAM-TEM-001, GAM-TEM-004; E10 T3b2), public as the original's kingdom panel and
+    /// scenario dialogs flag the allies: [`GameState::team`], the players of one team are allies;
+    /// a map without teams gives each player a team of its own (its index,
+    /// [`crate::PlayerSetup::team`]).
+    pub team: u8,
     /// Whether its turn is running: its group's turn has started and it has not ended its turn.
     pub acting: bool,
 }
@@ -445,6 +452,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             .map(PlayerId::new)
             .map(|p| PlayerView {
                 colour: state.colour(p).unwrap_or(u8::MAX),
+                // rule: GAM-TEM-004
+                team: state.team(p).unwrap_or(u8::MAX),
                 acting: state.is_acting(p),
             })
             .collect(),
@@ -524,7 +533,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             }),
         heroes: hero_infos(
             state,
-            state.meeting_ally_of(player),
+            (player, state.meeting_ally_of(player)),
             &adventure.heroes,
             &adventure.garrison_heroes,
         ),
@@ -544,21 +553,30 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
 /// The heroes of `views` with their types and, for the viewer's own, their details
 /// ([`GameObservation::heroes`], GAM-HER-001), with the viewer's garrison heroes `held` (E09
 /// T28a, its own: their details too), by id; since E10 T3b1 `ally`, the viewer's open meeting's
-/// ally's hero, with its details and army (GAM-TEM-003).
+/// ally's hero, with its details and army (GAM-TEM-003); since E10 T3b2 each hero of an ally of
+/// the viewer with its army (GAM-TEM-004), which a game without teams never looks for.
 fn hero_infos(
     state: &GameState,
-    ally: Option<HeroId>,
+    (viewer, ally): (PlayerId, Option<HeroId>),
     views: &[HeroView],
     held: &[GarrisonHeroView],
 ) -> Vec<HeroInfo> {
-    let seen = views.iter().map(|view| (view.id, view.own.is_some()));
-    let mut all: Vec<(HeroId, bool)> = seen.chain(held.iter().map(|g| (g.id, true))).collect();
+    let adventure = state.adventure();
+    let team = adventure.has_allies();
+    let seen = views.iter().map(|view| {
+        // rule: GAM-TEM-004
+        let allied = team && view.owner != viewer && adventure.allied(view.owner, viewer);
+        (view.id, view.own.is_some(), allied)
+    });
+    let mut all: Vec<(HeroId, bool, bool)> = seen
+        .chain(held.iter().map(|g| (g.id, true, false)))
+        .collect();
     if !held.is_empty() {
         // A hero's id is unique (ADR-0003 §9).
-        let _ = h3_kernel::order::sort_by_unique_key(&mut all, |&(id, _)| id);
+        let _ = h3_kernel::order::sort_by_unique_key(&mut all, |&(id, ..)| id);
     }
     all.into_iter()
-        .flat_map(|(id, own)| {
+        .flat_map(|(id, own, allied)| {
             // Every hero on the map or in a garrison has its details in the store, at its id.
             let details = state.heroes().get(usize::from(id.raw()));
             // rule: GAM-TEM-003
@@ -567,8 +585,8 @@ fn hero_infos(
                 id,
                 hero_type: details.hero_type,
                 details: (own || met).then(|| Arc::clone(details)),
-                army: met
-                    .then(|| state.adventure().hero(id).map(|on| on.army.clone()))
+                army: (allied || met)
+                    .then(|| adventure.hero(id).map(|on| on.army.clone()))
                     .flatten(),
             })
         })
@@ -584,7 +602,8 @@ pub struct GameReveal {
     /// the viewer sees now and did not, the towns it newly explored.
     pub adventure: AdventureReveal,
     /// The heroes of [`AdventureReveal::heroes`] with their types, in their order, as
-    /// [`GameObservation::heroes`] holds them (none is the viewer's own, so none has details).
+    /// [`GameObservation::heroes`] holds them (none is the viewer's own, so none has details; an
+    /// ally's has its army since E10 T3b2, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
     /// The viewer's views of [`AdventureReveal::towns`], in their order, as
     /// [`GameObservation::towns`] holds them (TWN-VEW-001 to -004).
@@ -614,7 +633,7 @@ pub fn reveal(
         .adventure()
         .reveal(rules.core(), rules.adventure(), player, since);
     GameReveal {
-        heroes: hero_infos(state, None, &adventure.heroes, &[]),
+        heroes: hero_infos(state, (player, None), &adventure.heroes, &[]),
         towns: views_of(state, rules, player, &adventure.towns),
         garrisons: revealed(state, rules, player, since),
         adventure,
@@ -626,7 +645,8 @@ pub fn reveal(
 /// their owner only (E08 T13b, T14b, T19a2a, T30; a management command's since T51a, a meeting's
 /// and an army dialog's since T51b, a choice's and a University's since T63a, a hire dialog's
 /// since T95b; a town's build since E09 T18b1; a town's view, told to each of its viewers, since
-/// E09 T18b2a; a map garrison's view, since E08 T114b), a battle's, which show to the owners
+/// E09 T18b2a; a map garrison's view, since E08 T114b; an ally's hero's army's slot, told to
+/// each ally, since E10 T3b2), a battle's, which show to the owners
 /// that see them (E08 T19a); an adventure or
 /// a battle event shows to
 /// the players who see it, naming the viewer alone among them
@@ -726,6 +746,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::LevelUpOpened { player: owner, .. }
         | GameEvent::LevelGained { player: owner, .. }
         | GameEvent::StackChanged { player: owner, .. }
+        | GameEvent::HeroStackSeen { player: owner, .. }
         | GameEvent::FormationSet { player: owner, .. }
         | GameEvent::TacticsSet { player: owner, .. }
         | GameEvent::MeetingOpened { player: owner, .. }

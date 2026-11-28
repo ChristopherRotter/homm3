@@ -720,6 +720,17 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             at: slot_back(at),
             stack: stack.map(stack_back),
         },
+        G::HeroStackSeen {
+            player,
+            hero,
+            slot,
+            stack,
+        } => GameEvent::HeroStackSeen {
+            player: p(player),
+            hero: id(hero),
+            slot,
+            stack: stack.map(stack_back),
+        },
         G::FormationSet {
             player,
             hero,
@@ -1296,6 +1307,19 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 slot: 3,
             },
             stack: Some(stack),
+        },
+        // E10 T3b2 (v90): an ally's hero's slot, filled and emptied.
+        GameEvent::HeroStackSeen {
+            player: P0,
+            hero,
+            slot: 2,
+            stack: Some(stack),
+        },
+        GameEvent::HeroStackSeen {
+            player: P0,
+            hero,
+            slot: 4,
+            stack: None,
         },
         GameEvent::FormationSet {
             player: P0,
@@ -2083,8 +2107,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
-    // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`).
-    assert_eq!(distinct.len(), 56, "{distinct:?}");
+    // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
+    // T3b2: `HeroStackSeen`).
+    assert_eq!(distinct.len(), 57, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

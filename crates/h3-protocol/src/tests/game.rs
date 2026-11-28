@@ -1219,6 +1219,7 @@ fn inverse_game(
             .iter()
             .map(|p| PlayerView {
                 colour: p.colour,
+                team: p.team,
                 acting: p.acting,
             })
             .collect(),
@@ -1704,10 +1705,12 @@ pub(super) fn every_game_part(
         players: vec![
             PlayerView {
                 colour: 0,
+                team: 1,
                 acting: false,
             },
             PlayerView {
                 colour: 3,
+                team: 0,
                 acting: true,
             },
         ],

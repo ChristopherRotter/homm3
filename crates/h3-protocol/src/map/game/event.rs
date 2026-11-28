@@ -196,6 +196,18 @@ fn event(e: &EngineEvent) -> GameEvent {
             at: slot(at),
             stack: stack.map(army_stack),
         },
+        // E10 T3b2 (v90).
+        EngineEvent::HeroStackSeen {
+            player,
+            hero,
+            slot,
+            stack,
+        } => GameEvent::HeroStackSeen {
+            player: player.raw(),
+            hero: hero.raw(),
+            slot,
+            stack: stack.map(army_stack),
+        },
         EngineEvent::FormationSet {
             player,
             hero,

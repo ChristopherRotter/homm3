@@ -296,7 +296,12 @@ pub mod wire;
 /// visitor's owner while the meeting is open; its details too), the refusal `GameReject::AllyHero`
 /// (no gift to the ally's hero); an ally's dwelling's read-only dialog's refusal
 /// `HireReject::ReadOnly` (ADV-DWL-004).
-pub const PROTOCOL_VERSION: u32 = 89;
+/// v90 (E10 T3b2, the adventure lane's, `cross-lane`; E10's increment 1's design note §6): the
+/// team's views (GAM-TEM-004): `Player::team`, `HeroInfo::army` for every hero of the viewer's
+/// allies (no longer the meeting's alone: a meeting's close drops the ally's hero's details only),
+/// `GameEvent::HeroStackSeen` (a slot of an ally's hero's army a command changed, told to the
+/// ally).
+pub const PROTOCOL_VERSION: u32 = 90;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

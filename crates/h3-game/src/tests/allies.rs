@@ -10,8 +10,8 @@ use h3_heroes::{ArtifactInstance, ArtifactPlace, Position, wearing};
 use super::decisions::{CLOSE, after_steps, move_hero};
 use super::exchanges::scholar_rules;
 use super::manage::{
-    BLUE, RED, RED_HERO, SECOND, art, artifact_move, imp, manage_rules, manage_setup, refused, run,
-    slot,
+    BLUE, BLUE_HERO, RED, RED_HERO, SECOND, army, art, artifact_move, imp, manage_rules,
+    manage_setup, refused, run, slot,
 };
 use super::*;
 
@@ -111,10 +111,10 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
         observe(&game, &rules, Viewer::Player(RED)).decision,
         Some(DecisionView::Meeting { heroes })
     );
-    // Closed, red's view of it is the map's again.
+    // Closed, red's view of its details ends; its army stays, an ally's (GAM-TEM-004).
     run(&mut game, &rules, RED_ACTOR, CLOSE).unwrap();
     let seen = info(&game, &rules, RED, SECOND);
-    assert_eq!((seen.details, seen.army), (None, None));
+    assert_eq!((seen.details, seen.army), (None, Some(vec![imp(0, 3)])));
     // An own hero's meeting tells no part (`exchanges.rs`); another team's is a battle.
     let mut apart = GameState::new(&rules, &setup_of(&rules, false), 1).unwrap();
     let events = meet(&mut apart, &rules);
@@ -134,7 +134,15 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
     let mut game = game(&rules);
     meet(&mut game, &rules);
     let told = |player, at, stack| GameEvent::StackChanged { player, at, stack };
-    // Four of red's imps split into blue's empty slot 1: told to red, then blue's slot to blue.
+    // Four of red's imps split into blue's empty slot 1: told to red, then blue's slot to blue;
+    // at the command's end each hero's changed slot to its owner's ally (GAM-TEM-004: red's slot
+    // 1 to blue, blue's hero's slot 1 to red again).
+    let seen = |player, hero, slot, stack| GameEvent::HeroStackSeen {
+        player,
+        hero,
+        slot,
+        stack: Some(stack),
+    };
     let split = ArmyCommand::Split {
         from: slot(RED_HERO, 1),
         to: slot(SECOND, 1),
@@ -152,6 +160,8 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
             told(RED, slot(RED_HERO, 1), Some(imp(1, 5))),
             told(RED, slot(SECOND, 1), Some(imp(1, 4))),
             told(BLUE, slot(SECOND, 1), Some(imp(1, 4))),
+            seen(BLUE, RED_HERO, 1, imp(1, 5)),
+            seen(RED, SECOND, 1, imp(1, 4)),
         ]
     );
     assert_eq!(
@@ -369,4 +379,124 @@ fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
         game.hero(SECOND).unwrap().spells,
         [spell("t:gate"), spell("t:gust")]
     );
+}
+
+/// The heroes' armies `viewer` sees by id, but its own.
+fn armies(game: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<(HeroId, ArmyStack)> {
+    let seen = observe(game, rules, Viewer::Player(viewer)).heroes;
+    let shown = seen
+        .into_iter()
+        .filter_map(|info| Some((info.id, info.army?)));
+    shown
+        .flat_map(|(id, army)| army.into_iter().map(move |stack| (id, stack)))
+        .collect()
+}
+
+// covers: GAM-TEM-004, ADV-FOG-006
+#[test]
+fn a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_never_an_enemy_s() {
+    let rules = manage_rules();
+    let game = game(&rules);
+    let apart = GameState::new(&rules, &setup_of(&rules, false), 1).unwrap();
+    // The teams, public: red's and blue's one; apart each its own, its index.
+    let teams = |game: &GameState, viewer| -> Vec<u8> {
+        let seen = observe(game, &rules, Viewer::Player(viewer));
+        seen.players.iter().map(|player| player.team).collect()
+    };
+    assert_eq!(
+        (teams(&game, RED), teams(&game, BLUE)),
+        (vec![0, 0], vec![0, 0])
+    );
+    assert_eq!(teams(&apart, BLUE), [0, 1]);
+    // Each sees the ally's heroes' armies exact, never their details; its own as before.
+    for (viewer, hero) in [(RED, SECOND), (RED, BLUE_HERO), (BLUE, RED_HERO)] {
+        let seen = info(&game, &rules, viewer, hero);
+        let on = game.adventure().hero(hero).unwrap();
+        assert_eq!((seen.army.as_ref(), seen.details), (Some(&on.army), None));
+    }
+    assert_eq!(info(&game, &rules, RED, RED_HERO).army, None);
+    assert_eq!(info(&game, &rules, BLUE, SECOND).army, None);
+    // Another team's hero, seen beside red's: nothing of its army.
+    assert_eq!(info(&apart, &rules, RED, SECOND).army, None);
+    assert_eq!(armies(&apart, &rules, RED), []);
+    // A reveal from nothing explored shows them as the observation does (none the viewer's own).
+    let grid = game.adventure().explored(RED).unwrap();
+    let since = BitGrid::new(grid.width(), grid.height(), grid.levels());
+    let mut observed = observe(&game, &rules, Viewer::Player(RED)).heroes;
+    observed.retain(|info| info.id != RED_HERO);
+    assert_eq!(
+        reveal(&game, &rules, Viewer::Player(RED), &since).heroes,
+        observed
+    );
+    assert!(observed.iter().all(|info| info.army.is_some()));
+    let shown = reveal(&apart, &rules, Viewer::Player(RED), &since).heroes;
+    assert!(!shown.is_empty() && shown.iter().all(|info| info.army.is_none()));
+}
+
+// covers: GAM-TEM-004
+#[test]
+fn each_slot_a_command_changes_in_a_hero_s_army_is_told_to_its_owner_s_ally_alone() {
+    let rules = manage_rules();
+    let mut game = game(&rules);
+    let seen = |player, hero, slot, stack| GameEvent::HeroStackSeen {
+        player,
+        hero,
+        slot,
+        stack,
+    };
+    // Red splits two of its 9 imps into its slot 2: its own events, then each slot to blue.
+    let split = ArmyCommand::Split {
+        from: slot(RED_HERO, 1),
+        to: slot(RED_HERO, 2),
+        count: 2,
+    };
+    let events = run(&mut game, &rules, RED_ACTOR, army(split)).unwrap();
+    let told = [
+        seen(BLUE, RED_HERO, 1, Some(imp(1, 7))),
+        seen(BLUE, RED_HERO, 2, Some(imp(2, 2))),
+    ];
+    assert_eq!(events[2..], told);
+    for event in &told {
+        assert_eq!(project(event, Viewer::Player(BLUE)), Some(*event));
+        assert_eq!(project(event, Viewer::Player(RED)), None);
+    }
+    let army_of = |game: &GameState, hero| info(game, &rules, BLUE, hero).army;
+    assert_eq!(army_of(&game, RED_HERO), Some(vec![imp(1, 7), imp(2, 2)]));
+    // Merged back, slot 2 is told empty.
+    let merge = ArmyCommand::Move {
+        from: slot(RED_HERO, 2),
+        to: slot(RED_HERO, 1),
+    };
+    let events = run(&mut game, &rules, RED_ACTOR, army(merge)).unwrap();
+    assert_eq!(
+        events[2..],
+        [
+            seen(BLUE, RED_HERO, 1, Some(imp(1, 9))),
+            seen(BLUE, RED_HERO, 2, None),
+        ]
+    );
+    // A hero not on the map before a command is told whole: with none before, each stack of each
+    // hero to each ally that sees it, in hero, slot and player order.
+    let mut whole = Vec::new();
+    team::TeamArmies::default().tell(&game, &rules, &mut whole);
+    let mut expected: Vec<GameEvent> = armies(&game, &rules, RED)
+        .into_iter()
+        .chain(armies(&game, &rules, BLUE))
+        .map(|(hero, stack)| {
+            let ally = if hero == RED_HERO { BLUE } else { RED };
+            seen(ally, hero, stack.slot, Some(stack))
+        })
+        .collect();
+    let _ = h3_kernel::order::sort_by_unique_key(&mut expected, |event| match *event {
+        GameEvent::HeroStackSeen { hero, slot, .. } => (hero, slot),
+        _ => (HeroId::new(u16::MAX), 0),
+    });
+    assert_eq!(whole, expected);
+    assert!(whole.contains(&seen(RED, SECOND, 0, Some(imp(0, 3)))));
+    assert!(whole.contains(&seen(BLUE, RED_HERO, 1, Some(imp(1, 9)))));
+    // Without teams nothing more is told.
+    let mut apart = GameState::new(&rules, &setup_of(&rules, false), 1).unwrap();
+    let events = run(&mut apart, &rules, RED_ACTOR, army(split)).unwrap();
+    assert_eq!(events.len(), 2);
+    assert!(team::TeamArmies::of(&apart).is_none());
 }

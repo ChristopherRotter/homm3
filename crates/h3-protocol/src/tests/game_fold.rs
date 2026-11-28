@@ -1164,15 +1164,82 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         }],
     );
     assert_eq!(v, before);
-    // Closed: no details, no army; the viewer's own hero keeps its details.
+    // Closed: no details; its army stays, an ally's (v90, GAM-TEM-004); the viewer's own hero
+    // keeps its details.
     fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
-    assert_eq!((&v.heroes[at].details, &v.heroes[at].army), (&None, &None));
+    let shown = v.heroes[at].army.clone();
+    assert_eq!(
+        (&v.heroes[at].details, shown.as_deref().map(<[_]>::len)),
+        (&None, Some(2))
+    );
     assert!(v.decision.is_none());
     assert!(
         v.heroes
             .iter()
             .any(|info| info.id == 4 && info.details.is_some())
     );
+    // An own heroes' meeting's close drops no details.
+    let before = v.clone();
+    v.decision = Some(Decision::Meeting { heroes: [4, 4] });
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    assert_eq!(v, before);
+}
+
+/// An ally's hero's army (E10 T3b2, GAM-TEM-004, v90) folds slot by slot as `observe` shows it:
+/// made at its first slot told, a slot filled, changed and emptied; a hero the viewer does not
+/// see changes nothing.
+#[test]
+fn an_ally_s_hero_s_army_folds_slot_by_slot() {
+    let mut v = view();
+    let at = v.heroes.iter().position(|info| info.id == 9).unwrap();
+    assert_eq!(v.heroes[at].army, None);
+    let stack = |slot, count| ArmyStack {
+        slot,
+        creature: 5,
+        count,
+    };
+    let seen = |slot, stack| GameEvent::HeroStackSeen {
+        player: 1,
+        hero: 9,
+        slot,
+        stack,
+    };
+    fold(
+        &mut v,
+        &[
+            seen(3, Some(stack(3, 4))),
+            seen(1, Some(stack(1, 2))),
+            seen(3, Some(stack(3, 5))),
+        ],
+    );
+    assert_eq!(v.heroes[at].army, Some(vec![stack(1, 2), stack(3, 5)]));
+    fold(&mut v, &[seen(1, None)]);
+    assert_eq!(v.heroes[at].army, Some(vec![stack(3, 5)]));
+    // As the engine's event maps and folds.
+    let told = [h3_game::GameEvent::HeroStackSeen {
+        player: PlayerId::new(1),
+        hero: HeroId::new(9),
+        slot: 0,
+        stack: Some(h3_contracts::ArmyStack {
+            slot: 0,
+            creature: h3_kernel::handle::Handle::from_raw(5),
+            count: 7,
+        }),
+    }];
+    fold(&mut v, &events(&told, Viewer::Player(PlayerId::new(1))));
+    assert_eq!(v.heroes[at].army, Some(vec![stack(0, 7), stack(3, 5)]));
+    assert_eq!(events(&told, Viewer::Player(PlayerId::new(0))), []);
+    let before = v.clone();
+    fold(
+        &mut v,
+        &[GameEvent::HeroStackSeen {
+            player: 1,
+            hero: 77,
+            slot: 0,
+            stack: None,
+        }],
+    );
+    assert_eq!(v, before);
 }
 
 #[test]

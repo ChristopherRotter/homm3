@@ -3409,6 +3409,28 @@ impl AdventureState {
         self.map.allied(a, b)
     }
 
+    /// Whether some player of the game has an ally (GAM-TEM-004, E10 T3b2): fewer teams than
+    /// players (one explored layer a team, GAM-TEM-002), so that a game without teams skips the
+    /// team's views' work.
+    #[inline]
+    pub fn has_allies(&self) -> bool {
+        self.explored.len() < usize::from(self.players)
+    }
+
+    /// The allies of `hero`'s owner that see it on the map (GAM-TEM-004, E10 T3b2): its owner's
+    /// team but the owner, each where it sees heroes ([`Self::viewers`]: ADV-FOG-004, -005).
+    // rule: GAM-TEM-004
+    pub fn allies_seeing(&self, core: &Ruleset, hero: &HeroOnMap) -> Viewers {
+        let owner = hero.owner;
+        let seen = self.viewers(core, owner, hero.pos);
+        (0..self.players)
+            .map(PlayerId::new)
+            .filter(|&player| {
+                player != owner && self.allied(player, owner) && seen.contains(player)
+            })
+            .fold(Viewers::NONE, Viewers::with)
+    }
+
     /// Each player of the game with its team's explored layer (GAM-TEM-002, E10 T3a), in player
     /// order: what the viewers' tests walk.
     pub(crate) fn layers(&self) -> impl Iterator<Item = (&BitGrid, PlayerId)> + '_ {

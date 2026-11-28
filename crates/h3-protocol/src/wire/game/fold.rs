@@ -188,6 +188,18 @@ impl GameObservation {
                 at,
                 stack,
             } => self.set_stack(at, stack),
+            // E10 T3b2 (v90, GAM-TEM-004): an ally's hero's army, made at its first slot told (a
+            // hero hired or freed in sight comes without it).
+            GameEvent::HeroStackSeen {
+                player: _,
+                hero,
+                slot,
+                stack,
+            } => {
+                if let Some(info) = self.heroes.iter_mut().find(|info| info.id == hero) {
+                    set_slot(info.army.get_or_insert_with(Vec::new), slot, stack);
+                }
+            }
             GameEvent::FormationSet {
                 player: _,
                 hero,
@@ -1018,14 +1030,13 @@ impl GameObservation {
     /// is a `GuardsChanged`'s, before or after.
     fn close_decision(&mut self) {
         let decision = self.decision.take();
-        // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of it, its
-        // details and army (the only hero with an army here).
-        if matches!(decision, Some(Decision::Meeting { .. })) {
-            for info in &mut self.heroes {
-                if info.army.take().is_some() {
-                    info.details = None;
-                }
-            }
+        // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of its
+        // details; its army stays, as every ally's hero's (v90, GAM-TEM-004).
+        if let Some(Decision::Meeting { heroes: [_, met] }) = decision
+            && self.own_mut(met).is_none()
+            && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
+        {
+            info.details = None;
         }
         let Some(Decision::ArmyDialog {
             hero: _,

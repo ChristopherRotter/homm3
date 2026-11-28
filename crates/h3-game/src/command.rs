@@ -783,6 +783,22 @@ pub enum GameEvent {
         /// The stack there now (at `at.slot`); none: the slot is empty.
         stack: Option<ArmyStack>,
     },
+    /// A slot of a hero's army on the map as an ally of its owner sees it (GAM-TEM-004; E10
+    /// T3b2: [`crate::HeroInfo::army`]): told once a command, for a sink that keeps events, to
+    /// each ally of the owner that sees the hero, one per slot the command changed, in hero, slot
+    /// and player order (a hero not on the map before it: each of its stacks); after the
+    /// command's other events and before the owners' (`h3_adventure::OwnHeroes`, `MovementChanged`
+    /// first). Seen by `player`.
+    HeroStackSeen {
+        /// The player told: the ally.
+        player: PlayerId,
+        /// The hero.
+        hero: HeroId,
+        /// The slot.
+        slot: u8,
+        /// The stack there now (at `slot`); none: the slot is empty.
+        stack: Option<ArmyStack>,
+    },
     /// A hero's formation was set (GAM-MAN-001, ADV-ARM-006; E08 T51a). Seen by the owner.
     FormationSet {
         /// The hero's owner.
@@ -1341,8 +1357,10 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// and day's maximum that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
-/// OwnHeroes`).
-// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002
+/// OwnHeroes`), told after the slots of each hero's army that the command changed, to each ally
+/// of its owner that sees it (since E10 T3b2, [`GameEvent::HeroStackSeen`]; none in a game
+/// without teams).
+// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004
 ///
 /// # Errors
 ///
@@ -1358,8 +1376,15 @@ pub fn apply<S: Sink>(
     // What the command changes of the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, of
     // their battle bonuses and timed marks is told after it.
     let own = S::RECORDS.then(|| state.adventure().own_heroes());
+    // E10 T3b2: what it changes of the armies the owners' allies see (GAM-TEM-004).
+    let team = S::RECORDS
+        .then(|| crate::team::TeamArmies::of(state))
+        .flatten();
     run(state, rules, actor, command, sink)?;
     state.run_rests(rules, sink);
+    if let Some(team) = team {
+        team.tell(state, rules, sink);
+    }
     if let Some(own) = own {
         own.tell(state.adventure(), &mut AdventureSink(sink));
     }

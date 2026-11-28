@@ -2134,6 +2134,23 @@ fn check_told(
                 prop_assert_eq!(player, viewer);
                 prop_assert!(matches!(decision, Some(Open::Meeting(_))));
             }
+            // E10 T3b2 (GAM-TEM-004): an ally's hero's army's slot, told to the ally, as its
+            // observation shows it after the command; none here either (the plans' players are
+            // each on a team of their own: the game's unit tests and `h3-protocol`'s fold test
+            // them).
+            GameEvent::HeroStackSeen {
+                player,
+                hero,
+                slot,
+                stack,
+            } => {
+                prop_assert_eq!(player, viewer);
+                let army = after.heroes.iter().find(|info| info.id == hero);
+                let shown = army
+                    .and_then(|info| info.army.as_ref())
+                    .and_then(|army| army.iter().find(|held| held.slot == slot).copied());
+                prop_assert_eq!(shown, stack, "{:?}", event);
+            }
             // E08 T62b1: one event per stack of the group at its opening, in slot order.
             GameEvent::ArmyDialogOpened {
                 player,
