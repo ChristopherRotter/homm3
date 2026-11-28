@@ -1,0 +1,33 @@
+# A computer's attack on a human's hero in a hot seat, lost by the computer (E24 M5 T6b, design
+# §5.34; clients/map/to-record.toml `seat-defend-level`): `seq-seat-defend-hero` with other
+# armies. Tan's hero on (4, 30) with 36 Peasants walks up to Red's hero on (4, 20) with 5
+# Marksmen and attacks: the computer counts a human's army at half its strength below Expert
+# (`ai_human_enemy_factor` 0x6604D0, Normal 0.5) and a hero's shooters' shots at nothing without
+# Archery (`sim_side_build` 0x424120; E31 survey §2.2), so it expects to win. Red's hero's Attack
+# written to 50: the Marksmen, faster, shoot first and their two shots at half range kill the 36
+# Peasants before they move (at least 18 each; one outcome however the battle's clock runs, the
+# Marksmen untouched; the write needs a selection: Red's town's). No hero has Leadership, Luck, a
+# war machine or a spell book (as `seq-seat-defend-hero`'s). Red's hero starts at 500
+# experience: the battle's 536 (the Peasants' health and 500 for the hero) take it to level 2
+# alone, its level-up dialog in Tan's turn. Tan's second hero on its lake keeps Tan in the game
+# once the first falls (no town).
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "water", from = [29, 0], to = [35, 5] },
+    { terrain = "grass", from = [33, 2], to = [33, 2] },
+]
+heroes = [
+    { at = [4, 20], class = 12, experience = 500, skills = [50, 0, 1, 1], map_army = [[3, 5]] },
+    { at = [30, 30], owner = 1, class = 12 },
+    { at = [4, 30], owner = 2, class = 12, map_army = [[139, 36]] },
+    { at = [33, 2], owner = 2, class = 0, map_army = [[0, 1]] },
+]
+towns = [
+    { at = [8, 3], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+view = [12, 8, 0]
+hidden = [[29, 0, 35, 5]]
+bonus = "gold"
+select = { town = [8, 3] }

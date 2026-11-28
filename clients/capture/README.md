@@ -1692,7 +1692,15 @@ the map's timed events (`events`, each `message`, `resources`, `players` by colo
 once, for humans). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
 part three (their timelines and samples kept by hand as `timelines/<id>.txt` and
 `<id>-sounds.txt`; the viewer's `sequences` compares its samples with the second without the
-channels).
+channels). A computer's attack on a human here (E24 M5 T6b, design §5.34: `seat-defend-*`,
+waiting in `map/to-record.toml`) takes the lines there are: the walk out of the viewer's sight
+takes no time, so the cover is the screen of the End Turn's millisecond and its box a
+`[[message]]` table there (GENRLTXT 48, the defender's crest), `NewWeek.wav` a sample, the
+battle a `battle` line and table (`battle = "auto"`: Auto Combat plays the human side), the
+defender's level-up `[[level_up]]` tables (their `hero` the computer's selected one, not the
+dialog's); `covered` never shows (cleared before the box) and `shown` does not change. Since T6b
+each battle's result window is kept as `<out>/result<ms>.npz` (the screen as the clock froze at
+it, `<ms>` the battle's millisecond: whose colours it takes; not a kept frame, never compared).
 
 **The turn's clock** (E24 M5 T5 part four, design §5.32): a hot seat's timeline has too `<ms>
 warning <next>` in each millisecond the turn timer gave a warning (its +0 moved, its start not;

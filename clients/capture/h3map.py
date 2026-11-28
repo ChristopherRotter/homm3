@@ -1581,7 +1581,7 @@ def sequence(entry, out, sparse=False):
     kept = out / "frames"
     shutil.rmtree(kept, ignore_errors=True)
     for name in ("frames.jsonl", "states.jsonl", "live.toml", "timeline.txt", "ours.png",
-                 "diff.png"):
+                 "diff.png", *(p.name for p in out.glob("result*.npz"))):
         (out / name).unlink(missing_ok=True)
     # Keys and the button a killed run left down stay down on the display (M2 T6a, the
     # reviewer's R3-4: Control would turn the walks' keys into scrolls), released before the
@@ -1923,6 +1923,10 @@ def sequence(entry, out, sparse=False):
                 h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == pointer,
                                lambda: f"the cursor back at {pointer} ({mem.cursor()})", 10)
                 now = game.clock("freeze")
+                # E24 M5 T6b (design §5.34): the result window's screen as the clock froze at
+                # it, apart from the kept frames and never compared (`<out>/result<ms>.npz`, the
+                # battle's millisecond): whose colours a defended battle's window takes.
+                np.savez_compressed(out / f"result{at:05d}.npz", screen=game.settled())
                 mem.write_u32(h3mem.PALETTE_TICK_TIME, now + tick_ahead)
                 jumps.append((opened, now, at))
                 t0 = now - at
