@@ -1,16 +1,19 @@
 # A computer's attack on a human's hero in a hot seat (E24 M5 T6b, design §5.34;
 # clients/map/to-record.toml `seat-defend-hero`): Red and Blue humans, Tan the computer. Tan's
-# hero on (4, 30) with 30 Pikemen walks up the column to Red's hero on (4, 20) with 3 Peasants
+# hero on (4, 30) with 40 Pikemen walks up the column to Red's hero on (4, 20) with 50 Peasants
 # (ten tiles: reached on day 1) and attacks; Red's hero is lost (its town keeps Red in the game).
-# One outcome however the battle's clock runs: the Peasants' 3 damage kills no Pikeman, any
-# Pikemen's blow kills every Peasant, and no hero has Leadership, Luck, a war machine or a spell
-# book (Barbarians: Yog Red's, Gurnisson Blue's, Jabarkas Tan's; morale and luck 0, no roll but
-# the Pikemen's damage). Tan's hero starts at 600 experience, so the battle's 503 level it (the
-# level's generator seeded again, hero_level_up 0x4DA720: its moves after the real-time battle
-# the same run to run). Tan has no town (a Tavern's hire could walk into sight) and a second hero
-# on a grass tile in a lake in the top-right corner, which cannot move (Tan stays in the game
-# whichever hero falls). Blue's hero and town far off in the bottom-right, Red's town in the
-# top-left; Red's explored tiles all but the lake; the view at 0 on an empty stretch.
+# Blue's hero holds 30 Swordsmen: a danger to Tan around Blue's town (`ai_danger_map` 0x42DE50),
+# else Tan's Pikemen make for that town instead (observed with Gurnisson's own army). One
+# outcome however the battle's clock runs: the Peasants' fixed damage (55 with Yog's Offense)
+# kills five Pikemen at most, the least blow of the 35 left (50 or more) kills every Peasant, and
+# no hero has Leadership, Luck, a war machine or a spell book (Barbarians: Yog Red's, Gurnisson
+# Blue's, Jabarkas Tan's; morale and luck 0). Tan's hero starts at 600 experience, so the
+# battle's 550 level it (the level's generator seeded again, hero_level_up 0x4DA720: its moves
+# after the real-time battle the same run to run). Tan has no town (a Tavern's hire could walk
+# into sight) and a second hero on a grass tile in a lake in the top-right corner, which cannot
+# move (Tan stays in the game whichever hero falls). Blue's hero and town far off in the
+# bottom-right, Red's town in the top-left; Red's explored tiles all but the lake; the view at 0
+# on an empty stretch.
 size = 36
 terrain = "grass"
 patches = [
@@ -18,9 +21,9 @@ patches = [
     { terrain = "grass", from = [33, 2], to = [33, 2] },
 ]
 heroes = [
-    { at = [4, 20], class = 12, map_army = [[139, 3]] },
-    { at = [30, 30], owner = 1, class = 12 },
-    { at = [4, 30], owner = 2, class = 12, experience = 600, map_army = [[0, 30]] },
+    { at = [4, 20], class = 12, map_army = [[139, 50]] },
+    { at = [30, 30], owner = 1, class = 12, map_army = [[6, 30]] },
+    { at = [4, 30], owner = 2, class = 12, experience = 600, map_army = [[0, 40]] },
     { at = [33, 2], owner = 2, class = 0, map_army = [[0, 1]] },
 ]
 towns = [
