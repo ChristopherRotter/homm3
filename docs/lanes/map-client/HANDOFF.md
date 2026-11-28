@@ -59,6 +59,16 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-11-28, E24 M5 T6b** (*in progress*; kept whole by the user at its start, "use a
+  subagent efficiently if necessary"; one runner, a reading sub-agent, recording workers in turn):
+  **done** the reading (design §5.34: the cover only for a computer's attack on a human in a hot
+  seat of two humans or more; two humans' battle on one screen, no cover, Auto Combat off, the
+  winner's window alone), pushed. **Next:** the recordings under Wine into `clients/map/to-record.toml`
+  (a computer's attack on a hero lost and won with a level-up; a town, a garrison or a human's
+  guarded mine; a human against a human), each twice; then the docs and the PR. The PC up at the
+  start (58 originals, sums checked; the saves, the SoD tables, the manuals); the VM restarted at
+  the start (files kept).
+
 - **2026-11-28, E24 M5 T6a** (T6 cut in four by the user at its start, MCL-Q75 (b), the client
   lane's parts this lane's; one runner, a reading sub-agent and three workers in turn): the host's
   battle seat, the window's hosting, the music and loops at the return (the log's three parts);
@@ -74,12 +84,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   The PC up at the start (58 originals, sums checked); the session's server restarted four times
   (the VM kept, each worker resumed from its transcript); the disk watched (prune `incremental`
   and `llvm-cov-target` between builds). `master` merged in after E10 T3a (two doc conflicts).
-
-- **2026-11-27, E24 M5 T4c** (kept whole by the user at its start, "use subagents efficiently";
-  one runner, five worker sub-agents in turn): a read-only audit of play's facts; the notice
-  (`MCL-STUB-7`, 17 keys in `clients/text/map/`, MCL-Q68); the audit's class-A rows (a price paid
-  never left the bar: fixed); a wire creature is the packs' handle (Peasants drawn as Boars:
-  fixed); T4's game (a random artifact's pickup and a later start's taken piles fixed). Not done:
-  play's frames against the original's (no digests on the window's clock: M5's review list).
-  Staging: the 58 originals (sums checked), the saves, the SoD tables and the manuals from the PC
-  at the start; the VM restarted twice (files kept; a stopped worker resumed from its transcript).
