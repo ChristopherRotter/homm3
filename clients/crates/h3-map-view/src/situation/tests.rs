@@ -1083,17 +1083,22 @@ fn the_status_windows_writes() {
             "{hero} {town}"
         );
     }
-    let theirs = Situation::parse(
-        "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{ at = [1, 1] }, { at = \
-         [9, 9], owner = 1 }]\ntowns = [{ at = [30, 20], faction = 0, owner = 1, buildings = \
-         \"fort\", garrison = [[1, 1]] }]\n",
-    )
-    .unwrap();
+    // E24 M5 T6b (design §5.34): another colour's town's garrison, written without a selection
+    // (no list shows it); its garrison hero still refused.
+    let theirs = |extra: &str| {
+        Situation::parse(&format!(
+            "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{{ at = [1, 1] }}, \
+             {{ at = [9, 9], owner = 1 }}]\ntowns = [{{ at = [30, 20], faction = 0, owner = 1, \
+             buildings = \"fort\", garrison = [[1, 1]]{extra} }}]\n"
+        ))
+        .unwrap()
+        .build(&BTreeMap::new(), core::slice::from_ref(&castle))
+        .map(|_| ())
+    };
+    assert_eq!(theirs(""), Ok(()));
     assert_eq!(
-        theirs
-            .build(&BTreeMap::new(), core::slice::from_ref(&castle))
-            .map(|_| ()),
-        Err("town at [30, 20]: only Red's towns have their garrison written".to_string())
+        theirs(", garrison_hero = [9, 9]"),
+        Err("town at [30, 20]: only Red's towns have their garrison hero written".to_string())
     );
     let standard = theirs_with_silo();
     assert_eq!(
