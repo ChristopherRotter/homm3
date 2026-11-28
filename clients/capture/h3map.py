@@ -1581,7 +1581,8 @@ def sequence(entry, out, sparse=False):
     kept = out / "frames"
     shutil.rmtree(kept, ignore_errors=True)
     for name in ("frames.jsonl", "states.jsonl", "live.toml", "timeline.txt", "ours.png",
-                 "diff.png"):
+                 "diff.png", *(p.name for p in out.glob("result*.npz")),
+                 *(p.name for p in out.glob("turn*.npz"))):
         (out / name).unlink(missing_ok=True)
     # Keys and the button a killed run left down stay down on the display (M2 T6a, the
     # reviewer's R3-4: Control would turn the walks' keys into scrolls), released before the
@@ -1916,13 +1917,27 @@ def sequence(entry, out, sparse=False):
                 # back on the map follows the battle's real-time run, run to run.
                 tick_ahead = mem.u32(h3mem.PALETTE_TICK_TIME) - opened
                 game.clock("run")
-                record = h3adv.fight(game, mem, plans.pop(0), close=False)
+                h3adv.TURN_SCREENS = []
+                try:
+                    record = h3adv.fight(game, mem, plans.pop(0), close=False)
+                finally:
+                    shots, h3adv.TURN_SCREENS = h3adv.TURN_SCREENS, None
+                # E24 M5 T6b (design §5.34): each turn a plan ordered, its screen as the order
+                # was given (`<out>/turn<ms>-<k>-<side>.npz`: the battle's millisecond, the turn's
+                # number, its side), apart from the kept frames and never compared: the panel's
+                # colours per acting side in a battle of two humans.
+                for k, (side, _, screen) in enumerate(shots):
+                    np.savez_compressed(out / f"turn{at:05d}-{k}-{side}.npz", screen=screen)
                 # The pointer back before the clock stops: a move on the frozen clock is taken
                 # only some milliseconds later (the first run's cursor at the battle's panel).
                 game.move(*pointer)
                 h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == pointer,
                                lambda: f"the cursor back at {pointer} ({mem.cursor()})", 10)
                 now = game.clock("freeze")
+                # E24 M5 T6b (design §5.34): the result window's screen as the clock froze at
+                # it, apart from the kept frames and never compared (`<out>/result<ms>.npz`, the
+                # battle's millisecond): whose colours a defended battle's window takes.
+                np.savez_compressed(out / f"result{at:05d}.npz", screen=game.settled())
                 mem.write_u32(h3mem.PALETTE_TICK_TIME, now + tick_ahead)
                 jumps.append((opened, now, at))
                 t0 = now - at

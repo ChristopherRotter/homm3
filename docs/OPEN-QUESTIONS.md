@@ -671,6 +671,28 @@ it still comes back at its kept place: (b)'s "from its start" needs a request th
 additive in `h3_ui::music` and the battle client's `HostSound` (the client lane's; `MCL-STUB-11`).
 Blocks nothing.
 
+#### MCL-Q79 — A defended battle's result window in another human's colours (E24 M5 T6b, a recording)
+
+When a computer attacks a human's hero in a hot seat, the cover's box carries the defender's crest
+and the battle's panel the defender's colours, but the result window (a victory or a defeat, the
+defender's) is framed in the colours of `viewing_player`, the highest human colour, and the screen
+behind it after the return is that player's view (recorded, `seat-defend-hero`, `seat-defend-level`:
+Red defends, the window's frame Blue's; design §5.34). The level-up after it takes the defender's
+colours again. The same cause shows the defender the viewing player's view after the return, so a town or a garrison the computer takes is seen changed only on the defender's next turn (`seat-defend-town`, `seat-defend-garrison`). Options: (a) the original's (the window matches the computer's turn's screen behind
+it, drawn for the viewing player); (b) the defender's colours for the result window, the original's
+behind `--bugs original` for the comparisons. **Recommended (a)** (cosmetic: the window's text names
+the defender's hero and outcome; the frame follows the screen it is drawn on, as every window in a
+computer's turn does). Blocks nothing; T6c builds (a) meanwhile.
+
+#### MCL-Q80 — A human's guarded mine announced as a "garrison" (E24 M5 T6b, a reading)
+
+A computer attacking a human's mine that holds guards fights the mine's owner and army
+(`visit_mine` 0x4A3B52), and `adventure_battle`'s cover names the defender by its kind: a town 49,
+a hero 50, else 430 "garrison" (0x4AE1ED): so the box reads "Red's garrison is under attack!" for a
+mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (none in the original's
+texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
+original's). Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

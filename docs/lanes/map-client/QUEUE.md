@@ -18,8 +18,9 @@ kept place at a battle's return) since T6a. T1 was cut in three at its start
 2026-11-25, T3b 2026-11-26), T4 in three (T4a done 2026-11-26, T4b 2026-11-26 in two sessions, T4c 2026-11-27 kept whole,
 in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the user at its start
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
-`cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts.
-Next: T6b (Wine) or T6e (none), the user's pick.
+`cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
+T6b 2026-11-28 kept whole. Next: T6c (no Wine; the six `seat-defend-*` and `seat-human-*`
+sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
 
 ### E24 M5 T6e — the guards' fights in play
 
@@ -35,22 +36,19 @@ Next: T6b (Wine) or T6e (none), the user's pick.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
   were T4c's notices). **Status:** queued.
 
-### E24 M5 T6b — the defended and the two humans' battles read and recorded
-
-- **Scope:** another human's hero attacking a human's hero and town in a hot seat, read and
-  recorded under Wine (`h3map.py`'s `hot_seat`): the cover before it (`adventure_battle` 0x4AE194
-  to 0x4AE233: GENRLTXT 48 with 49, 50 or 430, the cover with the defender's colour; design §5.31,
-  "A defended battle's cover"), the one combat screen with both sides by mouse, the return to the
-  attacker's view; what `MCL-STUB-3` and `CLT-STUB-5` need; `seat-*` sequences.
-- **Acceptance:** each recorded twice the same; the readings in the design.
-- **Depends on:** T6a. **Status:** queued.
-
 ### E24 M5 T6c — the defended and the two humans' battles built
 
 - **Scope:** `MCL-STUB-3` (play and the record player hand a defended battle over, with its
   cover) and `CLT-STUB-5` (one battle seat over both humans' sides, each command its side's
   player's: this lane's change in `h3-battle-client`, a `cross-lane` pull request with the user's
-  consent of 2026-11-28, the client lane's inbox told); the result in each human's view.
+  consent of 2026-11-28, the client lane's inbox told); the result in each human's view. T6b's
+  findings (design §5.34, "What T6c builds from these"): the defended battle is a computer's attack
+  only, so play's waits for `MCL-STUB-5` and the record player's comes first; the result window in
+  the viewing player's colours (MCL-Q79); the panel built in the defender's colours; no town screen
+  after a capture. First: a town's garrison in `h3_map::writer` (both sieges' garrisons are written
+  into the original's memory only: an additive `cross-lane` change, the adventure lane's inbox
+  told) and the level-up's hero in the harness (TRAPS); each sequence moved into `sequences.toml`
+  once played.
 - **Acceptance:** both played in a hot-seat game as T6b recorded them; the scoped verify and the
   client lane's check.
 - **Depends on:** T6b. **Status:** queued.

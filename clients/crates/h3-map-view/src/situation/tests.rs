@@ -1083,17 +1083,22 @@ fn the_status_windows_writes() {
             "{hero} {town}"
         );
     }
-    let theirs = Situation::parse(
-        "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{ at = [1, 1] }, { at = \
-         [9, 9], owner = 1 }]\ntowns = [{ at = [30, 20], faction = 0, owner = 1, buildings = \
-         \"fort\", garrison = [[1, 1]] }]\n",
-    )
-    .unwrap();
+    // E24 M5 T6b (design §5.34): another colour's town's garrison, written without a selection
+    // (no list shows it); its garrison hero still refused.
+    let theirs = |extra: &str| {
+        Situation::parse(&format!(
+            "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{{ at = [1, 1] }}, \
+             {{ at = [9, 9], owner = 1 }}]\ntowns = [{{ at = [30, 20], faction = 0, owner = 1, \
+             buildings = \"fort\", garrison = [[1, 1]]{extra} }}]\n"
+        ))
+        .unwrap()
+        .build(&BTreeMap::new(), core::slice::from_ref(&castle))
+        .map(|_| ())
+    };
+    assert_eq!(theirs(""), Ok(()));
     assert_eq!(
-        theirs
-            .build(&BTreeMap::new(), core::slice::from_ref(&castle))
-            .map(|_| ()),
-        Err("town at [30, 20]: only Red's towns have their garrison written".to_string())
+        theirs(", garrison_hero = [9, 9]"),
+        Err("town at [30, 20]: only Red's towns have their garrison hero written".to_string())
     );
     let standard = theirs_with_silo();
     assert_eq!(
@@ -1482,4 +1487,102 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
             "{bad}"
         );
     }
+}
+
+/// E24 M5 T6b (design §5.34): a garrison's guards are its army, the garrison its owner's (a
+/// horizontal one and AB's vertical one); a garrison without guards keeps the editor's empty
+/// body, one whose guards have a text or with another body is refused.
+#[test]
+fn garrisons_army() {
+    let line = |def: &str, class| {
+        ObjectTemplate::from_objects_txt(&format!(
+            "{def} {} {} 111111111 111111111 {class} 0 0 0",
+            "1".repeat(48),
+            "0".repeat(48)
+        ))
+        .unwrap()
+    };
+    let templates = [
+        line("gar.def", 33),
+        line("vgr.def", 219),
+        line("dec.def", 116),
+    ];
+    let text = |rest: &str| {
+        format!(
+            "size = 36\nterrain = \"grass\"\nheroes = [{{ at = [4, 4] }}, {{ at = [34, 1], owner = 1 }}]\nview = [0, 0, 0]\n{rest}"
+        )
+    };
+    let given = text(
+        r#"objects = [
+    { def = "gar.def", at = [5, 8], owner = 0, guards = { army = [[139, 5]] } },
+    { def = "vgr.def", at = [9, 8], guards = { army = [[0, 2], [1, 3]] } },
+    { def = "gar.def", at = [5, 12], owner = 1 },
+]"#,
+    );
+    let (map, extras) = Situation::parse(&given)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let mut army = [None; 7];
+    army[0] = Some((139, 5));
+    let MapObject::Owned(red) = &map.objects[2] else {
+        panic!("the garrison after the heroes");
+    };
+    assert_eq!(
+        (red.tile, red.template.class, red.body),
+        (
+            (5, 8),
+            33,
+            OwnedBody::Garrison {
+                owner: Some(0),
+                army,
+                removable: true
+            }
+        )
+    );
+    let MapObject::Owned(neutral) = &map.objects[3] else {
+        panic!("the vertical garrison");
+    };
+    army[0] = Some((0, 2));
+    army[1] = Some((1, 3));
+    assert_eq!(
+        (neutral.template.class, neutral.body),
+        (
+            219,
+            OwnedBody::Garrison {
+                owner: None,
+                army,
+                removable: true
+            }
+        )
+    );
+    assert!(
+        extras
+            .objects
+            .iter()
+            .any(|o| o.tile == (5, 12) && o.owner == Some(1)),
+        "a garrison without guards an extra of the editor's body"
+    );
+    let refused = |rest: &str| {
+        Situation::parse(&text(rest))
+            .and_then(|s| s.build(&BTreeMap::new(), &templates).map(|_| ()))
+            .unwrap_err()
+    };
+    for body in [
+        "guards = { army = [[0, 1]], text = \"Fight?\" }",
+        "amount = 3, guards = { army = [[0, 1]] }",
+    ] {
+        assert_eq!(
+            refused(&format!(
+                r#"objects = [{{ def = "gar.def", at = [5, 4], owner = 0, {body} }}]"#
+            )),
+            "gar.def at [5, 4]: a body its class 33 does not take, or more than one",
+            "{body}"
+        );
+    }
+    // Guards alone on a class that is no garrison (nor a pile or an artifact) are refused.
+    assert_eq!(
+        refused(r#"objects = [{ def = "dec.def", at = [5, 4], guards = { army = [[0, 1]] } }]"#),
+        "dec.def at [5, 4]: a body its class 116 does not take, or more than one"
+    );
 }

@@ -212,7 +212,8 @@ clock and the battles as the original's.
   (2026-11-28) and a fifth at T6a's end: T6a a human's attack played live (**done** 2026-11-28 in
   three parts: the log's "M5 T6a, part one" to "part three", design §5.33; MCL-Q75 answered (b),
   MCL-Q47 read, MCL-Q78; `MCL-STUB-6` lifted, `MCL-STUB-9` to `-11`), T6b the defended and the two
-  humans' battles read and recorded, T6c those built, T6d Auto Combat, T6e the guards' fights; T7, a whole game;
+  humans' battles read and recorded (kept whole by the user at its start; **done** 2026-11-28: the
+  log's "M5 T6b", design §5.34; six sequences in `clients/map/to-record.toml`, MCL-Q79, MCL-Q80), T6c those built, T6d Auto Combat, T6e the guards' fights; T7, a whole game;
   T8, M5's closure. A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

@@ -24,9 +24,10 @@ use h3_map::RawMap;
 use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster, ObjectTemplate,
-    PANDORA_OBJECT, Patch, Pile, Player, RewardBody, RewardObject, RiverKind, Road, RoadKind,
-    SHRINE_OBJECTS, Terrain, TimedEvent, Town, TownBuildings, Underground, WITCH_HUT_OBJECT,
+    GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
+    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
+    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Terrain, TimedEvent, Town,
+    TownBuildings, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -433,7 +434,8 @@ pub struct ObjectSpec {
     pub monster: Option<MonsterSpec>,
     /// The guards of a resource pile (79, with its `amount` or a drawn one) or an artifact (5),
     /// and their message's text (T2b1): the game asks it before their battle; an empty one makes
-    /// a pile's guards fight at once and an artifact's question the game's own.
+    /// a pile's guards fight at once and an artifact's question the game's own. Since E24 M5 T6b
+    /// a garrison's (33, 219) army, without a text, the garrison its `owner`'s (design §5.34).
     #[serde(default)]
     pub guards: Option<GuardsSpec>,
 }
@@ -535,6 +537,22 @@ impl ObjectSpec {
                     text: text(),
                     guards,
                 })))
+            }
+            // E24 M5 T6b (design §5.34): a garrison's army (its guards, without a text: a
+            // garrison with no other body is bodied by them alone), its owner the object's.
+            (None, None, None, None, None)
+                if matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT)
+                    && text().is_empty() =>
+            {
+                Ok(MapObject::Owned(OwnedObject {
+                    tile,
+                    template: template.clone(),
+                    body: OwnedBody::Garrison {
+                        owner: self.owner,
+                        army: guards.unwrap_or([None; ARMY_SLOTS]),
+                        removable: true,
+                    },
+                }))
             }
             (None, None, None, None, Some(m)) if class == MONSTER_CLASS && guards.is_none() => {
                 if m.disposition > 4 || !(1..=0xFFF).contains(&m.count) {
@@ -677,8 +695,10 @@ pub struct TownSpec {
     #[serde(default)]
     pub silo: bool,
     /// Its garrison's slots, [creature, count] each, written by the harness into its record
-    /// before the selection (E24 M3 T5b1: the status window's army): Red's towns only, at most
-    /// seven.
+    /// before the selection (E24 M3 T5b1: the status window's army), at most seven; since E24 M5
+    /// T6b a town of any owner's (design §5.34: a siege's defenders), a write into the lists (one
+    /// that asks for a selection) only in Red's, whose selection alone shows a status window.
+    /// The writer gives the map's town no garrison: the engine's map has none.
     #[serde(default)]
     pub garrison: Vec<[i32; 2]>,
     /// A hero of Red's (on its tile, after its walk) the harness makes its garrison hero in its
@@ -706,6 +726,12 @@ impl TownSpec {
             }
             other => other,
         }
+    }
+
+    /// A garrison written into Red's town: a write into the lists, which a selection shows (E24
+    /// M5 T6b: another colour's town's garrison is the original's alone, no list shows it).
+    fn listed_garrison(&self) -> bool {
+        !self.garrison.is_empty() && self.owner == Some(0)
     }
 }
 
@@ -1292,7 +1318,8 @@ impl Situation {
     /// anchor; a selection whenever something is written, so that the lists show it; a hero's
     /// with the resources or the date (T5a), a day of the game's; since T5b1 the status window's
     /// writes into Red's heroes and towns, a garrison hero of Red's, seven slots at most, a silo
-    /// with chosen buildings.
+    /// with chosen buildings; since E24 M5 T6b another colour's town's garrison too, not a write
+    /// into the lists (no selection asked: Red's status window never shows that town).
     fn selection(&self) -> Result<(), String> {
         if let Some(t) = self.towns.iter().find(|t| t.built && t.owner != Some(0)) {
             return Err(format!(
@@ -1369,13 +1396,13 @@ impl Situation {
                 h.at
             ));
         }
-        // The status window's (E24 M3 T5b1): Red's towns' garrisons and garrison heroes, of
-        // Red's; seven slots at most; a silo with chosen buildings.
+        // The status window's (E24 M3 T5b1): Red's towns' garrison heroes, of Red's; seven
+        // slots at most; a silo with chosen buildings. A garrison any town's since E24 M5 T6b
+        // (design §5.34: a siege of another colour's town).
         for t in &self.towns {
-            let garrisoned = !t.garrison.is_empty() || t.garrison_hero.is_some();
-            if garrisoned && t.owner != Some(0) {
+            if t.garrison_hero.is_some() && t.owner != Some(0) {
                 return Err(format!(
-                    "town at {:?}: only Red's towns have their garrison written",
+                    "town at {:?}: only Red's towns have their garrison hero written",
                     t.at
                 ));
             }
@@ -1409,7 +1436,7 @@ impl Situation {
             || self
                 .towns
                 .iter()
-                .any(|t| t.built || !t.garrison.is_empty() || t.garrison_hero.is_some());
+                .any(|t| t.built || t.listed_garrison() || t.garrison_hero.is_some());
         let found = match self.select {
             None if written => return Err("a write into the lists without a selection".into()),
             None => true,

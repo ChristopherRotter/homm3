@@ -4,6 +4,20 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-11-28 (this lane, E24 M5 T6b done, kept whole by the user: the log's "M5 T6b", design
+  §5.34: the defended and the two humans' battles read and recorded under Wine, six sequences in
+  `clients/map/to-record.toml`, MCL-Q79, MCL-Q80): the task as it stood, verbatim.
+
+  ### E24 M5 T6b — the defended and the two humans' battles read and recorded
+
+  - **Scope:** another human's hero attacking a human's hero and town in a hot seat, read and
+    recorded under Wine (`h3map.py`'s `hot_seat`): the cover before it (`adventure_battle` 0x4AE194
+    to 0x4AE233: GENRLTXT 48 with 49, 50 or 430, the cover with the defender's colour; design §5.31,
+    "A defended battle's cover"), the one combat screen with both sides by mouse, the return to the
+    attacker's view; what `MCL-STUB-3` and `CLT-STUB-5` need; `seat-*` sequences.
+  - **Acceptance:** each recorded twice the same; the readings in the design.
+  - **Depends on:** T6a. **Status:** queued.
+
 - 2026-11-28 (this lane, E24 M5 T5 done, kept whole by the user, in five parts: the log's
   "M5 T5, parts one and two" to "part five", design §5.31 and §5.32: the hand-over and the
   clock read, recorded in a hot seat under Wine and built, MCL-Q70 to Q77, `MCL-STUB-8`): the

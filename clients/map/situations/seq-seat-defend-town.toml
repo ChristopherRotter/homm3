@@ -1,0 +1,40 @@
+# A computer's attack on a human's town in a hot seat (E24 M5 T6b, design §5.34;
+# clients/map/to-record.toml `seat-defend-town`): Red and Blue humans, Tan the computer. A water
+# strip (columns 16 and 17) cuts the map in two: in the left half Tan's hero on (4, 33) with 20
+# Archers walks up the column to Red's town anchored on (6, 20) (its entrance (4, 20), thirteen
+# tiles: reached on day 1 with 259 points left) and besieges it: a Town Hall and a Fort, no Tavern
+# (Tan, which has no town, can hire no hero there to walk into sight), no hero in it, its garrison 5
+# Peasants (written by the harness, which needs a selection: this town's). Red's hero stands on a
+# grass tile in a lake beside it (no way to it, no way out: neither a target nor a danger to Tan),
+# so Red's view on day 2 centres on it and shows the town's new flag (Tan's hero beside its gate;
+# the computer's screen after the return is Blue's view, the town out of Blue's explored tiles, the
+# minimap under the shield); nothing else of anyone's lies in Tan's half, so the town is its one
+# target. The right half holds Blue's hero and town and Red's second town (Red keeps a town: no
+# seven days' warning on day 2). One outcome however the real-time siege runs: Tan splits the
+# Archers into seven stacks before the siege (observed), which (speed 4) all act before the Peasants
+# (3); their least shots (20 Archers' 40, halved for the walls and again for the distance: 10) kill
+# every Peasant (5 hit points) in the first round, no stack of Tan's moved or lost (no tower: a Fort
+# alone). No hero has Leadership, Luck or a spell book (Barbarians: Yog Red's, Gurnisson Blue's,
+# Jabarkas Tan's, with Archery, so the computer counts its shooters' shots; morale and luck 0), and
+# Tan's hero (no experience) does not level. Blue's explored tiles lie in the right half, so the
+# walk is out of the viewer's sight; Red's explored tiles all; the view at 0 on the left half's top.
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "water", from = [16, 0], to = [17, 35] },
+    { terrain = "water", from = [9, 22], to = [13, 26] },
+    { terrain = "grass", from = [11, 24], to = [11, 24] },
+]
+heroes = [
+    { at = [11, 24], class = 12, map_army = [[139, 10]] },
+    { at = [30, 30], owner = 1, class = 12, map_army = [[6, 30]] },
+    { at = [4, 33], owner = 2, class = 12, map_army = [[2, 20]] },
+]
+towns = [
+    { at = [6, 20], faction = 0, owner = 0, buildings = "townhall", garrison = [[139, 5]] },
+    { at = [30, 6], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+view = [8, 6, 0]
+bonus = "gold"
+select = { town = [6, 20] }

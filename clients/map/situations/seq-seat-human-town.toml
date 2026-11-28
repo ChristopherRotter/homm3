@@ -1,0 +1,33 @@
+# A human's siege of another human's town in a hot seat (E24 M5 T6b, design §5.34;
+# clients/map/to-record.toml `seat-human-town`): Red and Blue humans, no computer. Red's hero on
+# (12, 14) with 10 Wraiths walks into the entrance (12, 12) of Blue's town anchored on
+# (14, 12) (a click on the entrance shows the route, a second walks it: two steps): a Fort, no
+# hero in it, its garrison 2 Skeletons (written by the harness into the original's memory: the
+# writer gives the map's town none, so the engine's map lacks it). The plan (`{ attack =
+# "Skeleton", by = "attacker", then = "attack" }`) plays both sides: the Catapult (Fiona has no
+# Ballistics) shoots the walls at each round's start, its own draws; the Wraiths (speed 7,
+# flying) fly to hex 93 (the one hex nearest the Skeletons on 100 within their reach, clear of the
+# walls and the bridge: the Vampire Lords' speed 9 chose the bridge's 95, where none lands), then
+# to 82 (the least hex beside 100, within reach wherever the walls stand) and strike from there
+# in the third round (the attack mark a turn late, README "A battle in a sequence"); the
+# Skeletons defend at each of their turns (the panel then Blue's, its Surrender and Retreat
+# disabled: a town's garrison without a hero). One outcome however the battle's clock and the
+# Catapult's draws run: both sides undead (no morale), no hero has Luck, Leadership, a war
+# machine or a spell book (Fiona Red's, a Demoniac; the town's garrison no hero; a Fort has no
+# moat and no tower), and the Wraiths' least blow (10 × 3) kills both Skeletons (12 hit points)
+# at once: Red wins without losses and takes the town (no town screen follows: the town's flags,
+# the minimap and the town list Red's). Blue keeps its hero Yog far off in the bottom-right (Blue
+# stays in the game); Red's town in the bottom-left, out of the view; the view at 0 on the town
+# and Red's hero, selected.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 14], class = 6, map_army = [[61, 10]] },
+    { at = [30, 30], owner = 1, class = 12, map_army = [[56, 5]] },
+]
+towns = [
+    { at = [8, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [14, 12], faction = 0, owner = 1, buildings = "fort", garrison = [[56, 2]] },
+]
+view = [4, 4, 0]
+bonus = "gold"

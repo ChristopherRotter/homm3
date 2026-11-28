@@ -161,7 +161,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-5"
 # where  = "clients/crates/h3-battle-client/src/battle.rs::Ground::load_game"
-# reason = "A hot-seat battle between two of the host's humans (the M7 review's R3-5, E17 M7 T4; the user, 2026-11-11: not built now) is not played: a whole game's battle played live through its host's game makes the seat's player's side alone human here (one header, one player), the other side the host's to play; the original plays such a battle on one combat screen, both sides by mouse. Lifted with E24 M5 (hot seat): a seat over both players of a battle, each command played as its side's player's, or another answer then"
+# reason = "A hot-seat battle between two of the host's humans (the M7 review's R3-5, E17 M7 T4; the user, 2026-11-11: not built now) is not played: a whole game's battle played live through its host's game makes the seat's player's side alone human here (one header, one player), the other side the host's to play; the original plays such a battle on one combat screen, both sides by mouse (read at E24 M5 T6b, E24 design section 5.34: no box or cover, the panel in the acting side's colours, Surrender, Retreat and the spell book the acting side's, Auto Combat off, the winner's result window alone; recorded `seat-human-*`). Lifted with E24 M5 T6c (hot seat): a seat over both players of a battle, each command played as its side's player's, or another answer then"
 # epic   = "E17"
 # [[stub]]
 # id     = "CLT-STUB-6"
@@ -223,7 +223,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-3"
 # where  = "clients/crates/h3-map-view/src/engine/played.rs::played"
-# reason = "A battle the record's viewer defends (another player's hero attacking the viewer's hero or town in that player's turn) is not handed over to the battle client in the map's window (E24 M4 T5b1, design section 5.20): only a battle begun by one of the viewer's walks or answers is; the original's switch for a defending human's battle was not read (design section 5.19). Lifted when it is read and built (M5; E24 M4 T5b2 built the switch for the viewer's own battles only)"
+# reason = "A battle the record's viewer defends (another player's hero attacking the viewer's hero or town in that player's turn) is not handed over to the battle client in the map's window (E24 M4 T5b1, design section 5.20): only a battle begun by one of the viewer's walks or answers is; the original's defended battle was read and recorded at E24 M5 T6b (design section 5.34: the cover and its box only for a computer's attack on a human in a hot seat of two humans or more; the sequences `seat-defend-*` in clients/map/to-record.toml). Lifted by E24 M5 T6c (built: the record player's first, play's once a computer takes its turns, MCL-STUB-5; E24 M4 T5b2 built the switch for the viewer's own battles only)"
 # epic   = "E24"
 
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
