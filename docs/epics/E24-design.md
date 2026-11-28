@@ -5901,5 +5901,20 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   turn ends and Red's day-2 hand-over comes (13 130; 13 580): the cover, NewWeek and NewDay, the box
   with Red's crest. The music is not checked (a sound run keeps its volume at 0: no AITheme asked).
   Tan's choice of target needed care (it made for Blue's town unless Blue's hero was a danger to it).
+- **Recorded (part two, a computer's attack on a town and a garrison):** `seat-defend-town` and
+  `seat-defend-garrison` (17 200 ms each; the same inputs as the hero's, and Red's day-2 box's OK at
+  12 800), each twice: the timelines and samples the same, the live parts and frames apart only by
+  the water's palette phase at 0 (TRAPS, "A sequence's kept live part changes with each run"; the
+  town's three runs, three phases). In 7 500 the cover and the box "Red's Town is under attack!" (a
+  Fort's siege, no hero in the town) or "Red's garrison is under attack!" (a garrison object, class 33,
+  of Red's with its army, in the only gap of a water barrier), Red's crest each. The siege (12 010)
+  and the garrison's battle (no walls) are lost in the first round; the result window again in
+  **Blue's** colours (MCL-Q79). The return (12 560) is Blue's view under the shield: the town taken
+  lies outside Blue's sight, so its new owner shows only on Red's day-2 screen (16 860: the town
+  with Tan's flag, Tan's hero at its gate, Red's town list one town; the garrison with Tan's flag).
+  Before the siege the computer split its Archers into seven stacks (the original's computer: E31's).
+  A visitor backed by a garrison hero ("Hero") was not recorded: the situation's `garrison_hero`
+  writes only the status window's record, a real garrison hero needs the writer (the reading settles
+  the word, 0x4AB2B1).
 - *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
   and `local_colour` (inferred: two of its 27 uses read).

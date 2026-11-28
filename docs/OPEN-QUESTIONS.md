@@ -678,7 +678,7 @@ and the battle's panel the defender's colours, but the result window (a victory 
 defender's) is framed in the colours of `viewing_player`, the highest human colour, and the screen
 behind it after the return is that player's view (recorded, `seat-defend-hero`, `seat-defend-level`:
 Red defends, the window's frame Blue's; design §5.34). The level-up after it takes the defender's
-colours again. Options: (a) the original's (the window matches the computer's turn's screen behind
+colours again. The same cause shows the defender the viewing player's view after the return, so a town or a garrison the computer takes is seen changed only on the defender's next turn (`seat-defend-town`, `seat-defend-garrison`). Options: (a) the original's (the window matches the computer's turn's screen behind
 it, drawn for the viewing player); (b) the defender's colours for the result window, the original's
 behind `--bugs original` for the comparisons. **Recommended (a)** (cosmetic: the window's text names
 the defender's hero and outcome; the frame follows the screen it is drawn on, as every window in a
