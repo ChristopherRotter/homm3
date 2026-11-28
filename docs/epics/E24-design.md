@@ -5772,3 +5772,115 @@ the writers of the adventure manager's +0x58.
 - *Provisional* (part three): which key's steps count as inside the step; a plain cut's request at
   once, not after its visit's rest; the cut's loops those kept at the hand-over, not a scan; play's
   `MCL-STUB-9` cuts as a click's walk (not exercised: no situation makes one).
+
+### 5.34 The defended and the two humans' battles (M5 T6b)
+
+Read (a sub-agent's reading): `adventure_battle` 0x4AD470's start (0x4AD470 to 0x4AD5EE), its shown
+battle's tests (0x4AD69E to 0x4AD780), the cover (0x4AE194 to 0x4AE238), the setup (0x4AE238 to
+0x4AE2F3), the level-ups (0x4AE2F8 to 0x4AE3A0, 0x4AE42A) and the end (0x4AE89A to 0x4AE99E);
+`scenario_dialog_begin` 0x588330's human flags (0x5883A0 to 0x588545); the flags' other writers
+(`adventure_manager_procedure` 0x408B9A to 0x408C1E, `next_player_turn` 0x4C72C0 to 0x4C7318);
+`covered_view_new_week` 0x4CA840's head and tail (0x4CA840 to 0x4CA8A0, 0x4CA97C to 0x4CA9D9);
+0x4C6FD0 whole; `battle_side_setup` 0x4639F0's side flags (0x463A90 to 0x463AF8);
+`battle_controls_state` 0x4782D0 (0x4783C0 to 0x478580, 0x478625 to 0x478680); `stack_activation`'s
+test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x47749E, 0x47782C to
+0x4779F9); the arguments of the battles of `town_visit` (0x4AB290 to 0x4AB338), `visit_mine`
+(0x4A3B32), `visit_object`'s garrison (0x4A90C2) and `visit_dwelling` (0x4A1AD1).
+
+- **"Here" in a hot seat:** a player record's +0xE2 is "human", +0xE1 "a human at this computer".
+  `scenario_dialog_begin` sets both for every human colour in a game of type 3 (0x5883DD to
+  0x5883FA) and, in the other types, for the local slot's colour only (`local_colour` 0x699554;
+  0x588496, 0x5884AF). Their other writers are a network game's (around `ai_player_turn`, 0x408BB8 to
+  0x408C07; `next_player_turn` 0x4C72F1; `adventure_battle` 0x4AD4CB and 0x4AE96B; the network
+  sender) or a moment's (`covered_view_redraw`'s Blackout Computer). So in a hot seat every human is
+  here: `player_id_is_human_here` answers as `player_id_is_human` does.
+- **Who sees the cover:** after the battle without a human (0x4AD5EE), a shown battle tests
+  (0x4AD6E9 to 0x4AD719) the attacker's owner (the attacking hero's +0x22, -1 without a hero) and the
+  defender's owner (the argument) both 0 or more and the defender human; then a defender here jumps to
+  0x4AE194, where an attacker here skips the cover (0x4AE1A5). The cover runs for a human defender
+  here against a computer attacker (in a network game also against a human elsewhere); a neutral or
+  computer defender gets none, and in a hot seat a human attacking a human gets none (no box, no
+  cover, the battle at once). A defender human elsewhere takes the network branch (0x4AD71F:
+  `viewing_player` and the defender kept in two globals, sub_4AEB50, not read).
+  `covered_view_new_week` then does nothing with begin_humans 1 or less or in a network game
+  (0x4CA843 to 0x4CA86D; `hand_over_enabled` always 1): so the box and the cover come only in a
+  hot seat of two or more humans (counted at the start), a computer attacking a human; a game of one
+  human against computers shows no "under attack" box.
+- **The sequence:** `view_shown` 1 (0x4AE1B1); the sound manager's +0x84 set (`sound_flag_84_set` 0x4C6FD0,
+  read whole: that store alone; the cover sets it again); the text (c_sprintf at 0x4AE21D: GENRLTXT 48 with
+  `colour_player_name` of the defender's owner, then the kind's word); `covered_view_new_week(text,
+  the defender's owner)` (0x4AE233). Inside it (§5.31's reading): the arrow, `covered_view` set, the
+  status window's kind 0 (the current player a computer), so kind 5 under the cover (the other
+  turn's panel: the attacker's crest and sand, inferred from §5.31), the music faded out,
+  NewWeek.wav, the view covered (the shroud from (0, 0), empty lists, the quest log, the buttons'
+  colours, the blank resource bar) and, the current player a computer, the AI shield over the
+  minimap; the screen shown; `covered_view` cleared (0x4CA985) before the box: `message_box` style 1
+  (OK), centred, the text, the defender's crest (picture type 10 with the colour), no timeout; then
+  NewWeek.wav waited for (at most 4 000 ms) and the lists and the quest log drawn again, not shown
+  (0x4CA9A4 to 0x4CA9D0). The cover first, the box over it. Neither `shown_player` nor the current
+  player nor `viewing_player_bit` is written: the seat changes hands by the box alone. Then
+  `battle_side_setup` (0x4AE27C) and the battle (its battle%02d.wav and combat theme, E17).
+- **The kind's word:** the town argument first (49 "Town", 0x4AE1C5), else the defending hero (50
+  "Hero", 0x4AE1D8), else 430 "garrison" (0x4AE1ED). From the callers: a siege passes the town
+  whether a garrison hero, a visitor (the garrison merged into its army) or nobody defends
+  (`town_visit` 0x4AB338): "Town"; a visitor with a garrison hero behind it is fought alone, without
+  the town (0x4AB2B1): "Hero"; a hero on the map (`visit_hero` 0x4A2933; a boat's the same,
+  inferred): "Hero"; a garrison (`visit_object`'s case 33, 0x4A90E5: its owner and army) and a guarded
+  mine of a human's (`visit_mine` 0x4A3B52: the mine's owner and army): "garrison". A dwelling's
+  guards are passed as nobody's (0x4A1AEB): no cover.
+- **Two humans in one battle:** `battle_side_setup` keeps per side +0x54A4 (human, 0x463AA8) and
+  +0x54A6 (human here, 0x463ABD), the side's player at +0x54A8. At each activation
+  `battle_controls_state` sets the input flag +0x132B4 to 1 unless the acting side (+0x132C0) is a
+  human elsewhere (0x478407 to 0x47844D): in a hot seat always 1, the mouse and keys take the acting
+  stack's side. The panel then, for an acting side human here (0x478541), takes that player's colours
+  (command 0x200, subtype 0xD, to cbar 2000 with the colour, 0x47856E), its Surrender, Retreat and
+  spell book are the acting side's (its hero, a town's defender's limits, its cast); Auto Combat is
+  disabled when both sides are human (+0x54A4 and +0x54A5, 0x47865C; at the panel's build
+  0x46BB40); a computer's activation dims the panel (0x46BF90 at 0x4787F6). Nothing covers,
+  announces or hands over between the sides' turns: `covered_view_new_week` has three callers
+  (`next_player_turn`, `adventure_manager_start`, `adventure_battle`) and the panel's colour is the
+  only change; `stack_activation`'s both-human test is a network game's (0x4655B6). A computer's
+  attack: the defender plays its side the same way, the computer's stacks played by the AI.
+- **The result window:** `battle_end` shows the winner's window when the winner's player is a human
+  here (0x4778B1), else the loser's (0x477964: the side 1 - winner, 0x47749A), but not in a remote
+  turn. A hot seat's human against human: always the winner's, a victory, whichever side won; the
+  loser sees no window. A computer's attack: the defender's victory or defeat. The window's picture
+  takes the viewing player's colours (`battle_result_dialog`, E17's reading): in a computer's turn
+  of a hot seat `viewing_player` is the highest human colour (0x4CEA20), not always the defender
+  (inferred).
+- **The return:** after `manager_run`, the cursor (0, 1) shown (0x4AE302); the attacking hero's
+  levels (0x4AE324), then the defending hero's (0x4AE42C outside a network game): a human here's
+  hero answers the dialog, so the defender's level-up comes over the adventure screen that
+  `manager_run`'s return drew, uncovered, in the computer's turn; then the outcomes (a defending hero
+  lost: `hero_leave_game` with the view, the minimap and the list redrawn, 0x4AE80F, §5.23); then
+  (0x4AE89D) `view_shown` and the current player put back (kept at 0x4AD6CB and 0x4AD6C6; no battle
+  code writes the current player) and, the current player not human (0x4AE8B5): outside a network
+  game `covered_view_redraw` (0x4AE8CD: the computer's turn's screen, covered only with Blackout
+  Computer, else drawn with the shield), then `computer_turn_music` (0x4AE8D8: an AITheme, +0x84
+  cleared) and the window menu disabled; a human current player gets the menu enabled and no track
+  here (the walk's, §5.33). The hand-over cover does not come back: the computer's turn goes on in
+  view of the defender. A town taken changes owner in `town_visit` after the return (0x4AB35C), on
+  the computer's screen (inferred). `adventure_battle_shown` 0x699540 is set at 0x4AD6DA and cleared
+  at 0x4AE915, read nowhere.
+- **Candidate questions:** (1) a computer's turn in a hot seat is drawn for `viewing_player`, the
+  highest human colour: after a defended battle with three humans or more the uncovered screen (the
+  level-up, the loss, the rest of the computer's moves) and the result window's colours may be
+  another human's, not the defender's (inferred; `viewing_player_bit` at a computer's turn not
+  read); (2) begin_humans is the start's count: whether a hot seat left with one human still shows
+  the cover (not read); (3) a guarded mine of a human's is announced as a "garrison"; (4) the
+  defender's level-up and loss shown without any cover, a seat change with no hand-over back to
+  the computer's covered turn (harmless: the cover only hides the map between humans).
+- **The recordings** (hot seat, Red and Blue humans plus a computer that moves first, on a map
+  where it reaches its target on day 1; `sound = true`): `defended-hero` (the computer's hero
+  attacks Blue's hero: the cover's frame (shield, kind 5, blank bar), NewWeek.wav and the music's
+  fade, the box's text and Blue's crest; the battle's panel in Blue's colours; the result window's
+  colours; the return: the computer's screen, an AITheme); `defended-win-level` (Blue's hero wins and
+  levels: the level-up over the uncovered map, whose view); `defended-town` (a town without a hero,
+  lost: "Town", the new owner shown); `defended-visitor` (a visitor and a garrison hero: "Hero", no
+  walls) and `defended-garrison` ("garrison") only if cheap; `human-vs-human` (Red attacks Blue's
+  hero: no box, the panel's colours switching per stack, Auto Combat disabled, the winner's window
+  alone, the walk's track at the return). The reading settles the combinations, the word's choice,
+  the order and the absence of a cover between the sides' turns; the recordings settle the frames,
+  the sounds and whose view and colours are shown.
+- *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
+  and `local_colour` (inferred: two of its 27 uses read).
