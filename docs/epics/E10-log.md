@@ -291,9 +291,17 @@ next): T3b2 whole, a worker sub-agent for each part in turn, one pull request.
   an enemy learning nothing, nothing at a second visit or when the ally knew first;
   `visitables.rs`: the Fountain told, the Spring not), the protocol's (the round trips, the two
   folds), `h3-map`'s view property (both events).
-- **Not measured:** no bench workload reaches the changes (the adventure and server workloads
-  apply with `NoopSink`, which compiles the diff out; the computer turns never observe; the bench
-  maps have no teams, a visit without allies costs one `has_allies` compare).
+- **Measured (the gate failed first):** the workers had judged no workload reached; the scoped
+  verify's bench-check failed 16 adventure workloads (+2.07 % to +9.56 %) while `master` on the same
+  machine stayed inside (reach-towns-36 +1.23 %). Bisected to one hunk of part 2: `known_by`'s match
+  moved into a method `AdventureState::known_of` shrank `observe`'s codegen unit, the units merged
+  otherwise and `movement` joined the reach's unit, where `walking_step` (made unit-private) took
+  its target tile by its road field alone and the search's tile copy broke into eleven loads
+  (`Reach::search` +9.8 %, `walking_step` +9.6 %). Fixed (a tuning sub-agent, seven rounds):
+  `known_of` a free function of `observe` (the units as `master`'s) and `Pricing::road` testing the
+  target's road first (the same result; `walking_step` then costs the same in either layout): all
+  42 workloads inside, none re-baselined (reach-towns-36 +1.23 %, as `master`). The trap in
+  `TRAPS.md` (the codegen unit's).
 - **Left:** a battle's losses on an ally's hero are told by the same diff, with no test of their
   own; a hero coming into sight is not added by the fold for other viewers (SRV-STUB-3), so an
   ally's hero leaving a town's garrison gets its army once its entry is sent again.
