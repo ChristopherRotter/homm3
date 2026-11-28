@@ -2808,7 +2808,9 @@ impl AdventureState {
                 let visitor = (player, hero);
                 self.visit_bonus(rules.1, visitor, visited, bonus, (points, drain), sink);
             }
-            Effect::Fortune(mark) => self.visit_fortune((player, hero), visited, mark, sink),
+            Effect::Fortune(mark) => {
+                self.visit_fortune(rules.1, (player, hero), visited, mark, sink);
+            }
             Effect::Well => outcome = self.visit_well(rules, (player, hero), visited, sink),
             Effect::Spring => {
                 outcome = self.visit_spring(rules, (player, hero), (visited, visit.tile), sink);
@@ -3051,7 +3053,7 @@ impl AdventureState {
                 None => self.accept_search(rules, player, offer, sink),
             },
             OfferKind::OpenBox => self.open_box(rules, offer, sink),
-            OfferKind::SearchPyramid => self.search_pyramid(part, player, offer),
+            OfferKind::SearchPyramid => self.search_pyramid(part, player, offer, sink),
             OfferKind::Boat { .. } => {
                 if let Some(index) = self.offer_object(offer) {
                     self.build_boat((core, part), index, player, sink);
@@ -3407,6 +3409,28 @@ impl AdventureState {
     #[inline]
     pub fn allied(&self, a: PlayerId, b: PlayerId) -> bool {
         self.map.allied(a, b)
+    }
+
+    /// Whether some player of the game has an ally (GAM-TEM-004, E10 T3b2): fewer teams than
+    /// players (one explored layer a team, GAM-TEM-002), so that a game without teams skips the
+    /// team's views' work.
+    #[inline]
+    pub fn has_allies(&self) -> bool {
+        self.explored.len() < usize::from(self.players)
+    }
+
+    /// The allies of `hero`'s owner that see it on the map (GAM-TEM-004, E10 T3b2): its owner's
+    /// team but the owner, each where it sees heroes ([`Self::viewers`]: ADV-FOG-004, -005).
+    // rule: GAM-TEM-004
+    pub fn allies_seeing(&self, core: &Ruleset, hero: &HeroOnMap) -> Viewers {
+        let owner = hero.owner;
+        let seen = self.viewers(core, owner, hero.pos);
+        (0..self.players)
+            .map(PlayerId::new)
+            .filter(|&player| {
+                player != owner && self.allied(player, owner) && seen.contains(player)
+            })
+            .fold(Viewers::NONE, Viewers::with)
     }
 
     /// Each player of the game with its team's explored layer (GAM-TEM-002, E10 T3a), in player

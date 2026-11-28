@@ -400,6 +400,7 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::SirensLoss { .. }
                     | AdventureEventKind::CreaturesUpgraded { .. }
                     | AdventureEventKind::KindKnown { .. }
+                    | AdventureEventKind::ObjectKnown { .. }
                     | AdventureEventKind::BoatSummoned { .. }
                     | AdventureEventKind::BoatCreated { .. }
                     | AdventureEventKind::BoatScuttled { .. } => (None, None),

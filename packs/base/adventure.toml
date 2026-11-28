@@ -874,7 +874,9 @@ university = { offers = 4, price = { gold = 2000 } }
 # nothing, 40 % a treasure or minor artifact, 50 % 2 to 5 of wood to gems, which a full backpack
 # gets instead of the artifact. The Warrior's Tomb (108, 0x4C1F1C): 30/50/15/5 % by class, a
 # question, -3 morale once until the next battle (status bit 21), the artifact left with a full
-# backpack. The Lean To (39, 0x4C157A): 1 to 5 of wood to gems.
+# backpack. The Lean To (39, 0x4C157A): 1 to 5 of wood to gems. ADV-VIS-006 (E10 T3b2): what the
+# Wagon's and the Tomb's visits teach is the visitor's team's (`team`: the original's tile bits,
+# 0x4FBF90), the Corpse's and the Lean To's the visitor's owner's (its player record).
 [[object_type]]
 id = "corpse"
 name = "Corpse"
@@ -887,14 +889,14 @@ id = "wagon"
 name = "Wagon"
 visit = "enter"
 from_above = false
-find = { draws = [{ chance = 10, holds = "nothing" }, { chance = 40, holds = { artifact = ["treasure", "minor"] } }, { chance = 50, holds = { resources = { amount = [2, 5], resources = ["wood", "mercury", "ore", "sulfur", "crystal", "gems"] } } }], full_backpack = "drawn" }
+find = { draws = [{ chance = 10, holds = "nothing" }, { chance = 40, holds = { artifact = ["treasure", "minor"] } }, { chance = 50, holds = { resources = { amount = [2, 5], resources = ["wood", "mercury", "ore", "sulfur", "crystal", "gems"] } } }], full_backpack = "drawn", team = true }
 
 [[object_type]]
 id = "warriors_tomb"
 name = "Warrior's Tomb"
 visit = "enter"
 from_above = false
-find = { draws = [{ chance = 30, holds = { artifact = ["treasure"] } }, { chance = 50, holds = { artifact = ["minor"] } }, { chance = 15, holds = { artifact = ["major"] } }, { chance = 5, holds = { artifact = ["relic"] } }], full_backpack = "stays", question = true, bonus = { morale = -3, mark = 0 } }
+find = { draws = [{ chance = 30, holds = { artifact = ["treasure"] } }, { chance = 50, holds = { artifact = ["minor"] } }, { chance = 15, holds = { artifact = ["major"] } }, { chance = 5, holds = { artifact = ["relic"] } }], full_backpack = "stays", question = true, bonus = { morale = -3, mark = 0 }, team = true }
 
 [[object_type]]
 id = "lean_to"

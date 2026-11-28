@@ -96,6 +96,7 @@ fn find(
             question: false,
             bonus: None,
             leaves,
+            team: false,
         }),
     )
 }
@@ -740,6 +741,7 @@ fn the_class_comes_from_the_kind() {
         question: false,
         bonus: None,
         leaves: true,
+        team: false,
     });
     assert_eq!(Class::of(&leaving), Class::Survivor);
     // The scouting's class numbers.

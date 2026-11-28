@@ -1164,15 +1164,82 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         }],
     );
     assert_eq!(v, before);
-    // Closed: no details, no army; the viewer's own hero keeps its details.
+    // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004); the viewer's own hero
+    // keeps its details.
     fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
-    assert_eq!((&v.heroes[at].details, &v.heroes[at].army), (&None, &None));
+    let shown = v.heroes[at].army.clone();
+    assert_eq!(
+        (&v.heroes[at].details, shown.as_deref().map(<[_]>::len)),
+        (&None, Some(2))
+    );
     assert!(v.decision.is_none());
     assert!(
         v.heroes
             .iter()
             .any(|info| info.id == 4 && info.details.is_some())
     );
+    // An own heroes' meeting's close drops no details.
+    let before = v.clone();
+    v.decision = Some(Decision::Meeting { heroes: [4, 4] });
+    fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
+    assert_eq!(v, before);
+}
+
+/// An ally's hero's army (E10 T3b2, GAM-TEM-004, v91) folds slot by slot as `observe` shows it:
+/// made at its first slot told, a slot filled, changed and emptied; a hero the viewer does not
+/// see changes nothing.
+#[test]
+fn an_ally_s_hero_s_army_folds_slot_by_slot() {
+    let mut v = view();
+    let at = v.heroes.iter().position(|info| info.id == 9).unwrap();
+    assert_eq!(v.heroes[at].army, None);
+    let stack = |slot, count| ArmyStack {
+        slot,
+        creature: 5,
+        count,
+    };
+    let seen = |slot, stack| GameEvent::HeroStackSeen {
+        player: 1,
+        hero: 9,
+        slot,
+        stack,
+    };
+    fold(
+        &mut v,
+        &[
+            seen(3, Some(stack(3, 4))),
+            seen(1, Some(stack(1, 2))),
+            seen(3, Some(stack(3, 5))),
+        ],
+    );
+    assert_eq!(v.heroes[at].army, Some(vec![stack(1, 2), stack(3, 5)]));
+    fold(&mut v, &[seen(1, None)]);
+    assert_eq!(v.heroes[at].army, Some(vec![stack(3, 5)]));
+    // As the engine's event maps and folds.
+    let told = [h3_game::GameEvent::HeroStackSeen {
+        player: PlayerId::new(1),
+        hero: HeroId::new(9),
+        slot: 0,
+        stack: Some(h3_contracts::ArmyStack {
+            slot: 0,
+            creature: h3_kernel::handle::Handle::from_raw(5),
+            count: 7,
+        }),
+    }];
+    fold(&mut v, &events(&told, Viewer::Player(PlayerId::new(1))));
+    assert_eq!(v.heroes[at].army, Some(vec![stack(0, 7), stack(3, 5)]));
+    assert_eq!(events(&told, Viewer::Player(PlayerId::new(0))), []);
+    let before = v.clone();
+    fold(
+        &mut v,
+        &[GameEvent::HeroStackSeen {
+            player: 1,
+            hero: 77,
+            slot: 0,
+            stack: None,
+        }],
+    );
+    assert_eq!(v, before);
 }
 
 #[test]
@@ -1764,6 +1831,73 @@ fn the_fold_keeps_the_bonus_visitables_army_changes_and_the_kind_marks() {
         }
     }
     assert_eq!(v.adventure.kinds, expected);
+}
+
+#[test]
+fn what_an_ally_s_visit_teaches_folds_part_by_part() {
+    // E10 T3b2 (v91; ADV-VIS-006): each part sets the viewer's entry of its object, a new one
+    // last; a price gathers its entries (one of a resource held replaced), a free one is empty.
+    let mut v = view();
+    let entry = |object_type, anchor, known| KnownObject {
+        object_type,
+        anchor,
+        known,
+    };
+    v.adventure.known = vec![entry(1, at(1, 1), Known::Emptied { emptied: false })];
+    let known = |object_type, anchor, part| {
+        adventure(AdventureEvent::ObjectKnown {
+            object_type,
+            anchor,
+            part,
+        })
+    };
+    let price = |resource, amount| KnownPart::Price {
+        entry: Some(Amount { resource, amount }),
+    };
+    fold(
+        &mut v,
+        &[
+            known(1, at(1, 1), KnownPart::Emptied { emptied: true }),
+            known(2, at(2, 0), KnownPart::Spell { spell: Some(4) }),
+            known(3, at(0, 1), KnownPart::Skill { skill: None }),
+            known(4, at(2, 1), price(6, 10)),
+            known(4, at(2, 1), price(1, 2000)),
+            known(4, at(2, 1), price(6, 12)),
+            known(5, at(0, 0), KnownPart::Price { entry: None }),
+            known(6, at(1, 0), KnownPart::Visited),
+            known(2, at(2, 0), KnownPart::Spell { spell: None }),
+        ],
+    );
+    let amount = |resource, amount| Amount { resource, amount };
+    assert_eq!(
+        v.adventure.known,
+        [
+            entry(1, at(1, 1), Known::Emptied { emptied: true }),
+            entry(2, at(2, 0), Known::Spell { spell: None }),
+            entry(3, at(0, 1), Known::Skill { skill: None }),
+            entry(
+                4,
+                at(2, 1),
+                Known::Price {
+                    price: vec![amount(6, 12), amount(1, 2000)],
+                },
+            ),
+            entry(5, at(0, 0), Known::Price { price: vec![] }),
+            entry(6, at(1, 0), Known::Visited),
+        ]
+    );
+    // A price's entry on an entry of another kind replaces it.
+    fold(&mut v, &[known(6, at(1, 0), price(2, 1))]);
+    assert_eq!(
+        v.adventure.known[5],
+        entry(
+            6,
+            at(1, 0),
+            Known::Price {
+                price: vec![amount(2, 1)],
+            },
+        )
+    );
 }
 
 /// A viewer's whole view of town `town` told (`TownChanged`): its owner's, with a hall, unless

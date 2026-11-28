@@ -226,6 +226,11 @@ pub struct Find {
     /// It leaves the map at its visit instead of being emptied in place (E08 T72: the sea's
     /// pickups, ADV-PIK-014 to -016; their visits E08 T74a).
     pub leaves: bool,
+    /// What its visit teaches is its visitor's team's (ADV-VIS-006, E10 T3b2: the original's
+    /// tile bits, `tile_mark_visited_by_team` 0x4FBF90: the Wagon, the Warrior's Tomb); else its
+    /// visitor's owner's alone (the original's player record: the Corpse's +0xC0, the Lean To's
+    /// +0xC4).
+    pub team: bool,
 }
 
 /// [`Find`] as a pack defines it.
@@ -243,6 +248,8 @@ pub struct FindDef {
     /// Whether it leaves the map at its visit (E08 T72); one that does has no
     /// [`TurnDef::Stays`] (E08 T74a).
     pub leaves: bool,
+    /// Whether its knowledge is its visitor's team's (E10 T3b2).
+    pub team: bool,
 }
 
 /// The Pyramid's type (ADV-TCH-008, survey `E08-rewards.md` §7.5): its guards, its spell's level
@@ -501,6 +508,7 @@ pub(super) fn compile_find(scope: &Scope<'_>, def: &FindDef) -> Compiled<Find> {
         question: def.question,
         bonus,
         leaves: def.leaves,
+        team: def.team,
     }))
 }
 
@@ -632,7 +640,7 @@ impl CanonicalHash for Find {
     /// 2 resources: the bounds and the resources; since part v13 3 fixed: the resources, then 0
     /// for no artifact, else 1 and its classes), the turn (0 none, 1 give and its resources,
     /// 2 drawn, 3 stays; since part v13 4 lost), the question, the bonus (0 none, else 1 and it);
-    /// since part v13 whether it leaves.
+    /// since part v13 whether it leaves; since part v27 whether its knowledge is the team's.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_len(self.draws.len());
         for (chance, content) in &self.draws {
@@ -684,6 +692,7 @@ impl CanonicalHash for Find {
             }
         }
         h.write_bool(self.leaves);
+        h.write_bool(self.team);
     }
 }
 

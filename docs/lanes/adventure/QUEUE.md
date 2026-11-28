@@ -12,20 +12,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   state, one explored layer a team, measured (`passage::Side`), §4 re-tested with allies.
 - **T3b1 done** (2026-11-28, `adventure/e10-t3b1`; decision 20; `E10-log.md`): the allies'
   meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
-- **T3b2:** the team's views (§6: GAM-TEM-004, `PlayerView::team`; a hero of the team at the
-  popup's level 2, the exact army: `HeroInfo::army` holds it for the meeting's ally since T3b1,
-  for every team hero then, each army change told to the team) and **the team's knowledge**
-  (found by T3a: ADV-VIS-006's `Visits::known`, a Shrine's spell, a hut's skill, a find emptied,
-  the Pyramid, a Fountain's and a Spring's visit, still the visitor's alone; the original's tile
-  bits are the team's, the Corpse and Lean To the player's own, survey §6: each ally told the
-  content by an event, so the wire's `cross-lane` mapping comes with it).
+- **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
+  (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
 - **T3c** (`cross-lane`, the town lane's files; its inbox told at the start): an ally's town (§7):
   the entering's guild and buildings, the trades (`TWN-STUB-21` lifted), building and recruiting
   the owner's; the siege of an ally's visitor **read first** (`town_visit` 0x4AAFD0,
   `town_defended` 0x5BDFE0), its rule written and tested.
 - **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
   (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220) and T3b1 merged. **Status:** T3b2 next (its cut confirmed at its start).
+- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3c next (the town lane's inbox told at its start).
 
 ## Inbox
 

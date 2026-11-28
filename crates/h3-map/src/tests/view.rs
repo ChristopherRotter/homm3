@@ -4,8 +4,9 @@
 //! it cannot see) and the observation's consistency with the events it is told.
 
 use h3_adventure::{
-    AdventureCommand, AdventureEvent, AdventureEventKind, CastFailure, GuardsView, ObjectKind,
-    ObjectView, OfferKind, OwnHeroView, Pos as TilePos, TileMask, TileView, Viewers,
+    AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, CastFailure,
+    GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos, TileMask, TileView,
+    Viewers,
 };
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -1659,6 +1660,27 @@ fn check_told(
                     event
                 );
             }
+            // E10 T3b2: a part of what an ally's visit taught the viewer (ADV-VIS-006): an object
+            // it did not know and knows after the command; never the visitor's, so none in the
+            // plans, whose players are each on a team of its own (`h3-adventure`'s team tests).
+            GameEvent::Adventure(AdventureEvent {
+                kind:
+                    AdventureEventKind::ObjectKnown {
+                        object_type,
+                        anchor,
+                        ..
+                    },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                let knows = |view: &AdventureObservation| {
+                    view.known
+                        .iter()
+                        .any(|k| (k.object_type, k.anchor) == (object_type, anchor))
+                };
+                prop_assert!(knows(&after.adventure), "{:?}", event);
+                prop_assert!(!knows(&before.adventure), "{:?}", event);
+            }
             // E08 T73: a boarding and a landing, told where the viewer sees heroes on the boat's
             // tile, as it sees the empty boat there (ADV-FOG-008); E08 T74b: a boat leaving with
             // its hero likewise (ADV-SEA-006). E08 T75b follows the boats: a boarding takes the
@@ -2133,6 +2155,23 @@ fn check_told(
             GameEvent::MeetingPartSeen { player, .. } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(matches!(decision, Some(Open::Meeting(_))));
+            }
+            // E10 T3b2 (GAM-TEM-004): an ally's hero's army's slot, told to the ally, as its
+            // observation shows it after the command; none here either (the plans' players are
+            // each on a team of their own: the game's unit tests and `h3-protocol`'s fold test
+            // them).
+            GameEvent::HeroStackSeen {
+                player,
+                hero,
+                slot,
+                stack,
+            } => {
+                prop_assert_eq!(player, viewer);
+                let army = after.heroes.iter().find(|info| info.id == hero);
+                let shown = army
+                    .and_then(|info| info.army.as_ref())
+                    .and_then(|army| army.iter().find(|held| held.slot == slot).copied());
+                prop_assert_eq!(shown, stack, "{:?}", event);
             }
             // E08 T62b1: one event per stack of the group at its opening, in slot order.
             GameEvent::ArmyDialogOpened {

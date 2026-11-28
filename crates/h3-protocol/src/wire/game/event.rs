@@ -11,8 +11,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, Formation, HireSeen, HireTarget,
-    MarketSeen, Month, UniversitySeen, Week,
+    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, Formation, HireSeen,
+    HireTarget, MarketSeen, Month, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill,
@@ -123,6 +123,14 @@ pub enum GameEvent {
     StackChanged {
         player: u8,
         at: ArmySlot,
+        stack: Option<ArmyStack>,
+    },
+    // E10 T3b2 (v91): a slot of an ally's hero's army as the ally sees it (GAM-TEM-004), after the
+    // command's other events and before the owners' `MovementChanged`.
+    HeroStackSeen {
+        player: u8,
+        hero: u16,
+        slot: u8,
         stack: Option<ArmyStack>,
     },
     FormationSet {
@@ -544,6 +552,40 @@ pub enum AdventureEvent {
         tile: Pos,
         boat: u8,
     },
+    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object.
+    ObjectKnown {
+        object_type: u16,
+        anchor: Pos,
+        part: KnownPart,
+    },
+}
+
+/// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;
+/// E10 T3b2, v91): [`super::Known`] part by part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KnownPart {
+    /// A Shrine's spell; none for one without a spell to give.
+    Spell {
+        /// The spell's handle.
+        spell: Option<u16>,
+    },
+    /// A Witch Hut's skill; none for one whose every skill is banned.
+    Skill {
+        /// The skill's handle.
+        skill: Option<u16>,
+    },
+    /// An entry of a gift's drawn price, in the price's order; none for a free price.
+    Price {
+        /// The entry.
+        entry: Option<Amount>,
+    },
+    /// Whether a find is emptied, as the visit left it.
+    Emptied {
+        /// It is emptied.
+        emptied: bool,
+    },
+    /// That the viewer's team visited it, nothing more.
+    Visited,
 }
 
 /// Why a bonus visitable's visit gave nothing (`h3_adventure::NothingWhy`).

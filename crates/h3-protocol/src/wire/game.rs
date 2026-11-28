@@ -41,7 +41,9 @@ pub use command::{
     SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject, TownArmy,
     TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
-pub use event::{AdventureEvent, CastFailure, GameEvent, HeroChange, NothingWhy, ShipyardBlock};
+pub use event::{
+    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, ShipyardBlock,
+};
 pub use lobby::{Computer, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, TownOffer};
@@ -143,7 +145,7 @@ pub struct Adventure {
     /// The keys it holds, bit `c` for the colour `c` (ADV-VIS-003).
     pub keys: u8,
     /// What it learned of objects still on the map by its own visits (ADV-VIS-006), in the
-    /// map's order.
+    /// map's order; since v91 its allies' too (`AdventureEvent::ObjectKnown`).
     pub known: Vec<KnownObject>,
     /// The empty boats it sees, in tile order.
     pub boats: Vec<Boat>,
@@ -414,7 +416,8 @@ pub struct GameReveal {
     /// The adventure map's part.
     pub adventure: AdventureReveal,
     /// The heroes of [`AdventureReveal::heroes`] with their types, in their order, as
-    /// [`GameObservation::heroes`] holds them (none is the viewer's own: none has details).
+    /// [`GameObservation::heroes`] holds them (none is the viewer's own: none has details; an
+    /// ally's has its army, v91).
     pub heroes: Vec<HeroInfo>,
     /// The viewer's views of [`AdventureReveal::towns`], in their order, as
     /// [`GameObservation::towns`] holds them (TWN-VEW-001 to -004).
@@ -507,7 +510,7 @@ pub struct GameObservation {
     /// and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<Decision>,
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
-    /// of its own only (GAM-HER-001).
+    /// of its own only (GAM-HER-001); the army of each of its allies' (v91, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
     /// The viewer's list of heroes (GAM-HER-003; protocol v81, E08 T141a): its heroes on the map in
     /// the order they joined it, its garrison heroes not among them.
@@ -569,6 +572,9 @@ pub enum Week {
 pub struct Player {
     /// Its colour, 0 red to 7 pink.
     pub colour: u8,
+    /// Its team (v91, GAM-TEM-004): the players of one team are allies; a map without teams gives
+    /// each player its own (its index).
+    pub team: u8,
     /// Its turn is running: its group's turn has started and it has not ended its turn.
     pub acting: bool,
 }
@@ -1144,8 +1150,10 @@ pub struct HeroInfo {
     /// Its details, for its owner only; since v89 also for the visitor's owner while its meeting
     /// with this hero, an ally's, is open (GAM-TEM-003).
     pub details: Option<HeroDetails>,
-    /// Its army by slot, for the visitor's owner while its meeting with this hero, an ally's, is
-    /// open (GAM-TEM-003, v89); none otherwise (an own hero's is [`MapHero::own`]'s).
+    /// Its army by slot, exact, for a viewer of its owner's team that is not its owner (v91,
+    /// GAM-TEM-004; kept current by `GameEvent::HeroStackSeen`); in v89 for the visitor's owner
+    /// while its meeting with this hero, an ally's, was open (GAM-TEM-003); none otherwise (an own
+    /// hero's is [`MapHero::own`]'s).
     pub army: Option<Vec<ArmyStack>>,
 }
 

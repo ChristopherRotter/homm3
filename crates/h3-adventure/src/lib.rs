@@ -77,7 +77,7 @@ pub use market::{Lot, MarketParams, MarketParamsError};
 pub use movement::{day_points, diagonal_cost, land_table_points, native_terrain, sea_day_points};
 pub use observe::{
     AdventureObservation, AdventureReveal, BoatView, GarrisonHeroView, GuardsView, HeroView, Known,
-    KnownObject, MonsterView, ObjectView, OwnHeroView, RevealedTile, TileView,
+    KnownObject, KnownPart, MonsterView, ObjectView, OwnHeroView, RevealedTile, TileView,
 };
 pub use persistent::BitGrid;
 pub use reach::Reach;
@@ -188,5 +188,6 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 31;
 /// (E08 T133b, ADV-Q60 (a)): the market parameters' cost resource. v25 (E08 T141a, increment
 /// 15's design note §1, §2): the Prison's and the empty kind's tags 51 and 52, no parameter. v26
 /// (E08 T142a, increment 15's design note §3): the adventure spells' bindings and
-/// `[params.spells]`.
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 26;
+/// `[params.spells]`. v27 (E10 T3b2, ADV-VIS-006): a find's `team`, whether what its visit
+/// teaches is its visitor's team's.
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 27;

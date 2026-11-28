@@ -141,6 +141,7 @@ pub(super) fn rules(faithful: bool) -> Rules {
                             mark: 0,
                         }),
                         leaves: false,
+                        team: true,
                     }),
                 ),
                 ty(
@@ -157,6 +158,7 @@ pub(super) fn rules(faithful: bool) -> Rules {
                         question: false,
                         bonus: None,
                         leaves: false,
+                        team: false,
                     }),
                 ),
                 ty("t:scroll", ObjectKindDef::Scroll),
@@ -181,6 +183,7 @@ pub(super) fn rules(faithful: bool) -> Rules {
                         question: false,
                         bonus: None,
                         leaves: false,
+                        team: false,
                     }),
                 ),
                 ty(
@@ -191,6 +194,7 @@ pub(super) fn rules(faithful: bool) -> Rules {
                         question: false,
                         bonus: None,
                         leaves: false,
+                        team: false,
                     }),
                 ),
             ]);
@@ -204,6 +208,7 @@ pub(super) fn rules(faithful: bool) -> Rules {
                     question: false,
                     bonus: None,
                     leaves: true,
+                    team: false,
                 })
             };
             let fixed = FindContentDef::Fixed {

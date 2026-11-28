@@ -8,7 +8,7 @@ use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
-use h3_adventure::{AdventureEvent, AdventureEventKind as K, ShipyardBlock, Viewers};
+use h3_adventure::{AdventureEvent, AdventureEventKind as K, KnownPart, ShipyardBlock, Viewers};
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
 use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, PlayerId, TownId};
@@ -386,6 +386,23 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             tile: pos_back(tile),
             boat,
         },
+        A::ObjectKnown {
+            object_type,
+            anchor,
+            part,
+        } => K::ObjectKnown {
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+            part: match part {
+                w::KnownPart::Spell { spell } => KnownPart::Spell(spell.map(Handle::from_raw)),
+                w::KnownPart::Skill { skill } => KnownPart::Skill(skill.map(Handle::from_raw)),
+                w::KnownPart::Price { entry } => {
+                    KnownPart::Price(entry.map(|e| (Handle::from_raw(e.resource), e.amount)))
+                }
+                w::KnownPart::Emptied { emptied } => KnownPart::Emptied(emptied),
+                w::KnownPart::Visited => KnownPart::Visited,
+            },
+        },
         A::BonusChanged { hero, morale, luck } => K::BonusChanged {
             hero: id(hero),
             morale,
@@ -718,6 +735,17 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         G::StackChanged { player, at, stack } => GameEvent::StackChanged {
             player: p(player),
             at: slot_back(at),
+            stack: stack.map(stack_back),
+        },
+        G::HeroStackSeen {
+            player,
+            hero,
+            slot,
+            stack,
+        } => GameEvent::HeroStackSeen {
+            player: p(player),
+            hero: id(hero),
+            slot,
             stack: stack.map(stack_back),
         },
         G::FormationSet {
@@ -1296,6 +1324,19 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 slot: 3,
             },
             stack: Some(stack),
+        },
+        // E10 T3b2 (v91): an ally's hero's slot, filled and emptied.
+        GameEvent::HeroStackSeen {
+            player: P0,
+            hero,
+            slot: 2,
+            stack: Some(stack),
+        },
+        GameEvent::HeroStackSeen {
+            player: P0,
+            hero,
+            slot: 4,
+            stack: None,
         },
         GameEvent::FormationSet {
             player: P0,
@@ -2069,6 +2110,47 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
+        // E10 T3b2 (v91): each part of what an ally's visit teaches.
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Spell(Some(Handle::from_raw(3))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Spell(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Skill(Some(Handle::from_raw(5))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Skill(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Price(Some((Handle::from_raw(6), 10))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Price(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Emptied(true),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Visited,
+        },
     ];
     events.extend(adventure.map(|kind| GameEvent::Adventure(AdventureEvent { kind, seen_by })));
     events
@@ -2083,8 +2165,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
-    // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`).
-    assert_eq!(distinct.len(), 56, "{distinct:?}");
+    // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
+    // T3b2: `HeroStackSeen`).
+    assert_eq!(distinct.len(), 57, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

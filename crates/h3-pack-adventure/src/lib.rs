@@ -1085,6 +1085,8 @@ struct FindDto {
     bonus: Option<BonusDto>,
     #[serde(default)]
     leaves: bool,
+    #[serde(default)]
+    team: bool,
 }
 
 #[derive(Deserialize)]
@@ -1301,6 +1303,7 @@ fn object_type(pack: &str, t: ObjectTypeDto) -> Result<ObjectTypeDef, AdventureP
             question: f.question,
             bonus: f.bonus.map(OnceBonus::from),
             leaves: f.leaves,
+            team: f.team,
         }));
     }
     kinds.extend(t.pandora_box.map(|_| ObjectKindDef::PandoraBox));

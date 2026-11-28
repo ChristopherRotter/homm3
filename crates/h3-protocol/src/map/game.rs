@@ -139,7 +139,17 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         week: week_kind(*week),
         players: players
             .iter()
-            .map(|&PlayerView { colour, acting }| Player { colour, acting })
+            .map(
+                |&PlayerView {
+                     colour,
+                     team,
+                     acting,
+                 }| Player {
+                    colour,
+                    team,
+                    acting,
+                },
+            )
             .collect(),
         turn_group: turn_group.iter().map(|p| p.raw()).collect(),
         treasury: treasury.clone(),

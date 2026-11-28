@@ -6,8 +6,8 @@
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureEvent as EngineAdventure, AdventureEventKind, NothingWhy as Why,
-    ShipyardBlock as Block,
+    AdventureEvent as EngineAdventure, AdventureEventKind, KnownPart as EnginePart,
+    NothingWhy as Why, ShipyardBlock as Block,
 };
 use h3_content::Formation as EngineFormation;
 use h3_game::{GameEvent as EngineEvent, HeroChange as EngineChange, Viewer};
@@ -17,14 +17,14 @@ use h3_kernel::handle::Handle;
 use super::command::{artifact_place, slot};
 use super::town_buildings;
 use super::{
-    army_stack, artifact, fort_level, garrison_stack, guild_part, hire_seen, hire_target,
+    amount, army_stack, artifact, fort_level, garrison_stack, guild_part, hire_seen, hire_target,
     hired_part, market_seen, meeting_part, month_kind, pos, primary_skill, tavern_head,
     tavern_part, university_seen, visit_bonus, week_kind,
 };
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
-    AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, NothingWhy,
-    OfferLevels, ShipyardBlock,
+    AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
+    NothingWhy, OfferLevels, ShipyardBlock,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -194,6 +194,18 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::StackChanged { player, at, stack } => GameEvent::StackChanged {
             player: player.raw(),
             at: slot(at),
+            stack: stack.map(army_stack),
+        },
+        // E10 T3b2 (v91).
+        EngineEvent::HeroStackSeen {
+            player,
+            hero,
+            slot,
+            stack,
+        } => GameEvent::HeroStackSeen {
+            player: player.raw(),
+            hero: hero.raw(),
+            slot,
             stack: stack.map(army_stack),
         },
         EngineEvent::FormationSet {
@@ -857,6 +869,28 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
         K::BoatScuttled { tile, boat } => AdventureEvent::BoatScuttled {
             tile: pos(tile),
             boat,
+        },
+        // E10 T3b2 (v91).
+        K::ObjectKnown {
+            object_type,
+            anchor,
+            part,
+        } => AdventureEvent::ObjectKnown {
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
+            part: match part {
+                EnginePart::Spell(spell) => KnownPart::Spell {
+                    spell: spell.map(Handle::raw),
+                },
+                EnginePart::Skill(skill) => KnownPart::Skill {
+                    skill: skill.map(Handle::raw),
+                },
+                EnginePart::Price(entry) => KnownPart::Price {
+                    entry: entry.map(amount),
+                },
+                EnginePart::Emptied(emptied) => KnownPart::Emptied { emptied },
+                EnginePart::Visited => KnownPart::Visited,
+            },
         },
     }
 }

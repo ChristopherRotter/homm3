@@ -92,6 +92,7 @@ fn the_packs_type_the_sea_s_objects() {
             question: false,
             bonus: None,
             leaves: true,
+            team: false,
         })
     );
     assert_eq!(
@@ -109,6 +110,7 @@ fn the_packs_type_the_sea_s_objects() {
             question: false,
             bonus: None,
             leaves: true,
+            team: false,
         })
     );
     let class = |c| FindContent::Artifact(vec![c]);
@@ -125,6 +127,7 @@ fn the_packs_type_the_sea_s_objects() {
             question: false,
             bonus: None,
             leaves: true,
+            team: false,
         })
     );
     assert_eq!(
@@ -786,6 +789,7 @@ fn the_base_pack_types_the_rewards_of_increment_7() {
             question: false,
             bonus: None,
             leaves: false,
+            team: false,
         })
     );
     assert_eq!(
@@ -806,6 +810,7 @@ fn the_base_pack_types_the_rewards_of_increment_7() {
             question: false,
             bonus: None,
             leaves: false,
+            team: true,
         })
     );
     let ObjectKind::Find(tomb) = &ty("base:warriors_tomb").kind else {
@@ -813,6 +818,8 @@ fn the_base_pack_types_the_rewards_of_increment_7() {
     };
     let chances: Vec<_> = tomb.draws.iter().map(|(c, _)| *c).collect();
     assert_eq!(chances, [30, 50, 15, 5]);
+    // E10 T3b2 (ADV-VIS-006): the Wagon's and the Tomb's knowledge is the team's.
+    assert!(tomb.team);
     assert_eq!(
         (&tomb.full_backpack, tomb.question, tomb.bonus),
         (
@@ -839,6 +846,7 @@ fn the_base_pack_types_the_rewards_of_increment_7() {
             question: false,
             bonus: None,
             leaves: false,
+            team: false,
         })
     );
     assert_eq!(ty("base:pandoras_box").kind, ObjectKind::PandoraBox);
@@ -1972,7 +1980,7 @@ fn parses_the_reward_kinds() {
     );
     assert_eq!(
         kind(
-            "find = { draws = [{ chance = 10, holds = \"nothing\" }, { chance = 40, holds = { artifact = [\"minor\"] } }, { chance = 50, holds = { resources = { amount = [2, 5], resources = [\"wood\"] } } }], full_backpack = { give = { coin = 3 } }, question = true, bonus = { morale = -3, luck = 1, mark = 0 } }"
+            "find = { draws = [{ chance = 10, holds = \"nothing\" }, { chance = 40, holds = { artifact = [\"minor\"] } }, { chance = 50, holds = { resources = { amount = [2, 5], resources = [\"wood\"] } } }], full_backpack = { give = { coin = 3 } }, question = true, bonus = { morale = -3, luck = 1, mark = 0 }, team = true }"
         ),
         ObjectKindDef::Find(FindDef {
             draws: vec![
@@ -1994,6 +2002,7 @@ fn parses_the_reward_kinds() {
                 mark: 0
             }),
             leaves: false,
+            team: true,
         })
     );
     // E08 T72: a fixed entry with and without an artifact, the lost turn, leaving.
@@ -2022,6 +2031,7 @@ fn parses_the_reward_kinds() {
             question: false,
             bonus: None,
             leaves: true,
+            team: false,
         })
     );
     assert_eq!(

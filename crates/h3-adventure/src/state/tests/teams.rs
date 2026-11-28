@@ -204,3 +204,239 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
         Err(ArmyCommandError::NotYourHero(blue))
     );
 }
+
+/// The team's knowledge (ADV-VIS-006, E10 T3b2; E10's increment 1's design note §6): what a
+/// visit teaches its team (the original's tile bits, `tile_mark_visited_by_team` 0x4FBF90), each
+/// ally told part by part (`ObjectKnown`); the visitor's owner's own (the original's player
+/// record or dialog) stays its own.
+mod knowledge {
+    use std::vec;
+    use std::vec::Vec;
+
+    use h3_heroes::HeroDetails;
+
+    use super::super::draws::object;
+    use super::super::rewards::{
+        AT, BLUE, GOLD, GUST, HERO, RED, RING, Rules, draw, full, hero, rules, setup_of, store,
+        type_of,
+    };
+    use super::super::*;
+    use crate::observe::{Known, KnownObject, KnownPart};
+    use crate::setup::Holds;
+    use crate::state::Resolved;
+    use crate::testing::{LOGISTICS, started, stream};
+
+    /// A game of the object of type `k` at [`AT`] drawn as `resolved`, red and blue allies when
+    /// `team`.
+    fn game(rules: &Rules, k: &str, resolved: Resolved, team: bool) -> AdventureState {
+        let holds = match k {
+            "t:shrine" => Holds::Spell(None),
+            "t:hut" => Holds::Skills(None),
+            _ => Holds::Nothing,
+        };
+        let setup = setup_of(vec![object(rules, AT.x, k, holds)]);
+        let setup = if team { allies(setup) } else { setup };
+        let mut state = started(rules, &setup).unwrap();
+        draw(&mut state, 0, resolved, &[]);
+        state
+    }
+
+    /// The parts `events` tell of the object at [`AT`], each with its viewers.
+    fn told(rules: &Rules, k: &str, events: &[AdventureEvent]) -> Vec<(KnownPart, Viewers)> {
+        let ty = type_of(rules, k);
+        events
+            .iter()
+            .filter_map(|e| match e.kind {
+                AdventureEventKind::ObjectKnown {
+                    object_type,
+                    anchor,
+                    part,
+                } => {
+                    assert_eq!((object_type, anchor), (ty, AT));
+                    Some((part, e.seen_by))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Red's hero steps toward [`AT`], its details `details`: the outcome and the events.
+    fn visit(
+        rules: &Rules,
+        state: &mut AdventureState,
+        details: HeroDetails,
+    ) -> (AdventureOutcome, Vec<AdventureEvent>) {
+        let command = AdventureCommand::MoveHero {
+            hero: HERO,
+            path: vec![AT],
+        };
+        let mut events = Vec::new();
+        let outcome = state
+            .apply(
+                &rules.0,
+                &rules.1,
+                &store(details),
+                (RED, Weekday::FIRST, &mut stream()),
+                &command,
+                &mut events,
+            )
+            .unwrap();
+        (outcome, events)
+    }
+
+    /// Red accepts the offer of `kind` of the object of type `k`, its hero's details `details`:
+    /// the events.
+    fn accept(
+        rules: &Rules,
+        state: &mut AdventureState,
+        (k, kind): (&str, OfferKind),
+        details: HeroDetails,
+    ) -> Vec<AdventureEvent> {
+        let offer = Offer {
+            hero: HERO,
+            object_type: type_of(rules, k),
+            anchor: AT,
+            kind,
+        };
+        let heroes = store(details);
+        let mut events = Vec::new();
+        state.accept_offer((&rules.0, &rules.1, &heroes), RED, &offer, &mut events);
+        events
+    }
+
+    /// What `player` knows of the objects, as its observation shows it.
+    fn known(rules: &Rules, state: &AdventureState, player: PlayerId) -> Vec<KnownObject> {
+        state.observe(&rules.0, &rules.1, player).known
+    }
+
+    /// The object of type `k` at [`AT`] known as `known`.
+    fn entry(rules: &Rules, k: &str, known: Known) -> KnownObject {
+        KnownObject {
+            object_type: type_of(rules, k),
+            anchor: AT,
+            known,
+        }
+    }
+
+    // covers: ADV-VIS-006
+    #[test]
+    fn an_ally_learns_a_shrine_s_spell_a_witch_hut_s_skill_and_the_tree_s_price() {
+        let rules = rules(true);
+        let blue = Viewers::NONE.with(BLUE);
+        let cases = [
+            (
+                "t:shrine",
+                Resolved::Spell(GUST),
+                [KnownPart::Spell(Some(GUST))],
+            ),
+            ("t:shrine", Resolved::Nothing, [KnownPart::Spell(None)]),
+            (
+                "t:hut",
+                Resolved::Skill(LOGISTICS),
+                [KnownPart::Skill(Some(LOGISTICS))],
+            ),
+            ("t:hut", Resolved::Nothing, [KnownPart::Skill(None)]),
+            (
+                "t:tree",
+                Resolved::Price(1),
+                [KnownPart::Price(Some((GOLD, 2000)))],
+            ),
+            ("t:tree", Resolved::Price(0), [KnownPart::Price(None)]),
+        ];
+        for (k, resolved, parts) in cases {
+            let mut s = game(&rules, k, resolved.clone(), true);
+            let (_, events) = visit(&rules, &mut s, hero());
+            // Blue alone is told, part by part, and knows it as red does.
+            let expected: Vec<_> = parts.iter().map(|&part| (part, blue)).collect();
+            assert_eq!(told(&rules, k, &events), expected, "{k}");
+            assert!(s.knows(RED, 0) && s.knows(BLUE, 0));
+            assert_eq!(known(&rules, &s, BLUE), known(&rules, &s, RED));
+            assert_eq!(known(&rules, &s, BLUE).len(), 1);
+            // A second visit tells nothing anew.
+            let (_, again) = visit(&rules, &mut s, hero());
+            assert_eq!(told(&rules, k, &again), [], "{k}");
+            // An enemy learns nothing, and a game without allies tells nothing.
+            let mut apart = game(&rules, k, resolved, false);
+            let (_, events) = visit(&rules, &mut apart, hero());
+            assert_eq!(told(&rules, k, &events), [], "{k}");
+            assert!(apart.knows(RED, 0) && !apart.knows(BLUE, 0));
+            assert_eq!(known(&rules, &apart, BLUE), []);
+        }
+        // An ally that learned it first leaves the visitor nothing to tell.
+        let mut s = game(&rules, "t:shrine", Resolved::Spell(GUST), true);
+        s.learn(BLUE, 0);
+        let (_, events) = visit(&rules, &mut s, hero());
+        assert_eq!(told(&rules, "t:shrine", &events), []);
+        assert!(s.knows(RED, 0));
+    }
+
+    // covers: ADV-VIS-006
+    #[test]
+    fn an_ally_learns_a_wagon_s_tomb_s_or_pyramid_s_emptying_as_the_visit_left_it() {
+        let rules = rules(true);
+        let blue = Viewers::NONE.with(BLUE);
+        // The Wagon: its resources taken, emptied.
+        let mut s = game(&rules, "t:wagon", Resolved::Nothing, true);
+        let (_, events) = visit(&rules, &mut s, hero());
+        assert_eq!(
+            told(&rules, "t:wagon", &events),
+            [(KnownPart::Emptied(true), blue)]
+        );
+        assert_eq!(
+            known(&rules, &s, BLUE),
+            [entry(&rules, "t:wagon", Known::Emptied(true))]
+        );
+        // The Tomb after its question: a full backpack leaves its artifact, not emptied.
+        let tomb = ("t:tomb", OfferKind::Search);
+        let mut s = game(&rules, "t:tomb", Resolved::Artifact(RING), true);
+        let (outcome, events) = visit(&rules, &mut s, hero());
+        assert!(outcome.offer.is_some());
+        assert_eq!(told(&rules, "t:tomb", &events), []);
+        assert!(!s.knows(BLUE, 0));
+        let events = accept(&rules, &mut s, tomb.clone(), full(hero()));
+        assert_eq!(
+            told(&rules, "t:tomb", &events),
+            [(KnownPart::Emptied(false), blue)]
+        );
+        // Searched again with room: emptied, but known already: nothing told; the observation
+        // shows it as it stands.
+        let events = accept(&rules, &mut s, tomb, hero());
+        assert_eq!(told(&rules, "t:tomb", &events), []);
+        assert_eq!(
+            known(&rules, &s, BLUE),
+            [entry(&rules, "t:tomb", Known::Emptied(true))]
+        );
+        // The Pyramid after its question: guarded, not emptied yet; looted, emptied.
+        let pyramid = ("t:pyramid", OfferKind::SearchPyramid);
+        for (emptied, part) in [
+            (false, KnownPart::Emptied(false)),
+            (true, KnownPart::Emptied(true)),
+        ] {
+            let mut s = game(&rules, "t:pyramid", Resolved::Spell(GUST), true);
+            if emptied {
+                s.visits_mut().empty(0);
+            }
+            let events = accept(&rules, &mut s, pyramid.clone(), hero());
+            assert_eq!(told(&rules, "t:pyramid", &events), [(part, blue)]);
+            assert!(s.knows(BLUE, 0));
+        }
+    }
+
+    // covers: ADV-VIS-006
+    #[test]
+    fn the_corpse_s_the_lean_to_s_and_the_university_s_knowledge_is_the_visitor_s_own() {
+        let rules = rules(true);
+        let cases = [
+            ("t:corpse", Resolved::Nothing),
+            ("t:lean_to", Resolved::Nothing),
+            ("t:university", Resolved::Skills(vec![LOGISTICS])),
+        ];
+        for (k, resolved) in cases {
+            let mut s = game(&rules, k, resolved, true);
+            let (_, events) = visit(&rules, &mut s, hero());
+            assert_eq!(told(&rules, k, &events), [], "{k}");
+            assert!(s.knows(RED, 0) && !s.knows(BLUE, 0), "{k}");
+            assert_eq!(known(&rules, &s, BLUE), [], "{k}");
+        }
+    }
+}

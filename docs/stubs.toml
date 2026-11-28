@@ -98,7 +98,7 @@ epic   = "E16"
 [[stub]]
 id     = "SRV-STUB-4"
 where  = "crates/h3-protocol/src/wire/game/fold.rs::GameObservation::fold_adventure"
-reason = "What a visit tells the viewer: the objects it knows (Adventure::known, ADV-VIS-006) and a once-per-hero visit's mark (OwnMapHero::marks) come with no event, nor does a visit that changes only those and the hero's points (SRV-Q26 (d): rewards-s162-d28 command 35, viewer 1). The adventure lane's inbox (2026-11-09)"
+reason = "What a visit tells the viewer: the objects it knows by its own visits (Adventure::known, ADV-VIS-006; what an ally's visit teaches it comes since v91 as ObjectKnown, E10 T3b2, but the entries' order is the map's and a known find's later emptying is told to nobody) and a once-per-hero visit's mark (OwnMapHero::marks) come with no event, nor does a visit that changes only those and the hero's points (SRV-Q26 (d): rewards-s162-d28 command 35, viewer 1). The adventure lane's inbox (2026-11-09)"
 epic   = "E16"
 
 [[stub]]

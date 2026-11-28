@@ -375,11 +375,11 @@ impl<'a> Pricing<'a> {
     }
 
     /// The road's cost of a step from `from` to `to`, when both tiles have a road: the source's
-    /// road prices it (ADV-MOV-003, D-2).
+    /// road prices it (ADV-MOV-003, D-2). The target's road tested first: where the compiler
+    /// passes `walking_step`'s `to` by its road alone, the test stays a branch on it (E10 T3b2,
+    /// `TRAPS.md`).
     fn road(&self, from: &StaticTile, to: &StaticTile) -> Option<u32> {
-        from.road
-            .filter(|_| to.road.is_some())
-            .and_then(|road| self.road_cost(road))
+        to.road.and(from.road).and_then(|road| self.road_cost(road))
     }
 
     /// A step's cost before the diagonal, from the source tile alone: `road` when given, else the

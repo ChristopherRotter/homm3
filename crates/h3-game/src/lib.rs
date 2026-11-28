@@ -56,6 +56,7 @@ mod ruleset;
 mod setup;
 mod state;
 mod system;
+mod team;
 mod town;
 mod treasury;
 

@@ -16,6 +16,7 @@ use h3_content::{
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroChange, Position, PrimarySkill, VisitBonus};
 
+use crate::observe::KnownPart;
 use crate::ruleset::ObjectTypeId;
 use crate::setup::{Pos, StandError};
 use crate::state::{AdventureState, DaySpellBook, DaySpells, HeldMarks, marks_in, spells_in};
@@ -1797,6 +1798,26 @@ pub enum AdventureEventKind {
     KindKnown {
         /// The type.
         object_type: ObjectTypeId,
+    },
+    /// A player learned a part of what an object holds by its ally's visit (ADV-VIS-006, E10
+    /// T3b2; E10's increment 1's design note §6: the original's tile bits,
+    /// `tile_mark_visited_by_team` 0x4FBF90, for every player of the visitor's team): a Shrine's
+    /// spell, a Witch Hut's skill, the Tree of Knowledge's drawn price, whether a Wagon, a
+    /// Warrior's Tomb or a Pyramid is emptied, that a Fountain of Fortune was visited
+    /// ([`crate::Known`], part by part: [`crate::KnownPart`]; a price entry by entry, a free one
+    /// as one part without an entry). Seen by each of the visitor's allies that did not know it;
+    /// never by the visitor (*agent's call*: its own visit tells it, and a game without allies
+    /// tells nothing new), nor for what the visitor's owner alone learns (a Corpse, a Lean To, a
+    /// Magic Spring, a University: the original's player record or dialog). Told after the
+    /// visit's change of the object (a find's emptying), as it stands then; the observation's
+    /// [`crate::AdventureObservation::known`] holds it from there.
+    ObjectKnown {
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+        /// The part.
+        part: KnownPart,
     },
     /// Summon Boat brought an empty boat beside its caster (ADV-SPL-003, E08 T143a; increment
     /// 15's design note §10.1, §16): the boat left its tile, on any level, and lies empty on the

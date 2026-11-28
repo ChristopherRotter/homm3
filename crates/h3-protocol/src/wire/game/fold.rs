@@ -32,9 +32,9 @@ use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, Artifact,
     ArtifactPlace, Boat, Bonuses, DaySpells, Decision, GameEvent, GameObservation, GameReveal,
     Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo, HiredPart,
-    LevelUp, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels,
-    OwnMapHero, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel, TavernHero, TavernPart,
-    Tile, Town, TownOwnerFacts,
+    Known, KnownObject, KnownPart, LevelUp, MapGarrison, MapHero, MeetingPart, Monster, Object,
+    ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel,
+    TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -188,6 +188,18 @@ impl GameObservation {
                 at,
                 stack,
             } => self.set_stack(at, stack),
+            // E10 T3b2 (v91, GAM-TEM-004): an ally's hero's army, made at its first slot told (a
+            // hero hired or freed in sight comes without it).
+            GameEvent::HeroStackSeen {
+                player: _,
+                hero,
+                slot,
+                stack,
+            } => {
+                if let Some(info) = self.heroes.iter_mut().find(|info| info.id == hero) {
+                    set_slot(info.army.get_or_insert_with(Vec::new), slot, stack);
+                }
+            }
             GameEvent::FormationSet {
                 player: _,
                 hero,
@@ -555,8 +567,9 @@ impl GameObservation {
             }
             // Where they join is the rules' (SRV-Q27 (2); stub: SRV-STUB-9).
             AdventureEvent::CreaturesJoined { .. } => {}
-            // Messages: nothing the view holds changes. What a visit tells the viewer (the objects
-            // it knows, a once-per-hero mark) has no event (SRV-Q26 (d); stub: SRV-STUB-4).
+            // Messages: nothing the view holds changes. What a visit tells its visitor's owner
+            // (the objects it knows, a once-per-hero mark) has no event (SRV-Q26 (d); stub:
+            // SRV-STUB-4); what it teaches the visitor's allies has since v91 (`ObjectKnown`).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
             | AdventureEvent::ObjectEmpty { .. }
@@ -747,6 +760,12 @@ impl GameObservation {
             AdventureEvent::BoatScuttled { tile, boat: _ } => {
                 self.adventure.boats.retain(|empty| empty.tile != tile);
             }
+            // E10 T3b2 (v91): a part of what an ally's visit taught the viewer (ADV-VIS-006).
+            AdventureEvent::ObjectKnown {
+                object_type,
+                anchor,
+                part,
+            } => self.adventure.learn(object_type, anchor, part),
             // Then its battle bonuses and timed marks (v57, E08 T115a): the marks dropped, the
             // sums, the marks gained, each kept sorted.
             AdventureEvent::BonusChanged { hero, morale, luck } => {
@@ -1018,14 +1037,13 @@ impl GameObservation {
     /// is a `GuardsChanged`'s, before or after.
     fn close_decision(&mut self) {
         let decision = self.decision.take();
-        // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of it, its
-        // details and army (the only hero with an army here).
-        if matches!(decision, Some(Decision::Meeting { .. })) {
-            for info in &mut self.heroes {
-                if info.army.take().is_some() {
-                    info.details = None;
-                }
-            }
+        // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of its
+        // details; its army stays, as every ally's hero's (v91, GAM-TEM-004).
+        if let Some(Decision::Meeting { heroes: [_, met] }) = decision
+            && self.own_mut(met).is_none()
+            && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
+        {
+            info.details = None;
         }
         let Some(Decision::ArmyDialog {
             hero: _,
@@ -1281,6 +1299,44 @@ impl Adventure {
         self.boats.retain(|empty| empty.tile != boat.tile);
         let at = self.boats.partition_point(|empty| key(empty) < key(&boat));
         self.boats.insert(at, boat);
+    }
+
+    /// A part of what the viewer learned of the object of type `object_type` on `anchor` (E10
+    /// T3b2, v91; ADV-VIS-006): its entry set to the part, or a price's entry added to the price
+    /// it holds (an entry of that resource replaced). A new entry goes last: the observation's
+    /// order is the map's, which the fold cannot know (`docs/06-security.md`; stub: SRV-STUB-4).
+    fn learn(&mut self, object_type: u16, anchor: Pos, part: KnownPart) {
+        let at = self
+            .known
+            .iter()
+            .position(|held| (held.object_type, held.anchor) == (object_type, anchor));
+        let known = match (part, at.map(|i| &mut self.known[i].known)) {
+            (KnownPart::Price { entry: Some(entry) }, Some(Known::Price { price })) => {
+                match price
+                    .iter_mut()
+                    .find(|held| held.resource == entry.resource)
+                {
+                    Some(held) => *held = entry,
+                    None => price.push(entry),
+                }
+                return;
+            }
+            (KnownPart::Price { entry }, _) => Known::Price {
+                price: entry.into_iter().collect(),
+            },
+            (KnownPart::Spell { spell }, _) => Known::Spell { spell },
+            (KnownPart::Skill { skill }, _) => Known::Skill { skill },
+            (KnownPart::Emptied { emptied }, _) => Known::Emptied { emptied },
+            (KnownPart::Visited, _) => Known::Visited,
+        };
+        match at {
+            Some(i) => self.known[i].known = known,
+            None => self.known.push(KnownObject {
+                object_type,
+                anchor,
+                known,
+            }),
+        }
     }
 
     /// An object left the map (ADV-OBJ-005): what the viewer knew of it goes, and the seen tiles
