@@ -150,6 +150,7 @@ struct Peaks(
     Increment14,
     Guilds,
     Increment15,
+    TownTrades,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -714,6 +715,7 @@ fn main() -> ExitCode {
     failures += increment_14_differences(&peaks.15);
     failures += guild_differences(&peaks.16);
     failures += increment_15_differences(&peaks.17);
+    failures += trade_differences(&peaks.18);
     println!("h3-map: every static layer imports and validates; the import by outcome:");
     for (outcome, maps) in &imports {
         println!("  {outcome}: {}", maps.len());
@@ -925,6 +927,12 @@ fn check(
             map_guilds(&map, &setup, (rules, name), &mut peaks.16)?;
             built_guilds(&setup, &game, rules, name, &mut peaks.16)
                 .map_err(|e| format!("guilds: {e}"))?;
+            // E09 T60a: the boat spots, the players' Marketplaces and the Artifact Merchants'
+            // stock to day 29 (increment 6's design §117, "The census").
+            built_trades(&setup, &game, rules, name, &mut peaks.18)
+                .map_err(|e| format!("trades: {e}"))?;
+            played_stock(&setup, game.clone(), rules, name, &mut peaks.18)
+                .map_err(|e| format!("the stock: {e}"))?;
             // E08 T133a1: the stocks again under the map's bans (GAM-SET-003).
             let banned = (&setup.banned_artifacts[..], MARKETS_IMPORTED);
             built_markets(&game, rules, banned, &mut peaks.5)?;
@@ -5788,6 +5796,330 @@ fn guild_differences(census: &Guilds) -> usize {
     }
     let mut differences = 0;
     for (what, expected, on) in SURVEY_GUILDS {
+        let found = census.0.get(what).copied().unwrap_or(0);
+        if found != expected || on.is_some_and(|on| on != maps(what)) {
+            let survey = on.map_or_else(String::new, |on| format!(" on {on} maps"));
+            println!(
+                "h3-map: the census's {what} ({found} on {} maps) is not the survey's \
+                 ({expected}{survey})",
+                maps(what)
+            );
+            differences += 1;
+        }
+    }
+    differences
+}
+
+/// E09 T60a (increment 6's design note §117, "The census"; exit criterion 11): the town's trades
+/// in the built games, counted with the maps each count is on: the Artifact Merchants' stock at the
+/// start and on day 29 ([`stock_checked`]), every town's boat spot and each playable player's
+/// count of Marketplaces at the start ([`built_trades`]).
+#[derive(Default)]
+struct TownTrades(
+    BTreeMap<&'static str, usize>,
+    BTreeMap<&'static str, BTreeSet<String>>,
+);
+
+impl TownTrades {
+    /// `n` more of `what`, on `map` when `n` is above 0.
+    fn add(&mut self, what: &'static str, n: usize, map: &str) {
+        *self.0.entry(what).or_default() += n;
+        if n > 0 {
+            self.1.entry(what).or_default().insert(map.to_owned());
+        }
+    }
+}
+
+const SPOTS_CASTLE: &str = "boat spots of fixed Castles";
+const SPOTS_FORTRESS: &str = "boat spots of fixed Fortresses";
+const SPOTS_NECROPOLIS: &str = "boat spots of fixed Necropolises";
+const SPOTS_RANDOM: &str = "boat spots of random towns";
+const SPOTS_OTHER: &str = "boat spots of the other fixed factions' towns";
+const SPOTS_TAKEN: &str = "boat spots holding a boat or a hero at the start";
+const SHIPYARDS: &str = "Shipyards standing at the start";
+const PLAYERS: &str = "playable players";
+const PLAYERS_OWNING: &str = "playable players owning a town at the start";
+const COUNTS: [&str; 4] = [
+    "players starting with no Marketplace",
+    "players starting with 1 Marketplace",
+    "players starting with 2 Marketplaces",
+    "players starting with 3 or more Marketplaces",
+];
+const MARKETPLACES: &str = "Marketplaces standing at the start";
+const MARKETPLACES_OWNED: &str = "Marketplaces standing at the start, owned";
+const STOCKS: &str = "stocks drawn (the start's and day 29's)";
+const ENTRIES: [&str; 3] = [
+    "stock entries a treasure",
+    "stock entries a minor",
+    "stock entries a major",
+];
+const FALLBACK: &str = "stock entries of another class (the picker's fallback)";
+const EMPTY: &str = "stock entries empty (TWN-QUIRK-21)";
+const PLACED: &str = "the start's entries holding one of the map's placed artifacts";
+const TWICE: &str = "stocks holding an artifact twice";
+const KEPT: &str = "day 29's entries holding one of the start's seven";
+
+/// Survey `E09-trades.md`'s census (§1.3, §1.4) and the stock's shape (TWN-STK-001, -002: three
+/// treasures, three minors and a major a draw, no map banning a whole class), each count with the
+/// maps it is on where the survey names them; [`trade_differences`] checks the built games'
+/// against them. The stock's other counts (the placed artifacts, the repeats) are printed.
+const SURVEY_TOWN_TRADES: [(&str, usize, Option<usize>); 20] = [
+    (SPOTS_CASTLE, 18, None),
+    (SPOTS_FORTRESS, 5, None),
+    (SPOTS_NECROPOLIS, 0, None),
+    (SPOTS_RANDOM, 27, None),
+    (SPOTS_OTHER, 17, None),
+    (SPOTS_TAKEN, 0, None),
+    (SHIPYARDS, 9, None),
+    (PLAYERS, 744, None),
+    (PLAYERS_OWNING, 741, None),
+    (COUNTS[0], 691, None),
+    (COUNTS[1], 44, None),
+    (COUNTS[2], 9, Some(3)),
+    (COUNTS[3], 0, None),
+    (MARKETPLACES, 148, None),
+    (MARKETPLACES_OWNED, 64, None),
+    (STOCKS, 320, Some(160)),
+    (ENTRIES[0], 960, Some(160)),
+    (ENTRIES[1], 960, Some(160)),
+    (ENTRIES[2], 320, Some(160)),
+    (FALLBACK, 0, None),
+];
+
+/// Whether `town`'s built buildings hold its record's building of key `key` (the census's own
+/// reading, apart from the part's roles).
+fn town_holds(rules: &GameRuleset, town: &h3_towns::Town, key: &str) -> bool {
+    (rules.towns().town(town.faction()))
+        .and_then(|record| record.building_by_key(key))
+        .is_some_and(|building| town.built().contains(building))
+}
+
+/// E09 T60a: a built game's boat spots and Marketplaces (TWN-SET-011, TWN-MKT-001; survey
+/// `E09-trades.md` §1.3, §1.4): each town's spot by its setup's faction (a random town's as
+/// random), a spot a boat or a hero stands on, the Shipyards standing; each playable player's
+/// Marketplaces at the start by the census's reading of its own towns, which
+/// `h3_towns::marketplaces` must give too, and the Marketplaces standing, owned or not. Checked (an
+/// error fails the map): a Shipyard standing without a spot, the engine's count not the census's.
+fn built_trades(
+    setup: &GameSetup,
+    game: &GameState,
+    rules: &GameRuleset,
+    name: &str,
+    census: &mut TownTrades,
+) -> Result<(), String> {
+    let adventure = game.adventure();
+    let map = adventure.map();
+    for (town, index) in setup.towns.iter().zip(0u16..) {
+        let id = TownId::new(index);
+        let stored = (game.towns().get(id)).ok_or_else(|| format!("town {index}: no record"))?;
+        let spot = map.town_boat_spot(id);
+        let shipyard = town_holds(rules, stored, "shipyard");
+        census.add(SHIPYARDS, usize::from(shipyard), name);
+        let Some(spot) = spot else {
+            if shipyard {
+                return Err(format!("town {index}: a Shipyard standing without a spot"));
+            }
+            continue;
+        };
+        let what = match town.faction {
+            TownFaction::Random { .. } => SPOTS_RANDOM,
+            TownFaction::Fixed(faction) => match faction.index() {
+                0 => SPOTS_CASTLE,
+                4 => SPOTS_NECROPOLIS,
+                7 => SPOTS_FORTRESS,
+                _ => SPOTS_OTHER,
+            },
+        };
+        census.add(what, 1, name);
+        let taken = adventure.boats().any(|(_, boat)| boat.tile == spot)
+            || adventure.heroes().iter().any(|hero| hero.pos == spot);
+        census.add(SPOTS_TAKEN, usize::from(taken), name);
+    }
+    for &object in map.towns() {
+        let Some(town) = map.town_id(object).and_then(|id| game.towns().get(id)) else {
+            continue;
+        };
+        let marketplace = usize::from(town_holds(rules, town, "marketplace"));
+        census.add(MARKETPLACES, marketplace, name);
+        let owned = adventure.owner(object).is_some();
+        census.add(MARKETPLACES_OWNED, marketplace * usize::from(owned), name);
+    }
+    let players = u8::try_from(game.players()).map_err(|_| "too many players")?;
+    for player in (0..players).map(PlayerId::new) {
+        let own: Vec<TownId> = (map.towns().iter())
+            .filter(|&&object| adventure.owner(object) == Some(player))
+            .filter_map(|&object| map.town_id(object))
+            .collect();
+        let read = (own.iter())
+            .filter_map(|&id| game.towns().get(id))
+            .filter(|town| town_holds(rules, town, "marketplace"))
+            .count();
+        let engine = h3_towns::marketplaces(game.towns(), rules.towns(), own.iter().copied());
+        if engine != read {
+            return Err(format!(
+                "player {}: the engine counts {engine} Marketplaces, the census {read}",
+                player.raw()
+            ));
+        }
+        census.add(PLAYERS, 1, name);
+        census.add(PLAYERS_OWNING, usize::from(!own.is_empty()), name);
+        census.add(COUNTS[read.min(3)], 1, name);
+    }
+    Ok(())
+}
+
+/// E09 T60a: a game's Artifact Merchants' stock (TWN-STK-001, -002; survey `E09-trades.md` §3.1),
+/// read apart from the picker: an entry per class of the town part's `merchants_stock`, each an
+/// artifact the setup does not ban (the engine's packs hold none of the original's disabled 141 to
+/// 143), of its entry's class, or where the setup bans every artifact of that class one of the four
+/// classes (the fallback, never a special), and empty only where it bans every artifact of the
+/// four. Counted: the entries by class, the fallback's, the empty ones, the stocks holding an
+/// artifact twice; at the start (`start` none) the entries holding one of the map's placed
+/// artifacts, on day 29 those holding one of the start's seven (`start`). Checked (an error fails
+/// the map).
+fn stock_checked(
+    setup: &GameSetup,
+    game: &GameState,
+    rules: &GameRuleset,
+    (name, start): (&str, Option<&[Option<h3_content::ArtifactTypeId>]>),
+    census: &mut TownTrades,
+) -> Result<(), String> {
+    use h3_content::ArtifactClass;
+    const FOUR: [ArtifactClass; 4] = [
+        ArtifactClass::Treasure,
+        ArtifactClass::Minor,
+        ArtifactClass::Major,
+        ArtifactClass::Relic,
+    ];
+    let core = rules.core();
+    let classes = (rules.towns().params()).map_or(&[][..], |p| p.merchants_stock.as_slice());
+    let stock = game.adventure().merchants_stock();
+    if stock.len() != classes.len() {
+        return Err(format!(
+            "{} entries for {} classes",
+            stock.len(),
+            classes.len()
+        ));
+    }
+    let banned = |id: h3_content::ArtifactTypeId| setup.banned_artifacts.contains(&id);
+    let allowed = |class: ArtifactClass| {
+        (core.artifacts().iter().enumerate())
+            .filter(|(_, artifact)| artifact.class == class)
+            .filter_map(|(index, _)| h3_content::ArtifactTypeId::from_index(index))
+            .any(|id| !banned(id))
+    };
+    census.add(STOCKS, 1, name);
+    for (at, (entry, &class)) in stock.iter().zip(classes).enumerate() {
+        let Some(artifact) = *entry else {
+            if FOUR.iter().any(|&c| allowed(c)) {
+                return Err(format!("entry {at} empty with an artifact left: {stock:?}"));
+            }
+            census.add(EMPTY, 1, name);
+            continue;
+        };
+        let drawn = core
+            .artifact(artifact)
+            .ok_or_else(|| format!("entry {at}: no artifact {artifact:?}"))?
+            .class;
+        if banned(artifact) {
+            return Err(format!("entry {at}: a banned artifact {artifact:?}"));
+        }
+        if drawn == class {
+            let by = ENTRIES.get(class as usize).copied().unwrap_or(FALLBACK);
+            census.add(by, 1, name);
+        } else if !allowed(class) && FOUR.contains(&drawn) {
+            census.add(FALLBACK, 1, name);
+        } else {
+            return Err(format!(
+                "entry {at}: {artifact:?} of {drawn:?} for {class:?}"
+            ));
+        }
+    }
+    let drawn: Vec<_> = stock.iter().flatten().collect();
+    let twice = (drawn.iter().enumerate()).any(|(i, a)| drawn[..i].contains(a));
+    census.add(TWICE, usize::from(twice), name);
+    match start {
+        None => {
+            let placed: Vec<h3_content::ArtifactTypeId> = (setup.map.objects.iter())
+                .filter(|object| {
+                    (object.object_type)
+                        .and_then(|ty| rules.adventure().object_type(ty))
+                        .is_some_and(|ty| matches!(ty.kind, ObjectKind::Artifact { classes: None }))
+                })
+                .filter_map(|object| match &object.holds {
+                    Holds::Artifact(item) => Some(item.artifact),
+                    _ => None,
+                })
+                .collect();
+            let n = drawn.iter().filter(|a| placed.contains(a)).count();
+            census.add(PLACED, n, name);
+        }
+        Some(start) => {
+            let n = drawn.iter().filter(|&&a| start.contains(&Some(*a))).count();
+            census.add(KEPT, n, name);
+        }
+    }
+    Ok(())
+}
+
+/// E09 T60a: the stock played by `EndTurn` alone to day 29 (TWN-STK-002; GAM-CAL-002): unchanged
+/// after every turn's end but the one that starts the second month, which draws it anew
+/// ([`stock_checked`] on day 29, against the start's seven). Checked (an error fails the map).
+fn played_stock(
+    setup: &GameSetup,
+    mut game: GameState,
+    rules: &GameRuleset,
+    name: &str,
+    census: &mut TownTrades,
+) -> Result<(), String> {
+    stock_checked(setup, &game, rules, (name, None), census)
+        .map_err(|e| format!("the start's: {e}"))?;
+    let start = game.adventure().merchants_stock().to_vec();
+    let mut sink = Vec::new();
+    while game.day() < GROWTH_DAYS {
+        let day = game.day();
+        let player = (game.turn_group().iter().copied())
+            .find(|&player| game.is_acting(player))
+            .ok_or_else(|| format!("day {day}: no player acting"))?;
+        let before = game.adventure().merchants_stock().to_vec();
+        let end = h3_game::apply(
+            &mut game,
+            rules,
+            Actor::Player(player),
+            GameCommand::EndTurn,
+            &mut sink,
+        );
+        end.map_err(|e| format!("day {day}: EndTurn refused: {e:?}"))?;
+        sink.clear();
+        if game.day() == GROWTH_DAYS {
+            stock_checked(setup, &game, rules, (name, Some(&start)), census)
+                .map_err(|e| format!("day {GROWTH_DAYS}'s: {e}"))?;
+        } else if game.adventure().merchants_stock() != &before[..] {
+            return Err(format!("day {}: the stock changed", game.day()));
+        }
+    }
+    Ok(())
+}
+
+/// E09 T60a: the town's trades' census printed and checked against the survey's
+/// ([`SURVEY_TOWN_TRADES`]); the number of differences.
+fn trade_differences(census: &TownTrades) -> usize {
+    println!(
+        "  the town's trades (seed {SEED}): the boat spots, the players' Marketplaces at the start \
+         and the Artifact Merchants' stock at the start and on day {GROWTH_DAYS}, each checked:"
+    );
+    let maps = |what: &str| census.1.get(what).map_or(0, BTreeSet::len);
+    for (what, n) in &census.0 {
+        println!("    {what}: {n} ({} maps)", maps(what));
+    }
+    for what in [COUNTS[2], PLACED, TWICE, FALLBACK, EMPTY] {
+        if let Some(on) = census.1.get(what) {
+            let names: Vec<&str> = on.iter().map(String::as_str).collect();
+            println!("      {what}: {}", names.join(", "));
+        }
+    }
+    let mut differences = 0;
+    for (what, expected, on) in SURVEY_TOWN_TRADES {
         let found = census.0.get(what).copied().unwrap_or(0);
         if found != expected || on.is_some_and(|on| on != maps(what)) {
             let survey = on.map_or_else(String::new, |on| format!(" on {on} maps"));
