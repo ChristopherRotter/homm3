@@ -24,9 +24,10 @@ use h3_map::RawMap;
 use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster, ObjectTemplate,
-    PANDORA_OBJECT, Patch, Pile, Player, RewardBody, RewardObject, RiverKind, Road, RoadKind,
-    SHRINE_OBJECTS, Terrain, TimedEvent, Town, TownBuildings, Underground, WITCH_HUT_OBJECT,
+    GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
+    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
+    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Terrain, TimedEvent, Town,
+    TownBuildings, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -433,7 +434,8 @@ pub struct ObjectSpec {
     pub monster: Option<MonsterSpec>,
     /// The guards of a resource pile (79, with its `amount` or a drawn one) or an artifact (5),
     /// and their message's text (T2b1): the game asks it before their battle; an empty one makes
-    /// a pile's guards fight at once and an artifact's question the game's own.
+    /// a pile's guards fight at once and an artifact's question the game's own. Since E24 M5 T6b
+    /// a garrison's (33, 219) army, without a text, the garrison its `owner`'s (design §5.34).
     #[serde(default)]
     pub guards: Option<GuardsSpec>,
 }
@@ -535,6 +537,22 @@ impl ObjectSpec {
                     text: text(),
                     guards,
                 })))
+            }
+            // E24 M5 T6b (design §5.34): a garrison's army (its guards, without a text: a
+            // garrison with no other body is bodied by them alone), its owner the object's.
+            (None, None, None, None, None)
+                if matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT)
+                    && text().is_empty() =>
+            {
+                Ok(MapObject::Owned(OwnedObject {
+                    tile,
+                    template: template.clone(),
+                    body: OwnedBody::Garrison {
+                        owner: self.owner,
+                        army: guards.unwrap_or([None; ARMY_SLOTS]),
+                        removable: true,
+                    },
+                }))
             }
             (None, None, None, None, Some(m)) if class == MONSTER_CLASS && guards.is_none() => {
                 if m.disposition > 4 || !(1..=0xFFF).contains(&m.count) {
