@@ -99,6 +99,7 @@ fn find() -> FindDef {
             mark: 0,
         }),
         leaves: false,
+        team: false,
     }
 }
 
@@ -261,6 +262,7 @@ fn compiles_the_reward_kinds() {
                 mark: 0
             }),
             leaves: false,
+            team: false,
         })
     );
     assert_eq!(kind(10), ObjectKind::PandoraBox);
@@ -1124,6 +1126,7 @@ fn sea_find() -> FindDef {
         question: false,
         bonus: None,
         leaves: true,
+        team: false,
     }
 }
 
@@ -1171,6 +1174,7 @@ fn the_sea_s_kinds_compile_and_are_checked() {
         question: false,
         bonus: None,
         leaves: true,
+        team: false,
     };
     assert_eq!(kind_of(&part, 9), ObjectKind::Find(find.clone()));
     // A find that leaves is visited as a find (E08 T74a; on water from a boat only: the

@@ -581,6 +581,8 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
                         mark: 0,
                     }),
                     leaves: false,
+                    // E10 T3b2: the base pack's (ADV-VIS-006).
+                    team: true,
                 }),
             ),
             // E08 T62b1: Pandora's Box and a Pyramid of 4 imps and a stack of 2 gogs

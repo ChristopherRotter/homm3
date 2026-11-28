@@ -11,7 +11,7 @@ use std::vec::Vec;
 use super::teleporters::{HERO, ONTO, RED, Rules, p, stack};
 use super::*;
 use crate::command::{Drowned, HeroGains, NothingWhy};
-use crate::observe::{Known, KnownObject};
+use crate::observe::{Known, KnownObject, KnownPart};
 use crate::ruleset::{BONUS_DAYS, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::state::visitables::sirens_keep;
 use crate::testing::{GNOLL, PIKEMAN, hero_at, hero_details, key, movement_rules_with, started};
@@ -323,6 +323,54 @@ fn a_fountain_of_fortune_gives_its_weeks_value_and_its_team_knows_it() {
     );
     // The values are hashed (v24).
     assert_ne!(s.state_hash(), hash);
+}
+
+// covers: ADV-VIS-006
+#[test]
+fn a_fountain_of_fortune_is_known_to_its_team_and_a_magic_spring_to_its_visitor_alone() {
+    // E10 T3b2 (E10's increment 1's design note §6): the Fountain's tile bits are the team's,
+    // told to the ally (`ObjectKnown`, visited); the Spring's record bit the visitor's own.
+    let rules = visitable_rules(true);
+    let blue = PlayerId::new(1);
+    let objects = [("t:fountain", ONTO[0], 1), ("t:spring", p(5, 0), 1)];
+    let mut s = started(&rules, &allies(map(&rules, &objects))).unwrap();
+    let parts = |events: &[AdventureEvent]| -> Vec<(AdventureEventKind, Viewers)> {
+        events
+            .iter()
+            .filter(|e| matches!(e.kind, AdventureEventKind::ObjectKnown { .. }))
+            .map(|e| (e.kind, e.seen_by))
+            .collect()
+    };
+    let fountain = rules.1.object_type_by_key("t:fountain").unwrap();
+    let (_, events) = go(&mut s, &rules, &ONTO[..1], (1, 0));
+    let visited = AdventureEventKind::ObjectKnown {
+        object_type: fountain,
+        anchor: ONTO[0],
+        part: KnownPart::Visited,
+    };
+    assert_eq!(parts(&events), [(visited, Viewers::NONE.with(blue))]);
+    let entry = KnownObject {
+        object_type: fountain,
+        anchor: ONTO[0],
+        known: Known::Visited,
+    };
+    assert_eq!(
+        s.observe(&rules.0, &rules.1, blue).known,
+        std::slice::from_ref(&entry)
+    );
+    // Again: nothing anew.
+    let (_, events) = again(&mut s, &rules, (1, 0));
+    assert_eq!(parts(&events), []);
+    // The Spring: red's alone.
+    let (_, events) = go(
+        &mut s,
+        &rules,
+        &[p(2, 1), p(3, 0), p(4, 0), p(5, 0)],
+        (1, 0),
+    );
+    assert_eq!(parts(&events), []);
+    assert!(s.knows(RED, 1) && !s.knows(blue, 1));
+    assert_eq!(s.observe(&rules.0, &rules.1, blue).known, [entry]);
 }
 
 // covers: ADV-BON-003, ADV-BON-002

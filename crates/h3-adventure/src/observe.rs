@@ -76,7 +76,8 @@ pub struct AdventureObservation {
     /// players' keys never show (ADR-0016 point 6).
     pub keys: u8,
     /// What the viewer learned of objects still on the map by its own visits (ADV-VIS-006, E08
-    /// T62a), in the map's order; other players' knowledge never shows.
+    /// T62a) and, since E10 T3b2, by its allies' where the original's mark is the team's, in the
+    /// map's order; other players' knowledge never shows.
     pub known: Vec<KnownObject>,
     /// The empty boats the viewer sees, on a tile where it sees heroes (ADV-FOG-008, E08 T72), in
     /// tile order (level, row, column).
@@ -241,8 +242,8 @@ pub struct MonsterView {
     pub count_word: u8,
 }
 
-/// What a viewer learned of an object by a visit of its own (ADV-VIS-006, E08 T62a), named by its
-/// type and anchor as [`ObjectView`] names it.
+/// What a viewer learned of an object by a visit of its own or, since E10 T3b2, of its team's
+/// (ADV-VIS-006, E08 T62a), named by its type and anchor as [`ObjectView`] names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KnownObject {
     /// Its object type.
@@ -273,6 +274,23 @@ pub enum Known {
     /// never shows; as a weekly object's mark says "visited once"). Since E08 T124b2 a creature
     /// bank's team mark (increment 13's design note §10: its level, its reward and whether it is
     /// looted never show; the hint by the mark is T125a's).
+    Visited,
+}
+
+/// One part of what a player learned of an object by its team's visit (ADV-VIS-006, E10 T3b2;
+/// [`crate::AdventureEventKind::ObjectKnown`]): [`Known`] told part by part, so that an event
+/// stays `Copy`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KnownPart {
+    /// [`Known::Spell`].
+    Spell(Option<SpellId>),
+    /// [`Known::Skill`].
+    Skill(Option<SkillId>),
+    /// An entry of [`Known::Price`], in the price's order; none for a free price (no entry).
+    Price(Option<(ResourceId, u32)>),
+    /// [`Known::Emptied`].
+    Emptied(bool),
+    /// [`Known::Visited`].
     Visited,
 }
 
@@ -604,10 +622,10 @@ impl AdventureState {
             .collect()
     }
 
-    /// What `viewer` learned of the objects still on the map by its own visits (ADV-VIS-006,
-    /// [`AdventureObservation::known`]): a Shrine's spell, a Witch Hut's skill, a gift's drawn
-    /// price, a University's skills, whether a find is emptied, that a bank was visited (E08
-    /// T124b2); none without the visits' block.
+    /// What `viewer` learned of the objects still on the map by its own visits and its allies'
+    /// (ADV-VIS-006, [`AdventureObservation::known`]): a Shrine's spell, a Witch Hut's skill, a
+    /// gift's drawn price, a University's skills, whether a find is emptied, that a bank was
+    /// visited (E08 T124b2); none without the visits' block.
     /// The static map's objects only: a visit teaches nothing of a monster (E08 T85a's audit).
     // rule: ADV-VIS-006
     fn known_by(&self, part: &AdventureRuleset, viewer: PlayerId) -> Vec<KnownObject> {
@@ -626,32 +644,35 @@ impl AdventureState {
                 typed.map(|(object_type, ty)| KnownObject {
                     object_type,
                     anchor: object.anchor,
-                    known: match (&ty.kind, &object.resolved) {
-                        (ObjectKind::Shrine { .. }, &Resolved::Spell(spell)) => {
-                            Known::Spell(Some(spell))
-                        }
-                        (ObjectKind::Shrine { .. }, _) => Known::Spell(None),
-                        (ObjectKind::WitchHut { .. }, &Resolved::Skill(skill)) => {
-                            Known::Skill(Some(skill))
-                        }
-                        (ObjectKind::WitchHut { .. }, _) => Known::Skill(None),
-                        (ObjectKind::Gift(gift), _) => {
-                            Known::Price(self.gift_price(index, gift).clone())
-                        }
-                        (ObjectKind::University { .. }, resolved) => {
-                            Known::Skills(resolved.skills().to_vec())
-                        }
-                        (
-                            ObjectKind::FountainOfFortune { .. }
-                            | ObjectKind::MagicSpring
-                            | ObjectKind::Bank(_),
-                            _,
-                        ) => Known::Visited,
-                        _ => Known::Emptied(self.is_emptied(index)),
-                    },
+                    known: self.known_of(&ty.kind, (index, object)),
                 })
             })
             .collect()
+    }
+
+    /// What a player that knows `object`, at `index`, of the kind `kind`, knows of it
+    /// (ADV-VIS-006): the observation's ([`Self::known_by`]) and, part by part, the team's
+    /// event's (E10 T3b2, [`AdventureEventKind::ObjectKnown`]).
+    pub(crate) fn known_of(
+        &self,
+        kind: &ObjectKind,
+        (index, object): (usize, &MapObject),
+    ) -> Known {
+        match (kind, &object.resolved) {
+            (ObjectKind::Shrine { .. }, &Resolved::Spell(spell)) => Known::Spell(Some(spell)),
+            (ObjectKind::Shrine { .. }, _) => Known::Spell(None),
+            (ObjectKind::WitchHut { .. }, &Resolved::Skill(skill)) => Known::Skill(Some(skill)),
+            (ObjectKind::WitchHut { .. }, _) => Known::Skill(None),
+            (ObjectKind::Gift(gift), _) => Known::Price(self.gift_price(index, gift).clone()),
+            (ObjectKind::University { .. }, resolved) => Known::Skills(resolved.skills().to_vec()),
+            (
+                ObjectKind::FountainOfFortune { .. }
+                | ObjectKind::MagicSpring
+                | ObjectKind::Bank(_),
+                _,
+            ) => Known::Visited,
+            _ => Known::Emptied(self.is_emptied(index)),
+        }
     }
 }
 
@@ -844,6 +865,7 @@ impl AdventureEvent {
                 | AdventureEventKind::SirensLoss { .. }
                 | AdventureEventKind::CreaturesUpgraded { .. }
                 | AdventureEventKind::KindKnown { .. }
+                | AdventureEventKind::ObjectKnown { .. }
                 | AdventureEventKind::BoatCreated { .. }
                 | AdventureEventKind::BoatScuttled { .. } => self.kind,
             },

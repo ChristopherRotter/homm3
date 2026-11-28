@@ -41,7 +41,9 @@ pub use command::{
     SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject, TownCommand,
     TownHeroChange, TownReject, UniversityAnswer,
 };
-pub use event::{AdventureEvent, CastFailure, GameEvent, HeroChange, NothingWhy, ShipyardBlock};
+pub use event::{
+    AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, ShipyardBlock,
+};
 pub use lobby::{Computer, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{DIRECTIONS, GameAnswer, GameQuery, Moves, TownOffer};
@@ -143,7 +145,7 @@ pub struct Adventure {
     /// The keys it holds, bit `c` for the colour `c` (ADV-VIS-003).
     pub keys: u8,
     /// What it learned of objects still on the map by its own visits (ADV-VIS-006), in the
-    /// map's order.
+    /// map's order; since v90 its allies' too (`AdventureEvent::ObjectKnown`).
     pub known: Vec<KnownObject>,
     /// The empty boats it sees, in tile order.
     pub boats: Vec<Boat>,

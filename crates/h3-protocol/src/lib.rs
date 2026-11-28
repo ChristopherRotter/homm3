@@ -300,7 +300,10 @@ pub mod wire;
 /// team's views (GAM-TEM-004): `Player::team`, `HeroInfo::army` for every hero of the viewer's
 /// allies (no longer the meeting's alone: a meeting's close drops the ally's hero's details only),
 /// `GameEvent::HeroStackSeen` (a slot of an ally's hero's army a command changed, told to the
-/// ally).
+/// ally); the team's knowledge (ADV-VIS-006): `AdventureEvent::ObjectKnown` with
+/// `wire::game::KnownPart` (a part of what an ally's visit taught the viewer of an object: a
+/// Shrine's spell, a Witch Hut's skill, the Tree's price entry by entry, a Wagon's, a Tomb's or a
+/// Pyramid's emptying, a Fountain's visit), folded into `Adventure::known`.
 pub const PROTOCOL_VERSION: u32 = 90;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

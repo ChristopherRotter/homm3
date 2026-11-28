@@ -2808,7 +2808,9 @@ impl AdventureState {
                 let visitor = (player, hero);
                 self.visit_bonus(rules.1, visitor, visited, bonus, (points, drain), sink);
             }
-            Effect::Fortune(mark) => self.visit_fortune((player, hero), visited, mark, sink),
+            Effect::Fortune(mark) => {
+                self.visit_fortune(rules.1, (player, hero), visited, mark, sink);
+            }
             Effect::Well => outcome = self.visit_well(rules, (player, hero), visited, sink),
             Effect::Spring => {
                 outcome = self.visit_spring(rules, (player, hero), (visited, visit.tile), sink);
@@ -3051,7 +3053,7 @@ impl AdventureState {
                 None => self.accept_search(rules, player, offer, sink),
             },
             OfferKind::OpenBox => self.open_box(rules, offer, sink),
-            OfferKind::SearchPyramid => self.search_pyramid(part, player, offer),
+            OfferKind::SearchPyramid => self.search_pyramid(part, player, offer, sink),
             OfferKind::Boat { .. } => {
                 if let Some(index) = self.offer_object(offer) {
                     self.build_boat((core, part), index, player, sink);

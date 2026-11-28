@@ -155,19 +155,20 @@ impl AdventureState {
 
     /// A Fountain of Fortune's visit by `player`'s hero `hero` (ADV-BON-003; increment 12's design
     /// note §8.2; survey §10.2, §10.6): first, on every visit, the fountain's knowledge for the
-    /// visitor's team (ADV-VIS-006: the original's tile team bits, which the hint reads; the
-    /// visitor alone until E10), then, while the hero does not hold `mark`, the fountain's value
+    /// visitor's team (ADV-VIS-006: the original's tile team bits, which the hint reads; its
+    /// allies since E10 T3b2, [`Self::teach`]), then, while the hero does not hold `mark`, the fountain's value
     /// as luck under it (drawn when the game was built and at each week's start). Holding the
     /// mark: nothing, told. The value is never shown; its holder learns it as its hero's bonus.
     // rule: ADV-BON-003, ADV-VIS-006
     pub(super) fn visit_fortune<S: Sink>(
         &mut self,
+        part: &AdventureRuleset,
         (player, hero): (PlayerId, HeroId),
         object: Visited,
         mark: u8,
         sink: &mut S,
     ) {
-        self.learn(player, object.0);
+        self.teach(part, player, (object.0, object.1), sink);
         let luck = self
             .fortunes
             .as_deref()
@@ -214,8 +215,9 @@ impl AdventureState {
 
     /// A Magic Spring's visit by `player`'s hero `hero` from the entrance `tile` (ADV-BON-007;
     /// increment 12's design note §8.4; survey §10.2, §10.6, D-62): on every visit first the
-    /// Spring's knowledge for the visitor's team (the original's player record's +0xBC bit, the
-    /// hint's; ADV-VIS-006) and the kind mark; then the entrance's state: emptied this week,
+    /// Spring's knowledge for the visitor's owner (the original's player record's +0xBC bit, the
+    /// hint's, the current player's alone: no ally learns it, E10 T3b2; ADV-VIS-006) and the
+    /// team's kind mark; then the entrance's state: emptied this week,
     /// nothing, told; full, with spell points below twice the hero's maximum, the points set to
     /// twice it (saturating at the 16 bits) and the entrance emptied; at or above, nothing, told,
     /// the entrance staying full. The other entrance keeps its own state.

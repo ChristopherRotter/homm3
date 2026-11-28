@@ -3,7 +3,8 @@
 //! hero's parts, which red's observation shows while it is open (the user's call at T3b's start);
 //! onto blue's hero only gifts, each told to blue too, every other command naming it refused
 //! with `AllyHero`, nothing changed; the listing holds the gifts alone; the Scholar's lessons told
-//! to each hero's owner.
+//! to each hero's owner. E10 T3b2: each ally's hero's army exact (GAM-TEM-004), and what a visit
+//! teaches the visitor's team (ADV-VIS-006).
 
 use h3_heroes::{ArtifactInstance, ArtifactPlace, Position, wearing};
 
@@ -499,4 +500,72 @@ fn each_slot_a_command_changes_in_a_hero_s_army_is_told_to_its_owner_s_ally_alon
     let events = run(&mut apart, &rules, RED_ACTOR, army(split)).unwrap();
     assert_eq!(events.len(), 2);
     assert!(team::TeamArmies::of(&apart).is_none());
+}
+
+// covers: ADV-VIS-006
+#[test]
+fn what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it() {
+    use h3_adventure::{
+        AdventureEvent, AdventureEventKind, Holds, Known, KnownObject, KnownPart, Viewers,
+    };
+
+    use super::decisions::{ACCEPT, play};
+    use super::rewards::{AT, reward_at};
+
+    let rules = rules();
+    let tomb = rules.adventure().object_type_by_key("t:tomb").unwrap();
+    let run_game = |allied: bool| {
+        let mut setup = setup();
+        setup.map.objects = vec![reward_at(&rules, "t:tomb", Holds::Nothing)];
+        if allied {
+            setup.players[1].team = 0;
+        }
+        let mut state = GameState::new(&rules, &setup, 7).unwrap();
+        play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+        let events = play(&mut state, &rules, RED, ACCEPT).unwrap();
+        let known: Vec<GameEvent> = events
+            .into_iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::ObjectKnown { .. },
+                        ..
+                    })
+                )
+            })
+            .collect();
+        (state, known)
+    };
+    // The Tomb searched: blue, red's ally, is told it emptied, and its observation shows it.
+    let (state, known) = run_game(true);
+    let told = GameEvent::Adventure(AdventureEvent {
+        kind: AdventureEventKind::ObjectKnown {
+            object_type: tomb,
+            anchor: AT,
+            part: KnownPart::Emptied(true),
+        },
+        seen_by: Viewers::NONE.with(BLUE),
+    });
+    assert_eq!(known, [told]);
+    assert_eq!(project(&told, Viewer::Player(BLUE)), Some(told));
+    assert_eq!(project(&told, Viewer::Player(RED)), None);
+    let entry = KnownObject {
+        object_type: tomb,
+        anchor: AT,
+        known: Known::Emptied(true),
+    };
+    for player in [RED, BLUE] {
+        let seen = observe(&state, &rules, Viewer::Player(player));
+        assert_eq!(seen.adventure.known, std::slice::from_ref(&entry));
+    }
+    // Blue apart: nothing told, nothing known.
+    let (state, known) = run_game(false);
+    assert_eq!(known, []);
+    assert_eq!(
+        observe(&state, &rules, Viewer::Player(BLUE))
+            .adventure
+            .known,
+        []
+    );
 }

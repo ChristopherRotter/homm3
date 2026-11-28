@@ -20,10 +20,11 @@ use h3_heroes::{
 
 use super::{AdventureState, MapObject, Resolved, Visits};
 use crate::command::{
-    AdventureOutcome, Choice, ChoiceKind, HeroGains, Offer, OfferKind, Pick, Sink, UniversityPlace,
-    UniversityVisit,
+    AdventureEvent, AdventureEventKind, AdventureOutcome, Choice, ChoiceKind, HeroGains, Offer,
+    OfferKind, Pick, Sink, UniversityPlace, UniversityVisit, Viewers,
 };
 use crate::movement::details_of;
+use crate::observe::{Known, KnownPart};
 use crate::ruleset::{
     AdventureRuleset, Chest, Find, Gift, Gives, ObjectKind, ObjectTypeId, Resources, Turn,
 };
@@ -94,6 +95,67 @@ impl AdventureState {
     pub(super) fn learn(&mut self, player: PlayerId, index: usize) {
         if !self.knows(player, index) {
             self.visits_mut().learn(player, index);
+        }
+    }
+
+    /// `player`'s team learns what a visit left on the object at `index` of type `object_type`
+    /// (ADV-VIS-006, E10 T3b2; E10's increment 1's design note §6: the original's tile bits,
+    /// `tile_mark_visited_by_team` 0x4FBF90, set for every player of the visitor's team, as a
+    /// bank's marks, [`Self::mark_bank`]): `player` learns it ([`Self::learn`]), then each of its
+    /// allies that did not know it, each told it as it stands now, part by part
+    /// ([`AdventureEventKind::ObjectKnown`]; the visitor is not told, *agent's call*). A game
+    /// without allies does the visitor's part alone.
+    // rule: ADV-VIS-006
+    pub(super) fn teach<S: Sink>(
+        &mut self,
+        part: &AdventureRuleset,
+        player: PlayerId,
+        (index, object_type): (usize, ObjectTypeId),
+        sink: &mut S,
+    ) {
+        self.learn(player, index);
+        if !self.has_allies() {
+            return;
+        }
+        let told = (0..self.players)
+            .map(PlayerId::new)
+            .filter(|&p| self.allied(p, player) && !self.knows(p, index))
+            .fold(Viewers::NONE, Viewers::with);
+        let Some(ty) = part
+            .object_type(object_type)
+            .filter(|_| told != Viewers::NONE)
+        else {
+            return;
+        };
+        for p in (0..self.players).map(PlayerId::new) {
+            if told.contains(p) {
+                self.learn(p, index);
+            }
+        }
+        let object = self.object_at(index);
+        let anchor = object.anchor;
+        let mut tell = |part| {
+            sink.emit(AdventureEvent {
+                kind: AdventureEventKind::ObjectKnown {
+                    object_type,
+                    anchor,
+                    part,
+                },
+                seen_by: told,
+            });
+        };
+        match self.known_of(&ty.kind, (index, object)) {
+            Known::Price(price) if !price.is_empty() => {
+                for &entry in &price {
+                    tell(KnownPart::Price(Some(entry)));
+                }
+            }
+            Known::Price(_) => tell(KnownPart::Price(None)),
+            Known::Spell(spell) => tell(KnownPart::Spell(spell)),
+            Known::Skill(skill) => tell(KnownPart::Skill(skill)),
+            Known::Emptied(emptied) => tell(KnownPart::Emptied(emptied)),
+            // A University's skills are its visitor's owner's alone (its dialog's): never taught.
+            Known::Visited | Known::Skills(_) => tell(KnownPart::Visited),
         }
     }
 
@@ -231,8 +293,8 @@ impl AdventureState {
     /// A once-per-hero gift's visit (ADV-TCH-001 to -003; survey §6.2 to §6.4): a hero holding the
     /// gift's mark is refused (the original's "already visited"), as one the Library does not
     /// admit (`h3_heroes::library_admits`, no mark). A gift whose type draws its price (the Tree of
-    /// Knowledge) tells the visitor's owner the drawn price (ADV-VIS-006, before its price's
-    /// test). Then a choice of two primary skills opens as the player's choice, for the gift's
+    /// Knowledge) tells the visitor's team the drawn price (ADV-VIS-006, before its price's
+    /// test; its allies since E10 T3b2, [`Self::teach`]). Then a choice of two primary skills opens as the player's choice, for the gift's
     /// price (the Arena, the Schools: [`Self::choose`] gives it); another gift with a price opens
     /// its offer to pay ([`OfferKind::Gift`]: the game opens it when the treasury can pay, else
     /// tells the refusal); a free one is given at once ([`Self::give_gift`]), which marks the
@@ -257,7 +319,7 @@ impl AdventureState {
         }
         self.mark_kind(part, player, object_type, sink);
         if gift.prices.len() > 1 {
-            self.learn(player, index);
+            self.teach(part, player, (index, object_type), sink);
         }
         let price = self.gift_price(index, gift).to_vec();
         let anchor = self.object_at(index).anchor;
@@ -395,10 +457,10 @@ impl AdventureState {
     }
 
     /// A Shrine's visit (ADV-TCH-004; the original's `visit_shrine` 0x4A5610, survey §6.5): its
-    /// owner learns the spell first (ADV-VIS-006), then a hero who cannot learn it (no Spell
-    /// Book, a level above its Wisdom's, a known spell: `h3_heroes::can_learn_spell`) is refused,
-    /// as by a Shrine without a spell to give (A-18 fixed); else it learns it. No mark: every
-    /// visit. Since E08 T115b the team's kind mark first, with the knowledge (ADV-BON-009).
+    /// team learns the spell first (ADV-VIS-006; its allies since E10 T3b2, [`Self::teach`]),
+    /// then a hero who cannot learn it (no Spell Book, a level above its Wisdom's, a known spell:
+    /// `h3_heroes::can_learn_spell`) is refused, as by a Shrine without a spell to give (A-18
+    /// fixed); else it learns it. No mark: every visit. Since E08 T115b the team's kind mark first, with the knowledge (ADV-BON-009).
     // rule: ADV-TCH-004, ADV-VIS-006, ADV-BON-009
     pub(super) fn visit_shrine<S: Sink>(
         &mut self,
@@ -407,7 +469,7 @@ impl AdventureState {
         (index, object_type): (usize, ObjectTypeId),
         sink: &mut S,
     ) -> AdventureOutcome {
-        self.learn(player, index);
+        self.teach(part, player, (index, object_type), sink);
         self.mark_kind(part, player, object_type, sink);
         let details = details_of(heroes, hero);
         match self.object_at(index).resolved {
@@ -421,10 +483,10 @@ impl AdventureState {
     }
 
     /// A Witch Hut's visit (ADV-TCH-005; the original's `visit_witch_hut` 0x4A8080, survey
-    /// §6.6): its owner learns the skill first (ADV-VIS-006), then a hero it does not teach (a
-    /// known skill, eight skills: `h3_heroes::hut_teaches`; no class test) is refused, as by a hut
-    /// without a skill (every skill of its mask banned); else the skill at Basic. No mark: every
-    /// visit. Since E08 T115b the team's kind mark first, with the knowledge (ADV-BON-009).
+    /// §6.6): its team learns the skill first (ADV-VIS-006; its allies since E10 T3b2), then a
+    /// hero it does not teach (a known skill, eight skills: `h3_heroes::hut_teaches`; no class
+    /// test) is refused, as by a hut without a skill (every skill of its mask banned); else the
+    /// skill at Basic. No mark: every visit. Since E08 T115b the team's kind mark first, with the knowledge (ADV-BON-009).
     // rule: ADV-TCH-005, ADV-VIS-006, ADV-BON-009
     pub(super) fn visit_witch_hut<S: Sink>(
         &mut self,
@@ -433,7 +495,7 @@ impl AdventureState {
         (index, object_type): (usize, ObjectTypeId),
         sink: &mut S,
     ) -> AdventureOutcome {
-        self.learn(player, index);
+        self.teach(part, player, (index, object_type), sink);
         self.mark_kind(part, player, object_type, sink);
         let details = details_of(heroes, hero);
         match self.object_at(index).resolved {
@@ -470,8 +532,9 @@ impl AdventureState {
     }
 
     /// A University's visit (ADV-TCH-007, survey §6.8): its owner learns its skills
-    /// (ADV-VIS-006: the dialog shows them), and it opens over them at the type's price
-    /// ([`AdventureOutcome::university`]); every visit. Since E08 T115b the team's kind mark
+    /// (ADV-VIS-006: the dialog shows them; its owner's alone, E10 T3b2: the original sets no
+    /// object's bit, only the kind mark after the dialog, `visit_object` 0x4AA5BC), and it opens
+    /// over them at the type's price ([`AdventureOutcome::university`]); every visit. Since E08 T115b the team's kind mark
     /// (ADV-BON-009; the original's after its dialog, *agent's call:* at the visit that opens it).
     // rule: ADV-TCH-007, ADV-VIS-006, ADV-BON-009
     pub(super) fn visit_university<S: Sink>(
@@ -551,7 +614,8 @@ impl AdventureState {
 
     /// A find searched by `player`'s hero `hero` (ADV-PIK-009 to -012; the original's
     /// `visit_corpse` 0x4A5480, `visit_wagon` 0x4A69B0, `visit_warriors_tomb` 0x4A7C30 after its
-    /// question, `visit_lean_to` 0x4A31A0): its owner learns whether it is emptied (ADV-VIS-006).
+    /// question, `visit_lean_to` 0x4A31A0): its owner learns whether it is emptied (ADV-VIS-006;
+    /// since E10 T3b2 a `team` find's team, as the search left it: [`Self::teach`]).
     /// Not emptied yet: an artifact the hero receives (`ADV-QUIRK-22`) is given, with the
     /// resources of a fixed entry beside it (E08 T72); one it cannot receive turns as the type
     /// says (the Corpse's 1 000 gold instead of the whole entry, the Wagon's drawn resources, it
@@ -566,15 +630,12 @@ impl AdventureState {
     // rule: ADV-PIK-014, ADV-PIK-015, ADV-PIK-016
     fn search<S: Sink>(
         &mut self,
-        (core, _, heroes): Rules<'_>,
+        (core, part, heroes): Rules<'_>,
         (player, hero): (PlayerId, HeroId),
         (index, object_type): (usize, ObjectTypeId),
         find: &Find,
         sink: &mut S,
     ) -> AdventureOutcome {
-        if !find.leaves {
-            self.learn(player, index);
-        }
         let mut taken = Vec::new();
         let mut outcome = AdventureOutcome::default();
         if !self.is_emptied(index) {
@@ -611,6 +672,11 @@ impl AdventureState {
         }
         if find.leaves {
             self.take_object(core, (index, object_type), sink);
+        } else if find.team {
+            // E10 T3b2: told as the search left it.
+            self.teach(part, player, (index, object_type), sink);
+        } else {
+            self.learn(player, index);
         }
         AdventureOutcome {
             hero: changes(hero, taken).hero,

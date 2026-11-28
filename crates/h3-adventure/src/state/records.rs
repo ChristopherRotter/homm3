@@ -165,18 +165,20 @@ impl AdventureState {
     }
 
     /// An accepted Pyramid's question ([`OfferKind::SearchPyramid`], ADV-TCH-008; the original's
-    /// `visit_pyramid` 0x4A4230, survey §7.5) of `player`'s hero: the player learns whether it is
-    /// looted (ADV-VIS-006: the team's mark after the question); a looted one gives the hero its
+    /// `visit_pyramid` 0x4A4230, survey §7.5) of `player`'s hero: the player's team learns whether
+    /// it is looted (ADV-VIS-006: the team's mark after the question, `tile_mark_visited_by_team`
+    /// 0x4FBF90 at 0x4A42BD; its allies since E10 T3b2, [`Self::teach`]); a looted one gives the hero its
     /// type's bonus (−2 luck, once until the next battle's end by its mark: HER-ADV-008); else the
     /// battle against its guards at once, its first creature split as a monster's less its
     /// second's stacks (ADV-MON-012, [`Defender::Monsters`]), fought at its tile. Nothing when the
     /// Pyramid is gone or the hero is not on the map.
     // rule: ADV-TCH-008, ADV-VIS-006, ADV-MON-012
-    pub(super) fn search_pyramid(
+    pub(super) fn search_pyramid<S: Sink>(
         &mut self,
         part: &AdventureRuleset,
         player: PlayerId,
         offer: &Offer,
+        sink: &mut S,
     ) -> AdventureOutcome {
         let pyramid = part
             .object_type(offer.object_type)
@@ -187,7 +189,7 @@ impl AdventureState {
         let (Some(index), Some(pyramid)) = (self.offer_object(offer), pyramid) else {
             return AdventureOutcome::default();
         };
-        self.learn(player, index);
+        self.teach(part, player, (index, offer.object_type), sink);
         if self.is_emptied(index) {
             // rule: HER-ADV-008
             self.give_once(offer.hero, pyramid.looted.visit());

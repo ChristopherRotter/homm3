@@ -8,7 +8,7 @@ use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
-use h3_adventure::{AdventureEvent, AdventureEventKind as K, ShipyardBlock, Viewers};
+use h3_adventure::{AdventureEvent, AdventureEventKind as K, KnownPart, ShipyardBlock, Viewers};
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
 use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, PlayerId, TownId};
@@ -385,6 +385,23 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
         A::BoatScuttled { tile, boat } => K::BoatScuttled {
             tile: pos_back(tile),
             boat,
+        },
+        A::ObjectKnown {
+            object_type,
+            anchor,
+            part,
+        } => K::ObjectKnown {
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
+            part: match part {
+                w::KnownPart::Spell { spell } => KnownPart::Spell(spell.map(Handle::from_raw)),
+                w::KnownPart::Skill { skill } => KnownPart::Skill(skill.map(Handle::from_raw)),
+                w::KnownPart::Price { entry } => {
+                    KnownPart::Price(entry.map(|e| (Handle::from_raw(e.resource), e.amount)))
+                }
+                w::KnownPart::Emptied { emptied } => KnownPart::Emptied(emptied),
+                w::KnownPart::Visited => KnownPart::Visited,
+            },
         },
         A::BonusChanged { hero, morale, luck } => K::BonusChanged {
             hero: id(hero),
@@ -2093,6 +2110,47 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
+        // E10 T3b2 (v90): each part of what an ally's visit teaches.
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Spell(Some(Handle::from_raw(3))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Spell(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Skill(Some(Handle::from_raw(5))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Skill(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Price(Some((Handle::from_raw(6), 10))),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Price(None),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Emptied(true),
+        },
+        K::ObjectKnown {
+            object_type: ty,
+            anchor: at,
+            part: KnownPart::Visited,
+        },
     ];
     events.extend(adventure.map(|kind| GameEvent::Adventure(AdventureEvent { kind, seen_by })));
     events

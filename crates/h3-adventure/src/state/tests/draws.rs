@@ -147,13 +147,15 @@ pub(super) fn rules_with(
                     leave: false,
                 })
             };
-            let find = |draws, full_backpack| {
+            // E10 T3b2: the Wagon's knowledge is its team's (ADV-VIS-006), the Corpse's not.
+            let find = |draws, full_backpack, team| {
                 ObjectKindDef::Find(FindDef {
                     draws,
                     full_backpack,
                     question: false,
                     bonus: None,
                     leaves: false,
+                    team,
                 })
             };
             part.object_types.extend([
@@ -220,6 +222,7 @@ pub(super) fn rules_with(
                             ),
                         ],
                         Some(TurnDef::Drawn),
+                        true,
                     ),
                 ),
                 ty(
@@ -230,6 +233,7 @@ pub(super) fn rules_with(
                             (80, FindContentDef::Nothing),
                         ],
                         Some(TurnDef::Give(vec![(key("t:gold"), 1000)])),
+                        false,
                     ),
                 ),
                 // E08 T72: the Sea Chest's table (a find that leaves).
@@ -257,6 +261,7 @@ pub(super) fn rules_with(
                         question: false,
                         bonus: None,
                         leaves: true,
+                        team: false,
                     }),
                 ),
                 ty(
