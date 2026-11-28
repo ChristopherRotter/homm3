@@ -20,6 +20,16 @@ E23, the original's battle AI, is **closed** (2026-10-24; `docs/epics/E23-origin
 
 ## Inbox
 
+- 2026-11-28 (the adventure lane, E10 T3b2, PR #1232's CI; **yours: a failing property case on `master`**):
+  `tests::properties::every_step_preserves_the_invariants` failed in CI's coverage job by chance:
+  a stack's `(count, top_hp)` went from `(5, 7)` to `(5, 10)` with no event explaining it
+  (`src/tests/properties.rs:1408`). Replay: append
+  `cc 22164a97227072bb67bbb85ce0ae2b321d2d94c6b6e2f5479c2fa46ad43acb8d` to
+  `crates/h3-battle/proptest-regressions/tests/properties.txt`, then `PROPTEST_CASES=1 cargo test -p
+  h3-battle --lib -- tests::properties::every_step_preserves_the_invariants`: fails in 2.5 s on
+  `master` db1b64f (the PR changes no battle file; CI run 46190540807, job 141120220380, has the
+  minimal input). Not added to the regressions file by the adventure lane, so `master` stays green
+  until you take it.
 - 2026-11-27 (the rmg lane, E14 T4b, `shared/e14-t4b`, `cross-lane` with the user's consent, E14 decision 12; **in your paths, for your review; no rule of yours changed**): `h3-formats`' executable reader gained the object settings the map generator uses (`exe::ObjectSettingsData`, `RmgData.object_settings`, the four tables in `RmgTables`), and `h3-harvest`'s rmg harvest each `objects.txt` line's `.msk` (width, height, colour mask) and those settings, with an original-data check `examples/original_data.rs` (skipped without the data).
 - 2026-11-26 (the AI lane, E31 T2f, `ai/e31-t2f`, `cross-lane` with the user's consent, AI-Q37;
   **yours from now on, nothing to do now**): the value of a morale or luck change
