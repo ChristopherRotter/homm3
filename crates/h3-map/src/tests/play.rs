@@ -10442,6 +10442,8 @@ fn check_invariants(rules: &GameRuleset, state: &GameState) -> Result<(), TestCa
             town.portal()
         );
     }
+    // E09 T60a (design §117): the Artifact Merchants' stock, an entry per class, each of its class.
+    trades::check_stock(rules, state)?;
     // E08 T75b: the boats' invariants (increment 8's design note §6; ADV-SEA-001).
     let adventure = state.adventure();
     prop_assert!(
@@ -14066,12 +14068,16 @@ proptest! {
         let hash = state.state_hash();
         // E09 T9b1: the store of towns, shared by the fork and copied on its first write.
         let towns = state.towns().clone();
+        // E09 T60a (design §117): the merchants' block too (TWN-STK-001, -002: a purchase or a
+        // month's draw copies it first).
+        let stock = state.adventure().merchants_stock().to_vec();
         let mut wild = state.clone();
         for step in rest.iter().rev() {
             let _ = advance(&mut wild, rules, step, &mut Vec::new());
         }
         prop_assert_eq!(state.state_hash(), hash);
         prop_assert_eq!(state.towns(), &towns);
+        prop_assert_eq!(state.adventure().merchants_stock(), &stock[..]);
         prop_assert_eq!(&state, &play(&plan, rules, seed, prefix).0);
         let mut fork = state.clone();
         // E08 T106b1: a fork's channels are a fresh build's (increment 11's design note §14).
@@ -15652,6 +15658,11 @@ struct Besieged {
     /// their `Leave`.
     windows: usize,
     traded: usize,
+    /// E09 T60a: the months started (the Artifact Merchants' redraw, TWN-STK-002), and the towns'
+    /// windows opened at a count of 2 or more (TWN-MKT-001), each window's count checked against
+    /// [`trades::town_count`].
+    months: usize,
+    counted: usize,
     /// The sieges in progress: the attacking hero, and whether a visitor defends.
     open: Vec<(HeroId, usize)>,
 }
@@ -15685,7 +15696,17 @@ impl Besieged {
                 GameEvent::MarketOpened {
                     place: MarketSeen::Town(_),
                     ..
-                } => self.windows += 1,
+                } => {
+                    self.windows += 1;
+                    // E09 T60a: the count's oracle at each window (TWN-MKT-001).
+                    let player = acting(after);
+                    let view = observe(after, rules, Viewer::Player(player)).decision;
+                    if let Some(DecisionView::Market(view)) = view {
+                        let count = trades::town_count(rules, after, player);
+                        assert_eq!(view.offers.count, count, "{command:?}");
+                        self.counted += usize::from(count > 1);
+                    }
+                }
                 GameEvent::Adventure(AdventureEvent {
                     kind: AdventureEventKind::TownCaptured { town, .. },
                     ..
@@ -15713,7 +15734,11 @@ impl Besieged {
                 GameEvent::MonthStarted {
                     kind: MonthKind::Plague,
                     ..
-                } => self.plagues += 1,
+                } => {
+                    self.plagues += 1;
+                    self.months += 1;
+                }
+                GameEvent::MonthStarted { .. } => self.months += 1,
                 GameEvent::WeekStarted { .. } => {
                     self.saturated += usize::from((0..map.towns().len()).any(|place| {
                         let town = after.towns().get(town_id(place)).unwrap();
@@ -15807,7 +15832,9 @@ impl Besieged {
 /// marks, and (E09 T19b) the towns' events fire, give, take, build, and skip a building standing,
 /// and (E09 T29b) heroes enter, leave and swap at the garrisons ([`visit_town`]), which then
 /// defend sieges alone and beside a visitor, and the Plague comes and the counts meet their bound,
-/// and (E09 T58a2) the towns' market windows open and trade, so the properties above ([`check_towns`], [`check_timed`], the entrances and the counts' bound
+/// and (E09 T58a2) the towns' market windows open and trade, (E09 T60a) one at a count of two
+/// Marketplaces or more, and months start (the merchants' redraw), so the properties above
+/// ([`check_towns`], [`check_timed`], the entrances and the counts' bound
 /// in [`check_invariants`], the forks' store and week, the listed builds of
 /// [`check_town_builds`]) see each.
 #[test]
@@ -15854,6 +15881,8 @@ fn the_plans_capture_and_besiege_towns() {
     assert!(b.plagues > 0 && b.saturated > 0, "{b:?}");
     // E09 T58a2: the towns' market windows and their trades.
     assert!(b.windows > 0 && b.traded > 0, "{b:?}");
+    // E09 T60a: the merchants' redraw and a count of two or more.
+    assert!(b.months > 0 && b.counted > 0, "{b:?}");
 }
 
 /// What the plans' games did at the teleporters (E08 T106b1; increment 11's design note §14): the
