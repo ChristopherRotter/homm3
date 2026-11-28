@@ -644,35 +644,35 @@ impl AdventureState {
                 typed.map(|(object_type, ty)| KnownObject {
                     object_type,
                     anchor: object.anchor,
-                    known: self.known_of(&ty.kind, (index, object)),
+                    known: known_of(self, &ty.kind, (index, object)),
                 })
             })
             .collect()
     }
+}
 
-    /// What a player that knows `object`, at `index`, of the kind `kind`, knows of it
-    /// (ADV-VIS-006): the observation's ([`Self::known_by`]) and, part by part, the team's
-    /// event's (E10 T3b2, [`AdventureEventKind::ObjectKnown`]).
-    pub(crate) fn known_of(
-        &self,
-        kind: &ObjectKind,
-        (index, object): (usize, &MapObject),
-    ) -> Known {
-        match (kind, &object.resolved) {
-            (ObjectKind::Shrine { .. }, &Resolved::Spell(spell)) => Known::Spell(Some(spell)),
-            (ObjectKind::Shrine { .. }, _) => Known::Spell(None),
-            (ObjectKind::WitchHut { .. }, &Resolved::Skill(skill)) => Known::Skill(Some(skill)),
-            (ObjectKind::WitchHut { .. }, _) => Known::Skill(None),
-            (ObjectKind::Gift(gift), _) => Known::Price(self.gift_price(index, gift).clone()),
-            (ObjectKind::University { .. }, resolved) => Known::Skills(resolved.skills().to_vec()),
-            (
-                ObjectKind::FountainOfFortune { .. }
-                | ObjectKind::MagicSpring
-                | ObjectKind::Bank(_),
-                _,
-            ) => Known::Visited,
-            _ => Known::Emptied(self.is_emptied(index)),
-        }
+/// What a player that knows `object`, at `index`, of the kind `kind`, knows of it in `state`
+/// (ADV-VIS-006): the observation's ([`AdventureState::known_by`]) and, part by part, the team's
+/// event's (E10 T3b2, [`AdventureEventKind::ObjectKnown`]). A function of this module, not a method
+/// of the state: the release build's codegen units place a method by the state's type, and the
+/// walking search's loop moved by +2 to +10 % with this code there (`TRAPS.md`).
+pub(crate) fn known_of(
+    state: &AdventureState,
+    kind: &ObjectKind,
+    (index, object): (usize, &MapObject),
+) -> Known {
+    match (kind, &object.resolved) {
+        (ObjectKind::Shrine { .. }, &Resolved::Spell(spell)) => Known::Spell(Some(spell)),
+        (ObjectKind::Shrine { .. }, _) => Known::Spell(None),
+        (ObjectKind::WitchHut { .. }, &Resolved::Skill(skill)) => Known::Skill(Some(skill)),
+        (ObjectKind::WitchHut { .. }, _) => Known::Skill(None),
+        (ObjectKind::Gift(gift), _) => Known::Price(state.gift_price(index, gift).clone()),
+        (ObjectKind::University { .. }, resolved) => Known::Skills(resolved.skills().to_vec()),
+        (
+            ObjectKind::FountainOfFortune { .. } | ObjectKind::MagicSpring | ObjectKind::Bank(_),
+            _,
+        ) => Known::Visited,
+        _ => Known::Emptied(state.is_emptied(index)),
     }
 }
 

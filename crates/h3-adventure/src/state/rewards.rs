@@ -24,7 +24,7 @@ use crate::command::{
     OfferKind, Pick, Sink, UniversityPlace, UniversityVisit, Viewers,
 };
 use crate::movement::details_of;
-use crate::observe::{Known, KnownPart};
+use crate::observe::{Known, KnownPart, known_of};
 use crate::ruleset::{
     AdventureRuleset, Chest, Find, Gift, Gives, ObjectKind, ObjectTypeId, Resources, Turn,
 };
@@ -144,7 +144,7 @@ impl AdventureState {
                 seen_by: told,
             });
         };
-        match self.known_of(&ty.kind, (index, object)) {
+        match known_of(self, &ty.kind, (index, object)) {
             Known::Price(price) if !price.is_empty() => {
                 for &entry in &price {
                     tell(KnownPart::Price(Some(entry)));
