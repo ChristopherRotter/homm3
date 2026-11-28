@@ -225,6 +225,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   morale and luck (MCL-Q36) or a revisit to a once-per-hero object (MCL-Q42) are gaps, and a
   click's pointer left over the map gives the original's reach cursor after a box (MCL-Q37):
   move it off the map in the same millisecond.
+- **A level-up in another player's turn names the wrong hero** (M5 T6b, design §5.34):
+  `Mem.level_up_box` takes its `hero` and `level` from the current player's selected hero, so a
+  defending hero's level-up in a computer's turn is written as the computer's hero's
+  (`seat-defend-level`'s `[[level_up]]`: `hero = 98`, Tan's, while the dialog shows Red's Yog).
+  Read the dialog's own hero, or the battle's defender, before a build matches it.
 - **A battle in a sequence runs on real time** (M4 T5a, design §5.19): `h3map.py`'s battle step
   plays it with the clock running, so its situation must have one outcome however long it runs (a
   sure win without losses, a retreat) and nothing after it may draw at random (a level-up's

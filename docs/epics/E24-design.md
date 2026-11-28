@@ -5882,5 +5882,24 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   alone, the walk's track at the return). The reading settles the combinations, the word's choice,
   the order and the absence of a cover between the sides' turns; the recordings settle the frames,
   the sounds and whose view and colours are shown.
+- **Recorded (part two, a computer's attack on a hero; `clients/map/to-record.toml`):**
+  `seat-defend-hero` (14 000 ms) and `seat-defend-level` (14 600 ms), Red and Blue humans, Tan the
+  computer, Red the defender (Blue the last human shown and the highest colour), each twice the same
+  (timeline, live part and samples byte for byte, every kept frame's pixels). Blue's End Turn at
+  7 440; Tan's walk out of sight takes no time, so in **7 500** come the cover (the shroud, the AI
+  shield over the minimap, the other turn's panel with Tan's crest, the blank resource bar, the
+  buttons in Blue's colours: the last human's), NewWeek.wav (5 759 ms) and the box GENRLTXT 48
+  "Red's Hero is under attack!" with **Red's** crest; `covered` is never shown and `shown` stays
+  Blue. The box's OK at 7 700; at **11 760**, NewWeek.wav's wait ended, the lists and the quest log
+  reach the screen (the reading's "drawn, not shown" is wrong: the recording wins) and BATTLE05
+  plays; the battle at 12 010, its panel in **Red's** colours (the acting side's). The result
+  window (Enter at 12 300) has a **Blue** frame, a defeat ("abandons your cause") or a victory:
+  the viewing player's colours, the highest human's (candidate question 1 answered: MCL-Q79). The
+  return (12 510 to 12 610) shows Blue's view with the shield; a hero lost fades (KILLFADE, 12 610;
+  Tan's in the victory, 13 060). The level-up (key `1` at 12 800) opens at 12 610 over Blue's
+  uncovered map in Tan's turn, its frame in **Red's** colours (the hero's owner), NWHEROLV. Then Tan's
+  turn ends and Red's day-2 hand-over comes (13 130; 13 580): the cover, NewWeek and NewDay, the box
+  with Red's crest. The music is not checked (a sound run keeps its volume at 0: no AITheme asked).
+  Tan's choice of target needed care (it made for Blue's town unless Blue's hero was a danger to it).
 - *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
   and `local_colour` (inferred: two of its 27 uses read).
