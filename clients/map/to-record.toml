@@ -5,10 +5,12 @@
 # `<id>.txt`, `<id>-live.toml` and `<id>-sounds.txt`; each moved into `sequences.toml` once the
 # viewer plays it (T6c), the file removed. The keys are `sequences.toml`'s.
 #
-# T6b (design §5.34): a computer attacks a human's hero in a hot seat of two humans, Red the
-# defender (not Blue, the last human shown and the highest human colour: whose colours the cover,
-# the battle's panel and the result window take), Tan the computer; each battle played by
-# `battle = "auto"` (Auto Combat plays Red's side, the computer its own).
+# T6b (design §5.34): a computer attacks a human's hero, town or garrison in a hot seat of two
+# humans, Red the defender (not Blue, the last human shown and the highest human colour: whose
+# colours the cover, the battle's panel and the result window take), Tan the computer; each
+# battle played by `battle = "auto"` (Auto Combat plays Red's side, the computer its own). A
+# second run's live part differs from the first's in its palette steps at 0 alone (`cycles`,
+# `river_cycles`: the load's real time, the lane's trap), and so its frames on the water.
 
 [[sequence]]
 id = "seat-defend-hero"
@@ -61,6 +63,26 @@ computer_speed = 3
 blackout = 0
 battle = "auto"
 why = "Tan besieges Red's town that no hero defends after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with the word 49 \"Town\" and Red's crest; its OK, the siege played by Auto Combat and lost in its first round (the Archers' shots), the result window; the return to the computer's screen, the town Tan's (town_visit after the return), Tan's turn's end and Red's hand-over on day 2, its cover and box; its OK, Red's screen on Red's island hero: the town's new flag"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+    { at = 12800, keydown = "Return" }, { at = 12860, keyup = "Return" },
+]
+
+[[sequence]]
+id = "seat-defend-garrison"
+situation = "seq-seat-defend-garrison"
+ms = 17200
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "Tan attacks Red's garrison object (class 33) on its way to Red's town after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with the word 430 \"garrison\" and Red's crest; its OK, the battle played by Auto Combat and lost in its first round (the Archers' shots), the result window; the return to the computer's screen, Tan's turn's end and Red's hand-over on day 2, its cover and box; its OK, Red's screen on Red's island hero: the garrison's new flag"
 inputs = [
     { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
     { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
