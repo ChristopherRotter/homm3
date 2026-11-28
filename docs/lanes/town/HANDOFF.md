@@ -12,7 +12,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (TWN-MKT-001 to -005); T59a the war machines and the boat (TWN-SMT-001, TWN-SHY-001, decision
   227); T59b1 the University (TWN-UNI-001, decision 228); **T59b2** the Transformer (TWN-TRF-001:
   `Transform`, `TWN-QUIRK-23`, decision 229). **Next:** **T60** (`QUEUE.md`: the trades map; the
-  plans meet no boat, no plan town has a spot, and no University or Transformer), then T61. In the
+  plans meet no boat, no plan town has a spot, no University, and a Transformer only for the
+  upper bar's army), then T61. In the
   inbox for review: E08 T141a's note (2) (the Thieves' Guild's best hero row may follow
   `AdventureState::hero_list`); the AI lane's E31 note (a town's creature upgrade: where planned?).
   For the next `shared/` pull request: ADR-0028 point 6's `marketplaces(store, part, player)` is

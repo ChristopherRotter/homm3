@@ -17,7 +17,8 @@ Definition of Done (`docs/05-testing.md`).
 **E09 T59 to T61** (queued, design §118's rounds 7 and 8; each cut confirmed at its start):
 **Status:** T60 next (T59b2 done 2026-11-28: `Transform`, `TWN-QUIRK-23`, decision 229; T59b1
 the same day: `University` with T-23, decision 228; `E09-log.md`). T60 the trades map (a boat on
-a Shipyard's spot, a University and a Transformer: the plans meet none of the three), its replays,
+a Shipyard's spot, a University, a visitor at a Transformer: the plans meet none of the
+three), its replays,
 the census, the properties, the benchmarks (§117); T61 the audit against §119's criteria,
 increment 6 closed, increment 7 refined.
 

@@ -7135,7 +7135,9 @@ seven files staged (`Heroes3.exe`, the four LODs, `maps.tar`, `extracted.tar`). 
   `check_town_transform` reads a listed one independently (the Transformer standing, the army,
   the part's table, the stack's count kept, the first event its `StackChanged`, every other army,
   the towns and the treasury unchanged); `Step::Town` plays a listed transformation in one step of
-  sixteen (n % 16 == 3); `check_guild_refusals` the command.
+  sixteen (n % 16 == 3); `check_guild_refusals` the command. One run of the 21 plans (a scratch
+  count): 25 listed transformations checked, every one the upper bar's (a Necropolis built its
+  Transformer; no visitor's army met).
 - **Rules:** TWN-TRF-001 entered `implemented` (the code reading, VCMI and the wiki agree; no
   batch row); **`TWN-QUIRK-23`** (T-26, state-corrupting, fixed by construction) entered.
 - **Tests:** `h3-towns`' (`service/tests.rs`: the table's targets, standing, superseded, missing,
