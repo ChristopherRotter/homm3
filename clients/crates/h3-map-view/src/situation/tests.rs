@@ -1502,7 +1502,11 @@ fn garrisons_army() {
         ))
         .unwrap()
     };
-    let templates = [line("gar.def", 33), line("vgr.def", 219)];
+    let templates = [
+        line("gar.def", 33),
+        line("vgr.def", 219),
+        line("dec.def", 116),
+    ];
     let text = |rest: &str| {
         format!(
             "size = 36\nterrain = \"grass\"\nheroes = [{{ at = [4, 4] }}, {{ at = [34, 1], owner = 1 }}]\nview = [0, 0, 0]\n{rest}"
@@ -1576,4 +1580,9 @@ fn garrisons_army() {
             "{body}"
         );
     }
+    // Guards alone on a class that is no garrison (nor a pile or an artifact) are refused.
+    assert_eq!(
+        refused(r#"objects = [{ def = "dec.def", at = [5, 4], guards = { army = [[0, 1]] } }]"#),
+        "dec.def at [5, 4]: a body its class 116 does not take, or more than one"
+    );
 }
