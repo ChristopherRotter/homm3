@@ -230,6 +230,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   defending hero's level-up in a computer's turn is written as the computer's hero's
   (`seat-defend-level`'s `[[level_up]]`: `hero = 98`, Tan's, while the dialog shows Red's Yog).
   Read the dialog's own hero, or the battle's defender, before a build matches it.
+- **A battle plan's attack mark is a turn late, a war machine unplayed** (M5 T6b): the mark the
+  plan reads at +0x4A follows the last pointer over the battlefield, so a table plan's first
+  strike lands a turn after it was ordered (the same every run: plan for it); a hero's Ballista
+  under Artillery is the human's to play and no plan plays it, so the battle stalls: give the
+  sequence's heroes no war machine their skill hands over.
 - **A battle in a sequence runs on real time** (M4 T5a, design §5.19): `h3map.py`'s battle step
   plays it with the clock running, so its situation must have one outcome however long it runs (a
   sure win without losses, a retreat) and nothing after it may draw at random (a level-up's

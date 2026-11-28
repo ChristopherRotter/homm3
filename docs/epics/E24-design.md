@@ -5916,5 +5916,16 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   A visitor backed by a garrison hero ("Hero") was not recorded: the situation's `garrison_hero`
   writes only the status window's record, a real garrison hero needs the writer (the reading settles
   the word, 0x4AB2B1).
+- **Recorded (part two, a human against a human):** `seat-human-hero` (2 800 ms; Red's Yog with 20
+  Wights attacks Blue's Fiona with one Skeleton, no computer near), twice the same (timeline, live
+  part, samples byte for byte, all 28 kept frames). The click on Blue's hero at 100 (the route ends in
+  the attack's cross), the second at 300, the walk's two steps to 500; **no box and no cover**: the
+  map fades out from 550, the battle whole at 750. The battle's first frame (before a stack acts)
+  shows the panel in **Blue's** colours (the defender's: `seat-defend-hero`'s first was Red's, there
+  the defender) with the spell book lit; then the log's frame is Red's on Red's turns and Blue's on
+  Blue's (the acting side's), and on both sides' turns Auto Combat is disabled while Surrender and
+  Retreat are enabled. Red wins without losses; only Red's result window shows ("A glorious
+  victory!", in Red's colours, the viewing player's and the winner's alike; Enter at 1 000). Red's
+  view fades in at 1 210, Blue's hero fades out from 1 310 (KILLFADE), Yog stays at the walk's end.
 - *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
   and `local_colour` (inferred: two of its 27 uses read).
