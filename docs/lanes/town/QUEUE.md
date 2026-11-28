@@ -15,8 +15,8 @@ tasks in `E09-log.md`; increments 1 to 5 (closed by T10, T20, T30, T41 and T51) 
 Definition of Done (`docs/05-testing.md`).
 
 **E09 T60 and T61** (queued, design §118's round 8; each cut confirmed at its start):
-**Status:** T60 cut in three (decision 230); T60a in progress (the census and the stock's
-properties, `town/e09-t60a`). Then **T60b** the plans meet every service: the plans' towns given
+**Status:** T60 cut in three (decision 230); T60a done (the census and the stock's
+properties, PR #1231). Next **T60b** the plans meet every service: the plans' towns given
 a Shipyard's boat spot on water (no plan town has one: no boat built), a Conflux with its
 University (none met) and a Necropolis with a visitor at its Transformer (only the upper bar's
 army met), the towns' cover test asserting each and an artifact sale (one met at T58b, counted

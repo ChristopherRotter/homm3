@@ -214,6 +214,8 @@ How: for each playable colour (human or computer), the towns owned at the start 
 
 The nine players: `Hoard` and `Hoard(Allies)` (AB), colours 0, 1, 3 and 4, each with 2 Marketplaces in its 2 towns; `Hatchet Axe and Saw` (SoD), colour 0, 2 in 2 towns.
 
+*The census (E09 T60a):* the built game's counts are **689 / 46** with none and one (the nine with two hold): this table reads slot 8's bit, while `Resource War` and `Resource War Allies` build colour 0's Fortress's Marketplace (town 0, the standard set) by a day-1 town event, as the 148 Marketplaces (64 owned) of the engine's cross-check count. `original_data.rs` pins the built game's.
+
 ### 1.4 Shipyard factions' towns and their boat spots
 
 How: the static layer (`import_map`) was built into a `GameState` the way `original_data`'s check does it, with one placeholder town record per town. The spot is `StaticMap::town_boat_spot(TownId)` (TWN-SET-011). The engine gives every town a spot test, whatever its faction; the importer itself has no spot. Boats are `MapSetup.boats[].tile`. A hero's tile is its object's visitable tile, moved left onto a town's entrance as TWN-SET-010 does.
@@ -229,6 +231,7 @@ How: the static layer (`import_map`) was built into a `GameState` the way `origi
 
 - **Custom sets building a Shipyard without a spot: 0.** All 9 built Shipyards have one.
 - **Spots holding a boat at the start: 0. Spots holding a hero: 0.** No hero starts on water; ADV-SEA-007 would refuse it, and every map imports.
+- *The census (E09 T60a):* among the Shipyard factions' and the random towns'; one spot of the other factions' holds a boat at the start (`Myth and Legend`, town 17, a Rampart, its spot (31, 72, 0)): no Shipyard is built there, so TWN-SHY-001 never meets it. `original_data.rs` counts the two apart, by the built town's record.
 
 ### 1.5 Teams
 

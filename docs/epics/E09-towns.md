@@ -100,7 +100,7 @@ Refined with the user on 2026-11-24 (T51; `TWN-Q34`, asked at T51's start with a
 - **T57** the stock (TWN-STK-001, -002). Done 2026-11-26 (decisions 221–223; `E09-log.md`; the adventure state hash v30, `TWN-QUIRK-21`, ADV-OBJ-006's restart by class).
 - **T58** the market at a town (TWN-MKT-001 to -005): **T58a1** the rule, done 2026-11-26 (decision 224; `E09-log.md`; TWN-MKT-001 to -004, `TWN-QUIRK-17`, game state hash v40, protocol v85, replay format v27); **T58a2** the listing and the env's opening, done 2026-11-27 (decision 225; `E09-log.md`; `TWN-STUB-22` lifted, action encoding v22); **T58b** the artifact sale.
 - **T59** the services: **T59a** the war machines and the boat (TWN-SMT-001, TWN-SHY-001), done 2026-11-27 (decision 227; `E09-log.md`; `TWN-QUIRK-19`, `-22`, protocol v87, replay format v29, action encoding v24); **T59b1** the University (TWN-UNI-001), done 2026-11-28 (decision 228; `E09-log.md`; game state hash v42, protocol v88, replay format v30, action encoding v25); **T59b2** the Transformer (TWN-TRF-001), done 2026-11-28 (decision 229; `E09-log.md`; `TWN-QUIRK-23`, protocol v90, replay format v31, action encoding v26).
-- **T60** the gates, cut in three at its start (decision 230): **T60a** the census and the stock's properties; **T60b** the plans meet every service; **T60c** the trades map, its replays, its workload.
+- **T60** the gates, cut in three at its start (decision 230): **T60a** the census and the stock's properties (done, #1231); **T60b** the plans meet every service; **T60c** the trades map, its replays, its workload.
 - **T61** the audit of the exit criteria (design note §119), increment 6 closed, increment 7 refined.
 
 ## Risks

@@ -5835,7 +5835,8 @@ const SPOTS_FORTRESS: &str = "boat spots of fixed Fortresses";
 const SPOTS_NECROPOLIS: &str = "boat spots of fixed Necropolises";
 const SPOTS_RANDOM: &str = "boat spots of random towns";
 const SPOTS_OTHER: &str = "boat spots of the other fixed factions' towns";
-const SPOTS_TAKEN: &str = "boat spots holding a boat or a hero at the start";
+const SPOTS_TAKEN: &str = "boat spots of towns able to build a Shipyard, taken at the start";
+const SPOTS_TAKEN_OTHER: &str = "boat spots of towns without a Shipyard, taken at the start";
 const SHIPYARDS: &str = "Shipyards standing at the start";
 const PLAYERS: &str = "playable players";
 const PLAYERS_OWNING: &str = "playable players owning a town at the start";
@@ -5862,19 +5863,25 @@ const KEPT: &str = "day 29's entries holding one of the start's seven";
 /// Survey `E09-trades.md`'s census (§1.3, §1.4) and the stock's shape (TWN-STK-001, -002: three
 /// treasures, three minors and a major a draw, no map banning a whole class), each count with the
 /// maps it is on where the survey names them; [`trade_differences`] checks the built games'
-/// against them. The stock's other counts (the placed artifacts, the repeats) are printed.
-const SURVEY_TOWN_TRADES: [(&str, usize, Option<usize>); 20] = [
+/// against them. Two differ from the survey's text, which read the maps rather than the built
+/// games (its notes since T60a): `Resource War` and its allied copy build player 0's Fortress's
+/// Marketplace by a day-1 town event (689 and 46 players with none and one, not 691 and 44), and
+/// `Myth and Legend` places a boat on its Rampart's spot (town 17, a town without a Shipyard). The
+/// stock's other counts (the placed artifacts, the repeats, the start's seven again) are printed,
+/// each entry checked by [`stock_checked`].
+const SURVEY_TOWN_TRADES: [(&str, usize, Option<usize>); 21] = [
     (SPOTS_CASTLE, 18, None),
     (SPOTS_FORTRESS, 5, None),
     (SPOTS_NECROPOLIS, 0, None),
     (SPOTS_RANDOM, 27, None),
     (SPOTS_OTHER, 17, None),
     (SPOTS_TAKEN, 0, None),
+    (SPOTS_TAKEN_OTHER, 1, Some(1)),
     (SHIPYARDS, 9, None),
     (PLAYERS, 744, None),
     (PLAYERS_OWNING, 741, None),
-    (COUNTS[0], 691, None),
-    (COUNTS[1], 44, None),
+    (COUNTS[0], 689, None),
+    (COUNTS[1], 46, None),
     (COUNTS[2], 9, Some(3)),
     (COUNTS[3], 0, None),
     (MARKETPLACES, 148, None),
@@ -5933,7 +5940,10 @@ fn built_trades(
         census.add(what, 1, name);
         let taken = adventure.boats().any(|(_, boat)| boat.tile == spot)
             || adventure.heroes().iter().any(|hero| hero.pos == spot);
-        census.add(SPOTS_TAKEN, usize::from(taken), name);
+        let able = (rules.towns().town(stored.faction()))
+            .is_some_and(|record| record.building_by_key("shipyard").is_some());
+        let by = if able { SPOTS_TAKEN } else { SPOTS_TAKEN_OTHER };
+        census.add(by, usize::from(taken), name);
     }
     for &object in map.towns() {
         let Some(town) = map.town_id(object).and_then(|id| game.towns().get(id)) else {
@@ -5976,7 +5986,13 @@ fn built_trades(
 /// four. Counted: the entries by class, the fallback's, the empty ones, the stocks holding an
 /// artifact twice; at the start (`start` none) the entries holding one of the map's placed
 /// artifacts, on day 29 those holding one of the start's seven (`start`). Checked (an error fails
-/// the map).
+/// the map), with each entry's class: an entry holding a placed artifact (`EndTurn` picks none
+/// up), one an earlier entry
+/// holds, or one of the start's seven only where its class's pool can have run out (the marks
+/// restart from the bans only then, E09 decision 223): the class's allowed artifacts no more than
+/// the map's placed ones of the class, the build's draws of the class (every object's resolved
+/// artifacts, a bound from above: a Black Market's stock, a bank's, a random artifact's), the
+/// start's entries of the class (day 29) and the class's entries drawn before it.
 fn stock_checked(
     setup: &GameSetup,
     game: &GameState,
@@ -6009,6 +6025,31 @@ fn stock_checked(
             .any(|id| !banned(id))
     };
     census.add(STOCKS, 1, name);
+    let placed: Vec<h3_content::ArtifactTypeId> = (setup.map.objects.iter())
+        .filter(|object| {
+            (object.object_type)
+                .and_then(|ty| rules.adventure().object_type(ty))
+                .is_some_and(|ty| matches!(ty.kind, ObjectKind::Artifact { classes: None }))
+        })
+        .filter_map(|object| match &object.holds {
+            Holds::Artifact(item) => Some(item.artifact),
+            _ => None,
+        })
+        .collect();
+    let mut drawn_by_build = Vec::new();
+    for object in game.adventure().map().objects() {
+        drawn_by_build.extend_from_slice(object.resolved.stock());
+        match &object.resolved {
+            h3_adventure::Resolved::Artifact(artifact) => drawn_by_build.push(*artifact),
+            h3_adventure::Resolved::Bank { artifacts, .. } => drawn_by_build.extend(artifacts),
+            _ => {}
+        }
+    }
+    let of = |class: ArtifactClass, ids: &mut dyn Iterator<Item = h3_content::ArtifactTypeId>| {
+        ids.filter(|&id| core.artifact(id).is_some_and(|a| a.class == class))
+            .count()
+    };
+    let earlier = start.unwrap_or(&[]);
     for (at, (entry, &class)) in stock.iter().zip(classes).enumerate() {
         let Some(artifact) = *entry else {
             if FOUR.iter().any(|&c| allowed(c)) {
@@ -6027,6 +6068,26 @@ fn stock_checked(
         if drawn == class {
             let by = ENTRIES.get(class as usize).copied().unwrap_or(FALLBACK);
             census.add(by, 1, name);
+            let before: Vec<_> = stock[..at].iter().flatten().copied().collect();
+            let again = before.contains(&artifact)
+                || earlier.contains(&Some(artifact))
+                || placed.contains(&artifact);
+            let allowed_n = of(
+                class,
+                &mut (0..core.artifacts().len())
+                    .filter_map(h3_content::ArtifactTypeId::from_index)
+                    .filter(|&id| !banned(id)),
+            );
+            let given = of(class, &mut placed.iter().copied())
+                + of(class, &mut drawn_by_build.iter().copied())
+                + of(class, &mut earlier.iter().flatten().copied())
+                + of(class, &mut before.iter().copied());
+            if again && given < allowed_n {
+                return Err(format!(
+                    "entry {at}: {artifact:?} again with its class's pool not run out \
+                     ({given} given of {allowed_n})"
+                ));
+            }
         } else if !allowed(class) && FOUR.contains(&drawn) {
             census.add(FALLBACK, 1, name);
         } else {
@@ -6040,17 +6101,6 @@ fn stock_checked(
     census.add(TWICE, usize::from(twice), name);
     match start {
         None => {
-            let placed: Vec<h3_content::ArtifactTypeId> = (setup.map.objects.iter())
-                .filter(|object| {
-                    (object.object_type)
-                        .and_then(|ty| rules.adventure().object_type(ty))
-                        .is_some_and(|ty| matches!(ty.kind, ObjectKind::Artifact { classes: None }))
-                })
-                .filter_map(|object| match &object.holds {
-                    Holds::Artifact(item) => Some(item.artifact),
-                    _ => None,
-                })
-                .collect();
             let n = drawn.iter().filter(|a| placed.contains(a)).count();
             census.add(PLACED, n, name);
         }
@@ -6112,7 +6162,15 @@ fn trade_differences(census: &TownTrades) -> usize {
     for (what, n) in &census.0 {
         println!("    {what}: {n} ({} maps)", maps(what));
     }
-    for what in [COUNTS[2], PLACED, TWICE, FALLBACK, EMPTY] {
+    for what in [
+        COUNTS[2],
+        SPOTS_TAKEN_OTHER,
+        PLACED,
+        TWICE,
+        KEPT,
+        FALLBACK,
+        EMPTY,
+    ] {
         if let Some(on) = census.1.get(what) {
             let names: Vec<&str> = on.iter().map(String::as_str).collect();
             println!("      {what}: {}", names.join(", "));

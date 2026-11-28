@@ -7169,7 +7169,7 @@ under the parallel load (T59a's CI met it too), which passed alone twice. **CI**
 **The queue:** T60 next (the trades map). Ids: decisions next 230; quirks next `-24`; stubs
 `TWN-STUB-23`.
 
-### T60a — the census of the town's trades and the stock's properties (2026-11-28; in progress: the census's run owed)
+### T60a — the census of the town's trades and the stock's properties (2026-11-28)
 
 One session, the user present at the start; branch `town/e09-t60a`, `cross-lane` (the adventure
 lane's `h3-map` plans, `src/tests/play.rs` and `play/trades.rs`, and census,
@@ -7177,8 +7177,10 @@ lane's `h3-map` plans, `src/tests/play.rs` and `play/trades.rs`, and census,
 at the session's start); the setup's full baseline stopped once CI's run on `master` had passed
 its gates, replays and bench (T59b1's precedent). **The cut** (decision 230): T60 in three, T60a
 the census and the properties, T60b the plans meeting every service, T60c the trades map. The
-user's computer went offline after the cut: no original data staged, so the census is written and compiles but has not run (owed: the
-five files of T50, `Heroes3.exe`, `H3bitmap.lod`, `H3ab_bmp.lod`, `maps.tar`, `extracted.tar`).
+user's computer went offline after the cut for about three hours: the properties, the census's
+code and the scoped verify first; then T50's five files staged (`Heroes3.exe`, `H3bitmap.lod`,
+`H3ab_bmp.lod`, `maps.tar`, `extracted.tar`, SHA-256 checked against the PC's) and the census
+run.
 
 - **The properties** (`h3-map`'s plans): `trades::check_stock` from `check_invariants` (an entry
   per class of the part's `merchants_stock`, each empty or an artifact of that entry's class: the
@@ -7207,19 +7209,36 @@ five files of T50, `Heroes3.exe`, `H3bitmap.lod`, `H3ab_bmp.lod`, `maps.tar`, `e
   the empty ones, the stocks with an artifact twice, the start's entries holding a placed
   artifact, day 29's holding one of the start's seven. Pinned (`SURVEY_TOWN_TRADES`): survey
   §1.4's spots (Castles 18, Fortresses 5, Necropolises 0, random towns 27, the other factions 17;
-  none taken; 9 Shipyards), §1.3's players (744 playable, 741 owning a town; 691, 44 and 9 on 3
-  maps with none, one and two Marketplaces, none with three) and its built game's Marketplaces
-  (148, 64 owned), and the stock's shape (320 stocks on 160 maps: 960 treasures, 960 minors, 320
-  majors, no fallback). **Not yet run:** the pins are the survey's and the stock's shape, unchecked
-  against the engine's games; the placed-artifact, repeat and kept counts are printed only, to be
-  pinned or explained at the run.
+  9 Shipyards), §1.3's players (744 playable, 741 owning a town; 9 on 3 maps with two
+  Marketplaces, none with three) and its built game's Marketplaces (148, 64 owned), and the
+  stock's shape (320 stocks on 160 maps: 960 treasures, 960 minors, 320 majors, no fallback, none
+  empty).
+- **The run** (160 of 160 maps hold; the example 77 s in a debug build): every pin as the survey
+  but two, where the survey's text read the maps and the census the built games (both noted in
+  the survey since): **689 and 46** players with none and one Marketplace, not 691 and 44
+  (`Resource War` and its allied copy build colour 0's Fortress's Marketplace by a day-1 town
+  event, as the survey's own 148 counted), and **one spot taken** at the start (`Myth and
+  Legend`'s town 17, a Rampart: a boat on (31, 72, 0)), so the taken spots are counted apart by
+  whether the built town's record has a Shipyard (0 of those able, 1 of the others). The stock's
+  printed counts: 7 of the start's entries on 5 maps hold a placed artifact (`Island King` and its
+  allied copy, `Race for Ardintinny`, `Tale of two lands` and its allied copy), one stock holds an
+  artifact twice (`Gelea's Champions (Allies)`, minor #98: 19 minors drawn by the build and 2 by
+  the stock, of 21), and 8 of day 29's entries on 8 maps one of the start's seven. Each class's
+  pool had run out (Island King: 5 treasures placed and 34 drawn, of 37): the picker's restart
+  (decision 223), not a fault. So `stock_checked` now checks it: an entry holding a placed
+  artifact, an earlier entry's or one of the start's seven only where its class's allowed
+  artifacts are no more than the placed ones, the build's draws (every object's resolved
+  artifacts, a bound from above), the start's entries and the earlier entries of the class; the
+  counts themselves stay printed (seed 0's draws, not the survey's). **Mutation:** the pool not
+  marking the placed artifacts fails 8 maps and more (`All for One`: #125 again, 9 given of 39).
 - **Versions:** none moved. Ids: none new (decision 230).
 
 **Verify:** `cargo xtask verify --scope town --summary` (no original data): every step passes
 but `check-lane` (by design; `check-lane --cross-lane --base origin/master` ok): test 33 s,
 coverage 1 649 s, determinism 602 s, bench-check 1 121 s (no engine code changed); `cargo check
---workspace --all-targets`; `cargo clippy -p h3-map --all-targets -- -D warnings`. Owed: the
-`original-data` step with the census.
+--workspace --all-targets`; `cargo clippy -p h3-map --all-targets -- -D warnings`. Then, with
+the data staged, `--with-original-data --only original-data` passes (1 944 s, `h3-sim`'s 800 computer
+games the most of it; the census 77 s in a debug build).
 
 **The queue:** T60a out; T60b next (the plans meet every service), then T60c, T61. Ids: decisions
 next 231; quirks next `-24`; stubs `TWN-STUB-23`.
