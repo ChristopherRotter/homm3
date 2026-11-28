@@ -52,6 +52,14 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
+  for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
+  tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a
+  Corpse's and a Lean To's the player's own; ADV-VIS-006; the pack's `team = true`, adventure
+  ruleset part v27): your `h3-game/src/computer/objects/tests.rs`' two `Find` literals pass `team:
+  false`; no class or score changed. Also new for a game with teams: `GameEvent::HeroStackSeen` (an
+  ally's hero's army slot) and `AdventureEventKind::ObjectKnown` (what an ally's visit taught), and
+  `HeroInfo::army` for every ally's hero (GAM-TEM-004); none occurs without teams.
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane`; **in your paths,
   for your review; nothing to do now**): the teams. `PlayerSetup::team` is new (the map's teams,
   else each its own; `h3-cli`'s `src/ai/census.rs` literal gained `team: 0`); `h3_adventure::allied`
