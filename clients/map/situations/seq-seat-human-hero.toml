@@ -1,0 +1,28 @@
+# A human's attack on another human's hero in a hot seat (E24 M5 T6b, design §5.34;
+# clients/map/to-record.toml `seat-human-hero`): Red and Blue humans, no computer. Red's hero on
+# (8, 12) with 20 Wights walks to Blue's hero on (11, 12) with one Skeleton (a click on it shows
+# the route, a second walks it: two steps) and attacks: no box, no cover, the battle at once. The
+# plan (`{ attack = "Skeleton", by = "attacker", then = "attack" }`) plays both sides: the Wights
+# (speed 5, flying) fly to hexes 91, 96 and 82 and strike from 82 in the fourth round (the plan
+# reads the hexes' attack mark, which the last hover over the field set: a turn late, the same
+# each run), the Skeleton (speed 4) defends at each of its three turns (the panel then Blue's).
+# One outcome however the battle's clock runs: both stacks undead (no morale), no hero has Luck,
+# Leadership, a war machine or a spell book (Yog Red's, a Barbarian; Fiona Blue's, a Demoniac:
+# the second Barbarian, Gurnisson, brings a Ballista that his Artillery leaves to the human, a
+# turn no plan plays; luck 0), the flights go by hex distance, and the Wights' least blow (20 × 3)
+# kills the Skeleton (6 hit points) at once, so no retaliation: Red wins without losses, its hero
+# (506 experience) not levelling. Blue keeps its town far off in the bottom-right (Blue stays in
+# the game); Red's town in the bottom-left, out of the view; the view at 0 on the two heroes,
+# Red's selected.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [8, 12], class = 12, map_army = [[60, 20]] },
+    { at = [11, 12], owner = 1, class = 6, map_army = [[56, 1]] },
+]
+towns = [
+    { at = [8, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [26, 31], faction = 1, owner = 1, buildings = "fort" },
+]
+view = [2, 4, 0]
+bonus = "gold"
