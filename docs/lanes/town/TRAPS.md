@@ -16,6 +16,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 - **Ownership is by the longest match** (`lanes.toml`): only files whose path starts with `crates/h3-adventure/src/town`, `crates/h3-game/src/town`, `crates/h3-map/src/import/town` or `crates/h3-map/src/writer/town` are this lane's. A `mod town;` line in a `lib.rs`, a field in a state struct, a hash, a version constant, a replay or a bot report is the adventure lane's: such a pull request is `cross-lane` (the label at once), and `cargo xtask check-lane --cross-lane` is its local check.
 - **Merge in order:** before a task starts and before a pull request opens, look at the adventure lane's open pull requests (its HANDOFF). When both lanes bump the same version, the second rebases and bumps again, and re-records the replays a second time (skill `homm3-rerecord-replays`).
+- **The `original-data` step needs all four LODs** (E09 T60a): `h3-harvest`'s `--check` reads
+  `H3sprite.lod` and `H3ab_spr.lod` beside `docs/08-work-process.md`'s two, so staging only the
+  census's files fails the step after its build. Stage the `homm3-sandbox-session` skill's list
+  (each LOD in its own call); the step takes about 32 minutes, `h3-sim`'s computer games the most.
 - **The adventure lane's traps apply** to its crates (forks without deep copies, server-only RNG seeds, template masks, staging the shipped maps): its `TRAPS.md`.
 - **The scoped verify** `cargo xtask verify --scope town --summary` also runs the adventure lane's crates, replays and benchmark workloads (`verify_with`); its `check-lane` step fails by design on a `cross-lane` branch. It does not run the other lanes' tests (`h3-cli`'s ai census, E09 T8a1's CI failure): a change to the setup's checks or the static map also runs `cargo test --workspace --exclude xtask --all-targets`.
 - **A new game command, answer or event variant breaks matches in other lanes' crates** (E09

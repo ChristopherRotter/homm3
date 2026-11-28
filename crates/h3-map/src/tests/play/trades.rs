@@ -954,7 +954,8 @@ pub(super) fn check_trade_answer(
 /// entry past the stock, an artifact's sale at a backpack index past the backpack's most (E09
 /// T58b), an Altar's empty sacrifices and its creatures' all with the lowest
 /// creature too, a Hill Fort's upgrade of each row not affordable (a stack without an upgrade,
-/// one too dear) and its `All` unless the whole is affordable.
+/// one too dear) and its `All` unless the whole is affordable. Since E09 T60a a town's window's
+/// count is the trader's ([`town_count`]).
 pub(super) fn check_trade_listing(
     state: &GameState,
     rules: &GameRuleset,
@@ -987,6 +988,15 @@ pub(super) fn check_trade_listing(
     let army = trade_army(state, trade_open(state, actor).unwrap().0).unwrap_or_default();
     match &view {
         Some(DecisionView::Market(view)) => {
+            // E09 T60a (design §117; TWN-MKT-001): a town's window trades as its trader's count,
+            // within 1 and 10.
+            if let Some(MarketVisit {
+                place: MarketPlace::Town(_),
+                ..
+            }) = state.market(actor)
+            {
+                prop_assert_eq!(view.offers.count, town_count(rules, state, actor));
+            }
             let gold = cost_resource(rules);
             refused.push(Answer::Market(MarketAnswer::Trade {
                 give: gold,
@@ -1066,9 +1076,11 @@ pub(super) fn check_trade_listing(
 /// build's draw, unchanged (ADV-MKT-006), and its sold entries only grow, an entry sold only by
 /// this command's purchase of it at that market (ADV-MKT-007); since E09 T58a2 an answer leaves
 /// the Artifact Merchants' one stock as it was but for the entry a purchase at a town's window
-/// empties (TWN-MKT-004; the month's draw comes at a day's start, TWN-STK-002); an accepted answer
-/// to the actor's open market, Altar or Hill Fort has [`check_trade_answer`]'s effects, listed or
-/// not.
+/// empties (TWN-MKT-004; the month's draw comes at a day's start, TWN-STK-002), and since E09 T60a
+/// every other command too, but one that starts a month: that one leaves every entry drawn anew
+/// (TWN-STK-002, design §117; [`check_stock`] their classes), a sold one included; an accepted
+/// answer to the actor's open market, Altar or Hill Fort has [`check_trade_answer`]'s effects,
+/// listed or not.
 pub(super) fn check_trades(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -1098,7 +1110,21 @@ pub(super) fn check_trades(
             prop_assert!(sold || !sells || bought == Some((index, entry)));
         }
     }
-    if let GameCommand::Answer(_) = command {
+    // E09 T60a: the month's draw (TWN-STK-002) redraws every entry, sold or not, the plans' maps
+    // banning nothing (so the pool never leaves one empty, `TWN-QUIRK-21`); without it the stock
+    // changes only by a purchase at a town's window. The old seven stay marked, so the same stock
+    // again would need every class's marks to restart within this draw and the same artifacts
+    // drawn again in order: a stock as it was means no draw.
+    let month = (events.iter()).any(|event| matches!(event, GameEvent::MonthStarted { .. }));
+    if month {
+        prop_assert_eq!(a.merchants_stock().len(), b.merchants_stock().len());
+        prop_assert!(
+            a.merchants_stock().iter().all(Option::is_some),
+            "{:?}",
+            a.merchants_stock()
+        );
+        prop_assert_ne!(a.merchants_stock(), b.merchants_stock());
+    } else {
         let mut stock = b.merchants_stock().to_vec();
         if let (
             GameCommand::Answer(Answer::Market(MarketAnswer::Buy { entry, .. })),
@@ -1121,6 +1147,48 @@ pub(super) fn check_trades(
         check_trade_answer(rules, (before, after), actor, answer, events)?;
     }
     Ok(())
+}
+
+/// The Artifact Merchants' stock of a state (TWN-STK-001, -002; E09 T60a, the town epic's design
+/// note §117), read apart from the picker: an entry per class of the town part's
+/// `merchants_stock` in order (the new game's draw comes before any command), each empty (a
+/// purchase at a town's window emptied it since the last draw, [`check_trades`]) or an artifact of
+/// that entry's class, so never a special (the spell book, the scroll, the Grail, the war
+/// machines). The plans' maps ban no artifact, so the picker's fallback to the four classes and an
+/// entry the pool leaves empty (`TWN-QUIRK-21`) are the census's (the 160 maps' bans), never met
+/// here.
+pub(super) fn check_stock(rules: &GameRuleset, state: &GameState) -> Result<(), TestCaseError> {
+    let classes = (rules.towns().params()).map_or(&[][..], |p| p.merchants_stock.as_slice());
+    let stock = state.adventure().merchants_stock();
+    prop_assert_eq!(stock.len(), classes.len(), "{:?}", stock);
+    for (entry, &class) in stock.iter().zip(classes) {
+        if let Some(artifact) = entry {
+            let drawn = rules.core().artifact(*artifact).map(|a| a.class);
+            prop_assert_eq!(drawn, Some(class), "{:?}", stock);
+        }
+    }
+    Ok(())
+}
+
+/// The Marketplaces `player`'s window at a town trades as (TWN-MKT-001; E09 T60a, design §117),
+/// read apart from the game's count: the player's own towns (the adventure's owners) whose built
+/// buildings hold their record's `marketplace`, whoever owns the town traded at, clamped to 1 and
+/// the market parameters' counts (10; E09 decision 203, `TWN-QUIRK-17`).
+pub(super) fn town_count(rules: &GameRuleset, state: &GameState, player: PlayerId) -> u8 {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let marketplace = |town: TownId| {
+        let town = state.towns().get(town).unwrap();
+        let record = rules.towns().town(town.faction()).unwrap();
+        (record.building_by_key("marketplace")).is_some_and(|b| town.built().contains(b))
+    };
+    let own = (map.towns().iter())
+        .filter(|&&index| adventure.owner(index) == Some(player))
+        .filter_map(|&index| map.town_id(index))
+        .filter(|&town| marketplace(town))
+        .count();
+    let most = (rules.adventure().params().market()).map_or(1, h3_adventure::MarketParams::counts);
+    u8::try_from(own).unwrap().clamp(1, most)
 }
 
 /// Whether `details` holds `artifact`, worn or carried (the original's `hero_has_artifact`).

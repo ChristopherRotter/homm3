@@ -3908,11 +3908,12 @@ fn visit_town(
     // boat (TWN-SHY-001) in another, each in a Swap's or a Leave's place, so that heroes carry the
     // machines into battles and boats lie on the towns' spots.
     // E09 T59b1: a listed University (TWN-UNI-001) in a third, its answers settled as a map
-    // University's.
+    // University's. E09 T59b2: a listed transformation (TWN-TRF-001) in a fourth.
     let service = legal.iter().find(|c| match c {
         GameCommand::Town(TownCommand::BuyWarMachine { .. }) => n % 16 == 11,
         GameCommand::Town(TownCommand::BuildBoat { .. }) => n % 16 == 9,
         GameCommand::Town(TownCommand::University { .. }) => n % 16 == 1,
+        GameCommand::Town(TownCommand::Transform { .. }) => n % 16 == 3,
         _ => false,
     });
     if let Some(service) = service {
@@ -6980,6 +6981,28 @@ fn town_builds<'a>(
             .flatten()
             .chain(stranger)
             .map(move |hero| TownCommand::University { town, hero });
+        // E09 T59b2: its transformations (TWN-TRF-001): each army's slots that hold a stack, the
+        // visitor's (any player's) first, then the upper bar's, then one past the army's slots.
+        let most = rules.adventure().params().army_slots();
+        let visiting = students[0]
+            .and_then(|hero| adventure.hero(hero))
+            .map_or(&[][..], |on| &on.army[..]);
+        let slots = |army: &[h3_contracts::ArmyStack]| -> Vec<u8> {
+            army.iter().map(|s| s.slot).chain([most]).collect()
+        };
+        let transforms = [
+            (h3_towns::TownArmy::Visitor, slots(visiting)),
+            (
+                h3_towns::TownArmy::Garrison,
+                slots(adventure.upper_bar(town)),
+            ),
+        ]
+        .into_iter()
+        .flat_map(move |(army, slots)| {
+            slots
+                .into_iter()
+                .map(move |slot| TownCommand::Transform { town, army, slot })
+        });
         // E09 T28a: the hero moves between the town's bars (TWN-ROW-002 to -004).
         let rows = [
             TownHeroChange::Enter,
@@ -6996,6 +7019,7 @@ fn town_builds<'a>(
             .chain(machines)
             .chain(boat)
             .chain(universities)
+            .chain(transforms)
             .chain(rows)
             .map(move |command| (town, GameCommand::Town(command)))
     })
@@ -7791,6 +7815,113 @@ fn check_town_university(
     Ok(())
 }
 
+/// A transformation `apply` accepted at `actor`'s `town` of the stack in `slot` of `army` (E09
+/// T59b2; TWN-TRF-001, design note §113), from `state` to `probe`, by an independent reading: the
+/// town is the actor's, a building of role `transformer` stands there; the army is the actor's
+/// hero's on the town's entrance (the visitor's) or the upper bar's (its garrison hero's, else the
+/// town's garrison); its stack in `slot` becomes the part's table's target (the dragons' creature
+/// for one of the part's dragons, else the other), its count kept, never its own creature; the
+/// first event that slot's `StackChanged` to the actor; the army's other stacks, the towns, the
+/// treasury and every other army on the map unchanged.
+fn check_town_transform(
+    (state, probe): (&GameState, &GameState),
+    rules: &GameRuleset,
+    (actor, town): (PlayerId, TownId),
+    (army, slot): (h3_towns::TownArmy, u8),
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let (was, now) = (state.adventure(), probe.adventure());
+    let index = was.map().town_object(town).unwrap();
+    prop_assert_eq!(was.owner(index), Some(actor));
+    let part = rules.towns();
+    let record = state.towns().get(town).unwrap();
+    let faction = part.town(record.faction()).unwrap();
+    prop_assert!(
+        record
+            .standing(faction)
+            .iter()
+            .any(|b| faction.building(b).is_some_and(|b| b.roles.transformer)),
+        "no Transformer in {:?}",
+        town
+    );
+    // The army's hero (none: the town's garrison) and its stacks before and after.
+    let hero = match army {
+        h3_towns::TownArmy::Visitor => {
+            let visitor = was.town_visitor(town);
+            prop_assert!(
+                visitor.is_some_and(|h| was.hero(h).is_some_and(|on| on.owner == actor)),
+                "no visitor of {:?} at {:?}",
+                actor,
+                town
+            );
+            visitor
+        }
+        h3_towns::TownArmy::Garrison => was.town_hero(town).map(|on| on.id),
+    };
+    let stacks = |adventure: &AdventureState| -> Vec<h3_contracts::ArmyStack> {
+        match hero {
+            Some(hero) => adventure
+                .hero(hero)
+                .or_else(|| adventure.town_hero(town).filter(|on| on.id == hero))
+                .map(|on| on.army.clone())
+                .unwrap_or_default(),
+            None => adventure.town_garrison(index).unwrap_or_default().to_vec(),
+        }
+    };
+    let (before, after) = (stacks(was), stacks(now));
+    let old = before.iter().find(|s| s.slot == slot);
+    prop_assert!(old.is_some(), "no stack in {:?}'s slot {}", army, slot);
+    let old = *old.unwrap();
+    let params = part.params().unwrap();
+    let target = if params.transformer_dragons.contains(&old.creature) {
+        params.transformer_dragons_into
+    } else {
+        params.transformer_into
+    };
+    prop_assert_ne!(target, old.creature);
+    let expected: Vec<_> = before
+        .iter()
+        .map(|s| {
+            if s.slot == slot {
+                h3_contracts::ArmyStack {
+                    creature: target,
+                    ..*s
+                }
+            } else {
+                *s
+            }
+        })
+        .collect();
+    prop_assert_eq!(&after, &expected);
+    let at = ArmySlot {
+        army: hero.map_or(ArmyRef::Garrison(town), ArmyRef::Hero),
+        slot,
+    };
+    let changed = GameEvent::StackChanged {
+        player: actor,
+        at,
+        stack: expected.iter().find(|s| s.slot == slot).copied(),
+    };
+    prop_assert_eq!(events.first(), Some(&changed));
+    prop_assert_eq!(probe.towns().get(town), state.towns().get(town));
+    prop_assert_eq!(probe.treasury(actor), state.treasury(actor));
+    // Every other army on the map unchanged: the heroes' but the army's hero, the towns' garrison
+    // heroes and garrisons but the army's.
+    for on in was.heroes() {
+        if Some(on.id) != hero {
+            prop_assert_eq!(now.hero(on.id).map(|h| &h.army), Some(&on.army));
+        }
+    }
+    let visitor = matches!(army, h3_towns::TownArmy::Visitor);
+    for place in 0..state.towns().len() {
+        let other = town_id(place);
+        if other != town || visitor {
+            prop_assert_eq!(now.upper_bar(other), was.upper_bar(other));
+        }
+    }
+    Ok(())
+}
+
 fn check_town_builds(
     state: &GameState,
     rules: &GameRuleset,
@@ -7918,6 +8049,12 @@ fn check_town_builds(
             // the part's skills and price and the map's bans.
             GameCommand::Town(TownCommand::University { hero, .. }) => {
                 check_town_university((state, &probe), rules, (actor, town, hero), &events, true)?;
+                continue;
+            }
+            // E09 T59b2: a listed transformation, by an independent reading of the town's armies
+            // and the part's table.
+            GameCommand::Town(TownCommand::Transform { army, slot, .. }) => {
+                check_town_transform((state, &probe), rules, (actor, town), (army, slot), &events)?;
                 continue;
             }
             _ => return Err(fail(format!("{command:?}"))),
@@ -10305,6 +10442,8 @@ fn check_invariants(rules: &GameRuleset, state: &GameState) -> Result<(), TestCa
             town.portal()
         );
     }
+    // E09 T60a (design §117): the Artifact Merchants' stock, an entry per class, each of its class.
+    trades::check_stock(rules, state)?;
     // E08 T75b: the boats' invariants (increment 8's design note §6; ADV-SEA-001).
     let adventure = state.adventure();
     prop_assert!(
@@ -10883,7 +11022,7 @@ fn check_guild_refusals(
     for (k, actor) in (0..).zip(actors) {
         let &town = spread(&towns, 1, hash.wrapping_add(k)).next().unwrap();
         // E09 T59a: and a war machine's purchase and a boat (TWN-SMT-001, TWN-SHY-001); E09
-        // T59b1 a University (TWN-UNI-001).
+        // T59b1 a University (TWN-UNI-001); E09 T59b2 a transformation (TWN-TRF-001).
         let commands = [
             TownCommand::Open { town },
             TownCommand::BuySpellBook { town },
@@ -10896,6 +11035,12 @@ fn check_guild_refusals(
             TownCommand::University {
                 town,
                 hero: HeroId::new(0),
+            },
+            // E09 T59b2 (TWN-TRF-001).
+            TownCommand::Transform {
+                town,
+                army: h3_towns::TownArmy::Garrison,
+                slot: 0,
             },
         ];
         for command in commands.map(GameCommand::Town) {
@@ -13923,12 +14068,16 @@ proptest! {
         let hash = state.state_hash();
         // E09 T9b1: the store of towns, shared by the fork and copied on its first write.
         let towns = state.towns().clone();
+        // E09 T60a (design §117): the merchants' block too (TWN-STK-001, -002: a purchase or a
+        // month's draw copies it first).
+        let stock = state.adventure().merchants_stock().to_vec();
         let mut wild = state.clone();
         for step in rest.iter().rev() {
             let _ = advance(&mut wild, rules, step, &mut Vec::new());
         }
         prop_assert_eq!(state.state_hash(), hash);
         prop_assert_eq!(state.towns(), &towns);
+        prop_assert_eq!(state.adventure().merchants_stock(), &stock[..]);
         prop_assert_eq!(&state, &play(&plan, rules, seed, prefix).0);
         let mut fork = state.clone();
         // E08 T106b1: a fork's channels are a fresh build's (increment 11's design note §14).
@@ -15509,6 +15658,11 @@ struct Besieged {
     /// their `Leave`.
     windows: usize,
     traded: usize,
+    /// E09 T60a: the months started (the Artifact Merchants' redraw, TWN-STK-002), and the towns'
+    /// windows opened at a count of 2 or more (TWN-MKT-001), each window's count checked against
+    /// [`trades::town_count`].
+    months: usize,
+    counted: usize,
     /// The sieges in progress: the attacking hero, and whether a visitor defends.
     open: Vec<(HeroId, usize)>,
 }
@@ -15542,7 +15696,17 @@ impl Besieged {
                 GameEvent::MarketOpened {
                     place: MarketSeen::Town(_),
                     ..
-                } => self.windows += 1,
+                } => {
+                    self.windows += 1;
+                    // E09 T60a: the count's oracle at each window (TWN-MKT-001).
+                    let player = acting(after);
+                    let view = observe(after, rules, Viewer::Player(player)).decision;
+                    if let Some(DecisionView::Market(view)) = view {
+                        let count = trades::town_count(rules, after, player);
+                        assert_eq!(view.offers.count, count, "{command:?}");
+                        self.counted += usize::from(count > 1);
+                    }
+                }
                 GameEvent::Adventure(AdventureEvent {
                     kind: AdventureEventKind::TownCaptured { town, .. },
                     ..
@@ -15570,7 +15734,11 @@ impl Besieged {
                 GameEvent::MonthStarted {
                     kind: MonthKind::Plague,
                     ..
-                } => self.plagues += 1,
+                } => {
+                    self.plagues += 1;
+                    self.months += 1;
+                }
+                GameEvent::MonthStarted { .. } => self.months += 1,
                 GameEvent::WeekStarted { .. } => {
                     self.saturated += usize::from((0..map.towns().len()).any(|place| {
                         let town = after.towns().get(town_id(place)).unwrap();
@@ -15664,7 +15832,9 @@ impl Besieged {
 /// marks, and (E09 T19b) the towns' events fire, give, take, build, and skip a building standing,
 /// and (E09 T29b) heroes enter, leave and swap at the garrisons ([`visit_town`]), which then
 /// defend sieges alone and beside a visitor, and the Plague comes and the counts meet their bound,
-/// and (E09 T58a2) the towns' market windows open and trade, so the properties above ([`check_towns`], [`check_timed`], the entrances and the counts' bound
+/// and (E09 T58a2) the towns' market windows open and trade, (E09 T60a) one at a count of two
+/// Marketplaces or more, and months start (the merchants' redraw), so the properties above
+/// ([`check_towns`], [`check_timed`], the entrances and the counts' bound
 /// in [`check_invariants`], the forks' store and week, the listed builds of
 /// [`check_town_builds`]) see each.
 #[test]
@@ -15711,6 +15881,8 @@ fn the_plans_capture_and_besiege_towns() {
     assert!(b.plagues > 0 && b.saturated > 0, "{b:?}");
     // E09 T58a2: the towns' market windows and their trades.
     assert!(b.windows > 0 && b.traded > 0, "{b:?}");
+    // E09 T60a: the merchants' redraw and a count of two or more.
+    assert!(b.months > 0 && b.counted > 0, "{b:?}");
 }
 
 /// What the plans' games did at the teleporters (E08 T106b1; increment 11's design note §14): the
