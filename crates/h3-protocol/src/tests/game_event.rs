@@ -1325,7 +1325,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             },
             stack: Some(stack),
         },
-        // E10 T3b2 (v90): an ally's hero's slot, filled and emptied.
+        // E10 T3b2 (v91): an ally's hero's slot, filled and emptied.
         GameEvent::HeroStackSeen {
             player: P0,
             hero,
@@ -2110,7 +2110,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
-        // E10 T3b2 (v90): each part of what an ally's visit teaches.
+        // E10 T3b2 (v91): each part of what an ally's visit teaches.
         K::ObjectKnown {
             object_type: ty,
             anchor: at,

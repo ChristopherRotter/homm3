@@ -115,6 +115,12 @@ A viewer sees a hero of its team at the popup's top level (`hero_popup` 0x416590
 a garrison of its team at level 3 (`garrison_popup` 0x416F80); a mine of its team names its
 resource (`mine_hint_text` 0x40D670). The owner's own facts stay the owner's (a hero's details,
 a town's buildings outside a visit, the treasury). Each `PlayerView` (public) gains its `team`.
+*As built (T3b2):* towns, garrisons and mines were at the team's level since T3a; an ally's hero's
+army in `HeroInfo::army` (`observe`, `reveal`), each change told to the ally after the command
+(`HeroStackSeen`, a diff taken only when some player has an ally); the team's knowledge with it
+(ADV-VIS-006: the 12 callers of 0x4FBF90 read; the Corpse's, Lean To's, Spring's and
+University's the player's own; `ObjectKnown` part by part to each ally learning anew; `Find::team`,
+adventure ruleset part v27). Protocol v91 (E09 T59b2 took v90).
 
 ### 7. An ally's town (the town lane's code, `cross-lane`; decision 17, `TWN-STUB-21`)
 
@@ -280,7 +286,7 @@ it; the owner's observation shows the days).
 
 - **Wire** (`h3-protocol`, the server lane's; the global trap "engine types on the wire",
   `cross-lane` at each task): the new events, `SystemCommand::HandOver`, the errors `AllyHero`,
-  `Defeated`, `GameOver`, `NotHuman`, the observation's fields; protocol v87 at the first (E09 T58b took v86; as built: E09 T59a took v87, E09 T59b1 v88, E10 T3b1 v89, so T4b the next).
+  `Defeated`, `GameOver`, `NotHuman`, the observation's fields; protocol v87 at the first (E09 T58b took v86; as built: E09 T59a took v87, E09 T59b1 v88, E10 T3b1 v89, E09 T59b2 v90, E10 T3b2 v91, so T4b the next).
 - **The env** (`h3-sim`, the AI lane's, `cross-lane`): `AdventureEnv`'s step reports the end
   (`result`) and each player's defeat; a defeated or ended seat is never `to_move`; the action
   encoding stays v23 (E09 T58b's; the hand-over is the host's, no player entry). The reward is E13's.
@@ -292,7 +298,7 @@ it; the owner's observation shows the days).
 
 ### 17. Replays, maps, properties, benchmarks
 
-- **Replays** (the adventure replay format v29; E09 T58b took v28; as built: E09 T59a took v29, so T6 the next): the word `hand-over <player>`, the game's end
+- **Replays** (the adventure replay format v29; E09 T58b took v28; as built: E09 T59a took v29, E09 T59b1 v30, E09 T59b2 v31, so T6 the next): the word `hand-over <player>`, the game's end
   recorded and checked at the replay's end; golden replays of the three shipped
   maps that start Red without a town (Adventures of Jared Haret, Knee Deep in the Dead, Pirates!:
   defeated after seven own turns), an allied map's meeting and shared fog, a conquest and a
@@ -308,10 +314,10 @@ it; the owner's observation shows the days).
 
 - **Versions:** map import v30 (§1), adventure state hash v31 (§2, §3), game state hash v41 (§2:
   the players' teams, T3a) and v42 (§8, T4a; E09 T59b1 took v42, so T4a the next), adventure replay format v29 (§17; E09 T59a took it,
-  E09 T59b1 v30, T6 the next); protocol v87 (E09 T59a took it; v88 E09 T59b1's; v89 E10 T3b1's, §5; the
+  E09 T59b1 v30, E09 T59b2 v31, T6 the next); protocol v87 (E09 T59a took it; v88 E09 T59b1's; v89 E10 T3b1's, §5; v90 E09 T59b2's; v91 E10 T3b2's, §6; the
   server lane's; E09 T58b, merged after this note, took replay format v28, protocol v86 and the
-  action encoding v23). The adventure ruleset part,
-  the core ruleset hash and the quirk flags stay (no data, no flag).
+  action encoding v23). The adventure ruleset part
+  v27 (as built: T3b2's `Find::team`, §6); the core ruleset hash and the quirk flags stay (no flag).
 - **Rule ids** (survey §12): `GAM-TEM-001` to `-004`, `GAM-END-001` to `-008`; amended: ADV-FOG-003,
   -006, ADV-GAR-006, GAM-MET-001, GAM-DEC-003, ADV-OWN-004 (built), the town lane's trades' rules
   (TWN-STUB-21's) and the siege's (TWN-VIS-002) by T3c.

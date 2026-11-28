@@ -232,3 +232,68 @@ hero's details and army shown to the visitor while the meeting is open.
 - **Verify:** `cargo xtask verify --scope adventure --summary --with-original-data` and
   `--scope server`: every step passes but `check-lane`, which fails by design for the
   `cross-lane` paths (the server lane's 12). **Next:** T3b2.
+
+### Increment 1, round 3: T3b2, the team's views and the team's knowledge (2026-11-28, `adventure/e10-t3b2`, `cross-lane`)
+
+Baseline: `master` 4f9d1ce (#1229; T3b1's #1227 merged); CI green on 056f4a3 (T3b1's merge, the
+same engine code). The setup's baseline died in a VM restart; CI's verify of `master` stands for
+it. Staged the originals from the PC at the start (SHA-256 against the PC's sums, all equal).
+**The user's cut** (decision 21, against the recommendation of the views now and the knowledge
+next): T3b2 whole, a worker sub-agent for each part in turn, one pull request.
+
+- **The team's views** (GAM-TEM-004 written; ADV-FOG-006 amended; GAM-TEM-003's close amended):
+  each `PlayerView` gives its player's `team` (a `u8`; a map without teams gives each player its
+  own index, `u8::MAX` an absent player's, as `colour`); a viewer sees each hero of an ally (a
+  player of its team not itself) that it sees on the map with its army exact by slot
+  (`HeroInfo::army`, the popup's level 2, 0x4166BB), in `observe` and in `reveal`'s heroes; the
+  details stay the owner's and the open meeting's ally's. Towns, garrisons and a mine's resource
+  were at the team's level since T3a (checked, unchanged). **Each army change told to the team:**
+  `apply` takes the allied heroes' armies before a command for a recording sink when some player
+  has an ally (`h3_game::team`, `AdventureState::has_allies`: the teams' count against the
+  players'), and after it tells each ally of a hero's owner each changed slot, a hero new to the
+  map all of them (`GameEvent::HeroStackSeen { player, hero, slot, stack }`, one ally an event, as
+  `TownStackSeen`; in hero, slot, player order, after the command's other events and before the
+  owners' command-end diff, so `MovementChanged` stays last). *Agent's calls:* one event an ally;
+  the diff taken only with allies; a gift's slot told twice to the visitor's owner (T3b1's
+  `StackChanged`, then this; idempotent, kept); a meeting's close keeps the ally's hero's army
+  and drops its details.
+- **The team's knowledge** (ADV-VIS-006 amended): read (the 12 callers of
+  `tile_mark_visited_by_team` 0x4FBF90 by xrefs; `docs/exe/map.toml` amended): the tile's team
+  bits are set by the Fountain of Fortune (0x4A2493), the Pyramid (0x4A42BD, the hero's owner,
+  after the question's yes, before the looted test), the Shrines (0x4A56EF), the Tree of Knowledge
+  (0x4A6776), the Wagon (0x4A69C6), the Warrior's Tomb (0x4A7D9D), the Witch Hut (0x4A8099), and
+  the banks', the Windmill's and the Water Wheel's (already the team's); **the player's own** are
+  the Corpse's (record +0xC0), the Lean To's (+0xC4), the Magic Spring's (+0xBC; the catalog's
+  "known to the team" corrected: only its kind mark is the team's) and the University's (its visit
+  0x4AA4DE sets the kind mark alone, 0x4AA5BC; its hint, `map_hint`'s case 49 at 0x40CB5B, reads
+  only that, never the skills). VCMI agrees (an ally's visit counts as visited); no conflict, no
+  quirk. Such a visit teaches every player of the visitor's team (`learn` as `mark_bank`), each
+  ally learning it anew told the content part by part (`AdventureEventKind::ObjectKnown {
+  object_type, anchor, part: KnownPart }`: `Spell`, `Skill`, `Price` entry by entry, `None` for
+  free, `Emptied`, `Visited`; the kind stays 24 bytes); a find told after its search, as the visit
+  left it. *Agent's calls:* the visitor is not told (it would not make the fold exact, SRV-STUB-4,
+  and would move the plans' oracles); the Wagon and the Tomb are told from the Corpse and the Lean
+  To by data, `Find::team` (the pack's `team = true` on the base Wagon and Tomb): **adventure
+  ruleset hash v27**, the 130 goldens' `adventure_ruleset_hash` lines rehashed (`h3 adventure
+  verify` passes on all), not by the object's kind in code. SRV-STUB-4 kept, its reason refined
+  (the fold cannot match the map's order of `known`, a known find emptied later is told to nobody).
+- **The wire** (`h3-protocol`, the server lane's, `cross-lane`): **protocol v91** (E09 T59b2 took
+  v90, merged into this branch): `Player::team`, `HeroInfo::army` for every ally's hero,
+  `HeroStackSeen`, `ObjectKnown` with `KnownPart`; the fold makes an ally's hero's army at its
+  first slot told and sets the viewer's `known` entry by a part (a price's entry added). 57 event
+  kinds. The clients' `h3-map-view` and `h3-view` build against it (the SDL clients do not build
+  in the sandbox; neither builds a wire `Player` nor matches the events exhaustively).
+- **Tests:** the game's (`tests/allies.rs`: the team in the views with teams and without, an
+  ally's hero's army shown and an enemy's not, in a reveal from nothing explored, a split and a
+  merge back told to the ally alone with a slot emptied, a hero new to the map told whole, none
+  without teams, the gift's exact events; the Tomb's knowledge, its projection and the ally's
+  `adventure.known`), the adventure's (`teams.rs`' knowledge: each team object and the own ones,
+  an enemy learning nothing, nothing at a second visit or when the ally knew first;
+  `visitables.rs`: the Fountain told, the Spring not), the protocol's (the round trips, the two
+  folds), `h3-map`'s view property (both events).
+- **Not measured:** no bench workload reaches the changes (the adventure and server workloads
+  apply with `NoopSink`, which compiles the diff out; the computer turns never observe; the bench
+  maps have no teams, a visit without allies costs one `has_allies` compare).
+- **Left:** a battle's losses on an ally's hero are told by the same diff, with no test of their
+  own; a hero coming into sight is not added by the fold for other viewers (SRV-STUB-3), so an
+  ally's hero leaving a town's garrison gets its army once its entry is sent again.

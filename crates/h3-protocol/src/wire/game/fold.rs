@@ -188,7 +188,7 @@ impl GameObservation {
                 at,
                 stack,
             } => self.set_stack(at, stack),
-            // E10 T3b2 (v90, GAM-TEM-004): an ally's hero's army, made at its first slot told (a
+            // E10 T3b2 (v91, GAM-TEM-004): an ally's hero's army, made at its first slot told (a
             // hero hired or freed in sight comes without it).
             GameEvent::HeroStackSeen {
                 player: _,
@@ -569,7 +569,7 @@ impl GameObservation {
             AdventureEvent::CreaturesJoined { .. } => {}
             // Messages: nothing the view holds changes. What a visit tells its visitor's owner
             // (the objects it knows, a once-per-hero mark) has no event (SRV-Q26 (d); stub:
-            // SRV-STUB-4); what it teaches the visitor's allies has since v90 (`ObjectKnown`).
+            // SRV-STUB-4); what it teaches the visitor's allies has since v91 (`ObjectKnown`).
             AdventureEvent::EventFired { .. }
             | AdventureEvent::MessageRead { .. }
             | AdventureEvent::ObjectEmpty { .. }
@@ -760,7 +760,7 @@ impl GameObservation {
             AdventureEvent::BoatScuttled { tile, boat: _ } => {
                 self.adventure.boats.retain(|empty| empty.tile != tile);
             }
-            // E10 T3b2 (v90): a part of what an ally's visit taught the viewer (ADV-VIS-006).
+            // E10 T3b2 (v91): a part of what an ally's visit taught the viewer (ADV-VIS-006).
             AdventureEvent::ObjectKnown {
                 object_type,
                 anchor,
@@ -1038,7 +1038,7 @@ impl GameObservation {
     fn close_decision(&mut self) {
         let decision = self.decision.take();
         // E10 T3b1 (GAM-TEM-003): a meeting with an ally's hero ends the viewer's view of its
-        // details; its army stays, as every ally's hero's (v90, GAM-TEM-004).
+        // details; its army stays, as every ally's hero's (v91, GAM-TEM-004).
         if let Some(Decision::Meeting { heroes: [_, met] }) = decision
             && self.own_mut(met).is_none()
             && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
@@ -1302,7 +1302,7 @@ impl Adventure {
     }
 
     /// A part of what the viewer learned of the object of type `object_type` on `anchor` (E10
-    /// T3b2, v90; ADV-VIS-006): its entry set to the part, or a price's entry added to the price
+    /// T3b2, v91; ADV-VIS-006): its entry set to the part, or a price's entry added to the price
     /// it holds (an entry of that resource replaced). A new entry goes last: the observation's
     /// order is the map's, which the fold cannot know (`docs/06-security.md`; stub: SRV-STUB-4).
     fn learn(&mut self, object_type: u16, anchor: Pos, part: KnownPart) {

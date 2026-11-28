@@ -1164,7 +1164,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         }],
     );
     assert_eq!(v, before);
-    // Closed: no details; its army stays, an ally's (v90, GAM-TEM-004); the viewer's own hero
+    // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004); the viewer's own hero
     // keeps its details.
     fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
     let shown = v.heroes[at].army.clone();
@@ -1185,7 +1185,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     assert_eq!(v, before);
 }
 
-/// An ally's hero's army (E10 T3b2, GAM-TEM-004, v90) folds slot by slot as `observe` shows it:
+/// An ally's hero's army (E10 T3b2, GAM-TEM-004, v91) folds slot by slot as `observe` shows it:
 /// made at its first slot told, a slot filled, changed and emptied; a hero the viewer does not
 /// see changes nothing.
 #[test]
@@ -1835,7 +1835,7 @@ fn the_fold_keeps_the_bonus_visitables_army_changes_and_the_kind_marks() {
 
 #[test]
 fn what_an_ally_s_visit_teaches_folds_part_by_part() {
-    // E10 T3b2 (v90; ADV-VIS-006): each part sets the viewer's entry of its object, a new one
+    // E10 T3b2 (v91; ADV-VIS-006): each part sets the viewer's entry of its object, a new one
     // last; a price gathers its entries (one of a resource held replaced), a free one is empty.
     let mut v = view();
     let entry = |object_type, anchor, known| KnownObject {

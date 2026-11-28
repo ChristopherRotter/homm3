@@ -196,7 +196,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             at: slot(at),
             stack: stack.map(army_stack),
         },
-        // E10 T3b2 (v90).
+        // E10 T3b2 (v91).
         EngineEvent::HeroStackSeen {
             player,
             hero,
@@ -870,7 +870,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             tile: pos(tile),
             boat,
         },
-        // E10 T3b2 (v90).
+        // E10 T3b2 (v91).
         K::ObjectKnown {
             object_type,
             anchor,

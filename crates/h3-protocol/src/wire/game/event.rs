@@ -125,7 +125,7 @@ pub enum GameEvent {
         at: ArmySlot,
         stack: Option<ArmyStack>,
     },
-    // E10 T3b2 (v90): a slot of an ally's hero's army as the ally sees it (GAM-TEM-004), after the
+    // E10 T3b2 (v91): a slot of an ally's hero's army as the ally sees it (GAM-TEM-004), after the
     // command's other events and before the owners' `MovementChanged`.
     HeroStackSeen {
         player: u8,
@@ -552,7 +552,7 @@ pub enum AdventureEvent {
         tile: Pos,
         boat: u8,
     },
-    // E10 T3b2 (v90): a part of what an ally's visit taught the viewer of an object.
+    // E10 T3b2 (v91): a part of what an ally's visit taught the viewer of an object.
     ObjectKnown {
         object_type: u16,
         anchor: Pos,
@@ -561,7 +561,7 @@ pub enum AdventureEvent {
 }
 
 /// A part of what a player learned of an object by its ally's visit (`h3_adventure::KnownPart`;
-/// E10 T3b2, v90): [`super::Known`] part by part.
+/// E10 T3b2, v91): [`super::Known`] part by part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum KnownPart {
     /// A Shrine's spell; none for one without a spell to give.

@@ -12,6 +12,20 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
+  mapped; for your review**): **protocol v91** (`lib.rs`' line; E09 T59b2 took v90): the team's
+  views (GAM-TEM-004): `Player::team`; `HeroInfo::army` for every hero of the viewer's allies (no
+  longer the meeting's ally's alone; a meeting's close now drops that hero's details only);
+  `GameEvent::HeroStackSeen { player, hero, slot, stack }` (a slot of an ally's hero's army a
+  command changed, told to that ally after the command's other events, before the owners'
+  command-end diff). The team's knowledge (ADV-VIS-006): `AdventureEvent::ObjectKnown { object_type,
+  anchor, part }` with `wire::game::KnownPart` (`Spell`, `Skill`, `Price` entry by entry, `Emptied`,
+  `Visited`), told to each ally learning it anew, never the visitor. The fold
+  (`wire/game/fold.rs`): an ally's hero's army made at its first slot told; the viewer's `known`
+  entry set by a part (a price's entry added). SRV-STUB-4 kept, its reason refined (the map's order
+  of `known`; a known find emptied later is told to nobody). Tests: `game_event.rs` (57 kinds),
+  `game_fold.rs` (`an_ally_s_hero_s_army_folds_slot_by_slot`, `what_an_ally_s_visit_teaches_folds_part_by_part`), `game.rs`. No
+  `h3-server` file changed.
 - 2026-11-28 (the adventure lane, E10 T3b1, `adventure/e10-t3b1`, `cross-lane`; **in your paths,
   for your review; one call is yours**): **protocol v89** (`lib.rs`' line; E09 T59b1 took v88): a meeting with an
   ally's hero (GAM-TEM-003): `GameEvent::MeetingPartSeen { player, hero, part }` with
@@ -80,6 +94,11 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   (`restores`) and `h3-server`'s `tests::record` moved from 118 to **130**; all three pass over
   them, the session's bounds unmet. Their random games cast often (45 casts in
   `spells-s415-d28`), no turn longer than the duel's and garrisons' battles.
+- 2026-11-28 (the town lane, E09 T59b2, `town/e09-t59b2`, `cross-lane` with the user's consent;
+  **in your paths, mapped; for your review**): protocol **v90** (after E10 T3b1's v89): `TownCommand::Transform { town,
+  army, slot }` (the army `TownArmy::Visitor {}` or `Garrison {}`) both ways,
+  `TownReject::NoTransformer` and `NothingToTransform` (180 rejections); no new event (the stack is
+  `StackChanged`); the replay format v31 (the goldens' `format` lines; no hash moved).
 - 2026-11-28 (the town lane, E09 T59b1, `town/e09-t59b1`, `cross-lane` with the user's consent;
   **in your paths, mapped; for your review**): protocol **v88**: `TownCommand::University { town,
   hero }` both ways, `TownReject::NoUniversity` and `NotTownHero`; **`UniversityVisit` and
