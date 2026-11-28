@@ -482,6 +482,10 @@ CATAPULT = 145  # E09 T3b: a siege's; without Ballistics it acts by itself
 # comes from the right (E4-9: the Ballista stands on the attacker's first two columns).
 ATTACK_FROM_RIGHT = 14
 TURN_SETTLE = 0.5  # seconds between a stack's turn showing in memory and its order
+# E24 M5 T6b (design §5.34): a list while h3map's sequence plays a battle, to which each turn a
+# plan orders (play_turns) appends its side, creature and the screen as the order is given (the
+# panel in the acting side's colours in a battle of two humans); None otherwise.
+TURN_SCREENS = None
 
 
 def active_creature(mem, active):
@@ -613,6 +617,8 @@ def play_turns(game, mem, order, done, end, what):
             # (an order then went to the Swordsman's turn: the cursor's query over it, frame 5).
             continue
         aim = order(stack)
+        if TURN_SCREENS is not None:
+            TURN_SCREENS.append((active[0], stack["creature"], game.pixels()))
         if aim is None:
             game.key("d", 0.3)
             action = "defends"

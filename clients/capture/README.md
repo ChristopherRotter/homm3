@@ -1660,8 +1660,16 @@ part gets a `[[battle]]` table (`at`, `winner` 0 the attacker, 1 the defender, �
 `retreated`, `surrendered` −1 or the side, the stacks `[side, creature, count, hex]` at its
 `start` and `end`). A situation's battle must have one outcome however long it runs (a sure win
 without losses, a retreat): the battle's own draws follow real time. A sound run's samples during
-the battle are left out. T5a's sequences (`battle-*`) waited in `map/to-record.toml` until T5b2
-moved them into `sequences.toml` as scripted games (the file removed).
+the battle are left out. Since E24 M5 T6b each turn a plan orders (`h3adv.play_turns`: `attack`, a
+table) keeps its screen as the order is given, `<out>/turn<ms>-<k>-<side>.npz` (`<ms>` the
+battle's millisecond, `<k>` the turn's number from 0, `<side>` 0 the attacker;
+`h3adv.TURN_SCREENS`), apart from the kept frames and never compared: in a hot seat's battle of
+two humans (`attack` or a table plays both sides; auto combat plays neither) the panel in the
+acting side's colours. The hexes' attack mark a plan reads (+0x4A) is the one the last hover over
+the field set (observed in `seat-human-hero`: a flyer's mark read at its turn was its reach from
+its hex at its last order), so a target that came into reach is approached first and struck a
+turn later: the same each run. T5a's sequences (`battle-*`) waited in `map/to-record.toml` until
+T5b2 moved them into `sequences.toml` as scripted games (the file removed).
 
 **A hot seat** (E24 M5 T5, design §5.31): a sequence's `hot_seat` (the humans' names from Red on,
 two to eight, letters and digits: typed into the hot-seat dialog, `h3adv.to_hot_seat`; the
