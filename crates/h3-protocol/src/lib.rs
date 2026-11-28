@@ -296,7 +296,12 @@ pub mod wire;
 /// visitor's owner while the meeting is open; its details too), the refusal `GameReject::AllyHero`
 /// (no gift to the ally's hero); an ally's dwelling's read-only dialog's refusal
 /// `HireReject::ReadOnly` (ADV-DWL-004).
-pub const PROTOCOL_VERSION: u32 = 89;
+/// v90 (E09 T59b2, the town lane's, `cross-lane`; the town epic's design note §113, §115): a
+/// town's Skeleton Transformer, `TownCommand::Transform` (a town of the actor's, the army by
+/// `TownArmy`, the visitor's or the upper bar's, and its slot) and its refusals
+/// `TownReject::NoTransformer` and `NothingToTransform`; no new event (the stack is
+/// `StackChanged`).
+pub const PROTOCOL_VERSION: u32 = 90;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
