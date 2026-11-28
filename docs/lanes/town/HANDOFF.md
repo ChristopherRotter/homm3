@@ -21,7 +21,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   one artifact sale (thin). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`
   (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment
   8), `-18` (E13), `-21` (E10's teams).
-- **Open pull requests:** T59b2's **#PRNUM** (`town/e09-t59b2`, `cross-lane`); watch it until it
+- **Open pull requests:** T59b2's **#1230** (`town/e09-t59b2`, `cross-lane`); watch it until it
   merges (T59b1's #1224 merged 2026-11-28).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, v10: T56; the goldens' town hash
   0xc830faa47b612bfc), both in `h3-towns`; the adventure lane's (game state hash v42 by T59b1,
   map import v30, adventure part v26, adventure state hash v31, replay format v31 by T59b2), the
-  env's action encoding (v26 by T59b2) and the protocol's (v89 by T59b2) are bumped `cross-lane`
+  env's action encoding (v26 by T59b2) and the protocol's (v90 by T59b2) are bumped `cross-lane`
   (each task's record in `E09-log.md`). Shared: core ruleset hash v53 (T55's base `faithful` hash 0x3f1f68842dab4e0c,
   `strict-fixed` 0x0bd901a144728cc7), pack format v53, quirk flags 55.
 - **Ids** (next): questions `TWN-Q38`; decisions 230; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`; experiment batch `TWN-7`; disputes
@@ -52,9 +52,9 @@ In `TRAPS.md`.
 Baseline 1bbf5ff (#1224 merged a minute before the start; the setup's light gates, CI's
 fingerprint); 7 files staged. The user named T59b2 one pull request (decision 229). The rule
 (`TownArmy`, `check_transformer`, `AdventureState::transform_stack`, `TWN-QUIRK-23`), the listing
-after the University, the wire v89, the word format v31 (the goldens' `format` lines), the env's
+after the University, the wire v90 (E10 T3b1's #1227 took v89 first: merged in), the word format v31 (the goldens' `format` lines), the env's
 14 entries v26, the plans. `legal-towns-36` +0.30 % on `master`'s games (no Transformer on the
-town map). No sub-agents. PR **#PRNUM**.
+town map). No sub-agents. PR **#1230**.
 
 ### 2026-11-28 — T59b1: the Magic University at a town (`cross-lane`)
 

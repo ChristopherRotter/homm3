@@ -4092,7 +4092,7 @@ Decision 210 (the original's town University runs the map's dialog functions, §
   decision 229): the transformation's 14 from `TOWN_TRANSFORM` (173: the visitor's army's slots 0
   to 6 by `ARMY_SLOTS`, then the upper bar's, `TOWN_ARMIES` 2), by the town's entrance, building
   0, listed per stack that changes, the visitor's army first; `ENTRY_COUNT` 187, encoding
-  **v26**; the protocol **v89** (`TownCommand::Transform` with `TownArmy`,
+  **v26**; the protocol **v90** (`TownCommand::Transform` with `TownArmy`,
   `TownReject::NoTransformer`, `NothingToTransform`); the word `town transform <town>
   visitor|garrison <slot>` (format **v31**: the 130 goldens' `format` lines only).
 - **The protocol** (the server lane's paths, `cross-lane`): the decisions' places (`MarketWindow`'s

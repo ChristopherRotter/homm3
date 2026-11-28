@@ -170,7 +170,7 @@ pub enum TownCommand {
     },
     /// Transforms the stack in a slot of an army of a town of the actor's at its Skeleton
     /// Transformer, the part's target of its creature, its count kept (TWN-TRF-001; E09 T59b2,
-    /// v89).
+    /// v90).
     Transform {
         /// The town.
         town: u16,
@@ -181,7 +181,7 @@ pub enum TownCommand {
     },
 }
 
-/// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v89).
+/// The army of a town a transformation names (`h3_towns::TownArmy`; E09 T59b2, v90).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum TownArmy {
@@ -728,6 +728,13 @@ pub enum GameReject {
         /// Why.
         error: CastReject,
     },
+    /// A management command in a meeting that is no gift to the meeting's ally's hero
+    /// (`h3_game::GameCommandError::AllyHero`, GAM-TEM-003; E10 T3b1, v89): a stack or an
+    /// artifact taken from it, put onto an occupied slot or position of it, or one of its settings.
+    AllyHero {
+        /// The ally's hero.
+        hero: u16,
+    },
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in
@@ -874,9 +881,9 @@ pub enum TownReject {
     /// The hero is neither the town's visitor nor its garrison hero, or not the actor's
     /// (TWN-UNI-001; v88).
     NotTownHero {},
-    /// No Skeleton Transformer stands in the town (TWN-TRF-001; E09 T59b2, v89).
+    /// No Skeleton Transformer stands in the town (TWN-TRF-001; E09 T59b2, v90).
     NoTransformer {},
-    /// The stack's creature is its own target (TWN-TRF-001; v89).
+    /// The stack's creature is its own target (TWN-TRF-001; v90).
     NothingToTransform {},
 }
 
@@ -1087,6 +1094,8 @@ pub enum HireReject {
     },
     /// The army has no room for the creatures.
     NoRoom {},
+    /// The dialog is read-only, an ally's dwelling's (ADV-DWL-004; E10 T3b1, v89).
+    ReadOnly {},
 }
 
 /// Why a map Tavern's hire was refused (`h3_game::TavernError`, GAM-DEC-010; E09 T39a, v73).

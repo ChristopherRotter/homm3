@@ -102,7 +102,7 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     town: town.raw(),
                     hero: hero.raw(),
                 },
-                // E09 T59b2 (v89).
+                // E09 T59b2 (v90).
                 EngineTown::Transform { town, army, slot } => TownCommand::Transform {
                     town: town.raw(),
                     army: match army {
@@ -426,7 +426,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                     town: TownId::new(town),
                     hero: HeroId::new(hero),
                 },
-                // E09 T59b2 (v89).
+                // E09 T59b2 (v90).
                 TownCommand::Transform { town, army, slot } => EngineTown::Transform {
                     town: TownId::new(town),
                     army: match army {
@@ -667,6 +667,7 @@ pub fn reject(error: GameCommandError) -> GameReject {
                 },
                 HireError::Amount(amount) => HireReject::Amount { amount },
                 HireError::NoRoom => HireReject::NoRoom {},
+                HireError::ReadOnly => HireReject::ReadOnly {},
             },
         },
         E::Town(error) => GameReject::Town {
@@ -710,7 +711,7 @@ pub fn reject(error: GameCommandError) -> GameReject {
                 // E09 T59b1 (v88).
                 TownCommandError::NoUniversity => TownReject::NoUniversity {},
                 TownCommandError::NotTownHero => TownReject::NotTownHero {},
-                // E09 T59b2 (v89).
+                // E09 T59b2 (v90).
                 TownCommandError::NoTransformer => TownReject::NoTransformer {},
                 TownCommandError::NothingToTransform => TownReject::NothingToTransform {},
             },
@@ -765,6 +766,8 @@ pub fn reject(error: GameCommandError) -> GameReject {
         E::Cast(error) => GameReject::Cast {
             error: cast_reject(error),
         },
+        // E10 T3b1 (v89).
+        E::AllyHero(hero) => GameReject::AllyHero { hero: hero.raw() },
     }
 }
 

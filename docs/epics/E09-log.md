@@ -7121,8 +7121,8 @@ seven files staged (`Heroes3.exe`, the four LODs, `maps.tar`, `extracted.tar`). 
   lists the transformations after the University, the visitor's army first, in slot order (two
   `u8` masks in the `Services` iterator), and asks the town part of a town without a hero or a
   spot where its record has a Transformer (`may_transform`: its garrison needs no hero).
-- **The wire** (protocol **v89**): `TownCommand::Transform` with `TownArmy` both ways,
-  `TownReject::NoTransformer`, `NothingToTransform` (178 rejections). **Replays:** the word `town
+- **The wire** (protocol **v90**; E10 T3b1's #1227 took v89 and merged first, `master` merged in): `TownCommand::Transform` with `TownArmy` both ways,
+  `TownReject::NoTransformer`, `NothingToTransform` (180 rejections with E10 T3b1's two). **Replays:** the word `town
   transform <town> visitor|garrison <slot>` (format **v31**); the 130 goldens' `format` lines only,
   every hash reproduced. **The env** (encoding **v26**): `TOWN_TRANSFORM` (173) and its 13 next
   (`TOWN_ARMIES` 2 × `ARMY_SLOTS` 7, army then slot, by the town's entrance, building 0);
@@ -7158,8 +7158,13 @@ but `check-lane` (by design; `check-lane --cross-lane --base origin/master` ok) 
 first (24 minutes): one region of `h3-adventure`'s `town/transform.rs`, the implicit `else` of an
 `if let` over the map's town (defensive), now a fold over the option; determinism 9 minutes,
 bench-check 16, `original-data` 10. Then `verify-step coverage --scope town` and `--scope server`
-VERIFYCOV; `cargo clippy --workspace --all-targets`; `cargo test -p h3-towns -p h3-game -p h3-files
--p h3-protocol -p h3-server -p h3-sim -p h3-cli` (every golden replayed). **CI** (#PRNUM): CIRESULT.
+ok (171 and 23 gated files); `cargo clippy --workspace --all-targets`; `cargo test -p h3-towns -p h3-game -p h3-files
+-p h3-protocol -p h3-server -p h3-sim -p h3-cli` (every golden replayed). `master` merged in
+twice (E14 T4d1's #1225; then E31 T2i's #1226 and E10 T3b1's #1227, which took protocol v89: the
+conflict in `h3-protocol`'s `lib.rs` and the rejections' count resolved, this task's wire **v90**);
+the tests of `h3-protocol`, `h3-server`, `h3-game`, `h3-sim`, `h3-files` and `h3-towns` again: all
+pass but `h3-server`'s timing test `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_…`
+under the parallel load (T59a's CI met it too), which passed alone twice. **CI** (#1230): CIRESULT.
 
 **The queue:** T60 next (the trades map). Ids: decisions next 230; quirks next `-24`; stubs
 `TWN-STUB-23`.
