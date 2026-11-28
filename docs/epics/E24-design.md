@@ -5927,5 +5927,24 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   Retreat are enabled. Red wins without losses; only Red's result window shows ("A glorious
   victory!", in Red's colours, the viewing player's and the winner's alike; Enter at 1 000). Red's
   view fades in at 1 210, Blue's hero fades out from 1 310 (KILLFADE), Yog stays at the walk's end.
+- **Recorded (a human's siege of a human's town):** `seat-human-town` (2 100 ms; Red's Fiona with
+  10 Wraiths besieges Blue's town with a Fort and 2 Skeletons, Blue's hero far off), twice the same
+  (timeline, samples, all 17 kept frames; the live parts apart by the water's palette phase alone).
+  Clicks on the entrance at 100 and 300; no box or cover, the map fades from 400, the siege at 650;
+  the panel's first frame again the defender's (Blue's) with Surrender, Retreat and the book lit,
+  then the acting side's colours; Auto Combat disabled on every turn; Surrender greyed on Red's
+  turns (an attacker cannot surrender), Surrender and Retreat on the garrison's (no hero). Red wins
+  without losses; Red's result window alone (Enter at 1 000). Back on the map at 1 210 the town is
+  Red's (its flags, the minimap, the town list); **no town screen opens** and Fiona stays on the
+  entrance. Neither siege's town garrison is in the map file (the situation writes it into the
+  original's memory; the writer gives towns none): T6c's engine game needs it written.
+- **What T6c builds from these (`MCL-STUB-3`, `CLT-STUB-5`):** the record player's defended battle
+  (a computer's attack in a record: the cover and box in the End Turn's millisecond or the
+  computer's step, the battle switch, the result window in the viewing player's colours (MCL-Q79),
+  the return to the computer's covered turn, a level-up then; play's once a computer takes its
+  turns, `MCL-STUB-5`); one battle seat over both humans' sides (the panel built in the defender's
+  colours, then the acting side's; Auto Combat off; Surrender and Retreat by the acting side's
+  rights; the winner's window alone; no town screen after a capture). Needed first: a town's
+  garrison in the writer (both sieges), the level-up's hero in the harness (TRAPS).
 - *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
   and `local_colour` (inferred: two of its 27 uses read).

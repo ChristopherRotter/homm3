@@ -4111,3 +4111,34 @@ its last box closes), `dwellings-guards-s1`'s two plain cuts (the loop back, whi
 5 330 before); every frame read back exact; `drawn` 56 situations and 124 sequences the same.
 **Tests:** h3-map-view 575, 44 and 7 (7 new), its coverage 100 % (31 334 regions); h3-map-client 52.
 Not built: the track from its start (`MCL-STUB-11`: `h3_ui::music` and `HostSound`, MCL-Q78).
+
+### M5 T6b — the defended and the two humans' battles read and recorded (2026-11-28)
+
+Kept whole by the user at its start (a cut by target was offered: "no cut, use a subagent
+efficiently if necessary"). One runner, a reading sub-agent and three recording workers in turn,
+about seven hours (most of it Wine runs of 3 to 18 minutes, each sequence twice; the session's
+server and the VM restarted once, a worker resumed from its transcript). **Read** (design §5.34;
+the address map's `adventure_battle_cover_test`, `adventure_battle_cover`,
+`adventure_battle_return_screen`, `sound_flag_84_set`, `adventure_battle_shown`, `local_colour`):
+every human of a hot seat is "here", so the box GENRLTXT 48 and its cover come only when a
+computer attacks a human in a hot seat of two humans or more (49 Town for any siege, 50 Hero, else
+430 garrison: a garrison object or a human's guarded mine); one combat screen for two humans (the
+input flag on for both sides, the panel the acting side's, Auto Combat off, the winner's window
+alone); the return to the computer's turn. **Recorded** (`clients/map/to-record.toml`, waiting for
+T6c): `seat-defend-hero` (14 000 ms), `seat-defend-level` (14 600), `seat-defend-town` (17 200),
+`seat-defend-garrison` (17 200), `seat-human-hero` (2 800), `seat-human-town` (2 100), each twice:
+the timelines and samples byte for byte, the live parts and kept frames too but for the water's
+palette phase at 0 (the trap). Found: the box's crest and the battle's panel the defender's, the
+result window and the screen after the return the viewing player's (the highest human: MCL-Q79);
+the level-up in the computer's turn over the uncovered map; a taken town or garrison seen changed
+only on the defender's next turn; the panel built in the defender's colours before the first stack
+acts; no town screen after a human's capture. Not recorded: a visitor backed by a garrison hero
+("Hero"; the reading settles it; the situation writes no real garrison hero). **Harness:** each
+battle's result window kept as `result<ms>.npz`, each planned turn's screen as
+`turn<ms>-<k>-<side>.npz` (never compared; README's "A hot seat", "A battle in a sequence").
+**Situations:** a garrison object (class 33 or 219) written with its guards as its army
+(`OwnedBody::Garrison`, test `garrisons_army`); a town of any owner may hold a `garrison` (its
+garrison hero still Red's only). **Questions:** MCL-Q79, MCL-Q80. **Stubs:** `MCL-STUB-3`'s and
+`CLT-STUB-5`'s reasons name the reading (lifted by T6c). **Traps:** the level-up's hero in another
+player's turn; a battle plan's late attack mark and an unplayed war machine. **Tests:** h3-map-view
+576 (2 new or changed).
