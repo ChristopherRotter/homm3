@@ -189,7 +189,7 @@ impl<'a> Planner<'a> {
     }
 
     /// The object value's question with the hero's kept destination `destination`.
-    fn asking(&self, destination: Option<Pos>) -> Asking<'_, 'a> {
+    pub(super) fn asking(&self, destination: Option<Pos>) -> Asking<'_, 'a> {
         Asking {
             asked: Asked {
                 hero: self.valued,

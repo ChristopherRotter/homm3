@@ -54,6 +54,18 @@ fn boat_cost(rules: &GameRuleset) -> Cost {
     cost
 }
 
+/// `cost` with each resource once, its amounts summed (the original's seven `i32`s).
+fn summed(cost: Cost) -> Cost {
+    let mut merged: Cost = Vec::new();
+    for (resource, amount) in cost {
+        match merged.iter_mut().find(|(r, _)| *r == resource) {
+            Some((_, total)) => *total = total.wrapping_add(amount),
+            None => merged.push((resource, amount)),
+        }
+    }
+    merged
+}
+
 /// A cost by resource, as the original's `i32`s.
 type Cost = Vec<(ResourceId, i32)>;
 
@@ -168,7 +180,7 @@ pub(in super::super) fn purchase(asked: Asked<'_, '_>, pos: Pos) -> i32 {
             .then(|| boat_cost(rules)),
     };
     cost.map_or(NO_PURCHASE, |cost| {
-        resources_value(asked, &cost).wrapping_neg()
+        resources_value(asked, &summed(cost)).wrapping_neg()
     })
 }
 
