@@ -7296,3 +7296,13 @@ weekly advisory failure of `master` (RUSTSEC-2026-0620, `curve25519-dalek` 5.0.0
   a hero neither its visitor nor its garrison hero; a transformation adding one to a hero's stack;
   a town's boat built over an empty boat on its spot.
 - **Versions:** none moved. Ids: decisions next 232.
+
+**Verify:** `cargo xtask verify --scope town --summary` (no original data: T60b changes neither
+the census nor a pack): every step passes but `check-lane` (by design; `check-lane --cross-lane
+--base origin/master` ok) and coverage (the stack, above), then `--only coverage` passes
+(1 765 s, the cover test about a minute instrumented): test 16 s, determinism 682 s, bench-check
+936 s (no engine code changed); `cargo check --workspace --all-targets`; `cargo clippy -p h3-map
+--all-targets -- -D warnings`.
+
+**The queue:** T60b out; T60c next (the trades map), then T61. Ids: decisions next 232; quirks
+next `-24`; stubs `TWN-STUB-23`.
