@@ -1361,13 +1361,20 @@ impl Situation {
         {
             return Err(format!("the date {:?} is no day of the game's", self.date));
         }
+        // A hero's selection draws the resource bar again (0x417F48): a hero selected, or since
+        // E24 M5 T6c a town selected and the turn start's hero chosen back (`reselect`, as
+        // `start-good-witch`: a side with one hero shows the engine's resources so).
         let bar = self.resources.is_some() || self.date.is_some();
-        let hero_selected = matches!(self.select, Some(SelectSpec::Hero(_)));
+        let hero_selected = match self.select {
+            Some(SelectSpec::Hero(_)) => true,
+            Some(SelectSpec::Town(_)) => self.reselect.is_some(),
+            None => false,
+        };
         if bar && !hero_selected {
             return Err("the resources or the date without a hero's selection".into());
         }
-        if self.reselect.is_some() && !hero_selected {
-            return Err("`reselect` without a hero's selection".into());
+        if self.reselect.is_some() && self.select.is_none() {
+            return Err("`reselect` without a selection".into());
         }
         // The status window's kind asked (E24 M3 T5b2): the date's or the kingdom's; the teams.
         if let Some(kind) = self.status

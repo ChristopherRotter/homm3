@@ -19,6 +19,11 @@
 # the minimap and the town list Red's). Blue keeps its hero Yog far off in the bottom-right (Blue
 # stays in the game); Red's town in the bottom-left, out of the view; the view at 0 on the town
 # and Red's hero, selected.
+# Since E24 M5 T6c's frames as the scripted games (`seq-battle-retreat`): the new game's explored
+# tiles, the gold bonus (no artifact) and the engine's resources written (the bonus's gold is
+# random run to run whatever the `seed`), shown by the town's selection and the hero's again.
+# Blue's town named by the map (the hint over it at 100: an unnamed town's name is each game's own
+# draw, MCL-Q67).
 size = 36
 terrain = "grass"
 heroes = [
@@ -27,7 +32,11 @@ heroes = [
 ]
 towns = [
     { at = [8, 30], faction = 0, owner = 0, buildings = "fort" },
-    { at = [14, 12], faction = 0, owner = 1, buildings = "fort", garrison = [[56, 2]] },
+    { at = [14, 12], faction = 0, owner = 1, buildings = "fort", garrison = [[56, 2]], name = "Greywatch" },
 ]
 view = [4, 4, 0]
+explored = "start"
 bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [8, 30] }
+reselect = [12, 14]

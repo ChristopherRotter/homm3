@@ -891,11 +891,7 @@ fn names_and_armies_in_the_map_and_the_engine_s_staging() {
             "more than seven stacks",
         ),
         (", map_army = [[1, 0]]", "", "an empty one"),
-        (
-            "",
-            "reselect = [4, 4]",
-            "`reselect` without a hero's selection",
-        ),
+        ("", "reselect = [4, 4]", "`reselect` without a selection"),
     ] {
         let refused = build(hero, rest).unwrap_err();
         assert!(refused.contains(error), "{refused}");
@@ -971,6 +967,8 @@ fn the_lists_writes_and_the_selection() {
         format!("select = {{ hero = [2, 1] }}\n{bar}"),
         "select = { hero = [5, 5] }\ndate = [12, 4, 7]".to_string(),
         "select = { hero = [5, 5] }\ndate = [1, 1, 1]".to_string(),
+        // E24 M5 T6c: a town's selection and the turn start's hero chosen back.
+        format!("select = {{ town = [20, 20] }}\nreselect = [2, 1]\n{bar}"),
     ] {
         assert_eq!(build(&good), Ok(()), "{good}");
     }
