@@ -1026,3 +1026,75 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   +0.03 %. Searches without asks (the modes 1 to 3 with the start's threat fold) about 63 % of the
   count, the hero's mode-4 search 20 %, the danger map 12 %, the search's read-ahead 10 %, the
   explored test 7 %: tuning targets for T2j, whose walk searches again.
+
+## T2j — the walk (2026-11-30, increment 2)
+
+- **Whole** (AI-Q43): eight functions, about 2 300 instructions (`ai_hero_walk` 0x42FEE0,
+  `ai_walk_path` 0x430610 with `pathfinder_build_path` 0x56A0D0, `ai_hero_step` 0x42FC50,
+  `ai_walk_cast` 0x4309A0, `ai_walk_dimension_door` 0x430AB0, `ai_boat_create` 0x430F80,
+  `ai_boat_purchase_cost` 0x431160), the boat marks of `ai_hero_turn`, the reveal, the replans, the
+  selection with its kept danger map, and the exit's gates. A cloud clone; `Heroes3.exe`, the four
+  LODs, `maps.tar` and `extracted.tar` staged at the start (the PC behind GitHub, nothing
+  uncommitted). The VM restarted three times (the setup's baseline, then the worker twice; it
+  resumed from its transcript); CI's green push run on `master` (0bb6cad) stood for the baseline,
+  whose gates before coverage had passed (`deny`'s advisories fail on `master` too:
+  RUSTSEC-2026-0620, #1234).
+- **Readings:** the main session read `ai_hero_walk`, `ai_walk_path`, `pathfinder_build_path`,
+  `ai_hero_step`, the reveal and the selection (the brief's §2); a fresh reader blind-confirmed
+  §5.5's #34 (0x431160 adds the Shipyard's cost when it is not built, 0x4312F7..0x431315, with no
+  test of whether it can be built; ported as read); the worker read the rest whole. New against the
+  survey (§1.10 corrected here): the path is the **global** pathfinder's, the hero's own last search
+  (the value field's local searches and the claims run on pathfinders of their own); the replans'
+  budget is set once a walk (the eighth node's cost or the last's, at most the points, at least
+  350), not after a rebuild; a replan keeping its tile keeps the old path; the last step is two
+  steps against the points (node i + 1's cost less node i − 1's); a computer's visit costs one
+  point (`hero_visit_here` 0x4ACCA0), the human's none; the step's two out flags are a step it
+  cannot pay (0x480874: the points 0) and a guard's attack (`guard_attack` 0x481AB2): a firing
+  event sets neither (0x4816A5..0x481746), so the walk goes on past it; the reveal tests the
+  destination saved before the walk and wakes every hero of the player; after a walk the hero is
+  not done (picked again while it has points); a hero picked again while selected keeps the turn's
+  buffer (the danger map) and loses its alone flag; no hero on the map clears the selection.
+- **Built** (one worker sub-agent on the main session's fixed design, `target/t2j/brief.md`, then
+  the main session's review and measurement): `computer/walk.rs` with `walk/path.rs`, `door.rs`,
+  `boats.rs` (CPU-WLK-001 to -011: the walk's frame, the path and its cut, the stretch and the step,
+  the casts, the Door, the boats and their purchase, the boat marks and their price, the replans in
+  mode 5, the reveal, the selection with its kept danger map, the points overlay). One command a
+  call: the walk lives in the turn's frame (`Turn::walk`, its phase), `turn::step` resumes it first;
+  a move is a `MoveHero` over a stretch from a node to the first place, the entrance the hero visits
+  or the path's last (inside a stretch the original takes no decision); casts, the Door and the
+  purchases are the engine's `Cast`, `TownCommand::Build`/`BuildBoat` and `AdventureCommand::
+  BuildBoat`. The memory keeps the selection, the danger map (sparse) and the walk: **encoding v6**;
+  `POLICY_VERSION` **2**. `h3-sim`'s `turn_bound` reasoned anew for walking heroes. Amended:
+  CPU-TRN-002, -004, -005, CPU-PLN-001, -002, -003, -006, -008. AI-STUB-2 lifted; AI-STUB-10, -15,
+  -20, -22 extended with the walk's dead branches (the Eye value, the Grail's dig, the Hut of the
+  Magi, the Castle Gate and Town Portal nodes); new AI-STUB-24 (a stretch onto a tile the player has
+  not explored, which ADV-MOV-008 refuses, taken as a step the hero cannot pay; the engine testing a
+  flyer's guard at each move's end, the original only at its walk's last step) and AI-STUB-25 (the
+  engine's Door takes 300 points, 200 at Expert; the original's computer none), both E08, the
+  adventure lane's decisions (its inbox rows 4 and 9, and the flyer's guard told now).
+- **Agent decisions (change freely):** the points overlay (the original's own writes of the
+  hero's points, 0 and less 1, kept by the turn's frame since no command does them; every read of a
+  hero's points by the policy reads it); the danger map kept in the memory, as the original's turn
+  buffer; a stretch's end read from the state before the move and its last node (never by applying
+  anything); an engine refusal of a cast, a purchase or `Revisit` ends the walk with the points 0 so
+  the hero does not plan again for ever; a Door target the engine refuses is walked on to; a
+  flyer's place up off an object not visited from above (the search's place, the engine's flight
+  only passes it) carries the stretch on, and the walk ends with the points 0 where no engine move
+  exists; the node copies keep the tile, the marks and the cost (nothing reads the source or the
+  points); Fly and Water Walk cast only at a stretch's first node.
+- **Tests:** `walk/tests.rs` 27 by hand (the path's slots, refusals and cut; stretches; payments;
+  the visit here; guards; visits; replans keeping and changing the tile; the reveal; the casts and
+  the Door; Summon Boat first and not; bought boats in towns with and without a Shipyard and at a
+  map Shipyard; the marks and their price; the up-off flights; the encoding both ways; the garrison
+  step after a walk); `h3-sim`'s property tests on whole turns (one regression case kept: a flyer's
+  up-off place). Coverage 100 % lines and regions of every touched file from its crate's own tests;
+  the scoped verify passed through determinism. The release `original_data` run green: 800 games on
+  160 maps, 618 039 commands, the longest turn 126 commands, 1 112 s (about 4 minutes before T2j).
+- **The speed** (exit criterion 3): `computer-turns-towns-36` 5 783 230 233 to 19 950 888 060 Ir
+  (+245 %, re-baselined with its cause): heroes move (6 080 commands, the longest turn 74), a hero
+  picked again after its walk plans again (the search loop 73 % inclusive), the walk's replans at
+  each place with 100 points or more (23 %); the searches with asks 86 %, the read-ahead 13 %; the
+  legality tests of the casts and purchases not visible. About 89 M Ir a turn; the workload's
+  release run 1.8 s for 224 turns with the battles and the engine, **about 8 ms a turn, inside
+  ADR-0030's 50 ms**: no tuning pass. The battle AI's four batch workloads inside their gate
+  (+0.04 % to +0.15 %).

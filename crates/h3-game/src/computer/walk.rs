@@ -1,0 +1,780 @@
+//! The walk (E31 T2j; survey `docs/rules/surveys/E31-computer-player.md` §1.4, §1.10): a computer
+//! hero's walk to its destination, `ai_hero_walk` 0x42FEE0 ([`Walk`], CPU-WLK-001) along the path
+//! its last search built (`ai_walk_path` 0x430610 on `pathfinder_build_path` 0x56A0D0, [`path`],
+//! CPU-WLK-002), node by node: the Dimension Door (`ai_walk_dimension_door` 0x430AB0, [`door`],
+//! CPU-WLK-005), the Fly and Water Walk casts (`ai_walk_cast` 0x4309A0, CPU-WLK-004), the step
+//! (`ai_hero_step` 0x42FC50, CPU-WLK-003) with its boats ([`boats`], CPU-WLK-006) and the replans
+//! (`ai_hero_destination` 0x42E0B0 with the mode flag clear, CPU-WLK-008); after it the reveal
+//! (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81, CPU-WLK-009).
+//!
+//! The engine takes one command a call: the walk is the memory's (the turn's frame), each call
+//! going on from its [`Phase`] until a command or its end. A move is a `MoveHero` over a stretch,
+//! from a node to the first place, the first entrance the hero visits or the path's last: inside
+//! a stretch the original takes no decision (the Door is tested only at a node whose source is a
+//! place, the stretch's first; `ai_walk_cast`'s points test passes for the rest once it passed at
+//! the first; the last step cannot fall inside it). The casts, the Door and the boats' purchases
+//! are the engine's commands, issued only where its legal listings hold them; else the
+//! original's failure path is taken. The points the original writes itself are the turn's
+//! overlay (CPU-WLK-011); the walk's step outcome is read from the state before the move and the
+//! stretch's last node, never by applying anything.
+
+mod boats;
+mod door;
+mod path;
+
+#[cfg(test)]
+mod tests;
+
+use alloc::vec::Vec;
+
+use h3_adventure::search::marks::{BOAT, FLY, PLACE, STOP, VISIT_HERE, WATER_WALK};
+use h3_adventure::{AdventureCommand, AdventureSpell, HeroOnMap, Pos, SearchMode};
+use h3_contracts::{HeroId, PlayerId};
+use h3_kernel::Rng;
+
+pub(super) use boats::{marks, purchase};
+
+use super::fight::Fighter;
+use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
+use super::objects;
+use super::plan::{Candidate, Walking, entrance, from_neighbour, spell_of};
+use super::start;
+use super::turn::planning;
+use crate::{Actor, GameCommand, GameRuleset, GameState, legal_commands};
+
+/// The replans' budget at least (0x430160: 350).
+const LEAST_BUDGET: i32 = 350;
+
+/// The node whose cost is the replans' budget at most (0x43011B: the eighth, index 7).
+const BUDGET_NODE: usize = 7;
+
+/// The points from which the walk plans again at a place (0x430337: 100).
+const REPLAN_POINTS: u32 = 100;
+
+/// A node of the walk's path (`pathfinder_node`, 30 bytes, copied by `ai_walk_path` 0x430610):
+/// what the walk, its casts and its Door read of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Node {
+    /// Its tile (+0).
+    pub(super) pos: Pos,
+    /// Its marks (+4, `h3_adventure::search::marks`).
+    pub(super) marks: u32,
+    /// The movement points its path spends (+0x18).
+    pub(super) cost: u16,
+}
+
+/// How a move's stretch ends for the walk (`ai_hero_step` 0x42FC50 after `hero_move_step`
+/// 0x4805E0), read before the move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Ending {
+    /// No object at its end, no guard's fight: the step goes on (0x42FEC7).
+    Plain,
+    /// An object at its end, a boat boarded or a landing (`hero_move_step` 0x48143B..0x481528):
+    /// the visit's bookkeeping (`hero_visit_here` 0x4ACCA0 at 0x42FE6D), the walk's end.
+    Visit,
+    /// A guard's fight (`guard_attack` 0x481900 setting the out flag at 0x481AB2, the step's
+    /// second out flag): the walk's end (0x42FE56).
+    Guard,
+}
+
+/// Where a walk stands between two calls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Phase {
+    /// Before its first node: the empty path's end and the visit here (0x430047..0x430113).
+    Start,
+    /// At the node [`Walk::next`], before its Door and its Fly.
+    Node,
+    /// At the node after its Fly: its Water Walk and its step.
+    Walking,
+    /// At the node after its casts: its step.
+    Step,
+    /// The stretch from [`Walk::next`] to `end` moved; `last` its last step's flag, `ending`
+    /// what its end is.
+    Moved {
+        /// The stretch's last node.
+        end: usize,
+        /// Whether its last step is the walk's last (0x4302D4).
+        last: bool,
+        /// What its end is.
+        ending: Ending,
+    },
+    /// A command that ends the walk was given (the Door, Summon Boat, the visit here).
+    Over,
+}
+
+/// A walk in progress (`ai_hero_walk` 0x42FEE0's frame; CPU-WLK-001).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Walk {
+    /// The walking hero.
+    pub(super) hero: HeroId,
+    /// The path (`ai_walk_path` 0x430610's node copies, in walking order).
+    pub(super) path: Vec<Node>,
+    /// The index of the node the walk is at (`ebp − 0x10`).
+    pub(super) next: usize,
+    /// The cost of the node the hero stands on (`ebp − 0x18`): 0 at the path's start.
+    pub(super) before: u16,
+    /// Whether no step was made on this path yet (`ebp − 0x20`).
+    pub(super) first: bool,
+    /// The replans' budget, once per walk (0x430118..0x43016F).
+    pub(super) budget: i32,
+    /// The destination (`ai_candidate`), its cost lowered by each step, rewritten by the replans.
+    pub(super) destination: Candidate,
+    /// Its score.
+    pub(super) score: i32,
+    /// The destination's tile when it was unexplored before the walk (`ai_hero_search_and_walk`
+    /// 0x5267B0's flag and tile), for the reveal.
+    pub(super) reveal: Option<Pos>,
+    /// The turn's boat marks of the hero's turn (CPU-WLK-007), dropped with the walk.
+    pub(super) marks: Vec<Pos>,
+    /// Where it stands.
+    pub(super) phase: Phase,
+}
+
+/// What a call of the walk gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Resumed {
+    /// The next command; the walk goes on at the next call.
+    Command(GameCommand),
+    /// The walk of this hero is over (its reveal done).
+    Over(HeroId),
+}
+
+/// What one of the walk's routines leaves the walk to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Next {
+    /// Go on.
+    On,
+    /// Give this command.
+    Command(GameCommand),
+    /// End the walk.
+    End,
+}
+
+/// What a call of the walk reads and writes besides the walk.
+pub(super) struct Ctx<'c> {
+    pub(super) state: &'c GameState,
+    pub(super) rules: &'c GameRuleset,
+    pub(super) player: PlayerId,
+    pub(super) turn: &'c mut Turn,
+    pub(super) plans: &'c mut Plans,
+    pub(super) rng: &'c mut Rng,
+}
+
+impl Ctx<'_> {
+    /// The original's points set to 0 for `hero` (CPU-WLK-011).
+    fn zero(&mut self, hero: HeroId) {
+        self.turn.spend(hero, ZEROED);
+    }
+
+    /// Whether the game accepts `command` of the player now (its legal listing,
+    /// `crate::legal_commands`).
+    fn accepts(&self, command: &GameCommand) -> bool {
+        legal_commands(self.state, self.rules, Actor::Player(self.player)).contains(command)
+    }
+
+    /// The cast of the adventure spell `effect` by `hero`, without a target, if the game accepts
+    /// it.
+    fn cast(&self, hero: HeroId, effect: AdventureSpell) -> Option<GameCommand> {
+        spell_of(self.rules, effect)
+            .map(|spell| GameCommand::Cast {
+                hero,
+                spell,
+                target: None,
+            })
+            .filter(|command| self.accepts(command))
+    }
+}
+
+impl Walk {
+    /// The walk of `hero` from `walking`, the planning's outcome (`ai_hero_search_and_walk`
+    /// 0x5267B0 at 0x5269B7 and `ai_hero_walk` 0x42FEE0 to 0x43016F; CPU-WLK-001), with the turn's
+    /// boat marks `marks`: the destination's tile kept for the reveal when the player has not
+    /// explored it; the Grail's dig on the puzzle target (0x42FF14..0x42FFFC) is not ported, the
+    /// engine has none (`AI-STUB-15`); the path from the last search ([`path::build`], its cut
+    /// rewriting the destination); the replans' budget, the cost of the eighth node or the last,
+    /// at most the points left (`points`, the overlay's), at least 350.
+    // rule: CPU-WLK-001, CPU-WLK-009
+    pub(super) fn start(
+        (state, hero): (&GameState, &HeroOnMap),
+        walking: Walking,
+        (plans, points): (&mut Plans, u32),
+        marks: Vec<Pos>,
+    ) -> Self {
+        let Walking {
+            search,
+            mut destination,
+            score,
+        } = walking;
+        let reveal = destination
+            .pos
+            .filter(|&pos| !state.adventure().is_explored(hero.owner, pos));
+        // stub: AI-STUB-15
+        let built = path::build(search.as_ref(), hero.pos, destination.pos);
+        built.cut(hero.id, (&mut destination, plans));
+        let points = i32::from_ne_bytes(points.to_ne_bytes());
+        let budget = built
+            .path
+            .get(built.path.len().saturating_sub(1).min(BUDGET_NODE))
+            .map_or(0, |node| i32::from(node.cost).min(points).max(LEAST_BUDGET));
+        Self {
+            hero: hero.id,
+            path: built.path,
+            next: 0,
+            before: 0,
+            first: true,
+            budget,
+            destination,
+            score,
+            reveal,
+            marks,
+            phase: Phase::Start,
+        }
+    }
+
+    /// One call of the walk in `ctx`'s turn (CPU-WLK-001): from its phase until a command, kept in
+    /// the turn's frame, or its end, its reveal done ([`Self::reveal`]). The hero no longer the
+    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D).
+    pub(super) fn resume(mut self, ctx: &mut Ctx<'_>) -> Resumed {
+        match self.go(ctx) {
+            Some(command) => {
+                ctx.turn.walk = Some(self);
+                Resumed::Command(command)
+            }
+            None => {
+                self.reveal(ctx);
+                Resumed::Over(self.hero)
+            }
+        }
+    }
+
+    /// The walk's phases from where it stands: the next command, or none at its end.
+    // rule: CPU-WLK-001
+    fn go(&mut self, ctx: &mut Ctx<'_>) -> Option<GameCommand> {
+        loop {
+            let adventure = ctx.state.adventure();
+            let hero = adventure
+                .hero(self.hero)
+                .filter(|hero| hero.owner == ctx.player)?;
+            let next = match self.phase {
+                Phase::Start => self.begin(ctx, hero),
+                Phase::Node => self.node(ctx, hero),
+                Phase::Walking => self.walking(ctx, hero),
+                Phase::Step => self.step(ctx, hero),
+                Phase::Moved { end, last, ending } => self.moved(ctx, hero, (end, last, ending)),
+                Phase::Over => Next::End,
+            };
+            match next {
+                Next::On => {}
+                Next::Command(command) => return Some(command),
+                Next::End => return None,
+            }
+        }
+    }
+
+    /// The path's start (0x430047..0x430113): an empty path sets the points to 0 and ends the
+    /// walk; a first node marked [`VISIT_HERE`] (a teleporter's exit from the hero's own tile)
+    /// visits the object the hero stands on (`hero_visit_here` 0x4ACCA0: the destination cleared
+    /// when it is that tile, the points less 1; the engine's `Revisit`) and ends it.
+    fn begin(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        let Some(node) = self.path.first() else {
+            ctx.zero(hero.id);
+            return Next::End;
+        };
+        if node.marks & VISIT_HERE == 0 {
+            self.phase = Phase::Node;
+            return Next::On;
+        }
+        let revisit = GameCommand::Adventure(AdventureCommand::Revisit { hero: hero.id });
+        if !ctx.accepts(&revisit) {
+            ctx.zero(hero.id);
+            return Next::End;
+        }
+        visit_here(ctx, hero.id, hero.pos);
+        self.phase = Phase::Over;
+        Next::Command(revisit)
+    }
+
+    /// The node's Door and Fly (0x430180..0x430290): the Castle Gate's and the Town Portal's
+    /// nodes are never marked (`AI-STUB-22`); the Door ([`door`]); a node marked [`FLY`] its cast
+    /// ([`Self::cast`] of Fly, the effect already the hero's out of a boat with the Fly effect or
+    /// Angel Wings).
+    fn node(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        let Some(node) = self.path.get(self.next).copied() else {
+            return Next::End;
+        };
+        // stub: AI-STUB-22
+        match door::door(ctx, self, hero) {
+            Next::On => {}
+            next => return next,
+        }
+        self.phase = Phase::Walking;
+        if node.marks & FLY == 0 {
+            return Next::On;
+        }
+        let lift = lifted(ctx, hero);
+        self.cast(ctx, hero, (AdventureSpell::Fly, lift.0))
+    }
+
+    /// The node's Water Walk (0x430296..0x430290's second cast): a node marked [`WATER_WALK`]
+    /// its cast, the effect already the hero's out of a boat with the Fly effect, Angel Wings, the
+    /// Water Walk effect or the Boots of Levitation.
+    fn walking(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        let marks = self.path.get(self.next).map_or(0, |node| node.marks);
+        self.phase = Phase::Step;
+        if marks & WATER_WALK == 0 {
+            return Next::On;
+        }
+        let lift = lifted(ctx, hero);
+        self.cast(ctx, hero, (AdventureSpell::WaterWalk, lift.0 || lift.1))
+    }
+
+    /// `ai_walk_cast` 0x4309A0 (CPU-WLK-004) at the node: the first place from it on (`PLACE`);
+    /// none before the path's end, or more points to it (its cost less the cost of the node
+    /// before, the whole cost at the path's first node) than the hero has left: the walk's end,
+    /// the points 0 at the path's first node. Else, unless the hero has the effect already
+    /// (`already`), the spell cast as a human casts it (`adventure_spell` 0x41C490: the engine's
+    /// `Cast`; one it refuses ends the walk with the points 0, the original's step onto what the
+    /// spell would have lifted it over being refused, `hero_step_allowed` 0x481BE0 at 0x480CDF).
+    // rule: CPU-WLK-004
+    fn cast(
+        &mut self,
+        ctx: &mut Ctx<'_>,
+        hero: &HeroOnMap,
+        (effect, already): (AdventureSpell, bool),
+    ) -> Next {
+        let i = self.next;
+        let place = self.path[i..].iter().find(|node| node.marks & PLACE != 0);
+        let from = i
+            .checked_sub(1)
+            .and_then(|before| self.path.get(before))
+            .map_or(0, |node| i32::from(node.cost));
+        let points = i32::from_ne_bytes(ctx.turn.points(hero).to_ne_bytes());
+        let paid = place.is_some_and(|place| points >= i32::from(place.cost) - from);
+        if !paid {
+            if i == 0 {
+                ctx.zero(hero.id);
+            }
+            return Next::End;
+        }
+        if already {
+            return Next::On;
+        }
+        ctx.cast(hero.id, effect).map_or_else(
+            || {
+                ctx.zero(hero.id);
+                Next::End
+            },
+            Next::Command,
+        )
+    }
+
+    /// The node's step (`ai_hero_step` 0x42FC50; CPU-WLK-003): a node marked [`BOAT`] entered by
+    /// a hero not in a boat onto no empty boat its boat first ([`boats::step`]: Summon Boat, or a
+    /// purchase a call, the move at the call after it, when the boat lies there); else the move
+    /// of the stretch ([`Self::stretch`]).
+    fn step(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        let Some(node) = self.path.get(self.next).copied() else {
+            return Next::End;
+        };
+        let boarding = node.marks & BOAT != 0
+            && hero.boat.is_none()
+            && !ctx.state.adventure().is_empty_boat(node.pos);
+        if boarding {
+            return boats::step(ctx, self, hero, node.pos);
+        }
+        self.stretch(ctx, hero)
+    }
+
+    /// The move of the stretch from the node (CPU-WLK-003): to the first node on that is a place,
+    /// the path's last, or an entrance the hero visits (a flyer only its destination's, the
+    /// original's visit of a flyer at its destination, 0x48147D..0x4814E1, which `ai_hero_step`
+    /// makes every place's at 0x42FDA4..0x42FDE6). A place a flyer enters up off the visitable
+    /// tile of an object not visited from above, which the search keeps a place (its point 3 only
+    /// flown, `pathfinder_expand` 0x4B2300) and the engine's flight only passes (ADV-OBJ-004),
+    /// does not end it: the engine stands no hero there, so the replan there and the Door at the
+    /// node after it are not taken (the agent's call, CPU-WLK-003); where the walk would end
+    /// there, or visit from there an object visited from the neighbouring tile, the engine has no
+    /// such move (`AI-STUB-24`): taken as a step the hero cannot pay. Refused as the original's step
+    /// it cannot pay
+    /// (`hero_move_step` 0x4805E0 at 0x480864: the points 0 and the walk's end) when the stretch
+    /// costs more than the points left, and so when a tile of it is one the player has not
+    /// explored, which the engine refuses (`AI-STUB-24`). Its last step is the walk's last when
+    /// it is the path's last or the node after it costs more than the points left before it
+    /// (0x4302B9..0x4302D4: two steps against the points). Its end ([`ending`]) read now.
+    // rule: CPU-WLK-003
+    fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
+        let (state, rules) = (ctx.state, ctx.rules);
+        let i = self.next;
+        let flies = flies(ctx, hero);
+        let goal = self.destination.pos;
+        let stops = |node: &Node| {
+            node.marks & PLACE != 0
+                || (node.marks & STOP != 0 && (!flies || goal == Some(node.pos)))
+        };
+        let first_stop = |from: usize| {
+            self.path[from..]
+                .iter()
+                .position(stops)
+                .map_or(self.path.len() - 1, |at| from + at)
+        };
+        let up_off = |k: usize| {
+            let from = k
+                .checked_sub(1)
+                .filter(|&at| at >= i)
+                .map_or(hero.pos, |at| self.path[at].pos);
+            let to = self.path[k].pos;
+            flies && to.level == from.level && to.y < from.y && closed_above((state, rules), from)
+        };
+        let mut end = first_stop(i);
+        while up_off(end) {
+            let after = self.path.get(end + 1).map(|node| node.pos);
+            let visits = after
+                .is_none_or(|pos| from_neighbour(rules, objects::at(state, rules, pos).as_ref()));
+            if visits {
+                ctx.zero(hero.id);
+                return Next::End;
+            }
+            end = first_stop(end + 1);
+        }
+        let points = i32::from_ne_bytes(ctx.turn.points(hero).to_ne_bytes());
+        let before = i32::from(self.before);
+        let stretch = &self.path[i..=end];
+        let hidden = stretch
+            .iter()
+            .any(|node| !state.adventure().is_explored(ctx.player, node.pos));
+        // stub: AI-STUB-24
+        if hidden || i32::from(self.path[end].cost) - before > points {
+            ctx.zero(hero.id);
+            return Next::End;
+        }
+        let last_before = end
+            .checked_sub(1)
+            .filter(|&at| at >= i)
+            .map_or(before, |at| i32::from(self.path[at].cost));
+        let left = points - (last_before - before);
+        let last = self
+            .path
+            .get(end + 1)
+            .is_none_or(|after| i32::from(after.cost) - last_before > left);
+        let node = self.path[end];
+        let ending = ending((state, rules), hero, (node, flies, last), goal);
+        let path = stretch.iter().map(|node| node.pos).collect();
+        self.phase = Phase::Moved { end, last, ending };
+        Next::Command(GameCommand::Adventure(AdventureCommand::MoveHero {
+            hero: hero.id,
+            path,
+        }))
+    }
+
+    /// After the stretch's move (`ai_hero_step` 0x42FE48.. and `ai_hero_walk` 0x4302EA..0x4303BE;
+    /// CPU-WLK-001, CPU-WLK-003): a visit's bookkeeping and the end ([`visit`]); a guard's fight
+    /// the end; else each node's step goes on: the destination's cost less the step's (at least
+    /// 0), the hero no longer at its first step, the node's cost the one it stands on; the last
+    /// step ends the walk; at a place with 100 points or more left and no must-go the destination
+    /// again ([`Self::replan`]).
+    fn moved(
+        &mut self,
+        ctx: &mut Ctx<'_>,
+        hero: &HeroOnMap,
+        (end, last, ending): (usize, bool, Ending),
+    ) -> Next {
+        match ending {
+            Ending::Visit => {
+                visit(ctx, hero, self.path[end].pos);
+                return Next::End;
+            }
+            Ending::Guard => return Next::End,
+            Ending::Plain => {}
+        }
+        if last {
+            return Next::End;
+        }
+        for node in &self.path[self.next..=end] {
+            let lowered = self
+                .destination
+                .cost
+                .wrapping_add(i32::from(self.before))
+                .wrapping_sub(i32::from(node.cost));
+            self.destination.cost = lowered.max(0);
+            self.before = node.cost;
+        }
+        self.first = false;
+        self.next = end + 1;
+        self.phase = Phase::Node;
+        let place = self.path[end].marks & PLACE != 0;
+        if place && ctx.turn.points(hero) >= REPLAN_POINTS && !self.destination.must_go {
+            self.replan(ctx, hero);
+        }
+        Next::On
+    }
+
+    /// The destination again (`ai_hero_destination` 0x42E0B0 at 0x430359 with the mode flag clear
+    /// and the walk's budget; CPU-WLK-008): the planner of the hero now with the turn's kept
+    /// danger map, its boat marks and the overlay, its search in mode 5. Another tile than
+    /// before: the path anew from that search ([`path::build`], its cut; an empty one sets the
+    /// points to 0), walked from its first node (0x43038B..0x4303AB); the same: the old path goes
+    /// on.
+    // rule: CPU-WLK-008
+    fn replan(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) {
+        let was = self.destination.pos;
+        let marks = (&self.marks[..], SearchMode::Replan);
+        let (destination, score) = (&mut self.destination, &mut self.score);
+        let search = planning(ctx.state, ctx.rules, ctx.turn, hero, marks, |planner| {
+            let run = (destination, score);
+            planner.destination(ctx.plans, self.budget, run, ctx.rng).2
+        })
+        .flatten();
+        if self.destination.pos == was {
+            return;
+        }
+        let built = path::build(search.as_ref(), hero.pos, self.destination.pos);
+        ctx.turn.spend(hero.id, ZEROED * u32::from(built.empty()));
+        built.cut(hero.id, (&mut self.destination, ctx.plans));
+        self.path = built.path;
+        self.next = 0;
+        self.before = 0;
+        self.first = true;
+    }
+
+    /// The reveal after the walk (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81;
+    /// CPU-WLK-009): the destination's tile unexplored before the walk and explored now, with the
+    /// turn's flag set: the record's Eye value recomputed (`ai_eyes_value_refresh` 0x429AB0: 0,
+    /// `AI-STUB-10`), the flag cleared and every hero of the player on the map woken (+0x11C 0,
+    /// over the player's list of heroes).
+    // rule: CPU-WLK-009
+    fn reveal(&self, ctx: &mut Ctx<'_>) {
+        let adventure = ctx.state.adventure();
+        let player = ctx.player;
+        let explored = self
+            .reveal
+            .is_some_and(|pos| adventure.is_explored(player, pos));
+        if !(explored && ctx.turn.flag) {
+            return;
+        }
+        // stub: AI-STUB-10
+        ctx.turn.record.eyes = 0;
+        ctx.turn.flag = false;
+        let mine = |id: &HeroId| adventure.hero(*id).is_some_and(|h| h.owner == player);
+        ctx.turn.asleep.retain(|id| !mine(id));
+    }
+
+    /// The walk's canonical encoding (`super::memory`'s v6): the hero's id (u16); the path, its
+    /// length (u32) and each node's tile (column and row u16, level u8), marks (u32) and cost
+    /// (u16); the index (u32), the cost stood on (u16), the first step's flag (u8 0 or 1), the
+    /// budget (i32); the destination (its tile: u8 0 none, else 1 and the tile; its value and
+    /// cost i32, near and must-go u8 0 or 1) and the score (i32); the reveal's tile (u8 0 none,
+    /// else 1 and the tile); the boat marks, their number (u32) and each tile; the phase (u8: 0
+    /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
+    /// ending u8 0 plain, 1 a visit, 2 a guard; 5 over).
+    pub(super) fn encode(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&self.hero.raw().to_le_bytes());
+        write_count(out, self.path.len());
+        for node in &self.path {
+            write_pos(out, node.pos);
+            out.extend_from_slice(&node.marks.to_le_bytes());
+            out.extend_from_slice(&node.cost.to_le_bytes());
+        }
+        write_count(out, self.next);
+        out.extend_from_slice(&self.before.to_le_bytes());
+        out.push(u8::from(self.first));
+        out.extend_from_slice(&self.budget.to_le_bytes());
+        let d = &self.destination;
+        write_maybe_pos(out, d.pos);
+        out.extend_from_slice(&d.value.to_le_bytes());
+        out.extend_from_slice(&d.cost.to_le_bytes());
+        out.push(u8::from(d.near));
+        out.push(u8::from(d.must_go));
+        out.extend_from_slice(&self.score.to_le_bytes());
+        write_maybe_pos(out, self.reveal);
+        write_count(out, self.marks.len());
+        for &pos in &self.marks {
+            write_pos(out, pos);
+        }
+        match self.phase {
+            Phase::Start => out.push(0),
+            Phase::Node => out.push(1),
+            Phase::Walking => out.push(2),
+            Phase::Step => out.push(3),
+            Phase::Moved { end, last, ending } => {
+                out.push(4);
+                write_count(out, end);
+                out.push(u8::from(last));
+                out.push(match ending {
+                    Ending::Plain => 0,
+                    Ending::Visit => 1,
+                    Ending::Guard => 2,
+                });
+            }
+            Phase::Over => out.push(5),
+        }
+    }
+
+    /// The walk [`Self::encode`] wrote, read from `reader`: none for bytes of no walk's (an index
+    /// past the path, a move's end before the index or past the path, a flag not 0 or 1, a phase
+    /// or ending code unknown).
+    pub(super) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let hero = reader.hero()?;
+        let mut path = Vec::new();
+        for _ in 0..reader.word()? {
+            path.push(Node {
+                pos: reader.pos()?,
+                marks: reader.word()?,
+                cost: u16::from_le_bytes(reader.take()?),
+            });
+        }
+        let next = reader.word()? as usize;
+        let before = u16::from_le_bytes(reader.take()?);
+        let first = reader.flag()?;
+        let budget = reader.int()?;
+        let destination = Candidate {
+            pos: reader.maybe_pos()?,
+            value: reader.int()?,
+            cost: reader.int()?,
+            near: reader.flag()?,
+            must_go: reader.flag()?,
+        };
+        let score = reader.int()?;
+        let reveal = reader.maybe_pos()?;
+        let mut marks = Vec::new();
+        for _ in 0..reader.word()? {
+            marks.push(reader.pos()?);
+        }
+        let [code] = reader.take()?;
+        let phase = match code {
+            0 => Phase::Start,
+            1 => Phase::Node,
+            2 => Phase::Walking,
+            3 => Phase::Step,
+            4 => {
+                let end = reader.word()? as usize;
+                let last = reader.flag()?;
+                let ending = match reader.take()? {
+                    [0] => Ending::Plain,
+                    [1] => Ending::Visit,
+                    [2] => Ending::Guard,
+                    _ => return None,
+                };
+                (next <= end && end < path.len()).then_some(Phase::Moved { end, last, ending })?
+            }
+            5 => Phase::Over,
+            _ => return None,
+        };
+        (next <= path.len()).then_some(Self {
+            hero,
+            path,
+            next,
+            before,
+            first,
+            budget,
+            destination,
+            score,
+            reveal,
+            marks,
+            phase,
+        })
+    }
+}
+
+/// Whether `hero`'s Fly and Water Walk are on already (`ai_hero_walk` 0x42FEE0's fourth argument
+/// to `ai_walk_cast`, 0x4301E3..0x430205 and 0x430231..0x430270): out of a boat, the Fly effect
+/// (+0x112) or Angel Wings (0x48) worn; out of a boat, the Water Walk effect (+0x116) or the
+/// Boots of Levitation (0x5A) worn: the engine's day spells and the worn artifacts' flying and
+/// water walking. The Water Walk's test is either (0x430240..0x430254 before 0x43025E).
+fn lifted(ctx: &Ctx<'_>, hero: &HeroOnMap) -> (bool, bool) {
+    let day = ctx.state.adventure().day_spells(hero.id);
+    let worn = ctx
+        .state
+        .hero(hero.id)
+        .map(|details| h3_heroes::movement(details, ctx.rules.core()))
+        .unwrap_or_default();
+    let afloat = hero.boat.is_some();
+    let fly = day.fly.is_some() || worn.flying.is_some();
+    let walk = day.water_walk.is_some() || worn.water_walking.is_some();
+    (!afloat && fly, !afloat && walk)
+}
+
+/// Whether `hero` flies (`hero_move_step` 0x4805E0's test, 0x480B3A..0x480B63: out of a boat,
+/// the Fly effect or Angel Wings): [`lifted`]'s first.
+fn flies(ctx: &Ctx<'_>, hero: &HeroOnMap) -> bool {
+    lifted(ctx, hero).0
+}
+
+/// Whether `pos` is the visitable tile of an object not visited from above (ADV-OBJ-004: its
+/// type's `from_above` clear).
+fn closed_above((state, rules): (&GameState, &GameRuleset), pos: Pos) -> bool {
+    let ty = match objects::beneath(state, rules, pos) {
+        Some(objects::At::Object { ty, .. }) => Some(ty),
+        _ => None,
+    };
+    let ty = ty.and_then(|ty| rules.adventure().object_type(ty));
+    ty.is_some_and(|ty| !ty.from_above)
+}
+
+/// What the end of a stretch at `node` is for `hero` (`hero_move_step` 0x4805E0's object and out
+/// flags, read before the move; CPU-WLK-003), `flies` whether it flies, `last` whether the step
+/// is the walk's last, `goal` its destination: a visit when an entrance stands there that the
+/// hero visits (a flyer only at a place or its destination, 0x48143B..0x481528), or a landing
+/// from a boat (the coast's class 3, 0x481441); else a guard's fight when a monster guards the
+/// tile (`AdventureState::guard_of`) and the hero is not a flyer, or the step is its last or onto
+/// its destination (`after_step_guard_check` 0x480090 at 0x480112..0x4801F2); else plain. An
+/// event the step fires sets neither out flag (0x4816A5..0x481746: the step's object is the
+/// guard test's): the walk goes on.
+// rule: CPU-WLK-003
+fn ending(
+    (state, rules): (&GameState, &GameRuleset),
+    hero: &HeroOnMap,
+    (node, flies, last): (Node, bool, bool),
+    goal: Option<Pos>,
+) -> Ending {
+    let at = objects::at(state, rules, node.pos);
+    let landing = hero.boat.is_some() && node.marks & BOAT == 0;
+    let goal = goal == Some(node.pos);
+    if landing || (entrance(at.as_ref()) && (!flies || node.marks & PLACE != 0 || goal)) {
+        return Ending::Visit;
+    }
+    let guarded = state
+        .adventure()
+        .guard_of(rules.adventure(), node.pos)
+        .is_some();
+    if guarded && (!flies || last || goal) {
+        Ending::Guard
+    } else {
+        Ending::Plain
+    }
+}
+
+/// `hero_visit_here` 0x4ACCA0's bookkeeping for `hero` at `tile` (CPU-WLK-003): its kept plan
+/// dropped when its destination is that tile, its points less 1 (at least 0: the overlay).
+fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos) {
+    let kept = ctx.plans.get(hero).map(|plan: Plan| plan.destination);
+    if kept == Some(tile) {
+        ctx.plans.set(hero, None);
+    }
+    ctx.turn.spend(hero, 1);
+}
+
+/// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
+/// ([`visit_here`]) at `tile`; a Hut of the Magi's (class 37) zeroing the record's Eye value is
+/// none, the engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the
+/// record (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
+// rule: CPU-WLK-003
+fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos) {
+    visit_here(ctx, hero.id, tile);
+    // stub: AI-STUB-20
+    let (state, rules) = (ctx.state, ctx.rules);
+    let heroes = &mut ctx.turn.record.heroes;
+    state.hero(hero.id).into_iter().for_each(|details| {
+        let values = start::hero_values(
+            state,
+            rules,
+            Fighter {
+                on_map: hero,
+                details,
+            },
+        );
+        match heroes.binary_search_by_key(&hero.id, |&(h, _)| h) {
+            Ok(at) => heroes[at].1 = values,
+            Err(at) => heroes.insert(at, (hero.id, values)),
+        }
+    });
+}

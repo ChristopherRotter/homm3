@@ -14,7 +14,8 @@
 E35 builds In the Wake of Gods truthful to **ERA 2.304 + WoG 3.9.20** as installed (decision 8): a
 core of 17 features (three XL: stack experience, Commanders, the new creatures) and 233 WoGify
 option numbers (208 WoG rules, 88 on by default), ERA's fixes of SoD's bugs and ERA's changes to
-SoD rules (survey §4). The user decided: the scripts ported natively, no ERM (decision 2); ERA's
+SoD rules (survey §4). E18 makes HotA and WoG playable together in one game (HTA-Q2). The
+user decided: the scripts ported natively, no ERM (decision 2); ERA's
 SoD fixes in ERA profiles (decisions 9, 12); flags for the WoG bugs ERA fixed (decision 13); ERA's
 rule changes optional switches that take ERA's or HotA's variant, resolved by the packs'
 precedence (decisions 10, 14); the core, then every option (decision 11). E18 (the
@@ -28,7 +29,10 @@ from E18; where E18 decides otherwise, E18 wins and this draft is amended.
    context like the other packs (ADR-0006, E08 amendment): WoG's new content (creatures 150 to
    196, artifacts, the Commanders' tables, banks, objects, the experience tables) and its
    overrides of SoD's entities. Numbers and names only (Q13). Its data compile into the core and
-   the parts of the contexts that read them; there is no parallel WoG ruleset.
+   the parts of the contexts that read them; there is no parallel WoG ruleset. WoG's original
+   numbers (creatures from 150, artifacts from 141) are the harvest's and the 0x33 import's only;
+   HotA claims the same ranges, so in a game with both the keys and handles keep them apart and
+   what WoG's tables lack for HotA's content is E18's (survey §5.1, W18 and W19).
 2. **WoG's options are game options**: a closed, typed registry (on/off, one of n, a bounded
    integer), each option with our key (`option.wog.<name>`, WoG's number beside), its declaring
    pack, its default (the dialog's single-player "On") and its dependencies (51 needs 3, 231
@@ -41,7 +45,8 @@ from E18; where E18 decides otherwise, E18 wins and this draft is amended.
    aspects (SoD rules) that an extension changes, each with variants named by their source
    (`sod`, `hota`, `era`, `wog`; survey §5.2). **The packs' precedence decides** (the user's
    model): when two enabled packs change the same aspect, the one applied last wins; the user
-   ranks the packs that do not depend on each other (WoG above or below HotA); a pack's variant
+   ranks the packs that do not depend on each other (WoG above or below HotA, in a game with
+   both, HTA-Q2); a pack's variant
    behind a toggle that is off in the game's profile yields to the next lower pack's, and
    finally to SoD's. ERA's variants are the `wog` pack's, each behind its toggle (the optional
    switches); WoG's options 7 and 8 are that pack's toggles for the map dwellings' aspect. A

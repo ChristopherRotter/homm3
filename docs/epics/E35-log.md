@@ -237,7 +237,7 @@ HotA's variant); WoG's requirements for E18 beside E34's. Stop for the user's re
   the packs); E34's survey §3 and §6 (HotA's requirements (1) to (7)); the ledgers' entries §4.3
   names (classes, flags, defaults); the catalog's rules behind the switches (BAT-LCK-001, -002,
   BAT-FLE-001, HER-BAT-006, GAM-SET-001, TWN-SET-003, ADV-HFT-001, BAT-MAG-044, TWN-GRO-001).
-- **Wrote:** the draft `wog-extension.md` (13 points); the survey's §5: W1 to W17 (WoG's
+- **Wrote:** the draft `wog-extension.md` (13 points); the survey's §5: W1 to W19 (WoG's
   requirements, cross-referenced to HotA's), 13 switches with their SoD, ERA and HotA variants and
   rule ids, the ERA profiles' flags (five off, four to compare, BAT-QUIRK-25's bundle split, seven
   already fixed everywhere, about 20 new flags by lane) and WoG's flags.
@@ -265,6 +265,10 @@ army's chances are already data (GAM-SET-001), so its switch can be a gated over
    T1f if meant otherwise.
 
 The draft and §5 were revised to the answers; the hota lane's inbox got the switch table and
-decision 14. **Shared:** `shared/e35-t1e` (ADR-0009 amendment 4, decision 7; the vision's
+decision 14. **E34's checkpoint merged meanwhile** (HTA-Q2, #1258): E18 now also makes HotA and
+WoG playable together in one game; its note in this lane's inbox was taken into §5.1 (W16; W18,
+the original numbers both claim, creatures from 150 and artifacts from 141; W19, WoG's per-town
+and per-creature tables lacking HotA's content) and the draft's points 1 and 3, then archived
+(`docs/lanes/wog/QUEUE-ARCHIVE.md`). **Shared:** `shared/e35-t1e` (ADR-0009 amendment 4, decision 7; the vision's
 non-goal). **Not done, as scoped:** the draft stays Proposed until E18's shape (exit criterion 2);
 no registry, flag or ledger written; `lanes.toml` and `arch.toml` change when increment 2 is cut.

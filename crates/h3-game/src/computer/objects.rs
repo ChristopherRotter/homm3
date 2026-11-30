@@ -57,7 +57,7 @@ const COVERED: i32 = 10_000;
 
 /// The original's wood and gems (the resources 0 and 5: the base pack's handles are the
 /// original's ids).
-const WOOD: ResourceId = ResourceId::from_raw(0);
+pub(super) const WOOD: ResourceId = ResourceId::from_raw(0);
 const GEMS: ResourceId = ResourceId::from_raw(5);
 
 /// The original's object classes the computer's values tell apart (`ai_object_value` 0x528040's
@@ -460,7 +460,7 @@ fn mean(asked: Asked<'_, '_>) -> SignedX87 {
 /// CPU-OBJ-002): over the resources in order, the running total plus the amount times its
 /// weight, in double precision, truncated at each step.
 // rule: CPU-OBJ-002
-fn resources_value(asked: Asked<'_, '_>, amounts: &[(ResourceId, i32)]) -> i32 {
+pub(super) fn resources_value(asked: Asked<'_, '_>, amounts: &[(ResourceId, i32)]) -> i32 {
     let count = asked.hero.rules.core().resources().len();
     (0..=u16::MAX)
         .take(count)

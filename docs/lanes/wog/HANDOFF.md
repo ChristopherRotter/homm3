@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-11-30 — E35 T1e, the ADR draft and the review (`wog/e35-t1e`, `shared/e35-t1e`)
 
-With the user, in a cloud sandbox, docs only. Read ADR-0006, -0007, -0009, the packs' profiles, the seam's army and outcome types, E11's decision 4 and E34's §3 and §6; wrote the draft (13 points) and the survey's §5 (W1 to W17, 13 switches, the ERA profiles' flags). Review WOG-Q4: two ERA profiles, flags for WoG's bugs, the switches by the packs' precedence (E18's), the split with `h3-wog`; the draft and §5 revised, the hota lane's inbox told. In progress at the end: both pull requests open (numbers above once opened).
+With the user, in a cloud sandbox, docs only. Read ADR-0006, -0007, -0009, the packs' profiles, the seam's army and outcome types, E11's decision 4 and E34's §3 and §6; wrote the draft (13 points) and the survey's §5 (W1 to W19, 13 switches, the ERA profiles' flags; HTA-Q2's combined game taken in). Review WOG-Q4: two ERA profiles, flags for WoG's bugs, the switches by the packs' precedence (E18's), the split with `h3-wog`; the draft and §5 revised, the hota lane's inbox told. In progress at the end: both pull requests open (numbers above once opened).
 
 ### 2026-11-30 — E35 T1d, the survey and the checkpoint (`wog/e35-t1d`)
 

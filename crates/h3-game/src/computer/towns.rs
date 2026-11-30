@@ -275,7 +275,7 @@ fn town_gold(record: Option<&TownRecord>, town: &Town, rules: &crate::GameRulese
 }
 
 /// Whether `town` has ever built a building of `record` whose roles `role` names.
-fn ever_built(
+pub(super) fn ever_built(
     record: Option<&TownRecord>,
     town: &Town,
     role: impl Fn(&BuildingRoles) -> bool,
