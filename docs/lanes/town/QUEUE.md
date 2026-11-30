@@ -30,6 +30,25 @@ increment 6 closed, increment 7 refined.
 
 ## Inbox
 
+- 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
+  consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
+  T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an
+  ally's visitor, read first (`town_visit` 0x4AB319 passes the town's owner, +0x1, as
+  `adventure_battle`'s defending owner, which `battle_side_setup` 0x4639F0 stores as side 1's
+  player and 0x4AD500 tests for a human; `hero_level_up` 0x4DA720 and `hero_leave_game` read the
+  hero's own owner): the garrison merged into the ally's hero's army as for an own visitor
+  (TWN-SIE-002), the defending side the town owner's (seat, colour, human flag, funds), the
+  hero's own changes, levels and loss its owner's. Touches `h3-game`'s `town/siege.rs` (the
+  side's player), `state/battle.rs` (ours) and TWN-SIE-001's entry; no hash moves. **T3c2**
+  (next): the town screen at an ally's visit (its buildings to the visitor's player,
+  `TWN-STUB-11`) and the trades (`TWN-STUB-21` lifted: `market.rs`, `merchants.rs`,
+  `university.rs`, `transform.rs`, `smith.rs`, the listing in `offer.rs`); building and
+  recruiting stay the owner's. **Also seen by the reading, yours, nothing done:** the original's
+  `visit_hero` 0x4A2800 sends a step onto another team's hero on a town's gate to `town_visit`,
+  which opens the town screen when the town is the mover's team's (0x4AB06E to 0x4AB0D3): no
+  battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
+  T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
+
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
   teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:

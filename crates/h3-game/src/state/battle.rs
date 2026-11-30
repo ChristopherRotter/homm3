@@ -197,7 +197,9 @@ impl GameState {
     /// already over (then its outcome applies at once). Since E09 T8b1 a siege
     /// ([`BattleStart::town`]) is built so, then from its town ([`town::siege_setup`]: its facts,
     /// the defending hero's bonuses, the town's terrain and the tile's special ground; TWN-SIE-003
-    /// to -005) before its obstacles are drawn. Since E08 T114a1 a battle on an anti-magic
+    /// to -005) before its obstacles are drawn; since E10 T3c1 a siege an ally's visitor defends
+    /// is the town owner's side (seat, funds, human flag, colour: [`town::defending_side`],
+    /// TWN-SIE-001). Since E08 T114a1 a battle on an anti-magic
     /// garrison's entrance, the garrison's own or a hero's standing in it, is fought without
     /// magic (ADV-GAR-005: `AdventureState::anti_magic`, the setup's `anti_magic`, BAT-TER-004),
     /// and a map garrison's army defends as an owned mine's guards or a pile's (ADV-GAR-002).
@@ -226,9 +228,14 @@ impl GameState {
             | Defender::Bank { .. } => None,
         };
         let sides: [Option<&Combatant>; 2] = [Some(&start.attacker), defending];
-        // rule: ADV-MIN-002
-        // A side's owner: a hero's, or an owned mine's guards' without a hero (E08 T84a).
-        let owners = [Some(start.attacker.owner), start.defender.owner()];
+        // rule: ADV-MIN-002, TWN-SIE-001
+        // A side's owner: a hero's, or an owned mine's guards' without a hero (E08 T84a); since
+        // E10 T3c1 a siege's ally's visitor's the town owner's (`town::defending_side`).
+        let seat = town::defending_side(&self.adventure, &start);
+        let owners = [
+            Some(start.attacker.owner),
+            seat.or_else(|| start.defender.owner()),
+        ];
         let resource = rules.battle().battle().surrender.map(|s| s.resource);
         let funds = |owner: PlayerId| {
             resource
@@ -532,7 +539,11 @@ impl GameState {
     /// the map leaves the game (`town::leave::after_battle`, TWN-TAV-006: the hero of the side
     /// that retreated or surrendered back into its owner's tavern, every other's type free in the
     /// hero pool, TWN-SET-005), as the original's `hero_leave_game` 0x4D9EC0 after the levels
-    /// (0x4AE6D5), a return told to its owner (`TavernOffered`).
+    /// (0x4AE6D5), a return told to its owner (`TavernOffered`). The `owners` are the sides'
+    /// players (the battle's seats, the surrender's payer and payee); since E10 T3c1 the heroes'
+    /// part and the levels go to each hero's own owner, who need not play its side (an ally's
+    /// visitor defending a siege on the town owner's side, TWN-SIE-001: the original's
+    /// `hero_level_up` 0x4DA720 reads the hero's own +0x22).
     // rule: GAM-BAT-002, GAM-BAT-003, GAM-BAT-005, GAM-BAT-008, ADV-MON-010, ADV-PIK-004
     // rule: GAM-BAT-014, GAM-DEC-007, TWN-SET-005, TWN-CAP-003, TWN-TAV-006
     pub(crate) fn end_battle<S: Sink>(
@@ -566,11 +577,15 @@ impl GameState {
             .into_iter()
             .filter_map(|side| heroes[side.index()].map(|hero| (hero, army(side))))
             .collect();
+        // rule: TWN-SIE-001
+        // E10 T3c1: a hero's own facts are its owner's, who need not play its side (an ally's
+        // visitor defends a siege on the town owner's side): taken before the losers leave.
+        let keepers = heroes.map(|hero| hero.and_then(|hero| self.hero_owner(hero)));
         let left =
             self.adventure
                 .end_battle(rules.core(), &changes, &mut AdventureSink(&mut *sink));
         let winner = result.winner().filter(|&side| army(side).is_some());
-        let sides = (owners, heroes, town.is_some());
+        let sides = (keepers, heroes, town.is_some());
         self.heroes_after_battle(rules, sides, outcome, winner, sink);
         // rule: GAM-BAT-014
         let fought: Vec<HeroId> = heroes.iter().flatten().copied().collect();
@@ -639,7 +654,7 @@ impl GameState {
             town::guild::learn(self, rules, town, sink);
         }
         // rule: GAM-BAT-008
-        let levelled = winner.and_then(|w| heroes[w.index()].zip(owners[w.index()]));
+        let levelled = winner.and_then(|w| heroes[w.index()].zip(keepers[w.index()]));
         if let Some(hero) = levelled {
             self.give_levels(rules, hero, sink);
         }
@@ -763,6 +778,16 @@ impl GameState {
                 self.change_hero(core, lost, owners[l], remove, sink);
             }
         }
+    }
+
+    /// The owner of `hero`, on the map or a town's garrison hero (E10 T3c1): the player a battle's
+    /// hero's own changes go to, whoever played its side (TWN-SIE-001). None for a hero in neither.
+    fn hero_owner(&self, hero: HeroId) -> Option<PlayerId> {
+        let adventure = &self.adventure;
+        adventure
+            .hero(hero)
+            .or_else(|| adventure.garrisoned(hero).map(|(_, held)| held))
+            .map(|on| on.owner)
     }
 
     /// Applies `change`, checked, to the details of `hero` in the store (copied on its first

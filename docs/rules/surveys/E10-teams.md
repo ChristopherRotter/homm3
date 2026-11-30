@@ -263,6 +263,43 @@ The computer's reads of the teams (`ai_*`: an ally's dwelling worth 0, an ally's
 the danger and reach of enemies only, the resource gifts `ai_ally_resource_share` 0x429110) are
 E31's (`AI-STUB-18`), with the teams the engine will hold.
 
+### 6.1 The siege of an ally's visitor (E10 T3c1, 2026-11-30)
+
+Read on the human's path (a step of Tan's hero onto Blue's hero standing on the gate of Red's
+town, Red and Blue one team, Tan another), not the network's or the computer's own branches:
+
+1. `visit_hero` 0x4A2800: Blue's hero is not of the mover's team (0x4A287C), and stands on a
+   town's gate (`town_at_entrance` 0x4A28F0), so `town_visit` 0x4AAFD0 (0x4A2904), not the
+   field battle.
+2. `town_visit`: Red's town is not of the current player's team (0x4AB07A); its garrison army has
+   a creature, or the visitor +0x10 is set (0x4AB0D8, 0x4AB25A): the battle (E09 survey §9.1).
+   With a visitor and no garrison hero the town's garrison merges into **the visitor's** army
+   (`garrison_merge` 0x44B820 on the hero's +0x91, 0x4AB2CD): no owner tested, an ally's hero's
+   army as an own one's (TD-7).
+3. The siege's `adventure_battle` 0x4AD470 (0x4AB338) gets as its **defending owner the town's
+   owner** (+0x1, 0x4AB319), the hero and army the visitor's; only the battle beside a garrison
+   hero passes the visitor's own owner (+0x22, 0x4AB28B; no siege).
+4. `battle_side_setup` 0x4639F0 stores that argument as side 1's player (+0x54AC; side 0's is the
+   attacking hero's +0x22) and derives the side's bytes from it (human 0x4CE940, here 0x4CE970,
+   the artifact 0x81 test), and `adventure_battle` decides from it whether a human plays the side
+   (0x4AD500; neither human and no network flag: the quick battle 0x4270C0). **So Red plays Blue's
+   hero's siege**, in Red's colour, its funds the side's.
+5. The hero's own facts stay its owner's: its level-up after a win (`hero_level_up` 0x4DA720 reads
+   +0x22 for a human at its own computer, 0x4DA9FF) and its loss (`hero_leave_game` 0x4D9EC0 from
+   0x4AE806, the loss test 0x5F2E10 with the hero) are Blue's; after a defender's win the merged
+   army is Blue's hero's; after an attacker's win the town is Tan's (`town_change_owner` 0x4AB35C).
+
+**VCMI 1.7.5** (`CGTownInstance::onHeroVisit`, read 2026-11-30): the same merge
+(`mergeGarrisonOnSiege` when the visitor defends), but the battle's defending army is the hero
+itself, so its side is the hero's owner's (Blue's): it differs on the side alone. The wiki says
+nothing. Built as the reading (ADR-0016 point 4: "follows the original as read by E10 T3c"),
+batch GAM-1's row 8 the check (design note §19); TWN-SIE-001.
+
+**Not followed, the town lane's:** the same `visit_hero` path opens the town screen without a
+battle when the town is the mover's team's (0x4AB06E to 0x4AB0D3), where the engine's
+TWN-VIS-002 besieges an own town whose gate a map placed another team's hero on (TWN-SET-010;
+its inbox told).
+
 ## 7. The engine today (`h3-adventure`, `h3-game`)
 
 - **Teams:** `h3_map` reads them (`Teams`), the import drops them; `h3_adventure::allied`
