@@ -20,6 +20,10 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ## Recent sessions
 
+### 2026-11-30 — E10 increment 1, round 4: T4, the end (*in progress*)
+
+Baseline: `master` 0b3d01d (CI's fingerprint: the setup ran the light gates only). Staged the originals from the PC at the start (57 of 57 equal to the PC's SHA-256). The user (decision 25): T4 whole, sub-agents in parallel. Done: the foundation (`adventure/e10-t4` 47da413: `end.rs`'s types, the state's fields, game state hash v43, the events, errors, observation fields). In progress: three workers in worktrees `/home/claude/wt-a` (the check, elimination, the turns, the verdict and the end), `wt-b` (a defeated player's steps and loops), `wt-c` (protocol v92, the workspace's builds), each on a local branch `adventure/e10-t4-<x>`. Next: merge them, rehash the golden replays, the catalog and the ledger, verify, the pull request.
+
 ### 2026-11-30 — E10 increment 1, round 3: T3c2, an ally's town at a visit
 
 Baseline: `master` c9a3786 (CI green on c3b3fae, T3c1's merge, the same engine code); the setup's baseline stopped to free the CPUs. Staged the originals from the PC at the start (58 of 58 equal to the sums of 2026-11-25). The user (decisions 23, 24): T3c2 whole with a worker per part, the boat in it; an own town's ally visitor served nothing. No new reading (survey `E09-trades.md` had read every path). Built: `town::access` (an ally's visit: the owner's ally with the actor's visitor), the window where the merchants or the guild stand (the Marketplace alone the owner's), the University, Transformer (the visitor's army alone), Blacksmith and boat at the actor's count and treasury, the buildings shown while the visitor stays (`town::Visits`), the listing; `TWN-STUB-21` lifted; seven TWN rules amended; no hash or wire change. Verify `--scope adventure --with-original-data`: every step passes but the cross-lane check-lane (`--cross-lane` ok); bench-check inside (the highest +1.98 %). Records: `E10-log.md`.
