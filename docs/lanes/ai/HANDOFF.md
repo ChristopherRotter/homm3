@@ -83,6 +83,14 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
+### 2026-11-30 — E31 T2j: the walk (in progress)
+
+- A cloud clone on `ai/e31-t2j`; `Heroes3.exe`, the four LODs, `maps.tar` and `extracted.tar`
+  staged at the start. The user kept T2j whole (AI-Q43). The VM restarted in the setup's baseline
+  (every gate before coverage passed; `deny`'s advisories fail on `master` too, RUSTSEC-2026-0620,
+  #1234). Done: the deciding readings and a fixed brief (`target/t2j/brief.md`, not committed);
+  §5.5 #34 blind-confirmed. Next: one worker builds on the brief; then the bench and the 50 ms gate.
+
 ### 2026-11-28 — E31 T2i: the planning
 
 - A cloud clone; `Heroes3.exe`, the two bitmap LODs, `maps.tar` and `extracted.tar` staged from
@@ -101,12 +109,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   re-read of the five slips, two worker sub-agents in turn on a fixed design, one for the speed.
   The human reach's workloads flat; `computer-turns-towns-36` +300.6 % (re-baselined: the threat
   fold's computer search, halved by a tuning pass with every search's result unchanged).
-
-### 2026-11-27 — E31 T2h: the object value
-
-- A cloud clone; `Heroes3.exe`, the two bitmap LODs, `maps.tar` and `extracted.tar` staged from
-  the user's repo folder at the start (the PC's shell left after it). Measured 12.8 KB, about
-  4 300 instructions: the user kept it whole (AI-Q39) and made `tile_index` public (AI-Q40). The
-  engine knows an object by its kind, not the original's class: `Class::of` maps one to the other. Seven of my hand
-  expectations were wrong, the port right (fixture traps in `TRAPS.md`). The workload +0.00 %; the
-  scoped verify with the original data passed (coverage 29 minutes, bench-check 24).
