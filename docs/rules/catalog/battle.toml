@@ -112,7 +112,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.26): 0x466290 at the battle's start: two heroes in boats block the 32 hexes of 0x63D368 and nothing else; else random(5, 12) hexes to block and the mask (the field's bit when +0x53C0 is not -1, else the terrain's); with random(1, 100) <= 40 the absolute obstacles 0x4668A0 (the first of the 34 records of 0x63BEC0 drawn without repetition with the mask's bit), the count less half their hexes; then a sampler over the 91 usual types of 0x63C7C8 set up once (0x4667F8) draws until a type has the mask's bit, 0x466010 places it, its hex count is added only when placed (0x466858), until the count is reached or no type is left; 0x466010 draws anchors 18..168 without repetition until one passes: its row at least the type's height (0x46608D), column not 0, column + width <= 15, the anchor and each blocked hex free, each blocked hex in columns 3..13 after the odd-row shift"
+  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.26): 0x466290 at the battle's start: two heroes in boats block the 32 hexes of 0x63D368 and nothing else; else random(5, 12) hexes to block and the mask (the field's bit when +0x53C0 is not -1, else the terrain's); with random(1, 100) <= 40 the absolute obstacles 0x4668A0 (the first of the 34 records of 0x63BEC0 drawn without repetition with the mask's bit), the count less half their hexes; then a sampler over the 91 usual types of 0x63C7C8 set up once (0x4667F8) draws until a type has the mask's bit, 0x466010 places it, its hex count is added only when placed (0x466858), until the count is reached or no type is left; 0x466010 draws anchors 18..168 without repetition until one passes: its row at least the type's height (0x46608D), column not 0, column + width <= 15, the anchor and each blocked hex without any of the hex flags 0x3F (0x4660BD, 0x46612B; an earlier obstacle's anchor carries bit 0x1 even where it is not blocked, 0x466A5D, so a later obstacle neither blocks nor takes it, §7.66), each blocked hex in columns 3..13 after the odd-row shift"
   confidence = "high"
 
   [[rule.source]]
@@ -4508,7 +4508,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.29): the Catapult's turn 0x473C00 (action 12 with no standing target, which the dispatcher's case 0x479BC2 only marks acted: no Defend bonus; 0x474BF0 decides whether the player aims; the automatic aim: the weakest standing wall of 0x63D54C, ties with random(1, n), else the first standing of 0x670198, else the first standing target); the pick 0x464F50 takes it after the arrow towers and before every other stack; after its turn the pick 0x465080 records the defender as activated last (0x46508B to 0x4650C5, §7.21)"
+  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.29): the Catapult's turn 0x473C00 (action 12 with no standing target, which the dispatcher's case 0x479BC2 only marks acted: no Defend bonus; 0x474BF0 decides whether the player aims; the automatic aim: the weakest standing wall of 0x63D54C, ties with random(1, n) (0x473DA0; none drawn for n = 1, §7.66), else the first standing of 0x670198, else the first standing target); the pick 0x464F50 takes it after the arrow towers and before every other stack; after its turn the pick 0x465080 records the defender as activated last (0x46508B to 0x4650C5, §7.21)"
   confidence = "high"
 
   [[rule.source]]

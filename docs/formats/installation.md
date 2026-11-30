@@ -148,7 +148,7 @@ executable's `.data` section:
   `0x200` king 1/2/3, `0x400` mind immunity, `0x1000` no melee penalty, `0x4000` fire immunity,
   `0x8000` strikes twice, `0x10000` no enemy retaliation, `0x20000` no morale, `0x40000` undead,
   `0x80000` multi-headed attack (hydras, Cerberus, psychic/magic elementals), `0x100000` area (ball) ranged attack (ids 45, 64, 65),
-  `0x80000000` dragon. `0x800` is set on ids 35, 74, 75 and not identified yet; `0x2000` and bits
+  `0x80000000` dragon. `0x800` (ids 35, 74, 75) is the ray shooters' (shot_animation 0x43F523 draws a ray; no rule reads it, §7.66); `0x2000` and bits
   21–30 are unused by all 150 records.
 
 The harvester cross-checks the flags with the `CRTRAITS` attribute column. Where they disagree
@@ -996,7 +996,8 @@ only set `0x2` on their hexes and have no object, so nothing can remove them. Re
 (0x466B30, re-read in T5b) clears all six bits `0x3F` and the index (−1) of each hex its
 descriptor names, then the bit `0x1` and the index of its anchor hex (the bit `0x2` stays), and
 its graphic: a hex the removed object shared with another (a later object blocking an earlier
-one's anchor, or two objects with one anchor hex) leads to no object afterwards. At every round start
+one's anchor, or two objects with one anchor hex) leads to no object afterwards (the original's
+obstacle placement never makes such a pair, §7.66). At every round start
 (0x476152, after the stacks' effects, §7.9) each object with rounds left loses one; at 0 it is
 removed.
 
@@ -6272,3 +6273,163 @@ L1542-L1563); the wiki not consulted. With a two-hex shooter (Medusas, Ice Eleme
 the nearest set moves by a hex: berserk Archers five hexes from a defending Dragon's front hex (six
 from its rear) and from a one-hex stack shoot the one-hex stack in the original, either in the
 engine. Question C-Q4, row TU-4.
+
+### 7.66 Code reading: numbers, draws and the other readings (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "Numbers and draws", "Other readings"). Read: fire_shield_factor 0x443130 whole,
+damage_stage1_bonus's hero step (0x4436F0 to 0x44377D), the resistance draws of cast_spell
+(0x5A02CB to 0x5A0312, Death Ripple 0x5A0CA5 to 0x5A0D9E, Destroy Undead 0x5A0EA2 to 0x5A0F44,
+Berserk 0x5A1D80 to 0x5A1E40), area_spell_handler's loop (0x5A49C3 to 0x5A4AB3), area_stacks
+0x5A46F0 and stacks_in_area 0x5A4810 whole, mass_damage_handler's loop (0x5A4BC0 to 0x5A4CDA),
+chain_lightning_next 0x5A61F0 to 0x5A632B, mass_spell_handler's loop (0x5A66D0 to 0x5A67A6),
+the Magic Mirror's draws in the book (0x59EE7A to 0x59EF96), strike_spell_test 0x5A8640 whole,
+the morale and luck draws' guards (0x464920 to 0x4649DA, 0x464B40 to 0x464BD5, 0x441810 to
+0x44183E), random_between 0x50B230, the Catapult's and Earthquake's tie draws (0x473D9B to
+0x473DC8, 0x5A7DD3 to 0x5A7DF7), place_usual_obstacles 0x466010 and place_battle_object 0x4669B0
+whole, stack_death's corpse lists (0x444297 to 0x4443F9), phoenix_rebirth_check's head (0x469440
+to 0x469516), the readers of the stack bit `0x4000000` and of the creature bit `0x800` (by
+`grep`), spell_target_cursor's Chain Lightning test (0x59F7A3 to 0x59F800), turret_info_line
+0x47A2D0 whole. The path: the human player's. Insight only, nothing copied (Q29).
+
+**Fire Shield's factor (r2b).** fire_shield_factor 0x443130 returns the cast spell's stored `f32`
+(+0x4A0) whenever its duration (+0x20C) is not 0, else 0.2 (`f32`) for creature 53, else 0: the
+cast one first, whatever its value. `magic::reflection` takes the larger of a cast shield and the
+creature's own (BAT-MAG-058). Every pack value of Fire Shield is at least 20 (the Sultans' own),
+so with the shipped packs both give the same: a difference only with pack data (a cast value
+below the creature's, or a creature's own above the cast one). Fix candidate D-1 (data only).
+
+**Stage 1's hero step (r2a).** With a hero for the striker's controller (+0x53CC by
+1 − side under +0x288, 0x4436F0 to 0x44371E) the step always runs: the rate (hero_archery 0x4E4160
+or hero_offense 0x4E42B0, 0 without the skill) times `f32(base)` plus `f32(B)`, truncated
+(crt_ftol, 0x443759), then the Bless specialist's bonus (0x443776). At a rate of 0 the sum `B`
+still goes through an `f32`, which changes it only above 2^24. `Strike::staged_one` (Q-0005's
+staged arithmetic, BAT-DMG-002, BAT-HER-004) skips the step at a rate of 0. Fix candidate D-2
+(only past 2^24: a stack's summed base damage above about 3.7 million).
+
+**Rolls at 0 and 100, and the orders (r1).** `random_between` 0x50B230 draws one `rand()` for
+`a < b` and none for equal bounds (0x50B236). The original draws these whatever the chance:
+
+- The aimed stack of a hero's or an opening spell's cast (0x5A02EA; not for caster kind 1,
+  0x5A02CB): `random(1, 100) <= trunc(f × 100)` also for a positive spell (f 1) and Dispel.
+- The area spells (area_spell_handler 0x5A4A54: Fireball, Frost Ring, Inferno, Meteor Shower):
+  every stack of the vector area_stacks fills, the immune included (f 0), walked from its last
+  entry to its first (0x5A4A2F to 0x5A4A46); area_stacks walks area_hexes from the last hex and
+  appends each stack once, so the stacks roll in the order of area_hexes' list (§7.35), a
+  two-hex stack at its later hex in it. Berserk (cast_spell 0x5A1D80, stacks_in_area
+  0x5A4810 over berserk_area_hexes): every stack of the vector, from its first entry to its
+  last, rolled (0x5A1DF0).
+- Death Ripple (0x5A0CE6), Destroy Undead (0x5A0EE3), Armageddon (0x5A4C2E) and the mass timed
+  spells (0x5A674C; a hypnotized record is passed over, 0x5A6713): every record of side 0, then
+  of side 1, from the first to the last (+0x54BC counts), one draw each, the dead and the
+  unaffected included.
+- Chain Lightning's next target (0x5A6272, at each jump for real): every record not struck yet,
+  side 0's first (BAT-Q28's side order), dead or not, one draw each.
+- The Magic Mirror (0x59EEDB, the book's aim, before the cast routine): one draw for every
+  targeted cast at a living enemy stack but Dispel, whatever the chance (0 without the spell);
+  a redirect then draws its target with a sampler over the acting side's records (0x50C6E0,
+  0x50C740: `rand() % n` over the records not drawn yet, none for the last) until one is alive
+  and no arrow tower. Then the cast routine draws Eagle Eye (0x59FF9F) and the aimed roll.
+- The strike spells' resistance (strike_spell_test 0x5A8676): one draw also at f 1.
+- Good morale (0x4649D3) and bad morale (0x464BC7): one draw at every call past the record's
+  guards (tactics, defending, the good-morale bit, no creatures), whatever the morale, 0 and the
+  other sign included; their callers' own conditions not re-read. Luck draws only above 0
+  (0x441810), as the engine.
+
+The engine (`magic::resists`, `magic::reach_stacks`, `magic::next_in_chain`, `magic::mirror`,
+`after_strike`'s tests, `morale::good_morale`, `morale::bad_morale`) draws nothing at a chance of
+0 or 100, at a morale of the other sign or 0, or for a stack it does not reach; it walks every
+area and battle-wide set by stack id (the defender's created stacks after the attacker's), draws
+Eagle Eye before the Mirror, and the Mirror's target with one draw among the living. Only the
+random stream differs: no outcome's chance moves (BAT-MAG-006 to BAT-MAG-008, BAT-MAG-022,
+BAT-MAG-040, BAT-MOR-003, BAT-MOR-004). Not read: the strike spells' own chance draws and the
+other creature abilities' (after_strike's `chance < 100` tests), Fear's guards, Land Mine's and
+Fire Wall's triggers. Fix candidate D-3 (re-hashes every replay that casts or rolls morale).
+
+**One candidate, no draw.** catapult_turn's automatic aim calls `random_between(1, k)` among the
+k weakest standing walls (0x473DA0), and Earthquake `random_between(1, k)` per hit
+(0x5A7DD8): for k = 1 nothing is drawn. `siege::aim_with` (BAT-SIE-011, and the policy's
+BAT-AI-021 on its own stream) and `siege::earthquake` (BAT-SIE-015) call
+`Rng::range_inclusive(1, n)`, which draws one value for n = 1 (`below(1)` takes a `next_u32`).
+Same target, one draw more. Fix candidate D-4.
+
+**The obstacles' anchors (BAT-GEO-004, ADV-QUIRK-5).** place_usual_obstacles 0x466010 tests the
+anchor's hex flags against `0x3F` (0x4660BD) and every blocked hex's (0x46612B); placing
+(place_battle_object 0x4669B0) gives each blocked hex its bit (2 for these) and the anchor bit
+`0x1` (0x466A5D) even where the type does not block its anchor. So **a later obstacle never
+blocks an earlier one's anchor, nor anchors there**; an absolute obstacle sets only bit `0x2`
+(0x4668A0) and no anchor. 32 of the base pack's 61 usual types leave their anchor unblocked.
+`terrain::placement` tests only the blocked hexes, as VCMI 1.7.5 (`BattleInfo::setupBattle`
+inserts the blocked tiles alone, `lib/battle/BattleInfo.cpp` L252-L287); the wiki is silent.
+BAT-Q50 (1) chose the original's generator over VCMI's: fix candidate D-5. (§7.15's removal of a
+hex two obstacles share then concerns the engine's own draws only.) **Draw-exactness**, for
+ADV-QUIRK-5's "the layouts match the original's": the C runtime's `rand` seeded at 0x463A08 from
+the tile, then 0x466290's draws (random(5, 12), random(1, 100), the absolute sampler, the type
+sampler over 0 to 90 set up once, an anchor sampler over 18 to 168 per tried type, each through
+0x50C740's `rand() % n`), with the anchor test above, over the tables in their order (91 usual
+types, 34 absolute; the packs' order must equal them). `h3_kernel::rng::CrtRand` exists (ADR-0029
+point 3). Not read: the draws between the seed and the obstacles (0x463A08 to 0x466290). The
+Stronghold's siege branch (0x466147) is E11's (`docs/epics/E11-historical-rules.md`, TWN-STUB-8).
+Out of scope here: a task of its own, about 300 lines and a seam (the generator fed a `CrtRand`
+seeded from the tile under ADV-QUIRK-5, `cross-lane` with the adventure lane), its oracle
+MCL-Q49's observation (`battle-won`'s Peasants on (5, 4): a pond, rocks and a stump).
+
+**The corpse limit.** stack_death 0x444120 appends a dead stack (not sacrificed or summoned,
+0x4442C5) to its position hex's corpse list and, for a two-hex stack, its other hex's, only when
+the position hex holds fewer than 14 (0x4442FA) and the other hex too (0x44430E); else to
+neither (0x4443F9): such a stack lies nowhere, and Resurrection, Animate Dead, Sacrifice's raise
+and the Pit Lord (their searches walk the lists, §7.18) never find it. The engine keeps every
+corpse (`raise::mark_corpses`'s order; BAT-MAG-035, BAT-MAG-036, BAT-MAG-052), as VCMI (dead
+units kept whole); the wiki is silent. It takes 15 stacks dead on one hex at once (42 records at
+most, a raised stack's corpse leaving the lists). Whether to model a capacity limit of the
+original's record or treat it as fixed: question D-Q1.
+
+**The stack bit `0x4000000`** is the acted bit (structs.toml +0x84): set at the end of every
+action (the creature cast at 0x47938D, a walk, a strike, a shot, Defend, the tent 0x478C2B),
+by the rebirth (0x469510), bad morale (0x464C04) and Fear (0x464E13); cleared by good morale
+(0x4649E6) and the round start (0x44713F). Its readers: the pick (next_stack_to_act 0x46511C:
+an acted stack is passed over), Defend's test (0x47970C, §7.65), spell_useful_on_stack 0x447B15
+(the casters' "has not acted" usefulness) and the computer's evaluators (0x41F1E5 and the
+`ai_value_*` routines, §7.45). **Agrees:** `turn::end_turn` marks `ACTED` after a creature's cast
+as after any action, `turn::pickable` passes over it, `Usefulness::NotActed` reads it
+(BAT-TRN-001, BAT-MOR-003, BAT-MAG-050, BAT-MAG-053).
+
+**A rebirth with several casts.** phoenix_rebirth_check 0x469440 takes a cast from every dead
+creature-131 record with casts left that is no clone (0x46947A to 0x4694C3) at every check, drawn
+creatures or none (`rand() % 5 == 0` per remainder creature, 0x4694EA). With more than one cast a
+record that drew none is checked again at each later damaging action and may come back then, on
+its hexes (as BAT-QUIRK-17's, over whatever stands there). The Phoenix has one cast (every pack),
+so nothing differs; `raise::rebirths` checks only the stacks dead in this action and says so
+(BAT-MAG-059's summary): **agrees** with the shipped packs, the data-only difference documented.
+**BAT-QUIRK-17's later variant** (a sacrificed Phoenix reborn right after the sacrifice) is the
+user's noted option (BAT-Q18, the ledger's Class line): nothing to read.
+
+**The creature bit `0x800`** (creatures 35, 74, 75) has one reader: shot_animation 0x43F523,
+which draws a ray instead of a projectile (E17 design §7.12). No rule reads it: §5 is corrected;
+`h3-harvest` leaves it out as "unidentified" (`UNHARVESTED_BITS`): out of scope for the rules
+(the clients'), the harvest's wording fix candidate D-6.
+
+**The Faerie Dragon's F key under the Orb (BAT-Q32 (1)).** spell_target_cursor 0x59F700, the
+key path's aim, refuses Chain Lightning (19) at a hex whose stack's own side (+0xF4) is the
+acting side (0x59F7BF to 0x59F7FE); the mouse path accepts any stack but the caster. Under the
+Orb of Inhibition, an anti-magic garrison or on Cursed Ground the mouse path is closed (0x41F890,
+§7.23) and the key path is the only one: no Chain Lightning at the side's own stacks. The engine
+offers it there (`casters::ready` lifts the block for `ignores_magic_block`, BAT-MAG-061;
+`magic::creature_targets`, BAT-MAG-049). The wiki is silent for SoD (HotA 1.5.4's "cannot aim
+Chain Lightning at allied stacks" concerns the mouse); VCMI not compared. Fix candidate D-7, to
+build with or before BAT-Q32 (1)'s area targets.
+
+**The knights' Curse (BAT-Q28 row 13).** strike_spell_choice draws `random(1, 100)` at 0x44070C
+and puts Curse in the target's pending spell at 25 or less (`cmp eax, 0x19`, 0x440711; the
+Black and Dread Knights and the Mummies, §7.20's table), cast at mastery 0 (§7.20, step 2); the
+wiki and VCMI give the knights 20 % and Advanced. A constant in the code, but a reading against
+both: a confirmation row, KC-1 (a forced roll at a new harness site, 0x44070C).
+
+**The turrets' counts (E04c's security review).** turret_info 0x47A380 (the right button on the
+keep or a tower, battle_right_click 0x4769C0, with no test of the side or the turn; also a left
+press on a turret, 0x476E2F) shows per turret, through turret_info_line 0x47A2D0, its name, the attack skill and
+twice and three times its count (the keep town_turret_count 0x5BF4F0's, a tower (count + 1) / 2),
+or "destroyed". So either side learns the count, and with it the town's built buildings.
+**Agrees:** the engine's public turret counts (BAT-SIE-016, the observation's per-stack count).
+How long one command runs when many rounds of automatic turns (turrets, the Catapult) run inside
+it is a measurement, not a reading: fix candidate D-8.
