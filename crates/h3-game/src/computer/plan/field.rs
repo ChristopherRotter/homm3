@@ -5,7 +5,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{ComputerSearch, NoAsks, Pos, SearchFog, SearchJumps, SearchMode, SearchNode};
+use h3_adventure::{ComputerSearch, Pos, SearchFog, SearchJumps, SearchMode, SearchNode};
 use h3_adventure::{SearchStart, SearchWindow};
 use h3_kernel::Rng;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
@@ -59,7 +59,8 @@ impl Planner<'_> {
     /// The candidates' value field (`ai_hero_destination` 0x42E0B0 to 0x42E545; CPU-PLN-004), the
     /// first 32 768 in order: an unexplored candidate's value on its tile; an explored one's over
     /// the places a search from it reaches (mode 1, bound 500, 59 999 points, in a boat on water,
-    /// the box from 5 tiles before it to 6 after, the computer's fog; its tile no entrance when
+    /// the box from 5 tiles before it to 6 after, the computer's fog, the boat marks
+    /// (CPU-WLK-007); its tile no entrance when
     /// its class is visited from the neighbouring tile, as 0x42E263 clears the entrance bit: the
     /// search's open start): the whole value at a cost up to m, value × 300 / (cost − m + 300)
     /// beyond (`i32`, the product wrapping). m is 0, or for a class visited from the neighbouring
@@ -103,7 +104,7 @@ impl Planner<'_> {
                 rules.adventure(),
                 state.heroes(),
                 &start,
-                &NoAsks,
+                &self.marked(),
             );
             let m = search.as_ref().filter(|_| open).map_or(0, |search| {
                 let mut m = 0_i16;

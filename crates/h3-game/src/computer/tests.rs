@@ -140,6 +140,9 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             next: None,
             asleep: vec![HeroId::new(0)],
             record,
+            selected: None,
+            spent: Vec::new(),
+            walk: None,
         }
     );
     assert_eq!(choose(&game, &rules, RED, &mut red, &mut stream()), None);
@@ -337,6 +340,9 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
             next: None,
             asleep: Vec::new(),
             record: Record::default(),
+            selected: None,
+            spent: Vec::new(),
+            walk: None,
         },
         |_| true,
     );
@@ -533,6 +539,9 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
             next: next.map(HeroId::new),
             asleep: asleep.into_iter().map(HeroId::new).collect(),
             record,
+            selected: None,
+            spent: Vec::new(),
+            walk: None,
         })
 }
 
@@ -602,7 +611,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [6, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -610,11 +619,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         next: Some(HeroId::new(0x0506)),
         asleep: vec![HeroId::new(1), HeroId::new(0x0203)],
         record: sample_record(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
     };
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 22] = [
-        5, 0, 0, 0, 1, 4, 3, 2, 1, 1, 1, 1, 6, 5, 2, 0, 0, 0, 1, 0, 3, 2,
+        6, 0, 0, 0, 1, 4, 3, 2, 1, 1, 1, 1, 6, 5, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -622,10 +634,15 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0, 4, 3, 2, 1, 1, 0,
         0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
     ];
+    // No selection, no overlay, no walk (CPU-WLK-001, -010, -011).
+    let after: [u8; 6] = [0, 0, 0, 0, 0, 0];
     let plans: [u8; 24] = [
         2, 0, 0, 0, 1, 0, 2, 1, 3, 0, 1, 5, 4, 1, 3, 2, 4, 0, 5, 0, 0, 0, 0, 0,
     ];
-    assert_eq!(bytes, [&frame[..], &record[..], &plans[..]].concat());
+    assert_eq!(
+        bytes,
+        [&frame[..], &record[..], &after[..], &plans[..]].concat()
+    );
     assert_eq!(Memory::decode(&bytes), Ok(full.clone()));
     assert_eq!(Memory::decode(&empty.encode()), Ok(empty.clone()));
     // The hash is FNV-1a over the encoding.
@@ -653,8 +670,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (54, &[11]),
         (99, &[0, 0, 0, 0]),
         (109, &[0]),
-        (123, &[2]),
-        (124, &[1, 0]),
+        (129, &[2]),
+        (130, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -690,7 +707,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 5);
+    assert_eq!(MEMORY_ENCODING_VERSION, 6);
 }
 
 // covers: CPU-TRN-005
@@ -704,6 +721,9 @@ fn a_new_turn_clears_the_must_goes_and_drops_the_plans_of_heroes_not_owned() {
         next: None,
         asleep: Vec::new(),
         record: Record::default(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
     };
     let mut memory = planned(day(1), &sample_plans());
     // The same day's turn goes on: the plans stay.

@@ -82,45 +82,66 @@ fn the_town_maps_computers_play_a_week_and_go_into_their_garrisons() {
 /// The town map's blue Tower (TownId 6, entered on (29, 10)).
 const TOWER: TownId = TownId::new(6);
 
-// covers: CPU-TRN-003, CPU-TRN-004
+// covers: CPU-TRN-003, CPU-TRN-004, CPU-WLK-001
 #[test]
 fn a_garrison_hero_done_swaps_back_with_a_weaker_visitor() {
-    // Blue's Gurnisson placed below the Tower's entrance; on day 1 Yog goes into the garrison.
+    // Blue's Gurnisson placed below the Tower's entrance, both walled in by rock but where heroes
+    // stand (T2j: the heroes walk, here nowhere but onto the entrance); on day 1 Yog goes into the
+    // garrison.
     let mut setup = setup(1, 1);
     let gurnisson = 5;
     setup.heroes[gurnisson].pos = Pos::new(29, 11, 0);
+    let width = usize::from(setup.map.width);
+    for y in 8..=13_u16 {
+        for x in 26..=32_u16 {
+            let heroed = setup.heroes.iter().any(|h| h.pos == Pos::new(x, y, 0));
+            if !heroed && (x != 29 || !(10..=11).contains(&y)) {
+                let at = usize::from(y) * width + usize::from(x);
+                setup.map.tiles[at].terrain = h3_content::TerrainId::from_raw(9);
+            }
+        }
+    }
     let mut state = game(&setup, 3);
     let blue = PlayerId::new(1);
     let mut memories = [Memory::new(), Memory::new()];
     let mut rng = Rng::for_stream(3, StreamId::AGENT);
-    let mut commands = Vec::new();
+    let mut streams: Vec<Rng> = (0..2)
+        .map(|i| Rng::for_stream(3, StreamId::seat(i)))
+        .collect();
+    let mut moves = Vec::new();
     let mut entered = false;
     while state.day() <= 2 {
+        if let Some((actor, command)) = battle_command(&state, &FAITHFUL, &mut streams, &mut rng) {
+            apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+            continue;
+        }
         let acting = state.turn_group()[0];
         if state.day() == 2 && acting == blue && !entered {
-            // Day 2: Gurnisson steps onto the entrance, its garrison held by Yog.
+            // Day 2: Gurnisson on the entrance, its garrison held by Yog.
             assert_eq!(
                 state.adventure().town_hero(TOWER).map(|h| h.id),
                 Some(HeroId::new(4))
             );
-            let step = GameCommand::Adventure(AdventureCommand::MoveHero {
-                hero: HeroId::new(5),
-                path: vec![Pos::new(29, 10, 0)],
-            });
-            apply(
-                &mut state,
-                &FAITHFUL,
-                Actor::Player(blue),
-                step,
-                &mut NoopSink,
-            )
-            .unwrap();
+            if state.adventure().town_visitor(TOWER).is_none() {
+                let step = GameCommand::Adventure(AdventureCommand::MoveHero {
+                    hero: HeroId::new(5),
+                    path: vec![Pos::new(29, 10, 0)],
+                });
+                apply(
+                    &mut state,
+                    &FAITHFUL,
+                    Actor::Player(blue),
+                    step,
+                    &mut NoopSink,
+                )
+                .unwrap();
+            }
             entered = true;
         }
         let memory = &mut memories[usize::from(acting.raw())];
         let command = choose(&state, &FAITHFUL, acting, memory, &mut rng).unwrap();
-        if state.day() == 2 && acting == blue {
-            commands.push(command.clone());
+        if state.day() == 2 && acting == blue && matches!(command, GameCommand::Town(_)) {
+            moves.push(command.clone());
         }
         apply(
             &mut state,
@@ -131,13 +152,13 @@ fn a_garrison_hero_done_swaps_back_with_a_weaker_visitor() {
         )
         .unwrap();
     }
-    // Yog, awake in the garrison, comes out; done at once, it finds Gurnisson's weaker army in
-    // the garrison and the two change places again.
+    // Gurnisson, done on the entrance, swaps with Yog, awake in the garrison; Yog, done in its
+    // turn, finds Gurnisson's weaker army in the garrison and the two change places again.
     let swap = GameCommand::Town(TownCommand::Heroes {
         town: TOWER,
         change: TownHeroChange::Swap,
     });
-    assert_eq!(commands, [swap.clone(), swap, GameCommand::EndTurn]);
+    assert_eq!(moves, [swap.clone(), swap]);
     assert_eq!(
         state.adventure().town_hero(TOWER).map(|h| h.id),
         Some(HeroId::new(4))

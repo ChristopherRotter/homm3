@@ -19,17 +19,17 @@ const BEYOND: u32 = 300;
 const LOST: (i32, i32) = (-500_000_000, -1_000_000_000);
 
 /// The turn's danger map: an `i32` per tile of every level, (level × height + row) × width +
-/// column.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// column; the default an empty map (every tile 0), as a newly selected hero's on Easy.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(in super::super) struct Danger {
-    pub(super) width: u16,
-    pub(super) height: u16,
-    pub(super) tiles: Vec<i32>,
+    pub(in super::super) width: u16,
+    pub(in super::super) height: u16,
+    pub(in super::super) tiles: Vec<i32>,
 }
 
 impl Danger {
     /// The danger at `pos`, 0 off the map.
-    pub(super) fn at(&self, pos: Pos) -> i32 {
+    pub(in super::super) fn at(&self, pos: Pos) -> i32 {
         let (width, height) = (usize::from(self.width), usize::from(self.height));
         let inside = pos.x < self.width && pos.y < self.height;
         let index = (usize::from(pos.level) * height + usize::from(pos.y)) * width;

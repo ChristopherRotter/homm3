@@ -11,23 +11,30 @@
 //! heroes' values per unit, the threats), kept until its next turn: its answers in the other
 //! players' turns read the last start's (survey §4.6). Since T2i the heroes' kept plans
 //! ([`Plan`]: the destination, the cost beyond the day's points and the must-go, +0x35 to +0x43),
-//! the only fields the original carries into the next turn, kept outside the turn's frame.
+//! the only fields the original carries into the next turn, kept outside the turn's frame. Since
+//! T2j the turn's selected hero with its danger map (the original's turn buffer, CPU-WLK-010), the
+//! points the policy took from its heroes beyond the state's (CPU-WLK-011) and the walk in
+//! progress (`super::walk::Walk`, CPU-WLK-001), which may span several calls.
 
+use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{HeroOnMap, Pos};
 use h3_contracts::{HeroId, TownId};
 use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
+use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
+use super::walk::Walk;
 
 /// Version of [`Memory`]'s canonical encoding (`docs/08-work-process.md`, "Versions"; owned by
 /// the ai lane): bumped with any change to what it holds or how it is written. v1 (E31 T2a): the
 /// turn's frame; v2 (T2d): its start's records; v3 (T2e): the heroes' spell gains beside their
 /// experience weights; v4 (T2f): the artifacts' mean after the mean weight; v5 (T2i): the heroes'
-/// kept plans after the turn.
-pub const MEMORY_ENCODING_VERSION: u32 = 5;
+/// kept plans after the turn; v6 (T2j): the selection with its danger map, the points overlay and
+/// the walk after the record.
+pub const MEMORY_ENCODING_VERSION: u32 = 6;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -96,8 +103,11 @@ pub enum MemoryError {
     Version(u32),
     /// The bytes end early, hold a value outside its range (a tag, a pass, a flag, the done
     /// heroes not in ascending order, a rate's row outside 1 to 10, a record's heroes or towns
-    /// not in ascending order, a threat or a town's count of 0, the plans' heroes not in
-    /// ascending order, a must-go not 0 or 1) or go on after the memory.
+    /// not in ascending order, a threat or a town's count of 0, a danger map past 2^20 tiles or its tiles not in
+    /// ascending order, past its size or of 0, the overlay's heroes not in ascending order or a
+    /// point count of 0, a walk's index past its path or its move's end before the index or past
+    /// the path, a walk's phase or outcome code, the plans' heroes not in ascending order, a
+    /// must-go not 0 or 1) or go on after the memory.
     Malformed,
 }
 
@@ -118,6 +128,32 @@ pub(super) struct Turn {
     pub(super) asleep: Vec<HeroId>,
     /// The records of the turn's start (CPU-STA-001).
     pub(super) record: Record,
+    /// The player's selected hero and the turn's buffer, the danger map built when it was
+    /// selected (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; CPU-WLK-010): none from a pass's
+    /// end (`ai_next_hero` 0x526A90 at 0x526B9A, the second pass's copy at 0x5260F9).
+    pub(super) selected: Option<(HeroId, Danger)>,
+    /// The points the policy took from its heroes beyond the state's, by hero in ascending order
+    /// (CPU-WLK-011): the original writes the points (+0x4D) itself, the engine has no command for
+    /// it. [`ZEROED`] for a hero whose points went to 0; never 0.
+    pub(super) spent: Vec<(HeroId, u32)>,
+    /// The walk in progress (`ai_hero_walk` 0x42FEE0; CPU-WLK-001).
+    pub(super) walk: Option<Walk>,
+}
+
+/// The most tiles a danger map the decoding accepts has (2^20, 4 MiB: a map of 724 × 724 on two
+/// levels), so that forged bytes reserve no more.
+const MOST_TILES: u32 = 1 << 20;
+
+/// The overlay of a hero whose points the original set to 0 (CPU-WLK-011).
+pub(super) const ZEROED: u32 = u32::MAX;
+
+/// `hero`'s points as the policy reads them (CPU-WLK-011): the state's less the overlay `spent`
+/// takes from it, at least 0.
+pub(super) fn points(spent: &[(HeroId, u32)], hero: &HeroOnMap) -> u32 {
+    let less = spent
+        .binary_search_by_key(&hero.id, |&(h, _)| h)
+        .map_or(0, |at| spent[at].1);
+    hero.movement.saturating_sub(less)
 }
 
 /// A turn's pass (survey §1.1): the first pass of heroes, then after the middle the second, then
@@ -166,6 +202,20 @@ impl Turn {
             .binary_search(&hero)
             .map_err(|at| self.asleep.insert(at, hero));
     }
+
+    /// `hero`'s points as the policy reads them ([`points`]).
+    pub(super) fn points(&self, hero: &HeroOnMap) -> u32 {
+        points(&self.spent, hero)
+    }
+
+    /// Takes `less` more points from `hero` (CPU-WLK-011): 1 for a visit (`hero_visit_here`
+    /// 0x4ACCA0), [`ZEROED`] for the points set to 0.
+    pub(super) fn spend(&mut self, hero: HeroId, less: u32) {
+        match self.spent.binary_search_by_key(&hero, |&(h, _)| h) {
+            Ok(at) => self.spent[at].1 = self.spent[at].1.saturating_add(less),
+            Err(at) => self.spent.insert(at, (hero, less)),
+        }
+    }
 }
 
 impl Memory {
@@ -196,7 +246,7 @@ impl Memory {
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v5, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// The canonical encoding (v6, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
     /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the first, 1 the
     /// second, 2 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
     /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
@@ -207,9 +257,13 @@ impl Memory {
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
-    /// u8, not 0); last the kept plans, their number (u32) and each in ascending hero order: the
-    /// hero's id (u16), the destination's column and row (u16 each) and level (u8), the cost
-    /// beyond (u16) and the must-go (u8: 0 or 1).
+    /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
+    /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
+    /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
+    /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0) and the walk
+    /// (u8 0 none, else 1 and the walk, `Walk::encode`); last the kept plans, their number (u32)
+    /// and each in ascending hero order: the hero's id (u16), the destination's column and row
+    /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(16);
         out.extend_from_slice(&MEMORY_ENCODING_VERSION.to_le_bytes());
@@ -232,15 +286,13 @@ impl Memory {
                     out.extend_from_slice(&hero.raw().to_le_bytes());
                 }
                 encode_record(&mut out, &turn.record);
+                encode_frame(&mut out, turn);
             }
         }
         write_count(&mut out, self.plans.0.len());
         for (hero, plan) in &self.plans.0 {
             out.extend_from_slice(&hero.raw().to_le_bytes());
-            let Pos { x, y, level } = plan.destination;
-            out.extend_from_slice(&x.to_le_bytes());
-            out.extend_from_slice(&y.to_le_bytes());
-            out.push(level);
+            write_pos(&mut out, plan.destination);
             out.extend_from_slice(&plan.beyond.to_le_bytes());
             out.push(u8::from(plan.must_go));
         }
@@ -285,20 +337,53 @@ impl CanonicalHash for Memory {
 }
 
 /// The bytes [`Memory::decode`] has not read yet.
-struct Reader<'a>(&'a [u8]);
+pub(super) struct Reader<'a>(&'a [u8]);
 
 impl Reader<'_> {
     /// The next `N` bytes, if there are as many.
-    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
+    pub(super) fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
         let (head, rest) = self.0.split_first_chunk::<N>()?;
         self.0 = rest;
         Some(*head)
     }
 
     /// A hero's id.
-    fn hero(&mut self) -> Option<HeroId> {
+    pub(super) fn hero(&mut self) -> Option<HeroId> {
         self.take()
             .map(|bytes| HeroId::new(u16::from_le_bytes(bytes)))
+    }
+
+    /// A flag (0 or 1).
+    pub(super) fn flag(&mut self) -> Option<bool> {
+        match self.take()? {
+            [0] => Some(false),
+            [1] => Some(true),
+            _ => None,
+        }
+    }
+
+    /// A tile: its column and row (u16 each) and its level (u8).
+    pub(super) fn pos(&mut self) -> Option<Pos> {
+        let [x0, x1, y0, y1, level] = self.take()?;
+        Some(Pos::new(
+            u16::from_le_bytes([x0, x1]),
+            u16::from_le_bytes([y0, y1]),
+            level,
+        ))
+    }
+
+    /// A tile or none: a tag (0 none, 1 a tile) and the tile.
+    pub(super) fn maybe_pos(&mut self) -> Option<Option<Pos>> {
+        if self.flag()? {
+            self.pos().map(Some)
+        } else {
+            Some(None)
+        }
+    }
+
+    /// A `u32`.
+    pub(super) fn word(&mut self) -> Option<u32> {
+        self.take().map(u32::from_le_bytes)
     }
 
     /// A turn's frame (after its tag 1).
@@ -306,11 +391,7 @@ impl Reader<'_> {
         let day = u32::from_le_bytes(self.take()?);
         let [pass] = self.take()?;
         let pass = Pass::of_code(pass)?;
-        let flag = match self.take()? {
-            [0] => false,
-            [1] => true,
-            _ => return None,
-        };
+        let flag = self.flag()?;
         let next = match self.take()? {
             [0] => None,
             [1] => Some(self.hero()?),
@@ -319,6 +400,23 @@ impl Reader<'_> {
         let asleep = self.ascending(|reader| reader.hero().map(|hero| (hero, ())))?;
         let asleep = asleep.into_iter().map(|(hero, ())| hero).collect();
         let record = self.record()?;
+        let selected = if self.flag()? {
+            Some((self.hero()?, self.danger()?))
+        } else {
+            None
+        };
+        let spent = self.ascending(|reader| {
+            let hero = reader.hero()?;
+            reader
+                .word()
+                .filter(|&less| less != 0)
+                .map(|less| (hero, less))
+        })?;
+        let walk = if self.flag()? {
+            Some(Walk::decode(self)?)
+        } else {
+            None
+        };
         Some(Turn {
             day,
             pass,
@@ -326,6 +424,32 @@ impl Reader<'_> {
             next,
             asleep,
             record,
+            selected,
+            spent,
+            walk,
+        })
+    }
+
+    /// A danger map ([`encode_frame`]).
+    fn danger(&mut self) -> Option<Danger> {
+        let width = u16::from_le_bytes(self.take()?);
+        let height = u16::from_le_bytes(self.take()?);
+        let size = self.word().filter(|&size| size <= MOST_TILES)?;
+        let set = self.ascending(|reader| {
+            let index = reader.word().filter(|&index| index < size)?;
+            reader
+                .int()
+                .filter(|&danger| danger != 0)
+                .map(|d| (index, d))
+        })?;
+        let mut tiles = vec![0; size as usize];
+        for (index, danger) in set {
+            tiles[index as usize] = danger;
+        }
+        Some(Danger {
+            width,
+            height,
+            tiles,
         })
     }
 
@@ -333,20 +457,10 @@ impl Reader<'_> {
     fn plans(&mut self) -> Option<Plans> {
         let plans = self.ascending(|reader| {
             let hero = reader.hero()?;
-            let [x0, x1, y0, y1, level, b0, b1, must_go] = reader.take()?;
-            let must_go = match must_go {
-                0 => false,
-                1 => true,
-                _ => return None,
-            };
             let plan = Plan {
-                destination: Pos::new(
-                    u16::from_le_bytes([x0, x1]),
-                    u16::from_le_bytes([y0, y1]),
-                    level,
-                ),
-                beyond: u16::from_le_bytes([b0, b1]),
-                must_go,
+                destination: reader.pos()?,
+                beyond: u16::from_le_bytes(reader.take()?),
+                must_go: reader.flag()?,
             };
             Some((hero, plan))
         })?;
@@ -354,13 +468,13 @@ impl Reader<'_> {
     }
 
     /// An `i32`.
-    fn int(&mut self) -> Option<i32> {
+    pub(super) fn int(&mut self) -> Option<i32> {
         self.take().map(i32::from_le_bytes)
     }
 
     /// A list's length, then its entries by `entry`, their keys in strictly ascending order. No
     /// room reserved by the length: a forged one ends at the first missing entry.
-    fn ascending<K: Ord + Copy, V>(
+    pub(super) fn ascending<K: Ord + Copy, V>(
         &mut self,
         mut entry: impl FnMut(&mut Self) -> Option<(K, V)>,
     ) -> Option<Vec<(K, V)>> {
@@ -433,7 +547,7 @@ impl Reader<'_> {
 }
 
 /// A list's length as the encoding writes it (u32).
-fn write_count(out: &mut Vec<u8>, len: usize) {
+pub(super) fn write_count(out: &mut Vec<u8>, len: usize) {
     out.extend_from_slice(&u32::try_from(len).unwrap_or(u32::MAX).to_le_bytes());
 }
 
@@ -468,4 +582,45 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
         out.extend_from_slice(&town.raw().to_le_bytes());
         out.push(*count);
     }
+}
+
+/// A tile as the encoding writes it: its column and row (u16 each), its level (u8).
+pub(super) fn write_pos(out: &mut Vec<u8>, pos: Pos) {
+    out.extend_from_slice(&pos.x.to_le_bytes());
+    out.extend_from_slice(&pos.y.to_le_bytes());
+    out.push(pos.level);
+}
+
+/// A tile or none as the encoding writes it: 0, or 1 and the tile.
+pub(super) fn write_maybe_pos(out: &mut Vec<u8>, pos: Option<Pos>) {
+    out.push(u8::from(pos.is_some()));
+    pos.into_iter().for_each(|pos| write_pos(out, pos));
+}
+
+/// The turn's selection, overlay and walk as [`Memory::encode`] writes them.
+fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
+    out.push(u8::from(turn.selected.is_some()));
+    turn.selected.iter().for_each(|(hero, danger)| {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        out.extend_from_slice(&danger.width.to_le_bytes());
+        out.extend_from_slice(&danger.height.to_le_bytes());
+        write_count(out, danger.tiles.len());
+        let set: Vec<(u32, i32)> = (0..=u32::MAX)
+            .zip(&danger.tiles)
+            .filter(|&(_, &d)| d != 0)
+            .map(|(index, &d)| (index, d))
+            .collect();
+        write_count(out, set.len());
+        for (index, d) in set {
+            out.extend_from_slice(&index.to_le_bytes());
+            out.extend_from_slice(&d.to_le_bytes());
+        }
+    });
+    write_count(out, turn.spent.len());
+    for (hero, less) in &turn.spent {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        out.extend_from_slice(&less.to_le_bytes());
+    }
+    out.push(u8::from(turn.walk.is_some()));
+    turn.walk.iter().for_each(|walk| walk.encode(out));
 }

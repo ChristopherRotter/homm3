@@ -30,7 +30,7 @@ id       = "CPU-TRN-002"
 title    = "The turn's frame: its start, its two passes, the middle and its end"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer player's turn (ai_player_turn 0x525E80): at its start (its first call on a new day) no hero is done (the original clears every hero's and garrison hero's +0x11C and +0x43) and the turn's flag F is set: the game's difficulty above Easy and a town owned. The first pass plays the next hero (CPU-TRN-003) through its turn (CPU-TRN-004) until none is left; then the middle (ai_turn_middle 0x428DD0) and F set again as at the start (0x525FD5); then the second pass the same way; then the turn ends (EndTurn). One call gives one command: the frame goes on from its memory until a step gives one, each step after a command reading the state the command made. The frame draws nothing. Since T2d the start writes its records (CPU-STA-001); the middle's builds, hires and shares are AI-STUB-3 (increment 3)."
+summary  = "A computer player's turn (ai_player_turn 0x525E80): at its start (its first call on a new day) no hero is done (the original clears every hero's and garrison hero's +0x11C and +0x43) and the turn's flag F is set: the game's difficulty above Easy and a town owned. The first pass plays the next hero (CPU-TRN-003) through its turn (CPU-TRN-004) until none is left; then the middle (ai_turn_middle 0x428DD0) and F set again as at the start (0x525FD5); then the second pass the same way; then the turn ends (EndTurn). One call gives one command: the frame goes on from its memory until a step gives one, each step after a command reading the state the command made. The frame draws nothing. Since T2d the start writes its records (CPU-STA-001); the middle's builds, hires and shares are AI-STUB-3 (increment 3). Since T2j a walk in progress (CPU-WLK-001) is resumed first: a walk spans calls, one command each, its hero's garrison step after it; the start selects no hero, overlays no points and holds no walk."
 numeric  = "integer"
 
   [[rule.source]]
@@ -56,7 +56,7 @@ id       = "CPU-TRN-004"
 title    = "A computer hero's turn and its garrison step"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero's turn (ai_hero_turn 0x5261F0): a hero on a town's entrance visits the town first (AI-STUB-4, increment 3); a patrolling hero of radius 0 never moves (AI-STUB-5); with points left the selection, the danger map, the boat marks and the search and the walk (AI-STUB-2: until T2i and T2j every hero finds no destination and is done at once). Last the garrison step: a hero without points or done, standing on the entrance of a town of its owner's, goes into the garrison when no hero holds it (TownHeroChange::Enter; where the engine refuses it, the armies not merging, there is no step, as the original's town_visitor_to_garrison 0x4B9FC0 does nothing when army_absorb refuses); with a garrison hero the two change places (TownHeroChange::Swap) when the garrison hero has points left and is not done, or its army holds a creature and is worth less than the visitor's (army_value 0x44AC80: each stack's creature's AI value times its count, summed; h3_adventure::army_value). No step where the engine refuses the move."
+summary  = "A computer hero's turn (ai_hero_turn 0x5261F0): a hero on a town's entrance visits the town first (AI-STUB-4, increment 3); a patrolling hero of radius 0 never moves (AI-STUB-5); with points left the selection and the kept danger map (CPU-WLK-010), the boat marks (CPU-WLK-007) and the search (CPU-PLN-008); a destination starts the walk (CPU-WLK-001), after which the hero is not done (it is picked again while it has points), else the hero is done. Last, after the walk, the garrison step (0x52667F..0x526699): a hero still on the map without points (the overlay's, CPU-WLK-011) or done, standing on the entrance of a town of its owner's, goes into the garrison when no hero holds it (TownHeroChange::Enter; where the engine refuses it, the armies not merging, there is no step, as the original's town_visitor_to_garrison 0x4B9FC0 does nothing when army_absorb refuses); with a garrison hero the two change places (TownHeroChange::Swap) when the garrison hero has points left and is not done, or its army holds a creature and is worth less than the visitor's (army_value 0x44AC80: each stack's creature's AI value times its count, summed; h3_adventure::army_value). No step where the engine refuses the move."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1029,7 +1029,7 @@ id       = "CPU-PLN-003"
 title    = "The planning: the candidates"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero's candidate destinations (ai_hero_candidates 0x42EDD0 but the values it calls and its Grail step): the claims (CPU-PLN-002); on a town's entrance that two or more enemy heroes threaten (town +0x3, the turn start's count, CPU-STA-004) none; one: only the enemy heroes it reaches with its points left, each a must-go (0x42EF7D to 0x42EFF7). Else each place of the reached list from its end: an entrance (explored or not) or an unexplored tile while the player owns a town; inside the patrol (AI-STUB-5); not the hero's own tile; of a claimed class only when no colleague claims it at less cost; its cost the node's second cost (the third argument 0 from ai_hero_destination 0x42E0B0); its value for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag, else the object value (CPU-OBJ-001, which may change the cost); kept above 0, or at 0 while the hero's tile is in danger. With the mode flag clear (the walk's, T2j) only nodes whose cost is not below their second cost. The Grail step (0x42F35A to 0x42F54E: the player's puzzle target) is not ported: the engine has no Grail on the map nor obelisks (AI-STUB-15)."
+summary  = "A computer hero's candidate destinations (ai_hero_candidates 0x42EDD0 but the values it calls and its Grail step): the claims (CPU-PLN-002); on a town's entrance that two or more enemy heroes threaten (town +0x3, the turn start's count, CPU-STA-004) none; one: only the enemy heroes it reaches with its points left, each a must-go (0x42EF7D to 0x42EFF7). Else each place of the reached list from its end: an entrance (explored or not) or an unexplored tile while the player owns a town; inside the patrol (AI-STUB-5); not the hero's own tile; of a claimed class only when no colleague claims it at less cost; its cost the node's second cost (the third argument 0 from ai_hero_destination 0x42E0B0); its value for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag, else the object value (CPU-OBJ-001, which may change the cost); kept above 0, or at 0 while the hero's tile is in danger. With the mode flag clear (the walk's replans, CPU-WLK-008: 0x42EEDD) only nodes whose cost is not below their second cost. The Grail step (0x42F35A to 0x42F54E: the player's puzzle target) is not ported: the engine has no Grail on the map nor obelisks (AI-STUB-15)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1068,7 +1068,7 @@ id       = "CPU-PLN-006"
 title    = "The planning: the choice of a destination"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_hero_destination 0x42E0B0 from 0x42E54A: the destination D carried from the run before, its must-go cleared; the best rate R the danger at the hero's tile, the best node cost 0x7FFF; near within 21 % of the day's maximum (+0x49 x 21 / 100). D none: not near; R negative, valued 0; else valued 1 and, the search not cut short (pathfinder +0x20), a hero on an object's entrance (the hero hidden) not its own town's nor a Sanctuary's (AI-STUB-23) steps off it: of its eight neighbours (step_directions 0x678150) the first on the map with no entrance, no guard, its place reached and a danger not negative, and after it each strictly cheaper; the best cost 0. D some: R its carried score per 100 points of its cost above 100, else the score; the best cost its cost; near when its node's source is the hero's tile or its node's cost is within the 21 %. Each candidate in order, the first 32 768: skipped undrawn when D is valued and it is not; near (N) when its node's source is the hero's tile and it is an entrance, or both its node's cost and its cost are within the 21 %; scored (CPU-PLN-005); its rate the score per 100 points of its cost above 100, at least 1 for a positive score; not near (nor D) when its node's second cost is above its cost, its rate is negative or the player owns no town. Without value and not above R, skipped; a must-go taken; to D without value one with value taken; else near against far, among near the cheaper node (equal: the higher rate), among far the higher rate. Taken: R its rate, D it, the best cost its node's, its score kept; a must-go ends the choice. At the end the hero's kept plan: D's tile (none: -1), the best cost beyond the points left (else 0, a word), D's must-go; R is returned."
+summary  = "ai_hero_destination 0x42E0B0 from 0x42E54A: the destination D carried from the run before, its must-go cleared; the best rate R the danger at the hero's tile, the best node cost 0x7FFF; near within 21 % of the day's maximum (+0x49 x 21 / 100). D none: not near; R negative, valued 0; else valued 1 and, the search not cut short (pathfinder +0x20), a hero on an object's entrance (the hero hidden) not its own town's nor a Sanctuary's (AI-STUB-23) steps off it: of its eight neighbours (step_directions 0x678150) the first on the map with no entrance, no guard, its place reached and a danger not negative, and after it each strictly cheaper; the best cost 0. D some: R its carried score per 100 points of its cost above 100, else the score; the best cost its cost; near when its node's source is the hero's tile or its node's cost is within the 21 %. Each candidate in order, the first 32 768: skipped undrawn when D is valued and it is not; near (N) when its node's source is the hero's tile and it is an entrance, or both its node's cost and its cost are within the 21 %; scored (CPU-PLN-005); its rate the score per 100 points of its cost above 100, at least 1 for a positive score; not near (nor D) when its node's second cost is above its cost, its rate is negative or the player owns no town. Without value and not above R, skipped; a must-go taken; to D without value one with value taken; else near against far, among near the cheaper node (equal: the higher rate), among far the higher rate. Taken: R its rate, D it, the best cost its node's, its score kept; a must-go ends the choice. At the end the hero's kept plan: D's tile (none: -1), the best cost beyond the points left (else 0, a word), D's must-go; R is returned. Since T2j it returns its search (the global pathfinder's, the walk's path) and runs in the planner's mode: the walk's replans with the mode flag clear (CPU-WLK-008: its search in mode 5, its candidates only nodes whose cost is not below their second cost)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1094,10 +1094,208 @@ id       = "CPU-PLN-008"
 title    = "The planning: the search loop"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_hero_search_and_walk 0x5267B0 up to the walk: with no kept destination its must-go cleared; the budget 1 000, with a kept destination its cost beyond plus its points left plus 200 if more, 32 000 for a hero alone (the patrol's cap: AI-STUB-5, the cap 32 000); up to five runs of the destination (CPU-PLN-006) on one destination and score carried over: stopped by a destination whose rate is not negative or that is a must-go; else, the search cut short and the budget below the cap, the budget doubled (at most the cap) and run again; else stopped. No destination: asleep, its destination none. On a town's entrance (any town's) with a rate below 75 on the week's seventh day: asleep. Otherwise the walk (ai_hero_walk 0x42FEE0, T2j: AI-STUB-2, the hero asleep). ai_turn_counter 0x691684, which it moves when the hero has not moved today, is a vestige nothing reads: not ported."
+summary  = "ai_hero_search_and_walk 0x5267B0 up to the walk (since T2j the walk, CPU-WLK-001): with no kept destination its must-go cleared; the budget 1 000, with a kept destination its cost beyond plus its points left plus 200 if more, 32 000 for a hero alone (the patrol's cap: AI-STUB-5, the cap 32 000); up to five runs of the destination (CPU-PLN-006) on one destination and score carried over: stopped by a destination whose rate is not negative or that is a must-go; else, the search cut short and the budget below the cap, the budget doubled (at most the cap) and run again; else stopped. No destination: asleep, its destination none. On a town's entrance (any town's) with a rate below 75 on the week's seventh day: asleep. Otherwise the walk (ai_hero_walk 0x42FEE0, CPU-WLK-001) from the last run's search, its destination and its score; the hero not asleep after it. ai_turn_counter 0x691684, which it moves when the hero has not moved today, is a vestige nothing reads: not ported."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E31 T2i): ai_hero_search_and_walk 0x5267B0 (the budget 0x5267BB to 0x526860, the runs 0x526862 to 0x5268C3, the counter 0x5268C5 to 0x526912, no destination 0x52691C to 0x52693C, the town 0x52693F to 0x5269B4, the walk 0x5269B7 to 0x5269D0)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-001"
+title    = "The walk: its frame and the sleep after it"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_walk 0x42FEE0 (survey section 1.10) after ai_hero_search_and_walk 0x5267B0's choice (h3_game::computer::walk::Walk): the walk lives in the memory's turn frame, one command a call, resumed first by the frame (CPU-TRN-002). The Grail's dig (0x42FF14..0x42FFFC) is not ported (AI-STUB-15). The path from the hero's last search (CPU-WLK-002); none: the points 0 (CPU-WLK-011) and the end. A first node marked 0x200 (a teleporter's exit from the hero's own tile): hero_visit_here 0x4ACCA0 on its tile (the kept plan dropped when its destination is that tile, the points less 1; the engine's Revisit, a refusal the points 0) and the end. The replans' budget once per walk: the cost of node min(len - 1, 7), at most the points left, at least 350. Then node by node: the Castle Gate's and Town Portal's nodes never marked (AI-STUB-22); the Door (CPU-WLK-005); a node marked 0x10 Fly, then one marked 0x20 Water Walk, their casts (CPU-WLK-004); the step over a stretch (CPU-WLK-003); after a step that goes on, each node's: the destination's cost less the step's (at least 0), no longer the first step, its cost the one stood on; the last step ends the walk; at a place (0x400) with 100 points or more and no must-go the replan (CPU-WLK-008). After the walk the reveal (CPU-WLK-009); the hero is not put asleep (it is picked again while it has points: survey section 1.2), its garrison step after it (CPU-TRN-004)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, read again at T2j by the main session and the worker): ai_hero_walk 0x42FEE0 (the dig 0x42FF14..0x42FFFC, the path 0x430032..0x43007D, the visit here 0x43007D..0x430113, the budget 0x430118..0x43016F, the loop 0x430180..0x4303BE, its end 0x430540), ai_hero_search_and_walk 0x5267B0 at 0x5269B7..0x5269D0; survey docs/rules/surveys/E31-computer-player.md sections 1.4, 1.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-002"
+title    = "The walk's path"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_walk_path 0x430610 on pathfinder_build_path 0x56A0D0 with the bound 99 999 (h3_game::computer::walk::path::build): from the destination's place back along each node's source, the source's place when the node's 0x800 mark (FROM_PLACE) says its source is one, else its pass node, until the hero's tile; no path when a node is not reached or off the map, when a node's second cost is above the one before it (the first compared with 3 200 000) or when a node is its own source. The nodes in walking order (their tile, marks and cost: what the walk, its casts and its Door read), stopping before a node marked 0x10 (Fly) whose source is more than one column or row away or on another level: its source the cut, the walk's destination and the hero's kept plan's (its cost beyond and must-go kept). An empty build sets the points to 0 (0x43066E..0x43067C); a cut at the first node leaves the points after a replan's rebuild."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, T1a4b; read again whole at T2j by the main session): pathfinder_build_path 0x56A0D0 (the place slot 0x56A12E, the second-cost test 0x56A229, the reach test 0x56A275, the source's slot 0x56A2D8), ai_walk_path 0x430610 (the empty test 0x43066E, the cut 0x4306B1..0x43071D, the destination rewritten 0x430906..0x430987)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-003"
+title    = "The walk's step over a stretch and its outcome"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_step 0x42FC50 with hero_move_step 0x4805E0's object and out flags (h3_game::computer::walk::Walk::stretch, ending, visit): a move is a MoveHero over a stretch, from the node to the first that is a place (0x400), the path's last, or an entrance the hero visits (a flyer only at its destination: 0x48147D..0x4814E1, which the step makes every place's by setting the destination to the node, 0x42FDA4..0x42FDE6); inside a stretch the original takes no decision. A place a flyer enters up off the visitable tile of an object not visited from above (a place in the search, only a pass in the engine's flight, ADV-OBJ-004) does not end it (the replan there and the Door after it not taken: the agent's call); where the walk would end there or visit from there (AI-STUB-24) and where a tile is unexplored (AI-STUB-24) or the stretch costs more than the points left (the step it cannot pay, 0x480864): the points 0 and the end. Its last step the walk's last when it is the path's last or the node after costs more than the points left before it (0x4302B9..0x4302D4). Read before the move: a visit (an entrance the hero visits there, a boat boarded, a landing from a boat: 0x48143B..0x481528) ends the walk after hero_visit_here's bookkeeping (the kept plan dropped when its destination is that tile, the points less 1) and the hero's values per unit recomputed (ai_hero_effectiveness 0x527760; the Hut of the Magi's Eye value AI-STUB-20); a guard's fight (guard_attack 0x481900's out flag; a flyer only at its last step or destination, after_step_guard_check 0x480090) ends it; an event sets neither flag (0x4816A5..0x481746): the walk goes on. A hero no longer the player's on the map ends it (0x42FE2D)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, T2j): ai_hero_step 0x42FC50 (the boat branch 0x42FCFD..0x42FD86, the flyer's destination 0x42FDA4..0x42FE29, the owner test 0x42FE2D, the out flags 0x42FE48..0x42FEC7, the visit 0x42FE61..0x42FEB7); hero_move_step 0x4805E0 at 0x480864 (the first out flag: a step it cannot pay), 0x48143B..0x481528 (the step's object), 0x48169D..0x481746 (the guard's check, then the event); after_step_guard_check 0x480090; guard_attack 0x481900 at 0x481AB2 (the second out flag); hero_visit_here 0x4ACCA0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-004"
+title    = "The walk's Fly and Water Walk"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_walk_cast 0x4309A0 at a node marked 0x10 (Fly, spell 6) or 0x20 (Water Walk, 7) (h3_game::computer::walk::Walk::cast): the first place (0x400) from the node on; none before the path's end, or more points to it (its cost less the node before's, the whole cost at the path's first node) than the hero has left: the walk's end, the points 0 at the path's first node. Else, unless the hero has the effect already (out of a boat: Fly with the Fly effect +0x112 or Angel Wings 0x48; Water Walk with either of those, the Water Walk effect +0x116 or the Boots of Levitation 0x5A: 0x4301E3..0x430270), the spell cast as a human casts it (adventure_spell 0x41C490: the engine's Cast without a target, its legal listing; one it refuses ends the walk with the points 0, as the original's step onto what the spell would have lifted the hero over is refused there, hero_step_allowed 0x481BE0 at 0x480CDF)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, read again whole at T2j): ai_walk_cast 0x4309A0 (the scan 0x4309C8..0x430A05, the end 0x430A26..0x430A3C, the points 0x430A3F..0x430A72, the cast 0x430A75..0x430A93); ai_hero_walk 0x42FEE0 at 0x4301D9..0x430290"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-005"
+title    = "The walk's Dimension Door"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_walk_dimension_door 0x430AB0 (h3_game::computer::walk::door): only at a node whose source is a place (0x800), with the spell available (+0x438), off Cursed Ground (special ground 21), its cost plus 20 within the spell points. With the day's casts at the mastery's count (+0x10D against the spell's effect column): at a node marked 0x80 (a leg) the walk's end, the points 0 at the path's first node; else on. Else the casts it can pay for ((spell points - 20) / cost, at most 6) pick a threshold, a share of the day's maximum (+0x49): 1000, 150, 100, 75, 50, 25 percent (ai_door_thresholds 0x660500); toward a Magic Well or Spring (class 49, 48) with more than one cast 200. The target: from the hero's tile and the node before (the start: 0), the farthest place within 9 columns and 8 rows on its level, no entrance, in the hero's boat state, whose saving (its cost less the cost before plus 200) reaches the threshold, or any once a leg was passed, or toward the mana the node before the path's last with a saving above 0; none: no Door. Then from each place between it and the node after the scan's start (a node no place or a leg ends the check), on the hero's level and boat state, the scan again: a saving above the best (the last place passing the tile tests) means no Door now (0x430EB3; the saving compared is the last place's that passed the tile tests, the best's own while the costs grow along the path). The engine's cast with the target (its legal targets; one it refuses is walked on to) ends the walk; the original relocates for no points, the engine's human cast takes 300 (200 at Expert): AI-STUB-25."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c in outline; read whole at T2j): ai_walk_dimension_door 0x430AB0 (the tests 0x430ACF..0x430B30, the day's casts 0x430B3D..0x430B8B, the threshold 0x430B8E..0x430C6F, the scan 0x430C6F..0x430E85, the comparison 0x430E90..0x430EC4, the waypoints between 0x430EC7..0x430F2F, the cast 0x430F34..0x430F60); ai_door_thresholds 0x660500"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-006"
+title    = "The walk's boats"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_step 0x42FC50 at a node marked 0x4 (a boat node) entered by a hero not in a boat onto no empty boat (h3_game::computer::walk::boats::step): a hero whose Summon Boat would bring a boat (hero_summon_boat_possible 0x4E5550, CPU-PLN-007's) casts it on the walk's first step only (adventure_spell 0x41C490 with 0: the engine's Cast, a refusal the points 0) and the walk ends either way; else on a marked tile (CPU-WLK-007) the boat bought, one command a call, and the step goes on (no test of the purchase): ai_boat_create 0x430F80, the player's first town whose boat spot it is, its Shipyard (building 6) bought first when never built (town_buy 0x5BF3C0: the engine's Build, its failure the end), else the player's map Shipyard whose boat tile it is; then with 10 wood and 1 000 gold the boat (create_boat 0x4BB250: the engine's town or map BuildBoat), no visit. A purchase that fails, or no mark: the step onto plain water refused (the points 0, the end)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, read again whole at T2j): ai_hero_step 0x42FC50 at 0x42FCFD..0x42FD8B; ai_boat_create 0x430F80 (the towns 0x430FA7..0x431010, the Shipyards 0x431016..0x4310B9, the Shipyard bought 0x4310BE..0x4310EB, the boat 0x4310F1..0x431143)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-007"
+title    = "The turn's boat marks and their price"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_turn 0x5261F0 at 0x5263B6..0x52655A (h3_game::computer::walk::boats::marks): with at least 10 wood and 1 000 gold, each of the player's towns' boat spots whose Shipyard it has ever built (town_has_building 0x4305A0 with the flag) or can buy now (town_can_buy 0x5C0D20: the hall's offer) with its cost plus 10 wood and 1 000 gold in every resource, then each of its map Shipyards' boat tiles without a test (0x526545); dropped once the walk is over (0x526583..0x52667D). Every search of the planning and the replans reads them (pathfinder_boat_mark_read 0x4B2B01, every mode: the hero's, the claims', the value field's), a mark making a boat node whose key is lowered by ai_boat_purchase_cost 0x431160: the first of the player's towns whose boat spot is the tile (no fall-back to the map list), 10 wood and 1 000 gold plus the Shipyard's cost when never built, with no test of whether it can be built (no build rule, no day's mark, no town type, no treasury: 0x4312F7..0x431315, a slip ported as read, AI-QUIRK later); else one of its map Shipyards whose boat tile it is, 10 wood and 1 000 gold; the change minus the cost's value to the player (ai_resources_value 0x526C70); neither -200 000."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a3d1, the boat marks read at T2j; 0x431160 blind-confirmed at T2j by a fresh reader): ai_hero_turn 0x5261F0 (the marks 0x5263B6..0x52655A, the clear 0x526583..0x52667D); ai_boat_purchase_cost 0x431160 (the -200 000 at 0x4312EB, the Shipyard's built test and cost 0x4312F7..0x431315); survey section 3.4 and section 5.5 #34"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-008"
+title    = "The walk's replans"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_destination 0x42E0B0 called from the walk (0x430359) with the mode flag clear and the walk's budget, destination and score (h3_game::computer::walk::Walk::replan): the planner rebuilt from the state of the call (the hero's values, the record, the selection's kept danger map, the turn's flag, the boat marks, the overlay), the hero's search in mode 5 (SearchMode::Replan: mode 4 without the jumps), the candidates skipping a node whose cost is below its second cost (0x42EEDD); another destination tile than before rebuilds the path from that replan's search (CPU-WLK-002) and walks it from its first node, the budget kept (0x43038B..0x4303AB); the same tile keeps the old path."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1c, T2j): ai_hero_walk 0x42FEE0 at 0x43032E..0x4303B2; ai_hero_destination 0x42E0B0's mode flag; ai_hero_candidates 0x42EDD0 at 0x42EEDD..0x42EEEC"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-009"
+title    = "The reveal after a walk"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_search_and_walk 0x5267B0 at 0x5269D5..0x526A81 (h3_game::computer::walk::Walk::reveal): the destination's tile unexplored before the walk (saved before it) and explored after it, with the turn's flag set: the record's Eye value recomputed (ai_eyes_value_refresh 0x429AB0: 0, AI-STUB-10), the flag cleared and every hero of the player's list (on the map) woken (+0x11C 0): they plan again once more in the pass."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1a, read again at T2j): ai_hero_search_and_walk 0x5267B0 at 0x5269D5..0x526A81"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-010"
+title    = "The selection and the kept danger map"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_turn 0x5261F0 at 0x526340..0x5263B1 (h3_game::computer::turn::select): a hero not the player's selected one is selected, the turn's buffer cleared and the danger map built into it (CPU-PLN-001: none on Easy without a human on the team); the selected hero picked again (it walked last) keeps the buffer and loses its alone flag. ai_next_hero 0x526A90 finding no hero sets the selected hero to none (0x526B9A; the second pass's copy 0x5260F9), before a garrison hero is sent out: a pass's end drops the selection. The memory keeps the selection with its map (encoded sparsely)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1a1a, T2j): ai_hero_turn 0x5261F0 at 0x526340..0x5263B1; ai_next_hero 0x526A90 at 0x526B77..0x526B9A; ai_player_turn 0x525E80 at 0x5260F1..0x5260F9"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-WLK-011"
+title    = "The points overlay"
+context  = "computer"
+status   = "implemented"
+summary  = "The original writes a hero's points (+0x4D) itself, which the engine has no command for (h3_game::computer::memory::Turn::spent; the agent's design): 0 for an empty path, a step it cannot pay, a cast or a Door refused at the path's first node, the Grail's wait, and the engine's refusals of a purchase or a cast; less 1 for each hero_visit_here 0x4ACCA0. The turn's frame keeps them per hero, cleared with the turn; every read of a hero's points by the policy reads the state's less them (0 when zeroed): the order of heroes, the garrison step's two tests, the planner's points (its search's start, the candidates' and the choice's), its colleagues' claims, the object and town values', the walk's tests."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T2j): the writes of +0x4D in ai_hero_walk 0x42FEE0 (0x43006D), ai_walk_path 0x430610 (0x43067C), ai_walk_cast 0x4309A0 (0x430A31, 0x430A67), ai_walk_dimension_door 0x430AB0 (0x430B7C), ai_hero_step 0x42FC50 (0x42FE53), hero_visit_here 0x4ACCA0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
   confidence = "high"

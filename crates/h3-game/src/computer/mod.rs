@@ -11,7 +11,7 @@
 //!
 //! Built so far (E31 increment 2): [`choose`] and [`Memory`] (ADR-0030 points 2, 5), the turn's
 //! frame (T2a: the passes, the order of heroes, a hero's turn with its garrison step); the rest
-//! of a turn is stubbed by `AI-STUB-2` to `-6` (`docs/stubs.toml`). The fight estimate (T2c,
+//! of a turn is stubbed by `AI-STUB-3` to `-6` (`docs/stubs.toml`). The fight estimate (T2c,
 //! `fight`) on the simulated combat, which lives in `h3_battle::estimate` (T2b and T2c, AI-Q34),
 //! asked by the values (T2h) and the danger map (T2i); the turn start's records (T2d, `start`); a
 //! hero's spell gains (T2e, `spells`, on `h3_battle::estimate`'s caster record, AI-Q36) and its
@@ -22,7 +22,8 @@
 //! `objects`, with the vision circle, `vision`); since T2i the planning (`plan`: the danger map,
 //! the hero's search with its jumps and its colleagues' claims, the candidates, their value
 //! field, the score and the choice, up to five runs of the search), its kept plans in the memory;
-//! the walk (T2j) still stubbed, so every hero is done after its plan.
+//! since T2j the walk (`walk`: the path, the stretches as moves, the casts, the Door, the boats,
+//! the replans, the reveal), on the selection's kept danger map and the turn's points overlay.
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -39,6 +40,7 @@ mod start;
 mod towns;
 mod turn;
 mod vision;
+mod walk;
 
 #[cfg(test)]
 mod tests;
@@ -53,8 +55,9 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// The policy's behaviour version (ADR-0030 point 13): bumped with every change of a choice, so
 /// that a record names its computer player (the ai lane's engine identity includes it). Replays
 /// store commands and do not change with it. v1 (E31 T2a): the turn's frame, each hero done at
-/// once, the garrison steps, the open decisions' default answers.
-pub const POLICY_VERSION: u32 = 1;
+/// once, the garrison steps, the open decisions' default answers; v2 (T2j): the heroes walk to
+/// their destinations.
+pub const POLICY_VERSION: u32 = 2;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

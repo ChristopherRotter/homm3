@@ -636,6 +636,14 @@ fn candidates_of(planner: &Planner<'_>, plans: &Plans) -> (i32, Vec<Candidate>) 
     planner.candidates(&search, plans, asking)
 }
 
+/// The destination the walk of `outcome` starts for, if it is a walk.
+fn walks_to(outcome: &Outcome) -> Option<Pos> {
+    match outcome {
+        Outcome::Walks(walking) => walking.destination.pos,
+        _ => None,
+    }
+}
+
 /// The candidate on `pos` among `list`.
 fn at_tile(list: &[Candidate], pos: Pos) -> Option<Candidate> {
     list.iter().copied().find(|c| c.pos == Some(pos))
@@ -1202,7 +1210,7 @@ fn a_run_starts_from_the_carried_destination_and_writes_the_kept_plan() {
                 ..candidate(p(3, 0), 1, cost)
             };
             let mut score = score;
-            let (rate, short) =
+            let (rate, short, _) =
                 planner.destination(&mut plans, 1000, (&mut chosen, &mut score), &mut stream());
             (rate, short, chosen, plans.get(HERO))
         };
@@ -1268,7 +1276,10 @@ fn a_hero_on_an_object_with_nothing_to_do_steps_off_to_its_cheapest_free_neighbo
         beyond: 0,
         must_go: false,
     };
-    assert_eq!(outcome, (Outcome::Walks(p(5, 4)), Some(plan)));
+    assert_eq!(
+        (walks_to(&outcome.0), outcome.1),
+        (Some(p(5, 4)), Some(plan))
+    );
     // An entrance up, a guard's reach up right: right, the first at 100.
     let mut monster = object(&rules, "t:monster", p(7, 3));
     monster.monster = Some(h3_adventure::MonsterSetup {
@@ -1344,7 +1355,7 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     };
     let mut plans = Plans::default();
     let (outcome, rng) = run(&mut plans, false);
-    assert_eq!((outcome, rng), (Outcome::Walks(p(11, 11)), draws(1)));
+    assert_eq!((walks_to(&outcome), rng), (Some(p(11, 11)), draws(1)));
     let beyond = u16::try_from(1551_u32.saturating_sub(points)).unwrap();
     let plan = Plan {
         destination: p(11, 11),
@@ -1354,9 +1365,9 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     assert_eq!(plans.get(HERO), Some(plan));
     // Alone, or with this destination kept, the first budget reaches it: kept, it draws nothing.
     let (outcome, _) = run(&mut Plans::default(), true);
-    assert_eq!(outcome, Outcome::Walks(p(11, 11)));
+    assert_eq!(walks_to(&outcome), Some(p(11, 11)));
     let (outcome, rng) = run(&mut plans, false);
-    assert_eq!((outcome, rng), (Outcome::Walks(p(11, 11)), stream()));
+    assert_eq!((walks_to(&outcome), rng), (Some(p(11, 11)), stream()));
     // A campfire in danger: valued but scored below 0, it runs again with the doubled budget.
     let state = world(&rules, &[("t:campfire", p(1, 0))], |s| {
         s.heroes[1].pos = p(11, 11);
@@ -1372,7 +1383,7 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     let outcome = reads.red((&state, &rules), |planner| {
         search_and_walk(planner, &mut plans, false, &mut rng)
     });
-    assert_eq!(outcome, Outcome::Walks(p(1, 0)));
+    assert_eq!(walks_to(&outcome), Some(p(1, 0)));
     assert_eq!(rng, draws(2));
     // Nothing anywhere: no destination.
     let state = world(&rules, &[], |s| s.heroes.truncate(1));
@@ -1414,11 +1425,11 @@ fn a_hero_on_a_town_waits_there_on_the_week_s_last_day_for_a_poor_destination() 
             search_and_walk(planner, &mut Plans::default(), false, &mut stream())
         })
     };
-    assert_eq!(outcome(&state), Outcome::Walks(p(3, 2)));
+    assert_eq!(walks_to(&outcome(&state)), Some(p(3, 2)));
     assert_eq!(outcome(&late), Outcome::Waits);
 }
 
-// covers: CPU-PLN-008, CPU-TRN-004, CPU-TRN-005
+// covers: CPU-PLN-008, CPU-TRN-004, CPU-TRN-005, CPU-WLK-001
 #[test]
 fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn() {
     let rules = crate::computer::towns::tests::rules_sized(40, 12);
@@ -1438,18 +1449,33 @@ fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn(
         .unwrap();
         command
     };
-    assert_eq!(play(&mut state, RED, &mut memory), GameCommand::EndTurn);
+    // Red's hero walks to its town's entrance (CPU-WLK-001), its plan kept while it walks.
+    let first = play(&mut state, RED, &mut memory);
+    assert_eq!(first, fixture::walk(&[p(1, 1)]));
     let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| true);
-    assert!(plans.get(HERO).is_some());
+    assert_eq!(plans.get(HERO).map(|plan| plan.destination), Some(p(1, 1)));
     // A plan of a hero red does not own (on the map or in a garrison) is dropped at its next
     // turn's start.
     let gone = HeroId::new(9);
     plans.set(gone, plans.get(HERO));
-    // Blue's turn, then red's next: its hero still its own, the plan kept.
-    let mut blue = crate::computer::Memory::new();
-    assert_eq!(play(&mut state, BLUE, &mut blue), GameCommand::EndTurn);
-    assert_eq!(play(&mut state, RED, &mut memory), GameCommand::EndTurn);
+    let mut whole = |state: &mut GameState, player, memory: &mut crate::computer::Memory| {
+        let mut commands = 1;
+        while play(state, player, memory) != GameCommand::EndTurn {
+            commands += 1;
+            assert!(commands < 64);
+        }
+    };
+    whole(&mut state, RED, &mut memory);
+    let end = GameCommand::EndTurn;
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::Player(BLUE),
+        end,
+        &mut Vec::new(),
+    )
+    .unwrap();
+    whole(&mut state, RED, &mut memory);
     let (_, plans) = memory.turn_of(2, || panic!("no turn"), |_| true);
-    assert!(plans.get(HERO).is_some());
     assert_eq!(plans.get(gone), None);
 }
