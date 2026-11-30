@@ -152,6 +152,30 @@ requests (decision 17), the town lane's inbox told at each.
   *Agent's call:* a visitor of another team than the town owner's (a map's placement alone)
   defends on its own side. `h3_game`'s `town::defending_side` (the seat in `start_battle`), the
   heroes' owners in `end_battle`; no hash, no wire change.
+- **T3c2 as planned (2026-11-30; decisions 23, 24; survey `E09-trades.md` §2.1, §2.2, §4, §5.4,
+  §6.5, §7.7 read the paths, no new reading):**
+  - **The access:** `player`'s town command at a town of another player is **an ally's visit**
+    when the owner is `player`'s ally (`AdventureState::allied`) and the town's visitor is
+    `player`'s hero (the original opens an ally's screen only at the visit); anything else of
+    another player's stays `NotOwner`. Building, hiring, recruiting, the rows, the garrison, the
+    guild's spell book and the tavern stay the owner's (TD-11).
+  - **The window** (`TownCommand::Market`, TWN-MKT-002): at an ally's visit it opens only where
+    the Artifact Merchants (Tower, Dungeon, Conflux) or the Freelancer's Guild (Stronghold) stand,
+    since the Marketplace's own click tests the owner (0x5D388A) while those entries test none
+    and their window reaches the resource and transfer screens (§2.2); the window's hero is the
+    visitor, the trades those of an own town's window with that hero, at `player`'s count (TD-29,
+    at least 1, `TWN-QUIRK-17`) and treasury.
+  - **The University, the Transformer, the Blacksmith and the Ballista Yard** at an ally's visit:
+    the visitor the student, the army transformed (never the ally's garrison or garrison hero:
+    the original's upper-bar selection there was not read, §12; *agent's call*) and the machine's
+    buyer; `player` pays. **The boat** (TWN-SHY-001): `player` builds, owns and pays (§5.4).
+  - **An own town's ally visitor** (decision 24): never the window's hero, the student, the army
+    or the buyer; the original's service of any visitor is fixed (no flag).
+  - **The screen** (`TWN-STUB-11`, TWN-VEW-004 amended): `player` sees an ally's town's
+    buildings (`TownView::buildings` whole: the sets, the available creatures, the Portal, the
+    guild) while its hero is the town's visitor, told as the owner's: at the step that enters,
+    at the visitor's leaving, and at every change while it stays.
+  - **The listing** (`legal_commands`) lists those commands at an ally's visit as at an own town.
 - **Town Portal** lists the towns of the hero's team (survey §6): written into `ADV-STUB-20`'s
   reason by T3a for E09's increment 7, which builds the spell.
 

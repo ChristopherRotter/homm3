@@ -18,3 +18,17 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 ## The art (for the client lanes at M5)
 
 - `HotA.lod` has 265 `P32F` pictures and 25 `D32F` DEFs (32-bit formats SoD has not), and 30 classic DEFs whose frame `size` counts the 32-byte frame header (SoD's does not): `h3-assets` reads none of them yet (`E34-installation.md` §4).
+
+## The harness under HotA (`clients/capture/README.md`, "HotA")
+
+- **Wine 9.0 stops HotA at its start** ("Critical Error. CRASH INFO file was generated", a read
+  of address 0 in kernelbase): `HotA.dll` restores a code page with `VirtualProtect(…, NULL)`,
+  which Windows fails and Wine dereferences. `xdd.dll` section 11 fixes it in `h3hota.exe` only;
+  it loads there because `hota-setup.sh` renames the run copy's `DDRAW.dll` import. A plain
+  `wine h3hota.exe` outside the harness still crashes.
+- **`binkw32new.dll`** (HotA's newer Bink) must be staged: without it a message box waits at the
+  start.
+- **HotA's load advances only with the game's clock** (frozen: its bar stands still); after it
+  the animations' phase differs from run to run, so the map's live box is masked. HotA's main
+  menu animates on HotA's own timer: never shoot it.
+- On the adventure map a pointer at (790, 300) scrolls the view east while the clock runs.

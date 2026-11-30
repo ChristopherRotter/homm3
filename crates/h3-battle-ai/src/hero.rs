@@ -43,15 +43,17 @@ const CASTS: i32 = 7;
 /// the test's predictions left, when it got that far ([`SpellContext::after_retreat`]). The
 /// policy plays any side as the computer's: the original's tests for a human side are not asked
 /// (ADR-0027 point 8), but with `human` the retreat test is asked as for a human's side
-/// ([`retreat::asked`]: [`crate::Decision::human`]'s).
+/// ([`retreat::asked`]: [`crate::Decision::human`]'s). The spells in `refused` are left out of
+/// the choice: the fair actor's casts the battle refused (E26's checkpoint; the original's
+/// all-seeing computer leaves none out). With the cast its spell.
 // rule: BAT-AI-017
 pub(crate) fn cast(
     state: &BattleState,
     ruleset: &BattleRuleset,
     (id, side): (StackId, BattleSide),
-    human: bool,
+    (human, refused): (bool, &[SpellId]),
     rng: &mut Rng,
-) -> Option<Command> {
+) -> Option<(SpellId, Command)> {
     let hero = state.hero(side)?;
     if !hero.spell_book
         || hero.casts > 0
@@ -71,7 +73,7 @@ pub(crate) fn cast(
         &mut sc,
         (state, ruleset),
         (id, side, ctx),
-        answer.retreat,
+        (answer.retreat, refused),
         rng,
     )
 }
@@ -113,15 +115,16 @@ impl Valued {
 /// in their order: each spell's value ([`value`]) above 0 is `trunc(5v / 2)` with spell points
 /// for at least seven casts, else `trunc(v × √⌊mana / cost⌋)` (doubles), then `trunc(r × v /
 /// 100)` with `r` drawn from 75 to 100; a strictly larger one is the best (the earlier spell at a
-/// tie). The best is cast at its target when it is due now or the side would retreat.
+/// tie). The best is cast at its target when it is due now or the side would retreat. The
+/// spells in `refused` are passed over (their draws not made).
 // rule: BAT-AI-017
 pub(crate) fn choose(
     sc: &mut SpellContext<'_>,
     (state, ruleset): (&BattleState, &BattleRuleset),
     (id, side, ctx): (StackId, BattleSide, computer::Context),
-    retreat: bool,
+    (retreat, refused): (bool, &[SpellId]),
     rng: &mut Rng,
-) -> Option<Command> {
+) -> Option<(SpellId, Command)> {
     if retreat {
         sc.desperately();
     }
@@ -132,6 +135,7 @@ pub(crate) fn choose(
     let spells = castable_spells(state, ruleset, side);
     for (spell, s) in spells
         .iter()
+        .filter(|id| !refused.contains(id))
         .filter_map(|id| ruleset.spell(id).map(|s| (id, s)))
     {
         let effects = &s.magic.effects;
@@ -159,12 +163,14 @@ pub(crate) fn choose(
             best = Some((spell, v));
         }
     }
-    best.filter(|(_, v)| v.now || retreat)
-        .map(|(spell, v)| Command::Cast {
+    best.filter(|(_, v)| v.now || retreat).map(|(spell, v)| {
+        let cast = Command::Cast {
             spell,
             target: v.target,
             second: v.second,
-        })
+        };
+        (spell, cast)
+    })
 }
 
 /// A value `v` above 0 by the casts the hero's spell points cover (0x43CA0B to 0x43CA4E): `trunc(5v

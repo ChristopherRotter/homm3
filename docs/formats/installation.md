@@ -31,6 +31,16 @@ SHA-256 of the copied files (to recognise the same build later):
 | `Data/H3sprite.lod` | 64 973 159 | `57caf2c50573f33a0d91e4222e51d3a73c136d44decf59dde21cacad88fe5d66` |
 | `Data/H3ab_spr.lod` | 12 131 193 | `e0d5003742c8602827ef409966784483dece6eedde76aa2cfeee26cb12d25d67` |
 
+The user's second installation, `D:\Heroes3\HoMM 3 WoG` (the wog lane, E35 T1a, 2026-11-30;
+survey `docs/rules/surveys/E35-wog.md` §1.1): ERA 2.304 with the WoG mod 3.9.20. Its
+`Heroes3.exe`, the four LODs and every other file of Complete are byte-identical to the above
+(only `SMACKW32.DLL` replaced); its own files:
+
+| File | Bytes | Identity |
+|---|---:|---|
+| `h3era.exe` | 3 801 088 | SHA-256 `451e208cb2985bca75330f0e3c52f89f9219c0c3701bc6e1f354217890c36181`; VERSIONINFO OriginalFilename `H3WOG.EXE`, FileVersion 3.5; its first four sections are SoD 3.2's code, unencrypted, with WoG's hooks patched in |
+| `Mods/WoG/Data/hmm35wog.pac` | 23 122 056 | SHA-256 `5f4f0b602a0841c729cead908f6b1fb756a38cdf68bd815d5164abe5590a8a93`; LOD kind 200, 925 entries (`h3_formats::lod` and `::text` read every WoG `.pac` and table) |
+
 ## 2. Top-level layout
 
 291 files, about 981 MB. Relevant for the engine: `Heroes3.exe` and the four `Data/*.lod`
@@ -1951,7 +1961,7 @@ branch, by the report. Unsure: what the two record bytes mean rests on those nam
 setter, not on a reading of how the game fills them; not observed. VCMI 1.7.5 rolls alike for every
 army (`server/battles/BattleFlowProcessor.cpp` `tryActivateMoralePenalty`), and the wiki, as the
 catalog quotes it, has no such rule. The engine rolls once for every side and is not told who
-commands one (BAT-MOR-004): it does not follow this yet: BAT-Q33.
+commands one (BAT-MOR-004) until E23 T7, which follows it (BAT-Q33, answered).
 
 **Review re-read (E04b T11b, 2026-10-12): the order in the wait phase.** When the pick 0x465080
 finds no stack for the normal phase, it sets +0x13DE4, clears the waited bit of every record in use,

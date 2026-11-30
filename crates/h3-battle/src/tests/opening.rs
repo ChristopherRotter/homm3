@@ -221,6 +221,23 @@ fn an_opening_spell_without_a_stack_it_affects_is_not_cast() {
     assert!(openings(&r, &events).is_empty());
 }
 
+// covers: BAT-MAG-068, BAT-MAG-016
+#[test]
+fn an_opening_dispel_needs_no_stack_with_an_active_effect() {
+    let r = ruleset();
+    // The opening asks the target test at Expert (0x5A40D0), where Dispel needs no active effect,
+    // as the hero's own Expert cast (BAT-MAG-016): the attacker's opening Dispel is cast though no
+    // stack has an effect, and ends none.
+    let dispel = vec![opening(&r, "dispel", 1)];
+    let (_, events) = start(&r, &armies(&r, [Some(wearer(&r, dispel)), None]));
+    assert_eq!(openings(&r, &events), [effect(100, "dispel", 0)]);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e.kind, EventKind::EffectEnded { .. }))
+    );
+}
+
 // covers: BAT-MAG-068
 #[test]
 fn a_side_whose_first_stack_is_passed_over_casts_at_its_next_stack() {

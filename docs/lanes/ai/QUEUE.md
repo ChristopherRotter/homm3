@@ -52,6 +52,25 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
+  note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
+  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
+  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
+  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
+  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
+  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
+  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
+  know at that point (that it is attacked, anything of the attacker) is the fair actor's
+  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
+- 2026-11-30 (the battle lane, E26's checkpoint and closure, `battle/e26-closure`, `cross-lane`
+  for your records; **yours: re-baseline `batch-system-neutral-v1`**): `h3_battle_ai::POLICY_VERSION`
+  is 20. A hypnotized shooter leaves itself out of its targets (BAT-STUB-18), and the fair actor
+  chooses a refused cast again: its hero's without that spell until the battle accepts one or none
+  is left, its creature's as the stack's action without a creature cast (ADR-0027 point 3 as
+  amended; `Decision`'s parts alike). This answers your E25 T43 note (the stalled siege game).
+  `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
+  request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
+  yours to re-baseline, and a later ceiling or ladder run meets the new version.
 - 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). The two bot reports were regenerated (release): only their `engine` lines changed, `core` to the new hash and `adventure` from `9fc40eb6455ae78a`, already stale on `master`, to `8fd1f08c87914e35`, the value the replays record. A branch of yours regenerating them before this merges carries both.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's

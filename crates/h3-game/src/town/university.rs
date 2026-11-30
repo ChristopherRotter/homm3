@@ -12,7 +12,7 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::SlotState;
 use h3_towns::{TownCommandError, UniversitySale};
 
-use super::command::owner;
+use super::command::{Access, access};
 use super::guild::heroes;
 use crate::command::{GameCommandError, Sink};
 use crate::{GameRuleset, GameState};
@@ -22,15 +22,17 @@ use crate::{GameRuleset, GameState};
 /// `GameState::check_ready`, in this order, each refusal changing nothing:
 ///
 /// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
-/// 2. its owner `player`, else [`TownCommandError::NotOwner`] (the original tests no owner, survey
-///    §6.5: an ally's town waits for E10's teams, `TWN-STUB-21`);
+/// 2. its owner `player` or, since E10 T3c2, an ally's visit (`command::access`: the owner
+///    `player`'s ally and the town's visitor `player`'s hero; the original tests no owner, survey
+///    §6.5), else [`TownCommandError::NotOwner`];
 /// 3. [`h3_towns::check_university`]: a standing University, else
 ///    [`TownCommandError::NoUniversity`]; the part's skills and price;
 /// 4. `hero` the town's visitor or its garrison hero, `player`'s, else
 ///    [`TownCommandError::NotTownHero`] (decision 207: the original's student, the visitor unless
 ///    a stack of the upper bar is selected and a garrison hero stands there, survey §6.2, the
 ///    command's choice; not `TWN-QUIRK-15`'s visitor alone: the University takes the garrison
-///    hero).
+///    hero); an ally's visitor at an own town never (decision 24: not `player`'s); at an ally's
+///    visit the visitor alone (E10 T3c2, E10's design note §7: never the ally's garrison hero).
 ///
 /// Then, infallibly: E08's University decision opened with the town as its place
 /// (`GameState::open_university`, `UniversityOpened` to `player`), its skills [`taught`] (the
@@ -54,11 +56,13 @@ pub(crate) fn open<S: Sink>(
         .towns()
         .get(town)
         .ok_or(GameCommandError::Town(TownCommandError::UnknownTown))?;
-    if owner(state, town) != Some(player) {
-        return Err(GameCommandError::Town(TownCommandError::NotOwner));
-    }
+    let access = access(state, town, player).map_err(GameCommandError::Town)?;
     let sale = h3_towns::check_university(record, rules.towns()).map_err(GameCommandError::Town)?;
-    if !heroes(state, town).contains(&Some((hero, player))) {
+    let student = match access {
+        Access::Own => heroes(state, town).contains(&Some((hero, player))),
+        Access::Visit(visitor) => visitor == hero,
+    };
+    if !student {
         return Err(GameCommandError::Town(TownCommandError::NotTownHero));
     }
     let visit = UniversityVisit {

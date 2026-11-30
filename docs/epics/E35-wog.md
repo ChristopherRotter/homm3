@@ -1,6 +1,6 @@
 # E35 — In the Wake of Gods (WoG)
 
-Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a, T1b done 2026-11-30) · Lane: **wog** (code
+Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a to T1d done 2026-11-30; oracle ERA 2.304, WOG-Q3) · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -87,6 +87,32 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
    WoG team's, Berserker's or 3DO's work bundled in it. T1e's ADR draft carries the rule into
    ADR-0009. Decision 1 stands: 3.58f is sourced (the user provides its installer).
 
+**Decisions at T1d** (the user, 2026-11-30, WOG-Q3; the survey's §4):
+
+8. **The oracle is ERA 2.304 + WoG 3.9.20 as installed**, pinned by the catalogue's hashes
+   (survey §1, `E35-wog-era-2.304-files.tsv`). 3.58f's differences stay recorded in the survey
+   (§3, §4.4), not built; its 17 options of its own are not built. Observation runs in a copy of
+   the installation with the mod list cut to WoG, WoG Scripts and Era Erm Framework (decision 6).
+   ERA's fixes of WoG's own bugs are therefore simply the oracle's behaviour (no flag; agent's
+   reading, to confirm at T1e).
+9. **ERA's fixes of SoD's own bugs are an ERA profile** (the user's own answer, over "fixed
+   whenever WoG is on", keeping SoD's profiles, and a flag per fix): a named profile that, when
+   chosen, sets each SoD bug ERA fixes to fixed, through the base game's quirk flags (new flags
+   where the ledgers hold none; survey §4.3's first three groups). `faithful` and `strict-fixed`
+   keep their meaning with or without `wog`; the `wog` pack switches no flag by itself.
+10. **ERA's rule changes shipped as fixes are optional switches** (the user's own answer, over
+    rules always on with `wog` and leaving them out): luck, the starting armies, the towns' first
+    dwellings, the computer's spoils, poison and Dispel, Shackles of War and the rest of §4.3's
+    fifth group. They will overlap or collide with HotA's changes to the same SoD rules, so a
+    switch is built so that **either ERA's or HotA's behaviour can be plugged in** (a value per
+    variant, not a WoG-only boolean): a requirement for E18's shape, handed over at T1e beside
+    E34's.
+11. **The build: the core, then every WoGify option**: the pack and the options registry; stack
+    experience; Commanders; the new creatures with the 8th level and their dwellings; the
+    artifacts, banks and objects (after E12); then the options by lane, the 88 on by default
+    first. The 18 interface-only options go to the clients' queues; exploits are always fixed;
+    interface, crashes, ERM and ERA's platform stay out (§4.3).
+
 **Agent proposals** (to confirm at T1e; change freely until then):
 
 - A `wog` pack depending on `sod`; the WoGify options as Tier-2 parameters in a closed registry
@@ -130,25 +156,23 @@ AI on WoG (a later AI epic, after the pack set exists).
   `E35-wog-3.58f-files.tsv`): `h3wog.exe` has `h3era.exe`'s base byte for byte, WoG's section
   rebuilt; not installed (the installer fails on the user's systems; a manual installation is
   possible, needed only if T1d chooses observation in 3.58f). Record: `E35-log.md`, `## T1b`.
-- **T1c The diff** (next). Text tables field by field (3.58f against ERA, each against SoD); the
-  scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
-  noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),
-  matched against SoD's map (`docs/exe/map.toml`) where the build allows. The output's listings
-  stay out of git, a committed summary in the survey.
-- **T1d The survey** (`docs/rules/surveys/E35-wog.md`). One entry per feature: the core
-  (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
-  heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
-  touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),
-  its difference between the builds, its random draws, a size estimate, and its classification
-  (WoG rule, ERA fix, slip, interface only). The ERA fixes listed with a proposed
-  classification. **Stop for the user:** the oracle (decision 1), the mod set and each fix's
-  class (decision 3), which features are built and in what order.
+- **T1c The diff** — done 2026-11-30: tables field by field, the scripts paired (ERA's number is
+  78 − the classic one), WoG's code section matched function by function with the hook tables
+  (survey §3; listings on the PC, `original-data/wog/listings/`). The game plays `ZCrTrait.txt`;
+  the numbers differ only in `zcrtrait`, `crexpbon` and the object lists; both builds hook the same
+  326 SoD sites. Record: `E35-log.md`, `## T1c`.
+- **T1d The survey** — done 2026-11-30: every core feature (17 entries), the 233 option numbers
+  and ERA's fixes, each with its lanes, draws, difference between the builds, size and class
+  (survey §4); the checkpoint answered decisions 1 and 3 and the order (decisions 8 to 11,
+  WOG-Q3). Record: `E35-log.md`, `## T1d`.
 - **T1e The ADR draft** in `docs/lanes/wog/adr-drafts/`: the `wog` pack and its options
   registry, their place in the ruleset hashes and the replay header, Commanders and stack
   experience as state (contracts, the battle's hot path), the seams with each lane and who
   builds what, the import of a WoG map (its ERM dropped, decision 2), ERM's exclusion, the
-  vision's amendment. WoG's requirements for E18 (what an extension adds and changes) are handed
-  over at this checkpoint, beside E34's for HotA. **Stop for the user's review.**
+  vision's amendment, the ERA profile (decision 9), the switches that take ERA's or HotA's
+  variant of a SoD rule (decision 10). WoG's requirements for E18 (what an extension adds and
+  changes) are handed over at this checkpoint, beside E34's for HotA. **Stop for the user's
+  review.**
 - **T1f The cut** of increments 2 onwards, each with its owner, rules, ledger entries and exit.
 
 **Increment 1's exit:** both builds catalogued with hashes (or 3.58f's absence recorded with the
