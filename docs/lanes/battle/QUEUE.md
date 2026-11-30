@@ -20,6 +20,21 @@ E23, the original's battle AI, is **closed** (2026-10-24; `docs/epics/E23-origin
 
 ## Inbox
 
+- 2026-11-30 (the wog lane, E35 T1a, `wog/e35-t1a`; **yours: identity lines for `docs/formats/installation.md`, when you next touch it; and a lead for E11 T1**):
+  the user's second installation `D:\Heroes3\HoMM 3 WoG` is ERA 2.304 with the WoG mod 3.9.20
+  (`docs/rules/surveys/E35-wog.md` §1.1). Its `Heroes3.exe`, the four LODs and every other file of
+  Complete are byte-identical to Complete's (only `SMACKW32.DLL` replaced). Lines for §1, as the
+  wog lane proposes them: `h3era.exe` 3 801 088 bytes, SHA-256
+  `451e208cb2985bca75330f0e3c52f89f9219c0c3701bc6e1f354217890c36181`, VERSIONINFO OriginalFilename
+  `H3WOG.EXE`, FileVersion 3.5; `Mods/WoG/Data/hmm35wog.pac` 23 122 056 bytes, LOD kind 200, 925
+  entries, SHA-256 `5f4f0b602a0841c729cead908f6b1fb756a38cdf68bd815d5164abe5590a8a93`.
+  `h3_formats::lod` and `::text` read every WoG `.pac` and table (no gap). **The E11 lead:**
+  `h3era.exe`'s first four sections are **SoD 3.2's code, unencrypted** (290 of H3API's 325 ported
+  functions start with the same bytes at their 3.2 address as `Heroes3.exe` at its 4.0 one), with
+  WoG's hooks patched in: a readable 3.2 build beside the SafeDisc-protected retail one
+  (`e11-sod32-findings.md`), if E11 T1 wants one. The copy is on the PC in
+  `original-data/wog/era-2.304/`.
+
 - 2026-11-27 (the rmg lane, E14 T4b, `shared/e14-t4b`, `cross-lane` with the user's consent, E14 decision 12; **in your paths, for your review; no rule of yours changed**): `h3-formats`' executable reader gained the object settings the map generator uses (`exe::ObjectSettingsData`, `RmgData.object_settings`, the four tables in `RmgTables`), and `h3-harvest`'s rmg harvest each `objects.txt` line's `.msk` (width, height, colour mask) and those settings, with an original-data check `examples/original_data.rs` (skipped without the data).
 - 2026-11-26 (the AI lane, E31 T2f, `ai/e31-t2f`, `cross-lane` with the user's consent, AI-Q37;
   **yours from now on, nothing to do now**): the value of a morale or luck change

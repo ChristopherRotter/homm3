@@ -78,8 +78,12 @@ use crate::{Limits, import, parse};
 /// The trades and services in the plans (E08 T135b2, increment 14's design note §18): their
 /// layout's draw, their step, their listing's oracle, their answers' oracles and their cover test.
 mod casts;
+/// The town's services in the plans (E09 T60b, the town epic's design note §117): the service
+/// towns' layer, drawn apart from [`plan`], and their cover test.
+mod services;
 mod trades;
 pub(super) use casts::{spell_plan, spell_steps};
+pub(super) use services::{boat_offsets as town_boat_offsets, service_plan};
 pub(super) use trades::{trade_plan, trade_steps};
 
 fn rules(profile: &str) -> GameRuleset {
@@ -1103,6 +1107,10 @@ pub(super) struct TownPlan {
     pub(super) visited: bool,
     /// (E09 T19b) Its town events ([`town_events`]), which fire at its owner's turn starts.
     pub(super) events: Vec<TownEvent>,
+    /// (E09 T60b) A service town's kind ([`services::SERVICE_TOWNS`], drawn apart from [`plan`]
+    /// by [`services::service_plan`]): its custom buildings in place of [`Self::buildings`] and,
+    /// with a Shipyard, water at its spot (`towns_laid_out`); none: a plain town.
+    pub(super) service: Option<usize>,
 }
 
 /// The plans' towns' buildings (E09 T9b1; building bits, `docs/formats/h3m.md`, "Town
@@ -1948,6 +1956,7 @@ pub(super) fn town() -> impl Strategy<Value = TownPlan> {
                     tight,
                     visited: visited.is_some(),
                     events,
+                    service: None,
                 }
             },
         )
@@ -2323,8 +2332,8 @@ pub(super) fn lay_out(plan: &Plan) -> RawMap {
         .collect();
     garrisons_laid_out(&mut m, plan, &heroes, &owners, &mut covered);
     bonuses_laid_out(&mut m, plan, &heroes, &mut covered);
-    towns_laid_out(&mut m, plan, &heroes, &owners, &mut covered);
-    boats_laid_out(&mut m, &boats, &mut covered);
+    let watered = towns_laid_out(&mut m, plan, &heroes, &owners, &mut covered);
+    boats_laid_out(&mut m, &boats, watered, &mut covered);
     // E08 T42: the hero with Nomads (AB and SoD know the creature).
     let nomads = plan
         .nomads
@@ -2638,14 +2647,18 @@ pub(super) const TOWN_ENTRANCE: (u8, u8) = (2, 0);
 /// land, none of its tiles a hero's (the import refuses a hero in a town, a hero on its entrance
 /// would be its visitor at load) or another object's (`covered`, which takes its tiles); a town
 /// anywhere else is left out. Plans without towns keep their maps (the committed ones,
-/// `fixtures.rs`).
+/// `fixtures.rs`). (E09 T60b) A service town with a Shipyard ([`services::shipyard`]) makes water
+/// of the tiles at its type's boat offsets from its entrance (TWN-SET-011) that are on the map,
+/// no hero's and no object's, so that its spot is one of them; returns whether any town did (the
+/// coast is then marked, [`boats_laid_out`]).
 fn towns_laid_out(
     m: &mut RawMap,
     plan: &Plan,
     heroes: &[(Spot, &Slots)],
     owners: &[u8],
     covered: &mut Vec<Spot>,
-) {
+) -> bool {
+    let mut watered = false;
     let side = plan.side;
     let colours: Vec<u8> = plan.players.iter().map(|&(colour, _)| colour).collect();
     let colour = |n: u8| colours[usize::from(n) % colours.len()];
@@ -2678,7 +2691,28 @@ fn towns_laid_out(
         };
         add_town(m, (ax, ay, hz), town, owner, town.alignment.map(colour));
         covered.extend(tiles);
+        if town.service.is_some_and(services::shipyard) {
+            for &(column, row) in services::boat_offsets() {
+                let x = ex.checked_add_signed(column).filter(|&x| x < side);
+                let y = ey.checked_add_signed(row).filter(|&y| y < side);
+                let Some(spot) = x.zip(y).map(|(x, y)| (x, y, hz)) else {
+                    continue;
+                };
+                if covered.contains(&spot) || heroes.iter().any(|&(at, _)| at == spot) {
+                    continue;
+                }
+                let index = (usize::from(hz) * usize::from(side) + usize::from(spot.1))
+                    * usize::from(side)
+                    + usize::from(spot.0);
+                m.terrain.tiles[index] = Tile {
+                    terrain: 8,
+                    ..Tile::default()
+                };
+                watered = true;
+            }
+        }
     }
+    watered
 }
 
 /// A plan's town object pushed onto `m`, anchored at `anchor` (E09 T9b1's [`towns_laid_out`];
@@ -2714,7 +2748,11 @@ pub(super) fn add_town(
         owner,
         garrison,
         formation: u8::from(town.tight),
-        buildings: TOWN_BUILDINGS[town.buildings].clone(),
+        // E09 T60b: a service town's custom set.
+        buildings: town.service.map_or_else(
+            || TOWN_BUILDINGS[town.buildings].clone(),
+            services::buildings,
+        ),
         required_spells: (v != Version::RoE).then(|| Bits(vec![0; 9])),
         banned_spells: Bits(vec![0; 9]),
         alignment,
@@ -2746,9 +2784,11 @@ pub(super) fn add_town(
 /// A map with boats has its coast marked as the game's maps have (the flag of every tile but
 /// water with water on a neighbour, `h3_map::writer`'s): a boat lands only on the coast
 /// (ADV-SEA-003, D-42). Plans without boats keep their maps (the committed ones, `fixtures.rs`).
-fn boats_laid_out(m: &mut RawMap, boats: &[(Spot, usize)], covered: &mut Vec<Spot>) {
+/// (E09 T60b) So does a map whose service towns made water at their spots (`coast`): a boat built
+/// there lands too.
+fn boats_laid_out(m: &mut RawMap, boats: &[(Spot, usize)], coast: bool, covered: &mut Vec<Spot>) {
     let side = m.terrain.size;
-    if !boats.is_empty() {
+    if coast || !boats.is_empty() {
         let water: Vec<bool> = m.terrain.tiles.iter().map(|t| t.terrain == 8).collect();
         for (i, tile) in m.terrain.tiles.iter_mut().enumerate() {
             let (x, y, z) = (i % side, i / side % side, i / side / side);
@@ -7778,7 +7818,9 @@ fn check_town_university(
         "no University in {:?}",
         town
     );
-    let own = was.hero(hero).is_some_and(|on| on.owner == actor);
+    // E09 T60b: a garrison hero is off the map ([`hero_anywhere`]), a gap the plans met once their
+    // towns stood Universities.
+    let own = hero_anywhere(state, hero).is_some_and(|on| on.owner == actor);
     let here =
         was.town_visitor(town) == Some(hero) || was.town_hero(town).is_some_and(|on| on.id == hero);
     prop_assert!(own && here, "{:?} is no student at {:?}", hero, town);
@@ -8599,7 +8641,9 @@ fn check_timed(
         }
     }
     // The views a town event's build tells, after its `TownBuilt`, and since E09 T26b those its
-    // creatures tell (the owner's counts, TWN-VEW-004), after its `TownEventFired`; the turn's
+    // creatures tell (the owner's counts, TWN-VEW-004), after its `TownEventFired`; since E09 T60b
+    // the map garrisons' a Tavern's build re-tells (its owner's level, `garrisons::Told`: a gap of
+    // `master`'s met by the service towns, whose custom sets stand no Tavern); the turn's
     // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks':
     // `check_told` reads them all.
     let mut built = false;
@@ -8628,6 +8672,8 @@ fn check_timed(
                         GameEvent::TownChanged { .. }
                             | GameEvent::TownStackSeen { .. }
                             | GameEvent::TownIncomeSeen { .. }
+                            | GameEvent::GarrisonChanged { .. }
+                            | GameEvent::GarrisonStackSeen { .. }
                     ))
         })
         .copied()
@@ -13497,7 +13543,9 @@ fn check_decisions(
                     (player, exchange),
                     (actor, (None, None, None, None, None, None))
                 );
-                prop_assert_eq!(after.adventure().hero(hero).map(|h| h.owner), Some(actor));
+                // E09 T60b: a town's University opens for its garrison hero too, off the map.
+                let owner = hero_anywhere(after, hero).map(|h| h.owner);
+                prop_assert_eq!(owner, Some(actor));
                 exchange.2 = Some(HireTarget::Hero(hero));
             }
             // E09 T27: a town's hire dialog opens for its owner (TWN-REC-001).
@@ -13953,7 +14001,7 @@ proptest! {
     /// ([`check_guild_step`], `given` its count by town).
     #[test]
     fn every_step_keeps_the_commands_invariants(
-        plan in spell_plan(),
+        plan in service_plan(),
         strict in any::<bool>(),
         seed in any::<u64>(),
         steps in spell_steps(),
@@ -14057,7 +14105,7 @@ proptest! {
     /// parent evolve identically under the same commands.
     #[test]
     fn forks_evolve_as_their_parent(
-        plan in spell_plan(),
+        plan in service_plan(),
         seed in any::<u64>(),
         steps in spell_steps().prop_filter("a step", |steps| !steps.is_empty()),
         split in any::<proptest::sample::Index>(),
@@ -14117,7 +14165,7 @@ proptest! {
     /// forked with the state).
     #[test]
     fn a_forks_week_is_its_parents(
-        plan in spell_plan(),
+        plan in service_plan(),
         strict in any::<bool>(),
         seed in any::<u64>(),
         steps in spell_steps(),
@@ -14176,7 +14224,7 @@ proptest! {
     /// also with the rules compiled again.
     #[test]
     fn replays_are_deterministic(
-        plan in spell_plan(),
+        plan in service_plan(),
         seed in any::<u64>(),
         steps in spell_steps(),
     ) {

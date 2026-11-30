@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-11-27.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-11-30.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -71,9 +71,11 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `█░░░░░░░░░` 1/7 I | I1 closed (the reading of 255 functions, the survey, the ADR draft: a module of `h3-game` for now); I2 (the module and the frame) next |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after all of E10 and E31 |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
+| [E35](docs/epics/E35-wog.md) | WoG's content: In the Wake of Gods as a `wog` pack set, its scripts ported natively | wog, then the domain lanes | `░░░░░░░░░░` 0/1 I | in progress (I1: the catalogue of ERA 2.304 done; next WoG 3.58f sourced with the user, the diff, the survey, the ADR draft; 2–7 sketched); the building after the base game and E18 |
+| [E34](docs/epics/E34-hota.md) | HotA's content: Horn of the Abyss 1.8.1 as its own edition | hota, then the domain lanes | `░░░░░░░░░░` 0/1 M | refined (M1: the reading, the survey and the harness under HotA; M2–M7 sketched); the building after the base game and E18 |
 
 Not started yet (sketches in the backlog): map-object long tail (E12), the custom map generator (E30), web portal (E21), packaging and hosting
-(E22), ranked play in the native client (E28), graphics options (E32), HD's simultaneous turns and tournament features (E33), HotA's content (E34), campaigns (E20), save import (E19).
+(E22), ranked play in the native client (E28), graphics options (E32), HD's simultaneous turns and tournament features (E33), campaigns (E20), save import (E19).
 
 ## Quick start
 

@@ -177,7 +177,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   in order (a town event's views after its `TownBuilt` or its `TownEventFired` are left out,
   the told-views property's; E08 T115a and E09 T27 met an event's creatures told without a
   building). A new event at a turn start (increment 3's creatures, a week's growth told) is
-  taught there, or every property fails at the first such turn.
+  taught there, or every property fails at the first such turn. A town event's Tavern re-tells
+  the map garrisons' views at its owner's new level (`garrisons::Told`), left out there with the
+  towns' (E09 T60b: a gap of `master`'s met once the service towns' custom sets stood no Tavern).
 
 - **A public draw under the hygiene property** (E09 T9b2a's cut; T9b2b's `hygienic`): the
   hygiene property (`a_viewer_learns_nothing_it_cannot_see`) builds its other game with another
@@ -208,7 +210,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   wins (it stays in the garrison, its army even empty), raises and levels up: `hero_anywhere`
   reads a battle's hero from either (`check_battle_end`, `check_heroes_after_battle`,
   `check_progression`, `check_conservation`'s levels), and `check_isolation` lets the battle's
-  garrison hero change.
+  garrison hero change. E09 T60b: a town's University opens for its garrison hero too
+  (`check_town_university`, `check_decisions`' `UniversityOpened` read `hero_anywhere`).
 - **A new plan step meets oracles no game reached before** (E09 T29b: the hero moves met three):
   after changing what a step plays, run the properties of `play.rs` and `view.rs` at five times
   their cases once, `every_step_keeps_the_commands_invariants` at ten (raise the two blocks'
@@ -238,6 +241,20 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (its part of the open set, opened and closed as told), `managed` (no army while it is open) and
   `check_conservation` (a price it pays); `settle` and `hiring` name it too. A new decision kind
   (increment 5's services, E08's markets) teaches all of them, as `check_map_hire` does.
+- **A plan's service town** (E09 T60b, `play/services.rs`): `TownPlan::service` (a kind of
+  `SERVICE_TOWNS`: a faction, a custom set, a Shipyard, a visitor, its artifacts) is drawn apart
+  from `plan()` (`service_plan()` for the properties, the services' cover test its own), so a
+  `TownPlan` literal names it (`None`). Its custom set replaces `TOWN_BUILDINGS`; a Shipyard's
+  kind makes water at the town's boat offsets in `towns_laid_out` (marking the coast), which the
+  hygiene's `vary` keeps for every town (`harbour`, as a Shipyard's offsets). A visited town's
+  tiles meet the objects the plans lay out around the heroes: about one service town of eleven is
+  laid out in `plan()`'s maps, so the cover test clears those layers (two of five then).
+- **The hygiene property's arguments are near a debug test thread's stack** (E09 T60b, the
+  coverage gate): proptest builds a strategy's value tree inline, and the hygiene property's
+  (`hygienic()` over the plan layers, `unseen()`, five more) needed 1.75 to 1.875 MiB of the
+  2 MiB in a debug build on `master`; one more inline layer (`service_plan()`) overflowed it in
+  the instrumented build. A new layer over the plans boxes the one below (`spell_plan().boxed()`:
+  1.5 to 1.625 MiB since); measure with `RUST_MIN_STACK` on the debug test.
 - **A draw added to `plan()` shifts every deterministic cover test's cases** (E09 T40b): the
   cover tests draw their cases from one runner in sequence, so a value appended to `plan()`
   changes every case after the first. Map Taverns drawn there failed three cover tests, then
@@ -257,6 +274,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   command naming it, its battle's end, its Necromancy) is a write of its town's view
   (`state/manage.rs`' `town_told`, `state/battle.rs`' `bar_told`), and the plans' fold takes a
   told view's garrison by slot whole (`views_move_as_the_events_say`, found by a stress of 300).
+  A town a viewer comes to see by exploring is told by `h3_game::reveal` through
+  `town::view::views_of` (SRV-Q26 (a), the adventure lane, 2026-11-11): keep it in step with
+  `town_views` when the views change.
   E09 T58b: a market's creature sale by a garrison hero (T58a1's, `state/market.rs`) missed it
   until the plans' drawn answers moved (fixed: `town::Told` around the sale); the Skeleton
   Transformer's change of a garrison hero's army (T59b) takes the same.
