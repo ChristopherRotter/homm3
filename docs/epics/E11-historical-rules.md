@@ -163,6 +163,12 @@ Moved verbatim from the battle lane's inbox on 2026-11-30 (its triage before the
   (`generate_setup_obstacles`), while `BattleState::start` refuses an obstacle on a wall hex
   (`SetupError::InvalidSiege`): the wall hexes and the gate row's exception as the siege field's
   data, a draw that keeps to them, and a test per row.
+- **A readable SoD 3.2 build** (the wog lane, E35 T1a, 2026-11-30, from its note to the battle
+  lane): ERA's `h3era.exe` (`installation.md` §1, the WoG installation's table) carries SoD 3.2's
+  code unencrypted in its first four sections (290 of H3API's 325 ported functions start with the
+  same bytes at their 3.2 address as `Heroes3.exe` at its 4.0 one), with WoG's hooks patched in: a
+  3.2 build to read beside the SafeDisc-protected retail one (`e11-sod32-findings.md`), if T1
+  wants one. The copy is on the user's PC in `original-data/wog/era-2.304/`.
 
 ## Exit criteria
 
