@@ -1050,4 +1050,5 @@ fn a_visitors_siege_with_nothing_to_merge_tells_no_stack() {
     assert_eq!(garrison(&game), &before[..]);
 }
 
+mod ally;
 mod held;

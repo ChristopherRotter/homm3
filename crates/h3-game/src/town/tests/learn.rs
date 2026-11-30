@@ -471,6 +471,29 @@ fn an_undefended_capture_teaches_the_capturer_after_the_capture_s_events() {
     assert!(captured < viewed && viewed < learned, "{events:?}");
 }
 
+// covers: TWN-GLD-005, TWN-VIS-001, GAM-TEM-001
+#[test]
+fn an_ally_entering_a_town_learns_at_the_visit_s_end_and_takes_nothing() {
+    let rules = rules();
+    // Blue's T1 with Mage Guild 1 and its garrison, blue's hero away; red's, on blue's team (E10
+    // T3c1, increment 1's design note §7), beside it: the step enters, no siege and no capture,
+    // and teaches red's hero as an own town's would (the original's `town_visit` 0x4AAFD0's
+    // learning after the town screen, 0x5BE030), told to red.
+    let mut setup = setup(&rules, &[GUILD_SLOT]);
+    setup.heroes[0].pos = Pos::new(3, 1, 0);
+    setup.players[1].team = 0;
+    let mut game = game(&rules, &setup);
+    let [slot, _] = level_1(&game, T1);
+    let before = spells(&game, RED_HERO);
+    let events = step(&rules, &mut game, T1_ENTRANCE);
+    assert_eq!(game.adventure().hero(RED_HERO).unwrap().pos, T1_ENTRANCE);
+    assert_eq!(game.adventure().town_visitor(T1), Some(RED_HERO));
+    assert_eq!(game.adventure().owner(1), Some(BLUE));
+    assert!(game.battle(RED).is_none());
+    assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
+    assert_eq!(spells(&game, RED_HERO), [&before[..], &[slot]].concat());
+}
+
 /// A battle's end won by `winner` with `survivors` by side, the heroes' spell points as they are.
 fn won(winner: BattleSide, survivors: [Vec<ArmyStack>; 2]) -> BattleOutcome {
     BattleOutcome {
