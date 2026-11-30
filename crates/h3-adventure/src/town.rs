@@ -240,11 +240,13 @@ impl AdventureState {
     ///
     /// - its visitor, the hero on its entrance (of another team: the step meets one of its own
     ///   team as a hero), defends as itself ([`Defender::Hero`], its owner's side, its army as it
-    ///   stands); with no garrison hero the siege of the town, the game merging the garrison into
-    ///   the visitor's army before it ([`Self::merge_garrison`], TWN-SIE-002); **beside a garrison
-    ///   hero no siege** (since E09 T28b2, the first row: the original's town argument 0, the gate
-    ///   tile's battle as any hero's, no merge, no town's facts), after which the town is not taken
-    ///   and the next visit meets the garrison hero;
+    ///   stands; in a siege an ally's of the town's owner on the town owner's side, which the game
+    ///   sets: E10 T3c1, `h3_game`'s `town::defending_side`, the original's `town_visit` passing
+    ///   the town's owner, 0x4AB319); with no garrison hero the siege of the town, the game
+    ///   merging the garrison into the visitor's army before it ([`Self::merge_garrison`],
+    ///   TWN-SIE-002); **beside a garrison hero no siege** (since E09 T28b2, the first row: the
+    ///   original's town argument 0, the gate tile's battle as any hero's, no merge, no town's
+    ///   facts), after which the town is not taken and the next visit meets the garrison hero;
     /// - else its garrison hero (since E09 T28b2, the third row) defends the siege as itself with
     ///   its own army ([`Defender::Hero`], off the map: the game ends its battle in the town,
     ///   [`Self::end_town_hero_battle`]); the step gives no battle for one whose army is empty
