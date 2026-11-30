@@ -46,6 +46,17 @@ impl Loop {
     /// its box over it.
     pub(super) fn defend_start(&mut self, t: u32, defend: Defend) {
         self.attacked = true;
+        // The battle's start (`adventure_hero_stop` with 0, 1 at 0x4AD54E, before the cover): the
+        // computer's walking hero, lifted off its tile by its selection out of sight, put back on
+        // it, standing, so that nothing draws it at the view's middle after the return (E24 M5
+        // T6c's frames: `seat-defend-*` at 12 510 drew Tan's hero over Blue's). Its view's draw
+        // falls under the cover in the same millisecond. *Provisional:* `adventure_battle`'s end
+        // (`mobilize_hero` with 0, 0, 1, 0x4AE8F3) lifts it again, the view centred on it where
+        // the viewer sees its tile (not recorded: every recorded walk is out of sight); here it
+        // stays on its tile until the turn's next selection or step.
+        self.lifted = false;
+        self.stand();
+        self.keep_hero();
         self.set_cursor(DEFAULT_CURSOR, 0);
         if let Some(sound) = &mut self.sound {
             sound.fade(t);

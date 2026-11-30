@@ -177,6 +177,14 @@ fn the_attack_s_cover_box_wait_and_switch() {
     let l = attacked_to(&start, &actions, 7500);
     assert!(l.boxed() && l.drawn().cover.is_some_and(|c| !c.lists));
     assert!(matches!(l.drawn().kingdom.status, Some(Status::Turn(_))));
+    // Tan's walking hero (selected out of sight, lifted) put back on its tile at the attack's
+    // start (`adventure_hero_stop`): drawn nowhere but there.
+    let tan = Hero {
+        at: Pos { x: 4, y: 21, z: 0 },
+        ..l.heroes[2]
+    };
+    assert_eq!((l.drawn().lifted, l.drawn().hero), (None, Some(tan)));
+    assert_eq!(l.heroes[2], tan);
     let l = attacked_to(&start, &actions, 11_759);
     assert!(l.switching.is_none() && !l.boxed());
     let l = attacked_to(&start, &actions, 11_760);
@@ -188,6 +196,8 @@ fn the_attack_s_cover_box_wait_and_switch() {
     let l = attacked_to(&start, &actions, 12_510);
     assert!(l.drawn().cover.is_none() && l.drawn().computer);
     assert_eq!(l.cursor().kind, BATTLE_CURSOR);
+    // The computer's screen (Blue's view) without Tan's hero at its middle (E24 M5 T6c's frames).
+    assert_eq!((l.drawn().lifted, l.drawn().hero), (None, Some(tan)));
     let l = attacked_to(&start, &actions, 12_610);
     assert_eq!(l.cursor().kind, CURSOR_TYPE);
     // Red's hero (the map's second) off the map, dissolved; Tan's still selected.
