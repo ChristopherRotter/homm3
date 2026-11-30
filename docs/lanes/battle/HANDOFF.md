@@ -23,8 +23,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   queue's inbox, 2026-11-30".
 - **Versions:** battle state hash v56, battle part hash v8 (E08 T124a; the encodings, replay
   format v32 and C ABI are the AI lane's), `h3_battle_ai::POLICY_VERSION` 20; shared: core
-  ruleset hash v53, pack format v53, protocol v69, quirk flags 55 (base faithful hash
-  0x3f1f68842dab4e0c). Next ids: BAT-Q67, BAT-QUIRK-31, BAT-STUB-20, BAT-AI-027, BAT-TER-007,
+  ruleset hash v53, pack format v53, protocol v69, quirk flags 67 (56 to 67 the rmg lane's, E14; the faithful hashes moved with them). Next ids: BAT-Q67, BAT-QUIRK-31, BAT-STUB-20, BAT-AI-027, BAT-TER-007,
   BAT-SIE-030, BAT-WAR-009; survey D-24, S-30.
 - Working agreement: increments with a user checkpoint (Q41); the user confirms seams and ADRs;
   batches by the user or an agent; small increments (2026-10-19).
