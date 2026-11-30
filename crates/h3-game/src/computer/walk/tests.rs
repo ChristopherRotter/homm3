@@ -18,6 +18,7 @@ use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
 use crate::computer::plan::{Candidate, Danger};
 use crate::computer::start::Record;
+use crate::computer::trace::TraceEvent;
 use crate::{GameCommand, GameRuleset, GameSetup, GameState, HeroArtifactsSetup};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -512,6 +513,93 @@ fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its
     assert_eq!(last.selected, None);
     let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| true);
     assert_eq!(plans.get(HERO), None);
+}
+
+// The record of the turn's events (E31 T2k, `crate::computer::trace`): the walk to the pile.
+#[test]
+fn the_record_lists_the_turn_s_events_and_changes_no_command_or_memory() {
+    let rules = fixture::rules();
+    let pile = object(&rules, "t:pile", p(3, 0));
+    let game = || fixture::game(&rules, vec![pile.clone()], |s| s.heroes.truncate(1));
+    let (mut plain, mut recorded) = (game(), game());
+    let mut unrecorded = Memory::new();
+    let played = red_turn(&mut plain, &rules, &mut unrecorded);
+    let mut memory = Memory::new();
+    memory.record(true);
+    let again = red_turn(&mut recorded, &rules, &mut memory);
+    assert_eq!(played, again);
+    assert_eq!(plain.state_hash(), recorded.state_hash());
+    assert_eq!(
+        (memory.encode(), memory.hash()),
+        (unrecorded.encode(), unrecorded.hash())
+    );
+    assert!(unrecorded.take_record().is_empty());
+    let events = memory.take_record();
+    assert!(memory.take_record().is_empty());
+    let kinds: Vec<&str> = events
+        .iter()
+        .map(|event| match event {
+            TraceEvent::TurnStart(_) => "start",
+            TraceEvent::HeroTurn { second: false, .. } => "hero",
+            TraceEvent::HeroTurn { second: true, .. } => "hero 2",
+            TraceEvent::Search(search) if search.replan => "replan",
+            TraceEvent::Search(_) => "search",
+            TraceEvent::WalkStart(_) => "walk",
+            TraceEvent::WalkEnd(_) => "walked",
+            TraceEvent::Middle => "middle",
+            TraceEvent::TurnEnd(_) => "end",
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "start", "hero", "search", "walk", "replan", "replan", "walked", "hero", "search",
+            "search", "middle", "end"
+        ]
+    );
+    let TraceEvent::TurnStart(start) = &events[0] else {
+        panic!("{events:?}")
+    };
+    assert_eq!((start.day, start.experience.len()), (1, 1));
+    let TraceEvent::Search(search) = &events[2] else {
+        panic!("{events:?}")
+    };
+    assert_eq!(
+        (search.hero, search.replan, search.chosen),
+        (HERO, false, Some(p(3, 0)))
+    );
+    assert!(search.candidates.contains(&p(3, 0)));
+    assert!(
+        search
+            .scored
+            .iter()
+            .any(|&(pos, rate)| pos == p(3, 0) && rate > 0)
+    );
+    let plan = search.plan.unwrap();
+    assert_eq!((plan.destination, plan.must_go), (p(3, 0), false));
+    let TraceEvent::WalkEnd(walked) = events[6] else {
+        panic!("{events:?}")
+    };
+    assert_eq!((walked.hero, walked.at, walked.plan), (HERO, p(2, 0), None));
+    let points = recorded.adventure().hero(HERO).unwrap().movement;
+    assert_eq!(walked.points, points - 1);
+    // After its visit the hero finds nothing: its search cut short, run again on twice the budget.
+    let TraceEvent::Search(nothing) = &events[9] else {
+        panic!("{events:?}")
+    };
+    assert_eq!(
+        (nothing.chosen, nothing.budget, nothing.plan),
+        (None, 2000, None)
+    );
+    let TraceEvent::TurnEnd(heroes) = &events[11] else {
+        panic!("{events:?}")
+    };
+    assert_eq!(heroes.as_slice(), [walked]);
+    // Off again: nothing more is recorded.
+    memory.record(false);
+    let mut more = game();
+    red_turn(&mut more, &rules, &mut memory);
+    assert!(memory.take_record().is_empty());
 }
 
 // covers: CPU-WLK-008, CPU-WLK-002
