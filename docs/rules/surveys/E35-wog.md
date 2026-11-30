@@ -1,7 +1,8 @@
 # E35 WoG survey: In the Wake of Gods, its builds and its content
 
 Date: 2026-11-30. Scope: E35 increment 1 (`docs/epics/E35-wog.md`). §1 the installed ERA build
-(T1a); §2 WoG 3.58f (T1b); §3 the diff (T1c); §4 the features and the fixes (T1d). Input, not
+(T1a); §2 WoG 3.58f (T1b); §3 the diff (T1c); §4 the features and the fixes (T1d); §5 WoG's
+requirements for E18, the switches and the ERA profile (T1e). Input, not
 rules (`README.md`): a fact becomes binding when a task writes it into the catalog with its
 sources and tests.
 
@@ -1128,3 +1129,100 @@ by default first, the rest after; the 18 interface options go to the clients' qu
 3.58f-only options are not built. Sizes: the core's 17 entries are three XL (stack experience,
 Commanders, the new creatures), four L, seven M and three S; the options' 82 rule scripts are 10 L,
 32 M and 40 S (§4.2) — the options weigh about as much as the core.
+
+## 5 For E18: WoG's requirements, the switches, the ERA profile (T1e)
+
+What E18 must allow for WoG, handed over at T1e beside HotA's (`E34-hota.md` §6, "For E18",
+items (1) to (8)). Since E34's checkpoint (HTA-Q2) E18 also makes HotA and WoG **playable together
+in one game** (WoG's features on HotA's content; each alone truthful to its own original): W16,
+W18 and W19 are the combination's. The decisions are the ADR draft's
+(`docs/lanes/wog/adr-drafts/wog-extension.md`); this section is its working detail.
+
+### 5.1 The requirements
+
+| # | WoG needs | WoG's evidence (§4) | HotA |
+|---|---|---|---|
+| W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), **creature levels 1 to 8**, artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
+| W2 | New tier-3 primitives without a fork: the new creatures' abilities (a Ghost's kills rise, the full moon, gifts, summoned guards), the ranks' abilities, the Commanders' abilities, the new artifacts' effects | §4.1 | (2) |
+| W3 | **Game options:** a closed, typed registry (on/off, one of n, a bounded integer: 5 has 4 choices, 229 has 8) with defaults by the declaring pack and dependencies; one set per game, chosen at setup, in the ruleset hash, the replay header and the manifest; about 210 options, so the wog lane adds one without a shared pull request each | §4.2, §1.6 | – |
+| W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension, **resolved by the packs' precedence** (decision 14, the user's model): of two enabled packs that change the same aspect the one applied last wins; a variant behind a toggle that is off in the game's profile yields to the next lower pack's, then to SoD's; code or data (a gated override) | §4.3, decisions 10, 14 | (8) |
+| W5 | **Two more profiles** (`era-base`, `era-fixed`, decisions 12, 13): each ledger entry two more defaults; an extension's own ledger (`WOG-QUIRK-<n>`) read by every profile; a switch's variant may subsume a quirk flag (read under `sod` only); profiles that may also set toggles (W4) | §4.3, decisions 9, 12, 13 | – |
+| W6 | New per-stack state through the seam: experience per army stack, kept by every army operation (merge, split, exchange, recruit, upgrade, battle losses) | §4.1 stack experience | – |
+| W7 | A second battle participant per side beside the hero: the Commander, a stack of its own origin with derived facts, its fate in the outcome | §4.1 Commanders | – |
+| W8 | A stage between a map's import and the game's build that replaces map objects by draws (WoGification), with the map's own choices (option 5) | §4.1 WoGification | – |
+| W9 | Map objects made and removed during play (left stacks and artifacts, hostile to all) and town buildings removed (demolition, a town rebuilt from its ashes): the town's built set is not only growing | §4.1 | – |
+| W10 | A town's dwellings past SoD's layout: the 8th level above each 7th (its upgrade path, map dwellings); TWN-GRO-001 indexes 7 levels and their upgrades | §4.1 8th level | (4) |
+| W11 | Weekly and daily hooks: the Emissaries' gains, the towers' weeks, Week of Monsters, the full moon, the blessings' days | §4.1, §4.2 | (3) |
+| W12 | A command carrying a typed answer (the Sphinx's riddle), validated by the server, its length bounded | §4.1 | – |
+| W13 | The map format 0x33 read with its scripts dropped; no scripting needed (ERM out, decision 2) | §4.1 | (6), (7) |
+| W14 | Rule hooks for changed SoD formulas (the options of §4.2 that change SoD's rules, ERA's rules) | §4.2, §4.3 | (3) |
+| W15 | Off costs nothing: no hot-path field or branch that slows a game without `wog`, and its state and ruleset hashes unchanged; on, the bench gate | exit criterion 4 | – |
+| W16 | **`wog` and `hota` in one game, ranked by the user** (decision 14): the load order of packs that do not depend on each other is the setup's choice, recorded with the game, not the pack id's tie-break (ADR-0006, E02 amendment); WoG needs only `sod` beneath it (ERA itself refuses HotA's maps) | §4.3 | – |
+| W17 | The clients read an extension's archives at run time from the user's installation (`hmm35wog.pac`, `wog.snd`, `wog.vid`); interface options are their settings | §1.4 | (HT-67) |
+| W18 | **The original numbers both claim** stay per edition: creatures from 150 (WoG 150 to 196, HotA 150 to 199), artifacts from 141 (WoG reuses SoD's unused 141 to 143 and adds 146 to 170; HotA's run to 165), object classes and subclasses, the map formats (0x33, 0x20). Content is keyed `pack:name` with dense handles in load order, so the clash is only the import's and the harvest's: one number-to-key table per edition and format; ERA's own copies of HotA's objects (`wog_HotaObjects`, `wog_HotaCreatureBanks`, §1.4, §1.8) are a lead for how ERA numbered them | §1.5, §1.8 | combination |
+| W19 | **WoG's per-town and per-creature tables do not cover HotA's content**: nine Commander classes and nine 8th levels for SoD's towns, none for Cove, Factory or Bulwark; experience rows (`crexpbon.txt`) for SoD's and WoG's creatures, none for HotA's 50; WoGification's replacement lists of SoD's objects. E18 decides what WoG's features do there (absent, a fallback, or authored data marked as not the original's) | §4.1 | combination |
+
+### 5.2 The switches (decision 10)
+
+ERA's rule changes (§4.3, the fifth group) and the WoG options that change the same SoD rule, with
+HotA's variant where E34's survey names one (`E34-hota.md` §2, §3; HotA's column for its lane to
+confirm). A variant that matches another's may share its implementation. A switch may split where
+ERA and HotA differ in part (luck's four parts).
+
+| Switch (proposed) | SoD (`sod`) | ERA 2.304 (`era`) | HotA 1.8.1 (`hota`) | Lane |
+|---|---|---|---|---|
+| `switch.battle.luck` | no bad luck (negative luck counts 0); a lucky strike adds +100 % to the bonus sum, on the attacked stack only; no luck without a hero (Q-0003, `faithful`) (BAT-LCK-001, -002) | negative luck halves the damage; positive luck doubles the whole damage on every target; the Hourglass of the Evil Hour stops positive luck only | negative luck halves (1/12, 1/6, 1/4); luck without a hero; a lucky strike doubles the total on every target (HT-52) | battle |
+| `switch.battle.shackles` | Shackles of War forbid retreat to both sides, also against a side without a hero (BAT-FLE-001, HER-BAT-006) | only between two heroes | only between two heroes (HT-54) | battle |
+| `switch.game.starting_army` | the second and third stacks by chance (88 %, 25 %; GAM-SET-001) | every hero starts with three stacks | always every stack (HT-42) | adventure |
+| `switch.town.starting_dwellings` | a standard town with the map's Fort: the level-1 dwelling and, by a draw, the level-2 (TWN-SET-003) | a town with a fort always has two dwelling levels | starting towns with two dwellings (HT-61) | town |
+| `switch.adventure.dwelling_growth` | a map dwelling's recruits refill each week without accumulating (its guards to look up) | – (WoG's options 7 and 8: `wog`, creatures and guards accumulate) | fixed growth, only while owned, accumulating (HT-60) | adventure |
+| `switch.adventure.hill_fort` | the Hill Fort's price (ADV-HFT-001) | priced by the upgraded level | changed (HT-47; to compare) | adventure |
+| `switch.battle.poison_dispel` | Poison and Dispel as SoD's (BAT-MAG-044; Dispel's rule to look up) | poison blocks Dispel | – | battle |
+| `switch.battle.monster_spell_power` | a creature's targeted spell without its hero's modifiers | takes its hero's magic modifiers | – | battle |
+| `switch.battle.innate_resistance` | the Orb of Vulnerability removes creatures' resistances | creature traits' resistances are innate | – | battle |
+| `switch.adventure.specialist_upgrades` | a creature specialist's bonus to its creature and first upgrade | to every further upgrade | to compare (a second upgrade, HT-2) | adventure |
+| `switch.adventure.portal_spells` | – | a hero learns a town's spells at once after Town Portal; swaps spells as with a Scholar | – | adventure |
+| `switch.game.computer_spoils` | what a winning computer takes, as SoD's (to look up) | the computer always takes the defeated side's artifacts and experience | – | ai |
+| `switch.rmg.crypt_limit` | the generator's Crypts | at most five Crypts per zone | HotA's generator (HT-62) | rmg |
+
+The SoD column's rule ids that are not yet named are looked up when the switch is built.
+
+### 5.3 The ERA profiles (decisions 9, 12, 13)
+
+`base:era-base` = `faithful` with each flag below off and the WoG ledger's flags for 3.58f's bugs
+that ERA fixed off; `base:era-fixed` = `era-base` with the WoG ledger's flags for the bugs ERA
+2.304 still has off too. From §4.3's first three groups against the ledgers; each confirmed (ERA's
+fix read against the entry) when its lane builds the profiles.
+
+| Ledger entry | Flag | ERA | In both ERA profiles |
+|---|---|---|---|
+| BAT-QUIRK-5 | `quirk.battle.sacrifice_tests_as_resurrection` | Sacrifice no longer refused by Resurrection's test | off |
+| BAT-QUIRK-13 | `quirk.battle.periodic_first_stack` | the Enchanters test every stack | off |
+| BAT-QUIRK-29 | `quirk.battle.retaliation_at_a_dead_striker` | Fire Shield on a corpse (related) | to compare |
+| BAT-QUIRK-7 | `quirk.battle.clone_on_its_original` | clones (to compare) | to compare |
+| BAT-QUIRK-25 | `quirk.battle.original_ai_slips` | Death Cloud's estimate, the towers' target (`fix towers damage`) only | split: ERA's slips get flags of their own, off; the rest on |
+| ADV-QUIRK-46 | `quirk.adventure.sirens_again_after_battle` | the Sirens not visited again | off |
+| ADV-QUIRK-18 | `quirk.adventure.radius_waits_for_a_step` | the grown radius shown at once | off |
+| ADV-QUIRK-54 | `quirk.adventure.spell_recast_refused` | a second Fly or Water Walk accepted | off |
+| ADV-QUIRK-51, -55 | `quirk.adventure.door_reads_hidden`, `door_failure_charged` | Dimension Door into unreachable or the same tile (related) | to compare |
+| BAT-QUIRK-8, -17, -20, -22; AI-QUIRK-2, -4; ADV-QUIRK-56 | none (fixed in every profile) | fixed too | – |
+
+**New flags** (ERA fixes a SoD bug no ledger holds; the owning lane checks whether the engine
+reproduces it, adds a `faithful`-on flag if it should, off in both ERA profiles): the Ballista's and the Dread
+Knight's double damage, the damage against a low Defense (Q-0005's staging), a counter-strike's
+active side, a two-hex creature's step back, Berserk's saved extra round, clones in the battle's
+results and Vampirism on a clone (battle); stale maximum movement points and route lengths, the
+Stables in the days' count, a University's visit, the Refugee Camp's Pikemen, Uland's Advanced
+Wisdom (a `content` flag) (adventure); the Subterranean Gate between terrains (rmg); Necromancy in
+the computer's virtual battles, the computer's Water Walk, Fly and a cursed Town Portal (ai).
+
+**WoG's flags** (decision 13; the WoG ledger, opened when its first entry is built): §4.3's fourth
+group, each a 3.58f bug ERA fixed (on in `faithful` only): the Commanders' war machines in banks
+and at walled towns, the Inferno Commander, the Commander's double melee attack, Slava's Ring on a
+Commander, the Brute's gold, stack experience's rank, overflow, merging, out-of-battle gains and the
+computer's losses on upgrades, purchases and exchanges, the 8th level's and specialists' upgrades,
+the Werewolf's, Hell Steed's, Sorceress' and Dracolich's attacks and flags, the Ghosts' and
+Messengers' fire immunity, the War Zealot's double shot; plus the AfterWoG patches `skeleton
+transformer fix` and `ai sod radius`. Each is classified at its build (an exploit is fixed in every
+profile, no flag) and read from 3.58f's code (§3.3's function match) with ERA's changelog. ERA's own
+bugs join as they are found (on in `faithful` and `era-base`).
