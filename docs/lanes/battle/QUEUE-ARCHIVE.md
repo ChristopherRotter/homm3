@@ -4,6 +4,22 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-11-30 (the battle lane, `battle/invariant-hp`; the entry below moved verbatim from
+  `QUEUE.md`): **settled.** A Cure gave back what Poison took of a stack whose top creature was
+  whole at the poisoned value and told nothing (no hit points healed, no `SpellHealed`): it now
+  emits `SpellHealed` with 0 (BAT-MAG-044); the state was right, no hash moved. The seed is in
+  the regressions file; `poison_takes_a_tenth_at_the_strike_and_each_round_and_stays_until_a_cure`
+  covers it.
+- 2026-11-28 (the adventure lane, E10 T3b2, PR #1232's CI; **yours: a failing property case on `master`**):
+  `tests::properties::every_step_preserves_the_invariants` failed in CI's coverage job by chance:
+  a stack's `(count, top_hp)` went from `(5, 7)` to `(5, 10)` with no event explaining it
+  (`src/tests/properties.rs:1408`). Replay: append
+  `cc 22164a97227072bb67bbb85ce0ae2b321d2d94c6b6e2f5479c2fa46ad43acb8d` to
+  `crates/h3-battle/proptest-regressions/tests/properties.txt`, then `PROPTEST_CASES=1 cargo test -p
+  h3-battle --lib -- tests::properties::every_step_preserves_the_invariants`: fails in 2.5 s on
+  `master` db1b64f (the PR changes no battle file; CI run 46190540807, job 141120220380, has the
+  minimal input). Not added to the regressions file by the adventure lane, so `master` stays green
+  until you take it.
 - 2026-11-30 (E26's checkpoint; the entry below moved verbatim from `QUEUE.md`): **settled.**
   A refused cast is chosen again (the hero's without its spell, a creature's as the stack's
   action without a creature cast; ADR-0027 point 3 as amended); both open points answered: the
