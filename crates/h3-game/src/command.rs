@@ -19,6 +19,7 @@ use h3_contracts::{ArmyStack, BattleResult, FortLevel, HeroId, PlayerId, TownId}
 use h3_heroes::{ArtifactPlace, Choice, HeroChange, PrimarySkill};
 use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
+use crate::end::{DefeatReason, GameResult};
 use crate::manage::{Manage, ManageError, MeetingPart};
 use crate::observe::{HireSeen, MarketSeen};
 use crate::system::SystemCommand;
@@ -472,6 +473,12 @@ pub enum GameCommandError {
     /// taken from it, a stack or an artifact put onto an occupied slot or position of it, its
     /// formation, flag, assembly or disassembly; nothing changed.
     AllyHero(HeroId),
+    /// A system command for a defeated player (GAM-END-003; E10 T4, design note §11): it acts no
+    /// more. Its own commands are refused as [`Self::NotYourTurn`].
+    Defeated(PlayerId),
+    /// The game is over (GAM-END-007; E10 T4, design note §13): every command and system command
+    /// is refused.
+    GameOver,
 }
 
 /// Why the game refuses a cast on the adventure map (GAM-SPL-001, ADV-SPL-001; E08 T142a,
@@ -555,6 +562,8 @@ impl fmt::Display for GameCommandError {
             Self::Altar(error) => write!(f, "{error}"),
             Self::HillFort(error) => write!(f, "{error}"),
             Self::Cast(error) => write!(f, "{error}"),
+            Self::Defeated(p) => write!(f, "player {} is defeated", p.raw()),
+            Self::GameOver => f.write_str("the game is over"),
             Self::AllyHero(hero) => write!(
                 f,
                 "hero {} is an ally's: only gifts into its empty places",
@@ -1294,6 +1303,39 @@ pub enum GameEvent {
         /// The event, by its place in the town's list (`h3_towns::TownStatic`'s events), which
         /// names its message (the text is the client's).
         event: u16,
+    },
+    /// A player not defeated has heroes and no town at a check whose days were not counting
+    /// (GAM-END-002; E10 T4, design note §10, §15): its days set to 7. Seen by the player; the
+    /// clients show the original's GENRLTXT 7 only when the player is the one acting (A-55,
+    /// `ADV-QUIRK-59`).
+    LastTownLost {
+        /// The player.
+        player: PlayerId,
+    },
+    /// A player with days counting started its turn (GAM-END-002; design note §10, §15): told
+    /// after its turn's timed and town events, a computer's too. Seen by the player; the clients
+    /// show ArrayTxt 128 with the days, 129 at 1.
+    DaysLeft {
+        /// The player.
+        player: PlayerId,
+        /// Its days left, 0 to 7.
+        days: u8,
+    },
+    /// A player was defeated at a check (GAM-END-001 to -003; design note §11, §15): told before
+    /// its steps' events. Public; the clients show GENRLTXT 96 or 6, 8 or 9 (A-56,
+    /// `ADV-QUIRK-60`).
+    PlayerDefeated {
+        /// The player.
+        player: PlayerId,
+        /// Why.
+        why: DefeatReason,
+    },
+    /// The game ended (GAM-END-004, -005, -007; design note §13, §15): told last by the check
+    /// that ended it. Public; the clients show GENRLTXT 660 to a winning human, then the end
+    /// screens.
+    GameOver {
+        /// The result.
+        result: GameResult,
     },
 }
 

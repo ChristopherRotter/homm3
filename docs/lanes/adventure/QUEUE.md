@@ -23,7 +23,20 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   while the visitor stays); an own town's ally visitor served nothing; `TWN-STUB-21` lifted.
 - **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
   (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3 done; next E10 T4 (the end; design note §20), to be queued.
+- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3 done.
+
+**E10 T4 — the end** (round 4; design note `E10-design.md` §8 to §13, §15, §16; decision 25)
+
+- **T4** *in progress* (`adventure/e10-t4`, `cross-lane`: the town lane's files, `h3-protocol`): whole
+  (decision 25). The state (`PlayerState::defeated`, `days_without_town`, `GameState::result`;
+  game state hash v43), the check at the original's moments (GAM-END-006; none at the game's first
+  turn, A-57), elimination and the seven days (GAM-END-001, -002), a defeated player's steps and
+  its leaving every loop (GAM-END-003), the verdict (GAM-END-004, -005) and after the end
+  (GAM-END-007), the events (`LastTownLost`, `DaysLeft`, `PlayerDefeated`, `ObjectFreed`,
+  `GameOver`; ADV-QUIRK-59 to -61) and the wire (protocol v92). The hand-over (§14) is T6's.
+- **Inputs:** the design note §8 to §18; the survey `E10-teams.md` §2 to §4; the town lane's
+  `TRAPS.md` for its files.
+- **Depends on:** T3 merged (#1252).
 
 ## Inbox
 
