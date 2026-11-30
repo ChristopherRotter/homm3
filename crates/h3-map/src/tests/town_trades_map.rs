@@ -711,7 +711,7 @@ fn each_window_trades_at_its_traders_count() {
     step(&mut state, BLUE, GameCommand::EndTurn);
 }
 
-// covers: TWN-MKT-005, TWN-MKT-004, TWN-QUIRK-18, TWN-QUIRK-20
+// covers: TWN-MKT-005, TWN-MKT-004
 #[test]
 fn the_collector_sells_its_fifth_misc_artifact_and_buys_in_the_room_freed() {
     // The golden replay `town-trades-sale-s1`. Day 1, red: the Alchemist steps off the Emporium's
@@ -867,7 +867,7 @@ fn the_stock_is_drawn_again_on_day_29() {
     step(&mut state, RED, GameCommand::EndTurn);
 }
 
-// covers: TWN-SMT-001, TWN-QUIRK-22
+// covers: TWN-SMT-001
 #[test]
 fn a_stronghold_sells_both_war_machines() {
     // The golden replay `town-trades-smith-s1`. Day 1, red: the Warcamp's Blacksmith sells its
@@ -915,7 +915,7 @@ fn a_stronghold_sells_both_war_machines() {
     step(&mut state, RED, GameCommand::EndTurn);
 }
 
-// covers: TWN-SHY-001, TWN-QUIRK-19, TWN-SET-011
+// covers: TWN-SHY-001, TWN-SET-011
 #[test]
 fn a_boat_is_refused_while_its_spot_is_taken() {
     // The golden replay `town-trades-boat-s1`. Day 1, red: the Ossuary's Shipyard launches a boat
@@ -939,11 +939,11 @@ fn a_boat_is_refused_while_its_spot_is_taken() {
     let now = state.treasury(RED).unwrap();
     assert_eq!((now[w], now[g]), (start[w] - 10, start[g] - 1000));
     let taken = town_error(TownCommandError::BoatSpotTaken);
-    refused(&state, RED, boat.clone(), taken.clone());
+    refused(&state, RED, boat.clone(), taken);
     step(&mut state, RED, to(SAILOR, SPOT));
     let sailor = state.adventure().hero(HeroId::new(SAILOR)).unwrap();
     assert_eq!(sailor.pos, at(SPOT));
-    refused(&state, RED, boat.clone(), taken.clone());
+    refused(&state, RED, boat.clone(), taken);
     assert_eq!(free(&state), None);
     days(&mut state, 1);
     step(&mut state, RED, to(SAILOR, (4, 29)));
@@ -1002,7 +1002,7 @@ fn the_university_teaches_two_schools_in_one_visit() {
     step(&mut state, RED, GameCommand::EndTurn);
 }
 
-// covers: TWN-TRF-001, TWN-QUIRK-23
+// covers: TWN-TRF-001
 #[test]
 fn the_transformer_turns_every_stack_but_the_skeletons() {
     // The golden replay `town-trades-transformer-s1`. Day 1, red: the Ossuary's Skeleton

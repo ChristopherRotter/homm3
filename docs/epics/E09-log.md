@@ -7365,3 +7365,17 @@ connected: the four LODs, `Heroes3.exe`, `maps.tar` and `extracted.tar` staged. 
   is ever trimmed (a note here; no task queued). The month's draw stays measured by
   `month-start-builds-36` (T57: the draw made whether or not merchants stand).
 - **Versions:** none moved. Ids: decisions next 233.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data` after merging
+`master` (6561539: E14 T4d2's core hash, the eight goldens re-recorded, their `ruleset_hash`
+lines alone moving): coverage 1 672 s, determinism 638 s, bench-check 1 092 s (every workload
+inside its gate; the fork workloads' +1.98 % is `master`'s, the adventure lane's inbox),
+doc-drift, original-data 1 766 s pass; clippy (two `clone`s of a `Copy` error) and check-rules
+(quirk ids in `covers:` lines) failed and pass after their fixes (`--only`); `check-lane` by
+design (`check-lane --cross-lane --base origin/master` ok). `cargo check --workspace
+--all-targets` clean; `h3-cli`'s replays and `h3-protocol`'s and `h3-server`'s suites pass over
+the 138 goldens but `h3-server`'s timed `a_spectator_watches_a_timed_game_through_a_restart_to_a_
+stalled_battles_void`, which failed once with both suites on the two CPUs and passes alone.
+
+**The queue:** T60c out, T60 done; T61 next (the audit, increment 6's closure, increment 7
+refined). Ids: decisions next 233.
