@@ -7379,3 +7379,137 @@ stalled_battles_void`, which failed once with both suites on the two CPUs and pa
 
 **The queue:** T60c out, T60 done; T61 next (the audit, increment 6's closure, increment 7
 refined). Ids: decisions next 233.
+
+### T61 — the audit; increment 6 closed; increment 7 refined (2026-12-01)
+
+One session, the user present at the start; branch `town/e09-t61`, docs and TWN-VEW-005's rule
+markers (comments), with the README's row and ADR-0028 point 6's signature in
+`shared/e09-t61`. Starting point: `master` at fce4940 (T60c's #1259 merged), then a32352f (E35
+T1e's #1262, docs). The user's computer was connected: the five files the town lane's gates read
+staged (`Heroes3.exe`, `H3bitmap.lod`, `H3ab_bmp.lod`, `maps.tar`, `extracted.tar`; SHA-256
+checked against the PC's). **At its start** (the user, asked with a first look at the audit,
+`TWN-Q38`): T61 whole, with sub-agents used as needed (decision 233); the town's creature upgrade
+in increment 7 (decision 234); the first round as before (decision 235); both review notes into
+increment 7 (decision 236). One read-only sub-agent gathered criteria 10 to 12's evidence; the
+rules' tests were listed by a script over the `covers:` markers.
+
+**The audit of increment 6's exit criteria** (design note §119), on `master`'s code:
+
+1. **The part.** `h3-pack-towns`' `the_trades_parse` and `the_original_trades`, `h3-towns`'
+   `the_trades_compile_as_given` (part v10, TWN-TRD-001 `verified` by T56); HER-ART-008:
+   `h3-content`'s `her_art_008_a_combination_without_a_cost_costs_its_parts_sum`, `h3-pack`'s
+   `her_art_008_the_sod_combinations_cost_their_parts_sum` (SoD's twelve sums); batch TWN-6's
+   TWN-6-4 (Ring of the Magi 600 at one Marketplace). **Holds.**
+2. **The count.** `h3-game`'s `the_count_is_the_traders_marketplaces_from_one_to_the_parameters_
+   rows`, the trades map's `each_window_trades_at_its_traders_count` (`town-trades-market-s1`:
+   blue's two ore for 74 at two, D-70's 37); `TWN-QUIRK-17`'s regression tests; TWN-6-1 (37, 62,
+   112 at 2, 4, 8) and TWN-6-2. **Holds.**
+3. **`Market`.** `a_marketplace_opens_the_window_without_a_hero_for_trades_and_transfers`,
+   `the_merchants_sell_the_stock_to_the_visitor_and_an_entry_empties_for_everyone`,
+   `the_freelancers_guild_buys_the_visitors_creatures_at_the_traders_count`,
+   `the_garrison_hero_trades_only_with_the_visitor_only_flag_off` (`TWN-QUIRK-15`),
+   `a_window_is_refused_where_no_market_stands_or_the_town_is_not_the_players`,
+   `the_listing_opens_a_window_where_it_opens_and_offers_an_answer`; `h3-adventure`'s
+   `a_towns_window_trades_at_its_count_and_sells_the_merchants_stock`; E10 T3c2's `market/ally.rs`
+   (an ally's visit); TWN-6-5. **Holds.**
+4. **The artifact sale.** `h3-adventure`'s `an_artifact_sells_for_its_cost_by_the_artifacts_
+   factor_over_the_trades_value` and `a_towns_window_buys_its_heros_artifact_at_the_place_it_
+   names` (`TWN-QUIRK-18`), `h3-game`'s `the_merchants_buy_the_visitors_artifact_at_the_place_it_
+   names_for_its_price`; the trades map's `the_collector_sells_its_fifth_misc_artifact_and_buys_
+   in_the_room_freed` (`town-trades-sale-s1`: the Ballista and the book `NotTradable`, the fifth
+   misc sold, `TWN-QUIRK-20`); TWN-6-3. **Holds.**
+5. **The stock.** `h3-adventure`'s `the_stock_draws_on_the_marks_the_build_left`,
+   `a_class_banned_whole_widens_and_nothing_left_leaves_the_entry_empty` (`TWN-QUIRK-21`),
+   `each_draw_replaces_every_entry_and_keeps_the_old_ones_marked`, `the_stock_and_the_marks_are_
+   in_the_hash_and_a_fork_shares_them`; `h3-game`'s `the_new_games_stock_is_the_setup_streams_
+   last_draws`, `each_months_first_day_draws_the_stock_anew_from_the_towns_stream`; the trades
+   map's `a_purchase_empties_its_entry_for_the_other_player` and `the_stock_is_drawn_again_on_
+   day_29` (`town-trades-stock-s1`, `-month-s1`); TWN-6-8. **Holds.**
+6. **`BuyWarMachine`.** `a_purchase_gives_the_visitor_the_machine_for_its_creatures_price` (a
+   cart of gold and wood, `TWN-QUIRK-22`), `each_refusal_changes_nothing_in_its_order`,
+   `the_garrison_hero_buys_only_with_the_visitor_only_flag_off`; `h3-towns`' service tests; the
+   trades map's `a_stronghold_sells_both_war_machines` (`town-trades-smith-s1`). **Holds.**
+7. **`BuildBoat`.** `a_boat_is_launched_on_the_towns_spot_then_paid` (`TWN-QUIRK-19`),
+   `each_refusal_changes_nothing_in_its_order`; the trades map's `a_boat_is_refused_while_its_
+   spot_is_taken` (`town-trades-boat-s1`: `BoatSpotTaken` under a boat and under the Knight);
+   TWN-SET-011's spot tests; TWN-6-6. **Holds.**
+8. **`University`.** `the_visitor_opens_the_towns_university_and_buys_at_its_price`,
+   `the_garrison_hero_studies_whatever_the_visitor_only_flag`, `a_banned_school_is_offered_only_
+   with_the_flag_on` (`TWN-QUIRK-16`), `an_opening_is_listed_only_where_a_slot_is_open_at_a_
+   price_paid`; the trades map's `the_university_teaches_two_schools_in_one_visit`; TWN-6-7.
+   **Holds.**
+9. **`Transform`.** `the_visitor_transforms_a_whole_stack_into_its_target_for_free`
+   (`TWN-QUIRK-23`), `each_refusal_changes_nothing_in_its_order`, `the_upper_bar_is_the_garrison_
+   heros_army_where_one_stands`; the trades map's `the_transformer_turns_every_stack_but_the_
+   skeletons` (§117's "a Bone Dragon … refused" read against TWN-TRF-001 at T60c, decision 232:
+   the Bone Dragon becomes a Skeleton, the Skeleton is refused). **Holds.**
+10. **The views, the protocol, the env, the replays.** The views: the market's place
+    `MarketSeen::Town` with the stock in the window's view and the opening not told to another
+    player (`a_marketplace_opens_…`, `the_merchants_sell_…`), the University's
+    `UniversityPlace::Town` (`the_visitor_opens_…`); the fold gate (`h3-protocol`'s
+    `the_fold_against_observe_over_the_golden_replays`, the 138 goldens with the eight
+    `town-trades-*-s1`) without a new exemption (the decisions' views stay under E08's
+    `SRV-STUB-5`); the protocol's `every_command_maps_to_the_wire_and_back_and_round_trips`,
+    `every_rejection_maps_back_and_round_trips`, `every_part_of_the_game_maps_back_and_round_
+    trips` and `every_event_maps_back_for_its_viewers_and_round_trips` with the five commands, the
+    two `SellArtifact` answers, the nine town refusals, `MarketError`'s `Place` and `NotTradable`,
+    the two places and the two events at a town (v90 by T59b2; v91 since E10 T3b2); the env
+    (action encoding v26: `TOWN_MARKET` 145, `MARKET_SELL_ARTIFACT` 146 by 22 places,
+    `WAR_MACHINE` 168 by 2, `TOWN_BOAT` 170, `TOWN_UNIVERSITY` 171 by 2, `TOWN_TRANSFORM` 173 by
+    14; `tiles_and_actions_encode_as_documented`, `steps_agree_with_the_masks_and_the_game`, the
+    town map's rollout buying machines and playing the windows, the University and the
+    Transformer); the words `town market`, `answer market sell-artifact`, `town machine`, `town
+    boat`, `town university`, `town transform` (`commands_round_trip_through_their_text`, replay
+    format v31) and the eight goldens (`golden_adventure_replays_reproduce_their_hashes`).
+    **Holds.** *Noted:* no env rollout accepts `TOWN_BOAT` (the town map has no spot, T59a's note;
+    its rollout asserts none); the entry is decoded and masked, and the AI lane's inbox is told
+    the trades map has a spot (optional).
+11. **The census.** `h3-map`'s `original_data` (`built_trades`, `played_stock`,
+    `stock_checked`, `trade_differences` against the survey's counts): 320 stocks on the 160
+    maps (the start and day 29; 960 treasures, 960 minors, 320 majors; no fallback; a banned
+    artifact fails its map), the boat spots (18 Castles, 5 Fortresses, 27 random towns, 17 others;
+    9 Shipyards), the players' Marketplaces at the start (744 players: 689 with none, 46 with one,
+    9 with two, none with more), run again by the original-data step here. **Holds.**
+12. **Rules, quirks, stubs, gates, batch TWN-6.** TWN-TRD-001, TWN-MKT-001 to -005, TWN-STK-001,
+    -002, TWN-SHY-001 and TWN-UNI-001 `verified` by their rows, TWN-SMT-001 and TWN-TRF-001
+    `implemented` (no row played them; decision 237); HER-ART-008; TWN-SET-011, GAM-DEC-011, -006,
+    GAM-CAL-002, ADV-MKT-002 and ADV-OBJ-006 amended; `TWN-QUIRK-15` to `-23` in
+    `quirks-town.md`, the two flags (`quirk.town.visitor_only_trades`,
+    `quirk.town.university_ignores_map_bans`, positions 54 and 55) tested in both settings
+    (`h3-pack`'s `the_harvested_flags_of_e09_increment_6` with the rules' tests); `TWN-STUB-21`
+    registered by T58a1 and lifted by E10 T3c2 (#1252). Batch TWN-6 run and scored (T54, survey
+    `E09-trades.md` §14: every row as the reading, in both runs). The properties: the plans'
+    `check_town_market`, `-machine`, `-boat`, `-university` and `-transform` (from
+    `check_town_builds`), `check_stock`, `check_trade_answer`, `check_trades`, and the trades'
+    cover test `the_plans_use_the_towns_services` (T60b's counts). The gates on `master`'s code:
+    VERIFY. **The gap fixed** (below). **Holds.** *Noted:* the cover test counts no town war
+    machine (picked and checked, not shown to occur there): T63's cut places the count.
+
+**The gap.** Criterion 12 wants every new rule with its id: TWN-VEW-005, the views of the trades
+(design §114, §116; ADR-0016's projection names it), was planned and never entered (T58a1
+dropped a `covers:` of it, "waits for the whole set"; no later task entered it). Entered now,
+`implemented` (no row of batch TWN-6 read a view, as TWN-VEW-004): its `rule:` markers on
+`h3-game`'s `town::market::open` and `town::university::open` (the decisions with the town as
+their place), its `covers:` on the three tests that read the views (criterion 10's).
+
+**Increment 6 closed** (2026-12-01): its section (the refinement's note, decisions 196 to 232 and
+the task list with T61's line, T58b's line given its done date) moved verbatim to
+`E09-archive.md` (checked by script: every line of the old epic in the new epic or the archive,
+but the six edited ones); its design note's Part H stays in `E09-design.md` (decision 40), its
+exit criteria in §119. The README's row (6 of 8) and ADR-0028 point 6's `marketplaces(store,
+part, towns)` (design §103's *As built*) in `shared/e09-t61`.
+
+**Increment 7 refined** (`TWN-Q38`; decisions 233 to 237): the buildings for heroes and the map
+with the town's creature upgrade (decision 234; the AI lane's E31 question answered in its
+inbox); the survey with its checkpoint, then the drafts with Part I and the cut (decision 235);
+E08 T141a's tie in the list order a build task, E10 T3c1's enemy hero on an own town's entrance
+the quirk candidate T-29 (decision 236). The inbox's six notes that increment 6 acted on or that
+only inform (E10 T3c1, T3c2, T3a, E31 T2d, E08 T141a, the combinations' costs) archived with where
+their work went (`QUEUE-ARCHIVE.md`); the AI lane's E31 T1b note answered in place; the
+Lighthouse's, the Necromancy's and the Cover of Darkness's kept for increment 7. The queue holds
+T62 and T63.
+
+**Verify:** VERIFYRUN
+
+**The queue:** T61 out; T62 next, T63 queued. Ids: decisions next 238, questions `TWN-Q39`, quirk
+candidates T-30 (T-29 named by decision 236).

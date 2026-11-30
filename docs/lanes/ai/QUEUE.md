@@ -47,6 +47,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T61, `town/e09-t61`, docs and rule markers; **the answer to your E31 T1b
+  question, for your planning**): a town's creature upgrade (survey `E31-computer-player.md` §3.3,
+  §3.6) is E09's increment 7 (E09 decision 234), beside the buildings a hero visits once
+  (`AI-STUB-19`'s) and the other buildings for heroes and the map; its survey is T62, its commands
+  and env entries come with its build tasks. Rows 5 (the Castle Gate) and 7 (the computer's
+  merchants' price) stay E09's increment 8 and E10. **Optional, seen by T61's audit:** no env
+  rollout accepts `TOWN_BOAT` (170): `adventure/tests/towns.rs` asserts `boats == 0` (the town
+  map has no boat spot, E09 T59a); the trades map `fixtures/maps/e09-trades-36.h3m` has one (the
+  Ossuary's, on a lake) if you want a rollout to play it.
+
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
