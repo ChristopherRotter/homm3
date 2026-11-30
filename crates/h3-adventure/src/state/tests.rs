@@ -925,6 +925,7 @@ mod economy;
 mod events;
 mod factory;
 mod flight;
+mod freed;
 mod garrisons;
 mod hill_fort;
 mod hiring;

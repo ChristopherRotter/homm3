@@ -206,7 +206,9 @@ impl GameState {
     }
 
     /// The day's income (GAM-RES-003 to -005; survey `E08-economy.md` §8, `new_day` 0x4C81E2), for
-    /// every player in id order (none is defeated before E10): the adventure's income of its mines
+    /// every player in id order but a defeated one (since E10 T4 it leaves the loop, GAM-END-003:
+    /// the original's `player_daily_income` 0x4B8B03 reads the defeated bytes; the mines it owned
+    /// are neutral by then): the adventure's income of its mines
     /// and, on a week's first day, its armies' weekly resources
     /// (`h3_adventure::AdventureState::income`), plus `h3_heroes::daily_income` of each of its
     /// heroes on the map (artifacts, Estates, specialists) and since E09 T28b1 of each of its
@@ -216,8 +218,12 @@ impl GameState {
     /// to the player alone). A mine flagged or a town captured today pays from the next day's
     /// start.
     // rule: GAM-RES-003, GAM-RES-004, GAM-RES-005, TWN-INC-001, TWN-INC-002, TWN-ROW-005
+    // rule: GAM-END-003
     fn pay_income<S: Sink>(&mut self, rules: &GameRuleset, week_start: bool, sink: &mut S) {
         for player in (0..=u8::MAX).take(self.players.len()).map(PlayerId::new) {
+            if self.defeated(player).is_some() {
+                continue;
+            }
             let income = self.day_income(rules, player, week_start);
             let gains: Vec<(ResourceId, u32)> = (0..=u16::MAX)
                 .map(ResourceId::from_raw)

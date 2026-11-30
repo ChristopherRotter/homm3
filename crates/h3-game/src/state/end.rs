@@ -61,3 +61,17 @@ impl GameState {
         self.players[player.index()].days_without_town = days;
     }
 }
+
+#[cfg(test)]
+impl GameState {
+    /// A defeated `player`'s steps alone, without the check that sets its defeat (tests of E10
+    /// T4's steps and loops, `defeat::steps`).
+    pub(crate) fn defeat_steps<S: Sink>(
+        &mut self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        sink: &mut S,
+    ) {
+        defeat::steps(self, rules, player, sink);
+    }
+}

@@ -242,7 +242,8 @@ fn release(pool: &mut Arc<HeroPool>) {
 }
 
 /// The fill (TWN-TAV-002; `tavern_new_heroes` 0x4C8450, survey §2.3; design note §63), per player
-/// in player order (every player: none is defeated before E10), of `colours` by id: first, at the
+/// in player order of `colours` by id but a defeated one (none: since E10 T4 it leaves the loop
+/// and draws nothing, GAM-END-003, the original's `new_day_week_events` 0x4C8A85): first, at the
 /// game's start, the player's faction from `undrawn` (a `Random` choice no start read, TWN-SET-001:
 /// uniform over its factions, the agent's call), then slot 0 then slot 1, each empty one: the
 /// draw ([`draw`]: the other slot's hero's class to avoid, none when it is empty; own faction only
@@ -254,8 +255,13 @@ fn release(pool: &mut Arc<HeroPool>) {
 /// one for a type without a starting army). The original's order, so the draws are, per filled
 /// slot: the class, the type, a new record's experience and level seed, the army. Its points come
 /// at its owner's turn start ([`start_turn`]).
-// rule: TWN-TAV-002, GAM-HER-001, GAM-HER-002
-fn fill(parts: Parts<'_>, rules: &GameRuleset, colours: &[u8], undrawn: &[Option<FactionSet>]) {
+// rule: TWN-TAV-002, GAM-HER-001, GAM-HER-002, GAM-END-003
+fn fill(
+    parts: Parts<'_>,
+    rules: &GameRuleset,
+    colours: &[Option<u8>],
+    undrawn: &[Option<FactionSet>],
+) {
     let (core, towns) = (rules.core(), rules.towns());
     let params = rules.adventure().params();
     let Parts {
@@ -265,6 +271,9 @@ fn fill(parts: Parts<'_>, rules: &GameRuleset, colours: &[u8], undrawn: &[Option
         draws,
     } = parts;
     for (index, &colour) in colours.iter().enumerate() {
+        let Some(colour) = colour else {
+            continue;
+        };
         let player = PlayerId::new(u8::try_from(index).unwrap_or(u8::MAX));
         let mut faction = pool.tavern(player).copied().unwrap_or_default().faction;
         let set = undrawn.get(index).copied().flatten();
@@ -407,12 +416,39 @@ pub(super) fn tell<S: Sink>(
     }
 }
 
-/// The players' colours, by id.
-fn colours(state: &GameState) -> Vec<u8> {
+/// The players' colours, by id; none for a defeated player, which the fill skips (GAM-END-003).
+fn colours(state: &GameState) -> Vec<Option<u8>> {
     (0..=u8::MAX)
         .take(state.players())
-        .map(|p| state.colour(PlayerId::new(p)).unwrap_or(u8::MAX))
+        .map(PlayerId::new)
+        .map(|p| {
+            let colour = state.colour(p).unwrap_or(u8::MAX);
+            state.defeated(p).is_none().then_some(colour)
+        })
         .collect()
+}
+
+/// A defeated `player`'s two tavern offers freed (GAM-END-003; E10 T4, E10's design note §11;
+/// survey `E10-teams.md` §3 step 8, `player_defeated` 0x4F11A0): each slot's type free, its record
+/// and away record kept (a hero its retreat or surrender returned goes to the pool so: the
+/// original's step 1), the slots empty, their returning marks cleared
+/// ([`HeroPool::free_offers`]); then each slot whose view changed told to the player
+/// ([`tell`]: [`GameEvent::TavernOffered`] without a hero; *agent's call*, as every change of a
+/// slot's view is told, SRV-Q26). The pool is written only when a slot holds a hero.
+// rule: GAM-END-003
+pub(crate) fn free_offers<S: Sink>(state: &mut GameState, player: PlayerId, sink: &mut S) {
+    let held = state
+        .pool()
+        .tavern(player)
+        .is_some_and(|t| t.slots.iter().any(Option::is_some));
+    if !held {
+        return;
+    }
+    let before = S::RECORDS.then(|| all_views(state));
+    Arc::make_mut(state.taverns().pool).free_offers(player);
+    if let Some(before) = before {
+        tell(state, &before, sink);
+    }
 }
 
 /// Every player's two tavern heroes' views, by player id.
