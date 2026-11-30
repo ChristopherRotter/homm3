@@ -768,6 +768,11 @@ pub fn reject(error: GameCommandError) -> GameReject {
         },
         // E10 T3b1 (v89).
         E::AllyHero(hero) => GameReject::AllyHero { hero: hero.raw() },
+        // E10 T4 (v92).
+        E::Defeated(player) => GameReject::Defeated {
+            player: player.raw(),
+        },
+        E::GameOver => GameReject::GameOver {},
     }
 }
 

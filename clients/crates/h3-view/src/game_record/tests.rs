@@ -462,6 +462,8 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             garrisons: Vec::new(),
             tavern: [None, None],
             battle,
+            days_without_town: None,
+            result: None,
         },
     }
 }

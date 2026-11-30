@@ -1759,13 +1759,17 @@ fn check_told(
             // E08 T84a: a flag and a mine's guards' hint, told to the players that see the object
             // (and the flag to its new owner): its owner, production and guards may change. E08
             // T84b1: a weekly object's mark, told to the players whose mark it set: its visited
-            // mark changes.
+            // mark changes. E10 T4: an ownable freed by its owner's defeat, as a flag.
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::ObjectFlagged {
                         object_type,
                         anchor,
                         ..
+                    }
+                    | AdventureEventKind::ObjectFreed {
+                        object_type,
+                        anchor,
                     }
                     | AdventureEventKind::GuardsChanged {
                         object_type,
@@ -2085,6 +2089,12 @@ fn check_told(
             // E09 T18c: a town event, its owner's; no plan's town has one before E09 T19 (the
             // writer's events), what it gives and builds told around it as above.
             GameEvent::TownEventFired { player, .. } => prop_assert_eq!(player, viewer),
+            // E10 T4: the game's end, the days the viewer's alone, a defeat and the result public
+            // (folded by the wire's fold, `h3-protocol`).
+            GameEvent::LastTownLost { player } | GameEvent::DaysLeft { player, .. } => {
+                prop_assert_eq!(player, viewer);
+            }
+            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. } => {}
             // E09 T39b2: a Den of Thieves' Thieves' Guild, the visitor's owner's alone; a snapshot
             // no view holds. Since E09 T40b the plans lay out Dens (`taverns`): the comparison
             // ends when the viewer is shown one (below).
