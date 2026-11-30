@@ -117,6 +117,7 @@ impl Inputs {
             picture_sets: rmg_limits.picture_sets,
             rock_pictures: rmg_limits.rock_pictures,
             object_settings: rmg_limits.object_settings,
+            guard_tables: rmg_limits.guard_tables,
         };
         let obstacles =
             h3_formats::exe::obstacle_data(&exe_bytes).map_err(|e| format!("Heroes3.exe: {e}"))?;

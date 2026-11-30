@@ -476,6 +476,7 @@ pub fn generate<T: Trace>(
                 creatures: &creatures,
                 format: run.format,
                 strength: run.monsters.strength(),
+                values: &tables.guards,
                 roe_guard_walk: quirks.is_enabled(RMG_ROE_GUARD_WALK),
             },
             shipyard_sites_repeated: quirks.is_enabled(RMG_SHIPYARD_SITES_REPEATED),

@@ -113,6 +113,7 @@ pub(super) fn no_guards() -> GuardInput<'static> {
         creatures: &[],
         format: MapFormat::SoD,
         strength: 3,
+        values: &crate::guards::tests::TABLES,
         roe_guard_walk: true,
     }
 }

@@ -93,6 +93,7 @@ impl World {
                 creatures: &self.creatures,
                 format: MapFormat::SoD,
                 strength: 3,
+                values: &crate::guards::tests::TABLES,
                 roe_guard_walk: true,
             },
             shipyard_sites_repeated: self.repeated,

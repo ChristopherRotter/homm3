@@ -1,7 +1,8 @@
 use h3_content::{PackManifest, Ruleset};
 use h3_pack::{SYNTHETIC_CORE, SYNTHETIC_EXT_CORE};
 use h3_rmg::{
-    GeneratorTables, ObjectSettings, RmgCompileError, RmgPack, RmgRuleset, Strength, ZoneKind,
+    GeneratorTables, GuardTables, ObjectSettings, RmgCompileError, RmgPack, RmgRuleset, Strength,
+    ZoneKind,
 };
 
 use super::*;
@@ -211,6 +212,12 @@ fn the_synthetic_tables_compile_as_written() {
             picture_sets: synthetic_picture_sets(),
             rock_pictures: synthetic_rock_pictures(),
             object_settings: synthetic_object_settings(),
+            guards: GuardTables {
+                threshold_low: [50_000, 2_500, 1_500, 1_000, 500, 0],
+                threshold_high: [50_000, 7_500, 7_500, 7_500, 5_000, 5_000],
+                factor_low: [0, 2, 3, 4, 6, 6],
+                factor_high: [0, 2, 3, 4, 4, 6],
+            },
         })
     );
     let generator = part.generator().unwrap();
@@ -338,11 +345,14 @@ fn the_generators_tables_are_checked_and_replaced() {
          map_limits = []\nzone_limits = [[0, 1]]\nlayout_cos = {COS:?}\nlayout_sin = {COS:?}\n\
          terrain_towns = {:?}\nnative_terrains = {:?}\npicture_sets = [{}]\n\
          rock_pictures = []\nobject_not_entered = \"{none}\"\nobject_from_above = \"{none}\"\n\
-         object_removable = \"{none}\"\nobject_class_groups = []\n",
+         object_removable = \"{none}\"\nobject_class_groups = []\n\
+         guard_threshold_low = {six:?}\nguard_threshold_high = {six:?}\n\
+         guard_factor_low = {six:?}\nguard_factor_high = {six:?}\n",
         [[8, -1, 0, 0]; 9],
         [8; 9],
         "{ through_dirt = false, land = false, share = 0, pictures = [] }, ".repeat(9),
         none = "0".repeat(232),
+        six = [7; 6],
     );
     let part = compile(
         &[(SYNTHETIC_CORE, SYNTHETIC_RMG), (SYNTHETIC_EXT_CORE, &ext)],
@@ -352,6 +362,7 @@ fn the_generators_tables_are_checked_and_replaced() {
     assert_eq!(part.generator().unwrap().zone_limits, [(0, 1)]);
     assert_eq!(part.generator().unwrap().native_terrains, [8; 9]);
     assert!(part.generator().unwrap().rock_pictures.is_empty());
+    assert_eq!(part.generator().unwrap().guards.factor_high, [7; 6]);
     assert_eq!(
         part.generator().unwrap().object_settings_of(136).unwrap(),
         &ObjectSettings {
@@ -460,6 +471,17 @@ fn the_hash_covers_every_table() {
         ("object_from_above = \"0", "object_from_above = \"1"),
         ("object_removable = \"0", "object_removable = \"1"),
         ("[[136, 135]]", "[[136, 134]]"),
+        // The guard tables (E14 T4d2).
+        (
+            "guard_threshold_low = [50000",
+            "guard_threshold_low = [50001",
+        ),
+        (
+            "guard_threshold_high = [50000",
+            "guard_threshold_high = [50001",
+        ),
+        ("guard_factor_low = [0", "guard_factor_low = [1"),
+        ("guard_factor_high = [0", "guard_factor_high = [1"),
     ] {
         assert!(SYNTHETIC_RMG.contains(from), "{from}");
         assert_ne!(base, hash(&SYNTHETIC_RMG.replacen(from, to, 1)), "{from}");
@@ -549,6 +571,11 @@ fn malformed_files_are_refused() {
     assert!(matches!(parse("bogus = 1"), Err(RmgPackError::Syntax(_))));
     assert!(matches!(
         parse(&SYNTHETIC_RMG.replacen("kind = \"treasure\"", "kind = \"castle\"", 1)),
+        Err(RmgPackError::Syntax(_))
+    ));
+    // A guard table of five strengths.
+    assert!(matches!(
+        parse(&SYNTHETIC_RMG.replacen("[0, 2, 3, 4, 4, 6]", "[0, 2, 3, 4, 4]", 1)),
         Err(RmgPackError::Syntax(_))
     ));
     for (from, to) in [

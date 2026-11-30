@@ -718,7 +718,11 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
         if row.wide {
             0
         } else {
-guard_value(row.value, self.input.guards.strength)
+            guard_value(
+                row.value,
+                self.input.guards.strength,
+                self.input.guards.values,
+            )
         }
     }
 

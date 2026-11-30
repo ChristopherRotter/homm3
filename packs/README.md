@@ -846,7 +846,7 @@ profile, quirks, resources, terrains, factions, obstacles, all creature fields i
 and upgrades, the battle parameters and the hero content (spells with their battle magic) with
 the artifacts and the hero parameters; replays record it.
 
-## The map generator's tables (`rmg.toml`, E14 T2b, T2c, T4b)
+## The map generator's tables (`rmg.toml`, E14 T2b, T2c, T4b, T4d2)
 
 The rmg part (ADR-0029 point 5; `crates/h3-rmg`, parsed by `crates/h3-pack-rmg`) holds the original
 generator's three tables as the game reads them: the values as `c_atoi` reads them, a mark's
@@ -928,6 +928,10 @@ object_from_above = "0001…"      # 0x41B500; E14 T4b), one mark per class: +0x
 object_removable = "0000…"       # +0x1 (entered from above), +0x2 (removable); the classes whose
 object_class_groups = [[165, 114], …] # +0x8 (their templates' class, rmg_objects_read) is not
                                  # their own: class and group, in order (a class twice: the last)
+guard_threshold_low = [50000, 2500, …] # a connection's guard value tables by monster strength 0
+guard_threshold_high = [50000, 7500, …] # to 5 (E14 T4d2, RMG-CON-018): the low and high
+guard_factor_low = [0, 2, 3, 4, 6, 6]   # thresholds (0x6823F0, 0x682408) and their factors
+guard_factor_high = [0, 2, 3, 4, 4, 6]  # (0x682420, 0x682438), six values each
 ```
 
 The `.msk` is the one `msk_load` 0x514610 finds: the picture's name from its last `.` replaced
@@ -944,8 +948,8 @@ types from -1 to 8 and a terrain from 0 to 8 per town type, or without nine pict
 shares up to 100, each set and rock's of at most 127 pictures of shapes up to 28, or without 232
 object settings whose class groups are below 232 (a flag or variant other than 0 and 1, runs past
 127 pictures, object settings' mark strings of another length than 232 or a class group's class
-past 231, a colour mask not of 48 marks and a footprint outside 1-8 × 1-6 are refused when the
-pack is read). The harvested `ab` pack carries 8XM8's six overrides (RMG-QUIRK-22, from the
+past 231, a colour mask not of 48 marks, a footprint outside 1-8 × 1-6 and a guard table not of
+six values are refused when the pack is read). The harvested `ab` pack carries 8XM8's six overrides (RMG-QUIRK-22, from the
 gap-fill); `cargo xtask verify --with-original-data` also compares the compiled part with the text
 tables (`crates/h3-pack-rmg/examples/original_data.rs`) and the packs' `.msk` fields and object
 settings with the sprite archives and the executable (`crates/h3-harvest/examples/original_data.rs`).
