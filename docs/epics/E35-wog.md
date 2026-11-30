@@ -1,0 +1,191 @@
+# E35 — In the Wake of Gods (WoG)
+
+Status: **refined** 2026-11-30 (WOG-Q1), increment 1 refined, not started · Lane: **wog** (code
+`WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
+objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
+survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
+
+## Goal
+
+A game can be played with WoG's rules and content, truthful to one pinned WoG build, as a pack
+set on top of `base` + `ab` + `sod`: WoG's core (Commanders, stack experience, the new creatures,
+artifacts, heroes' specialties and objects) and its optional WoGify scripts, the scripts ported
+natively as ruleset options rather than interpreted. Which WoG build is the oracle, and which
+fixes count as WoG, is settled by increment 1's survey, not assumed.
+
+## What the first look found (2026-11-30, the refinement; the user's `D:\Heroes3\HoMM 3 WoG`)
+
+- **The install is ERA, not classic WoG.** ERA Project assembly **2.304** (`ERA_Project.ini`,
+  `CHANGELOG.md`): `h3era.exe` (3 801 088 bytes, SHA-256 `451e208c…`) with `era.dll`
+  (`ced15e83…`), HD Mod's DLLs, a Lua runtime and a mod loader. WoG itself is the mod
+  `Mods/WoG` "In The Wake Of Gods (Core)" **3.9.20** (priority −4), plus `Mods/WoG Scripts`.
+  ERA's changelog warns that **ERA 3.0.0 rewrites every WoG object and script**: the
+  installation is a moving target and must be pinned by hashes.
+- **Same SoD base as the engine's.** The install's `Heroes3.exe` (`aac39e8c…`) and
+  `Data/H3bitmap.lod` (`774cbfa7…`) are byte-identical to the GOG Complete installation's
+  (`installation.md` §1). WoG is a delta over data and code the project already maps.
+- **WoG's data:** `Mods/WoG/Data/hmm35wog.pac`, a LOD archive of 925 entries (474 DEF, 336 MSK,
+  78 TXT, 25 PCX, 12 FNT); `wog.snd`, `wog.vid`, `wog_objects.snd`, `wog_png_data.zip`,
+  `wog_lang.zip`, `campaigns_data.pac`. The text tables that change or are new against SoD's:
+  `crtraits.txt` 202 → 232 lines (the new creatures), `sptraits.txt` 1 126 → 1 273,
+  `zcrtrait.txt`; **stack experience** `crexpbon.txt` (919 lines), `crexpmod.txt`, `zcrexp.txt`;
+  **Commanders** `znpc00.txt` (1 105), `znpc01.txt`; **WoGify options** `zsetup00.txt` (311),
+  `zsetup01.txt`; objects `zobjcts.txt`, `zaobjts.txt`, `zeobjts.txt`, `zcrbank.txt`,
+  `zdwell8.txt`, `zghost.txt`, `zsphinx0.txt`; battle and town texts `ztbatle.txt`,
+  `ztbuild.txt`, `ztcommn.txt`; WoG's own `rmg.txt` and `objects` lists.
+- **WoG's scripts:** `Mods/WoG Scripts/Data/s`, **92 `.erm` scripts** (with `.ert` text
+  files): the WoGify options (Enhanced Commanders, Enhanced Monsters, Creature Relationships,
+  Karmic Battles, Battle Extender, Rebalanced Factions, Week of Monsters, the 8th-level
+  dwellings, the new objects' behaviour, …) and `9000 wog - stdlib.erm`/`consts.erm`.
+- **WoG's code** is not one executable: `h3era.exe`, `era.dll`, the plugins in
+  `Mods/WoG/EraPlugins` (25 `.era`/`.dll`: `game bug fixes extended`, `wog native dialogs`,
+  `Objects_WoGObjectsExtender`, `Objects_CreatureBanksExtender`, `ERA_DwellingsExtender`,
+  `XXL`, …) and **33 binary patches** in `EraPlugins/AfterWoG` (several `.off`). `DebugMaps/`
+  ships symbol maps (`.dbgmap`) for most plugins, a reading aid.
+- **Not WoG, in the same install:** HotA objects bundled inside the WoG mod
+  (`wog_HotaObjects.pac`, `wog_HotaCreatureBanks.pac`, `Objects_CommonHotaObjectsPack.era`);
+  `WoG Fix Lite`; community mods (Advanced Classes, AMER HumanAI, Difficulty Mod, Mixed
+  Neutrals, Enhanced Henchmen, 10SSkills, BattleQueue, TrainerX, …; `Mods/list.txt`).
+- **Documentation shipped:** `Help/wog features.html`, `Help/ERM-Help.chm`, ERA's manual and
+  changelogs. Public: WoG 3.58f (2004) is the last classic release; its source code was released
+  later (licence to establish, T1b).
+
+## Decisions at the refinement (the user, 2026-11-30, WOG-Q1)
+
+1. **The oracle is settled by a survey, not now.** Increment 1 compares classic **WoG 3.58f**
+   with the installed **ERA 2.304 + WoG 3.9.20** and the user chooses at its checkpoint (one of
+   them, or one pinned with the other's differences as a profile). Whatever is chosen is pinned
+   by hashes; ERA's later releases are not followed.
+2. **The WoGify scripts are ported natively** as ruleset options, each a rule with an id, a
+   source and a test. **No ERM interpreter**: ADR-0006's Tier 4 stays out. A map's own ERM
+   scripts do not run; such a map imports without them, with a warning.
+3. **The mod set leans to WoG core + WoG Scripts + ERA's fixes**, settled at the same
+   checkpoint as decision 1 (each fix classified like the quirks ledger: a slip `faithful`
+   keeps, a `fixed` profile, or an exploit always fixed). The bundled HotA objects and the
+   community mods are out.
+4. **A lane of its own**, `wog` (code `WOG`), opened now for the reading; increment 1 writes
+   only new files (no rule code). The building waits for the base game's epics the features
+   rest on (E10, E12) and for E18's shape; its split between the wog lane's own crates and the
+   owning lanes' queues is the ADR draft's (T1e).
+5. **A checkpoint with the user per increment** (the domain lanes' way), and inside increment 1
+   at T1b (sourcing), T1d (the survey: decisions 1 and 3) and T1e (the ADR).
+6. **The installations are read-only** (AGENTS.md, extended to every folder the user connects:
+   `HoMM 3 WoG`, `HoMM 3 SoD`, `HoMM 3 HotA`, `HoMM 3 Complete`). What is needed is copied
+   into `original-data/wog/` (gitignored); nothing original is committed (ADR-0009). WoG's
+   harvested gameplay data and names go into a `wog` pack (Q13's rule).
+
+**Agent proposals** (to confirm at T1e; change freely until then):
+
+- A `wog` pack depending on `sod`; the WoGify options as Tier-2 parameters in a closed registry
+  (one flag or value per option, recorded in the replay header like the quirk flags), never
+  free-form switches read by name.
+- Commanders and stack experience are new state on heroes and stacks: they touch `h3-contracts`
+  and the battle's per-stack data (a hot path), so they get the bench gate from the first build.
+- The vision's non-goal "Fan-made extensions (WoG, HotA)" (`docs/01-vision.md`) is amended for
+  WoG, in T1e's shared change, as E14 amended it for the generator (and E34 may for HotA).
+- The pack and options model follows E18's shape once E18 is refined; T1e's draft proposes WoG's
+  side of it rather than a WoG-only mechanism.
+
+## Scope
+
+- Sourcing and cataloguing the WoG builds (ERA 2.304 as installed; WoG 3.58f from the user's
+  media or the official release).
+- A diff between them: text tables field by field, scripts script by script, code by
+  function where the executables allow it.
+- A survey of every WoG feature (core and each WoGify option): what it changes, which lane's
+  rules, its sources, its differences between the two builds, a size estimate; each ERA fix
+  classified.
+- An ADR draft: WoG as packs and options, its new state, its seams with each lane, ERM's
+  exclusion, WoG's requirements for E18.
+- Then, cut after T1e: the `wog` pack harvested; stack experience; Commanders; the new creatures'
+  abilities; the artifacts; the new objects (after E12); the WoGify options in batches by lane;
+  the clients' WoG assets.
+
+**Non-goals:** an ERM interpreter or Lua; maps' own ERM scripts; ERA's platform (mod manager,
+plugin API, its UI framework); HotA content (E34); the community mods; ERA 3.0
+and later; WoG campaigns (E20's, if ever); WoG's map editor; HD Mod features (E29); training the
+AI on WoG (a later AI epic, after the pack set exists).
+
+## Increment 1 — the reading, the oracle, the survey (refined)
+
+- **T1a The catalogue of the installed ERA build.** Copy the WoG mod, WoG Scripts, `h3era.exe`,
+  `era.dll`, the plugins, the AfterWoG patches and the debug maps into `original-data/wog/era-2.304/`.
+  A catalogue (the survey's §1, `docs/rules/surveys/E35-wog.md`; the build's identity lines for
+  `installation.md` go to the battle lane's inbox): every
+  file with size and SHA-256, the archives' layouts (`hmm35wog.pac` and the others), the text
+  tables that differ from SoD's and the new ones with their columns, the scripts with their
+  WoGify option numbers (`zsetup00.txt`), the plugins and which are on. `h3-formats` reads the
+  `.pac` archives already (LOD); anything it cannot is noted for the battle lane's inbox.
+- **T1b Sourcing WoG 3.58f** (with the user). The user provides the installer (their media or
+  the official 3.58f release); it is installed into a folder of its own, its files hashed and
+  copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
+  is recorded: it decides whether experiments can be played in it. The released WoG source:
+  where it is, which licence; stop and ask before reading it (licence doubt, AGENTS.md).
+  **Stop for the user.**
+- **T1c The diff.** Text tables field by field (3.58f against ERA, each against SoD); the
+  scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
+  noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),
+  matched against SoD's map (`docs/exe/map.toml`) where the build allows. The output's listings
+  stay out of git, a committed summary in the survey.
+- **T1d The survey** (`docs/rules/surveys/E35-wog.md`). One entry per feature: the core
+  (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
+  heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
+  touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),
+  its difference between the builds, its random draws, a size estimate, and its classification
+  (WoG rule, ERA fix, slip, interface only). The ERA fixes listed with a proposed
+  classification. **Stop for the user:** the oracle (decision 1), the mod set and each fix's
+  class (decision 3), which features are built and in what order.
+- **T1e The ADR draft** in `docs/lanes/wog/adr-drafts/`: the `wog` pack and its options
+  registry, their place in the ruleset hashes and the replay header, Commanders and stack
+  experience as state (contracts, the battle's hot path), the seams with each lane and who
+  builds what, the import of a WoG map (its ERM dropped, decision 2), ERM's exclusion, the
+  vision's amendment. WoG's requirements for E18 (what an extension adds and changes) are handed
+  over at this checkpoint, beside E34's for HotA. **Stop for the user's review.**
+- **T1f The cut** of increments 2 onwards, each with its owner, rules, ledger entries and exit.
+
+**Increment 1's exit:** both builds catalogued with hashes (or 3.58f's absence recorded with the
+user's decision); every WoG feature and ERA fix in the survey; decisions 1 and 3 answered; the
+ADR draft reviewed; increments 2 onwards cut.
+
+## Increments 2 onwards (sketch; cut at T1f)
+
+| Inc | Scope | Owners (proposal) |
+|---|---|---|
+| 2 | The `wog` pack: creatures, artifacts, spells' texts, heroes' specialties, objects' data harvested; the options registry; a game set up with `wog` | wog, battle (harvest) |
+| 3 | Stack experience: ranks, bonuses, the experience gained in battle | wog with battle |
+| 4 | Commanders: classes, skills, the battle stack, revival, the adventure side | wog with battle, adventure, town |
+| 5 | The new creatures' abilities and the 8th-level dwellings | wog with battle, town |
+| 6 | The new objects (after E12) | wog with adventure |
+| 7+ | The WoGify options, in batches by lane; the clients' WoG assets and screens | wog, the owning lanes, client, map-client |
+
+## Exit criteria
+
+1. The oracle pinned by hashes in the catalogue; the mod set and each fix's class decided.
+2. The ADR accepted (within E18's shape); every feature the user chose is a rule with its source, built and tested
+   with and without `wog`, under each option it depends on.
+3. The `wog` pack harvested from the oracle's data; nothing original committed.
+4. Games without `wog` unchanged (replays' hashes untouched by WoG's code paths).
+5. Full `cargo xtask verify` green, including `--with-original-data` with WoG's data staged.
+
+## Leads and risks
+
+- **A moving target.** ERA changes WoG release by release (3.0.0 rewrites it all). Pinning by
+  hashes is the only defence; a later ERA is a new decision, not an update.
+- **Where the code is.** Classic WoG patches the executable; ERA spreads it over `h3era.exe`,
+  `era.dll`, plugins (Delphi and C++) and binary patches. A function-level diff against SoD's map
+  may cover only part of it; the scripts and the documentation are then the main sources, and
+  observation (experiments in the oracle) settles conflicts.
+- **SoD 3.2 and SafeDisc.** Classic WoG was built on SoD 3.2; E11 found SoD 3.2's retail
+  executable SafeDisc-encrypted (`docs/lanes/battle/e11-sod32-findings.md`). WoG's executable may
+  be unprotected or not: T1b finds out, and E11's T1 may share the finding.
+- **Licence.** The WoG source's licence is unknown here; ERA's components may each carry their
+  own. Nothing is read or ported before the user answers (ADR-0009).
+- **Scale.** 92 scripts and a large core: the survey's estimates and T1d's choice keep the build
+  to what the user wants. Options interact (Enhanced Commanders with Commanders, Karmic Battles
+  with Creature Relationships); the survey records each dependency.
+- **Truthful randomness.** ERM scripts draw from WoG's own random stream; reproducing a script's
+  outcome means reproducing its draws in order, as E14 does for the generator.
+- **The hot path.** Stack experience and Commanders add per-stack and per-side data to the
+  battle; the bench gate applies from the first build, and a game without `wog` must not slow.
+- **Per-player options.** The WoGify dialog is per player and saved per setup; who decides a
+  game's options (the host, the map, the server) is the ADR's.
