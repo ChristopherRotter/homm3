@@ -26,8 +26,8 @@ use crate::template::KeptConnection;
 
 mod connect;
 mod islets;
-/// The joining and its cost flood ([`join::cost_flood`]: step 7's junction paths and the
-/// connections flood with it).
+/// The joining and its cost flood ([`join::cost_flood`]: step 7's junction paths
+/// ([`crate::junctions`]) and the connections flood with it).
 pub(crate) mod join;
 mod seal;
 
@@ -86,7 +86,7 @@ pub(crate) struct PlanInput<'a> {
 }
 
 /// +0x2C bit 0: a pending Border Guard, whose cell keeps its bits 26 and 27.
-const fn pending(guard: u32) -> bool {
+pub(crate) const fn pending(guard: u32) -> bool {
     guard & 1 != 0
 }
 
@@ -94,7 +94,7 @@ const fn pending(guard: u32) -> bool {
 const PENDING: u32 = 0x1F;
 
 /// The cells of the 3 × 3 around (x, y) clamped to a map of `w` × `h`, row by row.
-fn around(w: i32, h: i32, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
+pub(crate) fn around(w: i32, h: i32, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
     let (x0, x1) = (x.wrapping_sub(1).max(0), x.wrapping_add(2).min(w));
     let (y0, y1) = (y.wrapping_sub(1).max(0), y.wrapping_add(2).min(h));
     (y0..y1).flat_map(move |v| (x0..x1).map(move |u| (u, v)))
@@ -488,4 +488,4 @@ pub(crate) fn plan<T: Trace>(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
