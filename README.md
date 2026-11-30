@@ -72,7 +72,8 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after all of E10 and E31 |
 
 Not started yet (sketches in the backlog): map-object long tail (E12), the custom map generator (E30), web portal (E21), packaging and hosting
-(E22), ranked play in the native client (E28), HD layouts (E29), campaigns (E20), save import (E19).
+(E22), ranked play in the native client (E28), the HD mod's content (E29, refined), graphics options (E32), HD's
+simultaneous turns and tournament features (E33), HotA's content (E34), campaigns (E20), save import (E19).
 
 ## Quick start
 
