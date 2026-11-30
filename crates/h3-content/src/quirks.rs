@@ -150,6 +150,12 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.cosmetic",
     "quirk.rmg.least_town_skipped",
     "quirk.rmg.fill_start_on_border",
+    "quirk.rmg.border_guard_both_sides",
+    "quirk.rmg.underground_wide_walled",
+    "quirk.rmg.roe_guard_walk",
+    "quirk.rmg.shipyard_sites_repeated",
+    "quirk.rmg.monolith_channels_shared",
+    "quirk.rmg.keymaster_colour_unset",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -515,6 +521,42 @@ pub const RMG_LEAST_TOWN_SKIPPED: QuirkFlag = QuirkFlag(60);
 /// later zone's fill starts in. Read by step 2 (E14 T4b).
 pub const RMG_FILL_START_ON_BORDER: QuirkFlag = QuirkFlag(61);
 
+/// RMG-QUIRK-7 (survey `E14-generator.md` §2.3; registered at E14 T4d2 with step 6's Border
+/// Guards, decision 16): a flagged connection's second Border Guard (Q's, the second level's
+/// gate, the second monolith entrance's) is tried after the first was placed too, each one's
+/// Keymaster's Tent beyond the other guard. Off: the second only when the first was not placed.
+/// Read by step 6 (E14 T4d2).
+pub const RMG_BORDER_GUARD_BOTH_SIDES: QuirkFlag = QuirkFlag(62);
+
+/// RMG-QUIRK-9 (survey `E14-generator.md` §2.3; registered at E14 T4d2, decision 16): step 6's
+/// zone walls (`rmg_zone_borders_close` 0x53F880) wall a zone on level 1 along a wide connection
+/// too. Off: level 1 as level 0, a wide connection's border open. Read by step 6 (E14 T4d1).
+pub const RMG_UNDERGROUND_WIDE_WALLED: QuirkFlag = QuirkFlag(63);
+
+/// RMG-QUIRK-10 (survey `E14-generator.md` §2.3; registered at E14 T4d2, decision 16): an RoE
+/// map's guard monster draw (`rmg_guard_monster_create` 0x540B20) walks down from creature 144,
+/// not from 116, the last it filtered, so creature 117 can be drawn uncounted. Off: the walk
+/// starts at 116. Read by the guard monsters (E14 T4d1).
+pub const RMG_ROE_GUARD_WALK: QuirkFlag = QuirkFlag(64);
+
+/// RMG-QUIRK-19 (survey `E14-generator.md` §2.3; registered at E14 T4d2, decision 16): a shipyard
+/// site (`rmg_shipyard_site_fits` 0x541960) enters the draw's list once per land cell it is found
+/// from. Off: once. Read by step 6's shipyards (E14 T4d1).
+pub const RMG_SHIPYARD_SITES_REPEATED: QuirkFlag = QuirkFlag(65);
+
+/// RMG-QUIRK-26 (survey `E14-generator.md` §2.3; registered at E14 T4d2, decision 16): a one-way
+/// monolith connection (`rmg_connection_by_monoliths` 0x542CE0) is one channel whose entrances
+/// lead to either exit, its own zone's among them. Off: a connection whose channel is not the
+/// last takes the next for the other direction, each entrance leading to the other zone's exit.
+/// Read by step 6's monoliths (E14 T4d1).
+pub const RMG_MONOLITH_CHANNELS_SHARED: QuirkFlag = QuirkFlag(66);
+
+/// RMG-QUIRK-27 (survey `E14-generator.md` §2.1, §2.3; registered at E14 T4d2, decision 17): the
+/// generator's Keymaster colour +0xF5C is never initialised, so no Keymaster's Tent prototype
+/// matches it and no Border Guard is placed (`rmg_border_guard_place` 0x540D60). Off: the colour
+/// is 0 at the start and the guards and tents are placed. Read by step 6 (E14 T4d2).
+pub const RMG_KEYMASTER_COLOUR_UNSET: QuirkFlag = QuirkFlag(67);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -557,7 +599,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 62);
+        assert_eq!(REGISTRY.len(), 68);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -577,6 +619,12 @@ mod tests {
                 "quirk.rmg.cosmetic",
                 "quirk.rmg.least_town_skipped",
                 "quirk.rmg.fill_start_on_border",
+                "quirk.rmg.border_guard_both_sides",
+                "quirk.rmg.underground_wide_walled",
+                "quirk.rmg.roe_guard_walk",
+                "quirk.rmg.shipyard_sites_repeated",
+                "quirk.rmg.monolith_channels_shared",
+                "quirk.rmg.keymaster_colour_unset",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -597,6 +645,12 @@ mod tests {
                 RMG_COSMETIC,
                 RMG_LEAST_TOWN_SKIPPED,
                 RMG_FILL_START_ON_BORDER,
+                RMG_BORDER_GUARD_BOTH_SIDES,
+                RMG_UNDERGROUND_WIDE_WALLED,
+                RMG_ROE_GUARD_WALK,
+                RMG_SHIPYARD_SITES_REPEATED,
+                RMG_MONOLITH_CHANNELS_SHARED,
+                RMG_KEYMASTER_COLOUR_UNSET,
             ]
             .map(Some)
         );
@@ -800,7 +854,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 62);
+        assert_eq!(REGISTRY.len(), 68);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -814,7 +868,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..62).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..68).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

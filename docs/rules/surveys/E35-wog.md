@@ -45,6 +45,12 @@ number of the WoGify dialog (`zsetup01.txt`'s ERM column), as the scripts read i
 | `Mods/list.txt` | 222 | `14f96ccac0a07deb66a160d42ac9ee42b1fbc28d94e699cce79432c3bd57e732` |
 | `ERA_Project.ini` | 405 | `cc18266d75688dcfd2852942958dc46cc5354a5a3c9efd9870ea5b681026d9df` |
 
+**The build is a public git tag.** The installation's own updater points to GitHub
+`ERA-Projects/era-project-eng` (`ERA_Project.ini`'s `[GitHub]`), and that repository's tag
+**`2.304`** (commit `233993be3eea4646b5c9f351e74f0bb51101adf6`, the head of `main` on
+2026-11-30) holds `ERA_Project.ini`, `era.dll`, `h3era.exe` and `Mods/WoG/Data/hmm35wog.pac`
+byte for byte as installed (checked at T1b): the oracle candidate can be fetched again from it.
+
 **The SoD base is Complete's.** All 291 files of the GOG Complete installation are in the WoG
 installation byte for byte (`Heroes3.exe` `aac39e8c…`, the four LODs, `VIDEO.VID`, the maps),
 except `SMACKW32.DLL`, which ERA replaced by its own `smackw32.dll` (138 752 bytes). The
@@ -404,3 +410,122 @@ non-goal.
 - **Observation** needs a copy of the installation with the mod list cut to WoG (§1.3).
 - **For the rmg lane, later** (no action now): WoG's `Rmg.txt` (+310 objects), `Rand_trn.txt`
   (rescored) and the 19 HD templates in `Mods/WoG/_HD3_Data/Templates`.
+
+## 2 Sourcing (T1b)
+
+### 2.1 The sources and their licences (2026-11-30)
+
+The rule for all of them (decision 7, WOG-Q2): **read for facts only**, as `Heroes3.exe` under
+ADR-0009 amendment 3; findings in our own words and numbers, with file, function and address
+names as pointers; no code copied, translated or ported.
+
+| Source | What it is | Licence as found | Use |
+|---|---|---|---|
+| [`ERA-Projects/era-project-eng`](https://github.com/ERA-Projects/era-project-eng) | ERA's packaged build, 306 commits, tags per release; tag `2.304` = the user's installation (§1.1). Compiled `h3era.exe`, DLLs, the mods, data, tools; **no source code**. Author and coordinator daemon_n | MIT, "Copyright (c) 2023 ERA-Projects": not taken to cover the bundled work of the WoG team, Berserker, Baratorch (HD Mod) or 3DO | the oracle candidate; data and scripts read; gameplay data harvested later under Q13's rule (decision 6) |
+| [`ethernidee/era`](https://github.com/ethernidee/era) (with `ethernidee/vfs`, `ethernidee/b2`; ported to modern Delphi in `ethernidee/era-modern`) | ERA's engine, `era.dll`, in Delphi: ERM, the mod loader, the LOD manager ("based on … WoG Sources by ZVS" in `Lodman.pas`'s header), the game's records (`Heroes.pas`); by Alexander Shostak (Berserker, EtherniDee); about 950 commits | **none** (no licence file, no statement) | read for facts (T1c, T1d): where ERA changes WoG |
+| [`GrayFace/wog`](https://github.com/GrayFace/wog) | WoG **3.59 alpha** in C++ (`T1`, `Lua`, `Data`, `Mods`, `Build`; 138 commits, last pushed 2018-05-18): the WoG source as released and continued by GrayFace (sergroj); needs a clean 3.58 install to run; its executable `WogT1.exe` | **none** | read for facts: WoG's own code (the receivers in `erm.cpp`, the hooks), as a guide to 3.58f's and `h3era.exe`'s WoG sections |
+| WoG 3.58f (October 2004) | the last classic release: an installer onto an existing SoD or Complete installation ("a full WoG package (3.58f)", all patches from 3.51 included, per [maps4heroes](https://maps4heroes.com/heroes3/in_the_wake_of_gods.php); also listed on ModDB) | WoG's own terms, unknown here | catalogued at T1b as ERA was at T1a, once the user installs it |
+| `Help/wog features.html`, `ERM-Help.chm`, ERA's manual (§1.8) | documentation | as the package | read as sources (labelled) |
+
+**Status:** catalogued from its package (§2.2 to §2.7); not installed (§2.7).
+
+### 2.2 The package and its identity
+
+The user downloaded the full package `allinone_358f.exe` (39 772 669 bytes, SHA-256
+`4b65bcde8fc087d2e682a7abdde3e7a4bfd68162e2d4608779e91ce6f234bee4`), a self-extractor, and
+unpacked it beside a fresh copy of Complete in `D:\Heroes3\HoMM 3 WoG 358f` (its 291 Complete
+files equal Complete's: the installer wrote nothing). Copied to the PC's
+`original-data/wog/3.58f/package/`; every file's hash in
+[`E35-wog-3.58f-files.tsv`](E35-wog-3.58f-files.tsv) (the package's 14, then the 283 non-asset
+files inside the parts).
+
+| Part | `INFORM.TXT`'s name | Archive bytes | Files | Bytes unpacked |
+|---|---|---:|---:|---:|
+| `main1.wog` | Common Graphics (obligatory) | 9 597 423 | 2 396 | 26 732 545 |
+| `main2.wog` | Main Part (obligatory) | 5 835 575 | 511 | 17 303 445 |
+| `main3.wog` | Creatures in Battle (obligatory) | 7 075 256 | 43 | 20 536 574 |
+| `main4.wog` | Localized Part (obligatory) | 5 178 224 | 618 | 10 480 607 |
+| `main5.wog` | Background Music (optional) | 2 773 071 | 7 | 2 801 039 |
+| `main6_optional.wog` | Animated H3 Objects (optional) | 1 038 225 | 135 | 9 334 891 |
+| `main7_optional.wog` | Animated Trees (optional) | 818 929 | 135 | 1 255 026 |
+| `main8_optional.wog` | Battle Decorations (optional) | 266 123 | 16 | 719 245 |
+| `Video_short.wog` | Video [Short] (obligatory) | 6 845 809 | 16 | 7 293 097 |
+
+The parts are RAR archives. **`unrar` tests all nine as intact; `unar` (The Unarchiver) fails on
+entries of `main2` and `main4`** (an old RAR method it lacks), which looks like corruption but
+is not. `Install.exe` is "WoG InstallShield v 2.65" (Delphi; the same file as the package's
+updater `H3wUpd.exe`, SHA-256 `f740d573…`), driven by `lang.txt` and each part's scripts.
+
+### 2.3 What an installation does
+
+Each part carries `ACTION.TXT` (the steps), `H3BITMAP.TXT` and `H3SPRITE.TXT` (files to insert),
+`INFORM.TXT` and `INSTMULT.TXT`. The installer works on the game's own folder:
+
+- **It inserts files into the game's `Data/H3bitmap.lod` and `Data/H3sprite.lod`**, in part
+  order (a later part's file replaces an earlier one's): 87 into the bitmap LOD (43 BMP, **38
+  TXT**, 4 H3C, 2 FNT), 2 591 into the sprite LOD (DEF, MSK and 1 739 `.msg`, a WoG mask kind).
+  ERA's `hmm35wog.pac` repackages these as an archive of its own.
+- **It unpacks loose files** (`UNRA`): `data/` (739 files: `data/s` 178 with the scripts,
+  `data/zvs/lib1.res` 468 and `cmp.res` 72, ZVS's dialog library; `data/p`; `data/Text
+  Resources Copy`, copies of the stack experience and dialog tables with two how-to texts), the
+  executables (`h3wog.exe`, `zvslib1.dll`, `h3wmaped.exe`, `h3wcmped.exe`, `h3wupd.exe`,
+  `IFC20.dll`, `unrar.dll`), `maps/` (the tutorial and *Cave of Gerfrex*; the four campaigns go into the bitmap LOD),
+  `Documentation/` (ERM 3.56 to 3.58 references, **`patch358f_hard_coded_changes.txt` and
+  `patch358f_script_changes.txt`**, network and map-maker notes), `WoG Features.htm`, `mp3/`.
+- **It backs up and deletes** the old WoG files (`CMPC`, `DELL`: `*.erm`, `*.txt`, … into
+  `backup/`) and **writes the registry** (`Software\New Life of Heroes\Heroes of Might and Magic
+  III\3.5`: the game's options and `AppPath`), Start-menu icons.
+- `UNR2` writes `H3blade.exe` and the four AB files (`h3ab_bmp.lod`, …) only if missing: in
+  the package they are **1-byte placeholders**; no original game file is bundled.
+
+### 2.4 The executable
+
+| File | Bytes | SHA-256 | Identity |
+|---|---:|---|---|
+| `h3wog.exe` | 3 440 640 | `ccb44ccf40806bde24fd119c7b4cc8caeaaac2b2f2c8839276ce6c446a882450` | VERSIONINFO as `h3era.exe`'s: OriginalFilename `H3WOG.EXE`, FileVersion 3.5, link-time field 1996-02-26 |
+| `zvslib1.dll` | 2 932 224 | `d373b51037873555972268af091939983819df243ce862b88ec0fa7ab2a6138d` | "zvs library #1", WoG Team, 2004.9.23.810, linked 2004-09-23 |
+
+**`h3wog.exe` and ERA's `h3era.exe` share the base byte for byte:** the first `.text` and
+`.rdata` are equal in every byte, `.data` in 99.7 % (SoD 3.2's code with WoG's hooks, §1.1:
+290 of H3API's 325 functions match there as in `h3era.exe`, and all 325 are equal between the
+two at their 3.2 addresses). **WoG's own code differs:** its `.text` at RVA 0x301000 is 0x7E366
+bytes in 3.58f and 0x835FB in ERA (4.6 % equal at the same offset: rebuilt, functions moved);
+`.data` 0x2191CD4 against 0x21AE12C bytes virtual; `.rsrc` 40 960 against 327 680 bytes in the
+file. T1c matches the two WoG sections function by function.
+
+### 2.5 The tables
+
+The 38 tables 3.58f inserts into `H3bitmap.lod` (no table is loose in `data/`), compared with
+SoD's and with ERA's (§1.5), byte for byte and then ignoring whitespace-only fields:
+
+| Against | Equal | Differ | Absent there |
+|---|---:|---:|---:|
+| SoD's | 0 | 10 (`artevent`, `artraits`, `cranim`, `crtraits`, `genrltxt`, `objnames`, `randtvrn`, `restypes`, `sptraits`, `sstraits`) | 28 (WoG's own) |
+| ERA's | 21 | 14 (`artevent`, `crexpbon`, `crtraits`, `genrltxt`, `objnames`, `sptraits`, `zaobjts`, `zcrexp`, `zcrtrait`, `zeobjts`, `zmess00`, `znpc00`, `zobjcts`, `zsetup01`) | 3 (`crtrait0`, `zamptext`, `zelp`) |
+
+So **ERA alone changed** `arraytxt`, `credits`, `Rmg.txt`, `Rand_trn.txt` (3.58f leaves them
+SoD's) and added `sptraits.txt`'s 123 placeholder rows (3.58f has SoD's 92 rows, changed);
+`artraits`, `cranim`, `randtvrn`, `restypes` and `sstraits` are 3.58f's as ERA ships them.
+3.58f's `zsetup01.txt` (the WoGify dialog, the same eleven columns with the texts inline: 239
+rows) **does not parse under the engine's reader**: a quoted field is never closed (66 quotes).
+T1c compares the 14 field by field.
+
+### 2.6 The scripts
+
+`data/s`: **`script00.erm` to `script77.erm`** (78; 71 with an `.ert`), `Usage358.txt`, 28
+pictures. ERA's dialog names 73 classic numbers in its `Script` column (§1.6); of 3.58f's 78,
+**0, 22, 24, 62, 63 and 77** are not among them, and ERA's dialog names one, **253**, that
+3.58f does not have. T1c pairs each classic script with ERA's renumbered file.
+
+### 2.7 Does it run
+
+**Not installed.** The installer failed on the user's Windows 10 (a Complete 4.0 copy) and
+Windows 7 (SoD 3.2) after its notice to set the system language and location to English and
+the USA, with both systems so set (the user, 2026-11-30). The parts are intact (§2.2). The
+installer looks for the game in the registry (`Software\New World Computing\Heroes of Might and
+Magic…`; its message "cannot find a WoG or SoD record in your Registry") and logs to a
+`WOGLOGS` folder in the game's folder: a GOG installation or a copied folder may lack that
+record (a guess, not checked). **A manual installation** is possible from §2.3: unpack the parts,
+insert the listed files into copies of the two LODs (`h3_formats::lod::build` writes LODs),
+copy the loose files. Whether 3.58f must run (observation in it) follows from the oracle's
+choice at T1d.

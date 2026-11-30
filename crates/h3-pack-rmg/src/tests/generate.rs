@@ -867,7 +867,7 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-001, RMG-CON-002, RMG-CON-003, RMG-CON-004, RMG-CON-005, RMG-CON-006
 // covers: RMG-CON-007, RMG-CON-008, RMG-CON-009, RMG-CON-010, RMG-CON-011, RMG-CON-012
 // covers: RMG-CON-013, RMG-CON-014, RMG-CON-015, RMG-CON-017, RMG-CON-018, RMG-CON-020
-// covers: RMG-CON-021, RMG-TER-005
+// covers: RMG-CON-019, RMG-CON-021, RMG-TER-005
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
 /// in it and in steps 2 to 6, and its dumps after the frame and after steps 1 to 6 (the objects
@@ -881,8 +881,8 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// two-way in all, one-way in `l1-4p-a`, `xl1-6p-c2` and `xl2-8p-t4-islands`, RMG-QUIRK-26 on;
 /// `l1-4p-a`'s self-connection of 6LM10's zone 13 made twice by monoliths, both ends in the
 /// zone), with their guard monsters. `m1-2p-ready`'s three Border Guard connections are made by
-/// land, their tents finding no room in the original: the stub's (RMG-STUB-1, nothing placed)
-/// leaves the same map.
+/// land without a Border Guard, the Keymaster colour unset (RMG-QUIRK-27 in `faithful`: no tent
+/// prototype found, nothing placed or drawn, E14 T4d2).
 #[test]
 fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_6() {
     let packs = original("base:faithful");
