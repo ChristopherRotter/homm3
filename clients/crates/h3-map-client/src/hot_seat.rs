@@ -27,9 +27,13 @@
 //!   pass ([`HotSeat::serve`]) plays what the seat sent and hands it what came since. The unowned
 //!   side's turns are the system actor's, chosen by the original's battle AI (all-seeing,
 //!   `h3_battle_ai::choose`, as `h3_sim::computer`'s) from a stream of the host's own, after every
-//!   command, so that whenever the host returns a human may act (or the game is over). A battle
-//!   between two players' sides (another human's or a computer colour's hero, town or garrison
-//!   attacked) is refused with an error (E24 M5 T6c: `CLT-STUB-5`, `MCL-STUB-3`).
+//!   command, so that whenever the host returns a human may act (or the game is over). **Two
+//!   humans' battle** (E24 M5 T6c, design §5.34: another human's hero, town or garrison
+//!   attacked): one seat over both sides (`GameSeat::both`), the attacker's record shown (the
+//!   human whose turn runs, the original's viewing player), each player's messages handed to it
+//!   in the order delivered, each command it sends played as its side's player's. A battle
+//!   against a computer colour's side is refused with an error (`MCL-STUB-3`, `MCL-STUB-5`: a
+//!   computer's turns are ended at once, and its side would idle).
 //! - **The clock:** the turn's duration (`turndur.txt`'s record, [`clock`]) the session's turn
 //!   timer; the host reads its clock into the session ([`HotSeat::elapse`], before the session's
 //!   [`HotSeat::deadline`]), and a turn whose time ran out is ended by the session's system actor,
@@ -48,7 +52,9 @@
 //! `StreamId::AGENT`, the kernel's stream for bots, `h3_sim::computer`'s system actor's), the
 //! messages kept from the battle's start until its return (one battle at a time: a later one's
 //! start replaces them), a duel's refusal after the engine opened it (play ends then, as before
-//! T6a every battle did).
+//! T6a every battle did). T6c's (agent decisions): a battle of two humans' record shown the
+//! attacker's, the other's start joining the kept battle by its owners, a refusal for a computer
+//! colour's side only.
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -70,7 +76,7 @@ use h3_protocol::wire::game::{
     Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation, GameQuery,
     GameRecordHeader, GameReject, MapIdentity,
 };
-use h3_protocol::wire::{ServerMessage, WireU64};
+use h3_protocol::wire::{ServerMessage, Side, WireU64};
 
 use crate::play::Game;
 
@@ -95,8 +101,8 @@ const SIDE_STEPS: usize = 4_096;
 /// The session's clock of the turn's duration `duration` (`turndur.txt`'s record, 0 to 10): its
 /// minutes the turn timer's limit, none for [`UNLIMITED`]; no level-up time, the default battle
 /// allowance (*provisional*: the server's model; MCL-Q75 (b), the user at E24 M5 T6a, wants no
-/// battle clock, so play's host holds the clock for every battle, `crate::play`, and a battle
-/// between two players' sides, the allowance's, is refused until T6c).
+/// battle clock, so play's host holds the clock for every battle, `crate::play`: a battle between
+/// two humans' sides, the allowance's, runs on a clock that stands still, E24 M5 T6c).
 ///
 /// # Errors
 /// A record past [`UNLIMITED`].
@@ -246,13 +252,40 @@ fn ends(message: &ServerMessage) -> bool {
         if events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
 }
 
-/// A human's battle the host holds (E24 M5 T6a): the player's messages from the `GameEvents`
-/// whose `BattleStarted` began it, and how many of them the last seat was handed.
+/// A human's battle the host holds (E24 M5 T6a): its humans by side, attacker first (both, a
+/// battle of two humans: E24 M5 T6c), their messages from the `GameEvents` whose `BattleStarted`
+/// began it, each with its player in the order they were delivered, and how many of them the last
+/// seat was handed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Fight {
-    player: PlayerId,
-    messages: Vec<ServerMessage>,
+    humans: [Option<PlayerId>; 2],
+    messages: Vec<(PlayerId, ServerMessage)>,
     handed: usize,
+}
+
+impl Fight {
+    /// The human whose battle it is: its attacker's, the human whose turn runs (in a battle of
+    /// two humans the other is the defender), else its defender's.
+    fn player(&self) -> Option<PlayerId> {
+        self.humans.into_iter().flatten().next()
+    }
+
+    /// Whether `player` is one of its humans.
+    fn holds(&self, player: PlayerId) -> bool {
+        self.humans.contains(&Some(player))
+    }
+}
+
+/// The kept `messages` handed to a battle's `seat`, in order: `player`'s (the record shown) as its
+/// own, the other human's of a battle of two as the other's (E24 M5 T6c, `GameSeat::both`).
+fn hand(seat: &mut GameSeat, player: PlayerId, messages: &[(PlayerId, ServerMessage)]) {
+    for (to, message) in messages {
+        if *to == player {
+            seat.receive(message);
+        } else {
+            seat.receive_other(message);
+        }
+    }
 }
 
 /// The game hosted in-process, a seat per player.
@@ -405,25 +438,32 @@ impl<'r> HotSeat<'r> {
     }
 
     /// The human whose battle the host holds (E24 M5 T6a), from the command that began it until
-    /// its return ([`HotSeat::returned`]); none without one.
+    /// its return ([`HotSeat::returned`]); none without one. In a battle of two humans (E24 M5
+    /// T6c) the attacker, whose turn runs.
     #[must_use]
     pub fn fighting(&self) -> Option<PlayerId> {
-        self.fight.as_ref().map(|f| f.player)
+        self.fight.as_ref().and_then(Fight::player)
     }
 
     /// The battle client's seat for the human's battle the host holds (E24 M5 T6a, design §5.33):
     /// made from the player's record's header and fed every message the host kept since the
     /// battle's start, so that it opened (`GameSeat::opened`: the window loads it,
     /// `h3_battle_client::battle::Ground::load_game`); none without a battle held. A host makes
-    /// one for each battle it shows; a later call makes another from the start.
+    /// one for each battle it shows; a later call makes another from the start. A battle of two
+    /// humans (E24 M5 T6c) gets one seat over both sides (`GameSeat::both`: the attacker's record
+    /// shown, the defender's turns played too).
     #[must_use]
     pub fn battle(&mut self) -> Option<GameSeat> {
-        let header = self.header(self.fighting()?);
+        let player = self.fighting()?;
+        let header = self.header(player);
+        let fight = self.fight.as_ref()?;
+        let other = fight.humans.into_iter().flatten().find(|&p| p != player);
+        let mut seat = match other {
+            Some(other) => GameSeat::both(&header, &self.header(other)),
+            None => GameSeat::new(&header),
+        };
         let fight = self.fight.as_mut()?;
-        let mut seat = GameSeat::new(&header);
-        for message in &fight.messages {
-            seat.receive(message);
-        }
+        hand(&mut seat, player, &fight.messages);
         fight.handed = fight.messages.len();
         seat.opened().then_some(seat)
     }
@@ -440,18 +480,23 @@ impl<'r> HotSeat<'r> {
     /// No battle held; a frame does not read or fold; the unowned side's turns do not end; a
     /// computer may not end its turn.
     pub fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<GameReject>, String> {
-        let player = self.fighting().ok_or("no human's battle is held")?;
+        let fight = self.fight.as_ref().ok_or("no human's battle is held")?;
+        let (first, sides) = (fight.player(), fight.humans);
         let mut refused = Vec::new();
         for sent in seat.take_outgoing() {
+            // The side's player (E24 M5 T6c: either human of a battle of two), else the first.
+            let by = |side: Side| sides[usize::from(side == Side::Defender)].or(first);
             match sent {
-                ToHost::Command { seq, command } => {
+                ToHost::Command { seq, command, side } => {
+                    let Some(player) = by(side) else { continue };
                     let mut out = Vec::new();
                     let played = self.session.play(player, seq, command, &mut out);
                     self.deliver(out)?;
                     refused.extend(played.err());
                 }
-                ToHost::Query { seq, query } => {
+                ToHost::Query { seq, query, side } => {
                     let state = self.session.state();
+                    let Some(player) = by(side) else { continue };
                     let Some(battle) = state.battle(player) else {
                         continue;
                     };
@@ -465,10 +510,14 @@ impl<'r> HotSeat<'r> {
             }
         }
         self.settle()?;
-        if let Some(fight) = self.fight.as_mut() {
-            for message in fight.messages.get(fight.handed..).unwrap_or_default() {
-                seat.receive(message);
-            }
+        if let Some(fight) = self.fight.as_mut()
+            && let Some(player) = fight.player()
+        {
+            hand(
+                seat,
+                player,
+                fight.messages.get(fight.handed..).unwrap_or_default(),
+            );
             fight.handed = fight.messages.len();
         }
         Ok(refused)
@@ -613,8 +662,8 @@ impl<'r> HotSeat<'r> {
         })
     }
 
-    /// What follows any command (E24 M5 T6a): a battle between two players' sides refused, the
-    /// unowned battle side's turns played, the computers' turns ended.
+    /// What follows any command (E24 M5 T6a): a battle against a computer colour's side refused,
+    /// the unowned battle side's turns played, the computers' turns ended.
     ///
     /// # Errors
     /// [`HotSeat::duels`]', [`HotSeat::sides`]', [`HotSeat::computers`]'.
@@ -624,24 +673,28 @@ impl<'r> HotSeat<'r> {
         self.computers()
     }
 
-    /// A battle between two players' sides open (E24 M5 T6c's: a human's hero attacking another
-    /// player's hero, town or garrison; no seat plays the other side here, a computer's
-    /// idling, `MCL-STUB-5`) refused.
+    /// A battle between two players' sides open of which one is a computer colour's (a human's
+    /// hero attacking a computer's hero, town or garrison: no seat plays the computer's side here,
+    /// its turns ended at once, `MCL-STUB-5`) refused. Two humans' battle is played (E24 M5 T6c:
+    /// one seat over both sides, [`HotSeat::battle`]).
     ///
     /// # Errors
     /// Such a battle is open.
     fn duels(&self) -> Result<(), String> {
         let state = self.session.state();
         for seat in &self.seats {
-            // stub: CLT-STUB-5 (a battle between two players' sides, E24 M5 T6c; MCL-STUB-3)
             let Some(battle) = state.battle(seat.player) else {
                 continue;
             };
-            if let [Some(attacker), Some(defender)] = battle.owners() {
+            let human = |p: PlayerId| self.seat(p).is_some_and(|s| s.human);
+            if let [Some(attacker), Some(defender)] = battle.owners()
+                && !(human(attacker) && human(defender))
+            {
+                // stub: MCL-STUB-3 (a battle against a computer colour's side, MCL-STUB-5's)
                 let colour = |p: PlayerId| self.seat(p).map_or(p.raw(), |s| s.colour);
                 return Err(format!(
-                    "colour {} attacks colour {}: a battle between two players' sides is not \
-                     played yet (E24 M5 T6c: CLT-STUB-5, MCL-STUB-3)",
+                    "colour {} attacks colour {}: a battle against a computer's side is not \
+                     played yet (MCL-STUB-3, MCL-STUB-5)",
                     colour(attacker),
                     colour(defender)
                 ));
@@ -714,7 +767,7 @@ impl<'r> HotSeat<'r> {
     /// # Errors
     /// A frame does not read; it is not a player of the game's; it does not fold.
     fn deliver(&mut self, out: Vec<GameOutbound>) -> Result<(), String> {
-        let mut ended = None;
+        let mut ended = Vec::new();
         for GameOutbound { to, frame } in out {
             let message = codec::decode_server(frame.as_bytes(), MAX_LINE)
                 .map_err(|e| format!("player {}: a frame does not read: {e:?}", to.index()))?;
@@ -722,17 +775,17 @@ impl<'r> HotSeat<'r> {
             let seat = seat.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
             if seat.human {
                 self.keep(to, &message);
-                if ends(&message) && self.fighting() == Some(to) {
-                    ended = Some(to);
+                if ends(&message) && self.fight.as_ref().is_some_and(|f| f.holds(to)) {
+                    ended.push(to);
                 }
             }
             self.seats[to.index()].fold(message)?;
         }
-        // The battle's end (E24 M5 T6a, *provisional*, the in-process host's): its human's view is
-        // the engine's projection again, since `BattleEnded` carries no hero's survivors and the
-        // fold keeps the armies as they were (SRV-STUB-9); the view left at the turn's end then
-        // starts the next turn right.
-        if let Some(player) = ended {
+        // The battle's end (E24 M5 T6a, *provisional*, the in-process host's): its humans' views
+        // are the engine's projection again (both, a battle of two: E24 M5 T6c), since
+        // `BattleEnded` carries no hero's survivors and the fold keeps the armies as they were
+        // (SRV-STUB-9); the view left at the turn's end then starts the next turn right.
+        for player in ended {
             let view = observe(self.session.state(), self.rules, Viewer::Player(player));
             self.seats[player.index()].view = Some(view);
         }
@@ -743,23 +796,32 @@ impl<'r> HotSeat<'r> {
     /// `GameEvents` whose `BattleStarted` opens a battle with a side of its (a battle it sees
     /// another's fight is not), every later message of its until the battle's return; a later
     /// battle's start begins the kept messages again. The state is the one after the command whose
-    /// frames these are: in this host no command both opens a battle and ends it.
+    /// frames these are: in this host no command both opens a battle and ends it. A battle of two
+    /// humans (E24 M5 T6c) keeps both players' messages in the order delivered: the second's
+    /// start, its first message there, joins the first's.
     fn keep(&mut self, player: PlayerId, message: &ServerMessage) {
         let state = self.session.state();
-        let own = || {
-            state
-                .battle(player)
-                .is_some_and(|b| b.side_of(player).is_some())
-        };
-        if begins(message) && own() {
-            self.fight = Some(Fight {
-                player,
-                messages: Vec::new(),
-                handed: 0,
+        let own = state.battle(player).filter(|b| b.side_of(player).is_some());
+        if begins(message)
+            && let Some(battle) = own
+        {
+            let humans = battle
+                .owners()
+                .map(|o| o.filter(|&p| self.seat(p).is_some_and(|s| s.human)));
+            // The same battle's start told its other human: it joins (its first message there).
+            let joins = self.fight.as_ref().is_some_and(|f| {
+                f.humans == humans && !f.messages.iter().any(|(p, _)| *p == player)
             });
+            if !joins {
+                self.fight = Some(Fight {
+                    humans,
+                    messages: Vec::new(),
+                    handed: 0,
+                });
+            }
         }
-        if let Some(fight) = self.fight.as_mut().filter(|f| f.player == player) {
-            fight.messages.push(message.clone());
+        if let Some(fight) = self.fight.as_mut().filter(|f| f.holds(player)) {
+            fight.messages.push((player, message.clone()));
         }
     }
 }
@@ -1221,26 +1283,113 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_battle_between_two_players_is_refused() {
-        // E24 M5 T6a: Red's hero attacking Blue's (a computer's, then a human's): the engine opens
-        // the battle, the host refuses it (E24 M5 T6c's).
+    fn a_battle_against_a_computer_s_side_is_refused() {
+        // E24 M5 T6a: Red's hero attacking Blue's, a computer's: the engine opens the battle, the
+        // host refuses it (no seat plays a computer's side: MCL-STUB-3, MCL-STUB-5).
         let rules = h3_battle_client::maps::rules().unwrap();
-        let file = MapFile::new(
-            "duel",
-            "size = 36\nterrain = \"grass\"\n\
-             heroes = [{ at = [3, 3] }, { at = [4, 3], owner = 1 }]\nview = [0, 0, 0]\n",
+        let file = MapFile::new("duel", DUEL);
+        let game = begin(&file.0, Some(&[0][..]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (ours, at) = hero(&hot, PlayerId::new(0));
+        let east = WirePos { x: at.x + 1, ..at };
+        let e = hot.play(walk(ours, vec![east])).unwrap_err();
+        assert_eq!(
+            e,
+            "colour 0 attacks colour 1: a battle against a computer's side is not played yet \
+             (MCL-STUB-3, MCL-STUB-5)"
         );
-        for humans in [Some(&[0][..]), None] {
-            let game = begin(&file.0, humans, (4, UNLIMITED), &rules).unwrap();
-            let mut hot = HotSeat::start(&game, &rules).unwrap();
-            let (ours, at) = hero(&hot, PlayerId::new(0));
-            let east = WirePos { x: at.x + 1, ..at };
-            let e = hot.play(walk(ours, vec![east])).unwrap_err();
-            assert_eq!(
-                e,
-                "colour 0 attacks colour 1: a battle between two players' sides is not played \
-                 yet (E24 M5 T6c: CLT-STUB-5, MCL-STUB-3)"
-            );
+    }
+
+    /// Red's hero beside Blue's, each its colour's.
+    const DUEL: &str = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [3, 3] }, { at = [4, 3], owner = 1 }]\nview = [0, 0, 0]\n";
+
+    #[test]
+    fn two_humans_battle_is_played_by_both_through_one_seat() {
+        // E24 M5 T6c (design §5.34, CLT-STUB-5): Red's hero attacking Blue's in Red's turn of a
+        // hot seat: the host holds the battle for both humans, Red's (the attacker's, whose turn
+        // runs) record shown; one seat over both sides, each command played as its side's
+        // player's, each query answered for it; the seat's record is Red's battle with Blue's
+        // turns read in; both views the engine's after it, the loser's hero gone from both; Red's
+        // turn runs on.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("duel", DUEL);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let (theirs, _) = hero(&hot, blue);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(walk(ours, vec![east])).unwrap(), None);
+        assert_eq!(hot.fighting(), Some(red));
+        let fight = hot.fight.as_ref().unwrap();
+        assert_eq!(fight.humans, [Some(red), Some(blue)]);
+        assert!(fight.messages.iter().any(|(p, _)| *p == blue));
+        let mut seat = hot.battle().unwrap();
+        assert!(seat.opened());
+        assert_eq!(seat.seat(), h3_protocol::wire::Seat::Attacker);
+        assert_eq!(seat.humans(), [true, true]);
+        let mut sides = [0, 0];
+        let passes = fight_counting(&mut seat, |s| hot.serve(s).unwrap(), &mut sides);
+        assert!(passes > 1);
+        // Both sides played here: each human's commands accepted as its own.
+        assert!(sides[0] > 0 && sides[1] > 0, "{sides:?}");
+        let accepted = |p| {
+            let text = hot.record(p).unwrap();
+            text.matches("GameAccepted").count()
+        };
+        assert!(accepted(blue) >= sides[1], "{}", accepted(blue));
+        let battles = |p| {
+            let text = hot.record(p).unwrap();
+            h3_view::game_record::parse(&text).unwrap().battles()
+        };
+        let (reds, blues) = (battles(red), battles(blue));
+        assert_eq!((reds.len(), blues.len()), (1, 1));
+        let record = seat.record().unwrap();
+        assert_eq!(record.header, reds[0].record.header);
+        assert!(record.events().eq(reds[0].record.events()));
+        let turns = |r: &h3_view::record::Record| {
+            (r.messages.iter())
+                .filter(|m| matches!(m, ServerMessage::YourTurn { .. }))
+                .count()
+        };
+        assert_eq!(
+            turns(record),
+            turns(&reds[0].record) + turns(&blues[0].record)
+        );
+        assert!(seat.over());
+        // The views after it are the engine's; one hero lost, gone from both views.
+        views_are_the_engine_s(&hot, &rules);
+        let shown = |p: PlayerId| {
+            let view = hot.seat(p).unwrap().view.as_ref().unwrap();
+            let ids: Vec<u16> = view.adventure.heroes.iter().map(|h| h.id).collect();
+            [ids.contains(&ours), ids.contains(&theirs)]
+        };
+        assert_eq!(shown(red), shown(blue));
+        assert_eq!(shown(red).iter().filter(|&&s| s).count(), 1);
+        assert_eq!(hot.returned(), Some(red));
+        assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
+    }
+
+    /// [`fight`] for a seat over both sides: each turn struck, the turns counted by side.
+    fn fight_counting(
+        seat: &mut GameSeat,
+        mut serve: impl FnMut(&mut GameSeat) -> Vec<GameReject>,
+        sides: &mut [usize; 2],
+    ) -> usize {
+        for pass in 1..4_000 {
+            let refused = serve(seat);
+            assert!(refused.is_empty(), "{refused:?}");
+            seat.poll(0).unwrap();
+            if seat.over() {
+                return pass;
+            }
+            if let Some((legal, _)) = seat.turn() {
+                let command = strike(legal);
+                sides[usize::from(seat.acting() == h3_protocol::wire::Seat::Defender)] += 1;
+                seat.send(command).unwrap();
+            }
         }
+        panic!("the battle did not end");
     }
 }
