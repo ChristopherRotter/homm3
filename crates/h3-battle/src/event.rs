@@ -328,11 +328,13 @@ pub enum EventKind {
         /// Creatures killed.
         kills: u32,
     },
-    /// A spell healed a stack's top creature (Cure, BAT-MAG-017).
+    /// A spell healed a stack's top creature (Cure, BAT-MAG-017), or gave back what Poison took
+    /// of its hit points per creature (BAT-MAG-044; then `hit_points` may be 0: the stack's new
+    /// values are the observation's).
     SpellHealed {
         /// The stack.
         target: StackId,
-        /// Hit points regained.
+        /// Hit points the heal gave the top creature.
         hit_points: u32,
     },
     /// A timed spell took effect on a stack, or renewed its effect (BAT-MAG-009).

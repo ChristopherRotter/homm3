@@ -2391,13 +2391,18 @@ fn affect<S: Sink>(
         return;
     }
     // rule: BAT-MAG-044
-    if cast.spell.magic.restores_health {
+    // What Poison took given back raises the hit points per creature: told with the heal below,
+    // also when the heal adds nothing (a stack whose top creature was whole).
+    let restored = cast.spell.magic.restores_health && {
+        let before = state.at(s).max_hp;
         crate::vitality::restore(state, s);
         effects::recompute(state, ruleset, s);
-    }
+        state.at(s).max_hp != before
+    };
     if cast.spell.magic.dispels() {
         effects::dispel(state, ruleset, cast.spell, s, sink);
     }
+    let mut healed = 0;
     if cast.spell.magic.effects.contains(&SpellEffect::Heal) {
         // rule: BAT-MAG-017
         let own = cast.bonuses.spell(cast.id);
@@ -2407,14 +2412,14 @@ fn affect<S: Sink>(
             .saturating_add_signed(specialist_bonus(ruleset, cast.spell, own, creature, value));
         let stack = state.at_mut(s);
         let lost = stack.max_hp.saturating_sub(stack.top_hp);
-        let healed = u32::try_from(heal).unwrap_or(u32::MAX).min(lost);
+        healed = u32::try_from(heal).unwrap_or(u32::MAX).min(lost);
         stack.top_hp += healed;
-        if healed > 0 {
-            sink.emit(Event::public(EventKind::SpellHealed {
-                target: s,
-                hit_points: healed,
-            }));
-        }
+    }
+    if healed > 0 || restored {
+        sink.emit(Event::public(EventKind::SpellHealed {
+            target: s,
+            hit_points: healed,
+        }));
     }
     if cast.spell.magic.is_timed() {
         let timed = TimedCast {
