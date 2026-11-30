@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): refined 2026-11-30 (HTA-Q1). **M1 closed** 2026-11-30 at its checkpoint (HTA-Q2; `docs/epics/E34-archive.md`): the installation, the survey (`docs/rules/surveys/E34-hota.md`, 72 items; E18's requirements in §6), the harness under HotA, the decoder (`tools/hota_lod.py`, 80 % named). **Decision 3 corrected:** E18 makes HotA and WoG playable together in one game. **M2 refined** (the `hota` pack, harvested by this lane: decision 9); T2a to T2e queued `blocked`.
 - **Next:** nothing ready. M2 waits for E18's refinement (after E35's T1e hands WoG's requirements) and the base game's epics (decision 4). Then T2a (`QUEUE.md`).
-- **Open pull requests:** `hota/e34-t1d` and `shared/e34-t1d` (T1d; the shared one first). Watch them until merged.
+- **Open pull requests:** **#1258** `hota/e34-t1d` and **#1257** `shared/e34-t1d` (T1d; the shared one first). Watch them until merged.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`); from M2's T2a also `packs/hota/` and `h3-harvest`'s `hota` module (decision 9). HotA's rules and clients are built by the domain lanes (decision 4); `docs/exe/`'s files for `HotA.dll` are shared, the capture harness common.
 - **Versions:** none yet.
 - **Ids:** questions `HTA-Q<n>` (next 3), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 1), decisions next 10, survey items `HT-<n>` (next 73).
