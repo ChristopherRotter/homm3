@@ -149,6 +149,7 @@ pub(super) const ZEROED: u32 = u32::MAX;
 
 /// `hero`'s points as the policy reads them (CPU-WLK-011): the state's less the overlay `spent`
 /// takes from it, at least 0.
+// rule: CPU-WLK-011
 pub(super) fn points(spent: &[(HeroId, u32)], hero: &HeroOnMap) -> u32 {
     let less = spent
         .binary_search_by_key(&hero.id, |&(h, _)| h)
@@ -210,6 +211,7 @@ impl Turn {
 
     /// Takes `less` more points from `hero` (CPU-WLK-011): 1 for a visit (`hero_visit_here`
     /// 0x4ACCA0), [`ZEROED`] for the points set to 0; none for 0.
+    // rule: CPU-WLK-011
     pub(super) fn spend(&mut self, hero: HeroId, less: u32) {
         if less == 0 {
             return;

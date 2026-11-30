@@ -128,7 +128,8 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
         None
     );
     assert_eq!(blue, Memory::new());
-    // Red's hero is done at once (AI-STUB-2) and stands on no town: the turn ends.
+    // Red's hero finds no destination (nothing on the town fixture it values), is done and
+    // stands on no town: the turn ends.
     assert_eq!(turn(&mut game, &rules, &mut red), [GameCommand::EndTurn]);
     let played = frame(&mut red, 1);
     assert_eq!(

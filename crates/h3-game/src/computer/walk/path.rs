@@ -66,6 +66,7 @@ impl Built {
 /// node marked [`FLY`] whose source is more than one column or row away or on another level (a
 /// flight entered by a jump): its source the cut, the walk's new destination. No destination,
 /// no search: no path.
+// rule: CPU-WLK-002
 pub(super) fn build(search: Option<&ComputerSearch>, from: Pos, destination: Option<Pos>) -> Built {
     let (Some(search), Some(mut at)) = (search, destination) else {
         return Built::default();

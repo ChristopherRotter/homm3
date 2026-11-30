@@ -401,6 +401,7 @@ impl Walk {
     /// explored, which the engine refuses (`AI-STUB-24`). Its last step is the walk's last when
     /// it is the path's last or the node after it costs more than the points left before it
     /// (0x4302B9..0x4302D4: two steps against the points). Its end ([`ending`]) read now.
+    // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
         let i = self.next;
@@ -718,6 +719,7 @@ fn closed_above((state, rules): (&GameState, &GameRuleset), pos: Pos) -> bool {
 /// its destination (`after_step_guard_check` 0x480090 at 0x480112..0x4801F2); else plain. An
 /// event the step fires sets neither out flag (0x4816A5..0x481746: the step's object is the
 /// guard test's): the walk goes on.
+// rule: CPU-WLK-003
 fn ending(
     (state, rules): (&GameState, &GameRuleset),
     hero: &HeroOnMap,
@@ -755,6 +757,7 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos) {
 /// ([`visit_here`]) at `tile`; a Hut of the Magi's (class 37) zeroing the record's Eye value is
 /// none, the engine has no Hut (`AI-STUB-20`); the hero's values per unit recomputed in the
 /// record (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
+// rule: CPU-WLK-003
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos) {
     visit_here(ctx, hero.id, tile);
     // stub: AI-STUB-20
