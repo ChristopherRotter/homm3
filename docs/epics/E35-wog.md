@@ -1,6 +1,6 @@
 # E35 — In the Wake of Gods (WoG)
 
-Status: **refined** 2026-11-30 (WOG-Q1), increment 1 refined, not started · Lane: **wog** (code
+Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a done 2026-11-30) · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -38,9 +38,10 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
   Karmic Battles, Battle Extender, Rebalanced Factions, Week of Monsters, the 8th-level
   dwellings, the new objects' behaviour, …) and `9000 wog - stdlib.erm`/`consts.erm`.
 - **WoG's code** is not one executable: `h3era.exe`, `era.dll`, the plugins in
-  `Mods/WoG/EraPlugins` (25 `.era`/`.dll`: `game bug fixes extended`, `wog native dialogs`,
-  `Objects_WoGObjectsExtender`, `Objects_CreatureBanksExtender`, `ERA_DwellingsExtender`,
-  `XXL`, …) and **33 binary patches** in `EraPlugins/AfterWoG` (several `.off`). `DebugMaps/`
+  `Mods/WoG/EraPlugins` (27 `.era`/`.dll`, one off, as T1a counted: `game bug fixes
+  extended`, `wog native dialogs`, `Objects_WoGObjectsExtender`, `Objects_CreatureBanksExtender`,
+  `ERA_DwellingsExtender`, `XXL`, …) and **33 binary patches** in `EraPlugins/AfterWoG` (12
+  `.off`). `DebugMaps/`
   ships symbol maps (`.dbgmap`) for most plugins, a reading aid.
 - **Not WoG, in the same install:** HotA objects bundled inside the WoG mod
   (`wog_HotaObjects.pac`, `wog_HotaCreatureBanks.pac`, `Objects_CommonHotaObjectsPack.era`);
@@ -108,14 +109,10 @@ AI on WoG (a later AI epic, after the pack set exists).
 
 ## Increment 1 — the reading, the oracle, the survey (refined)
 
-- **T1a The catalogue of the installed ERA build.** Copy the WoG mod, WoG Scripts, `h3era.exe`,
-  `era.dll`, the plugins, the AfterWoG patches and the debug maps into `original-data/wog/era-2.304/`.
-  A catalogue (the survey's §1, `docs/rules/surveys/E35-wog.md`; the build's identity lines for
-  `installation.md` go to the battle lane's inbox): every
-  file with size and SHA-256, the archives' layouts (`hmm35wog.pac` and the others), the text
-  tables that differ from SoD's and the new ones with their columns, the scripts with their
-  WoGify option numbers (`zsetup00.txt`), the plugins and which are on. `h3-formats` reads the
-  `.pac` archives already (LOD); anything it cannot is noted for the battle lane's inbox.
+- **T1a The catalogue of the installed ERA build** — done 2026-11-30: 560 files copied into
+  `original-data/wog/era-2.304/`, the survey's §1 (`docs/rules/surveys/E35-wog.md`), the hashes
+  in `E35-wog-era-2.304-files.tsv`; `h3era.exe` is WoG's `H3WOG.EXE` on SoD 3.2's code. Record:
+  `E35-log.md`, `## T1a`.
 - **T1b Sourcing WoG 3.58f** (with the user). The user provides the installer (their media or
   the official 3.58f release); it is installed into a folder of its own, its files hashed and
   copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
