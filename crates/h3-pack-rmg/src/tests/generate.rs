@@ -932,10 +932,14 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7() {
 
 // covers: RMG-ZON-010, RMG-ZON-011
 /// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water
-/// zone's nine town types) give the oracle's step 2 on 23 of the corpus's 25: `l1-4p-b`'s and
-/// `xl2-4p-seed0`'s first and fourteenth water zones have none set (one draw fewer).
+/// zone's nine town types) give the oracle's steps 2 to 7 on 23 of the corpus's 25 (E14 T4e;
+/// step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and fourteenth water zones
+/// have none set (one draw fewer in step 2, every later step moved). Through step 7 no step of
+/// the corpus changes with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold where the oracle's bytes
+/// give Tower (the model's nine town types against the measured mask 187's five), and its steps
+/// 3 to 7 still equal the oracle's.
 #[test]
-fn the_oracle_models_own_bytes_give_step_2_on_all_but_two() {
+fn the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let mut differ = Vec::new();
@@ -944,7 +948,13 @@ fn the_oracle_models_own_bytes_give_step_2_on_all_but_two() {
         let mut t = Phases::default();
         generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
         let (phases, cells) = &kept[id];
-        if t.phases.get("2") != phases.get("2") || t.cells.get(&2) != cells.get(&2) {
+        let equal = (2u8..=7)
+            .filter(|step| phases.contains_key(&step.to_string()))
+            .all(|step| {
+                t.phases.get(&step.to_string()) == phases.get(&step.to_string())
+                    && t.cells.get(&step) == cells.get(&step)
+            });
+        if !equal {
             differ.push(id);
         }
     }
@@ -1452,24 +1462,44 @@ fn a_zone_whose_start_lies_on_borders_gets_its_region_by_the_flag() {
     }
 }
 
-// covers: RMG-TWN-001
-/// RMG-QUIRK-4's step 4 case over the packs: a zone with an Ownership past the eight positions
-/// asking for a town of its colour reads its owner outside the colours, a typed error at step 4's
-/// end (no step 4 reported).
+// covers: RMG-TWN-001, RMG-TPL-008
+/// RMG-QUIRK-4's colour cases over the packs: a treasure zone asking for a town of its colour
+/// with an Ownership past the eight positions is refused before step 1, whose town choice would
+/// read its colour past them (E14 T4e); with one below 0 (position -6), which step 1 leaves alone,
+/// step 4 reads its owner outside the colours, a typed error at step 4's end (no step 4
+/// reported).
 #[test]
 fn a_towns_colour_outside_the_positions_is_refused() {
-    let treasure = zone_row(3, "treasure", 10, 10, "111111111", "00000001")
-        .replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]");
-    let rmg = one_template(&[
-        zone_row(1, "human_start", 10, 1, "111111111", "00000001"),
-        zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
-        treasure,
-    ]);
-    let (map, log) = run(
-        &lone("lone:on", &rmg),
-        &settings(&choices(MapSize::Small, 1, 1)),
-        1,
+    let run_with = |ownership: i32| {
+        let treasure = zone_row(3, "treasure", 10, ownership, "111111111", "00000001")
+            .replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]");
+        let rmg = one_template(&[
+            zone_row(1, "human_start", 10, 1, "111111111", "00000001"),
+            zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
+            treasure,
+        ]);
+        run(
+            &lone("lone:on", &rmg),
+            &settings(&choices(MapSize::Small, 1, 1)),
+            1,
+        )
+    };
+    let (map, log) = run_with(10);
+    assert!(
+        matches!(
+            map,
+            Err(GenerateError::Positions {
+                error: PositionError::Outside {
+                    zone: 2,
+                    position: 9
+                },
+                ..
+            })
+        ),
+        "{map:?}"
     );
+    assert!(log.steps.is_empty());
+    let (map, log) = run_with(-5);
     let error = GenerateError::Objects {
         step: 4,
         fault: h3_rmg::ObjectFault::Colour,

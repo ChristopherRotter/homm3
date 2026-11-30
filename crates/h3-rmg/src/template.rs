@@ -172,7 +172,8 @@ pub fn kept_templates(templates: &[Template], fit: Fit) -> Vec<usize> {
 /// Why the positions cannot be given: the original writes outside its eight-entry arrays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PositionError {
-    /// A start zone's position (Ownership less 1) outside 0 to 7.
+    /// A start zone's position (Ownership less 1) outside 0 to 7, or another zone's with colour
+    /// towns above 7.
     Outside {
         /// The zone's index among the kept zones.
         zone: usize,
@@ -199,8 +200,11 @@ pub enum PositionError {
 /// # Errors
 ///
 /// A [`PositionError`] where the original's arrays would be indexed outside the frame's two
-/// eight-entry arrays (RMG-QUIRK-4): a position below -1 or above 7, or the starts running out
-/// (its write past them clears the drawn template's index).
+/// eight-entry arrays (RMG-QUIRK-4): a start zone's position below -1 or above 7, or the starts
+/// running out (its write past them clears the drawn template's index). Also a treasure or
+/// junction zone's above 7 when it has colour towns or castles: step 1 reads its position's
+/// colour (`rmg_zones_lay_out` 0x53BDBE, a position below 0 left alone) past the eight
+/// (E14 T4e).
 // rule: RMG-TPL-008
 pub fn positions(
     zones: &[Zone],
@@ -212,12 +216,19 @@ pub fn positions(
     let mut human_start = [false; COLOURS];
     let mut start = [false; COLOURS];
     for (zone, z) in zones.iter().enumerate() {
+        let position = z.ownership.wrapping_sub(1);
         let human = match z.kind {
             ZoneKind::HumanStart => true,
             ZoneKind::ComputerStart => false,
-            ZoneKind::Treasure | ZoneKind::Junction => continue,
+            ZoneKind::Treasure | ZoneKind::Junction => {
+                if z.player_towns[0].wrapping_add(z.player_towns[1]) > 0
+                    && position >= COLOURS as i32
+                {
+                    return Err(PositionError::Outside { zone, position });
+                }
+                continue;
+            }
         };
-        let position = z.ownership.wrapping_sub(1);
         if position == -1 {
             // RMG-QUIRK-24: `start[-1]`, the human starts' last entry.
             human_start[COLOURS - 1] |= unowned_seventh;

@@ -511,7 +511,7 @@ pub fn generate<T: Trace>(
             objects: objects.placed(),
         },
     );
-    junctions(
+    let joined = junctions(
         &mut stream,
         &JunctionInput {
             zones: &template.zones,
@@ -520,28 +520,30 @@ pub fn generate<T: Trace>(
             objects: &objects,
         },
         &mut cells,
-    )?;
-    stream.trace.step_end(
-        7,
-        StepState {
-            cells: &cells,
-            zones: &zones,
-            objects: objects.placed(),
-        },
     );
     // stub: RMG-STUB-1
-    Ok(GeneratedMap {
-        settings: run,
-        seed,
-        template,
-        template_name: source.name.clone(),
-        positions,
-        banned_heroes,
-        cells,
-        zones,
-        partition,
-        objects,
-        placed,
-        connected,
+    joined.map(|()| {
+        stream.trace.step_end(
+            7,
+            StepState {
+                cells: &cells,
+                zones: &zones,
+                objects: objects.placed(),
+            },
+        );
+        GeneratedMap {
+            settings: run,
+            seed,
+            template,
+            template_name: source.name.clone(),
+            positions,
+            banned_heroes,
+            cells,
+            zones,
+            partition,
+            objects,
+            placed,
+            connected,
+        }
     })
 }

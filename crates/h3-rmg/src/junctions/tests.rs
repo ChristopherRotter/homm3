@@ -184,7 +184,7 @@ fn a_junctions_passage_points_are_joined_straight_at_size_1() {
 // covers: RMG-OBS-002
 /// Above size 1 a split's midpoint moves by s × (−dy, dx) / L, s = `rand() %` min(L, size) less
 /// half of it: from (7, 1) to (0, 1) the first midpoint (4, 1 − s) with s from the first draw % 7
-/// is marked (clamped to the map); size 0 draws nothing and is refused.
+/// is marked (clamped to the map); size 0 draws nothing and is refused, the junction's too.
 #[test]
 fn a_junction_paths_midpoint_moves_within_the_zones_size() {
     let mut cells = eight(true);
@@ -201,12 +201,15 @@ fn a_junction_paths_midpoint_moves_within_the_zones_size() {
     let g = gen_over(0, [0, 0, 8, 8], 0);
     let result = path(&mut stream, &mut cells, &g, 0, [7, 1], [0, 1]);
     assert_eq!((result, log.draws.len()), (Err(JunctionFault::Size), 0));
+    let (result, draws) = run(&mut eight(true), &g, 0, &[[0, 1], [7, 1]]);
+    assert_eq!((result, draws), (Err(JunctionFault::Size), vec![]));
 }
 
 // covers: RMG-OBS-002
 /// The walk back follows the previous cells to the first of cost 0; a previous cell off the map
 /// (a cell of cost whose flood never reached it) or a point off the map is refused, as is a
-/// junction's passage point off the map, first or later.
+/// junction's passage point off the map, first or later, and a later one on the zone's water
+/// whose old cost leads back to a cell step 7 reset.
 #[test]
 fn the_walk_back_and_passage_points_off_the_map_are_refused() {
     let mut cells = eight(true);
@@ -224,6 +227,20 @@ fn the_walk_back_and_passage_points_off_the_map_are_refused() {
         let (result, draws) = run(&mut eight(true), &g, 0, passages);
         assert_eq!((result, draws), (Err(JunctionFault::Outside), vec![]));
     }
+    // The zone's water at (1, 0) keeps its cost 5 (5 is below the flood's 10 onto water) and
+    // leads back to (3, 2), reset and never reached: its previous cell is -1.
+    let mut cells = drawn(&[&["0w..", "....", "...0", "...."]]);
+    let water = cells.get_mut(1, 0, 0).unwrap();
+    water.movement = 5;
+    water.previous = [3, 2, 0];
+    let (result, draws) = run(
+        &mut cells,
+        &gen_over(0, [0, 0, 4, 4], 10),
+        0,
+        &[[0, 0], [1, 0]],
+    );
+    assert_eq!((result, draws), (Err(JunctionFault::Outside), vec![]));
+    assert_eq!(cell(&cells, 3, 2).previous, [-1; 3]);
 }
 
 // covers: RMG-OBS-001

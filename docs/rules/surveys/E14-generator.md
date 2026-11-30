@@ -471,8 +471,9 @@ by §2.1) and 10 outside it.
 
 **Step 1, `rmg_zones_lay_out`.** d = the least base size × min(width, height) / 5, 6 or 7 (water
 none, normal, islands). Per template zone in order a zone generator: +4 drawn among the zone's
-town types (none: -1); a start zone with colour towns or castles whose position's colour has a
-town choice takes that choice; placed by `rmg_zone_place` and appended. Then two more passes of
+town types (none: -1); a zone of any type with colour towns or castles whose position (0 or more;
+above 7 it reads past the eight colours, 0x53BDBE, RMG-QUIRK-4, E14 T4e) has a colour with a town
+choice takes that choice; placed by `rmg_zone_place` and appended. Then two more passes of
 `rmg_zone_place` over all zones, in order. **The layout is an iteration of exactly three passes**
 (the creation and two re-placements), no convergence threshold; positions are integers in
 template units (base sizes). A placement: no zone yet, (0,0,0) or, with two levels and if it

@@ -276,7 +276,7 @@ id       = "RMG-TPL-008"
 title    = "The start positions"
 context  = "rmg"
 status   = "implemented"
-summary  = "Each kept start zone marks its position (Ownership less 1): a human start as a human start and a start, a computer start as a start. The colours are listed humans first, then the others, each in colour order; the first players colours take the human starts' positions in position order, then the computers the remaining starts (human or computer) in position order; position p's colour is kept at +0xEE4 + 4p. A start zone without Ownership (position -1) marks the human starts' eighth entry, start[-1] in the frame (RMG-QUIRK-24, flag quirk.rmg.unowned_start_seventh; off: it marks nothing). A position below -1 or above 7, or the starts running out (the original then writes past its arrays, clearing the drawn template's index), is refused with a typed error (RMG-QUIRK-4)."
+summary  = "Each kept start zone marks its position (Ownership less 1): a human start as a human start and a start, a computer start as a start. The colours are listed humans first, then the others, each in colour order; the first players colours take the human starts' positions in position order, then the computers the remaining starts (human or computer) in position order; position p's colour is kept at +0xEE4 + 4p. A start zone without Ownership (position -1) marks the human starts' eighth entry, start[-1] in the frame (RMG-QUIRK-24, flag quirk.rmg.unowned_start_seventh; off: it marks nothing). A position below -1 or above 7, or the starts running out (the original then writes past its arrays, clearing the drawn template's index), is refused with a typed error (RMG-QUIRK-4); so is a treasure or junction zone's position above 7 when it has colour towns or castles, whose colour step 1 reads past the eight (rmg_zones_lay_out 0x53BDBE; E14 T4e)."
 quirks   = ["RMG-QUIRK-4", "RMG-QUIRK-24"]
 numeric  = "integer"
 
@@ -290,7 +290,7 @@ id       = "RMG-ZON-001"
 title    = "The zone generators and their town type"
 context  = "rmg"
 status   = "implemented"
-summary  = "Per kept template zone in order a zone generator (rmg_zone_generator_init 0x5329E0): its town type +4 is rand() % the zone's set town types (0x532A5B), the r-th set one (none set: -1, no draw); then a start zone with colour towns or castles (columns 14 + 15 above 0) whose position (Ownership less 1, 0 to 7) has a colour with a town choice takes that choice; its size +0x1C the zone's base."
+summary  = "Per kept template zone in order a zone generator (rmg_zone_generator_init 0x5329E0): its town type +4 is rand() % the zone's set town types (0x532A5B), the r-th set one (none set: -1, no draw); then a zone of any type with colour towns or castles (columns 14 + 15 above 0) whose position (Ownership less 1, zone +0x1C, 0 or more) has a colour (+0xEE4 + 4p) with a town choice (+0xF24 + 4c) takes that choice (a position above 7 would read past the colours: refused with the positions, RMG-TPL-008, RMG-QUIRK-4); its size +0x1C the zone's base."
 numeric  = "integer"
 
   [[rule.source]]
