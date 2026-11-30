@@ -1058,7 +1058,16 @@ its anchor from the entrance's column less 1 eastward, the tent in the other zon
 placed (T4d1); a monolith: in front of it once it is placed, `rmg_zone_paths_connect` running
 again first); a guard takes the next Keymaster colour (+0xF5C, marked in +0x1100), its tent is
 placed at random in the given zone, its 3×3 (gates: the two cells beside; monoliths: five cells)
-becomes obstacles marked with the colour, and once one is placed g = 0. Else, when g > 0, a guard
+becomes obstacles marked with the colour, and once one is placed g = 0. As ported (T4d2, RMG-CON-019),
+read again: +0xF5C is never written before the first guard (RMG-QUIRK-27), so the original places
+none; the tent is the first prototype of class group 10 whose subtype is the colour (none: −1), the
+guard the first of group 9 (none: 0 returned with nothing placed, which the callers take for a
+guard of colour 0); the guards' cells lose +0x2C bits 0-4 and are kept free; the ring
+(`rmg_border_guard_ring_mark`) marks only the 3×3's cells holding no object, then unmarks and keeps
+free the guard's cell back by its flood; the gates' two cells are marked when they hold no object,
+the monoliths' five whatever they hold (both unchecked); a shipyard's tent goes to the far zone
+generator, a template zone (never water: step 2's water connections carry no flag, so RMG-QUIRK-8's
+"water zone" is not reached). Else, when g > 0, a guard
 monster
 (`rmg_guard_monster_create`): a land passage one, at P or Q by `rand() & 1`; a shipyard one, below
 its entrance (T4d1: the entrance's column, the row below the anchor); gates one below each;
@@ -1169,9 +1178,11 @@ beyond the above:
   stays 1, re-flooded or not), the zero rule's water test the land's low byte against 8 with the
   flag. Every cost written is below the 32000 it started at.
 - `rmg_path_carve` reads its start's zone byte and cost first (none below 1 or from 30000 on: no
-  walk); per cell: a pending guard placed (not ported, RMG-STUB-1: +0x2C bit 0 is set only by
-  the connections' Border Guards, so none is pending in step 6's joining; step 9's and
-  0x542B00's need it), else the cell kept free without a +0x2C test; then with the flag clear its
+  walk); per cell: a pending guard placed (T4d2: `rmg_prototype_draw` for dirt over group 9's
+  prototypes of the colour, page 4 or 5 or dirt in +0x18, 0x546154; the guard created and placed
+  by slot 1, +0x2C bits 0-4 cleared; +0x2C bit 0 is set only by the connections' Border Guards,
+  so none is pending in step 6's first joining, only in 0x542B00's and step 9's), then the cell
+  kept free without a +0x2C test; then with the flag clear its
   3 × 3 clamped to [0, W) × [0, H) (the generator's +0x18, +0x1C), cells of the start's zone byte
   without +0x2C bit 0 losing bit 26 (bit 27 not set); the next cell is the previous one, indexed
   unchecked, the walk going on while its low half is above 0 (`ja`). Every cost along a chain of

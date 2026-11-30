@@ -96,7 +96,17 @@ pub struct RmgTables {
     pub removable_va: u32,
     /// Number of those classes.
     pub removable: usize,
+    /// Virtual address of the connections' guard tables, [`RMG_GUARD_TABLES`] of
+    /// [`RMG_GUARD_STRENGTHS`] `i32` each in a row (`rmg_guard_threshold_low`, then `_high`,
+    /// `rmg_guard_factor_low`, `_high`; survey §2.3; E14 T4d2).
+    pub guard_tables_va: u32,
 }
+
+/// The connections' guard tables (the two thresholds and their factors).
+pub const RMG_GUARD_TABLES: usize = 4;
+
+/// The monster strengths each guard table covers (0 to 5).
+pub const RMG_GUARD_STRENGTHS: usize = 6;
 
 /// The terrain painter's picture set of one terrain (`terrain_picture_set_init` 0x5B3780's
 /// arguments and table; survey §2.7.1).
@@ -149,6 +159,9 @@ pub struct RmgData {
     pub rock_pictures: Vec<RockPictureData>,
     /// The object settings by class, [`RMG_OBJECT_TYPES`] of them.
     pub object_settings: Vec<ObjectSettingsData>,
+    /// The connections' guard tables by monster strength, in the executable's order: the low
+    /// threshold, the high threshold, the low factor, the high factor.
+    pub guard_tables: [[i32; RMG_GUARD_STRENGTHS]; RMG_GUARD_TABLES],
 }
 
 /// Rock's pictures: per picture its shape and two variant bytes.
@@ -441,6 +454,18 @@ pub fn rmg_data_at(image: &PeImage<'_>, t: &RmgTables) -> Result<RmgData, Format
         "rmg terrain's town type",
     )?;
     let (picture_sets, rock_pictures) = picture_data(image, t)?;
+    let guards = words(
+        t.guard_tables_va,
+        RMG_GUARD_TABLES * RMG_GUARD_STRENGTHS,
+        "rmg guard tables",
+    )?;
+    let mut guard_tables = [[0; RMG_GUARD_STRENGTHS]; RMG_GUARD_TABLES];
+    for (table, values) in guard_tables
+        .iter_mut()
+        .zip(guards.chunks(RMG_GUARD_STRENGTHS))
+    {
+        table.copy_from_slice(values);
+    }
     Ok(RmgData {
         map_limits: pairs(t.map_limits_va, t.map_limits)?,
         zone_limits: pairs(t.zone_limits_va, t.zone_limits)?,
@@ -458,6 +483,7 @@ pub fn rmg_data_at(image: &PeImage<'_>, t: &RmgTables) -> Result<RmgData, Format
         picture_sets,
         rock_pictures,
         object_settings: object_settings(image, t)?,
+        guard_tables,
     })
 }
 
@@ -851,6 +877,7 @@ pub const KNOWN_BUILDS: &[KnownBuild] = &[KnownBuild {
         from_above: 42,
         removable_va: 0x0063_A9D0,
         removable: 34,
+        guard_tables_va: 0x0068_23F0,
     },
 }];
 
@@ -1943,6 +1970,10 @@ mod tests {
         for v in [3i32, 1, 3, 2, 0, 5, 231] {
             p.extend_from_slice(&v.to_le_bytes());
         }
+        // At 0x9C the four guard tables of six strengths.
+        for v in 0..24i32 {
+            p.extend_from_slice(&(100 * v - 50).to_le_bytes());
+        }
         let img = build_test_image(1, &p);
         let pe = PeImage::parse(&img).unwrap();
         let t = RmgTables {
@@ -1969,6 +2000,7 @@ mod tests {
             from_above: 1,
             removable_va: 0x0040_1098,
             removable: 1,
+            guard_tables_va: 0x0040_109C,
         };
         let mut settings: Vec<ObjectSettingsData> = (0..232u8)
             .map(|class_group| ObjectSettingsData {
@@ -1999,6 +2031,12 @@ mod tests {
                 }],
                 rock_pictures: vec![(13, [true, false])],
                 object_settings: settings,
+                guard_tables: [
+                    [-50, 50, 150, 250, 350, 450],
+                    [550, 650, 750, 850, 950, 1050],
+                    [1150, 1250, 1350, 1450, 1550, 1650],
+                    [1750, 1850, 1950, 2050, 2150, 2250],
+                ],
             }
         );
         // An object type outside 0..232, a table cut short, an unmapped table.
@@ -2078,6 +2116,10 @@ mod tests {
             },
             RmgTables {
                 removable_va: 0x10,
+                ..t
+            },
+            RmgTables {
+                guard_tables_va: 0x10,
                 ..t
             },
         ] {

@@ -186,6 +186,12 @@ fn the_tables_are_kept_as_read() {
             }],
             rock_pictures: vec![(0, [false, false]), (8, [true, false]), (8, [true, false])],
             object_settings: settings(),
+            guard_tables: [
+                [1, 2, 3, 4, 5, 6],
+                [7, 8, 9, 10, 11, 12],
+                [0, -1, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 99],
+            ],
         },
     };
     let (ab, sod) = harvest(&tables, Vec::new()).unwrap();
@@ -206,6 +212,12 @@ fn the_tables_are_kept_as_read() {
     assert!(sod.contains(
         "object_not_entered = \"100\"\nobject_from_above = \"001\"\nobject_removable = \"001\"\n\
          object_class_groups = [[1, 0]]\n"
+    ));
+    // The guard tables, each its line, after the object settings.
+    assert!(sod.contains("object_class_groups = [[1, 0]]\n# The connections' guard value tables"));
+    assert!(sod.contains(
+        "guard_threshold_low = [1, 2, 3, 4, 5, 6]\nguard_threshold_high = [7, 8, 9, 10, 11, \
+         12]\nguard_factor_low = [0, -1, 0, 0, 0, 0]\nguard_factor_high = [0, 0, 0, 0, 0, 99]\n"
     ));
     // Column 6 set after 4: the last set wins; a space is not set; strength by its first letter.
     assert!(ab.contains(
