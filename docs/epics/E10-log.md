@@ -305,3 +305,38 @@ next): T3b2 whole, a worker sub-agent for each part in turn, one pull request.
 - **Left:** a battle's losses on an ally's hero are told by the same diff, with no test of their
   own; a hero coming into sight is not added by the fold for other viewers (SRV-STUB-3), so an
   ally's hero leaving a town's garrison gets its army once its entry is sent again.
+
+### Increment 1, round 3: T3c1, the siege of an ally's visitor (2026-11-30, `adventure/e10-t3c1`, `cross-lane`)
+
+Baseline: `master` 0bb6cad (#1233); CI green on cb10b51 (the same engine code; `master`'s
+weekly advisories job red on RUSTSEC-2026-0620, the `shared/` #1234's). The setup's baseline died
+in a VM restart; CI's verify stands for it. Staged the originals from the PC at the start (57
+of 57 equal to the PC's SHA-256 sums of 2026-11-25). **The user's cut** (decision 22, as
+recommended): T3c1 now, T3c2 next; the town lane's inbox told at the start (with the reading's
+side note on an own town's placed enemy visitor, TWN-VIS-002, theirs).
+
+- **The reading** (survey `E10-teams.md` §6.1; `docs/exe/map.toml`: `battle_side_setup`'s
+  arguments, the site `town_visit_siege_owner` 0x4AB319): `visit_hero` 0x4A2800 sends the step
+  onto an enemy's ally on a town's gate to `town_visit`, whose siege merges the garrison into the
+  visitor's army whoever owns it (0x4AB2CD) and passes the **town's owner** as
+  `adventure_battle`'s defending owner (0x4AB319); `battle_side_setup` 0x4639F0 stores it as side
+  1's player (+0x54AC; side 0's the attacking hero's +0x22), `adventure_battle` tests it for a
+  human (0x4AD500). The hero's level-up (`hero_level_up` 0x4DA720, its +0x22) and its loss
+  (`hero_leave_game`) stay its owner's. VCMI merges too but keeps the hero's owner's side (batch
+  GAM-1's row 8 decides; its prediction written, design note §19).
+- **Built** (TWN-SIE-001, -002 amended; design note §7 "as read and built"): `h3_game`'s
+  `town::defending_side` gives a siege a hero of the town owner's team defends the town owner as
+  its side's player (`start_battle`: the seat, funds, human flag, colour), and `end_battle` sends
+  the heroes' part and the levels to each hero's own owner (`GameState::hero_owner`, taken before
+  the losers leave), the seats keeping the battle and the surrender's payment. *Agent's call:* a
+  visitor of another team than the town owner's (a map's placement, TWN-SET-010) defends on its
+  own side (the original's town owner would play against itself when it attacks). No hash, no
+  wire change (the battle's owners were already the sides').
+- **Tests** (`town/tests/siege/ally.rs`, the town lane's, and `learn.rs`): the merge's slots to
+  the hero's owner and the garrison's to the town's; the battle's setup with the town owner's
+  funds, computer flag and colour; its start seen by the town's owner, not the hero's, who
+  commands none of it; a defender's win: the hero keeps the merged creatures, its experience told
+  to its owner, its levels its owner's, its losses told to its owner's ally (`HeroStackSeen`, T3b2's
+  open point); an attacker's win: the hero removed, told to its owner, the town captured; a
+  placed visitor of another team on its own side; an ally entering a town learns its guild's
+  spells at the visit's end, no capture.

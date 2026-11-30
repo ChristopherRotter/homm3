@@ -7243,3 +7243,66 @@ games the most of it; the census 77 s in a debug build).
 **The queue:** T60a out; T60b next (the plans meet every service), then T60c, T61. Ids: decisions
 next 231; quirks next `-24`; stubs `TWN-STUB-23`.
 
+
+### T60b — the plans meet every service (2026-11-30)
+
+One session, the user present at the start; branch `town/e09-t60b`, `cross-lane` (the adventure
+lane's `h3-map` plans: `src/tests/play.rs`, `view.rs`, the new `play/services.rs`; as T60a's).
+Starting point: `master` at 0bb6cad (#1233; #1231, T60a, merged 2026-11-28); the setup's full
+baseline stopped after its test step passed (CI had verified `master`'s engine code at cb10b512b;
+0bb6cad changed only the clients). **The cut** (decision 231): the user chose T60b whole ("No
+cut, use subagents if necessary"); no sub-agents were needed. The user also chose to leave the
+weekly advisory failure of `master` (RUSTSEC-2026-0620, `curve25519-dalek` 5.0.0 through
+`h3-server`'s `ed25519-dalek`) to themselves.
+
+- **The service towns** (`play/services.rs`): `SERVICE_TOWNS`, six kinds, each with the Town Hall
+  and the Fort: a Castle and a Fortress with a Shipyard; a Necropolis with a Shipyard, the Cursed
+  Temple and the Skeleton Transformer, visited at load; a Conflux with the Marketplace, the
+  Artifact Merchants, Mage Guild 1, a Shipyard and the Magic University, visited by a hero
+  carrying one to four artifacts (its backpack; an RoE map's is a Castle with the Lighthouse); a
+  Tower and a Dungeon with the Marketplace and the merchants, visited by such a hero.
+  `TownPlan::service` (none for `town()`'s towns) replaces `TOWN_BUILDINGS` in `add_town`; a
+  Shipyard's kind makes water of the town's boat offsets (TWN-SET-011: (-1, 2), (1, 2) from the
+  entrance) in `towns_laid_out` where no hero or object stands, and the coast is then marked
+  (`boats_laid_out`). Drawn apart from `plan()` (the town lane's `TRAPS.md`): `service_plan()`
+  is `spell_plan()`'s plans with none in one plan of two, else one or two, appended to the towns;
+  the four properties of `play.rs`' block and the two of `view.rs` (the hygiene through
+  `hygienic()`) draw it.
+- **The hygiene** (`view.rs`' `vary`): `harbour` keeps every town's boat offsets from its
+  entrance (terrain and objects), as a map Shipyard's: an unseen offset turned to land would move
+  a seen boat's spot. `vary_keeps_a_town_s_boat_spots`.
+- **The cover test** `the_plans_use_the_towns_services` (256 cases, release 7.7 s): `plan()`'s
+  plans with two to four service towns in place of their towns and of the objects they lay
+  around the heroes (blockers, garrisons, teleporters, bonuses, banks: with them one service town
+  of eleven was laid out, without them two of five), runs of `Step::Town` with ends of turn and
+  `Step::Legal`s; the oracles as the trades' cover test runs them (`check_invariants` every step,
+  `check_legal`'s probe on every fourth step and where a service is listed or a window open,
+  `check_decisions`, `check_isolation`, `check_conservation`, `check_towns` and `check_trades`
+  after every accepted command). Counts: 323 towns, 45 boats, 29 Universities with 37 skills
+  learned, 21 transformations of a visitor's stack and 37 of the upper bar's, 209 windows and
+  262 artifacts sold; each asserted.
+- **Three oracle gaps met** (the play block at ten times its cases, the view block at five, with
+  two to four service towns in every plan for the run): `check_timed` (a town event's Tavern at a
+  turn start re-tells the map garrisons' views at the owner's new level, `garrisons::Told`: a gap
+  of `master`'s, met once the custom sets stood no Tavern; left out after a `TownBuilt` as the
+  towns' views), `check_town_university` and `check_decisions`' `UniversityOpened` (a garrison
+  hero, off the map, is a student too: `hero_anywhere`). No engine change.
+- **The stack** (the scoped verify's coverage step): the hygiene property overflowed its test
+  thread's 2 MiB in the instrumented build, the plans' value tree one layer deeper inline.
+  Measured with `RUST_MIN_STACK` on the debug build: `master` needs 1.75 to 1.875 MiB, the
+  layer inline more than 2, boxed (`spell_plan().boxed()`) 1.5 to 1.625 (the town lane's
+  `TRAPS.md`).
+- **Mutations** (each caught by the cover test within a second): a town's University opened for
+  a hero neither its visitor nor its garrison hero; a transformation adding one to a hero's stack;
+  a town's boat built over an empty boat on its spot.
+- **Versions:** none moved. Ids: decisions next 232.
+
+**Verify:** `cargo xtask verify --scope town --summary` (no original data: T60b changes neither
+the census nor a pack): every step passes but `check-lane` (by design; `check-lane --cross-lane
+--base origin/master` ok) and coverage (the stack, above), then `--only coverage` passes
+(1 765 s, the cover test about a minute instrumented): test 16 s, determinism 682 s, bench-check
+936 s (no engine code changed); `cargo check --workspace --all-targets`; `cargo clippy -p h3-map
+--all-targets -- -D warnings`.
+
+**The queue:** T60b out; T60c next (the trades map), then T61. Ids: decisions next 232; quirks
+next `-24`; stubs `TWN-STUB-23`.
