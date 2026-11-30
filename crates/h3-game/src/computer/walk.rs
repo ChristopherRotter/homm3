@@ -369,8 +369,9 @@ impl Walk {
     }
 
     /// The node's step (`ai_hero_step` 0x42FC50; CPU-WLK-003): a node marked [`BOAT`] entered by
-    /// a hero not in a boat onto no empty boat its boat first ([`boats::step`]); then the move of
-    /// the stretch ([`Self::stretch`]).
+    /// a hero not in a boat onto no empty boat its boat first ([`boats::step`]: Summon Boat, or a
+    /// purchase a call, the move at the call after it, when the boat lies there); else the move
+    /// of the stretch ([`Self::stretch`]).
     fn step(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
         let Some(node) = self.path.get(self.next).copied() else {
             return Next::End;
@@ -379,10 +380,7 @@ impl Walk {
             && hero.boat.is_none()
             && !ctx.state.adventure().is_empty_boat(node.pos);
         if boarding {
-            match boats::step(ctx, self, hero, node.pos) {
-                Next::On => {}
-                next => return next,
-            }
+            return boats::step(ctx, self, hero, node.pos);
         }
         self.stretch(ctx, hero)
     }
@@ -623,7 +621,7 @@ impl Walk {
                 cost: u16::from_le_bytes(reader.take()?),
             });
         }
-        let next = usize::try_from(reader.word()?).ok()?;
+        let next = reader.word()? as usize;
         let before = u16::from_le_bytes(reader.take()?);
         let first = reader.flag()?;
         let budget = reader.int()?;
@@ -647,7 +645,7 @@ impl Walk {
             2 => Phase::Walking,
             3 => Phase::Step,
             4 => {
-                let end = usize::try_from(reader.word()?).ok()?;
+                let end = reader.word()? as usize;
                 let last = reader.flag()?;
                 let ending = match reader.take()? {
                     [0] => Ending::Plain,

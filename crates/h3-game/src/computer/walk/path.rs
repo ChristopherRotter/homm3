@@ -11,6 +11,17 @@ use super::super::memory::{Plan, Plans};
 use super::super::plan::Candidate;
 use super::Node;
 
+impl Node {
+    /// The copy of the search's node `node` (`ai_walk_path` 0x430610's 30-byte copy).
+    pub(super) fn from_search(node: &h3_adventure::SearchNode) -> Self {
+        Self {
+            pos: node.pos,
+            marks: node.marks,
+            cost: node.cost,
+        }
+    }
+}
+
 /// The second cost the first node back is compared with (0x56A138: 3 200 000).
 const FIRST_COST2: i32 = 3_200_000;
 
@@ -85,11 +96,7 @@ pub(super) fn build(search: Option<&ComputerSearch>, from: Pos, destination: Opt
             built.cut = Some(node.from);
             break;
         }
-        built.path.push(Node {
-            pos: node.pos,
-            marks: node.marks,
-            cost: node.cost,
-        });
+        built.path.push(Node::from_search(&node));
     }
     built
 }

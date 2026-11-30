@@ -76,20 +76,21 @@ fn shipyard(
     rules: &GameRuleset,
     town: TownId,
 ) -> Option<(BuildingId, Cost, bool)> {
-    let record = state.towns().get(town)?;
-    let part = rules.towns().town(record.faction());
-    let (at, building) = part?
-        .buildings
-        .iter()
-        .enumerate()
-        .find(|(_, b)| b.roles.shipyard)?;
-    let cost = building
-        .cost
-        .iter()
-        .map(|&(r, n)| (r, i32::from_ne_bytes(n.to_ne_bytes())))
-        .collect();
-    let built = ever_built(part, record, |roles| roles.shipyard);
-    BuildingId::from_index(at).map(|id| (id, cost, built))
+    let record = state.towns().get(town);
+    let part = record.and_then(|record| rules.towns().town(record.faction()));
+    let found = part.and_then(|part| {
+        let mut buildings = part.buildings.iter().enumerate();
+        buildings.find(|(_, b)| b.roles.shipyard)
+    });
+    found.zip(record).and_then(|((at, building), record)| {
+        let cost = building
+            .cost
+            .iter()
+            .map(|&(r, n)| (r, i32::from_ne_bytes(n.to_ne_bytes())))
+            .collect();
+        let built = ever_built(part, record, |roles| roles.shipyard);
+        BuildingId::from_index(at).map(|id| (id, cost, built))
+    })
 }
 
 /// The first of `player`'s towns whose boat spot is `pos` (its +8, +9, +7; `TownId` order).
@@ -110,11 +111,14 @@ fn shipyards<'a>(
         .iter()
         .filter(move |&&index| adventure.owner(index) == Some(player))
         .filter_map(move |&index| {
-            let object = map.objects().get(index)?;
-            let ty = object.object_type?;
-            let kind = rules.adventure().object_type(ty).map(|t| &t.kind);
-            let tile = object.resolved.boat_tile()?;
-            matches!(kind, Some(ObjectKind::Shipyard { .. })).then_some((ty, object.anchor, tile))
+            let object = map.objects().get(index);
+            let typed = object.and_then(|object| object.object_type.zip(Some(object)));
+            typed.and_then(|(ty, object)| {
+                let kind = rules.adventure().object_type(ty).map(|t| &t.kind);
+                let yard = matches!(kind, Some(ObjectKind::Shipyard { .. }));
+                let tile = object.resolved.boat_tile().filter(|_| yard);
+                tile.map(|tile| (ty, object.anchor, tile))
+            })
         })
 }
 
@@ -137,19 +141,22 @@ pub(in super::super) fn marks(
     }
     let towns = towns_of(state, player).filter_map(|town| {
         let spot = state.adventure().map().town_boat_spot(town)?;
-        let (id, cost, built) = shipyard(state, rules, town)?;
-        let offered = || {
-            let offer = state.town_offer(rules, player, town);
-            offer.is_some_and(|offer| offer.buildable.contains(id))
-        };
-        let afford = || {
-            let mut need = alloc::vec![0_i32; held.len()];
-            for &(r, n) in cost.iter().chain(&boat_cost(rules)) {
-                need.get_mut(r.index()).into_iter().for_each(|m| *m += n);
-            }
-            held.iter().zip(&need).all(|(held, need)| held >= need)
-        };
-        (built || (offered() && afford())).then_some(spot)
+        let yard = shipyard(state, rules, town);
+        let marked = yard.is_some_and(|(id, cost, built)| {
+            let offered = || {
+                let offer = state.town_offer(rules, player, town);
+                offer.is_some_and(|offer| offer.buildable.contains(id))
+            };
+            let afford = || {
+                let mut need = alloc::vec![0_i32; held.len()];
+                for &(r, n) in cost.iter().chain(&boat_cost(rules)) {
+                    need.get_mut(r.index()).into_iter().for_each(|m| *m += n);
+                }
+                held.iter().zip(&need).all(|(held, need)| held >= need)
+            };
+            built || (offered() && afford())
+        });
+        marked.then_some(spot)
     });
     let mut marks: Vec<Pos> = towns.collect();
     marks.extend(shipyards(state, rules, player).map(|(_, _, tile)| tile));

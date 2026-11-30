@@ -16,7 +16,7 @@ use super::*;
 use crate::computer::memory::{Memory, Pass, Plan, Plans, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
-use crate::computer::plan::{Candidate, Danger, Outcome};
+use crate::computer::plan::{Candidate, Danger};
 use crate::computer::start::Record;
 use crate::{GameCommand, GameRuleset, GameSetup, GameState, HeroArtifactsSetup};
 
@@ -521,7 +521,7 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
     let pile = object(&rules, "t:pile", p(4, 0));
     let mut state = fixture::game(&rules, vec![pile], |s| s.heroes[1].pos = p(11, 11));
     fixture::play(&mut state, &rules, fixture::walk(&[p(1, 0)]));
-    let record = crate::computer::start::record(&state, &rules, RED);
+    let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
         selected: Some((HERO, Danger::default())),
@@ -663,7 +663,7 @@ fn a_flight_casts_fly_first_unless_the_hero_flies_then_moves_over_the_whole_stre
     assert_eq!(fly, cast_of(&rules, "t:gate"));
     assert_eq!(kept(&turn).phase, Phase::Walking);
     let Resumed::Command(command) = fly else {
-        unreachable!()
+        panic!("not a command")
     };
     fixture::play(&mut state, &rules, command);
     let w = turn.walk.take().unwrap();
@@ -680,6 +680,23 @@ fn a_flight_casts_fly_first_unless_the_hero_flies_then_moves_over_the_whole_stre
     let mut fresh = self::turn();
     let flight = call((&winged, &rules), (&mut fresh, &mut plans), walk(over(FLY)));
     assert_eq!(flight, moving(&[p(1, 1), p(2, 1)]));
+    // An entrance flown over (a stop, no place) ends no flyer's stretch but at its destination.
+    let mut flown = over(FLY);
+    flown[0].marks |= STOP;
+    let mut over_stop = self::turn();
+    let flight = call(
+        (&winged, &rules),
+        (&mut over_stop, &mut plans),
+        walk(flown.clone()),
+    );
+    assert_eq!(flight, moving(&[p(1, 1), p(2, 1)]));
+    let at_stop = Walk {
+        destination: goal(p(1, 1), 100, true),
+        ..walk(flown)
+    };
+    let mut onto_stop = self::turn();
+    let flight = call((&winged, &rules), (&mut onto_stop, &mut plans), at_stop);
+    assert_eq!(flight, moving(&[p(1, 1)]));
 }
 
 // covers: CPU-WLK-004, CPU-WLK-011
@@ -760,7 +777,7 @@ fn a_water_walk_casts_water_walk_unless_the_hero_has_it_then_crosses_the_water()
     assert_eq!(wet, cast_of(&rules, "t:walk"));
     assert_eq!(kept(&turn).phase, Phase::Step);
     let Resumed::Command(command) = wet else {
-        unreachable!()
+        panic!("not a command")
     };
     fixture::play(&mut state, &rules, command);
     let w = turn.walk.take().unwrap();
@@ -782,8 +799,10 @@ fn a_water_walk_casts_water_walk_unless_the_hero_has_it_then_crosses_the_water()
 /// points, `objects`, the rules `rules`.
 fn door_game(rules: &GameRuleset, mana: u16, objects: Vec<ObjectSetup>) -> GameState {
     let rows = [".........#.."; 12];
+    let air = rules.core().skill_by_key("t:air_magic").unwrap();
     let mut state = jumps_game(rules, (&rows, p(0, 1)), objects, |s| {
         s.heroes[0].details.spells = Some(vec![spell(rules, "t:door")]);
+        s.heroes[0].details.skills = Some(vec![(air, 1)]);
         s.heroes[1].pos = p(11, 11);
     });
     state.set_mana(HERO, mana);
@@ -1002,9 +1021,24 @@ fn summon_boat_is_cast_on_the_walk_s_first_step_only_and_ends_the_walk_either_wa
     // No spell and no mark: the step onto plain water refused, the points 0.
     let plain = game(p(1, 1), &[]);
     let mut unmarked = turn();
-    let end = call((&plain, &rules), (&mut unmarked, &mut plans), walk(boat));
+    let end = call(
+        (&plain, &rules),
+        (&mut unmarked, &mut plans),
+        walk(boat.clone()),
+    );
     assert_eq!(
         (end, unmarked.spent),
+        (Resumed::Over(HERO), vec![(HERO, ZEROED)])
+    );
+    // A mark no town or Shipyard of the player's builds at (flagged by another since): alike.
+    let mut stale = turn();
+    let marked = Walk {
+        marks: vec![p(1, 0)],
+        ..walk(boat)
+    };
+    let end = call((&plain, &rules), (&mut stale, &mut plans), marked);
+    assert_eq!(
+        (end, stale.spent),
         (Resumed::Over(HERO), vec![(HERO, ZEROED)])
     );
 }
@@ -1069,7 +1103,7 @@ fn a_boat_mark_s_price_is_the_boat_s_and_an_unbuilt_shipyard_s_by_the_player_s_w
         let weights = vec![fixture::tenths(20); rules.core().resources().len()];
         let on_map = state.adventure().hero(HERO).unwrap();
         let details = state.hero(HERO).unwrap();
-        let hero = crate::computer::fight::Fighter { on_map, details };
+        let hero = Fighter { on_map, details };
         let valued =
             crate::computer::artifacts::Valued::new(&state, &rules, (&record, &weights), hero);
         let asked = crate::computer::towns::Asked {
@@ -1092,7 +1126,7 @@ fn after(
     command: Resumed,
 ) -> Resumed {
     let Resumed::Command(command) = command else {
-        unreachable!()
+        panic!("not a command")
     };
     fixture::play(state, rules, command);
     let w = turn.walk.take().unwrap();
@@ -1159,14 +1193,16 @@ fn a_marked_tile_s_boat_is_bought_its_town_s_shipyard_first_then_boarded() {
 #[test]
 fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
     let (rules, state) = harbour(true, 10_000);
-    let record = crate::computer::start::record(&state, &rules, RED);
+    let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
         selected: Some((HERO, Danger::default())),
         ..turn()
     };
     let mut plans = Plans::default();
+    // The budget past a day's points: the boat nodes (a boarding takes the day's rest) reached.
     let moved = Walk {
+        budget: 32_000,
         destination: goal(p(0, 1), 300, false),
         marks: vec![p(0, 3), p(1, 3)],
         phase: Phase::Moved {
@@ -1179,7 +1215,7 @@ fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
     let next = call((&state, &rules), (&mut turn, &mut plans), moved);
     // Nothing better than the town: its path, the boats' nodes skipped.
     let Resumed::Command(_) = next else {
-        unreachable!("{next:?}")
+        panic!("{next:?}")
     };
     let destination = kept(&turn).destination.pos;
     assert_ne!(destination, Some(p(0, 3)));
@@ -1240,7 +1276,7 @@ fn a_stretch_s_end_is_a_visit_a_landing_a_guard_s_fight_or_plain() {
     assert_eq!(fly(at(pile, 0), false, Some(pile)), Ending::Visit);
     assert_eq!(fly(at(pile, 0), false, None), Ending::Plain);
     // A landing from a boat.
-    let afloat = h3_adventure::HeroOnMap {
+    let afloat = HeroOnMap {
         boat: Some(0),
         ..hero.clone()
     };
@@ -1276,7 +1312,7 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
     for listed in [false, true] {
         let mut turn = turn();
         if listed {
-            turn.record.heroes = vec![(HERO, crate::computer::start::HeroValues::default())];
+            turn.record.heroes = vec![(HERO, start::HeroValues::default())];
         }
         let mut ctx = Ctx {
             state: &state,
@@ -1497,4 +1533,102 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     let next = crate::computer::choose(&state, &rules, RED, &mut fresh, &mut stream());
     assert_eq!(next, Some(GameCommand::Town(enter)));
     assert_eq!(frame(&mut fresh).asleep, [HERO]);
+}
+
+/// Red's hero's computer search (mode 4, no asks) within `bound`.
+fn search_of(state: &GameState, rules: &GameRuleset, bound: u32) -> h3_adventure::ComputerSearch {
+    let hero = state.adventure().hero(HERO).unwrap();
+    let start = h3_adventure::SearchStart {
+        player: RED,
+        hero: HERO,
+        from: hero.pos,
+        boat: false,
+        bound,
+        points: hero.movement,
+        mode: SearchMode::Plan,
+        fog: h3_adventure::SearchFog::Computer,
+        window: None,
+        jumps: h3_adventure::SearchJumps::default(),
+        open: false,
+    };
+    let adventure = state.adventure();
+    let (core, part) = (rules.core(), rules.adventure());
+    let asks = h3_adventure::NoAsks;
+    adventure
+        .computer_search(core, part, state.heroes(), &start, &asks)
+        .unwrap()
+}
+
+// covers: CPU-WLK-002
+#[test]
+fn the_path_goes_back_from_the_destination_s_place_through_its_sources_slots() {
+    let rules = jump_rules(64);
+    let rows = ["....."; 5];
+    let winged = jumps_game(&rules, (&rows, p(0, 1)), vec![blocker(p(1, 1))], |s| {
+        s.heroes[1].pos = p(4, 4);
+        wears(&rules, "t:wings")(s);
+    });
+    let search = search_of(&winged, &rules, 3000);
+    let built = path::build(Some(&search), p(0, 1), Some(p(2, 1)));
+    // The flight over the blocker: its pass node, then the place whose source is no place.
+    let tiles: Vec<Pos> = built.path.iter().map(|node| node.pos).collect();
+    assert_eq!((tiles, built.cut), (vec![p(1, 1), p(2, 1)], None));
+    assert_eq!(built.path[0].marks & PLACE, 0);
+    assert_eq!(built.path[1].marks & (PLACE | FROM_PLACE), PLACE);
+    assert_eq!(
+        built.path[1],
+        Node::from_search(&search.node(p(2, 1)).unwrap())
+    );
+    // A destination the search did not reach, none, or no search: no path.
+    let short = search_of(&winged, &rules, 50);
+    assert_eq!(
+        path::build(Some(&short), p(0, 1), Some(p(4, 4))),
+        path::Built::default()
+    );
+    assert_eq!(
+        path::build(Some(&search), p(0, 1), None),
+        path::Built::default()
+    );
+    assert_eq!(
+        path::build(None, p(0, 1), Some(p(2, 1))),
+        path::Built::default()
+    );
+    assert!(path::Built::default().empty());
+}
+
+// covers: CPU-WLK-002
+#[test]
+fn a_flight_entered_by_a_jump_cuts_the_path_its_source_the_destination() {
+    let rules = jump_rules(64);
+    let rows = ["............"; 12];
+    let objects = vec![
+        typed(&rules, "t:entrance", p(1, 0)),
+        typed(&rules, "t:exit", p(10, 10)),
+    ];
+    let winged = jumps_game(&rules, (&rows, p(0, 0)), objects, |s| {
+        s.heroes[1].pos = p(0, 11);
+        wears(&rules, "t:wings")(s);
+    });
+    let search = search_of(&winged, &rules, 3000);
+    let built = path::build(Some(&search), p(0, 0), Some(p(11, 11)));
+    let tiles: Vec<Pos> = built.path.iter().map(|node| node.pos).collect();
+    assert_eq!((tiles, built.cut), (vec![p(1, 0)], Some(p(1, 0))));
+    assert!(!built.empty());
+    // The cut rewrites the destination and the kept plan, its cost beyond and must-go kept.
+    let mut destination = goal(p(11, 11), 300, false);
+    let mut plans = Plans::default();
+    built.cut(HERO, (&mut destination, &mut plans));
+    assert_eq!((destination.pos, plans.get(HERO)), (Some(p(1, 0)), None));
+    let kept = Plan {
+        destination: p(11, 11),
+        beyond: 7,
+        must_go: true,
+    };
+    plans.set(HERO, Some(kept));
+    built.cut(HERO, (&mut destination, &mut plans));
+    let plan = Plan {
+        destination: p(1, 0),
+        ..kept
+    };
+    assert_eq!(plans.get(HERO), Some(plan));
 }
