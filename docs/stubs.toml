@@ -316,12 +316,6 @@ reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other 
 epic   = "E25"
 
 [[stub]]
-id     = "AI-STUB-2"
-where  = "crates/h3-game/src/computer/plan.rs::search_and_walk"
-reason = "The original's computer player (E31 T2a, ADR-0030; the planning since T2i, CPU-PLN-001 to -008): each hero's walk is not ported yet: ai_hero_walk 0x42FEE0 (survey section 1.10) after ai_hero_search_and_walk 0x5267B0's choice, and the reveal after it that clears the turn's flag and wakes the player's heroes (survey section 1.4); before the search in ai_hero_turn 0x5261F0 the boat marks (map item +0xD bit 0x08 on the towns' and Shipyards' boat tiles, read by the search's SearchAsks::boat_mark; survey section 1.3 step 5, turn.rs::search_and_walk). Until the walk (T2j) a hero with a destination is done (asleep) as one without; the garrison step after it is ported (CPU-TRN-004)"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-3"
 where  = "crates/h3-game/src/computer/turn.rs::middle"
 reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001): the turn's middle is a frame only. ai_turn_middle 0x428DD0 (survey section 1.5: the income, the recruit reserve less the day's income, both threat folds again, the build loop, the hire, the weights again, the allies' shares) only sets the turn's flag again: increment 3 (the towns)"
@@ -360,7 +354,7 @@ epic   = "E10"
 [[stub]]
 id     = "AI-STUB-10"
 where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire; lifted when the adventure lane builds the Eyes"
+reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes"
 epic   = "E08"
 
 [[stub]]
@@ -372,7 +366,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-15"
 where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the player's Grail target at the turn start (+0x39, player_puzzle_target 0x4BAE50 over puzzle_map_compute 0x52C9B0, read in part, its pick 0x52CF10 not read) and its reader, the candidates' Grail step (ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E: the target reached, inside the patrol and not claimed more cheaply, 5 000 000 under the Grail victory condition or the Grail's value to the player, its cost at least the points left plus the maximum; plan/reach.rs::Planner::candidates), are not ported: the engine has no Grail on the map nor obelisks (TWN-STUB-17, E09) and no victory conditions (E10), so the target is always none"
+reason = "The original's computer player (E31 T2d): the player's Grail target at the turn start (+0x39, player_puzzle_target 0x4BAE50 over puzzle_map_compute 0x52C9B0, read in part, its pick 0x52CF10 not read) and its reader, the candidates' Grail step (ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E: the target reached, inside the patrol and not claimed more cheaply, 5 000 000 under the Grail victory condition or the Grail's value to the player, its cost at least the points left plus the maximum; plan/reach.rs::Planner::candidates), and since T2j the walk's dig (ai_hero_walk 0x42FEE0 at 0x42FF14..0x42FFFC: a hero on the puzzle target with its destination there digs, hero_dig 0x40EC90, when its points are its day's maximum, else its points go to 0; walk.rs::Walk::start) are not ported: the engine has no Grail on the map nor obelisks (TWN-STUB-17, E09) and no victory conditions (E10), so the target is always none"
 epic   = "E31"
 
 # --- rmg (RMG-STUB-<n>) ---
@@ -411,7 +405,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-20"
 where  = "crates/h3-game/src/computer/objects.rs::Class::of"
-reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks)"
+reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met; since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks)"
 epic   = "E12"
 
 [[stub]]
@@ -422,7 +416,7 @@ epic   = "E20"
 [[stub]]
 id     = "AI-STUB-22"
 where  = "crates/h3-adventure/src/search.rs::Search::begin"
-reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40); the engine has no town travel by spell or building until E09 increment 8"
+reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40), and since T2j the walk's branches for their nodes (ai_hero_walk 0x42FEE0: a Castle Gate node at 0x4303C3, building 22 bought in both towns and the hero moved for 100 points; a Town Portal first node at 0x4304DD, the hero moved, the mana and 300 points, 200 at Expert, spent; walk.rs::Walk::node: never met, the search marks neither); the engine has no town travel by spell or building until E09 increment 8"
 epic   = "E09"
 
 [[stub]]
@@ -430,3 +424,15 @@ id     = "AI-STUB-23"
 where  = "crates/h3-adventure/src/search/expand.rs::Search::expand"
 reason = "The original's computer search (E31 T2i0): the Sanctuary (class 80: in mode 3 its entrance only flown over, 0x4B263F; another player's hero standing on one only flown over in every mode, 0x4B2842) and the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has neither until E12"
 epic   = "E12"
+
+[[stub]]
+id     = "AI-STUB-24"
+where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
+reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted with the adventure lane's decision (E08)"
+epic   = "E08"
+
+[[stub]]
+id     = "AI-STUB-25"
+where  = "crates/h3-game/src/computer/walk/door.rs::door"
+reason = "The original's computer player (E31 T2j): its Dimension Door relocates the hero for no movement points (ai_walk_dimension_door 0x430AB0: hero_relocate 0x41D930, the mana spent, the day's casts raised), where the engine's cast, the human's, takes 300 points, 200 at Expert, and is refused without points (ADV-SPL-007; survey section 3.6 row 4, in the adventure lane's inbox since T1b). The walk casts the engine's Door, which spends the points; lifted with the adventure lane's decision (E08)"
+epic   = "E08"

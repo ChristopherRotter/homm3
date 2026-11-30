@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 refined 2026-11-25 (AI-Q32: ADR-0030
-accepted, eleven tasks; T2i0 inserted at T2i's start, AI-Q41), T2a to T2i done, T2j next; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the
+accepted, eleven tasks; T2i0 inserted at T2i's start, AI-Q41), T2a to T2j done, T2k next; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the
 fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -245,3 +245,10 @@ Increment 2's (increment 1's: `E31-archive.md`).
   kept plans (encoding v5); `SearchStart::open` (`cross-lane`, AI-Q42); every `expect(dead_code)`
   lifted; each hero still done after planning (the walk, AI-STUB-2 narrowed); the Grail step kept
   in AI-STUB-15; §5.5's #1 and #2 blind-confirmed. Record: `E31-log.md` T2i.
+- **T2j** (2026-11-30, whole, AI-Q43): the walk in `computer/walk.rs` with `walk/path.rs`,
+  `door.rs` and `boats.rs` (CPU-WLK-001 to -011: the walk's frame a command a call, the path and
+  its cut, stretches as `MoveHero`, the casts, the Door, the boats and their marks, the replans in
+  mode 5, the reveal, the selection with its kept danger map, the points overlay); memory encoding
+  v6, `POLICY_VERSION` 2; AI-STUB-2 lifted, AI-STUB-24 and -25 new (the adventure lane's gaps);
+  §5.5's #34 blind-confirmed; exit criteria (1), (3) to (5) met (`computer-turns-towns-36`
+  re-baselined +245 %, about 8 ms a turn). Record: `E31-log.md` T2j.

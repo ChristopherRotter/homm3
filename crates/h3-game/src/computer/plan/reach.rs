@@ -8,15 +8,17 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, NoAsks, ObjectKind, Passage, Pos, SearchAsks, SearchFog,
-    SearchJumps, SearchMode, SearchStart,
+    AdventureSpell, ComputerSearch, ObjectKind, Passage, Pos, SearchAsks, SearchFog, SearchJumps,
+    SearchMode, SearchStart,
 };
 use h3_content::SpellId;
 use h3_heroes::SchoolRaise;
 
 use super::super::fight::{self, Fighter};
-use super::super::memory::Plans;
+use super::super::memory::{Plans, points};
 use super::super::objects::{self, Asking, At, Class};
+use super::super::walk;
+use super::danger::Danger;
 use super::{Candidate, Planner, entrance};
 use crate::{GameRuleset, GameState};
 
@@ -78,7 +80,7 @@ const UNCLAIMED: u8 = u8::MAX;
 /// (the Oasis's 800 points 56, else the Fountain of Youth 31, the Watering Hole's 110 read as it),
 /// a border guard 9; any other of [`Class::Other`] past 36.
 // rule: CPU-PLN-002
-pub(super) fn class_number(state: &GameState, rules: &GameRuleset, pos: Pos) -> u8 {
+pub(in super::super) fn class_number(state: &GameState, rules: &GameRuleset, pos: Pos) -> u8 {
     objects::at(state, rules, pos).map_or(0, |at| number_of(&at, || water(state, rules, pos)))
 }
 
@@ -122,7 +124,7 @@ pub(super) fn water(state: &GameState, rules: &GameRuleset, pos: Pos) -> bool {
 
 /// The spell of the adventure effect `effect` in the core (the original's spells 0, 6, 7 and 8
 /// by the effect the adventure part gives them).
-fn spell_of(rules: &GameRuleset, effect: AdventureSpell) -> Option<SpellId> {
+pub(in super::super) fn spell_of(rules: &GameRuleset, effect: AdventureSpell) -> Option<SpellId> {
     (0..rules.core().spells().len())
         .filter_map(SpellId::from_index)
         .find(|&spell| rules.adventure().adventure_spell(spell) == Some(effect))
@@ -130,7 +132,7 @@ fn spell_of(rules: &GameRuleset, effect: AdventureSpell) -> Option<SpellId> {
 
 /// The raise of `pos`'s special ground (`hero_tile_spell_field` 0x4E4FA0): its battlefield's
 /// schools at Expert.
-fn raise_at(state: &GameState, rules: &GameRuleset, pos: Pos) -> SchoolRaise {
+pub(in super::super) fn raise_at(state: &GameState, rules: &GameRuleset, pos: Pos) -> SchoolRaise {
     let field = fight::ground(state, rules, pos).battlefield;
     field
         .and_then(|id| rules.battle().battlefield(id))
@@ -212,8 +214,9 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
 /// `summon_boat_choice` 0x4E54A0 would pick (an empty boat whose last captain is the hero, or of
 /// the player or of nobody, on any level: the original's, ADV-SPL-003's faithful profile), or,
 /// with the school's mastery off the ground (0x4E557A) at least Advanced, room for a new boat
-/// (`boat_free_record` 0x4BB170: fewer boats in use than the part's most).
-fn summons(
+/// (`boat_free_record` 0x4BB170: fewer boats in use than the part's most). The walk's step asks
+/// it too (`ai_hero_step` 0x42FC50 at 0x42FD2F, CPU-WLK-006).
+pub(in super::super) fn summons(
     state: &GameState,
     rules: &GameRuleset,
     hero: Fighter<'_>,
@@ -249,29 +252,40 @@ fn summons(
     plain >= ADVANCED && most.is_some_and(|params| in_use < usize::from(params.boats_most.get()))
 }
 
-/// The hero's search's asks: the turn's danger map and the fight answers of the object value
-/// with the hero's kept destination (`ai_fight_answer` 0x52BD10, `objects::fight_answer`); no
-/// boat marks (`AI-STUB-2`: the walk's, T2j).
-struct Asks<'p, 'a> {
-    planner: &'p Planner<'a>,
-    asking: Asking<'p, 'a>,
+/// The asks of the planning's searches: the hero's own (modes 4 and 5) the turn's danger map and
+/// the fight answers of the object value with the hero's kept destination (`ai_fight_answer`
+/// 0x52BD10, `objects::fight_answer`); the colleagues' claims and the value field's (modes 2 and
+/// 1, pathfinders of their own) no danger, and no fight answer asked; each the turn's boat marks
+/// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007).
+pub(super) struct Asks<'p, 'a> {
+    pub(super) planner: &'p Planner<'a>,
+    pub(super) asking: Asking<'p, 'a>,
+    /// The danger map the search reads: the turn's for the hero's own search, else none.
+    pub(super) danger: Option<&'p Danger>,
 }
 
 impl SearchAsks for Asks<'_, '_> {
     fn danger(&self, pos: Pos) -> i32 {
-        self.planner.danger.at(pos)
+        self.danger.map_or(0, |danger| danger.at(pos))
     }
 
     fn fight_answer(&self, pos: Pos) -> i32 {
         objects::fight_answer(self.asking, pos)
     }
+
+    // rule: CPU-WLK-007
+    fn boat_mark(&self, pos: Pos) -> Option<i32> {
+        let asked = self.asking.asked;
+        let marks = self.planner.marks;
+        marks.contains(&pos).then(|| walk::purchase(asked, pos))
+    }
 }
 
 impl Planner<'_> {
     /// The hero's search (`ai_hero_reach_claims` 0x42F570 at 0x42F6B5; CPU-PLN-002): mode 4 from
-    /// its tile with the budget as its bound, its points left as its points, in a boat when it
-    /// is, its jumps, the danger map and the fight answers of `asking`; none for a hero not on
-    /// the map.
+    /// its tile (mode 5 for the walk's replans, the planner's mode: CPU-WLK-008) with the budget
+    /// as its bound, its points left as its points, in a boat when it is, its jumps, the danger
+    /// map, the fight answers of `asking` and the boat marks; none for a hero not on the map.
     pub(super) fn search(&self, budget: i32, asking: Asking<'_, '_>) -> Option<ComputerSearch> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
@@ -282,7 +296,7 @@ impl Planner<'_> {
             boat: hero.boat.is_some(),
             bound: u32::try_from(budget).unwrap_or(0),
             points: hero.movement,
-            mode: SearchMode::Plan,
+            mode: self.mode,
             fog: SearchFog::Computer,
             window: None,
             jumps: self.jumps,
@@ -291,6 +305,7 @@ impl Planner<'_> {
         let asks = Asks {
             planner: self,
             asking,
+            danger: Some(self.danger),
         };
         let adventure = state.adventure();
         adventure.computer_search(
@@ -306,7 +321,8 @@ impl Planner<'_> {
     /// word per tile of every level, 0xFFFF, lowered by each other hero of the player whose
     /// tile's place `search` reached: its search in mode 2 from its kept destination (else its
     /// tile, the offset 0), its day's maximum (+0x49) as its bound and points, in a boat when the
-    /// start tile is water, no danger (its own pathfinder's buffer none, 0x4B13AE); each place it
+    /// start tile is water, no danger (its own pathfinder's buffer none, 0x4B13AE), the boat
+    /// marks; its points left through the turn's overlay (CPU-WLK-011); each place it
     /// reached (inside its patrol, `AI-STUB-5`: every tile) lowers its tile's word to its cost
     /// plus the offset (16 bits, kept when unsigned less). The offset: the kept cost beyond less
     /// its points left (16 bits) when that cost is not above them (a signed 32-bit compare),
@@ -324,7 +340,7 @@ impl Planner<'_> {
             .filter(|other| other.owner == hero.owner && other.id != hero.id)
             .filter(|other| search.node(other.pos).is_some());
         for other in colleagues {
-            let points = i32::from_ne_bytes(other.movement.to_ne_bytes());
+            let points = i32::from_ne_bytes(points(self.spent, other).to_ne_bytes());
             let (from, offset) = plans.get(other.id).map_or((other.pos, 0), |plan| {
                 let [low, high, ..] = points.to_le_bytes();
                 let offset = if i32::from(plan.beyond) <= points {
@@ -352,7 +368,7 @@ impl Planner<'_> {
                 rules.adventure(),
                 state.heroes(),
                 &start,
-                &NoAsks,
+                &self.marked(),
             );
             // stub: AI-STUB-5
             for node in reach.iter().flat_map(ComputerSearch::reached) {
@@ -370,8 +386,9 @@ impl Planner<'_> {
     /// search returns (`ai_hero_reach_claims` 0x42F5EE..0x42F63C). On a town's entrance that two
     /// or more enemy heroes threaten (the record's count, town +0x3) none; one: only the enemy
     /// heroes it reaches with its points left, each a must-go. Else each place of the reached
-    /// list from its end (the mode flag is set from the search and walk: its other test is the
-    /// walk's, T2j): an entrance (explored or not), or an unexplored tile while the player owns
+    /// list from its end, with the mode flag clear (the walk's replans, CPU-WLK-008, 0x42EEDD)
+    /// but one whose cost is below its second cost: an entrance (explored or not), or an
+    /// unexplored tile while the player owns
     /// a town; inside the patrol (`AI-STUB-5`: every tile); not the hero's own tile; of a claimed
     /// class ([`claimed`] of [`class_number`]) only when no colleague claims it at less cost.
     /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F); its value
@@ -404,7 +421,11 @@ impl Planner<'_> {
         let owns_town = self.owns_town();
         let points = self.points();
         let mut list = Vec::new();
+        let replan = self.mode == SearchMode::Replan;
         for node in search.reached().rev() {
+            if replan && node.cost < node.cost2 {
+                continue;
+            }
             let pos = node.pos;
             let at = objects::at(state, rules, pos);
             let explored = self.explored(pos);
@@ -447,5 +468,15 @@ impl Planner<'_> {
         }
         // stub: AI-STUB-15
         (danger, list)
+    }
+
+    /// The asks of a search on a pathfinder of its own (the claims', the value field's): no
+    /// danger, the boat marks.
+    pub(super) fn marked(&self) -> Asks<'_, '_> {
+        Asks {
+            planner: self,
+            asking: self.asking(None),
+            danger: None,
+        }
     }
 }

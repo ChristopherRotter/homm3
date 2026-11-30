@@ -72,20 +72,46 @@ pub enum PlayError {
     },
 }
 
-/// The most commands of `player`'s turn in its frame, `EndTurn` included, as the frame is built
-/// (E31 T2a: each hero done at once): one each for its heroes on the map and its garrison
-/// heroes at the turn's start (a garrison step), one more for each garrison hero (sent out),
-/// and the end.
+/// The most commands of `player`'s turn in its frame, `EndTurn` included (E31 T2j: the heroes
+/// walk). Every command of a hero's walks takes from it at least one movement point (a move its
+/// steps, a visit and the visit here the overlay's 1) or one spell point (a cast, the Door), or
+/// takes the player's resources (a Shipyard, a boat: 1 000 gold each at least); a hero woken by
+/// a reveal (at most once a pass) plays again, each of its turns ending in at most a garrison
+/// step. So for each of its heroes at the turn's start, on the map or in a garrison (sent out, it
+/// walks too): twice its points or its day's maximum, the more (the points a visit gives during
+/// the turn: a Stables', a Rally Flag's, an Oasis'), plus its spell points, plus four (three
+/// garrison steps and its sending out); plus a purchase for each 1 000 of the treasury's most
+/// plentiful resource (its gold at least) and a Shipyard for each of its towns; plus the end.
 pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let adventure = state.adventure();
     let mine = |owner: PlayerId| owner == player;
-    let on_map = adventure.heroes().iter().filter(|h| mine(h.owner)).count();
-    let garrisoned = adventure
+    let held = adventure
         .town_heroes()
         .iter()
-        .filter(|(_, h)| mine(h.owner))
+        .map(|(_, hero)| hero)
+        .filter(|hero| mine(hero.owner));
+    let heroes = adventure
+        .heroes()
+        .iter()
+        .filter(|h| mine(h.owner))
+        .chain(held);
+    let walking: u64 = heroes
+        .map(|hero| {
+            let mana = state.hero(hero.id).map_or(0, |details| details.mana);
+            2 * u64::from(hero.movement.max(hero.max_movement)) + u64::from(mana) + 4
+        })
+        .sum();
+    let gold = state.treasury(player).map_or(0, |treasury| {
+        treasury.iter().copied().max().unwrap_or(0) / 1000
+    });
+    let towns = adventure
+        .map()
+        .towns()
+        .iter()
+        .filter(|&&index| adventure.owner(index) == Some(player))
         .count();
-    u32::try_from(on_map + 2 * garrisoned + 1).unwrap_or(u32::MAX)
+    let bound = walking + u64::from(gold) + u64::try_from(towns).unwrap_or(u64::MAX) + 1;
+    u32::try_from(bound).unwrap_or(u32::MAX)
 }
 
 /// Plays `state` to the end of day `days` (until its day is `days + 1`), every player the

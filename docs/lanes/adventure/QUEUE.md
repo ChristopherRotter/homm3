@@ -50,6 +50,19 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
 - 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also found there: `fork-boxes-xl-144` and `fork-stones-xl-144` already measure +1.98 % on their baselines on `master` (262 400 024 and 262 800 024 Ir; CI's run on #1239 and the sandbox agree, the same on `master` and the branch), so the next small change near them trips the 2 % gate; `day-start-xl-144` was re-baselined in #1239 (glibc's allocator alone moved, its description).
+- 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
+  the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
+  each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player
+  has not explored (a flight longer than the hero's sight, a place of the computer's fog test) is
+  refused by ADV-MOV-008, so the walk takes it as a step it cannot pay (`AI-STUB-24`); (b) **new**:
+  the engine tests a flyer's guard at each move's end (ADV-MON-006), and a computer's walk ends a
+  move at each place, where the original's flyer meets a guard only at its walk's last step or its
+  destination (`after_step_guard_check` 0x480090 at 0x480122..0x4801F2; `AI-STUB-24`); (c) row 4,
+  the Dimension Door: the walk casts the human's, which takes 300 points (200 at Expert,
+  ADV-SPL-007), where `ai_walk_dimension_door` 0x430AB0 relocates for none (`AI-STUB-25`). Also
+  for your information: the computer's visit costs one movement point (`hero_visit_here` 0x4ACCA0)
+  where the engine's costs none; the policy keeps that point itself (CPU-WLK-011), so nothing is
+  needed unless a rule of yours reads a hero's points left after a visit.
 - 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
   **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
   new field `open` (the start tile read as no entrance for the whole search, as the original's
