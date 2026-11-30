@@ -11,12 +11,12 @@
 //! 0x41E590), and [`Decision::leaving`] says what the computer does after the test's yes
 //! (0x477FEE; BAT-AI-026): for a human's side the question's OK (E17 M6 T5b2).
 
-use h3_battle::{BattleSide, BattleState, Command, StackTraits, validate};
+use h3_battle::{BattleSide, BattleState, Command, StackTraits};
 use h3_content_battle::BattleRuleset;
 use h3_kernel::Rng;
 
 use crate::retreat::{self, Leaving};
-use crate::{acting, checked, hero, stack, tactics};
+use crate::{acting, action, checked, hero_cast, tactics};
 
 /// Which battle the computer decides on (ADR-0027 point 4 as amended).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -89,16 +89,21 @@ impl<'a> Decision<'a> {
 
     /// The hero's cast at the active stack's turn (0x422DA0; BAT-AI-017, [`hero`]'s): none when
     /// `side` is not to act, in the tactics phase, at a war machine's turn, when the hero cast
-    /// this round, cannot cast or decides not to, or when the engine refuses the cast (none is
-    /// known). The original asks it of a human's side only under Auto Combat with Combat Auto
-    /// Spells set: the caller's test.
+    /// this round, cannot cast or decides not to. A cast the engine refuses (on the fair world:
+    /// [`crate::choose_fair`]'s) is chosen again without its spell, as [`crate::choose_fair`]
+    /// chooses again; none when no cast is left. The original asks it of a human's side only
+    /// under Auto Combat with Combat Auto Spells set: the caller's test.
     // rule: BAT-AI-017
     pub fn hero_cast(&self, rng: &mut Rng) -> Option<Command> {
         let seen = self.seen();
-        acting(seen, self.side)
-            .filter(|_| seen.tactics().is_none())
-            .and_then(|id| hero::cast(seen, self.ruleset, (id, self.side), self.human, rng))
-            .filter(|&cast| validate(self.state, self.ruleset, self.side, cast).is_ok())
+        let id = acting(seen, self.side).filter(|_| seen.tactics().is_none())?;
+        hero_cast(
+            (seen, self.state),
+            self.ruleset,
+            (id, self.side),
+            self.human,
+            rng,
+        )
     }
 
     /// The retreat test before the active stack's action (0x477EE0's 0x41E570; BAT-AI-024,
@@ -130,8 +135,10 @@ impl<'a> Decision<'a> {
 
     /// The active stack's action without the hero's cast and the retreat test (0x4221F0 and the
     /// machines' turns; BAT-AI-001): in the tactics phase the phase's turn (BAT-AI-023), else the
-    /// Catapult's shot, the Tent's heal, a shooter's shot or a walker's turn, checked as
-    /// [`crate::choose`]'s (Defend for a side not to act).
+    /// Catapult's shot, the Tent's heal, a shooter's shot or a walker's turn, a creature's cast
+    /// the engine refuses (on the fair world) decided again without a creature cast, as
+    /// [`crate::choose_fair`] decides it; checked as [`crate::choose`]'s (Defend for a side not to
+    /// act).
     // rule: BAT-AI-001
     pub fn action(&self, rng: &mut Rng) -> Command {
         let seen = self.seen();
@@ -140,7 +147,13 @@ impl<'a> Decision<'a> {
             (Some(id), Some(phase)) => {
                 tactics::turn(seen, self.ruleset, (id, self.side, phase), rng)
             }
-            (Some(id), None) => stack(seen, self.ruleset, (id, self.side), rng, false),
+            (Some(id), None) => action(
+                (seen, self.state),
+                self.ruleset,
+                (id, self.side),
+                rng,
+                false,
+            ),
         };
         checked(self.state, self.ruleset, self.side, command)
     }

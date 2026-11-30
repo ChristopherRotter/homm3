@@ -6,16 +6,16 @@
 //! accepts at every step (no fallback fires), and the same state and stream give the same
 //! command. Most steps play it; the others play a random legal command or a hero's cast, so the
 //! games reach effects and stand-ins (`h3_battle_ai`'s stubs) the policy alone would not. The
-//! fair system actor's property on the same battles (E26 T3, BAT-AI-025: no fallback but
-//! BAT-STUB-18, twins that differ in what the side may not know, the other side's hidden pits
+//! fair system actor's property on the same battles (E26 T3, BAT-AI-025: no fallback,
+//! twins that differ in what the side may not know, the other side's hidden pits
 //! among it). The Cyclops's wall shot (E23 T2b, BAT-AI-004) at a town's walls, below.
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use h3_battle::{
-    BattleState, CastTargets, Command, LegalCommands, NoopSink, SpellObstacle, Status, apply,
-    cast_targets, castable_spells, computer, legal_commands, observe, second_targets, validate,
+    BattleState, CastTargets, Command, LegalCommands, NoopSink, SpellObstacle, apply, cast_targets,
+    castable_spells, computer, legal_commands, observe, second_targets, validate,
 };
 use h3_content::{
     ContentKey, CreatureFlag, CreatureTypeId, FactionId, Formation, HeroTypeId, SpellCategory,
@@ -23,8 +23,8 @@ use h3_content::{
 };
 use h3_content_battle::{BattleRuleset, WallKind};
 use h3_contracts::{
-    Army, ArmyStack, BattleHero, BattleSetup, BattleSide, CatapultControl, DamageBonuses,
-    FortLevel, Moat, Rate, RetreatFacts, Siege,
+    Army, ArmyStack, BattleEffect, BattleHero, BattleSetup, BattleSide, CatapultControl,
+    DamageBonuses, FortLevel, Moat, Rate, RetreatFacts, Siege,
 };
 use h3_heroes::{ArtifactInstance, HeroDetails, derive_battle_hero, war_machines};
 use h3_kernel::Rng;
@@ -294,8 +294,8 @@ fn the_computers_choice_is_legal_in_random_battles_of_the_harvested_creatures() 
 }
 
 /// What [`the_fair_choice_reads_nothing_hidden_on_the_harvested_packs`] compared: the decisions
-/// (each checked for a fallback and made twice) and the fallbacks known (BAT-STUB-18), those where
-/// the side may know everything (the original's); the worlds of the battle with the other hero as
+/// (each checked for a fallback and made twice), those where the battle refused the original's
+/// cast on the world and the cast was chosen again (its hero's, its creature's), those where the side may know everything (the original's); the worlds of the battle with the other hero as
 /// it is (another stream, the other side's hidden pits placed again), `pits` of them with such a
 /// pit, the all-seeing command differing there `pit_differed` times; the twins of another setup
 /// compared while the side's observations agreed, `with_hero` of them with another hero, the
@@ -304,7 +304,8 @@ fn the_computers_choice_is_legal_in_random_battles_of_the_harvested_creatures() 
 #[derive(Debug, Default)]
 struct Fair {
     decisions: u32,
-    fallbacks: u32,
+    recast_hero: u32,
+    recast_creature: u32,
     original: u32,
     worlds: u32,
     pits: u32,
@@ -395,17 +396,6 @@ fn pit_or_cast(
     cast(state, r, side, rng)
 }
 
-/// Whether `command` is the active stack's shot at itself, a hypnotized shooter's: the computer
-/// takes every stack of the other side as a target, whoever controls it, which the engine refuses
-/// (BAT-STUB-18).
-fn shoots_itself(state: &BattleState, command: Command) -> bool {
-    let active = state.active();
-    matches!(command, Command::Shoot { target, .. } if Some(target) == active)
-        && active
-            .and_then(|id| state.stack(id))
-            .is_some_and(|s| s.spells.status.contains(Status::HYPNOTIZED))
-}
-
 /// Asserts that the fair command for `side` on `twin`, which `side` observes as the battle, from
 /// `seat` is `fair` and leaves the stream at `after`, as on the battle.
 fn fair_on_twin(
@@ -426,10 +416,12 @@ fn fair_on_twin(
 
 /// E26 T3, exit criteria 1 and 2 on the harvested packs (beside the property above): random
 /// battles of the SoD creatures ([`random_setup`]: the field, the special battlefields, sieges of
-/// every faction), both profiles, every difficulty, with random heroes and retreat facts. At every
-/// step the original's choice on the side to act's world is a command the engine accepts on the
-/// battle (no fallback; the one known, BAT-STUB-18, gives Defend) and is the fair command, made
-/// twice from the same stream; where the side may know everything (no other hero, no hidden pit
+/// every faction), both profiles, every difficulty, with random heroes and retreat facts; game 6
+/// once more from the same streams, half of its heroes with a spell defence of their stacks (a
+/// spell's or a level's immunity, the mind immunity, the negation; from a stream of its own). At every step the fair command is one the
+/// engine accepts on the battle (no fallback): the original's choice on the side to act's world,
+/// or where the battle refuses a cast of its hero or creature (the other hero's defences, which
+/// the world guesses) the choice again; it is made twice from the same stream; where the side may know everything (no other hero, no hidden pit
 /// of the other side) both are the original's. Twins that differ only in what the side may not
 /// know give the same fair command and leave the stream the same: at every step the battle's
 /// world for the side with the other hero as it is (another stream, the other side's hidden
@@ -447,13 +439,47 @@ fn the_fair_choice_reads_nothing_hidden_on_the_harvested_packs() {
         let sod = sod(profile);
         let pools = Pools::of(&sod);
         let pits = ["base:quicksand", "base:land_mine"].map(|k| sod.spell_by_key(k).unwrap());
+        let immune = [
+            "base:armageddon",
+            "base:lightning_bolt",
+            "base:fireball",
+            "base:curse",
+            "base:blind",
+        ];
         let mut rng = Rng::from_seed(26);
         let mut seat = Rng::from_seed(2026);
         let mut legal = LegalCommands::new();
-        for game in 0..20u64 {
-            let at = |game| format!("{profile} game {game}");
+        // Game 6 once more at the end from the same streams, its heroes with spell defences.
+        let mut replay = None;
+        for (game, defended) in (0..20u64).map(|g| (g, false)).chain([(6, true)]) {
+            if defended {
+                (rng, seat) = replay.take().unwrap();
+            } else if game == 6 {
+                replay = Some((rng.clone(), seat.clone()));
+            }
+            let at = |game| {
+                format!(
+                    "{profile} game {game}{}",
+                    if defended { " defended" } else { "" }
+                )
+            };
             let mut setup = random_setup(&sod, &pools, game, &mut rng);
             setup.retreat = [retreat(&mut rng), retreat(&mut rng)];
+            let mut defences = Rng::from_seed(game ^ 0x0e26_def0);
+            for hero in setup.heroes.iter_mut().flatten().filter(|_| defended) {
+                if defences.below(2) == 0 {
+                    hero.effects.push(match defences.below(4) {
+                        0 => BattleEffect::SpellImmunity {
+                            spell: sod.spell_by_key(immune[pick(&mut defences, 5)]).unwrap(),
+                        },
+                        1 => BattleEffect::SpellLevelImmunity {
+                            max_level: 1 + u8::try_from(defences.below(4)).unwrap(),
+                        },
+                        2 => BattleEffect::MindImmunity,
+                        _ => BattleEffect::NegateImmunities,
+                    });
+                }
+            }
             let twin_setups = [0, 1].map(|i| {
                 let mut twin = setup.clone();
                 twin.heroes[i] = setup.heroes[i]
@@ -479,18 +505,34 @@ fn the_fair_choice_reads_nothing_hidden_on_the_harvested_packs() {
                 let mut again = seat.clone();
                 let proposed = h3_battle_ai::unchecked(&world, &sod, side, &mut again);
                 let refused = validate(&state, &sod, side, proposed).is_err();
-                // stub: BAT-STUB-18
                 assert!(
-                    !refused || shoots_itself(&state, proposed),
+                    !refused
+                        || matches!(
+                            proposed,
+                            Command::Cast { .. } | Command::CreatureCast { .. }
+                        ),
                     "{}: the fair {proposed:?} is refused",
                     at(game)
                 );
-                fair.fallbacks += u32::from(refused);
                 let mut after = seat.clone();
                 let command = h3_battle_ai::choose_fair(&state, &sod, side, &mut after);
-                let expected = if refused { Command::Defend } else { proposed };
-                assert_eq!(command, expected, "{}", at(game));
-                assert_eq!(after, again, "{}", at(game));
+                if refused {
+                    // Chosen again: the hero's next cast, or the stack's action (without a
+                    // creature cast after its creature's).
+                    assert!(
+                        validate(&state, &sod, side, command).is_ok() && command != proposed,
+                        "{}: {command:?} after the refused {proposed:?}",
+                        at(game)
+                    );
+                    if matches!(proposed, Command::Cast { .. }) {
+                        fair.recast_hero += 1;
+                    } else {
+                        fair.recast_creature += 1;
+                    }
+                } else {
+                    assert_eq!(command, proposed, "{}", at(game));
+                    assert_eq!(after, again, "{}", at(game));
+                }
                 fair.decisions += 1;
                 let unseen = hidden(&state, other);
                 let real = setup.heroes[other.index()].as_ref();
@@ -590,10 +632,13 @@ fn the_fair_choice_reads_nothing_hidden_on_the_harvested_packs() {
             }
         }
     }
-    // 1728 decisions, the all-seeing command differing on 8 twins of 833 with another hero
-    // (E26-log.md T3).
+    // 1901 decisions (game 6 defended: 173), a cast chosen again in 15 of them (its hero's 2, its
+    // creature's 13), the all-seeing command differing on 8 twins of 925 with another hero
+    // (E26-log.md T3, the checkpoint).
     assert!(
         fair.decisions > 1500
+            && fair.recast_hero > 0
+            && fair.recast_creature > 8
             && fair.original > 500
             && fair.pits > 80
             && fair.with_hero > 600

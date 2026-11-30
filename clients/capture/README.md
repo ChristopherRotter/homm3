@@ -38,6 +38,7 @@ adventure).
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs). Below, "The map's stills" and "The map's sequences". |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
+| `hota-setup.sh` | HotA's instance (E34 M1 T1c): `setup.sh` for it, HotA's files over its run directory, the run copy's `DDRAW.dll` import renamed `xdd.dll`. Below, "HotA". |
 | `h3rmg.py` | The random map generator's oracle (E14 T1b1, the rmg lane): a case's choices on the scenario screen's Random Map tab, its seed as the fixed date, Begin, the generated map kept and checked; `one`, `corpus`, `read`, `templates`; the phase oracle (T1b2: `--phases`, `phases`, the draws and the step dumps). Below, "The random map's oracle". |
 | `test_h3rmg.py` | Checks of the phase oracle's readers (the log by phase, the dumps compared, the memory bits told apart) on files written as `xdd.c` section 10 writes them: `python3 -m unittest test_h3rmg` from here. |
 | `rmg/` | The oracle's corpus (`corpus.toml`: each case's choices and seed) and its kept digests (`kept.txt`, numbers and template names only; the maps never). |
@@ -1889,6 +1890,46 @@ python3 h3rmg.py phases [--only <id>,...] [--runs]                              
 python3 h3rmg.py read                                                                  # h3_map's reader over the corpus's maps
 python3 h3rmg.py templates                                                             # each case's template from either rmg.txt
 ```
+
+## HotA
+
+E34 M1 T1c (*provisional*; the hota lane, `docs/lanes/hota/TRAPS.md`, "The harness under HotA").
+Plain HotA 1.8.1 (`h3hota.exe` with `HotA.dll`, without HD: E34's reference) runs in an instance
+of its own, beside the GOG one: run directory `original-data/hota/wine/game`, prefix
+`~/.wine-hota`. `hota-setup.sh` makes it: `setup.sh` for the instance (the GOG game is the base,
+HotA's files go over it), then HotA's staged files (`docs/rules/surveys/E34-installation.md` §7,
+with `binkw32new.dll`), their SHA-256 checked against the survey's, and in the run copy only
+`h3hota.exe`'s import `DDRAW.dll` renamed `xdd.dll`, so the harness's DLL loads into it (`xdd.c`
+section 11 also answers Wine 9's `VirtualProtect` with a NULL as Windows does: without it HotA
+stops at its start). The recipes are `h3shell.py`'s, group `hota` (`shell/hota.toml`, probes in
+`shell/hota.screens.toml`, digests in `shell/kept/hota.txt`):
+
+```
+clients/capture/hota-setup.sh
+export H3_RUN=$PWD/original-data/hota/wine WINEPREFIX=~/.wine-hota H3_EXE=h3hota.exe H3_DISPLAY=:97
+python3 clients/capture/h3shell.py run --group hota [--record]   # hota-map, hota-town, hota-battle
+```
+
+- **The instance:** `H3_EXE` names the executable `h3drive.py` starts (default `Heroes3.exe`); a
+  recipe's `exe` must match it (a run of every group leaves out the others' recipes, `drawn` all
+  of HotA's), and its `maps_dir` (under `original-data/`) replaces the shipped maps.
+- **The recipes:** `hota-map` (a HotA map, `[HotA] Face To Face`, loaded with Bulwark's town and
+  hero chosen in the advanced options), `hota-town` (Bulwark's town screen from the town list),
+  `hota-battle` (a walk along the road, then the wandering monster north of it: Dhuin's Kobolds,
+  Snow Elves and third stack against Pikemen), each run twice and identical (about a minute each).
+- **The load moves with the game's clock:** HotA's loading screen advances only as the clock
+  steps (on the frozen clock its bar stands still): `step:60000:500` after Begin; the map showed
+  after some 40 s.
+- **The animations' phase after the load differs from run to run** (the load's ticks): the
+  river, the lake, the campfire and an animated building of the town; their box is masked
+  (`mask:280,85,480,305`). The SoD map captures read such phases from memory (above, "The map's
+  stills"); HotA's memory is not mapped yet.
+- **HotA's main menu animates on HotA's own timer,** not the game's clock: no recipe shoots it.
+- **The pointer** waits at (700, 560) on the adventure map: at (790, 300) the view scrolled east
+  during the load.
+- HotA keeps SoD's settings key (`setup.sh`'s `h3.reg` applies) and its scenario screen's layout
+  (the advanced options' arrows as `shell/advanced.toml`'s); its own `HotA_Settings.ini` is the
+  installation's.
 
 ## The recipes' coordinates (800 × 600)
 

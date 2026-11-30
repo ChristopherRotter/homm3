@@ -124,8 +124,51 @@ refinement decides whether to port it, Q58); interface-only differences.
 - **The walled Stronghold's natural obstacles** (the town lane's `TWN-STUB-8`; survey S-29): under
   RoE or AB rules a Stronghold with a Citadel or Castle draws the usual obstacles in a siege, its
   anchors kept left of their row's wall hex (`installation.md` §7.27, "The Stronghold's branch in
-  the placement", read 2026-11-15). The engine's draw knows no walls: the battle lane's queue holds
-  the siege-aware draw for when RoE and AB rules are played.
+  the placement", read 2026-11-15). The engine's draw knows no walls: the siege-aware draw is
+  the last lead below.
+
+Moved verbatim from the battle lane's inbox on 2026-11-30 (its triage before the lane paused):
+
+- 2026-11-21 (the map-client lane, E24 M4 T5b2, MCL-Q49; **for E11 or later, nothing blocks**):
+  a map battle's obstacles are the engine's own draw, not the original's: `battle-won`'s
+  wandering Peasants on (5, 4) give the original a pond, rocks and a stump (`monster_battle`
+  0x4AC580 seeds from the tile) where the engine's battle has a ridge and rocks; the stacks and
+  hexes agree. The map viewer's switch fades the record's first frame in, so its three frames
+  differ (`docs/OPEN-QUESTIONS.md`, MCL-Q49).
+- 2026-11-19 (the adventure lane, E08 T130, `adventure/e08-t130`, docs only; **a lead for E11
+  T1's observation route; nothing to do now**): this build's game version (`map_kind`, game
+  +0x1F698) is the scenario dialog's, the highest format every player slot's edition allows, never
+  the map's format (`scenario_version_from_slots` 0x58E700; `docs/exe/structs.toml` `map_kind`):
+  every single-player and hot-seat game plays at 2 (SoD) whatever the map's format (batches E7a and
+  E14 on RoE-format maps); 0 or 1 only in an RoE or AB campaign (by its index, 0x4BFF24) or beside
+  a network peer of an older edition. So the rules this executable keeps behind `map_kind` (the
+  moat, the Stronghold's obstacles, the elementals' faction and upgrades) are observed in RoE's
+  and AB's campaigns or in the older executables only. The engine follows the enabled packs (E08
+  decisions 104, 378; E09 decision 14); survey `E08-trades.md` §21.
+- 2026-11-15 (the town lane, E09 T32, `town/e09-t32`; **a lead for E11 T1's
+  catalogue**): `tavern_hero_draw` 0x4BB5E0 keeps the Conflux classes (16, 17) out of a
+  non-Conflux player's tavern offers while other heroes are free, but only when `map_kind`
+  (+0x1F698) is at least 2 **and the edition number is 2** (`edition` 0x67F554); this build's is 3
+  and never written, so the rule never runs here. A rule of the build whose edition is 2 (likely the
+  SoD retail edition, `e11-sod32-findings.md`'s media; not checked), for E11's list beside RoE's tavern differences (the wiki: the
+  map's Taverns had other heroes, every hire a full army). Survey `docs/rules/surveys/E09-tavern.md`
+  §2.2.
+- **For E11, when RoE and AB rules are played** (from the town lane's `TWN-STUB-8`, 2026-11-05;
+  the branch read 2026-11-15): a siege-aware obstacle draw for the base pack's walled Stronghold
+  (TWN-SIE-005, `h3_towns::siege_obstacles`), which the game then calls (`h3_game`'s
+  `town::siege_setup`). The original (`installation.md` §7.27, "The Stronghold's branch in the
+  placement"): every obstacle hex off a blocked hex (the 11 wall hexes have the bit), and the
+  anchor plus the type's width below its row's wall hex less 2 (row 5's 96 taken as 93), checked
+  on the anchor's row only. The engine's draw is VCMI's (BAT-GEO-004) and places none at a fort
+  (`generate_setup_obstacles`), while `BattleState::start` refuses an obstacle on a wall hex
+  (`SetupError::InvalidSiege`): the wall hexes and the gate row's exception as the siege field's
+  data, a draw that keeps to them, and a test per row.
+- **A readable SoD 3.2 build** (the wog lane, E35 T1a, 2026-11-30, from its note to the battle
+  lane): ERA's `h3era.exe` (`installation.md` §1, the WoG installation's table) carries SoD 3.2's
+  code unencrypted in its first four sections (290 of H3API's 325 ported functions start with the
+  same bytes at their 3.2 address as `Heroes3.exe` at its 4.0 one), with WoG's hooks patched in: a
+  3.2 build to read beside the SafeDisc-protected retail one (`e11-sod32-findings.md`), if T1
+  wants one. The copy is on the user's PC in `original-data/wog/era-2.304/`.
 
 ## Exit criteria
 

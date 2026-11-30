@@ -32,12 +32,15 @@ use crate::{GameRuleset, GameState};
 /// Transformer ([`h3_towns::may_transform`]: its garrison needs no hero), then the town part's
 /// offers (its derived roles), then the heroes and the treasury, then the walk over the heroes on
 /// the map for the spot (`bench-check`'s `legal-towns-36`: the town part asked of every owned
-/// town cost +2.4 % on `master`'s games).
+/// town cost +2.4 % on `master`'s games). Since E10 T3c2 at an ally's visit too (`visit`,
+/// `town::offer::legal_builds`' allies' towns; E10's design note §7): the same services with the
+/// visitor alone as the buyer, the student and the army transformed (never the ally's garrison
+/// hero nor its upper bar), the boat `player`'s.
 // rule: TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
 pub(crate) fn listed(
     state: &GameState,
     rules: &GameRuleset,
-    (town, player, record): (TownId, PlayerId, Option<&Town>),
+    (town, player, record, visit): (TownId, PlayerId, Option<&Town>, bool),
     heroes: (Option<&HeroOnMap>, Option<&HeroOnMap>),
 ) -> Services {
     let none = Offered {
@@ -47,7 +50,7 @@ pub(crate) fn listed(
         transforms: [0; 2],
     };
     let offered = record.map_or(none, |record| {
-        offered(state, rules, (town, player, record), heroes).unwrap_or(none)
+        offered(state, rules, (town, player, record, visit), heroes).unwrap_or(none)
     });
     Services { town, offered }
 }
@@ -68,7 +71,7 @@ struct Offered {
 fn offered(
     state: &GameState,
     rules: &GameRuleset,
-    (town, player, record): (TownId, PlayerId, &Town),
+    (town, player, record, visit): (TownId, PlayerId, &Town, bool),
     (visitor, garrison): (Option<&HeroOnMap>, Option<&HeroOnMap>),
 ) -> Option<Offered> {
     // Machines and the University need a hero in the town; a boat needs a spot: a town without
@@ -85,6 +88,8 @@ fn offered(
         return None;
     }
     let offers = h3_towns::service_offers(record, part);
+    // E10 T3c2: at an ally's visit its garrison hero serves nothing.
+    let garrison = garrison.filter(|_| !visit);
     let machines = if offers.machines.is_empty() {
         BuildingSet::EMPTY
     } else {
@@ -116,10 +121,12 @@ fn offered(
     // The transformations: `player`'s visitor's army, then the upper bar's (TWN-TRF-001).
     let transforms = offers.transformer.map_or([0; 2], |sale| {
         let visiting = visitor.filter(|on| on.owner == player);
-        let upper = garrison.map_or_else(|| state.adventure().upper_bar(town), |on| &on.army[..]);
+        // E10 T3c2: an ally's upper bar is never transformed at its visit.
+        let upper = (!visit)
+            .then(|| garrison.map_or_else(|| state.adventure().upper_bar(town), |on| &on.army[..]));
         [
             visiting.map_or(0, |on| changing(&on.army, sale)),
-            changing(upper, sale),
+            upper.map_or(0, |upper| changing(upper, sale)),
         ]
     });
     Some(Offered {

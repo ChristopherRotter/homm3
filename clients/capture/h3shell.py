@@ -367,8 +367,14 @@ def prepare(recipe):
     # E27 M4 T4a: the run's time zone pinned (Wine's local time follows TZ; the list shows a
     # save's time in it, design §38): every Wine command from here takes it (`h3drive.env`).
     os.environ["TZ"] = recipe.get("tz", DEFAULT_TZ)
+    # E34 M1 T1c: a recipe for another executable (`exe`, HotA's h3hota.exe) runs only in an
+    # instance started with it (H3_EXE: the runbook, "HotA"), its maps from `maps_dir` (under
+    # original-data/, its staged maps) instead of the shipped ones.
+    exe = recipe.get("exe", "Heroes3.exe")
+    if exe.lower() != h3drive.EXE.lower():
+        raise RuntimeError(f"{recipe['id']}: runs {exe}, this instance {h3drive.EXE} (H3_EXE)")
     maps = recipe.get("maps", "all")
-    shipped = SHIPPED_MAPS
+    shipped = DATA / recipe["maps_dir"] if "maps_dir" in recipe else SHIPPED_MAPS
     made = {m["file"] for m in recipe.get("made", [])}
     if maps == "all":
         chosen = sorted(p for p in shipped.iterdir() if p.is_file())
@@ -967,6 +973,11 @@ def run_command(rest):
     recipes = [r for r in all_recipes()
                if (only is None or r["id"] in only)
                and (group_names is None or r["group"] in group_names)]
+    # E34 M1 T1c: a run of every group leaves out the recipes of another executable (HotA's
+    # group in the GOG instance, and the GOG groups in HotA's); named ones still say why not.
+    if only is None and group_names is None:
+        recipes = [r for r in recipes
+                   if r.get("exe", "Heroes3.exe").lower() == h3drive.EXE.lower()]
     if not recipes:
         sys.exit("no recipe chosen")
     failed = 0
@@ -1184,9 +1195,12 @@ def drawn_command(rest):
             sys.exit(__doc__)
     if not H3VIEW.exists():
         sys.exit(f"no {H3VIEW}: `cargo build --release -p h3-battle-client` in clients/ first")
+    # E34 M1 T1c: the viewer draws SoD's screens; another executable's recipes (HotA's) have
+    # no drawn side yet.
     recipes = [r for r in all_recipes()
                if (only is None or r["id"] in only)
-               and (group_names is None or r["group"] in group_names)]
+               and (group_names is None or r["group"] in group_names)
+               and r.get("exe", "Heroes3.exe").lower() == "heroes3.exe"]
     if not recipes:
         sys.exit("no recipe chosen")
     recorded = read_drawn()

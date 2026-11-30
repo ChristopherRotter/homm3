@@ -48,9 +48,10 @@ pub(super) fn cast(state: &BattleState, r: &BattleRuleset) -> Option<Command> {
         state,
         r,
         (state.active().unwrap(), side),
-        false,
+        (false, &[]),
         &mut Rng::from_seed(5),
     )
+    .map(|(_, cast)| cast)
 }
 
 /// The hero's choice for the side to act with the retreat test's answer `retreat`.
@@ -60,7 +61,14 @@ fn choice(state: &BattleState, r: &BattleRuleset, retreat: bool) -> Option<Comma
     let mut rng = Rng::from_seed(5);
     let mut sc = SpellContext::new(state, r, (&ctx, side), &mut rng);
     let id = state.active().unwrap();
-    hero::choose(&mut sc, (state, r), (id, side, ctx), retreat, &mut rng)
+    hero::choose(
+        &mut sc,
+        (state, r),
+        (id, side, ctx),
+        (retreat, &[]),
+        &mut rng,
+    )
+    .map(|(_, cast)| cast)
 }
 
 /// The candidate of the attacker's hero's cast of `name` in `state`.

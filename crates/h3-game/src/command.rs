@@ -1380,8 +1380,13 @@ pub fn apply<S: Sink>(
     let team = S::RECORDS
         .then(|| crate::team::TeamArmies::of(state))
         .flatten();
+    // E10 T3c2: the allies' visits it starts or ends (TWN-VEW-004).
+    let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
     run(state, rules, actor, command, sink)?;
     state.run_rests(rules, sink);
+    if let Some(visits) = visits {
+        visits.tell(state, rules, sink);
+    }
     if let Some(team) = team {
         team.tell(state, rules, sink);
     }

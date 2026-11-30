@@ -189,7 +189,7 @@ are the tables' own header rows):
 | `znpc00.txt` | 1 091 × 1–3 | the Commanders' texts in sections (spell names, ability hints and popups with their formulas, the extra skills AT+ DF+ HP+ DM+ MP+ SP+, the master skills) |
 | `znpc00a.txt` (WoG Scripts) | 1 088 × 1–3 | the same for Enhanced Commanders (option 51) |
 | `znpc01.txt` | 156 × 2 | a Commander's name and biography per hero |
-| `zcrtrait.txt` | 232 × 25 | `crtraits.txt`'s layout; equal to WoG's `crtraits.txt` but in 2 rows |
+| `zcrtrait.txt` | 232 × 25 | `crtraits.txt`'s layout; equal to WoG's `crtraits.txt` but in 2 rows; **the creature table WoG plays** (§3.1) |
 | `zcrbank.txt` | 86 × 29 | creature banks: `Adventure Object`, `Level`, `Chance`; Fight (four count–creature pairs, `Upgrade`), `Combat Value`; Reward (the seven resources, `Creatures`, the artifacts `Treasure` `Minor` `Major` `Relic`); Analysis (`Overall Value`, `Reward / Difficulty`, `Difficult / Easiest`) |
 | `zdwell8.txt` | 19 × 8 | the 8th-level dwellings: per town a `Type` and a `Num` row over `Pos 1` to `Pos 7` |
 | `ztbuild.txt` | 406 × 13 | town demolition per building: `Building Type`, the six resource bonuses, `Fight Value to Break`, `AI Value to Break`, `Cost to Break (in Gold)`, `Dependance on other building`, `Hero Experience to break`, `Army Hit Points to break` |
@@ -491,7 +491,7 @@ Each part carries `ACTION.TXT` (the steps), `H3BITMAP.TXT` and `H3SPRITE.TXT` (f
 two at their 3.2 addresses). **WoG's own code differs:** its `.text` at RVA 0x301000 is 0x7E366
 bytes in 3.58f and 0x835FB in ERA (4.6 % equal at the same offset: rebuilt, functions moved);
 `.data` 0x2191CD4 against 0x21AE12C bytes virtual; `.rsrc` 40 960 against 327 680 bytes in the
-file. T1c matches the two WoG sections function by function.
+file. T1c matches the two WoG sections function by function (§3.3).
 
 ### 2.5 The tables
 
@@ -508,14 +508,15 @@ SoD's) and added `sptraits.txt`'s 123 placeholder rows (3.58f has SoD's 92 rows,
 `artraits`, `cranim`, `randtvrn`, `restypes` and `sstraits` are 3.58f's as ERA ships them.
 3.58f's `zsetup01.txt` (the WoGify dialog, the same eleven columns with the texts inline: 239
 rows) **does not parse under the engine's reader**: a quoted field is never closed (66 quotes).
-T1c compares the 14 field by field.
+T1c compares the 14 field by field (§3.1).
 
 ### 2.6 The scripts
 
 `data/s`: **`script00.erm` to `script77.erm`** (78; 71 with an `.ert`), `Usage358.txt`, 28
 pictures. ERA's dialog names 73 classic numbers in its `Script` column (§1.6); of 3.58f's 78,
 **0, 22, 24, 62, 63 and 77** are not among them, and ERA's dialog names one, **253**, that
-3.58f does not have. T1c pairs each classic script with ERA's renumbered file.
+3.58f does not have. T1c pairs each classic script with ERA's renumbered file (§3.2: ERA keeps 0,
+24 and 77 as files its dialog does not name).
 
 ### 2.7 Does it run
 
@@ -529,3 +530,601 @@ record (a guess, not checked). **A manual installation** is possible from §2.3:
 insert the listed files into copies of the two LODs (`h3_formats::lod::build` writes LODs),
 copy the loose files. Whether 3.58f must run (observation in it) follows from the oracle's
 choice at T1d.
+
+## 3 The diff (T1c)
+
+WoG 3.58f (§2) against ERA 2.304 (§1), each against SoD where it changes SoD's tables. The
+listings (every changed field, the script pairs, the function match, the hook tables, the
+patches decoded) and the scratch tools that made them are in the PC's
+`original-data/wog/listings/` (`t1c-listings.tar`), out of git. Sources read for facts only
+(decision 7): the released WoG source `GrayFace/wog` (its `T1` folder: the source files' numbers,
+the hook tables' layout, the creature table's loader) and the header of ERA's
+`Tools/ScriptsToEra260` (in the installation, not copied). **Addresses:** both executables
+carry SoD 3.2's layout below WoG's sections (H3API's addresses, §1.1), written `S:` + six digits
+(no `0x`: `check-exe-map` reads every `0x` + six digits as a GOG `Heroes3.exe` address); WoG's
+own sections (from 0x701000) are each build's, written `0x`.
+
+### 3.1 The tables
+
+**WoG's records end at CRLF only.** A bare LF is part of a field: the multi-line texts of
+`zcrexp`, `znpc00`, `zmess00`, two Ability Texts in 3.58f's `crtraits` and `zcrtrait` (Sylvan
+Centaur, Hell Steed) and 3.58f's `zsetup01` PopUps. The engine's reader also ends a record at a
+bare LF and splits them: §1.5's counts for `zcrexp` (654), `znpc00` (1 091) and `zmess00` (345)
+are such splits; by CRLF ERA has 457, 258 and 242 records. 3.58f's `zsetup01` reads only without
+quoting (fields at TAB, records at CRLF: 242 records, 239 rows with an option number). The diff
+below reads every table by CRLF.
+
+**Which table the game reads** (the two executables share the base, so both do the same):
+
+- **Creatures: `ZCrTrait.txt`, never `crtraits.txt`.** WoG's loader (3.58f 0x710D80, ERA
+  0x7117CA; the source's `LoadCrTraits`) copies `ZCrTrait.txt` over SoD's name `crtraits.txt`
+  (S:675514) and then calls SoD's loader (S:47ABC0), for a WoG map and an SoD map alike (both
+  branches name `ZCrTrait.txt`). `crtraits.txt` in WoG's archive is not what WoG plays.
+- **Objects:** the game reads `ZObjcts.txt` (a data patch writes `ZObj` over SoD's
+  `objects.txt`), the random map generator `ZAObjts.txt` (its push at S:5366FB is patched);
+  `ZEObjts.txt` is named only by WoG's map editor (`h3wmaped.exe`).
+- **3.58f's three tables ERA lacks:** `crtrait0.txt` (an older creature table, 199 rows) is named
+  by neither executable; `zamptext.txt` (campaign map names) and `zelp.txt` (help and rollover
+  texts) are interface tables both executables name.
+
+**The 14 tables, 3.58f → ERA, field by field:**
+
+| Table | Records | What ERA changes |
+|---|---|---|
+| `zcrtrait.txt` (played) | 232 / 232 | the 133 Ability Texts below, and **numbers**: Sorceress Fight Value 200 → 800; Santa Gremlin Fight Value 500 → 300, AI Value 200 → 300, Growth 1 → 16; Lord of Thunder Spells 24 → 0 |
+| `crtraits.txt` (not played) | 232 / 232 | 133 Ability Texts rewritten ("Immune to Champion charge bonus." → "Immune to jousting bonus.", "Flies." added, …); no number. Its numbers are the same in both builds; 3.58f's `zcrtrait.txt` differs from it only in the Sorceress' Fight Value (200), ERA's only in the Santa Gremlin's and the Lord of Thunder's values |
+| `crexpbon.txt` | 921 / 919 | **two bonuses removed:** Fearless at rank 5 for the Sacred Phoenix (158) and the Gorynych (168); 8 comments (Antichrist renamed Hell Baron) |
+| `znpc00.txt` | 261 / 258 | the Commander's regeneration text: 50 HP a turn → "20 % of HP or 100 HP, whichever is higher"; artifact titles in braces; 3 trailing placeholder rows dropped |
+| `sptraits.txt` | 92 / 215 | 123 placeholder rows; texts only: Anti-Magic ("protects and dispels negative spells", levels 1 to 4, "can be dispelled", duration the hero's power), Slayer (Fire Birds added to its list), Protection from Fire (two texts reworded). No number |
+| `zobjcts.txt` (game) | 1 563 / 1 592 templates | +29: 22 monsters (class 54, subtypes 160 to 191), Two-Way Monoliths subtypes 9 to 15; WoG's Two-Way Teleport moves from subtype 7 to 8, all terrains |
+| `zaobjts.txt` (generator) | 1 416 / 1 469 | +53: class 63 subtypes 29 to 74 (46), the 7 monoliths; 8 changed (allowed terrains; Seer's Huts' subtypes 0 → 3, 1 → 4; the teleport) |
+| `zeobjts.txt` (editor) | 1 557 / 1 578 | names lowercased; 30 decorations moved from classes 207/208 to 40, 126, 158, 161; a new one in class 130; 58 templates' allowed terrains changed; +13 monsters, +7 monoliths |
+| `objnames.txt` | 232 / 232 | class 40 named "Decorative Object"; 207 and 208 (Dirt Hills, Grass Hills) named again (3.58f blanks them: its editor's decorations are class 208) |
+| `genrltxt.txt` | 765 / 766 | the attack and shot hints' damage format (rows 37, 38, 297); "kills:" added |
+| `zcrexp.txt` | 460 / 456 | 4 trailing placeholder rows (a number, no text) dropped |
+| `artevent.txt` | 171 / 171 | "Town of Plenty" → "Cornucopia" |
+| `zmess00.txt` | 242 / 242 | one line break |
+| `zsetup01.txt` | 239 / 231 rows | below |
+
+**The WoGify dialog.** ERA moved the texts into JSON keys and redid the layout (Page, Group, Item:
+3.58f lists most items in order with Item `-1`, ERA numbers each position; 174 rows). 3.58f has
+224 options, ERA 216:
+
+- **3.58f only (17):** the scripts ERA dropped, 22 (Monster Mutterings), 62 (Split Decision), 63
+  (Passable Terrain); the interface options of classic 24, 25 and 05: 24, 25, 169, 179 to 182,
+  184, 185, 187, 225, 233, 240, 244 (ERA keeps 24, 169, 187, 240 and 244 as scripts outside the
+  dialog, §3.2).
+- **ERA only (9):** 172, 197, 224, 249 (bans of an artifact or spell), 250 (Life Without Towns),
+  251 (No Free Neutral Joining), 252 (level 1 and 2 scrolls replaced), 253 (Maximum Commander
+  Skills), 742 (Experience Without Abilities).
+- **A default changed:** 124 (heroes get the 9th and 10th skills) on → off, in both single and
+  multiplayer.
+- **3.58f's PopUp names each option's author and script, or "(hard coded)"**: 0 to 10, 900, 902
+  and 903 are hard coded (§3.3), every other option names its classic script (170 names two).
+
+**Against SoD.** 3.58f changes the ten SoD tables of §2.5 as ERA does (§1.5) except: `crtraits`
+(Pikeman and Halberdier get a text; the Centaurs' Shots 0 → 12, as in ERA: the one number of an
+existing creature either build changes), `genrltxt` (five rows: the anger, regeneration and fear
+messages, not the hints), `sptraits` (Protection from Water and Earth named in full,
+Resurrection's Necropolis chance 10 → 0; no placeholders), `objnames` (Pyramid → "Object", Dirt and
+Grass Hills blanked). ERA alone changes `arraytxt`, `credits`, `Rmg` and `Rand_trn` (§2.5).
+`ztbatle.txt` (equal in both, §1.5's "to read at T1c"): fourteen rows, one per creature level 1 to
+7 and upgraded, with a battle position (all zero: relative to the castle's entrance) and the gold
+to leave the dwelling, per creature (40 to 800, upgraded 50 to 1 000).
+
+### 3.2 The scripts
+
+**ERA's number is 78 − the classic number** for every classic script it keeps (75 of 78; the
+header's title and the options agree for each pair). **Removed:** 22 (Monster Mutterings), 62
+(Split Decision), 63 (Passable Terrain). **ERA's own (17):** 131, 145, 169, 174, 186, 187, 240,
+244 split out of classic 25 (map options); 132, 133, 245 out of classic 00 (WoGify); 192 out
+of 64 (Transfer Owner); 250, 251, 742 new; `9000 wog - consts` and `9000 wog - stdlib`
+(libraries). §2.6's "0, 24, 77 missing" are ERA's 78, 54 and 1, which its dialog does not name.
+
+**How much changed.** The commands (`!!`, `!?`, `!#`, `!$` up to `;`) of each pair, two coarse
+measures: the similarity of the command sequences and the overlap of the numbers in them.
+
+| Class | Classic scripts |
+|---|---|
+| kept (both ≥ 0.85; 5) | 08 Junk Merchant, 13 Tavern Card Game, 15 Mysterious Creature Dwelling, 60 Forgotten Shrine, 77 cheat menu |
+| edited (21) | 00, 07, 10, 12, 17, 18, 25, 26, 27, 28, 29, 30, 32, 37, 42, 47, 58, 59, 67, 69, 76 |
+| rewritten (49) | the other 49; 23 of their ERA headers say "rewritten" (daemon_n, Archer30, igrik and others, 2022 to 2024) |
+
+The measures are syntax-sensitive: ERA's dialect (`ZVSE2`, named variables and constants) and
+`ScriptsToEra260` (a PHP converter: numbered `SN:G` labels and non-3.58 function numbers to
+named labels and functions, such as 77001 to 77016 to ERA's event names) lower them without a
+rule changing. "Rewritten" says the commands differ, not that the rules do: T1d reads each pair
+for its rules. Sizes: 3.58f 78 scripts, 26 945 commands; ERA 92, 27 950. 3.58f's own change
+notes against 3.58e are `Documentation/patch358f_script_changes.txt` and
+`patch358f_hard_coded_changes.txt` (T1d's sources).
+
+### 3.3 The code
+
+**Where WoG's code lives:**
+
+| | 3.58f | ERA 2.304 |
+|---|---|---|
+| WoG's sections in the executable | `h3wog.exe`: `.text` 0x7E366 bytes, 1 395 functions | `h3era.exe`: `.text` 0x835FB, 1 501 functions |
+| Calls hooked in SoD's base (the source's `Callers`: site, original target, WoG function) | 328 entries, 326 sites | 341: the same 326 sites and 13 more |
+| Data patches in the base (`Accessers`: site, value, length) | 351 | at the same 351 sites, and a second table of 164 |
+| WoG's DLL | `zvslib1.dll` (dialogs) | the same code: 90 bytes differ, nine archive names (`h3sprite.lod` → `hmm35wog.pac`) |
+| ERA's code | — | `era.dll`, `vfs.dll`, `patcher_x86.dll`, `angel.dll`, 25 plugins, 21 binary patches (§1.7) |
+| Scripts | 78 | 92 |
+
+ERA's 13 new call sites: S:419EA8, S:4472F8 (near H3API's
+`H3CombatCreature::CanCastSpellAtEmptyHex`), S:44C15C, S:4CE132, S:4EDCC5, S:4EDEAF, S:55543B,
+S:556FAF, S:557493, S:589190, S:589259, S:58C6E9, S:5A223D; 67 of the 341 sites lie within
+0x600 bytes of an H3API-named function (the map's reach for this build).
+
+**The function match.** Each function normalised: nops and WoG's call tracing dropped (3.58f's
+`STARTNA`/`RETURN` calls, nop'd in ERA), WoG's own addresses and the stack frame's offsets made
+tokens, SoD's addresses kept (the base is shared); paired by equal bodies, then by the most
+similar body among functions sharing SoD references. 3.58f's tracing passes `file × 10⁶ + line`,
+so its 856 traced functions carry their source file (the released source's numbering); an
+untraced function counts with the file before it.
+
+| Source file (3.58f) | Functions | Identical | Close (≥ 0.9) | Changed | Gone | ERA added nearby |
+|---|---:|---:|---:|---:|---:|---:|
+| `erm.cpp` (ERM) | 224 | 86 | 82 | 37 | 19 | 11 |
+| `monsters.cpp` (creature abilities) | 249 | 143 | 44 | 42 | 20 | 7 |
+| `common.cpp` | 208 | 159 | 26 | 10 | 13 | 35 |
+| `crexpo.cpp` (stack experience) | 145 | 69 | 53 | 10 | 13 | 53 |
+| `npc.cpp` (Commanders) | 80 | 53 | 23 | 3 | 1 | 2 |
+| `_B1.cpp` (hooks, saving) | 59 | 36 | 14 | 5 | 4 | 3 |
+| `service.cpp` | 51 | 33 | 10 | 2 | 6 | 15 |
+| `herospec.cpp` (hero specialties) | 41 | 26 | 15 | 0 | 0 | 9 |
+| `casdem.cpp` (town demolition) | 34 | 11 | 14 | 8 | 1 | 6 |
+| `womo.cpp` (WoG's objects) | 30 | 12 | 12 | 5 | 1 | 1 |
+| `ai.cpp` | 26 | 18 | 8 | 0 | 0 | 2 |
+| `sound.cpp`, `wogsetup.cpp`, `anim.cpp`, `artifact.cpp`, `string.cpp`, `txtfile.cpp`, untraced | 68 | 39 | 18 | 6 | 5 | 25 |
+| the runtime library after WoG's objects | 180 | 23 | 11 | 32 | 114 | 134 |
+
+**WoG's own objects (1 215 functions, 478 KB): 685 identical (106 KB), 319 close (222 KB), 128
+changed (126 KB), 83 gone (24 KB); ERA adds about 170 functions there.** The runtime library
+at the section's end is mostly a different build (114 of its 180 functions unmatched). A "close" pair differs, in the samples read, by saved
+registers, the tracing's leftovers, an added argument or the line number passed to the error
+reporter; "changed" pairs are where T1d looks for rule changes. The ratio measures code shape,
+not behaviour.
+
+**The options the code reads.** The options live in one array in WoG's data (3.58f 0x830818,
+ERA 0x2771920). Read directly at a fixed address: in 3.58f slots 0 to 10 and 901 to 905 (and a few slots
+past 776 that may be other variables), in ERA 0 to 6, 9, 10 and 900 to 906 (the source names them: 0 the 8th-level dwellings, 1 the towers'
+experience, 2 and 10 leaving troops, 3 Commanders off, 4 town demolition off, 5 WoGification, 6
+Commanders hired, 7 and 8 dwellings accumulating creatures and guards, 9 Sylvan Centaurs, 900 and
+901 stack experience, 902 leaving artifacts, 903 cheats off, 904 and 905 ERM's errors, 906
+experience gain off). **No direct read of 7 and 8 in ERA's section**: where ERA reads them is
+T1d's (a plugin, or a read the scan misses). ERA's options 136, 149, 170, 171, 239 (scripts 20,
+36, 01 in 3.58f), 253 and 742, which no ERA script names (§1.6), go to T1d too: the scripts'
+loops over `UN:P(optionId)` or ERA's code.
+
+**ERA's binary patches** (`AfterWoG/*.bin`: a count, then address, length, bytes) decoded in the
+listings. Among those on: `fix towers damage` writes three bytes in SoD's battle code,
+`skeleton transformer fix` six bytes of WoG's data, `ai sod radius` nine nops in a WoG function
+(from `erm.cpp`), `view mage guild without spellbook` two in SoD's town code. **`game bug fixes
+extended.dll` names 120 hook handlers in its debug map** (double damage of the Ballista and the
+Dread Knight, the Phoenix's resurrection, the Succubus' charm, the Inferno Commander, the
+Shackles of War, the AI's quick battle, the Dracolich's block, …): decision 3's list for T1d.
+The other plugins' debug maps name few hooks (`wog native dialogs` 76, the generator's plugin 26).
+
+**ERA's JSON** (§1.9): only `wog_RMG_CustomizeObjectProperties.json` (118 numbers: the random
+map generator's objects' values, densities, zones) and `wog_CreatureBanks.json` (41: the banks'
+values and densities) set numbers, for the rmg lane later. The creature, artifact and object
+JSON (`Mods/WoG/lang/en/WoG_*_Original.json`) hold names and descriptions that override the
+tables' texts at run time.
+
+### 3.4 What it means for T1d
+
+- **The two builds share** SoD's base with WoG's hooks (every 3.58f site), the dialog library,
+  most of WoG's own code (69 % of its bytes identical or close) and the tables' numbers except
+  `zcrtrait` (four creatures' values), `crexpbon` (two bonuses) and the object lists.
+- **The gameplay differences sit** in the scripts (49 rewritten, 3 removed, 17 added), ERA's
+  additions (13 hooks, about 170 functions, the plugins, the patches, the 120 fixes) and the
+  changed functions of `erm.cpp`, `monsters.cpp` and `casdem.cpp`.
+- **Texts that announce a rule change in ERA:** Anti-Magic, Slayer against Fire Birds, the
+  Commander's regeneration.
+- **For a later harvest:** WoG's tables by CRLF; the creatures from `zcrtrait.txt`; 3.58f's
+  `zsetup01.txt` without quoting.
+
+## 4 The features and the fixes (T1d)
+
+Every WoG feature (the core and each WoGify option) and every ERA fix, with the facts the
+checkpoint needs: what it does, the lanes it touches, its sources, its difference between the
+builds, its random draws, a size and a proposed class. Read for facts only (decision 7): the
+features in our own words, no text of theirs.
+
+**Sources.** `Help/wog features.html` (the WoG team's feature guide, 2004; **byte-identical** to
+3.58f's `WoG Features.htm`, so it describes 3.58f, not ERA's changes); the dialog's texts (3.58f's
+`zsetup01.txt`, ERA's `Lang/wog scripts.json`) compared option by option; each script's header
+(ERA's carry their own change notes since 2004); **ERA's `CHANGELOG.md`** (4 924 lines; its WoG
+and `game bug fixes extended.dll` entries, about 150 bullets for the plugin alone) — read now,
+as T1c left it; T1c's listings (the script pairs, the function match, the hooks, the patches).
+`ERM-Help.chm` (ERM's reference) and the wiki are not needed at this level: they come in with
+each feature's build.
+
+**Columns.** *Lanes*: BAT battle, ADV adventure, TWN town, AI, CLI the clients (interface).
+*Draws*: the script's random-draw sites (`VR…:R`, ERA's random functions), 3.58f/ERA; `code`
+for the core (its draws are WoG's code's, to read at the build). *3.58f → ERA*: T1c's class of
+the script pair (kept, edited, rewritten; §3.2) with what the headers, the changelog and the
+dialog say changed; "text changed (r)" where the dialog's description of the option differs
+(word similarity r below 0.9). *Size*: S one task, M a few tasks, L an increment, XL more;
+a script's size is shared by its options. *Class* (decision 3's terms): **WoG rule** (the WoG
+team's content), **ERA rule** (a rule ERA added or changed), **ERA fix** (ERA fixes a bug of SoD's
+or of WoG's), **slip** (a bug `faithful` would keep), **interface** (no rule: the clients), **out**
+(cheats, ERM, ERA's platform, crashes).
+
+### 4.1 The core
+
+The hard-coded part: WoG's code in the executable (its source files, §3.3) with the core
+switches of the dialog's page 0. Every entry is in both builds unless said.
+
+| Feature | What it is | Options | Data | Code (3.58f file: changed in ERA) | Lanes | 3.58f → ERA | Draws | Size | Class |
+|---|---|---|---|---|---|---|---|:---:|---|
+| **Stack experience** | Stacks earn the hero's battle experience, ranks 0 to 10; each rank adds statistics and the creature's own abilities from a table; merged stacks average; the computer's stacks by a formula and a difficulty; neutral stacks optional (231) | 900 (on), 229, 245, 742 (ERA), 906 (gain off), 231 | `crexpbon.txt` (919 rows), `crexpmod.txt`, `zcrexp.txt` | `crexpo.cpp`: 145 functions, 10 changed, 13 gone, 53 added nearby: the most rewritten core file | BAT ADV TWN AI | Fearless at rank 5 removed for two creatures (§3.1); ERA's fixes of the rank, overflow, merging and the computer's losses on upgrades and exchanges (§4.3); the 50 % rule for level 7+ an option of its own (245) | yes (the abilities' chances) | XL | WoG rule |
+| **Commanders** | A hero's personal creature-hero: one per hero, hired in a town (1000 gold, option 6), nine classes by town (each a passive ability and a spell), six primary skills of five levels (four chosen), 15 secondary skills from pairs of mastered primaries (six), levels with the hero, ten artifacts of their own, revived in towns; fights as a stack | 3 (on), 6, 76, 186, 196, 253 (ERA), 51, 66, 219, 238 | `znpc00.txt` (258 records), `znpc01.txt`; creatures 174 to 191 | `npc.cpp`: 80 functions, 3 changed | BAT ADV TWN | the regeneration skill 50 HP → 20 % of health or 100 (§3.1); ERA's fixes (the Inferno class, the double attack, war machines in banks, Slava's Ring); Enhanced Commanders (51) rewritten 2023 | yes | XL | WoG rule |
+| **The 8th-level creatures** | Nine creatures above each town's 7th level (Supreme Archangel, Diamond Dragon, Lord of Thunder, Hell Baron, Blood Dragon, Darkness Dragon, Ghost Behemoth, Hell Hydra, Sacred Phoenix), each with its own dwelling on the map, upgraded from the 7th level | 0, 125, 137, 64's altar | `zcrtrait.txt` 150 to 158, `zdwell8.txt` | `monsters.cpp` (below) | BAT TWN ADV | Lord of Thunder's spells 24 → 0; the Sacred Phoenix loses rank-5 Fearless | yes | L | WoG rule |
+| **The other new creatures** | Ghost (its kills rise as Ghosts); four Emissaries (Gods' representatives, below); four elemental Messengers; Gorynych; War Zealot; Arctic and Lava Sharpshooters; Nightmare; Santa Gremlin (a gift, summoned guards); Sylvan Centaur (option 9); Sorceress; Werewolf (full moon); Hell Steed; Dracolich. Each has its dwelling | 9, 139, 140, 242, 56, 67 | `zcrtrait.txt` 159 to 173, 192 to 196 | `monsters.cpp`: 249 functions, 42 changed, 20 gone | BAT ADV TWN | Sorceress' and Santa Gremlin's values (§3.1); ERA: Gorynych a "king" for Slayer, the Dracolich's splash flag, Ghosts' and Messengers' fire immunity removed, the Zealot's double shot back, the Werewolf's, Hell Steed's and Sorceress' attacks fixed | yes | XL | WoG rule |
+| **The new artifacts** | Seven (Magic Wand, Gold Tower Arrow, Monster's Power, Crimson Shield of Retribution, Dragonheart, Gate Key, Warlord's Banner), ten Commander artifacts, Slava's Ring of Power | 143, the bans 176, 177, 226, 227, 234, 236 to 238, 241, 243; 219 | `artraits.txt` (WoG's rows), Commander artifacts in `znpc00.txt` | `artifact.cpp` (6, 1 changed) and the users' files | BAT ADV | ERA: Dragonheart's summoning formula replaced; Shackles of War (SoD's) only between two heroes | yes (Dragonheart's dragon, Monster's Power's pick) | L | WoG rule |
+| **The new creature banks** | Six banks with chance-weighted guard and reward rows (Transylvanian Tavern, Home of the Bat, the Grottos, Lost Bottle, Haunting Lodge, …); ERA's plugin extends and manages banks | 138, 235 | `zcrbank.txt`; ERA's `wog_CreatureBanks.json` (41 numbers) | `womo.cpp` (30, 5 changed); `Objects_CreatureBanksExtender.era` | ADV BAT | ERA: the banks' values and densities in JSON, the plugin's fixes | yes | M | WoG rule |
+| **WoG's map objects** | The dwellings of the new creatures, the Sphinx, the Gods' representatives' sites, the scripted objects of page 3, decorative objects without a function (§4.2's page 3 holds their rules) | 137 to 143, 195 | `zobjcts.txt` (1 592 templates), `objnames.txt` | `womo.cpp`; `Objects_WoGObjectsExtender.era` | ADV | +29 templates in ERA (22 monsters, the monoliths), ERA's object lists (§3.1) | – | M | WoG rule |
+| **WoGification** | At the game's start, map objects are replaced by WoG objects and scripted objects, by chance and by the options of page 3; which maps are WoGified (option 5: random WoG maps, all WoG maps, all, ask) | 5, 248, 137 to 143, 165, 195, 196, 242, 252 (ERA) | the objects' templates | script `78 wog - wogify` (classic 00) and the code | ADV (map setup) | edited; ERA's level 1–2 scrolls option (252) | 30/35 | L | WoG rule |
+| **Town demolition** | A visiting hero demolishes buildings in dependency order, with an experience and an army-strength threshold (1000, 2000 hit points), a dwelling emptied first; a destroyed town is rebuilt from its ashes | 4 (on) | the order table (the guide's appendix) | `casdem.cpp`: 34 functions, 8 changed | TWN ADV | ERA: the Village Hall drawn after demolishing a fortless town; two hooks before rebuilding | – | L | WoG rule |
+| **Arrow towers' experience** | A town held a week raises its towers' damage by 100 % each week (a won siege counts as a week; lost on capture) | 1 (on) | – | WoG's code | BAT TWN | ERA disables it in network games (its message) | – | S | WoG rule |
+| **Attack modes** | A stack with several attacks (shoot or melee, cast or melee, strike and return or not) chooses its mode for the battle | – | – | `monsters.cpp` | BAT (CLI) | – | – | S | WoG rule |
+| **New hero specialties** | Nagash's mobile Veil of Darkness (radius from his spell points), Jeddite's Builder (any town type when rebuilding) | – | `herospec.txt` | `herospec.cpp`: 41 functions, none changed | ADV TWN | none | – | M | WoG rule |
+| **Blessings and curses** | The Sphinx asks a riddle (a typed answer); the answer blesses or curses the hero for days (a power and a duration) | 141 | `zsphinx0.txt` | WoG's code | ADV (CLI: the typed answer) | – | yes | M | WoG rule |
+| **Gods' representatives** | Four Emissaries (War, Peace, Mana, Lore), one per hero, each +1 to 3 to a primary skill every week (+1 at once), lost with the creature; spell-immune stacks of 2 000 health | – | `zcrtrait.txt` 160 to 163 | `monsters.cpp`, WoG's code | ADV BAT | – | yes (1 to 3 weekly) | M | WoG rule |
+| **Leaving troops and artifacts** | A hero leaves one creature type or one artifact on an empty adjacent tile; the stack is hostile to everyone and flees its owner (or rejoins it, 10) | 2, 10, 902 | – | WoG's code | ADV | – | – | M | WoG rule |
+| **Map dwellings accumulate** | Creatures (7) and guards (8) of the map's dwellings accumulate week by week instead of resetting | 7, 8 | – | ERA reads neither directly (§3.3): `ERA_DwellingsExtender.era` (dwellings of types 17 and 20) is the lead | ADV | where ERA reads them: open | – | S | WoG rule |
+| **WoG maps and ERM** | WoG's map format and the maps' own ERM scripts; a map's ERM is dropped at import (decision 2) | – | the map's ERM | `erm.cpp` (224 functions, 37 changed) | ADV (import) | – | – | M | WoG rule (import only) |
+
+**What stays out of the core:** ERM itself (decision 2); the cheat menu (903); the combat replay
+(`Combat_BattleReplay.era`), the creature-information and option dialogs, the main menu, sounds,
+the languages (ERA's platform).
+
+### 4.2 The WoGify options
+
+One row per option number, by the dialog's page (ERA's layout; 3.58f-only options in their
+3.58f page), the bans in one paragraph. 233 numbers: 207 in both builds, 17 only in 3.58f, 9
+only in ERA. **Totals:** 208 WoG rules (122 S, 49 M, 35 L, 2 XL by their script's size), 5 ERA
+rules, 18 interface, 2 out; on by default in single player: 88 rules, 16 interface, 1 ERA rule.
+Lanes touched (an option may touch several): adventure 177, battle 70, town 32, the clients 20,
+AI 3. **Dependencies:** the Commander options (51, 66, 76, 186, 196, 219, 238, 253) need 3;
+231, 245, 742 need 900; 134 to 136 and 200 need 20; 144 needs 131; 137 to 143, 165, 196, 242, 252
+act through WoGification (5, 195); 149, 170, 171 extend 36 (Mithril); 188, 189, 198, 199 are
+37's family (`41 wog - rebalanced factions`); 201 to 214 and 215 to 218 refine the secondary
+skills with 23, 35, 58, 103 (ERA's `3 wog - secondary skill text` shows them); 67 uses the
+Messengers (56 turns the Earth one into Metamorphs).
+
+**Page 0 — the game setup and the core switches**
+
+| Opt | What it does (own words) | Script ERA (classic) | On | Lanes | Draws | 3.58f → ERA | Size | Class |
+|---:|---|---|:---:|---|---:|---|:---:|---|
+| 0 | 8th-level dwellings work (else they are decoration) | code | – | TWN ADV | code |  | M | WoG rule |
+| 1 | arrow towers gain damage for each week a town is held | code | SP+MP | BAT TWN | code |  | S | WoG rule |
+| 2 | a hero can leave one stack on an empty tile | code | SP+MP | ADV | code |  | M | WoG rule |
+| 3 | Commanders on (core) | code | SP+MP | BAT ADV TWN | code |  | XL | WoG rule |
+| 4 | town buildings can be demolished (core) | code | SP+MP | TWN | code |  | L | WoG rule |
+| 5 | which maps are WoGified (4 choices) | code | – | ADV | code |  | S | WoG rule |
+| 6 | Commanders must be hired (1000 gold) | code | – | TWN | code |  | S | WoG rule |
+| 7 | map dwellings accumulate creatures week by week | code | – | ADV | code |  | S | WoG rule |
+| 8 | map dwellings accumulate guards | code | – | ADV | code |  | S | WoG rule |
+| 9 | Sylvan Centaurs can be created | code | SP+MP | BAT ADV | code |  | S | WoG rule |
+| 10 | a left stack rejoins its owner for free | code | SP+MP | ADV | code |  | S | WoG rule |
+| 24 | dwelling hint shows the recruitable count | — (24) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 25 | remaining movement points shown | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 69 | Custom alliances before the first turn | 9 (69) | – | ADV | 0/0 | edited | S | WoG rule |
+| 75 | abbreviated skill descriptions | 3 (75) | SP+MP | CLI | – | rewritten: texts | - | interface |
+| 169 | towns may be renamed (ERA: a script outside the dialog) | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 179 | spell points shown | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 180 | buy all creatures button | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 181 | transfer all resources to a player | — (5) | SP+MP | ADV | 0/– | 3.58f only | S | WoG rule |
+| 182 | hidden skills shown | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 184 | autosave off | — (25) | – | CLI | – | 3.58f only | - | out |
+| 185 | script messages disabled | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 187 | heroes may be renamed (ERA: a script outside the dialog) | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 225 | resource trading post between players | — (5) | SP+MP | ADV | 0/– | 3.58f only | S | WoG rule |
+| 229 | the computer's stack experience (8 choices: off to Impossible, custom multipliers) | 78 (00) | SP+MP | AI BAT | 30/35 | edited | S | WoG rule |
+| 233 | quick combat per battle | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 240 | Warlord's Banner quick options | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 244 | hero and town list reordering | — (25) | SP+MP | CLI | – | 3.58f only | - | interface |
+| 248 | messages before and after WoGification | 78 (00) | SP+MP | CLI | – | edited; text changed (0.77) | - | interface |
+| 250 | no defeat after 7 days without a town | 250 | – | ADV | –/0 | ERA only | S | ERA rule |
+| 900 | stack experience on (core) | code | SP+MP | BAT ADV | code |  | XL | WoG rule |
+| 902 | a hero can leave an artifact on an empty tile | code | SP+MP | ADV | code |  | S | WoG rule |
+| 903 | cheat codes and menu off | 1 (77) | – | CLI | – | kept | - | out |
+
+**Page 1 — adventure and town rules**
+
+| Opt | What it does (own words) | Script ERA (classic) | On | Lanes | Draws | 3.58f → ERA | Size | Class |
+|---:|---|---|:---:|---|---:|---|:---:|---|
+| 19 | Masters of Life: peasants and own-town level 1 upgrade daily | 59 (19) | – | ADV | 0/0 | rewritten (2022) | S | WoG rule |
+| 20 | Week of Monsters: each week a monster or resource week | 58 (20) | SP+MP | ADV TWN | 12/3 | rewritten (2023): at the new week, 12 draw sites become 3 | M | WoG rule |
+| 22 | Monster Mutterings: monsters say nonsense (3.58f) | — (22) | – | CLI | – | 3.58f only | - | interface |
+| 33 | Living Scrolls: combat scrolls cast by themselves | 45 (33) | SP+MP | BAT | 19/4 | rewritten (2022): without a spell book | S | WoG rule |
+| 34 | Cards of Prophecy: random battle effects | 44 (34) | SP+MP | BAT | 0/1 | rewritten: the extreme events off | M | WoG rule |
+| 36 | Mithril enhances map sites | 42 (36) | SP+MP | ADV TWN | 5/3 | edited | M | WoG rule |
+| 38 | Karmic Battles: extra stacks join attacked monsters | 40 (38) | – | ADV BAT | 8/52 | rewritten: 8 draw sites become 52 | M | WoG rule |
+| 40 | First Money: gold and resources at the start | 38 (40) | – | ADV | 0/0 | rewritten | S | WoG rule |
+| 41 | Battle Extender: monsters get more Defense and health | 37 (41) | – | BAT | 0/0 | edited | S | WoG rule |
+| 45 | Castle Upgrading: halls and dwellings upgraded further | 33 (45) | – | TWN | 1/0 | rewritten: costs rebalanced; text changed (0.71) | M | WoG rule |
+| 47 | Creature Relationships: hatreds cost, affinities upgrade | 31 (47) | – | ADV | 1/3 | edited | M | WoG rule |
+| 57 | neutral units gain Attack, Defense, health, spells weekly | 21 (57) | – | ADV BAT | 6/4 | rewritten (2024) | M | WoG rule |
+| 62 | Split Decision: split a stack in battle (3.58f) | — (62) | – | BAT | 2/– | 3.58f only | S | WoG rule |
+| 63 | Passable Terrain: slow moves through obstacles (3.58f) | — (63) | – | ADV | 16/– | 3.58f only | M | WoG rule |
+| 65 | Monolith Toll for two-way monoliths | 13 (65) | SP+MP | ADV | 0/0 | rewritten | S | WoG rule |
+| 67 | Neutral Town: Conflux's creatures replaced by neutral ones | 11 (67) | – | TWN | 1/2 | edited: the Fire and Air Messengers level 3, neutral dwellings | M | WoG rule |
+| 68 | New battlefield pictures | 10 (68) | – | CLI | – | rewritten: pictures only; text changed (0.65) | - | interface |
+| 71 | Enhanced Artifacts II | 7 (71) | – | BAT ADV | 0/4 | rewritten: some artifacts change class; text changed (0.87) | L | WoG rule |
+| 72 | a random hero may defend a neutral stack | 6 (72) | – | ADV BAT | 1/2 | rewritten; text changed (0.85) | M | WoG rule |
+| 100 | extension heroes in taverns and prisons | 53 (25) | – | ADV | 17/15 | rewritten: parts moved to own scripts | S | WoG rule |
+| 102 | Enhanced Artifacts I: weak artifacts get abilities | 76 (02) | SP+MP | BAT ADV | 4/4 | edited | L | WoG rule |
+| 105 | Loan Bank in towns | 73 (05) | SP+MP | TWN | 0/0 | rewritten; text changed (0.82) | M | WoG rule |
+| 106 | Hourglass of Asmodeus: summons Asmodeus to battle | 72 (06) | – | ADV BAT | 3/0 | rewritten (2022) | M | WoG rule |
+| 131 | towns start without forts | 131 | – | TWN | –/0 | ERA file | S | WoG rule |
+| 132 | some Treasure Chests hold more gold | 132 | SP+MP | ADV | –/2 | ERA file | S | WoG rule |
+| 133 | a quarter of dwellings sell upgraded creatures | 133 | SP+MP | ADV TWN | –/1 | ERA file: growth fix | S | WoG rule |
+| 134 | resource weeks drop resource piles | 58 (20) | SP+MP | ADV TWN | 12/3 | rewritten (2023): at the new week, 12 draw sites become 3 | M | WoG rule |
+| 135 | monster weeks spawn wandering monsters | 58 (20) | – | ADV TWN | 12/3 | rewritten (2023): at the new week, 12 draw sites become 3 | M | WoG rule |
+| 136 | monster weeks spawn stationary monsters | 58 (20) | SP+MP | ADV TWN | 12/3 | rewritten (2023): at the new week, 12 draw sites become 3 | M | WoG rule |
+| 144 | only human and neutral towns start without forts | 131 | – | TWN | –/0 | ERA file | S | WoG rule |
+| 149 | Mithril shown on pick-up and in the overview | 42 (36) | SP+MP | CLI | – | edited | - | interface |
+| 170 | some resource piles become Mithril | 42 (36) | SP+MP | ADV TWN | 5/3 | edited | M | WoG rule |
+| 171 | Windmills and Mystical Gardens may give Mithril | 42 (36) | SP+MP | ADV TWN | 5/3 | edited | M | WoG rule |
+| 173 | Extended creature upgrades (new upgrade lines) | 53 (25) | – | TWN | 17/15 | rewritten: parts moved to own scripts | M | WoG rule |
+| 174 | upgrade at any town type | 174 | – | TWN | –/0 | ERA file | S | WoG rule |
+| 183 | rewritable signs | 53 (25) | SP+MP | CLI | – | rewritten: parts moved to own scripts | S | interface |
+| 192 | transfer a flagged object to another colour | 192 | SP+MP | ADV | –/0 | ERA file: once a week per object; text changed (0.74) | S | WoG rule |
+| 200 | Refugee Camps follow the monster week | 58 (20) | SP+MP | ADV TWN | 12/3 | rewritten (2023): at the new week, 12 draw sites become 3 | M | WoG rule |
+| 219 | Commander artifacts worn by heroes, two random abilities | 7 (71) | – | BAT ADV | 0/4 | rewritten: some artifacts change class | L | WoG rule |
+| 220 | neutral town types chosen | 53 (25) | – | ADV | 17/15 | rewritten: parts moved to own scripts | S | WoG rule |
+| 228 | build twice a day (the computer: free builds) | 53 (25) | – | TWN AI | 17/15 | rewritten: parts moved to own scripts; text changed (0.19) | S | WoG rule |
+| 231 | neutral stacks have stack experience | 21 (57) | SP+MP | ADV BAT | 6/4 | rewritten (2024) | M | WoG rule |
+| 232 | larger neutral stacks | 21 (57) | – | ADV BAT | 6/4 | rewritten (2024); text changed (0.82) | M | WoG rule |
+| 235 | neutral towns' and banks' guards grow 10 % weekly | 21 (57) | – | ADV BAT | 6/4 | rewritten (2024) | M | WoG rule |
+| 245 | level 7+ stacks gain half experience | 245 | – | BAT | –/0 | ERA file | S | WoG rule |
+| 251 | neutrals never join for free | 251 | – | ADV | –/0 | ERA only | S | ERA rule |
+| 742 | stack experience without its abilities | 742 | – | BAT | –/0 | ERA only | S | ERA rule |
+
+**Page 2 — skills, creatures and battle**
+
+| Opt | What it does (own words) | Script ERA (classic) | On | Lanes | Draws | 3.58f → ERA | Size | Class |
+|---:|---|---|:---:|---|---:|---|:---:|---|
+| 23 | Sorcery I: extra abilities (remote visits, information) | 55 (23) | – | ADV | 0/0 | rewritten: objects visited natively | M | WoG rule |
+| 35 | Mysticism I: more spell points, hidden information | 43 (35) | SP+MP | ADV BAT | 2/0 | rewritten | S | WoG rule |
+| 37 | Rebalanced creatures | 41 (37) | – | BAT TWN ADV | 0/0 | edited | L | WoG rule |
+| 39 | Hero Specialization Boost: a battle bonus per specialty | 39 (39) | – | BAT ADV | 1/0 | rewritten (2022): the whole logic | M | WoG rule |
+| 46 | Dragon Flies: no retaliation, Berserk, return | 32 (46) | – | BAT | 0/1 | edited; text changed (0.87) | S | WoG rule |
+| 49 | Henchmen fight in the army | 29 (49) | – | BAT ADV | 0/0 | rewritten | M | WoG rule |
+| 50 | Enhanced Monsters: abilities and statistics | 28 (50) | – | BAT | 3/5 | rewritten | L | WoG rule |
+| 51 | Enhanced Commanders | 27 (51) | – | BAT ADV | 4/3 | rewritten (2023): new statistics, other spells, living Commanders; text changed (0.54) | L | WoG rule |
+| 54 | Enhanced War Machines I | 24 (54) | – | BAT | 0/0 | rewritten | M | WoG rule |
+| 55 | Enhanced War Machines II | 23 (55) | – | BAT | 0/1 | rewritten (2021): the tent resurrects, Ballistics in field battles, the catapult targets creatures; text changed (0.84) | M | WoG rule |
+| 56 | Metamorphs: Earth Messengers change form in battle | 22 (56) | – | BAT | 1/1 | rewritten | S | WoG rule |
+| 58 | Scouting III: spies (espionage) | 20 (58) | SP+MP | ADV TWN | 6/6 | edited: its own draws changed, a daily limit, spell theft | L | WoG rule |
+| 59 | Piercing Shot: Marksmen's ability changed, Archers' bonus | 19 (59) | – | BAT | 0/0 | edited | S | WoG rule |
+| 61 | Protection from the elements also from non-damage spells | 17 (61) | – | BAT | 0/0 | rewritten (2020) | S | WoG rule |
+| 73 | Enhanced War Machines III: several machines per hero | 5 (73) | – | BAT ADV TWN | 7/1 | rewritten (half the commands) | M | WoG rule |
+| 74 | summon elementals permanently outside battle | 4 (74) | – | ADV BAT | 0/0 | rewritten: the summoning spells count as adventure spells | S | WoG rule |
+| 103 | Eagle Eye I: learn spells on level-up | 75 (03) | SP+MP | ADV BAT | 7/2 | rewritten | M | WoG rule |
+| 186 | any Commander class on hiring | 186 | – | ADV | –/0 | ERA file | S | WoG rule |
+| 188 | Rampart: Faerie and Diamond Dragons as level 7 | 14 (64) | – | TWN | 3/4 | rewritten | S | WoG rule |
+| 189 | Conflux: less Firebird growth | 14 (64) | – | TWN | 3/4 | rewritten | S | WoG rule |
+| 190 | First Aid II: more tents, Cure | 14 (64) | – | BAT | 3/4 | rewritten; text changed (0.87) | S | WoG rule |
+| 191 | Estates II: income by level, resources | 14 (64) | – | ADV | 3/4 | rewritten | S | WoG rule |
+| 193 | Warfare: Artillery, Ballistics, First Aid as one skill | 14 (64) | – | BAT ADV | 3/4 | rewritten | M | WoG rule |
+| 198 | Rebalanced hero abilities | 41 (37) | – | ADV | 0/0 | edited | M | WoG rule |
+| 199 | Rebalanced starting armies | 41 (37) | – | ADV | 0/0 | edited | S | WoG rule |
+| 201 | Artillery enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 202 | Eagle Eye II | 30 (48) | SP+MP | BAT ADV | 19/21 | edited; text changed (0.89) | L | WoG rule |
+| 203 | Estates I | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 204 | First Aid I | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 205 | Learning II | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 206 | Luck enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 207 | Mysticism II | 30 (48) | – | BAT ADV | 19/21 | edited | L | WoG rule |
+| 208 | Navigation enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 209 | Pathfinding enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 210 | Resistance II | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 211 | Scholar enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 212 | Scouting II | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 213 | Sorcery II | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 214 | Armorer enhanced | 30 (48) | SP+MP | BAT ADV | 19/21 | edited | L | WoG rule |
+| 215 | Scouting I: free rogues daily | 75 (03) | – | ADV BAT | 7/2 | rewritten | M | WoG rule |
+| 216 | Resistance I: 1 to 3 enemy stacks downgraded | 75 (03) | – | ADV BAT | 7/2 | rewritten; text changed (0.88) | M | WoG rule |
+| 217 | Learning I: chance of an extra primary point per level | 75 (03) | SP+MP | ADV BAT | 7/2 | rewritten | M | WoG rule |
+| 218 | Tactics: speed bonuses instead of placement | 75 (03) | – | ADV BAT | 7/2 | rewritten | M | WoG rule |
+| 253 | Commanders can learn every skill (ERA) | code | – | BAT ADV | code | ERA only | S | ERA rule |
+
+**Page 3 — the map objects and WoGification**
+
+| Opt | What it does (own words) | Script ERA (classic) | On | Lanes | Draws | 3.58f → ERA | Size | Class |
+|---:|---|---|:---:|---|---:|---|:---:|---|
+| 11 | Palace of Dreams: a slot-machine object, three alike win | 67 (11) | SP+MP | ADV | 16/14 | rewritten | M | WoG rule |
+| 12 | Living Skull: tells where an artifact lies, for a price | 66 (12) | SP+MP | ADV | 2/2 | edited | M | WoG rule |
+| 13 | Tavern card game for gold | 65 (13) | SP+MP | ADV | 3/3 | kept | M | WoG rule |
+| 14 | Altar of Transformation: a stack into another of its level and town | 64 (14) | SP+MP | ADV | 6/14 | rewritten: the strongest creatures to the 8th level; text changed (0.66) | M | WoG rule |
+| 15 | Mysterious Creature Dwelling: seven stacks once per game | 63 (15) | SP+MP | ADV | 15/15 | kept | S | WoG rule |
+| 16 | Battle Academy: sells Attack/Defense, combat skills, artifacts | 62 (16) | SP+MP | ADV | 0/10 | rewritten | M | WoG rule |
+| 17 | Potion Fountains: three fountains, a bonus for the next battle | 61 (17) | SP+MP | ADV BAT | 0/2 | rewritten | S | WoG rule |
+| 18 | Alms House: small gifts, sometimes skill points or experience | 60 (18) | SP+MP | ADV | 0/0 | edited | S | WoG rule |
+| 21 | Freelancer's Guild hires a wandering stack that hunts enemy heroes | 57 (21) | SP+MP | ADV AI | 1/0 | rewritten | M | WoG rule |
+| 26 | Artificer: upgrades or changes artifacts | 52 (26) | SP+MP | ADV | 0/0 | edited | L | WoG rule |
+| 27 | Spell Books on the map hold several spells | 51 (27) | – | ADV | 1/0 | edited | S | WoG rule |
+| 28 | School of Wizardry: sells skills or spells, copy scrolls | 50 (28) | SP+MP | ADV | 0/3 | edited | M | WoG rule |
+| 29 | a new Treasure Chest type | 49 (29) | SP+MP | ADV | 6/6 | edited | S | WoG rule |
+| 30 | Adventure Cave: several encounters | 48 (30) | SP+MP | ADV BAT | 16/16 | rewritten | L | WoG rule |
+| 31 | a second new Treasure Chest type | 47 (31) | SP+MP | ADV | 9/8 | edited | M | WoG rule |
+| 32 | Summoning Stones: summon a stack from own towns daily | 46 (32) | SP+MP | ADV | 1/1 | rewritten | S | WoG rule |
+| 42 | neutral Garrisons at choke points | 36 (42) | – | ADV BAT | 22/21 | edited | M | WoG rule |
+| 43 | Obelisk Runes: an adventure spell to cast | 35 (43) | SP+MP | ADV | 0/1 | rewritten | S | WoG rule |
+| 44 | Emerald Tower: enchant a whole creature type | 34 (44) | SP+MP | ADV | 3/5 | rewritten: no duplicated abilities | M | WoG rule |
+| 52 | Mirror of the Home-Way: a free Town Portal | 26 (52) | SP+MP | ADV | 2/2 | rewritten: no gold cost (2024) | S | WoG rule |
+| 53 | Enhanced Dragon Utopias | 25 (53) | – | ADV BAT | 1/0 | rewritten: other guards, rewards +25 to 100 %; text changed (0.09) | S | WoG rule |
+| 60 | Forgotten Shrine: a spell on the army for the next battle | 18 (60) | SP+MP | ADV BAT | 1/1 | kept | S | WoG rule |
+| 66 | Witch Huts teach Commanders too | 12 (66) | – | ADV | 0/0 | rewritten (2023) | S | WoG rule |
+| 70 | Death Chamber: a bank with the Undead King | 8 (70) | SP+MP | ADV BAT | 0/2 | rewritten (2022) | M | WoG rule |
+| 76 | Commander Sanctuary: revive a Commander for resources | 2 (76) | – | ADV TWN | 1/1 | edited | S | WoG rule |
+| 104 | Arcane Tower: redistribute primary skills | 74 (04) | SP+MP | ADV | 0/0 | rewritten | S | WoG rule |
+| 107 | Fishing Well: fish for treasure at Magic Wells | 71 (07) | SP+MP | ADV BAT | 14/15 | edited: one fish per well | M | WoG rule |
+| 108 | Junk Merchant buys weak artifacts | 70 (08) | SP+MP | ADV | 1/1 | kept | S | WoG rule |
+| 109 | Market of Time: forget a skill for 2000 gold | 69 (09) | SP+MP | ADV | 1/1 | rewritten | S | WoG rule |
+| 110 | Magic Mushrooms: temporary expert magic school | 68 (10) | SP+MP | ADV | 0/0 | edited | S | WoG rule |
+| 137 | WoGification: 8th-level dwellings placed | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 138 | WoGification: new creature banks placed | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 139 | WoGification: some monsters become WoG monsters | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 140 | WoGification: new creature dwellings placed | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 141 | WoGification: Sphinxes placed | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 142 | WoGification: special terrain patches | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 143 | WoGification: new artifacts placed | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 145 | Cartographers become Covers of Darkness | 145 | SP+MP | ADV | –/0 | ERA file | S | WoG rule |
+| 165 | most Dragon Fly Hives replaced | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 194 | Advanced Witch Huts: refuse, advance or remove | 14 (64) | – | ADV | 3/4 | rewritten | S | WoG rule |
+| 195 | WoGification replaces map objects (the page's switch) | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 196 | Power Stones for Commanders' primary skills | 78 (00) | SP+MP | ADV | 30/35 | edited | L | WoG rule |
+| 242 | WoGification: some level 3 monsters become Ghosts | 78 (00) | – | ADV | 30/35 | edited | L | WoG rule |
+| 252 | level 1 and 2 scrolls replaced by gold or chests | 78 (00) | SP+MP | ADV | 30/35 | ERA only | S | ERA rule |
+
+**Page 4 — the map rules (`77 wog - map rules`, classic script 01)**
+
+| Opt | What it does (own words) | Script ERA (classic) | On | Lanes | Draws | 3.58f → ERA | Size | Class |
+|---:|---|---|:---:|---|---:|---|:---:|---|
+| 101 | Map Rules on (the page) | 77 (01) | SP+MP | ADV | 14/5 | rewritten | S | WoG rule |
+| 111 | rule: no flyers, flyers are not retaliated | 77 (01) | – | BAT | 14/5 | rewritten | S | WoG rule |
+| 112 | rule: creature speeds inverted | 77 (01) | – | BAT | 14/5 | rewritten | S | WoG rule |
+| 113 | rule: creatures half price on day 7 | 77 (01) | – | TWN | 14/5 | rewritten | S | WoG rule |
+| 114 | rule: heroes make magic plains daily | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 115 | rule: every creature strikes twice | 77 (01) | – | BAT | 14/5 | rewritten | S | WoG rule |
+| 116 | rule: army stacks grow 4 % a day | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 117 | rule: most dwellings also offer Boars | 77 (01) | – | ADV TWN | 14/5 | rewritten | S | WoG rule |
+| 118 | rule: heroes start at level 5 | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 119 | rule: visible artifacts picked up double | 77 (01) | – | ADV | 14/5 | rewritten; text changed (0.6) | S | WoG rule |
+| 120 | rule: perpetual darkness | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 121 | rule: double movement | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 122 | rule: mines change resource weekly | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 123 | rule: single-visit sites reset monthly | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 124 | rule: several Capitols | 77 (01) | – | TWN | 14/5 | rewritten; text changed (0.08) | S | WoG rule |
+| 125 | rule: upgraded level 7 in armies become 8th level | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 126 | rule: an artifact per level-up | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+| 127 | rule: rogues ambush heroes | 77 (01) | – | ADV BAT | 14/5 | rewritten | S | WoG rule |
+| 128 | rule: every creature breathes | 77 (01) | – | BAT | 14/5 | rewritten | S | WoG rule |
+| 129 | rule: no shooters, former shooters +50 % health | 77 (01) | – | BAT | 14/5 | rewritten | S | WoG rule |
+| 130 | rule: grail structure in every town | 77 (01) | – | TWN | 14/5 | rewritten | S | WoG rule |
+| 230 | map rules shown at start | 77 (01) | SP+MP | CLI | – | rewritten | - | interface |
+| 239 | rule: Warlord's Banners before towns, guarded at neutral ones | 77 (01) | – | ADV | 14/5 | rewritten | S | WoG rule |
+
+**Page 5 — the bans** (`53 wog - map options`, classic 25; off by default but 146 to 148, 150, 151, 197, 224; adventure and town setup, S together, WoG rule; ERA adds 172, 197, 224, 249): spells out of a source or of the game: 146 Mage Guilds and Pyramids, 147 Spell Shrines, 148 Scholars, 150 scrolls and Pandora, 151 heroes' starting spells, 152 Summon Boat, 153 Water Walk, 154 Town Portal, 155 Dimension Door, 156 Fly, 221 Scuttle Boat, 222 Visions, 223 Armageddon, 246 View Air, 247 View Earth, 249 Disguise; artifacts out of the game: 157 Boots of Levitation, 158 Angel Wings, 159 Tome of Air, 160 Tome of Earth, 161 Tome of Fire, 162 Tome of Water, 163 Spellbinder's Hat, 164 Sea Captain's Hat, 166 Recanter's Cloak, 167 Orb of Inhibition, 168 Orb of Vulnerability, 172 Necklace of Ocean Guidance, 175 Shackles of War, 176 Magic Wand, 177 Slava's Ring of Power, 178 combination artifacts not assembled, 197 Vial of Dragon Blood, 224 Armageddon's Blade, 226 Gold Tower Arrow, 227 Monster's Power, 234 Warlord's Banner, 236 Crimson Shield of Retribution, 237 Barbarian Lord's Axe of Ferocity, 238 the ten Commander artifacts, 241 Dragonheart, 243 Gate Key.
+
+### 4.3 ERA's fixes
+
+ERA's fixes are of three kinds: the plugin `game bug fixes extended.dll`, the binary patches in
+`AfterWoG/`, and the fixes inside the other plugins and the rewritten scripts (§4.2's column).
+The plugin's debug map names 120 hook handlers (§3.3); **ERA's changelog describes the plugin's
+changes release by release, about 150 bullets**, which this section groups. Where a fix meets
+a bug the engine's ledgers already hold, the entry is named: those ledgers already decide the
+bug for a game without `wog` (`faithful` keeps it, `strict-fixed` fixes it).
+
+**`game bug fixes extended.dll`, grouped** (examples in our words; the full list is the
+changelog's, read at each feature's build):
+
+| Group | What ERA fixes or changes (examples) | Already in our ledgers | Proposed class |
+|---|---|---|---|
+| **SoD's battle bugs** | the Ballista's and the Dread Knight's double damage; Earthquake's first defending stack; a bound Harpy's return; a sacrificed Phoenix coming back; Sacrifice refused by Resurrection's immunity; the Enchanters' test on the first stack only; Fire Shield on a corpse; clones (two-hex, the battle's results, Vampirism on a clone); damage against a low Defense; a counter-strike's active side; a two-hex creature's step back; Berserk's extra round saved | BAT-QUIRK-22, -20, -17, -5, -13, -29 (related), -7 and -8 (clones, to compare); the double damage and the low-Defense damage to look up (Q-0005's staging) | **ERA fix** of a SoD slip: the base game's flags decide; under `wog` see question 2 (§4.5) |
+| **SoD's adventure bugs** | the Sirens visited again after a battle; a grown scouting radius shown late; a second Fly or Water Walk the same day refused; Dimension Door into unreachable or the same tile; stale maximum movement points and route lengths, the Stables' reset in the days' count; a University's visit registered; Refugee Camps' Pikemen; Uland's Advanced Wisdom (data); the Subterranean Gate's generation between terrains | ADV-QUIRK-46, -18, -54, -51/-55/-56 (related); the rest to look up | **ERA fix** of a SoD slip, as above |
+| **SoD's computer bugs** | Death Cloud's estimate (the undead only); Necromancy in the computer's virtual battles; divisions by zero in the battle and the split; Water Walk and Fly; a cursed Town Portal; Angelic Alliance's morale crash | BAT-QUIRK-25 (the original computer's slips), AI-QUIRK-2 and -4 | **ERA fix** of a slip: the ai lane's flags |
+| **WoG's own bugs** | Commanders summoning war machines in banks and at walled towns; the Inferno Commander; the Commander's double melee attack; Slava's Ring on a Commander; the Brute's gold; stack experience's rank, overflow, merging, out-of-battle gains and the computer's losses on upgrades, purchases and exchanges; ERM's creature cap at 196; the 8th level and specialists' upgrades; the Werewolf's, Hell Steed's, Sorceress' and Dracolich's attacks and flags; Ghosts' and Messengers' fire immunity removed; the War Zealot's double shot restored | – (WoG's) | **ERA fix** of WoG: the oracle's behaviour if ERA is the oracle; 3.58f's behaviour is a WoG slip |
+| **ERA's rule changes, shipped as fixes** | luck rewritten (negative luck halves the damage, positive luck doubles the whole damage on every target, the Hourglass of the Evil Hour stops positive luck only); every hero starts with three stacks; a town with a fort always has two dwelling levels; the computer always takes the defeated side's artifacts and experience; the Hill Fort prices by the upgraded level; poison blocks Dispel; Shackles of War only between two heroes; a monster's targeted spell takes its hero's magic modifiers; creature traits' resistances innate (the Orb of Vulnerability ignores them); creature specialists reach every further upgrade; heroes learn a town's spells at once after Town Portal and swap spells as with Scholar; at most five Crypts per random-map zone | – | **ERA rule**: part of the oracle if ERA; never in a game without `wog` |
+| *(overlap with HotA)* | E34's survey (`E34-hota.md` §3) changes several of the same SoD rules: negative luck halving the damage, a lucky strike doubling every target's, Shackles of War only between two heroes, starting towns with two dwellings, accumulating external dwellings (WoG's options 7 and 8) | – | one switch per rule with a value per variant (decision 10) |
+| **The battle's random stream** | quick and automatic battles identical; music, the Wait animation and dialogs no longer move the battle's random stream | – | **out** for the engine (it draws nothing for presentation), but the observation harness must account for it: ERA's battle stream is not SoD's |
+| **Interface, crashes, compatibility** | music and sound, cursors and shadows, counts over 99 999, hints, dialogs, plugin and memory crashes, HD Mod's and other mods' compatibility | – | **out** |
+
+**`AfterWoG/` binary patches** (§1.7, decoded in T1c's listings):
+
+| Patch | On | What it changes | Proposed class |
+|---|:---:|---|---|
+| `fix towers damage` | yes | three bytes in SoD's battle code (S:41E3A4, S:41E4E0, S:465944): a reversed division becomes a multiplication after a damage call, in the automatic arrow tower's target choice (GOG `ai_turret_target`) and the battle's end test | ERA fix of a computer slip (BAT-QUIRK-25's kind; the turrets' estimate) |
+| `skeleton transformer fix` | yes | six bytes of WoG's data; by its name, the Skeleton Transformer's results | ERA fix of WoG |
+| `ai sod radius` | yes | nine nops in a WoG function of `erm.cpp`; by its name, the computer's radius back to SoD's | ERA fix of WoG (the computer) |
+| `view mage guild without spellbook` | yes | two bytes in SoD's town code: the guild's screen opens without a spell book | interface (what the screen shows) |
+| `enable next hero button`, `enable town info`, `restore advmap quick stats panel switching`, `dl buttons fix`, `remove black screens`, `mp3 44khz patch`, `no memory and hdd checks`, `no multiplayer notes`, `zvslib` | yes | interface and platform | interface / out |
+| `fix erm ca b2 command`, `fix erm check syntax`, `fix erm ss a command`, `fix erm tr r roads`, `no erm he f redraw`, `no erm ow r redraw`, `no erm scripts turning off` | yes | ERM | out |
+| `no hota maps` | yes | HotA's maps refused | out (E34's) |
+| `always summon ship`, `disable dracolich block`, `dismiss last stack`, `display primary skills over 99`, `inferno gates teleports to any town`, `no gifts from allies`, `no load game confirmation`, `no real time trigger`, `no secondary skills limit`, `one slot combo arts`, `quick battle no retreat question`, `transfer last stack` | **off** | rule changes (eight), interface (three), ERM (one) | not in the oracle (off); candidates for options only if the user asks |
+
+**The other plugins:**
+
+| Plugin | What it does for the rules | Proposed class |
+|---|---|---|
+| `artefact merchant fix.dll` (2010) | an Artifact Merchants' price bug | an exploit: always fixed; TWN-QUIRK-18 already fixes the backpack price |
+| `ERA_DwellingsExtender.era` | dwellings of types 17 (one creature) and 20 (four), their data and the generator's | WoG rule (the core's accumulating dwellings, §4.1) |
+| `Objects_WoGObjectsExtender.era`, `Objects_CreatureBanksExtender.era` | WoG's objects and the banks: their generation, guards and rewards (`wog_CreatureBanks.json`) | WoG rule (ADV; the rmg lane for the generator's part) |
+| `RMG_CustomizeObjectProperties.era`, `XXL.era`, `Extended Object Limits.era` | the generator's object values, densities and limits (118 numbers in JSON); map sizes past XL; more objects per map | rmg lane, later (E14's successors); not WoG's rules |
+| `ERA_JsonOverrides.era` | texts at run time; heroes' starting data from JSON (none set in the WoG mods, §3.3) | interface (data, none set) |
+| `wog native dialogs.era`, `Interface_*`, `buttons.era`, `quest dialog.era`, `Combat_BattleReplay.era`, `ERA_*` platform plugins, `erm_hooker.era`, `pandora's api.era`, the receivers, `wog patcherizer.era`, `credits_unlink.dll` | dialogs, menus, the battle replay, ERM's hooks and API | out |
+| `all war machines in blacksmith.dll` | every war machine in every Blacksmith | off: not in the oracle |
+| `Objects_CommonHotaObjectsPack.era` | HotA's objects | out (E34's) |
+
+### 4.4 What separates the builds
+
+- **Data:** almost nothing. Four creatures' values in `zcrtrait.txt`, two Fearless bonuses in
+  `crexpbon.txt`, the object lists (§3.1). The WoG team's tables are the same game in both.
+- **The core's code:** the same hooks (326 SoD sites; ERA 13 more), 69 % of WoG's bytes the
+  same or close; the changed functions cluster in stack experience (`crexpo.cpp`), the creature
+  abilities (`monsters.cpp`), ERM (`erm.cpp`) and demolition (`casdem.cpp`) (§3.3); on top, the
+  plugin's ~150 fixes and rule changes (§4.3).
+- **The scripts:** 49 of 75 kept scripts rewritten since 2004, several with new rules: Enhanced
+  Commanders (2023: other statistics and spells, living Commanders), Enhanced War Machines II
+  (2021), Hero Specialization Boost (2022), Week of Monsters (2023), Karmic Battles (more draws),
+  Dragon Utopias (new guards, richer rewards), Mirror of the Home-Way (free), Espionage (new
+  missions, a daily limit). 3 scripts gone, 17 files added (most of them classic 25's options
+  split out), 5 ERA-only options.
+- **ERA's own rules** (§4.3): luck, the starting armies, the towns' first dwellings, the
+  computer's spoils, Dispel and poison, Shackles of War.
+
+A game under ERA 2.304 and one under 3.58f with the same options differ most in Commanders,
+war machines, luck and the starting position; a game with every option off differs in the core's
+fixes and ERA's rules alone.
+
+### 4.5 For the checkpoint (decisions 1 and 3, the order)
+
+**The oracle (decision 1).**
+
+| | ERA 2.304 + WoG 3.9.20 (installed) | WoG 3.58f (classic) | ERA 2.304 with a 3.58f profile |
+|---|---|---|---|
+| Observation | yes: the user's installation, a copy with the mod list cut (§1.3) | only after a manual installation, untried (§2.7) | ERA only |
+| Rules | the WoG team's content with 20 years of community fixes and rebalancing (§4.4) | the WoG team's own last release | both |
+| Bugs | about 150 fixed (§4.3) | WoG's 2004 bugs | both, flagged |
+| Cost | one rule set | one rule set, no reference to observe | a second rule set for 49 scripts and the core's changed functions |
+| Risk | a moving project: pinned by hashes (decision 1), ERA 3 not followed | none moving | the largest |
+
+**Proposal: ERA 2.304 + WoG 3.9.20 as installed, pinned by the catalogue's hashes;** 3.58f's
+differences stay recorded in this survey, not built.
+
+**The mod set and the fixes (decision 3).** WoG core + WoG Scripts + ERA's fixes, as decision 3
+leans; out: the bundled HotA objects, WoG Fix Lite (graphics, two object lists), Era Erm
+Framework (read only for its constants), the community mods, the generator's plugins (the rmg
+lane's, later). With ERA as the oracle the classes become:
+
+1. **ERA's fixes of SoD's own bugs** (the first three groups of §4.3): proposal — under `wog`
+   the oracle wins: the `wog` rule set fixes them as ERA does, whatever the base profile, so a
+   game with `wog` reproduces ERA and a game without it SoD (the existing flags take their ERA
+   value when `wog` is on). The alternative keeps SoD's bugs inside WoG games (`faithful` stays
+   SoD's), truthful to SoD but not to the oracle.
+2. **ERA's fixes of WoG's bugs:** ERA's behaviour, no flag (3.58f's bugs are not built).
+3. **ERA's rule changes:** rules of the `wog` set, each with its id; never in a game without
+   `wog`.
+4. **The computer's fixes:** the ai lane's slips flags, set as in 1.
+5. **Interface, crashes, the presentation's random draws, ERM, the platform:** out.
+6. **Exploits:** always fixed (AGENTS.md), whatever ERA does.
+
+**Decided** (the user, 2026-11-30, WOG-Q3; the epic's decisions 8 to 11): the oracle is ERA 2.304
+as proposed; ERA's fixes of SoD's bugs are **an ERA profile** that sets those bugs' flags to fixed
+when chosen (not tied to `wog`); ERA's rule changes are **optional switches** that can take
+ERA's or HotA's variant of the same SoD rule (E18's shape); the core, then every option, as
+proposed below.
+
+**What is built, and the order** (for T1f): the pack and the options registry first; then
+stack experience; Commanders; the new creatures with the 8th level and their dwellings; the
+artifacts, banks and objects (after E12); then the options in batches by lane — the 88 rules on
+by default first, the rest after; the 18 interface options go to the clients' queues; the 17
+3.58f-only options are not built. Sizes: the core's 17 entries are three XL (stack experience,
+Commanders, the new creatures), four L, seven M and three S; the options' 82 rule scripts are 10 L,
+32 M and 40 S (§4.2) — the options weigh about as much as the core.

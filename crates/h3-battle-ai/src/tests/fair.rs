@@ -9,16 +9,17 @@
 use std::vec::Vec;
 
 use h3_battle::{
-    BattleState, Command, LegalCommands, NoopSink, Status, apply, legal_commands, observe, validate,
+    BattleState, Command, LegalCommands, NoopSink, apply, legal_commands, observe, validate,
 };
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{
-    BattleHero, BattleSetup, BattleSide, DamageBonuses, FortLevel, Moat, Rate, RetreatFacts,
+    BattleEffect, BattleHero, BattleSetup, BattleSide, DamageBonuses, FortLevel, Moat, Rate,
+    RetreatFacts,
 };
 use h3_kernel::Rng;
 
 use super::{ARMY, BALLISTA, TENT, at_town, by_parts, caster, creature, hero, ruleset_as, setup};
-use crate::{Sight, choose, choose_fair, unchecked};
+use crate::{Sight, choose, choose_fair, fair, unchecked};
 
 /// A random field battle of the test armies, on a random difficulty, each side's `human` drawn.
 fn battle(rng: &mut Rng) -> BattleSetup {
@@ -156,15 +157,16 @@ fn without_another_hero_the_fair_actor_is_the_original() {
 }
 
 /// What [`the_fair_choice_is_legal_and_reads_nothing_hidden_in_random_battles`] compared: the
-/// decisions (each checked for a fallback and made twice) and the fallbacks known (BAT-STUB-18),
-/// those without another hero (the original's), the twin battles compared while the side's
+/// decisions (each checked for a fallback and made twice), those where the battle refused the
+/// original's cast on the world and the cast was chosen again (its hero's, its creature's), those without another hero (the original's), the twin battles compared while the side's
 /// observations of them agreed (with another stream; of another setup, `with_hero` of them with
 /// another hero, the all-seeing command differing there `differed` times) and the twins of
 /// another setup dropped when they parted.
 #[derive(Debug, Default)]
 struct Tally {
     decisions: u32,
-    fallbacks: u32,
+    recast_hero: u32,
+    recast_creature: u32,
     original: u32,
     streams: u32,
     twins: u32,
@@ -194,7 +196,9 @@ fn retreat(rng: &mut Rng) -> RetreatFacts {
 
 /// A random hero: [`hero`] with Tactics 0 to 3 (commanding its Ballista and Tent), half the time
 /// with a book of about a quarter of the caster's spells at random masteries, power and mana;
-/// random damage bonuses and surrender discount.
+/// random damage bonuses and surrender discount; half the time a spell defence of its stacks
+/// (BAT-MAG-063 to BAT-MAG-066: a spell's or a level's immunity, the mind immunity, the
+/// negation), which the other side's world guesses (none) and its casts may meet.
 fn random_hero(r: &BattleRuleset, rng: &mut Rng) -> BattleHero {
     let mut h = hero(u8::try_from(rng.below(4)).unwrap());
     if rng.below(2) == 0 {
@@ -216,12 +220,27 @@ fn random_hero(r: &BattleRuleset, rng: &mut Rng) -> BattleHero {
     }
     h.damage = damage(rng);
     h.surrender_discount_bp = u16::try_from(rng.below(5001)).unwrap();
+    if rng.below(2) == 0 {
+        let book = caster(r, 1).magic.spell_book.unwrap();
+        h.effects.push(match rng.below(4) {
+            0 => BattleEffect::SpellImmunity {
+                spell: book[rng.below(u32::try_from(book.len()).unwrap()) as usize],
+            },
+            1 => BattleEffect::SpellLevelImmunity {
+                max_level: 1 + u8::try_from(rng.below(4)).unwrap(),
+            },
+            2 => BattleEffect::MindImmunity,
+            _ => BattleEffect::NegateImmunities,
+        });
+    }
     h
 }
 
 /// `hero` with another private part, what its opponent may not know: every spell of the caster
 /// in its book if it carries one (a superset, so that it accepts the hero's casts), each at a
-/// random mastery, other damage bonuses and surrender discount. Its public part (type, primary
+/// random mastery, other damage bonuses and surrender discount; its spell defences kept (the
+/// fair actor's hero chooses again where the battle refuses a cast, which reads them: a side
+/// knows its legal commands). Its public part (type, primary
 /// skills, mana, whether it carries a book, its war machines) stays.
 fn other_private(r: &BattleRuleset, hero: &BattleHero, rng: &mut Rng) -> BattleHero {
     let mut twin = hero.clone();
@@ -287,17 +306,6 @@ fn game(r: &BattleRuleset, rng: &mut Rng) -> (BattleSetup, [BattleSetup; 2]) {
     (setup, twins)
 }
 
-/// Whether `command` is the active stack's shot at itself, a hypnotized shooter's: the computer
-/// takes every stack of the other side as a target, whoever controls it, which the engine refuses
-/// (BAT-STUB-18, the shooter's BAT-STUB-10).
-fn shoots_itself(state: &BattleState, command: Command) -> bool {
-    let active = state.active();
-    matches!(command, Command::Shoot { target, .. } if Some(target) == active)
-        && active
-            .and_then(|id| state.stack(id))
-            .is_some_and(|s| s.spells.status.contains(Status::HYPNOTIZED))
-}
-
 /// Asserts that the fair command for `side` on `twin`, which `side` observes as the battle, from
 /// `seat` is `fair` and leaves the stream at `after`, as on the battle.
 fn fair_on_twin(
@@ -315,9 +323,9 @@ fn fair_on_twin(
 /// E26 T3, exit criteria 1 and 2 on the test ruleset (beside the property
 /// `the_choice_is_legal_and_the_same_for_the_same_stream`): random battles ([`game`]) of both
 /// sides at every difficulty, with and without heroes, on the field or at the town. At every
-/// step the original's choice on the side to act's world is a command the engine accepts on the
-/// battle (no fallback but the one known, the all-seeing computer's too: BAT-STUB-18, which gives
-/// Defend) and is the fair command; the same state and stream give the same fair command and
+/// step the original's choice on the side to act's world, a cast the battle refuses (the other
+/// hero's spell defences, which the world guesses) chosen again ([`fair`]), is a command the engine accepts on the battle (no fallback: a hypnotized shooter leaves itself
+/// out since E26's checkpoint, as the walker does) and is the fair command; the same state and stream give the same fair command and
 /// stream; without another hero both are the original's ([`choose`]). Twins that
 /// differ only in what the side may not know give the same fair command and leave the stream
 /// the same: the battle with another stream at every step, and the twin battle of [`game`]
@@ -350,20 +358,33 @@ fn the_fair_choice_is_legal_and_reads_nothing_hidden_in_random_battles() {
                 .determinized(&r, side, None, seat.clone().next_u64())
                 .unwrap();
             let mut again = seat.clone();
-            let proposed = unchecked(&world, &r, side, &mut again);
-            let refused = validate(&state, &r, side, proposed).is_err();
-            // stub: BAT-STUB-18
-            // The one fallback known, the all-seeing computer's too: a hypnotized shooter's shot
-            // at itself.
+            let proposed = fair(&world, &state, &r, side, &mut again);
             assert!(
-                !refused || shoots_itself(&state, proposed),
+                validate(&state, &r, side, proposed).is_ok(),
                 "game {game_no}: the fair {proposed:?} is refused"
             );
-            tally.fallbacks += u32::from(refused);
+            // The original's choice on the world; a cast the battle refuses is chosen again.
+            let mut first = seat.clone();
+            let once = unchecked(&world, &r, side, &mut first);
+            let refused = validate(&state, &r, side, once).is_err();
+            assert!(
+                !refused || matches!(once, Command::Cast { .. } | Command::CreatureCast { .. }),
+                "game {game_no}: {once:?} is refused"
+            );
+            if !refused {
+                assert_eq!(once, proposed, "game {game_no}");
+                assert_eq!(first, again, "game {game_no}");
+            }
+            if refused {
+                if matches!(once, Command::Cast { .. }) {
+                    tally.recast_hero += 1;
+                } else {
+                    tally.recast_creature += 1;
+                }
+            }
             let mut after = seat.clone();
             let fair = choose_fair(&state, &r, side, &mut after);
-            let expected = if refused { Command::Defend } else { proposed };
-            assert_eq!(fair, expected, "game {game_no}");
+            assert_eq!(fair, proposed, "game {game_no}");
             assert_eq!(after, again, "game {game_no}");
             let mut parts = seat.clone();
             assert_eq!(
@@ -435,10 +456,11 @@ fn the_fair_choice_is_legal_and_reads_nothing_hidden_in_random_battles() {
             }
         }
     }
-    // 2059 decisions, the all-seeing command differing on 7 twins of 284 with another hero, one
-    // fallback (E26-log.md T3).
+    // 2145 decisions, 8 of them a hero's cast chosen again, the all-seeing command
+    // differing on 11 twins of 356 with another hero (E26-log.md, the checkpoint).
     assert!(
         tally.decisions > 1800
+            && tally.recast_hero > 4
             && tally.original > 600
             && tally.twins > 800
             && tally.with_hero > 200

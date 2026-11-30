@@ -29,6 +29,15 @@ computer's numbers its rules use (BAT-Q52). Layers forbid a domain crate to depe
    difference as a stub. A property test asserts that no fallback fires and that the command is the
    same for the same state and stream: random battles, both sides, every difficulty, special
    battlefields and sieges (exit criterion 1).
+   **Amended 2026-11-30** (the user, E26's checkpoint): **the fair actor (point 4) chooses a
+   refused cast again.** Its world guesses the other hero's spell defences, so the battle may
+   refuse a cast the world allows; a Defend there repeats at every turn (the AI lane found a
+   battle stalled for about 110 rounds). Its hero's cast is chosen again without that spell
+   until the battle accepts one or none is left, then the stack acts; its creature's refused
+   cast gives the stack's action without a creature cast. This reads only whether the engine
+   accepts the side's own command, which the side may know (its legal commands are its client's
+   and the RL environment's). `h3_battle_ai::Decision`'s parts choose again alike. Any other
+   refusal still falls back to Defend, and the property tests assert none fires.
 4. **It reads the whole state, never an observation, and writes nothing** (ADR-0017 point 4: the
    trusted host). It predicts with the original's estimates, never by applying commands to a copy.
    **A fair variant is to follow** (the user, 2026-10-27, AI-Q10, at E25's refinement): an actor

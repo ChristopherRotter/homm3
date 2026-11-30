@@ -5,7 +5,8 @@
 //! owner, the hall's tests and the treasury, and only then pays and builds. No hero, no visit, no
 //! decision: the original's town list opens the hall (survey `E09-construction.md` §1.1).
 
-use h3_contracts::{PlayerId, TownId};
+use h3_adventure::AdventureState;
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use super::view::Told;
@@ -158,6 +159,57 @@ pub(crate) fn build_told<S: Sink>(
     guild::learn(state, rules, town, sink);
     // rule: TWN-GLD-009
     guild::vortex(state, rules, town, sink);
+}
+
+/// How `player` may give a town command at `town` ([`access`]; E10 T3c2, E10's design note §7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Access {
+    /// The town is `player`'s own.
+    Own,
+    /// An ally's visit: the town is an ally's of `player` and its visitor is this hero of
+    /// `player`'s.
+    Visit(HeroId),
+}
+
+/// Whether `player`'s town command at `town` is its own town's or an ally's visit (E10 T3c2,
+/// E10's design note §7, decision 23; survey `E10-teams.md`, "Towns", and `E09-trades.md` §2.1,
+/// §2.2: the original opens an ally's town screen only at the visit): [`Access::Own`] where
+/// `player` owns the town; else [`Access::Visit`] where its owner is `player`'s ally
+/// (`h3_adventure::AdventureState::allied`) and its visitor (TWN-VIS-002) is `player`'s hero
+/// ([`ally_visitor`]); else [`TownCommandError::NotOwner`] (a neutral town, an enemy's, an ally's
+/// without `player`'s visitor). Only the market's window asks it (TWN-MKT-002); building, hiring,
+/// recruiting, the rows, the garrison, the guild's spell book and the tavern stay the owner's
+/// ([`owner`], TD-11).
+// rule: TWN-MKT-002
+pub(super) fn access(
+    state: &GameState,
+    town: TownId,
+    player: PlayerId,
+) -> Result<Access, TownCommandError> {
+    let owner = owner(state, town);
+    if owner == Some(player) {
+        return Ok(Access::Own);
+    }
+    ally_visitor(state.adventure(), town, (owner, player))
+        .map(Access::Visit)
+        .ok_or(TownCommandError::NotOwner)
+}
+
+/// `player`'s hero visiting `town` (TWN-VIS-002, its entrance's hero) where the town's `owner` is
+/// another player of `player`'s team (E10 T3c2: an ally's visit, [`access`]; the screen's
+/// buildings, TWN-VEW-004); none else (a neutral town, `player`'s own, an enemy's, no visitor of
+/// `player`'s). The visitor is looked for only at an ally's town (a game without teams has none).
+pub(crate) fn ally_visitor(
+    adventure: &AdventureState,
+    town: TownId,
+    (owner, player): (Option<PlayerId>, PlayerId),
+) -> Option<HeroId> {
+    owner.filter(|&owner| owner != player && adventure.allied(owner, player))?;
+    adventure
+        .town_visitor(town)
+        .and_then(|hero| adventure.hero(hero))
+        .filter(|on| on.owner == player)
+        .map(|on| on.id)
 }
 
 /// The owner of `town` (the adventure's owner of its object; E09 increment 1's design note §11),

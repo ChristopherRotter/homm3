@@ -1440,7 +1440,8 @@ impl BattleState {
         self.effects.as_slice()
     }
 
-    /// The spell obstacles, in the order they were placed (BAT-MAG-027).
+    /// The spell obstacles, in the order they were placed (BAT-MAG-027), the hidden ones too
+    /// (BAT-MAG-031): trusted callers only; a side's view of them is its observation's.
     pub fn spell_obstacles(&self) -> &[SpellObstacle] {
         self.spell_obstacles.as_slice()
     }

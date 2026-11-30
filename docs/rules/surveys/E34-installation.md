@@ -204,7 +204,14 @@ area, then read at its handler.
 
 Into `original-data/hota/install/` (gitignored), from the installation: `HotA.dll`, `HotA.dat`,
 `h3hota.exe`, `hota_me.dll`, `HotA_Setup.ini`, `Data/HotA.lod`, `Data/HotA_lng.lod`,
-`Data/HotA_ext.lod`, `Data/HotA_l_ext.lod`; for more names `HD_HOTA.dll` and `h3hota_maped.exe`.
+`Data/HotA_ext.lod`, `Data/HotA_l_ext.lod`; for more names `HD_HOTA.dll` and `h3hota_maped.exe`. For the harness
+(T1c, `clients/capture/hota-setup.sh`) also `patcher_x86.dll`, `patcher_x86.ini`, `nullmss.dll`,
+`binkw32new.dll`, `HotA_Settings.ini`, `HotA_Data/` (`mss32.dll`, `mp3dec.asi`, `zlib.dll`,
+`msvcp120.dll`, `msvcr120.dll`), `Data/HotA.snd`, `Data/HotA_lng.snd`, `Data/HotA.vid` (one
+call each for `HotA.lod` and `HotA.vid`) and the maps a recipe plays (`Maps/[HotA] Face To
+Face.h3m`), with the GOG game's staging set in `original-data/install/` (`setup.sh`'s). For the
+survey (T1b) `docs/lanes/hota/tools/hota_dat.py unpack` and `hota_tables.py` (SoD's tables from
+`original-data/extracted.tar`).
 The GOG `Heroes3.exe` into `original-data/install/` (`docs/exe/README.md`, "Setup"). On the
 user's computer, `docs/lanes/hota/tools/scan_install.py <installation> <repo>/original-data/hota/scan`
 lists SoD's archive names, the maps' names and formats, the templates and the text tables'
