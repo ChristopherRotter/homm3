@@ -89,9 +89,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: one guard per passage (the second try only when the first fails).
 - Impact: gameplay-altering, possibly game-breaking (a connection shut from both sides); frequency on the corpus measured when step 6 is ported
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.border_guard_both_sides`
+- Flag: `quirk.rmg.border_guard_both_sides` (registry position 62, E14 T4d2)
 - Defaults: faithful = on, fixed = off
-- Regression test: when step 6 is ported
+- Regression test: `h3-rmg`'s `a_land_passages_border_guards_take_the_next_colours_and_ring_themselves`, `gates_border_guards_mark_the_cells_beside_them` and `monoliths_border_guards_join_the_zones_again_first` (each both halves: on, the second guard placed after the first; off, not tried; E14 T4d2); reachable only with RMG-QUIRK-27 off (in `faithful` no Border Guard is placed)
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-8 — A shipyard's Border Guards seek their tent in the water zone (retired: not a quirk)
@@ -102,7 +102,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Impact: none (unreachable under any template)
 - Sources: code reading (survey §2.3, E14 T1c2; read again E14 T4d2)
 - Flag: none (never registered; the name `quirk.rmg.shipyard_guard_tent_on_water` unused)
-- Regression test: `h3-rmg`'s `a_shipyards_border_guards_take_their_tent_by_the_flag` until E14 T4d2's worker 2 drops its off half; the tent's zone then by the shipyard's Border Guard tests
+- Regression test: `h3-rmg`'s `a_shipyards_border_guards_take_their_tent_in_the_far_zone` (the one behaviour since E14 T4d2: the tent sought in the far zone, none placed without room there, placed with it)
 - Decided by / date: the user, 2026-11-24 (T1c2); retired: the user, 2026-11-30 (E14 decision 18)
 
 ### RMG-QUIRK-9 — Underground zones walled along wide connections
@@ -112,9 +112,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: wide connections open on both levels.
 - Impact: gameplay-altering
 - Sources: code reading (survey §2.3, "The zone walls")
-- Flag: `quirk.rmg.underground_wide_walled`
+- Flag: `quirk.rmg.underground_wide_walled` (registry position 63, E14 T4d2)
 - Defaults: faithful = on, fixed = off
-- Regression test: `h3-rmg`'s `zones_are_walled_except_along_wide_connections_on_level_0` (both halves since E14 T4d1: on, level 1 walled along the wide connection; off, level 1 as level 0); the corpus's 8 two-level cases run it on. The flag is a plain boolean `generate` sets on until T4d2 registers it (RMG-STUB-2)
+- Regression test: `h3-rmg`'s `zones_are_walled_except_along_wide_connections_on_level_0` (both halves since E14 T4d1: on, level 1 walled along the wide connection; off, level 1 as level 0); the corpus's 8 two-level cases run it on
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-10 — RoE guards: creature 117 drawn uncounted
@@ -124,7 +124,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: the draw walks the counted creatures only.
 - Impact: gameplay-altering (RoE maps only)
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.roe_guard_walk` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.roe_guard_walk` (registry position 64, E14 T4d2)
 - Defaults: faithful = on, fixed = off
 - Regression test: `h3-rmg`'s `roe_walks_from_144_and_draws_creature_117_uncounted` (both halves, E14 T4d1); no RoE oracle case
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
@@ -232,7 +232,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: each site once.
 - Impact: gameplay-altering (minor)
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.shipyard_sites_repeated` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.shipyard_sites_repeated` (registry position 65, E14 T4d2)
 - Defaults: faithful = on, fixed = off
 - Regression test: `h3-rmg`'s `a_shipyard_takes_a_shore_site_and_guards_its_entrance` (both halves: three sites drawn among, two; E14 T4d1); the corpus's 8 cases placing shipyards run it on
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
@@ -324,7 +324,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: each entrance leads to the other zone.
 - Impact: gameplay-altering (a hero may come out in the zone he left; channels mixed across connections)
 - Sources: code reading (survey §2.3, E14 T4a)
-- Flag: `quirk.rmg.monolith_channels_shared` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.monolith_channels_shared` (registry position 66, E14 T4d2)
 - Defaults: faithful = on (as read), fixed = off: each direction its own channel where one is free (E14 T4d1, the smallest fix): a one-way connection at channel j that is not the cycle's last takes the next, j + 1, for the other zone's entrance and this zone's exit (this zone's entrance and the other zone's exit keep j), so each entrance's only exit is in the other zone; the index then moves by 2. At the last channel no channel is free and it keeps one; the wrap after n45 + n43 (channels of earlier connections used again, two-way ones too) stays, no channel being free then. The placings and their draws are the same in number and order, only the prototypes differ
 - Regression test: `h3-rmg`'s `one_way_monoliths_share_a_channel_or_take_two_by_the_flag` (both halves, the last channel's) and `pass_2_moves_the_monolith_index_by_the_channels_taken` (the index by 1 or 2; E14 T4d1); on, the corpus's 3 cases with one-way monoliths (`l1-4p-a`, `xl1-6p-c2`, `xl2-8p-t4-islands`) equal the oracle's step 6
 - Decided by / date: the user, 2026-11-27 (E14 decision 12)
@@ -337,10 +337,10 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Impact: gameplay-altering: the templates' Border Guard connections (Gauntlet, Ready or Not, Worlds at War: rmg.txt column 80) and step 10's tents never appear; with the fix on, RMG-QUIRK-7's and -8's behaviours become reachable.
 - Community status: known as an observation (Heroes wiki, "Random Map": Border Guards and Keymaster's Tents never appear on random maps); its cause not stated there
 - Sources: code reading (E14 T4d2: the constructor, the stack frame, every write of +0xF5C); observation (ORACLE.md: E14 T4d1's seven maps, the census); wiki (https://heroes.shoutwiki.com/wiki/Random_map)
-- Flag: `quirk.rmg.keymaster_colour_unset` (registered at E14 T4d2)
+- Flag: `quirk.rmg.keymaster_colour_unset` (registry position 67, E14 T4d2)
 - Defaults: faithful = on (no colour: the word's value was not measured; any value that is no tent's subtype behaves alike, and the oracle's maps and the players' reports show none that is), fixed = off (+0xF5C 0 at the start).
 - Limits (documented): a second map in one game, or another environment's stack, could leave a word that is a colour 0 to 7; not seen.
-- Regression test: E14 T4d2 (the corpus's `m1-2p-ready`, its flagged connections unguarded by Border Guards in `faithful`; `h3-rmg`'s unit tests of the placed guard with the flag off)
+- Regression test: on, `h3-pack-rmg`'s `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_6` (`m1-2p-ready`'s three flagged connections made by land without a Border Guard, as the oracle's) and `h3-rmg`'s `a_land_passage_without_its_border_guard_falls_back_as_read` (no colour: nothing placed or drawn, the monster); both halves, `h3-rmg`'s `the_keymaster_colours_are_handed_out_from_0` and `monoliths_border_guards_join_the_zones_again_first` (on, the joining again but no guard; off, the guards placed); off, the placed guard in `a_land_passages_border_guards_take_the_next_colours_and_ring_themselves`, `gates_border_guards_mark_the_cells_beside_them` and `a_shipyards_border_guards_take_their_tent_in_the_far_zone` (E14 T4d2)
 - Decided by / date: the user, 2026-11-30 (E14 decision 17)
 
 ## Considered, not quirks

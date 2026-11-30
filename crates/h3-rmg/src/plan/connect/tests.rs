@@ -1,7 +1,7 @@
 //! Step 6's connections on small maps (RMG-CON-013 to -020): the crossings, the boat reach,
 //! the two passes' bookkeeping, a land passage's candidates, carves and guard, the shipyards,
-//! gates and monoliths, and the Border Guards (RMG-QUIRK-7, -8, -27 both ways). The corpus's
-//! against the phase oracle are `h3-pack-rmg`'s.
+//! gates and monoliths, and the Border Guards (RMG-QUIRK-7 and -27 both ways; a shipyard's tent in
+//! the far zone, RMG-QUIRK-8 retired). The corpus's against the phase oracle are `h3-pack-rmg`'s.
 
 use alloc::vec;
 use alloc::vec::Vec;
