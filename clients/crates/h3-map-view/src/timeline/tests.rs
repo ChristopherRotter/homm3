@@ -427,7 +427,9 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-mine",
             "battle-retreat",
             "battle-mine-retreat",
-            "seat-clock-walk"
+            "seat-clock-walk",
+            "seat-human-hero",
+            "seat-human-town"
         ]
     );
 }

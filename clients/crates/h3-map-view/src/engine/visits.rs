@@ -68,7 +68,7 @@ use h3_protocol::wire::{Outcome, Side};
 use super::played::{Battled, Held, Visit};
 use crate::asks::{Ask, Offer as AskOffer, Reveal};
 use crate::finds::{Find, FindArt, Gain};
-use crate::live::Stack;
+use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
 
 /// A Temple's class.
@@ -100,6 +100,9 @@ const SCHOOL: u32 = 47;
 const MINE: u32 = 53;
 /// A wandering monster's (E24 M4 T5b2).
 const MONSTER: u32 = 54;
+/// A hero's (E24 M5 T6c, design §5.34: another player's, fought on its tile, where no object of
+/// the map's stands: [`Placed::class`]).
+pub const HERO: u32 = crate::live::HERO_CLASS;
 /// A Lighthouse's.
 const LIGHTHOUSE: u32 = 42;
 /// A dwelling's.
@@ -162,7 +165,9 @@ pub enum Told {
         flag: Option<u8>,
     },
     /// A wandering monster fought at once (E24 M4 T5b2, design §5.21): the record's battle, its
-    /// winner, what the map shows after it and the experience gained.
+    /// winner, what the map shows after it and the experience gained. Since E24 M5 T6c (design
+    /// §5.34) another player's hero (on no object: [`HERO`]) or town fought from beside the same,
+    /// with what its end took or gave.
     Fight {
         /// The record's number of the `GameEvents` whose `BattleStarted` began it.
         battle: u32,
@@ -171,10 +176,17 @@ pub enum Told {
         winner: i32,
         /// The monster taken off the map after it (`ObjectRemoved`).
         taken: bool,
-        /// The hero gone after it (`HeroRemoved`).
+        /// The hero gone after it (`HeroRemoved` of the visit's hero).
         lost: bool,
         /// The experience gained.
         experience: i32,
+        /// Another hero gone after it (E24 M5 T6c: `HeroRemoved` of another than the visit's, the
+        /// defending hero beaten).
+        beaten: bool,
+        /// The town taken after it (E24 M5 T6c: `TownCaptured`), as the town list shows it: its
+        /// faction the object's subclass, its Fort and its building today the record's last
+        /// `TownChanged` of it.
+        captured: Option<KingdomTown>,
     },
     /// A neutral mine's guards' question accepted and their battle (E24 M4 T5b2, design §5.21):
     /// the battle, its winner, the colour of the flag raised after it (the record's
@@ -485,19 +497,13 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             _ => false,
         })
     };
-    // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended.
-    if class == MONSTER
+    // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
+    // T6c another player's hero's or town's.
+    if matches!(class, MONSTER | HERO | TOWN)
         && let Some(battle) = &visit.battle
-        && let Some(GameEvent::BattleEnded { result, .. }) = battle.ended.first()
+        && let Some(GameEvent::BattleEnded { .. }) = battle.ended.first()
     {
-        let removed = |hero: bool| removed(&battle.ended, hero);
-        return Some(Told::Fight {
-            battle: battle.started,
-            winner: winner(result),
-            taken: removed(false),
-            lost: removed(true),
-            experience: gain(&battle.ended).experience,
-        });
+        return Some(fight_of(battle, visit.hero, subclass));
     }
     // A neutral mine's guards fought after their question (E24 M4 T5b2), once it ended.
     if class == MINE
@@ -1029,7 +1035,7 @@ fn laid_live(
         .find(|(walk, _)| *walk == visit.walk)
         .and_then(|(_, decision)| live(visit, decision, (class, word), hero));
     asked
-        .or_else(|| fighting(visit, class[0]))
+        .or_else(|| fighting(visit, class))
         .or_else(|| told(visit, class, hero))
         .or_else(|| {
             (!visit.levels.is_empty()).then(|| Told::Levels {
@@ -1043,9 +1049,11 @@ fn laid_live(
 /// record has not ended yet (E24 M5 T6a, design §5.33, *provisional*): its fight with no result
 /// yet (a winner of none, nothing taken), which the host gives once it hosted the battle (the
 /// timeline's `Loop::add_battle`); none for another visit (an answer's battle is its answer's).
-fn fighting(visit: &Visit, class: u32) -> Option<Told> {
+/// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same.
+fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref().filter(|b| b.ended.is_empty())?;
-    (class == MONSTER && visit.answers.is_empty()).then(|| fight_of(battle))
+    (matches!(class, MONSTER | HERO | TOWN) && visit.answers.is_empty())
+        .then(|| fight_of(battle, visit.hero, subclass))
 }
 
 /// Live, the fight of the battle `visit`'s answer `nth` began (E24 M5 T6a, design §5.33,
@@ -1059,36 +1067,72 @@ pub fn answer_fight(visit: &Visit, nth: usize) -> Option<Told> {
     let began = events
         .iter()
         .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
-    visit.battle.as_ref().filter(|_| began).map(fight_of)
+    visit
+        .battle
+        .as_ref()
+        .filter(|_| began)
+        .map(|battle| fight_of(battle, visit.hero, 0))
 }
 
 /// `battle`'s fight (E24 M5 T6a): once the record ended it its winner, whether its end took an
 /// object off the map (`ObjectRemoved`) and the hero (`HeroRemoved`), the experience gained; else
 /// a winner of none and nothing taken (its result the host's, given once it hosted the battle).
-fn fight_of(battle: &Battled) -> Told {
+/// Since E24 M5 T6c (design §5.34) the hero the visit's `hero` (the record's id), another one
+/// removed the defending hero beaten, and a town captured as the town list shows it (its faction
+/// `faction`).
+fn fight_of(battle: &Battled, hero: u16, faction: u32) -> Told {
     let ended = &battle.ended;
     let winner = match ended.first() {
         Some(GameEvent::BattleEnded { result, .. }) => winner(result),
         _ => -1,
     };
-    let removes = |hero: bool| {
+    let removes = |mine: Option<bool>| {
         ended.iter().any(|e| match e {
             GameEvent::Adventure {
                 event: AdventureEvent::ObjectRemoved { .. },
-            } => !hero,
+            } => mine.is_none(),
             GameEvent::Adventure {
-                event: AdventureEvent::HeroRemoved { .. },
-            } => hero,
+                event: AdventureEvent::HeroRemoved { hero: gone, .. },
+            } => mine == Some(*gone == hero),
             _ => false,
         })
     };
     Told::Fight {
         battle: battle.started,
         winner,
-        taken: removes(false),
-        lost: removes(true),
+        taken: removes(None),
+        lost: removes(Some(true)),
         experience: gain(ended).experience,
+        beaten: removes(Some(false)),
+        captured: captured(ended, faction),
     }
+}
+
+/// The town a battle's end `ended` took (E24 M5 T6c, design §5.34: its `TownCaptured`), as the
+/// town list shows it: its faction `faction`, its Fort and its building today by the last
+/// `TownChanged` of it (the new owner's); none without one.
+fn captured(ended: &[GameEvent], faction: u32) -> Option<KingdomTown> {
+    let town = ended.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::TownCaptured { town, .. },
+        } => Some(*town),
+        _ => None,
+    })?;
+    let changed = ended.iter().rev().find_map(|e| match e {
+        GameEvent::TownChanged {
+            town: changed,
+            fort,
+            built_today,
+            ..
+        } if *changed == town => Some((*fort > 0, *built_today)),
+        _ => None,
+    });
+    let (fort, built) = changed.unwrap_or_default();
+    Some(KingdomTown {
+        faction: u8::try_from(faction).unwrap_or(u8::MAX),
+        fort,
+        built,
+    })
 }
 
 /// The notice of the decision the host held open at `visit`'s walk (live, `open` given; E24 M5

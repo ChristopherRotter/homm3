@@ -60,6 +60,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
         experience: 15,
         object: None,
         army: None,
+        defender: None,
     }
 }
 
@@ -370,6 +371,163 @@ fn a_battle_whose_monster_stands_opens_its_level_ups_then_ends_the_visit() {
             .map(|why| (t, why))
     });
     assert_eq!(refused, Some((810, Unplayable::LevelUp(2))));
+}
+
+/// The two humans' battles (E24 M5 T6c, design §5.34): their situations, timelines and kept
+/// live parts.
+const HUMANS: [(&str, &str, &str, &str); 2] = [
+    (
+        "seat-human-hero",
+        include_str!("../../../../../map/situations/seq-seat-human-hero.toml"),
+        include_str!("../../../../../map/timelines/seat-human-hero.txt"),
+        include_str!("../../../../../map/timelines/seat-human-hero-live.toml"),
+    ),
+    (
+        "seat-human-town",
+        include_str!("../../../../../map/situations/seq-seat-human-town.toml"),
+        include_str!("../../../../../map/timelines/seat-human-town.txt"),
+        include_str!("../../../../../map/timelines/seat-human-town-live.toml"),
+    ),
+];
+
+/// Blue's town in `seat-human-town`: the map's fourth object.
+const BLUE_TOWN: usize = 3;
+
+/// A two humans' sequence's find as the binary builds it from a record: Blue's hero on (11, 12)
+/// beaten (on no object), or Blue's town (its entrance (12, 12)) taken by Red.
+fn defended(id: &str) -> Found {
+    let (at, blocks, defender, after) = if id == "seat-human-hero" {
+        (
+            Pos { x: 11, y: 12, z: 0 },
+            crate::engine::visits::NO_OBJECT,
+            Defender::Hero,
+            AfterBattle::Beaten,
+        )
+    } else {
+        let town = KingdomTown {
+            faction: 0,
+            fort: true,
+            built: false,
+        };
+        (
+            Pos { x: 12, y: 12, z: 0 },
+            BLUE_TOWN,
+            Defender::Town(town, 0),
+            AfterBattle::Captured,
+        )
+    };
+    Found {
+        at,
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        blocks: Some(blocks),
+        ask: None,
+        flag: None,
+        fight: Some(Fight {
+            defender: Some(defender),
+            ..fight(0, after)
+        }),
+        walk: None,
+        levels: Vec::new(),
+    }
+}
+
+/// A two humans' sequence's start, its actions, its end and its timeline.
+fn humans(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+    let sequences = Sequences::parse(SEQUENCES).unwrap();
+    let entry = HUMANS.iter().find(|(h, ..)| *h == id).unwrap();
+    let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
+    start.finds = vec![defended(id)];
+    (start, actions, ms, timeline)
+}
+
+/// A timeline's lines but the screen's and the palettes' steps (MCL-Q81: their phase after the
+/// battle's return the harness's).
+fn uncycled(lines: Vec<String>) -> Vec<String> {
+    lines
+        .into_iter()
+        .filter(|l| !l.contains(" cycles "))
+        .collect()
+}
+
+#[test]
+fn replays_the_two_humans_battles() {
+    // E24 M5 T6c (design §5.34): a walk's battle against another human's hero or town from
+    // beside, with the map's fades as a monster's; won, the hero dissolved off the map, or the
+    // town Red's at the fade in's end.
+    for (id, ..) in HUMANS {
+        let (start, actions, ms, timeline) = humans(id);
+        let states = play(rules(Bugs::Original), &start, &actions, ms).unwrap();
+        let got = uncycled(lines(&states, &BTreeMap::new()));
+        assert_eq!(got, uncycled(without_screens(timeline)), "{id}");
+    }
+}
+
+#[test]
+fn a_beaten_defender_leaves_after_the_fade_in() {
+    // `seat-human-hero`: the walk's last node at 500 its visit from beside, move hero off (the
+    // click's path made again before it), nothing drawn attacking; at the map's return (1 210)
+    // every item drawn, the click's hint gone; at the fade in's end (1 310) Blue's hero (the
+    // map's second) off the map, its dissolve under way with the palettes cycling on; at its end
+    // (1 830) the minimap drawn without it.
+    let (start, actions, ..) = humans("seat-human-hero");
+    let l = run_start(&start, &actions, 500);
+    assert!(!l.buttons().move_hero && l.switching.is_some());
+    assert_eq!(l.drawn().attacking, None);
+    let l = run_start(&start, &actions, 1210);
+    assert_eq!(l.drawn().hint, Hint::Empty);
+    let l = run_start(&start, &actions, 1310);
+    assert_eq!(l.drawn().left, [1]);
+    assert!(l.dissolving.as_ref().is_some_and(|d| !d.holds));
+    let l = run_start(&start, &actions, 1830);
+    assert!(l.dissolving.is_none() && l.cursor().shown);
+    // Its level-ups first: the dissolve after their last's OK.
+    let (mut start, mut actions, ..) = humans("seat-human-hero");
+    actions.retain(|&t, _| t < 1310);
+    start.finds[0].levels = vec![LevelBox {
+        hosted: false,
+        level: 2,
+        dialog: laid("Level 2.", Style::Ok),
+        offers: Vec::new(),
+        primary: 1,
+        chosen: None,
+    }];
+    let l = run_start(&start, &actions, 1310);
+    assert!(l.boxed() && l.drawn().left.is_empty());
+    actions.insert(1400, vec![Action::BoxKey(Key::Ok)]);
+    actions.insert(1460, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&start, &actions, 1460);
+    assert!(!l.boxed() && l.dissolving.is_some());
+    assert_eq!(l.drawn().left, [1]);
+}
+
+#[test]
+fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
+    // `seat-human-town`: at 1 310 the town's flag Red's, the town at the end of Red's list (no
+    // choice of its own), both lists and the minimap drawn; no town screen.
+    let (start, actions, ..) = humans("seat-human-town");
+    let l = run_start(&start, &actions, 1309);
+    assert_eq!(l.kingdom.towns.len(), 1);
+    let l = run_start(&start, &actions, 1310);
+    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert_eq!(l.drawn().minimap.owners, l.owners);
+    assert_eq!(l.kingdom.towns.len(), 2);
+    assert_eq!(l.drawn().kingdom.towns.len(), 2);
+    assert_eq!(l.chosen.towns.last(), Some(&None));
+    assert!(!l.boxed());
+    // Lost, the town stays Blue's and the hero leaves.
+    let (mut start, actions, ..) = humans("seat-human-town");
+    if let Some(fight) = &mut start.finds[0].fight {
+        fight.winner = 1;
+        fight.after = AfterBattle::Lost;
+    }
+    let l = run_start(&start, &actions, 1310);
+    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert_eq!(l.state(1310).hero, None);
 }
 
 #[test]

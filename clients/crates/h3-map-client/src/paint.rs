@@ -47,8 +47,9 @@ use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
     Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover, Cursor,
-    DEFAULT_CURSOR, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found, HandOver, Hero,
-    LevelBox, Move, NextTurn, Owners, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    DEFAULT_CURSOR, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found,
+    HandOver, Hero, LevelBox, Move, NextTurn, Owners, Question, Rules, Start, Switch, TownBoxes,
+    TurnClock, Walked,
 };
 use h3_map_view::{clock, engine, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent};
@@ -328,8 +329,11 @@ pub fn for_sequence<'a>(
             } else {
                 None
             };
+            // The situation's colours with a hero too (E24 M5 T6c): a record's start shows only
+            // the heroes in the viewer's sight.
+            let owners: Vec<u8> = situation.heroes.iter().map(|h| h.owner).collect();
             let (turns, boxes) = painter
-                .hot_seat(names, turns, &raw, sequence.start)
+                .hot_seat((names, &owners), turns, &raw, sequence.start)
                 .map_err(|e| format!("{}: {e}", live_path.display()))?;
             let seat = HandOver {
                 boxes,
@@ -638,6 +642,7 @@ fn answer_fight(visit: &engine::Visit, nth: usize, object: usize) -> Option<Figh
         taken,
         lost,
         experience,
+        ..
     }) = engine::visits::answer_fight(visit, nth)
     else {
         return None;
@@ -650,6 +655,7 @@ fn answer_fight(visit: &engine::Visit, nth: usize, object: usize) -> Option<Figh
         experience,
         object: (object != engine::visits::NO_OBJECT).then_some(object),
         army: None,
+        defender: None,
     })
 }
 
@@ -715,6 +721,19 @@ fn placed(
         && let Some(o) = tile.object.filter(|_| tile.entrance)
     {
         return Some(on(visit.at, o, tile, beside));
+    }
+    // A battle on the walk's last tile, where no object stands (E24 M5 T6c, design §5.34):
+    // another player's hero's, fought from beside, on no object.
+    if visit.battle.as_ref().and_then(|b| b.tile) == Some(visit.at)
+        && tile_of(visit.at).is_some_and(|tile| tile.object.is_none())
+    {
+        return Some(engine::visits::Placed {
+            at: visit.at,
+            object: engine::visits::NO_OBJECT,
+            class: [engine::visits::HERO, 0],
+            word: None,
+            beside,
+        });
     }
     let decided = open?.iter().find(|(w, _)| *w == visit.walk);
     let fought = visit.battle.as_ref().and_then(|b| b.tile);
@@ -1420,7 +1439,9 @@ impl<'a> Painter<'a> {
 
     /// A hot seat's hand-overs (E24 M5 T5, design §5.31, *provisional*): the humans the
     /// recording named (`names`, from Red on: the live part's colours with a hero in their order,
-    /// the first ones; the rest computers), each one's cover's box ([`Painter::hand_box`]); each
+    /// the first ones; the rest computers; since E24 M5 T6c with the situation's heroes' `owners`
+    /// too, a record's start showing only those in sight), each one's cover's box
+    /// ([`Painter::hand_box`]); each
     /// human's turn of `turns` covered ([`Cover`]: its `[[seat]]`'s view and selection's window, a
     /// computer's turn since the human before, the map's timed events for it that day), its heroes
     /// mapped to the map's ([`NextTurn::list`]) and its first hero (else its first town) selected
@@ -1429,13 +1450,14 @@ impl<'a> Painter<'a> {
     /// ([`NextTurn::first`]: the live part's own kingdom and selection).
     fn hot_seat(
         &mut self,
-        names: &[String],
+        (names, owners): (&[String], &[u8]),
         mut turns: Vec<NextTurn>,
         raw: &RawMap,
         opening: bool,
     ) -> Result<(Vec<NextTurn>, Boxes), String> {
         let live = &self.live;
         let mut colours: Vec<u8> = live.heroes.iter().map(|h| h.owner).collect();
+        colours.extend(owners);
         colours.push(live.viewer);
         colours.sort_unstable();
         colours.dedup();
@@ -2027,11 +2049,36 @@ impl<'a> Painter<'a> {
                     taken,
                     lost,
                     experience,
+                    beaten,
+                    captured,
                 } => {
+                    // Another player's hero (on no object) or town (E24 M5 T6c, design §5.34):
+                    // nothing drawn attacking; won, the hero beaten leaves, the town is the
+                    // viewer's.
+                    let class = hover
+                        .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
+                        .map(|tile| tile.class);
+                    let defender = if o == engine::visits::NO_OBJECT {
+                        Some(Defender::Hero)
+                    } else if class == Some(h3_map_view::live::TOWN_CLASS) {
+                        Some(Defender::Town(
+                            captured.unwrap_or_default(),
+                            self.live.viewer,
+                        ))
+                    } else {
+                        None
+                    };
+                    let after = match defender {
+                        Some(Defender::Hero) if beaten && !lost => AfterBattle::Beaten,
+                        Some(Defender::Town(..)) if captured.is_some() => AfterBattle::Captured,
+                        // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
+                        Some(_) => AfterBattle::of_fight(false, lost),
+                        None => AfterBattle::of_fight(taken, lost),
+                    };
                     // Live (E24 M5 T6a, design §5.33): the monster the fight's own, and told
                     // where the walk stopped (its zone entered) its attack's frame from its own
                     // tile, plus 1 with the hero left of it.
-                    let object = open.is_some().then_some(o);
+                    let object = (open.is_some() && defender.is_none()).then_some(o);
                     let attacker = match (blocks, raw.objects.get(o)) {
                         (false, Some(monster)) if open.is_some() => {
                             let subclass = usize::try_from(monster.template)
@@ -2047,10 +2094,11 @@ impl<'a> Painter<'a> {
                         attacker,
                         battle,
                         winner,
-                        after: AfterBattle::of_fight(taken, lost),
+                        after,
                         experience,
                         object,
                         army: None,
+                        defender,
                     });
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
@@ -2102,6 +2150,7 @@ impl<'a> Painter<'a> {
                             experience,
                             object: None,
                             army: None,
+                            defender: None,
                         }),
                         flag: flag.map(|colour| (o, colour)),
                     });

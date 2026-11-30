@@ -2075,3 +2075,59 @@ duration = 1
 sound = true
 seed = 1
 why = "a two-minute turn's first warnings: 1.5 minutes at a quarter of it (GENRLTXT 630), 59 seconds at a minute left"
+
+# A human's attack on another human in a hot seat (E24 M5 T6b, design §5.34; played since T6c):
+# Red and Blue humans, no computer, Red's turn on day 1; no box and no cover, the map's fade out
+# and the battle at once (a switch, as a monster's from beside); the battle played by a plan of
+# both sides (`h3adv.fight`'s table: Auto Combat plays no battle of two humans; each turn's screen
+# kept apart as `<out>/turn<ms>-<k>-<side>.npz`, the panel in the acting side's colours). Two runs
+# gave the same timeline, samples and kept frames, and live parts the same but for
+# `river_cycles` once (no water on the map: the palette's phase changes no pixel). The engine's
+# script plays both sides to the same outcome by its own hexes (Red wins without losses, the
+# recording's experience); the record played is Red's view.
+
+[[sequence]]
+id = "seat-human-hero"
+situation = "seq-seat-human-hero"
+ms = 2800
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+hero_speed = 3
+battle = { attack = "Skeleton", by = "attacker", then = "attack" }
+why = "Red's hero attacks Blue's in Red's turn of a hot seat: a click on Blue's hero shows the route ending in the attack's cross, a second walks it (two steps); no box and no cover, the map's fade out and the battle at once; the battle played by both humans (the Wights fly, the Skeleton defends, the panel in the acting side's colours, Auto Combat disabled) and won without losses; the result window, Red's only (Red's colours, 506 experience); its Enter, the return to Red's view, Blue's hero fading out (the hero lost), Red's hero at the walk's end"
+inputs = [
+    { at = 100, click = [312, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [312, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+script = [
+    "0 move 0 9,12,0 10,12,0 11,12,0",
+    "0 battle move 90",
+    "1 battle defend",
+    "0 battle move 94",
+    "1 battle defend",
+    "0 battle attack 1 99",
+]
+
+[[sequence]]
+id = "seat-human-town"
+situation = "seq-seat-human-town"
+ms = 2100
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+hero_speed = 3
+battle = { attack = "Skeleton", by = "attacker", then = "attack" }
+why = "Red's hero besieges Blue's town that no hero defends in Red's turn of a hot seat: a click on its entrance shows the route, a second walks it (one step, then the entrance's visit from beside); no box and no cover, the map's fade out and the siege at once; played by both humans (the Catapult by itself, the Wraiths fly over the walls, the Skeletons defend, the panel in the acting side's colours, Auto Combat and Surrender disabled) and won without losses; the result window, Red's only (Red's colours, 512 experience, the Skeleton's portrait for the defender); its Enter, the return to Red's view: the town taken (Red's flags, minimap and town list), no town screen, Red's hero beside the entrance"
+inputs = [
+    { at = 100, click = [280, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [280, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+script = [
+    "0 move 0 12,13,0 12,12,0",
+    "0 battle move 93",
+    "1 battle defend",
+    "0 battle attack 2 82",
+]
