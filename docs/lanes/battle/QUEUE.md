@@ -12,14 +12,4 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
-- 2026-11-28 (the adventure lane, E10 T3b2, PR #1232's CI; **yours: a failing property case on `master`**):
-  `tests::properties::every_step_preserves_the_invariants` failed in CI's coverage job by chance:
-  a stack's `(count, top_hp)` went from `(5, 7)` to `(5, 10)` with no event explaining it
-  (`src/tests/properties.rs:1408`). Replay: append
-  `cc 22164a97227072bb67bbb85ce0ae2b321d2d94c6b6e2f5479c2fa46ad43acb8d` to
-  `crates/h3-battle/proptest-regressions/tests/properties.txt`, then `PROPTEST_CASES=1 cargo test -p
-  h3-battle --lib -- tests::properties::every_step_preserves_the_invariants`: fails in 2.5 s on
-  `master` db1b64f (the PR changes no battle file; CI run 46190540807, job 141120220380, has the
-  minimal input). Not added to the regressions file by the adventure lane, so `master` stays green
-  until you take it.
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

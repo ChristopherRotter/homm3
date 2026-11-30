@@ -695,11 +695,18 @@ fn poison_takes_a_tenth_at_the_strike_and_each_round_and_stays_until_a_cure() {
         new_round(&mut s, &r);
     }
     assert_eq!(s.at(StackId(1)).max_hp, 5);
-    // A Cure gives the hit points back.
+    // A Cure gives the hit points back, and says so for a stack whose top creature was whole at
+    // the poisoned value: a heal of 0 (the stack's change is named by an event).
+    s.stacks.as_mut_slice()[1].top_hp = 5;
     activate(&mut s, 1);
     let cure = super::spells::cast(&r, "cure", super::spells::stack(1));
-    act(&mut s, &r, cure).unwrap();
-    assert_eq!(s.at(StackId(1)).max_hp, 10);
+    let events = act(&mut s, &r, cure).unwrap();
+    assert_eq!((s.at(StackId(1)).max_hp, s.at(StackId(1)).top_hp), (10, 10));
+    assert!(events.iter().any(|e| e.kind
+        == EventKind::SpellHealed {
+            target: StackId(1),
+            hit_points: 0
+        }));
     // A clone starts from the start value, without the original's poison.
     let (mut s, _) = struck(&r, "wyvern", "serf");
     crate::created::clone(&mut s, &r, (StackId(2), 3), &mut Vec::<Event>::new());
