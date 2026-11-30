@@ -182,8 +182,9 @@ same record (the day's construction, the available creatures, the guild's spells
      decision 207); the town state hash stays v4. Its rules, each a pure function of `h3-towns`
      over the store, the part, the core and plain inputs the game gives:
      - **The count** (TWN-MKT-001; D-70, TD-29; survey `E09-trades.md` §2.1):
-       `h3_towns::marketplaces(store, part, player)`, the number of the **trader's** towns (the
-       window's owner's) with a building of role `marketplace` ever built (a capture moves one to
+       `h3_towns::marketplaces(store, part, towns)`, the number of the **trader's** towns (the
+       window's owner's, which the game passes: the store knows no owners; E09 T58a1) with a
+       building of role `marketplace` ever built (a capture moves one to
        its new owner's count at once), whoever owns the town traded at, the town itself needing
        none; the game clamps it to the market parameters' rows, at most 10 and **at least 1**
        (decision 203: a trader without one trades as with one; T-19 fixed, `TWN-QUIRK-17`). D-70's
