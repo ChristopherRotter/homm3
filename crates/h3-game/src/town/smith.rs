@@ -53,6 +53,8 @@ pub(crate) fn buy<S: Sink>(
         .towns()
         .get(town)
         .ok_or(GameCommandError::Town(TownCommandError::UnknownTown))?;
+    // stub: TWN-STUB-21 (an ally's visit buys nothing at the Blacksmith, the University, the
+    // Transformer or the Shipyard yet: E10 T3c2's part 2)
     if owner(state, town) != Some(player) {
         return Err(GameCommandError::Town(TownCommandError::NotOwner));
     }

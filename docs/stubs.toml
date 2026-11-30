@@ -315,8 +315,8 @@ epic   = "E09"
 
 [[stub]]
 id     = "TWN-STUB-21"
-where  = "crates/h3-game/src/town/market.rs::window_hero"
-reason = "An ally's town's trades wait for E10's teams (E09 T58a1, design note E09-design.md section 101, 'Not here'): every town command is the town owner's, so a player's visitor at an ally's Artifact Merchants or Freelancer's Guild (the original serves the current player's visitor there at the current player's count, TD-29, TWN-6-2) and an ally's visitor at an own town (not the window's hero) trade nothing; the University, the Transformer and the Blacksmith (E09 T59) the same. Lifted with E10's teams"
+where  = "crates/h3-game/src/town/smith.rs::buy"
+reason = "An ally's town's services wait for E10's teams (E09 T58a1, design note E09-design.md section 101, 'Not here'): the market's window at an ally's visit is E10 T3c2's (part 1, TWN-MKT-002); the Blacksmith and the Ballista Yard, the University, the Transformer (E09 T59) and the Shipyard's boat are still the town owner's, so a player's visitor at an ally's town buys, learns and transforms nothing there. Lifted by E10 T3c2's part 2 (E10-design.md section 7)"
 epic   = "E09"
 
 # --- ai (AI-STUB-<n>) ---
