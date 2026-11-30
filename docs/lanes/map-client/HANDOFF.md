@@ -69,9 +69,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   changed; the level-up's hero after a defended battle from the battle's winner,
   `seat-defend-level`'s live part now names Red's Yog, 96). Part two's seat done (CLT-STUB-5:
   `GameSeat::both`, `ToHost`'s `side`, play's host keeps one battle for both humans; both battles
-  read back exact under Xvfb). Next: part two's map side (a walk's battle against another
-  player's hero or town: the fades, the beaten hero's dissolve, the captured town's flags, list
-  and minimap; then `seat-human-*` moved in); then part three, the record player's defended battle
+  read back exact under Xvfb). Part two's map side done (`Told::Fight`'s beaten hero and
+  captured town, `AfterBattle::Beaten`/`Captured`; `seat-human-*` moved in, no `-frames.txt` yet:
+  a Wine run; MCL-STUB-12 a draw; MCL-Q81 to write). Next: part three, the record player's defended battle
   (MCL-STUB-3, `seat-defend-*`). Found at the start: RUSTSEC-2026-0620 (`curve25519-dalek` 5.0.0)
   failed `master`'s scheduled advisories job; both lockfiles at 5.1.0 in PR #1234 (merged into
   this branch). The PC up at the start (58 originals, sums checked); the VM restarted once (the
