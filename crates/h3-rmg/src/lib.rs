@@ -19,9 +19,9 @@
 //! 5, the towns ([`Placed`], E14 T4b); step 6's obstacle plan (the lanes, the zone walls, the
 //! cells of no zone, the islets, the zones' free cells joined, the water shores sealed; E14 T4c);
 //! step 6's connections by land, by a shipyard and by gates with their guard monsters
-//! ([`Connected`], [`Monster`], E14 T4d1).
-//! Step 6's other ways and the other steps come with increments 4 to 6, the writer's content
-//! with 7.
+//! ([`Connected`], [`Monster`], E14 T4d1), by monoliths and their Border Guards (E14 T4d2);
+//! step 7, the junction zones' paths (E14 T4e). The other steps come with increments 5 and 6,
+//! the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -46,6 +46,7 @@ extern crate alloc;
 mod cells;
 mod generate;
 mod guards;
+mod junctions;
 mod layout;
 mod objects;
 mod painter;
@@ -67,6 +68,7 @@ pub use guards::{
     GUARD_CREATURES, GuardCreature, Monster, SITE_GUARD_COUNT_MINUS, SITE_GUARD_COUNT_PLUS,
     SITE_GUARD_CREATURE, guard_creatures,
 };
+pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,

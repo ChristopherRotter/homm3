@@ -5,7 +5,8 @@
 //! [`Trace`]. Steps 4 and 5, the towns, since T4b; step 6's obstacle plan (the lanes, the zone
 //! walls, the cells of no zone, the islets, the joining, the shores' seal) since T4c, its
 //! connections since T4d1 (by land, by a shipyard, by gates, by monoliths), their Border Guards
-//! since T4d2; steps 7 to 15 and the writer's content come with increments 4 to 7.
+//! since T4d2; step 7, the junction zones, since T4e; steps 8 to 15 and the writer's content come
+//! with increments 5 to 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -22,6 +23,7 @@ use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
 use crate::guards::{GuardInput, guard_creatures};
+use crate::junctions::{JunctionFault, JunctionInput, junctions};
 use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::objects::{Object, ObjectFault, Objects};
 use crate::painter::{PaintFault, Pictures};
@@ -161,6 +163,14 @@ pub enum GenerateError {
         /// What went wrong, the first met.
         fault: ObjectFault,
     },
+    /// Step 7 met on a junction zone generator's paths what the original divides by zero at
+    /// (RMG-QUIRK-3) or reads outside its cells at (RMG-QUIRK-4).
+    Junction {
+        /// The zone generator's index.
+        zone: usize,
+        /// What went wrong.
+        fault: JunctionFault,
+    },
 }
 
 impl From<SettingsError> for GenerateError {
@@ -199,12 +209,15 @@ impl fmt::Display for GenerateError {
                 "step {step}: zone generator {zone}'s box holds no empty cell of its zone"
             ),
             Self::Objects { step, fault } => write!(f, "step {step}, an object: {fault:?}"),
+            Self::Junction { zone, fault } => {
+                write!(f, "step 7, junction zone generator {zone}: {fault:?}")
+            }
         }
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 6 make (stub RMG-STUB-1: steps 7 to
-/// 15 and the writer's content come with increments 4 to 7).
+/// A generated map: so far what the frame and steps 1 to 7 make (stub RMG-STUB-1: steps 8 to
+/// 15 and the writer's content come with increments 5 to 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -275,7 +288,10 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// 5, the towns (`rmg_zone_first_town` 0x544A50, `rmg_zone_towns_place` 0x544AE0 per zone
 /// generator); step 6 (`rmg_paths_and_connections` 0x544920: the lanes, the zone walls, the
 /// cells of no zone, the islets, the joining, the shores' seal, the connections by land, by a
-/// shipyard, by gates and by monoliths, their Border Guards and guard monsters).
+/// shipyard, by gates and by monoliths, their Border Guards and guard monsters); step 7, the
+/// junction zones' paths (per junction zone generator not of water, `rmg_junction_zone_paths`
+/// 0x5446A0), reported to the trace whether a junction zone ran or not (the phase oracle records
+/// step 7 only when one did).
 ///
 /// # Errors
 ///
@@ -283,7 +299,7 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// tables, no template kept, the drawn template's positions outside the original's arrays, the
 /// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
-/// object faults.
+/// object faults, step 7's junction faults.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -489,6 +505,24 @@ pub fn generate<T: Trace>(
     )?;
     stream.trace.step_end(
         6,
+        StepState {
+            cells: &cells,
+            zones: &zones,
+            objects: objects.placed(),
+        },
+    );
+    junctions(
+        &mut stream,
+        &JunctionInput {
+            zones: &template.zones,
+            gens: &zones,
+            passages: &connected.passages,
+            objects: &objects,
+        },
+        &mut cells,
+    )?;
+    stream.trace.step_end(
+        7,
         StepState {
             cells: &cells,
             zones: &zones,
