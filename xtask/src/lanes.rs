@@ -676,6 +676,7 @@ paths = ["crates/h3-towns/", "crates/h3-adventure/src/town*"]
             "map-client",
             "town",
             "rmg",
+            "hota",
         ] {
             assert!(c.lane(lane).is_some(), "{lane}");
             assert_eq!(

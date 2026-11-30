@@ -10,6 +10,7 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | adventure | `h3-adventure`, `h3-game`, `h3-map`, `h3-pack-adventure`, `h3-heroes`; `src/adventure/` in `h3-cli` and `h3-files`, its `replay.rs` in `h3-sim`, its replays, `h3m.md` | [HANDOFF](lanes/adventure/HANDOFF.md), [QUEUE](lanes/adventure/QUEUE.md) |
 | town | `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`; the town modules of `h3-adventure`, `h3-game` and `h3-map` (`src/town*`, `import/town*`, `writer/town*`); E09 | [HANDOFF](lanes/town/HANDOFF.md), [QUEUE](lanes/town/QUEUE.md) |
 | rmg | `h3-rmg`, `h3-pack-rmg`, the packs' `rmg.toml`; E14 (the original's random map generator), E30 | [HANDOFF](lanes/rmg/HANDOFF.md), [QUEUE](lanes/rmg/QUEUE.md) |
+| hota | E34 (HotA's content): its epic, survey and the reading of `HotA.dll`; the building by the domain lanes | [HANDOFF](lanes/hota/HANDOFF.md), [QUEUE](lanes/hota/QUEUE.md) |
 | ai | `h3-sim`, `h3-ffi`, `python/` | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
 | server | `h3-protocol`, `h3-server` | [HANDOFF](lanes/server/HANDOFF.md), [QUEUE](lanes/server/QUEUE.md) |
 | client | `clients/` (own Cargo workspace): the battle client (E17, closed), then the game shell (E27) | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
