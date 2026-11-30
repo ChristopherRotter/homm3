@@ -89,22 +89,21 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: one guard per passage (the second try only when the first fails).
 - Impact: gameplay-altering, possibly game-breaking (a connection shut from both sides); frequency on the corpus measured when step 6 is ported
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.border_guard_both_sides`
+- Flag: `quirk.rmg.border_guard_both_sides` (registry position 62, E14 T4d2)
 - Defaults: faithful = on, fixed = off
-- Regression test: when step 6 is ported
+- Regression test: `h3-rmg`'s `a_land_passages_border_guards_take_the_next_colours_and_ring_themselves`, `gates_border_guards_mark_the_cells_beside_them` and `monoliths_border_guards_join_the_zones_again_first` (each both halves: on, the second guard placed after the first; off, not tried; E14 T4d2); reachable only with RMG-QUIRK-27 off (in `faithful` no Border Guard is placed)
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
-### RMG-QUIRK-8 — A shipyard's Border Guards seek their tent in the water zone
-- Class: fix-optional (the user, 2026-11-24, T1c2)
-- Context / rules affected: step 6, a water connection with the border-guard flag (three guards before the shipyard's entrance); `rmg_border_guard_place` 0x540D60; survey §2.3
-- Original behavior: the guards' Keymaster's Tents are placed in the water zone; what a tent on water does was not read, and a guard that cannot be placed falls back to the monster.
-- Intended/expected behavior: the tent in the land zone across the connection.
-- Impact: gameplay-altering
-- Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.shipyard_guard_tent_on_water`
-- Defaults: faithful = on, fixed = off
-- Regression test: when step 6 is ported
-- Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
+### RMG-QUIRK-8 — A shipyard's Border Guards seek their tent in the water zone (retired: not a quirk)
+- Class: none: considered, not a quirk (retired by the user, 2026-11-30, E14 decision 18; before: fix-optional, the user, 2026-11-24, T1c2)
+- Context / rules affected: step 6, a shipyard connection with the border-guard flag (three guards before the shipyard's entrance); `rmg_connection_by_shipyard` 0x541AD0 (the tent's zone generator pushed at 0x541FA1), `rmg_border_guard_place` 0x540D60; survey §2.3
+- Original behavior (read again, E14 T4d2): the tent goes to the connection's far zone generator, a template zone: a flagged connection is a template connection (step 2's water connections carry no flag), and `rmg.txt`'s zone terrain columns are "Match to town" and Dirt to Lava, no water, so no template zone is water. T1c2's "water zone" was a misreading; the tent never goes to one.
+- Intended/expected behavior: as the original (the tent in the land zone across the connection).
+- Impact: none (unreachable under any template)
+- Sources: code reading (survey §2.3, E14 T1c2; read again E14 T4d2)
+- Flag: none (never registered; the name `quirk.rmg.shipyard_guard_tent_on_water` unused)
+- Regression test: `h3-rmg`'s `a_shipyards_border_guards_take_their_tent_in_the_far_zone` (the one behaviour since E14 T4d2: the tent sought in the far zone, none placed without room there, placed with it)
+- Decided by / date: the user, 2026-11-24 (T1c2); retired: the user, 2026-11-30 (E14 decision 18)
 
 ### RMG-QUIRK-9 — Underground zones walled along wide connections
 - Class: fix-optional (the user, 2026-11-24, T1c2)
@@ -113,9 +112,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: wide connections open on both levels.
 - Impact: gameplay-altering
 - Sources: code reading (survey §2.3, "The zone walls")
-- Flag: `quirk.rmg.underground_wide_walled`
+- Flag: `quirk.rmg.underground_wide_walled` (registry position 63, E14 T4d2)
 - Defaults: faithful = on, fixed = off
-- Regression test: `h3-rmg`'s `zones_are_walled_except_along_wide_connections_on_level_0` (both halves since E14 T4d1: on, level 1 walled along the wide connection; off, level 1 as level 0); the corpus's 8 two-level cases run it on. The flag is a plain boolean `generate` sets on until T4d2 registers it (RMG-STUB-2)
+- Regression test: `h3-rmg`'s `zones_are_walled_except_along_wide_connections_on_level_0` (both halves since E14 T4d1: on, level 1 walled along the wide connection; off, level 1 as level 0); the corpus's 8 two-level cases run it on
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-10 — RoE guards: creature 117 drawn uncounted
@@ -125,7 +124,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: the draw walks the counted creatures only.
 - Impact: gameplay-altering (RoE maps only)
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.roe_guard_walk` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.roe_guard_walk` (registry position 64, E14 T4d2)
 - Defaults: faithful = on, fixed = off
 - Regression test: `h3-rmg`'s `roe_walks_from_144_and_draws_creature_117_uncounted` (both halves, E14 T4d1); no RoE oracle case
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
@@ -233,7 +232,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: each site once.
 - Impact: gameplay-altering (minor)
 - Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.shipyard_sites_repeated` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.shipyard_sites_repeated` (registry position 65, E14 T4d2)
 - Defaults: faithful = on, fixed = off
 - Regression test: `h3-rmg`'s `a_shipyard_takes_a_shore_site_and_guards_its_entrance` (both halves: three sites drawn among, two; E14 T4d1); the corpus's 8 cases placing shipyards run it on
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
@@ -325,10 +324,24 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: each entrance leads to the other zone.
 - Impact: gameplay-altering (a hero may come out in the zone he left; channels mixed across connections)
 - Sources: code reading (survey §2.3, E14 T4a)
-- Flag: `quirk.rmg.monolith_channels_shared` (registered at E14 T4d2; until then a plain boolean `generate` sets on, RMG-STUB-2)
+- Flag: `quirk.rmg.monolith_channels_shared` (registry position 66, E14 T4d2)
 - Defaults: faithful = on (as read), fixed = off: each direction its own channel where one is free (E14 T4d1, the smallest fix): a one-way connection at channel j that is not the cycle's last takes the next, j + 1, for the other zone's entrance and this zone's exit (this zone's entrance and the other zone's exit keep j), so each entrance's only exit is in the other zone; the index then moves by 2. At the last channel no channel is free and it keeps one; the wrap after n45 + n43 (channels of earlier connections used again, two-way ones too) stays, no channel being free then. The placings and their draws are the same in number and order, only the prototypes differ
 - Regression test: `h3-rmg`'s `one_way_monoliths_share_a_channel_or_take_two_by_the_flag` (both halves, the last channel's) and `pass_2_moves_the_monolith_index_by_the_channels_taken` (the index by 1 or 2; E14 T4d1); on, the corpus's 3 cases with one-way monoliths (`l1-4p-a`, `xl1-6p-c2`, `xl2-8p-t4-islands`) equal the oracle's step 6
 - Decided by / date: the user, 2026-11-27 (E14 decision 12)
+
+### RMG-QUIRK-27 — The Keymaster colour nobody initialises: no Border Guard, no Keymaster's Tent
+- Class: fix-optional (the user, 2026-11-30, E14 decision 17)
+- Context / rules affected: step 6, `rmg_border_guard_place` 0x540D60 (RMG-CON-019) and `rmg_monolith_border_guard` 0x542B00; step 10, the Keymaster's Tents' generator (`rmg_keymaster_generator_value` 0x534FA0, generator 7, increment 5); survey §2.1, §2.3
+- Original behavior: the generator is `rmg_generate_and_write` 0x54BF60's stack object (0x14E0 bytes at ebp − 0x14EC), and neither `rmg_generator_create` 0x537B10 nor `rmg_generator_base_init` 0x536070 nor the caller writes the Keymaster colour +0xF5C; its only writes (0x540F6C to 0x540FA3, `rmg_keymaster_guard_pile_place` 0x54BA22 to 0x54BBC1, `rmg_generator_remove_object` 0x54BD47 to 0x54BD7E) follow a placed tent. Its first read is the stack's leftover word: `rmg_border_guard_place` seeks the Keymaster's Tent prototype whose subtype equals it, finds none and returns −1 before any object, mark or draw (0x540DBF), so the connection takes its guard monster; step 10 values a tent only while +0xF5C is its colour (0x534FA6), so it never offers one. Observed: the seven flagged oracle maps of E14 T4d1 (Ready or Not, Worlds at War) place no Border Guard and draw nothing at 0x542A8F (T4d1 read it as "the tents find no room"); no corpus map holds a Keymaster's Tent or Border Guard (survey §3.3.2's census); players report that neither ever appears on the original's random maps (the Heroes wiki, "Random Map", Adventure Map). The monoliths' Border Guard still runs the joining again (`rmg_zone_paths_connect` 0x5405D0) before its colour test.
+- Intended/expected behavior: the colours handed out from 0 (the code's own reset at 0x540F6C: 0, then the first colour not marked in +0x1100): a flagged connection gets its Border Guard and its Keymaster's Tent, step 10 offers tents.
+- Impact: gameplay-altering: the templates' Border Guard connections (Gauntlet, Ready or Not, Worlds at War: rmg.txt column 80) and step 10's tents never appear; with the fix on, RMG-QUIRK-7's and -8's behaviours become reachable.
+- Community status: known as an observation (Heroes wiki, "Random Map": Border Guards and Keymaster's Tents never appear on random maps); its cause not stated there
+- Sources: code reading (E14 T4d2: the constructor, the stack frame, every write of +0xF5C); observation (ORACLE.md: E14 T4d1's seven maps, the census); wiki (https://heroes.shoutwiki.com/wiki/Random_map)
+- Flag: `quirk.rmg.keymaster_colour_unset` (registry position 67, E14 T4d2)
+- Defaults: faithful = on (no colour: the word's value was not measured; any value that is no tent's subtype behaves alike, and the oracle's maps and the players' reports show none that is), fixed = off (+0xF5C 0 at the start).
+- Limits (documented): a second map in one game, or another environment's stack, could leave a word that is a colour 0 to 7; not seen.
+- Regression test: on, `h3-pack-rmg`'s `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_6` (`m1-2p-ready`'s three flagged connections made by land without a Border Guard, as the oracle's) and `h3-rmg`'s `a_land_passage_without_its_border_guard_falls_back_as_read` (no colour: nothing placed or drawn, the monster); both halves, `h3-rmg`'s `the_keymaster_colours_are_handed_out_from_0` and `monoliths_border_guards_join_the_zones_again_first` (on, the joining again but no guard; off, the guards placed); off, the placed guard in `a_land_passages_border_guards_take_the_next_colours_and_ring_themselves`, `gates_border_guards_mark_the_cells_beside_them` and `a_shipyards_border_guards_take_their_tent_in_the_far_zone` (E14 T4d2)
+- Decided by / date: the user, 2026-11-30 (E14 decision 17)
 
 ## Considered, not quirks
 

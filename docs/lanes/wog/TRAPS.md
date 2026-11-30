@@ -14,9 +14,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## The tables
 
+- 3.58f's `zsetup01.txt` does not parse under `h3_formats::text` (an unclosed quote); ERA's does.
 - WoG's tables parse with `h3_formats::text`'s rules; compare them with SoD's ignoring whitespace-only fields (WoG adds an empty field to every row of `artevent.txt` and `genrltxt.txt`). `artraits.txt`: the Bow of Seeking's description spills into three one-field records (survey §1.5).
 
 ## The PC and staging
 
 - The PC's shell (`device_bash`) kills a background job when its call ends: run long steps in the foreground, each under 180 s (hashing the whole installation took about 25 s). Deleting in the PC's folders is off: scratch files go to `original-data/wog/_to_delete/`.
+- **WoG 3.58f's parts are RAR archives that `unar` cannot fully read** (checksum and length errors in `main2.wog`, `main4.wog`): use `unrar` (Ubuntu's `unrar` package; `unrar t` tests them intact). Stage `original-data/wog/3.58f/package/` (14 files, one call; `package.sha256` beside) and unpack each part into its own folder.
+- `D:\Heroes3\HoMM 3 WoG 358f` (the user's Complete copy with the 3.58f package) is read-only like the other installations (decision 6).
 - Stage the copy as two tars, one call each: `original-data/wog/era-2.304.tar` (528 files, 120 MB) and `era-2.304-extra.tar` (Era Erm Framework, WoG Fix Lite); untar both in the sandbox's `original-data/wog/`. SoD's tables: `extracted.tar`. Check against `docs/rules/surveys/E35-wog-era-2.304-files.tsv`.

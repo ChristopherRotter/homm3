@@ -269,6 +269,24 @@ pub const MAX_PICTURES: usize = 127;
 /// sets' 58 ranges by shape and flag, rock's 116 by shape and variants; survey §2.7.1).
 pub const MAX_SHAPE: u8 = 28;
 
+/// The monster strengths the guard tables cover (0 to 5; RMG-SET-005 clamps the generator's to
+/// 1 to 5).
+pub const GUARD_STRENGTHS: usize = 6;
+
+/// A connection's guard value tables by monster strength (RMG-CON-018; `rmg_connection_by_land`
+/// 0x54138A and the other ways read them; E14 T4d2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GuardTables {
+    /// The low threshold (`rmg_guard_threshold_low` 0x6823F0).
+    pub threshold_low: [i32; GUARD_STRENGTHS],
+    /// The high threshold (`rmg_guard_threshold_high` 0x682408).
+    pub threshold_high: [i32; GUARD_STRENGTHS],
+    /// The factor above the low threshold (`rmg_guard_factor_low` 0x682420).
+    pub factor_low: [i32; GUARD_STRENGTHS],
+    /// The factor above the high threshold (`rmg_guard_factor_high` 0x682438).
+    pub factor_high: [i32; GUARD_STRENGTHS],
+}
+
 /// One terrain's picture set of the game's terrain painter (`terrain_picture_set_init` 0x5B3780
 /// with its static initializer's arguments; survey §2.7.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -340,6 +358,8 @@ pub struct GeneratorTables {
     /// The object settings by class, [`OBJECT_TYPES`] of them (`object_settings` 0x691698;
     /// E14 T4b).
     pub object_settings: Vec<ObjectSettings>,
+    /// The connections' guard value tables (E14 T4d2).
+    pub guards: GuardTables,
 }
 
 /// The limits by object type the generator places under, per map and per zone (RMG-SET-009).
@@ -650,7 +670,8 @@ impl CanonicalHash for RmgRuleset {
     /// [`Obstacle`]'s order, the scores with their number); the generator's tables (whether given,
     /// then each list with its number in [`GeneratorTables`]' order, a pair its type and limit,
     /// a terrain's town types without their number, E14 T3c; an object settings' fields in
-    /// [`ObjectSettings`]' order, E14 T4b).
+    /// [`ObjectSettings`]' order, E14 T4b; the guard tables in [`GuardTables`]' order without
+    /// their number, E14 T4d2).
     /// The core's hash is not part of it.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RMG_RULESET_HASH_VERSION);
@@ -742,6 +763,15 @@ impl CanonicalHash for RmgRuleset {
                 h.write_bool(o.from_above);
                 h.write_bool(o.removable);
                 h.write_u8(o.class_group);
+            }
+            let t = &g.guards;
+            for table in [
+                &t.threshold_low,
+                &t.threshold_high,
+                &t.factor_low,
+                &t.factor_high,
+            ] {
+                write_i32s(h, table);
             }
         }
     }
