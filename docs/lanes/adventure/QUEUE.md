@@ -28,6 +28,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, PR #1247's CI; **yours: a failing property case on `master`**):
+  `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants` failed in CI's coverage job by
+  chance: two event lists that should agree differ (`src/tests/play.rs:13989`; they part after
+  the turn start's `TownBuilt`). Replay: append
+  `cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf` to
+  `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p h3-map
+  --lib -- tests::play::every_step_keeps_the_commands_invariants`: fails in 18 s on `master`
+  08f95a6 (the PR changes no adventure file; CI run 46511196768, job 142174855077, has the minimal
+  input). Not added to the regressions file by the battle lane, so `master` stays green until you
+  take it.
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, the AI lane's
   note of 2026-11-24 (with you: the trigger), survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
