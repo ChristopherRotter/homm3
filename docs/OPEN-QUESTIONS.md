@@ -701,6 +701,10 @@ original's). Blocks nothing.
 
 (no open questions)
 
+### HotA lane (`HTA-Q<n>`)
+
+(no open questions)
+
 ## Answered
 
 Answered questions are history, kept out of the start-of-session reading. Read one only when a doc, a code comment or a queue entry cites its id (`git grep '<id>' -- docs`). The id's prefix says where it is; when a question is answered, move its entry from "Open" above to the **top** of that file (each lane edits only its own file, so lanes working at once never touch the same lines):
@@ -714,4 +718,5 @@ Answered questions are history, kept out of the start-of-session reading. Read o
 | `CLT-Q` | [`lanes/client/QUESTIONS-ANSWERED.md`](lanes/client/QUESTIONS-ANSWERED.md) |
 | `MCL-Q` | [`lanes/map-client/QUESTIONS-ANSWERED.md`](lanes/map-client/QUESTIONS-ANSWERED.md) |
 | `TWN-Q` | [`lanes/town/QUESTIONS-ANSWERED.md`](lanes/town/QUESTIONS-ANSWERED.md) |
+| `HTA-Q` | [`lanes/hota/QUESTIONS-ANSWERED.md`](lanes/hota/QUESTIONS-ANSWERED.md) |
 | `Q<n>` (numbered) and the decisions from before the lanes | [`adr/answered-questions.md`](adr/answered-questions.md) (shared; changed in a `shared/` pull request) |

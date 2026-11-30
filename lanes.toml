@@ -18,7 +18,8 @@
 # `h3-sim` and `h3-ffi` at E05 (the user, 2026-10-18, AI-Q1). The battle lane leads E11 (the
 # user, 2026-10-24, Q58). The town lane builds E09 in parallel with the adventure lane (the user,
 # 2026-10-31, TWN-Q1). The rmg lane ports the original's random map generator, E14 (the user,
-# 2026-11-21, RMG-Q1). The epics E15 and E18–E20 have no lane yet: their files get a pattern
+# 2026-11-21, RMG-Q1). The hota lane surveys HotA's content, E34 (the user, 2026-11-30, HTA-Q1).
+# The epics E15 and E18–E20 have no lane yet: their files get a pattern
 # here when they start.
 
 [shared]
@@ -123,6 +124,7 @@ paths = [
     "docs/lanes/server/QUEUE.md",
     "docs/lanes/town/QUEUE.md",
     "docs/lanes/rmg/QUEUE.md",
+    "docs/lanes/hota/QUEUE.md",
 ]
 
 [[lane]]
@@ -277,6 +279,20 @@ paths = [
     "experiments/results/E14*",
     "docs/epics/E14*",
     "docs/lanes/rmg/",
+]
+
+# HotA's content (E34; the user, 2026-11-30, HTA-Q1): the epic, its survey and experiments, and the
+# reading of `HotA.dll`. HotA's code and packs are built by the domain lanes after the base game
+# (E34 decision 4); `docs/exe/`'s files for the DLL are shared. Paths join when M2 is refined.
+[[lane]]
+name = "hota"
+code = "HTA"
+paths = [
+    "docs/rules/surveys/E34*",
+    "experiments/specs/E34*",
+    "experiments/results/E34*",
+    "docs/epics/E34*",
+    "docs/lanes/hota/",
 ]
 
 [[lane]]
