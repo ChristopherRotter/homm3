@@ -24,7 +24,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   condition), `-17` (increment 8), `-18` (E13), `-21` (E10's teams). `master`'s weekly advisory
   check fails since 2026-11-30 (RUSTSEC-2026-0620, `h3-server`'s `curve25519-dalek` 5.0.0; fix:
   5.1.0 in the lockfile): the user keeps it.
-- **Open pull requests:** T60b's (`town/e09-t60b`, `cross-lane`, PR_NUMBER); watch it until it
+- **Open pull requests:** T60b's (`town/e09-t60b`, `cross-lane`, #1242); watch it until it
   merges (T60a's #1231 merged 2026-11-28).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
@@ -59,7 +59,7 @@ cover test of their own with the trades' oracles (256 cases, 7.7 s release). The
 ten times its cases and the view block at five, every plan with two to four service towns: three
 oracle gaps met and closed (`check_timed`'s garrison views after a Tavern, the University's
 garrison hero twice), then three clean rounds. Three engine mutations caught by the cover test.
-The queue's informational inbox notes archived. No sub-agents. PR PR_NUMBER.
+The queue's informational inbox notes archived. No sub-agents. PR #1242.
 
 ### 2026-11-28 — T60a: the census and the stock's properties (`cross-lane`)
 
