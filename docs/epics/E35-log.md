@@ -67,3 +67,98 @@ in `EraPlugins`, not 25 (corrected there); 12 of the 33 patches are off.
 run died; done in foreground calls of under 30 s each instead). Deleting is not allowed in the
 PC's connected folders by default: two partial hash files were moved to
 `original-data/wog/_to_delete/` for the user to delete (gitignored, harmless).
+
+## T1b — sourcing WoG 3.58f (2026-11-30, increment 1)
+
+**Scope, as refined** (verbatim from the epic):
+
+- **T1b Sourcing WoG 3.58f** (with the user). The user provides the installer (their media or
+  the official 3.58f release); it is installed into a folder of its own, its files hashed and
+  copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
+  is recorded: it decides whether experiments can be played in it. The released WoG source:
+  where it is, which licence; stop and ask before reading it (licence doubt, AGENTS.md).
+  **Stop for the user.**
+
+**Done** in the same session as T1a, with the user at two points.
+
+- **The sources.** The user named `ERA-Projects/era-project-eng` (MIT) as ERA's source. Read
+  through GitHub's pages and raw files: it is ERA's packaged build (binaries, mods, data; no
+  source), its tag `2.304` (`233993be`) byte-identical to the installation (`ERA_Project.ini`,
+  `era.dll`, `h3era.exe`, `hmm35wog.pac` fetched and hashed); its MIT notice is "Copyright (c)
+  2023 ERA-Projects". The sources proper: `ethernidee/era` (with `vfs`, `b2`, `era-modern`) and
+  `GrayFace/wog` (WoG 3.59 alpha), neither with a licence. **WOG-Q2** (interactive): read all of
+  them for facts only, as `Heroes3.exe` under ADR-0009 amendment 3 (decision 7); 3.58f is
+  sourced (decision 1 stands). Nothing of the sources was read beyond their front pages, file
+  lists and headers.
+- **The installer.** The user installed onto a Complete 4.0 copy (Windows 10) and SoD 3.2
+  (Windows 7): both failed after its language notice. The user then unpacked
+  `allinone_358f.exe` beside a fresh Complete copy (`D:\Heroes3\HoMM 3 WoG 358f`, connected) and
+  the package was catalogued without an installation: `unar` reported checksum failures in
+  `main2`/`main4`, `unrar` (Ubuntu's `unrar` package) tests every part intact and unpacks it.
+  The installer's own scripts (`ACTION.TXT`, `H3BITMAP.TXT`, `H3SPRITE.TXT`) give the
+  installation's result exactly (survey §2.3).
+- **Copied** to the PC's `original-data/wog/3.58f/package/` (14 files, hashes in
+  `package.sha256`; the folder's own hashes beside); unpacked in the sandbox to
+  `original-data/wog/3.58f-x/` (3 877 files, 96 MB; not on the PC, re-made with `unrar`).
+  Committed: `E35-wog-3.58f-files.tsv` (the package and the 283 non-asset files).
+- **Measured:** `h3wog.exe` against `h3era.exe` section by section and at H3API's 325 functions;
+  the 38 tables against SoD's and ERA's (the scratch tools of T1a, a port of
+  `h3_formats::text`); the 78 scripts against ERA's dialog's classic numbers.
+
+**Findings** (survey §2): `h3wog.exe` and `h3era.exe` share SoD 3.2's patched base byte for
+byte; WoG's own code section was rebuilt by ERA (0x7E366 → 0x835FB bytes). 3.58f's 38 tables:
+10 change SoD's, 28 are WoG's; against ERA 21 equal, 14 differ, 3 are 3.58f's only; ERA alone
+changed `arraytxt`, `credits`, `Rmg.txt`, `Rand_trn.txt` and grew `sptraits.txt`. 3.58f's
+`zsetup01.txt` does not parse under the engine's reader. Scripts 00 to 77; ERA's dialog lacks
+0, 22, 24, 62, 63, 77 and adds 253. The package bundles no original game file (the AB files
+are 1-byte placeholders). Documentation inside: `patch358f_hard_coded_changes.txt`,
+`patch358f_script_changes.txt` (for T1c and T1d).
+
+**Not done, as scoped:** no installation; whether 3.58f must run follows T1d's oracle choice.
+The cause of the installer's failure is not established (a guess: its registry lookup).
+
+## T1c — the diff (2026-11-30, increment 1)
+
+**Scope, as refined** (verbatim from the epic):
+
+- **T1c The diff** (next). Text tables field by field (3.58f against ERA, each against SoD); the
+  scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
+  noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),
+  matched against SoD's map where the build allows. The output's listings stay out of git, a
+  committed summary in the survey.
+
+**Done** in a cloud sandbox without the user (no input needed, as queued).
+
+- **Staged** from the PC: `era-2.304.tar`, `era-2.304-extra.tar`, `extracted.tar` and 3.58f's
+  `main1` to `main5` (`main5` carries `ZCmpMus.txt`, the 38th table); every file checked against
+  `E35-wog-era-2.304-files.tsv` and `E35-wog-3.58f-files.tsv`, the parts unpacked with `unrar`.
+- **Read for facts** (decision 7): the released source `GrayFace/wog` (`T1` only, a sparse clone):
+  the tracing macro's id (`file × 10⁶ + line`) and the file numbers, the hook tables' layout
+  (`Callers`, `Accessers`, `Copiers` in `_B1.cpp`), `LoadCrTraits`, the option names in `erm.h`;
+  the header of `Tools/ScriptsToEra260` in the user's installation (read on the PC, not copied).
+- **Scratch tools** (Python with `pefile` and `capstone`, kept with the listings, not in git): a
+  port of `h3_formats::text` reading records at CRLF only; a field-by-field table differ; the
+  object-template comparison; the script pairing; the function match (normalised bodies, exact
+  then similar); the hook-table and binary-patch decoders; the debug maps' hook names.
+- **Listings** (in the PC's `original-data/wog/listings/`, `t1c-listings.tar`): the three builds'
+  tables, `diff-358f-era/` and `diff-sod-358f/` (every changed field), `objects-358f-era.txt`,
+  `zsetup01-358f-era.txt`, `scripts-final-pairs.tsv`, `code/code-match.tsv` (every function,
+  its partner and ratio), `code/hooks-*.tsv`, `afterwog-patches.txt`, `plugin-hooks.txt`.
+
+**Findings** (survey §3): WoG's tables end records at CRLF only; the game plays `ZCrTrait.txt`,
+never `crtraits.txt`, and reads `ZObjcts.txt` (the generator `ZAObjts.txt`, the editor
+`ZEObjts.txt`). Of the 14 differing tables only `zcrtrait` (four new creatures' values),
+`crexpbon` (two Fearless bonuses removed) and the object lists change numbers; the rest is text,
+placeholders and the dialog (224 options against 216; texts to JSON; one default off). ERA's
+script number is 78 − the classic one; 3 classic scripts removed, 17 ERA files added, 5 kept, 21
+edited, 49 rewritten by the command measures. Both builds hook the same 326 SoD sites (ERA 13
+more); WoG's own code matches 685 functions identically and 319 closely of 1 215; `zvslib1.dll`
+is the same code. Options 7 and 8 have no direct read in ERA's section. `game bug fixes
+extended.dll` names 120 hook handlers (decision 3's list).
+
+**Corrections to §1 and §2:** §1.5's record counts of `zcrexp`, `znpc00`, `zmess00` were LF
+splits; §2.6's "0, 24, 77 missing" are files ERA keeps under 78, 54 and 1.
+
+**Not done, as scoped:** no semantic reading of each script pair, function or plugin (T1d's, per
+feature); the ratios measure code and command shape, not behaviour. The ERA CHANGELOG's per-script
+history was not read (a source for T1d).

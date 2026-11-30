@@ -1,6 +1,6 @@
 # E35 — In the Wake of Gods (WoG)
 
-Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a done 2026-11-30) · Lane: **wog** (code
+Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a, T1b done 2026-11-30) · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -75,6 +75,18 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
    into `original-data/wog/` (gitignored); nothing original is committed (ADR-0009). WoG's
    harvested gameplay data and names go into a `wog` pack (Q13's rule).
 
+**Decision at T1b** (the user, 2026-11-30, WOG-Q2):
+
+7. **WoG's and ERA's sources are read for facts only**, as `Heroes3.exe` is (ADR-0009
+   amendment 3): the released WoG source (`GrayFace/wog`, 3.59 alpha), ERA's engine
+   (`ethernidee/era`, `vfs`, `b2`), the ERM scripts and the ERA package
+   (`ERA-Projects/era-project-eng`, MIT, "Copyright (c) 2023 ERA-Projects", binaries only) are
+   read for insight; what is committed is findings in our own words and numbers, with addresses,
+   file and function names as pointers; no code of theirs is copied, translated or ported. The
+   two source repositories carry no licence; the package's MIT notice is not taken to cover the
+   WoG team's, Berserker's or 3DO's work bundled in it. T1e's ADR draft carries the rule into
+   ADR-0009. Decision 1 stands: 3.58f is sourced (the user provides its installer).
+
 **Agent proposals** (to confirm at T1e; change freely until then):
 
 - A `wog` pack depending on `sod`; the WoGify options as Tier-2 parameters in a closed registry
@@ -113,18 +125,17 @@ AI on WoG (a later AI epic, after the pack set exists).
   `original-data/wog/era-2.304/`, the survey's §1 (`docs/rules/surveys/E35-wog.md`), the hashes
   in `E35-wog-era-2.304-files.tsv`; `h3era.exe` is WoG's `H3WOG.EXE` on SoD 3.2's code. Record:
   `E35-log.md`, `## T1a`.
-- **T1b Sourcing WoG 3.58f** (with the user). The user provides the installer (their media or
-  the official 3.58f release); it is installed into a folder of its own, its files hashed and
-  copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
-  is recorded: it decides whether experiments can be played in it. The released WoG source:
-  where it is, which licence; stop and ask before reading it (licence doubt, AGENTS.md).
-  **Stop for the user.**
-- **T1c The diff.** Text tables field by field (3.58f against ERA, each against SoD); the
-  scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
-  noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),
-  matched against SoD's map (`docs/exe/map.toml`) where the build allows. The output's listings
-  stay out of git, a committed summary in the survey.
-- **T1d The survey** (`docs/rules/surveys/E35-wog.md`). One entry per feature: the core
+- **T1b Sourcing WoG 3.58f** — done 2026-11-30: the sources and their licences, read for facts
+  only (decision 7, WOG-Q2); 3.58f catalogued from its package (the survey's §2, the hashes in
+  `E35-wog-3.58f-files.tsv`): `h3wog.exe` has `h3era.exe`'s base byte for byte, WoG's section
+  rebuilt; not installed (the installer fails on the user's systems; a manual installation is
+  possible, needed only if T1d chooses observation in 3.58f). Record: `E35-log.md`, `## T1b`.
+- **T1c The diff** — done 2026-11-30: tables field by field, the scripts paired (ERA's number is
+  78 − the classic one), WoG's code section matched function by function with the hook tables
+  (survey §3; listings on the PC, `original-data/wog/listings/`). The game plays `ZCrTrait.txt`;
+  the numbers differ only in `zcrtrait`, `crexpbon` and the object lists; both builds hook the same
+  326 SoD sites. Record: `E35-log.md`, `## T1c`.
+- **T1d The survey** (next; `docs/rules/surveys/E35-wog.md`). One entry per feature: the core
   (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
   heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
   touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),
@@ -174,9 +185,11 @@ ADR draft reviewed; increments 2 onwards cut.
   observation (experiments in the oracle) settles conflicts.
 - **SoD 3.2 and SafeDisc.** Classic WoG was built on SoD 3.2; E11 found SoD 3.2's retail
   executable SafeDisc-encrypted (`docs/lanes/battle/e11-sod32-findings.md`). WoG's executable may
-  be unprotected or not: T1b finds out, and E11's T1 may share the finding.
+  be unprotected or not: T1b finds out, and E11's T1 may share the finding. *T1b:* neither
+  `h3wog.exe` nor `h3era.exe` is protected; both carry SoD 3.2's code readable (survey §1.1, §2.4).
 - **Licence.** The WoG source's licence is unknown here; ERA's components may each carry their
-  own. Nothing is read or ported before the user answers (ADR-0009).
+  own. Nothing is read or ported before the user answers (ADR-0009). *T1b:* no source carries a
+  licence but ERA's package (MIT); the user's answer is decision 7 (read for facts only).
 - **Scale.** 92 scripts and a large core: the survey's estimates and T1d's choice keep the build
   to what the user wants. Options interact (Enhanced Commanders with Commanders, Karmic Battles
   with Creature Relationships); the survey records each dependency.

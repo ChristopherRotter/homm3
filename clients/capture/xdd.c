@@ -1,7 +1,7 @@
 /* xdd.dll for the reference captures (clients/capture/README.md). Built by setup.sh with
    mingw-w64; our own code. The original's files never change; in its memory only the import
-   slots of 2 and 5, the roll calls of 3 and, with H3RMG, rand's entry and the generator's calls
-   of 10.
+   slots of 2 and 5, the roll calls of 3, with H3RMG, rand's entry and the generator's calls of
+   10, and, in HotA's h3hota.exe, the first bytes of Wine's VirtualProtect (11.).
 
    1. A forwarder (E17 M1 T8): the GOG Heroes3.exe imports DirectDrawCreate from xdd.dll, its
       DDrawCompat wrapper, which does not run under Wine; this xdd.dll hands the call to Wine's own
@@ -159,7 +159,16 @@
       that ran, beside its dump, "generators <k> <n>" and per zone generator of the generator's
       +0x10E0 in order its words +0x4 to +0x2C as signed numbers (town types +4 and +8, terrain,
       x, y, z, size, the box; E14 T3c); last "end".
-      The ack's eighteenth field counts the hooks placed (22 with H3RMG). */
+      The ack's eighteenth field counts the hooks placed (22 with H3RMG).
+  11. HotA under Wine (E34 M1 T1c; the runbook, "HotA"): in h3hota.exe only (the main module's
+      file name), with or without H3CLOCK, before anything else. HotA.dll restores a patched code
+      page with VirtualProtect(…, NULL) for the old protection; Windows fails that call
+      (ERROR_NOACCESS, the protection unchanged) where Wine 9.0's kernelbase reads the NULL
+      pointer and the game stops at its start ("Critical Error. CRASH INFO file was generated").
+      VirtualProtect's first five bytes (its hot-patch prologue) become a jump to vp_fixed, which
+      fails a NULL as Windows does and hands every other call to VirtualProtectEx. h3hota.exe
+      imports DDRAW.dll, not xdd.dll: the harness's run copy names this DLL instead
+      (hota-setup.sh), the installation's never changes. */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1767,6 +1776,43 @@ static int rmg_hook_all(void)
     return n;
 }
 
+/* 11.: VirtualProtect as Windows answers a NULL for the old protection. */
+static BOOL WINAPI vp_fixed(void *addr, SIZE_T size, DWORD prot, DWORD *old)
+{
+    if (!old) {
+        SetLastError(ERROR_NOACCESS);
+        return FALSE;
+    }
+    return VirtualProtectEx(GetCurrentProcess(), addr, size, prot, old);
+}
+
+/* 11.: in h3hota.exe, kernelbase's VirtualProtect jumps to vp_fixed; 1 when placed. */
+static int hota_fix(void)
+{
+    char exe[MAX_PATH];
+    const char *name;
+    BYTE *at;
+    DWORD old, rel;
+    DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe);
+    if (n == 0 || n >= sizeof exe)
+        return 0;
+    name = strrchr(exe, '\\');
+    if (lstrcmpiA(name ? name + 1 : exe, "h3hota.exe"))
+        return 0;
+    at = (BYTE *)GetProcAddress(GetModuleHandleA("kernelbase.dll"), "VirtualProtect");
+    /* Only over the hot-patch prologue (mov edi, edi; push ebp; mov ebp, esp). */
+    if (!at || memcmp(at, "\x8B\xFF\x55\x8B\xEC", 5))
+        return 0;
+    if (!VirtualProtectEx(GetCurrentProcess(), at, 5, PAGE_EXECUTE_READWRITE, &old))
+        return 0;
+    rel = (DWORD)vp_fixed - ((DWORD)at + 5);
+    at[0] = 0xE9;
+    memcpy(at + 1, &rel, sizeof rel);
+    VirtualProtectEx(GetCurrentProcess(), at, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), at, 5);
+    return 1;
+}
+
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
 {
     char dir[MAX_PATH - 8];
@@ -1775,6 +1821,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
     (void)reserved;
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
+    hota_fix(); /* 11. */
     n = GetEnvironmentVariableA("H3CLOCK", dir, sizeof dir);
     if (n == 0 || n >= sizeof dir)
         return TRUE;

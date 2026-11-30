@@ -45,6 +45,12 @@ number of the WoGify dialog (`zsetup01.txt`'s ERM column), as the scripts read i
 | `Mods/list.txt` | 222 | `14f96ccac0a07deb66a160d42ac9ee42b1fbc28d94e699cce79432c3bd57e732` |
 | `ERA_Project.ini` | 405 | `cc18266d75688dcfd2852942958dc46cc5354a5a3c9efd9870ea5b681026d9df` |
 
+**The build is a public git tag.** The installation's own updater points to GitHub
+`ERA-Projects/era-project-eng` (`ERA_Project.ini`'s `[GitHub]`), and that repository's tag
+**`2.304`** (commit `233993be3eea4646b5c9f351e74f0bb51101adf6`, the head of `main` on
+2026-11-30) holds `ERA_Project.ini`, `era.dll`, `h3era.exe` and `Mods/WoG/Data/hmm35wog.pac`
+byte for byte as installed (checked at T1b): the oracle candidate can be fetched again from it.
+
 **The SoD base is Complete's.** All 291 files of the GOG Complete installation are in the WoG
 installation byte for byte (`Heroes3.exe` `aac39e8c…`, the four LODs, `VIDEO.VID`, the maps),
 except `SMACKW32.DLL`, which ERA replaced by its own `smackw32.dll` (138 752 bytes). The
@@ -183,7 +189,7 @@ are the tables' own header rows):
 | `znpc00.txt` | 1 091 × 1–3 | the Commanders' texts in sections (spell names, ability hints and popups with their formulas, the extra skills AT+ DF+ HP+ DM+ MP+ SP+, the master skills) |
 | `znpc00a.txt` (WoG Scripts) | 1 088 × 1–3 | the same for Enhanced Commanders (option 51) |
 | `znpc01.txt` | 156 × 2 | a Commander's name and biography per hero |
-| `zcrtrait.txt` | 232 × 25 | `crtraits.txt`'s layout; equal to WoG's `crtraits.txt` but in 2 rows |
+| `zcrtrait.txt` | 232 × 25 | `crtraits.txt`'s layout; equal to WoG's `crtraits.txt` but in 2 rows; **the creature table WoG plays** (§3.1) |
 | `zcrbank.txt` | 86 × 29 | creature banks: `Adventure Object`, `Level`, `Chance`; Fight (four count–creature pairs, `Upgrade`), `Combat Value`; Reward (the seven resources, `Creatures`, the artifacts `Treasure` `Minor` `Major` `Relic`); Analysis (`Overall Value`, `Reward / Difficulty`, `Difficult / Easiest`) |
 | `zdwell8.txt` | 19 × 8 | the 8th-level dwellings: per town a `Type` and a `Num` row over `Pos 1` to `Pos 7` |
 | `ztbuild.txt` | 406 × 13 | town demolition per building: `Building Type`, the six resource bonuses, `Fight Value to Break`, `AI Value to Break`, `Cost to Break (in Gold)`, `Dependance on other building`, `Hero Experience to break`, `Army Hit Points to break` |
@@ -404,3 +410,317 @@ non-goal.
 - **Observation** needs a copy of the installation with the mod list cut to WoG (§1.3).
 - **For the rmg lane, later** (no action now): WoG's `Rmg.txt` (+310 objects), `Rand_trn.txt`
   (rescored) and the 19 HD templates in `Mods/WoG/_HD3_Data/Templates`.
+
+## 2 Sourcing (T1b)
+
+### 2.1 The sources and their licences (2026-11-30)
+
+The rule for all of them (decision 7, WOG-Q2): **read for facts only**, as `Heroes3.exe` under
+ADR-0009 amendment 3; findings in our own words and numbers, with file, function and address
+names as pointers; no code copied, translated or ported.
+
+| Source | What it is | Licence as found | Use |
+|---|---|---|---|
+| [`ERA-Projects/era-project-eng`](https://github.com/ERA-Projects/era-project-eng) | ERA's packaged build, 306 commits, tags per release; tag `2.304` = the user's installation (§1.1). Compiled `h3era.exe`, DLLs, the mods, data, tools; **no source code**. Author and coordinator daemon_n | MIT, "Copyright (c) 2023 ERA-Projects": not taken to cover the bundled work of the WoG team, Berserker, Baratorch (HD Mod) or 3DO | the oracle candidate; data and scripts read; gameplay data harvested later under Q13's rule (decision 6) |
+| [`ethernidee/era`](https://github.com/ethernidee/era) (with `ethernidee/vfs`, `ethernidee/b2`; ported to modern Delphi in `ethernidee/era-modern`) | ERA's engine, `era.dll`, in Delphi: ERM, the mod loader, the LOD manager ("based on … WoG Sources by ZVS" in `Lodman.pas`'s header), the game's records (`Heroes.pas`); by Alexander Shostak (Berserker, EtherniDee); about 950 commits | **none** (no licence file, no statement) | read for facts (T1c, T1d): where ERA changes WoG |
+| [`GrayFace/wog`](https://github.com/GrayFace/wog) | WoG **3.59 alpha** in C++ (`T1`, `Lua`, `Data`, `Mods`, `Build`; 138 commits, last pushed 2018-05-18): the WoG source as released and continued by GrayFace (sergroj); needs a clean 3.58 install to run; its executable `WogT1.exe` | **none** | read for facts: WoG's own code (the receivers in `erm.cpp`, the hooks), as a guide to 3.58f's and `h3era.exe`'s WoG sections |
+| WoG 3.58f (October 2004) | the last classic release: an installer onto an existing SoD or Complete installation ("a full WoG package (3.58f)", all patches from 3.51 included, per [maps4heroes](https://maps4heroes.com/heroes3/in_the_wake_of_gods.php); also listed on ModDB) | WoG's own terms, unknown here | catalogued at T1b as ERA was at T1a, once the user installs it |
+| `Help/wog features.html`, `ERM-Help.chm`, ERA's manual (§1.8) | documentation | as the package | read as sources (labelled) |
+
+**Status:** catalogued from its package (§2.2 to §2.7); not installed (§2.7).
+
+### 2.2 The package and its identity
+
+The user downloaded the full package `allinone_358f.exe` (39 772 669 bytes, SHA-256
+`4b65bcde8fc087d2e682a7abdde3e7a4bfd68162e2d4608779e91ce6f234bee4`), a self-extractor, and
+unpacked it beside a fresh copy of Complete in `D:\Heroes3\HoMM 3 WoG 358f` (its 291 Complete
+files equal Complete's: the installer wrote nothing). Copied to the PC's
+`original-data/wog/3.58f/package/`; every file's hash in
+[`E35-wog-3.58f-files.tsv`](E35-wog-3.58f-files.tsv) (the package's 14, then the 283 non-asset
+files inside the parts).
+
+| Part | `INFORM.TXT`'s name | Archive bytes | Files | Bytes unpacked |
+|---|---|---:|---:|---:|
+| `main1.wog` | Common Graphics (obligatory) | 9 597 423 | 2 396 | 26 732 545 |
+| `main2.wog` | Main Part (obligatory) | 5 835 575 | 511 | 17 303 445 |
+| `main3.wog` | Creatures in Battle (obligatory) | 7 075 256 | 43 | 20 536 574 |
+| `main4.wog` | Localized Part (obligatory) | 5 178 224 | 618 | 10 480 607 |
+| `main5.wog` | Background Music (optional) | 2 773 071 | 7 | 2 801 039 |
+| `main6_optional.wog` | Animated H3 Objects (optional) | 1 038 225 | 135 | 9 334 891 |
+| `main7_optional.wog` | Animated Trees (optional) | 818 929 | 135 | 1 255 026 |
+| `main8_optional.wog` | Battle Decorations (optional) | 266 123 | 16 | 719 245 |
+| `Video_short.wog` | Video [Short] (obligatory) | 6 845 809 | 16 | 7 293 097 |
+
+The parts are RAR archives. **`unrar` tests all nine as intact; `unar` (The Unarchiver) fails on
+entries of `main2` and `main4`** (an old RAR method it lacks), which looks like corruption but
+is not. `Install.exe` is "WoG InstallShield v 2.65" (Delphi; the same file as the package's
+updater `H3wUpd.exe`, SHA-256 `f740d573…`), driven by `lang.txt` and each part's scripts.
+
+### 2.3 What an installation does
+
+Each part carries `ACTION.TXT` (the steps), `H3BITMAP.TXT` and `H3SPRITE.TXT` (files to insert),
+`INFORM.TXT` and `INSTMULT.TXT`. The installer works on the game's own folder:
+
+- **It inserts files into the game's `Data/H3bitmap.lod` and `Data/H3sprite.lod`**, in part
+  order (a later part's file replaces an earlier one's): 87 into the bitmap LOD (43 BMP, **38
+  TXT**, 4 H3C, 2 FNT), 2 591 into the sprite LOD (DEF, MSK and 1 739 `.msg`, a WoG mask kind).
+  ERA's `hmm35wog.pac` repackages these as an archive of its own.
+- **It unpacks loose files** (`UNRA`): `data/` (739 files: `data/s` 178 with the scripts,
+  `data/zvs/lib1.res` 468 and `cmp.res` 72, ZVS's dialog library; `data/p`; `data/Text
+  Resources Copy`, copies of the stack experience and dialog tables with two how-to texts), the
+  executables (`h3wog.exe`, `zvslib1.dll`, `h3wmaped.exe`, `h3wcmped.exe`, `h3wupd.exe`,
+  `IFC20.dll`, `unrar.dll`), `maps/` (the tutorial and *Cave of Gerfrex*; the four campaigns go into the bitmap LOD),
+  `Documentation/` (ERM 3.56 to 3.58 references, **`patch358f_hard_coded_changes.txt` and
+  `patch358f_script_changes.txt`**, network and map-maker notes), `WoG Features.htm`, `mp3/`.
+- **It backs up and deletes** the old WoG files (`CMPC`, `DELL`: `*.erm`, `*.txt`, … into
+  `backup/`) and **writes the registry** (`Software\New Life of Heroes\Heroes of Might and Magic
+  III\3.5`: the game's options and `AppPath`), Start-menu icons.
+- `UNR2` writes `H3blade.exe` and the four AB files (`h3ab_bmp.lod`, …) only if missing: in
+  the package they are **1-byte placeholders**; no original game file is bundled.
+
+### 2.4 The executable
+
+| File | Bytes | SHA-256 | Identity |
+|---|---:|---|---|
+| `h3wog.exe` | 3 440 640 | `ccb44ccf40806bde24fd119c7b4cc8caeaaac2b2f2c8839276ce6c446a882450` | VERSIONINFO as `h3era.exe`'s: OriginalFilename `H3WOG.EXE`, FileVersion 3.5, link-time field 1996-02-26 |
+| `zvslib1.dll` | 2 932 224 | `d373b51037873555972268af091939983819df243ce862b88ec0fa7ab2a6138d` | "zvs library #1", WoG Team, 2004.9.23.810, linked 2004-09-23 |
+
+**`h3wog.exe` and ERA's `h3era.exe` share the base byte for byte:** the first `.text` and
+`.rdata` are equal in every byte, `.data` in 99.7 % (SoD 3.2's code with WoG's hooks, §1.1:
+290 of H3API's 325 functions match there as in `h3era.exe`, and all 325 are equal between the
+two at their 3.2 addresses). **WoG's own code differs:** its `.text` at RVA 0x301000 is 0x7E366
+bytes in 3.58f and 0x835FB in ERA (4.6 % equal at the same offset: rebuilt, functions moved);
+`.data` 0x2191CD4 against 0x21AE12C bytes virtual; `.rsrc` 40 960 against 327 680 bytes in the
+file. T1c matches the two WoG sections function by function (§3.3).
+
+### 2.5 The tables
+
+The 38 tables 3.58f inserts into `H3bitmap.lod` (no table is loose in `data/`), compared with
+SoD's and with ERA's (§1.5), byte for byte and then ignoring whitespace-only fields:
+
+| Against | Equal | Differ | Absent there |
+|---|---:|---:|---:|
+| SoD's | 0 | 10 (`artevent`, `artraits`, `cranim`, `crtraits`, `genrltxt`, `objnames`, `randtvrn`, `restypes`, `sptraits`, `sstraits`) | 28 (WoG's own) |
+| ERA's | 21 | 14 (`artevent`, `crexpbon`, `crtraits`, `genrltxt`, `objnames`, `sptraits`, `zaobjts`, `zcrexp`, `zcrtrait`, `zeobjts`, `zmess00`, `znpc00`, `zobjcts`, `zsetup01`) | 3 (`crtrait0`, `zamptext`, `zelp`) |
+
+So **ERA alone changed** `arraytxt`, `credits`, `Rmg.txt`, `Rand_trn.txt` (3.58f leaves them
+SoD's) and added `sptraits.txt`'s 123 placeholder rows (3.58f has SoD's 92 rows, changed);
+`artraits`, `cranim`, `randtvrn`, `restypes` and `sstraits` are 3.58f's as ERA ships them.
+3.58f's `zsetup01.txt` (the WoGify dialog, the same eleven columns with the texts inline: 239
+rows) **does not parse under the engine's reader**: a quoted field is never closed (66 quotes).
+T1c compares the 14 field by field (§3.1).
+
+### 2.6 The scripts
+
+`data/s`: **`script00.erm` to `script77.erm`** (78; 71 with an `.ert`), `Usage358.txt`, 28
+pictures. ERA's dialog names 73 classic numbers in its `Script` column (§1.6); of 3.58f's 78,
+**0, 22, 24, 62, 63 and 77** are not among them, and ERA's dialog names one, **253**, that
+3.58f does not have. T1c pairs each classic script with ERA's renumbered file (§3.2: ERA keeps 0,
+24 and 77 as files its dialog does not name).
+
+### 2.7 Does it run
+
+**Not installed.** The installer failed on the user's Windows 10 (a Complete 4.0 copy) and
+Windows 7 (SoD 3.2) after its notice to set the system language and location to English and
+the USA, with both systems so set (the user, 2026-11-30). The parts are intact (§2.2). The
+installer looks for the game in the registry (`Software\New World Computing\Heroes of Might and
+Magic…`; its message "cannot find a WoG or SoD record in your Registry") and logs to a
+`WOGLOGS` folder in the game's folder: a GOG installation or a copied folder may lack that
+record (a guess, not checked). **A manual installation** is possible from §2.3: unpack the parts,
+insert the listed files into copies of the two LODs (`h3_formats::lod::build` writes LODs),
+copy the loose files. Whether 3.58f must run (observation in it) follows from the oracle's
+choice at T1d.
+
+## 3 The diff (T1c)
+
+WoG 3.58f (§2) against ERA 2.304 (§1), each against SoD where it changes SoD's tables. The
+listings (every changed field, the script pairs, the function match, the hook tables, the
+patches decoded) and the scratch tools that made them are in the PC's
+`original-data/wog/listings/` (`t1c-listings.tar`), out of git. Sources read for facts only
+(decision 7): the released WoG source `GrayFace/wog` (its `T1` folder: the source files' numbers,
+the hook tables' layout, the creature table's loader) and the header of ERA's
+`Tools/ScriptsToEra260` (in the installation, not copied). **Addresses:** both executables
+carry SoD 3.2's layout below WoG's sections (H3API's addresses, §1.1), written `S:` + six digits
+(no `0x`: `check-exe-map` reads every `0x` + six digits as a GOG `Heroes3.exe` address); WoG's
+own sections (from 0x701000) are each build's, written `0x`.
+
+### 3.1 The tables
+
+**WoG's records end at CRLF only.** A bare LF is part of a field: the multi-line texts of
+`zcrexp`, `znpc00`, `zmess00`, two Ability Texts in 3.58f's `crtraits` and `zcrtrait` (Sylvan
+Centaur, Hell Steed) and 3.58f's `zsetup01` PopUps. The engine's reader also ends a record at a
+bare LF and splits them: §1.5's counts for `zcrexp` (654), `znpc00` (1 091) and `zmess00` (345)
+are such splits; by CRLF ERA has 457, 258 and 242 records. 3.58f's `zsetup01` reads only without
+quoting (fields at TAB, records at CRLF: 242 records, 239 rows with an option number). The diff
+below reads every table by CRLF.
+
+**Which table the game reads** (the two executables share the base, so both do the same):
+
+- **Creatures: `ZCrTrait.txt`, never `crtraits.txt`.** WoG's loader (3.58f 0x710D80, ERA
+  0x7117CA; the source's `LoadCrTraits`) copies `ZCrTrait.txt` over SoD's name `crtraits.txt`
+  (S:675514) and then calls SoD's loader (S:47ABC0), for a WoG map and an SoD map alike (both
+  branches name `ZCrTrait.txt`). `crtraits.txt` in WoG's archive is not what WoG plays.
+- **Objects:** the game reads `ZObjcts.txt` (a data patch writes `ZObj` over SoD's
+  `objects.txt`), the random map generator `ZAObjts.txt` (its push at S:5366FB is patched);
+  `ZEObjts.txt` is named only by WoG's map editor (`h3wmaped.exe`).
+- **3.58f's three tables ERA lacks:** `crtrait0.txt` (an older creature table, 199 rows) is named
+  by neither executable; `zamptext.txt` (campaign map names) and `zelp.txt` (help and rollover
+  texts) are interface tables both executables name.
+
+**The 14 tables, 3.58f → ERA, field by field:**
+
+| Table | Records | What ERA changes |
+|---|---|---|
+| `zcrtrait.txt` (played) | 232 / 232 | the 133 Ability Texts below, and **numbers**: Sorceress Fight Value 200 → 800; Santa Gremlin Fight Value 500 → 300, AI Value 200 → 300, Growth 1 → 16; Lord of Thunder Spells 24 → 0 |
+| `crtraits.txt` (not played) | 232 / 232 | 133 Ability Texts rewritten ("Immune to Champion charge bonus." → "Immune to jousting bonus.", "Flies." added, …); no number. Its numbers are the same in both builds; 3.58f's `zcrtrait.txt` differs from it only in the Sorceress' Fight Value (200), ERA's only in the Santa Gremlin's and the Lord of Thunder's values |
+| `crexpbon.txt` | 921 / 919 | **two bonuses removed:** Fearless at rank 5 for the Sacred Phoenix (158) and the Gorynych (168); 8 comments (Antichrist renamed Hell Baron) |
+| `znpc00.txt` | 261 / 258 | the Commander's regeneration text: 50 HP a turn → "20 % of HP or 100 HP, whichever is higher"; artifact titles in braces; 3 trailing placeholder rows dropped |
+| `sptraits.txt` | 92 / 215 | 123 placeholder rows; texts only: Anti-Magic ("protects and dispels negative spells", levels 1 to 4, "can be dispelled", duration the hero's power), Slayer (Fire Birds added to its list), Protection from Fire (two texts reworded). No number |
+| `zobjcts.txt` (game) | 1 563 / 1 592 templates | +29: 22 monsters (class 54, subtypes 160 to 191), Two-Way Monoliths subtypes 9 to 15; WoG's Two-Way Teleport moves from subtype 7 to 8, all terrains |
+| `zaobjts.txt` (generator) | 1 416 / 1 469 | +53: class 63 subtypes 29 to 74 (46), the 7 monoliths; 8 changed (allowed terrains; Seer's Huts' subtypes 0 → 3, 1 → 4; the teleport) |
+| `zeobjts.txt` (editor) | 1 557 / 1 578 | names lowercased; 30 decorations moved from classes 207/208 to 40, 126, 158, 161; a new one in class 130; 58 templates' allowed terrains changed; +13 monsters, +7 monoliths |
+| `objnames.txt` | 232 / 232 | class 40 named "Decorative Object"; 207 and 208 (Dirt Hills, Grass Hills) named again (3.58f blanks them: its editor's decorations are class 208) |
+| `genrltxt.txt` | 765 / 766 | the attack and shot hints' damage format (rows 37, 38, 297); "kills:" added |
+| `zcrexp.txt` | 460 / 456 | 4 trailing placeholder rows (a number, no text) dropped |
+| `artevent.txt` | 171 / 171 | "Town of Plenty" → "Cornucopia" |
+| `zmess00.txt` | 242 / 242 | one line break |
+| `zsetup01.txt` | 239 / 231 rows | below |
+
+**The WoGify dialog.** ERA moved the texts into JSON keys and redid the layout (Page, Group, Item:
+3.58f lists most items in order with Item `-1`, ERA numbers each position; 174 rows). 3.58f has
+224 options, ERA 216:
+
+- **3.58f only (17):** the scripts ERA dropped, 22 (Monster Mutterings), 62 (Split Decision), 63
+  (Passable Terrain); the interface options of classic 24, 25 and 05: 24, 25, 169, 179 to 182,
+  184, 185, 187, 225, 233, 240, 244 (ERA keeps 24, 169, 187, 240 and 244 as scripts outside the
+  dialog, §3.2).
+- **ERA only (9):** 172, 197, 224, 249 (bans of an artifact or spell), 250 (Life Without Towns),
+  251 (No Free Neutral Joining), 252 (level 1 and 2 scrolls replaced), 253 (Maximum Commander
+  Skills), 742 (Experience Without Abilities).
+- **A default changed:** 124 (heroes get the 9th and 10th skills) on → off, in both single and
+  multiplayer.
+- **3.58f's PopUp names each option's author and script, or "(hard coded)"**: 0 to 10, 900, 902
+  and 903 are hard coded (§3.3), every other option names its classic script (170 names two).
+
+**Against SoD.** 3.58f changes the ten SoD tables of §2.5 as ERA does (§1.5) except: `crtraits`
+(Pikeman and Halberdier get a text; the Centaurs' Shots 0 → 12, as in ERA: the one number of an
+existing creature either build changes), `genrltxt` (five rows: the anger, regeneration and fear
+messages, not the hints), `sptraits` (Protection from Water and Earth named in full,
+Resurrection's Necropolis chance 10 → 0; no placeholders), `objnames` (Pyramid → "Object", Dirt and
+Grass Hills blanked). ERA alone changes `arraytxt`, `credits`, `Rmg` and `Rand_trn` (§2.5).
+`ztbatle.txt` (equal in both, §1.5's "to read at T1c"): fourteen rows, one per creature level 1 to
+7 and upgraded, with a battle position (all zero: relative to the castle's entrance) and the gold
+to leave the dwelling, per creature (40 to 800, upgraded 50 to 1 000).
+
+### 3.2 The scripts
+
+**ERA's number is 78 − the classic number** for every classic script it keeps (75 of 78; the
+header's title and the options agree for each pair). **Removed:** 22 (Monster Mutterings), 62
+(Split Decision), 63 (Passable Terrain). **ERA's own (17):** 131, 145, 169, 174, 186, 187, 240,
+244 split out of classic 25 (map options); 132, 133, 245 out of classic 00 (WoGify); 192 out
+of 64 (Transfer Owner); 250, 251, 742 new; `9000 wog - consts` and `9000 wog - stdlib`
+(libraries). §2.6's "0, 24, 77 missing" are ERA's 78, 54 and 1, which its dialog does not name.
+
+**How much changed.** The commands (`!!`, `!?`, `!#`, `!$` up to `;`) of each pair, two coarse
+measures: the similarity of the command sequences and the overlap of the numbers in them.
+
+| Class | Classic scripts |
+|---|---|
+| kept (both ≥ 0.85; 5) | 08 Junk Merchant, 13 Tavern Card Game, 15 Mysterious Creature Dwelling, 60 Forgotten Shrine, 77 cheat menu |
+| edited (21) | 00, 07, 10, 12, 17, 18, 25, 26, 27, 28, 29, 30, 32, 37, 42, 47, 58, 59, 67, 69, 76 |
+| rewritten (49) | the other 49; 23 of their ERA headers say "rewritten" (daemon_n, Archer30, igrik and others, 2022 to 2024) |
+
+The measures are syntax-sensitive: ERA's dialect (`ZVSE2`, named variables and constants) and
+`ScriptsToEra260` (a PHP converter: numbered `SN:G` labels and non-3.58 function numbers to
+named labels and functions, such as 77001 to 77016 to ERA's event names) lower them without a
+rule changing. "Rewritten" says the commands differ, not that the rules do: T1d reads each pair
+for its rules. Sizes: 3.58f 78 scripts, 26 945 commands; ERA 92, 27 950. 3.58f's own change
+notes against 3.58e are `Documentation/patch358f_script_changes.txt` and
+`patch358f_hard_coded_changes.txt` (T1d's sources).
+
+### 3.3 The code
+
+**Where WoG's code lives:**
+
+| | 3.58f | ERA 2.304 |
+|---|---|---|
+| WoG's sections in the executable | `h3wog.exe`: `.text` 0x7E366 bytes, 1 395 functions | `h3era.exe`: `.text` 0x835FB, 1 501 functions |
+| Calls hooked in SoD's base (the source's `Callers`: site, original target, WoG function) | 328 entries, 326 sites | 341: the same 326 sites and 13 more |
+| Data patches in the base (`Accessers`: site, value, length) | 351 | at the same 351 sites, and a second table of 164 |
+| WoG's DLL | `zvslib1.dll` (dialogs) | the same code: 90 bytes differ, nine archive names (`h3sprite.lod` → `hmm35wog.pac`) |
+| ERA's code | — | `era.dll`, `vfs.dll`, `patcher_x86.dll`, `angel.dll`, 25 plugins, 21 binary patches (§1.7) |
+| Scripts | 78 | 92 |
+
+ERA's 13 new call sites: S:419EA8, S:4472F8 (near H3API's
+`H3CombatCreature::CanCastSpellAtEmptyHex`), S:44C15C, S:4CE132, S:4EDCC5, S:4EDEAF, S:55543B,
+S:556FAF, S:557493, S:589190, S:589259, S:58C6E9, S:5A223D; 67 of the 341 sites lie within
+0x600 bytes of an H3API-named function (the map's reach for this build).
+
+**The function match.** Each function normalised: nops and WoG's call tracing dropped (3.58f's
+`STARTNA`/`RETURN` calls, nop'd in ERA), WoG's own addresses and the stack frame's offsets made
+tokens, SoD's addresses kept (the base is shared); paired by equal bodies, then by the most
+similar body among functions sharing SoD references. 3.58f's tracing passes `file × 10⁶ + line`,
+so its 856 traced functions carry their source file (the released source's numbering); an
+untraced function counts with the file before it.
+
+| Source file (3.58f) | Functions | Identical | Close (≥ 0.9) | Changed | Gone | ERA added nearby |
+|---|---:|---:|---:|---:|---:|---:|
+| `erm.cpp` (ERM) | 224 | 86 | 82 | 37 | 19 | 11 |
+| `monsters.cpp` (creature abilities) | 249 | 143 | 44 | 42 | 20 | 7 |
+| `common.cpp` | 208 | 159 | 26 | 10 | 13 | 35 |
+| `crexpo.cpp` (stack experience) | 145 | 69 | 53 | 10 | 13 | 53 |
+| `npc.cpp` (Commanders) | 80 | 53 | 23 | 3 | 1 | 2 |
+| `_B1.cpp` (hooks, saving) | 59 | 36 | 14 | 5 | 4 | 3 |
+| `service.cpp` | 51 | 33 | 10 | 2 | 6 | 15 |
+| `herospec.cpp` (hero specialties) | 41 | 26 | 15 | 0 | 0 | 9 |
+| `casdem.cpp` (town demolition) | 34 | 11 | 14 | 8 | 1 | 6 |
+| `womo.cpp` (WoG's objects) | 30 | 12 | 12 | 5 | 1 | 1 |
+| `ai.cpp` | 26 | 18 | 8 | 0 | 0 | 2 |
+| `sound.cpp`, `wogsetup.cpp`, `anim.cpp`, `artifact.cpp`, `string.cpp`, `txtfile.cpp`, untraced | 68 | 39 | 18 | 6 | 5 | 25 |
+| the runtime library after WoG's objects | 180 | 23 | 11 | 32 | 114 | 134 |
+
+**WoG's own objects (1 215 functions, 478 KB): 685 identical (106 KB), 319 close (222 KB), 128
+changed (126 KB), 83 gone (24 KB); ERA adds about 170 functions there.** The runtime library
+at the section's end is mostly a different build (114 of its 180 functions unmatched). A "close" pair differs, in the samples read, by saved
+registers, the tracing's leftovers, an added argument or the line number passed to the error
+reporter; "changed" pairs are where T1d looks for rule changes. The ratio measures code shape,
+not behaviour.
+
+**The options the code reads.** The options live in one array in WoG's data (3.58f 0x830818,
+ERA 0x2771920). Read directly at a fixed address: in 3.58f slots 0 to 10 and 901 to 905 (and a few slots
+past 776 that may be other variables), in ERA 0 to 6, 9, 10 and 900 to 906 (the source names them: 0 the 8th-level dwellings, 1 the towers'
+experience, 2 and 10 leaving troops, 3 Commanders off, 4 town demolition off, 5 WoGification, 6
+Commanders hired, 7 and 8 dwellings accumulating creatures and guards, 9 Sylvan Centaurs, 900 and
+901 stack experience, 902 leaving artifacts, 903 cheats off, 904 and 905 ERM's errors, 906
+experience gain off). **No direct read of 7 and 8 in ERA's section**: where ERA reads them is
+T1d's (a plugin, or a read the scan misses). ERA's options 136, 149, 170, 171, 239 (scripts 20,
+36, 01 in 3.58f), 253 and 742, which no ERA script names (§1.6), go to T1d too: the scripts'
+loops over `UN:P(optionId)` or ERA's code.
+
+**ERA's binary patches** (`AfterWoG/*.bin`: a count, then address, length, bytes) decoded in the
+listings. Among those on: `fix towers damage` writes three bytes in SoD's battle code,
+`skeleton transformer fix` six bytes of WoG's data, `ai sod radius` nine nops in a WoG function
+(from `erm.cpp`), `view mage guild without spellbook` two in SoD's town code. **`game bug fixes
+extended.dll` names 120 hook handlers in its debug map** (double damage of the Ballista and the
+Dread Knight, the Phoenix's resurrection, the Succubus' charm, the Inferno Commander, the
+Shackles of War, the AI's quick battle, the Dracolich's block, …): decision 3's list for T1d.
+The other plugins' debug maps name few hooks (`wog native dialogs` 76, the generator's plugin 26).
+
+**ERA's JSON** (§1.9): only `wog_RMG_CustomizeObjectProperties.json` (118 numbers: the random
+map generator's objects' values, densities, zones) and `wog_CreatureBanks.json` (41: the banks'
+values and densities) set numbers, for the rmg lane later. The creature, artifact and object
+JSON (`Mods/WoG/lang/en/WoG_*_Original.json`) hold names and descriptions that override the
+tables' texts at run time.
+
+### 3.4 What it means for T1d
+
+- **The two builds share** SoD's base with WoG's hooks (every 3.58f site), the dialog library,
+  most of WoG's own code (69 % of its bytes identical or close) and the tables' numbers except
+  `zcrtrait` (four creatures' values), `crexpbon` (two bonuses) and the object lists.
+- **The gameplay differences sit** in the scripts (49 rewritten, 3 removed, 17 added), ERA's
+  additions (13 hooks, about 170 functions, the plugins, the patches, the 120 fixes) and the
+  changed functions of `erm.cpp`, `monsters.cpp` and `casdem.cpp`.
+- **Texts that announce a rule change in ERA:** Anti-Magic, Slayer against Fire Birds, the
+  Commander's regeneration.
+- **For a later harvest:** WoG's tables by CRLF; the creatures from `zcrtrait.txt`; 3.58f's
+  `zsetup01.txt` without quoting.
