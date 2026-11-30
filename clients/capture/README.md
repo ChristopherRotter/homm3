@@ -1573,8 +1573,9 @@ level alone, `Mem.write_diplomacy`: a monster's offer to join for gold). T2b1's 
 
 **The level-up's dialog** (E24 M4 T2c, design §5.5): `Mem.message_box` leaves the level-up dialog
 out (its vtable 0x63FE60); a `[[level_up]]` table holds it in its place (`Mem.level_up_box`): its
-millisecond, the `hero` (the selected one: the dialog keeps none) and its new `level`, the
-dialog's place, texts and pictures in item order (`[name, frame]`, a PCX's frame −1), the
+millisecond, the `hero` (the selected one: the dialog keeps none; since E24 M5 T6c, after a
+battle the sequence played won by another player's hero, that hero, `h3map.level_up_of`:
+provisional, a defender's level-up in a computer's turn) and its new `level`, the dialog's place, texts and pictures in item order (`[name, frame]`, a PCX's frame −1), the
 picture arguments it keeps (`offers`: the left and right `secskill.def` frames, −1 none), the
 offer `chosen` (0x7DA, 0x7DB, 0 none) and the `marks` of its two frames and its OK; a choice or the
 OK's state changed appends a table. A situation's hero may carry its `secondary` skills

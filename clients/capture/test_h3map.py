@@ -441,5 +441,47 @@ class KeptTexts(unittest.TestCase):
         self.assertGreaterEqual(count, 353)
 
 
+class LevelUpHero(unittest.TestCase):
+    """E24 M5 T6c (design §5.34; TRAPS "A level-up in another player's turn names the wrong
+    hero"): a level-up after a battle another player's hero won is that hero's, with its
+    level; every other one the selected hero's (`Mem.level_up_box`)."""
+
+    class Mem:
+        def __init__(self, box, current, heroes):
+            self.box, self.current, self.heroes = box, current, heroes
+
+        def level_up_box(self):
+            return self.box
+
+        def current_player(self):
+            return self.current
+
+        def hero(self, index):
+            return self.heroes[index]
+
+    def test_a_defender_s_level_up_in_a_computer_s_turn(self):
+        # seat-defend-level: Tan's turn (2), its hero 98 selected; Red's Yog (96) won, level 2.
+        box = {"hero": 98, "level": 1, "chosen": 0}
+        mem = self.Mem(box, 2, {96: {"owner": 0, "hero_level": 2},
+                                98: {"owner": 2, "hero_level": 1}})
+        self.assertEqual(h3map.level_up_of(mem, 96), {"hero": 96, "level": 2, "chosen": 0})
+        # No battle won, or won by the current player's hero: the box as it reads.
+        self.assertIs(h3map.level_up_of(mem, None), box)
+        self.assertIs(h3map.level_up_of(mem, 98), box)
+        mem.box = None
+        self.assertIsNone(h3map.level_up_of(mem, 96))
+
+    def test_every_kept_level_up_names_its_portrait_s_hero(self):
+        # The situations give no portrait: a hero shows its type's, `hpl<index>..`.
+        count = 0
+        for path in sorted((CLIENTS / "map/timelines").glob("*-live.toml")):
+            for u in tomllib.loads(path.read_text()).get("level_up", []):
+                portraits = [p[0] for p in u["pictures"] if p[0].startswith("hpl")]
+                self.assertEqual(portraits, [f"hpl{u['hero']:03d}" + portraits[0][6:]],
+                                 f"{path.name} at {u['at']}")
+                count += 1
+        self.assertGreaterEqual(count, 22)
+
+
 if __name__ == "__main__":
     unittest.main()
