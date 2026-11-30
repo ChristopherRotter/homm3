@@ -26,8 +26,8 @@ use super::play::{
     BLOCKERS, DWELLINGS, FAITHFUL, HERO_TEMPLATE, KINDS, LEVEL_1, MONSTER_OBJECTS, SHIPYARD_OBJECT,
     STRICT, Slots, Spot, Step, TELEPORTER_OBJECTS, TOWN_BLOCKED, TOWN_BUILDINGS, TOWN_ENTRANCE,
     TownPlan, WHIRLPOOL_OBJECT, add_town, all_objects, army, at_sea, experience, experienced,
-    lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, slots,
-    spell_plan, spell_steps, start_on, steps, teleporter_at, tile,
+    lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
+    slots, spell_steps, start_on, steps, teleporter_at, tile, town_boat_offsets,
 };
 use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack};
 
@@ -43,7 +43,7 @@ use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack};
 /// plans' teleporters (T106b1's `TELEPORTERS`), which draw nothing at the setup: [`vary`] removes
 /// and adds those the viewer never sees, so that a jump's draw or a gate's pair may differ.
 fn hygienic() -> impl Strategy<Value = super::play::Plan> {
-    spell_plan().prop_map(|mut plan| {
+    service_plan().prop_map(|mut plan| {
         plan.towns.iter_mut().for_each(hygienic_town);
         plan
     })
@@ -415,7 +415,18 @@ fn vary(
     // built there shows it to its builder and to the players that see the tile (ADV-SHY-002), so
     // that these tiles keep their terrain and what objects cover them, from each tile a Shipyard is
     // visited from (a case of `master`'s found by E09 T9b2b's stress: another player's boat built
-    // on a tile the viewer sees, as an earlier offset it never saw became land).
+    // on a tile the viewer sees, as an earlier offset it never saw became land). (E09 T60b) So is
+    // a town's spot, of its type's boat offsets from its entrance (TWN-SET-011): its Shipyard's
+    // boats lie there (TWN-SHY-001), and a town without a spot stands none (the plans' service
+    // towns make water there, `play.rs`' `towns_laid_out`).
+    let offsets = |entrance: Option<(u8, u8)>, az: u8, offsets: &'static [(i8, i8)]| {
+        offsets.iter().filter_map(move |&(dx, dy)| {
+            let (ex, ey) = entrance?;
+            let x = ex.checked_add_signed(dx).filter(|&x| x < side)?;
+            let y = ey.checked_add_signed(dy).filter(|&y| y < side)?;
+            Some((x, y, az))
+        })
+    };
     let harbour: Vec<Spot> = m
         .objects
         .iter()
@@ -425,14 +436,22 @@ fn vary(
             let (ax, ay, az) = (o.pos.x, o.pos.y, o.pos.z);
             visitable.iter().flat_map(move |&(column, row)| {
                 let entrance = ax.checked_sub(column).zip(ay.checked_sub(row));
-                shipyard_offsets().iter().filter_map(move |&(dx, dy)| {
-                    let (ex, ey) = entrance?;
-                    let x = ex.checked_add_signed(dx).filter(|&x| x < side)?;
-                    let y = ey.checked_add_signed(dy).filter(|&y| y < side)?;
-                    Some((x, y, az))
-                })
+                offsets(entrance, az, shipyard_offsets())
             })
         })
+        .chain(
+            m.objects
+                .iter()
+                .filter(|o| matches!(o.body, Body::Town(_)))
+                .flat_map(|o| {
+                    let entrance = town_entrance((o.pos.x, o.pos.y, o.pos.z));
+                    offsets(
+                        entrance.map(|(x, y, _)| (x, y)),
+                        o.pos.z,
+                        town_boat_offsets(),
+                    )
+                }),
+        )
         .collect();
     let spots =
         (0..levels).flat_map(|z| (0..side).flat_map(move |y| (0..side).map(move |x| (x, y, z))));
@@ -3916,7 +3935,7 @@ proptest! {
     /// ([`check_bank_views`]).
     #[test]
     fn views_move_as_the_events_say(
-        plan in spell_plan(),
+        plan in service_plan(),
         strict in any::<bool>(),
         seed in any::<u64>(),
         steps in spell_steps(),
@@ -4365,6 +4384,80 @@ fn vary_keeps_a_shipyard_s_boat_tiles() {
     assert_eq!(blockers(&other), [(2, 3), (0, 7)]);
 }
 
+/// [`vary`] keeps the tiles where a town's spot may lie (TWN-SET-011; E09 T60b): on an 8 × 8 map
+/// of dirt, a Castle with a Shipyard (the plans' first service town) entered at (3, 4) from Red's
+/// hero below it makes water of its two boat offsets, (2, 6) and (4, 6); with every tile unseen
+/// and turned to dirt, those two stay water, and no blocker is added over one while one is added
+/// elsewhere.
+#[test]
+fn vary_keeps_a_town_s_boat_spots() {
+    let town = TownPlan {
+        at: ((2, 0), 0),
+        faction: Some(0),
+        owner: Some(0),
+        alignment: None,
+        garrison: None,
+        buildings: 0,
+        tight: false,
+        visited: false,
+        events: Vec::new(),
+        service: Some(0),
+    };
+    let plan = super::play::Plan {
+        version: crate::model::Version::Sod,
+        side: 8,
+        two_levels: false,
+        tiles: vec![(0, 0, 0); 64],
+        players: vec![(0, true), (1, true)],
+        heroes: vec![((3, 5, 0), None), ((7, 1, 0), None)],
+        hero_types: 0,
+        backpacks: vec![],
+        skills: vec![],
+        kits: vec![],
+        nomads: None,
+        blockers: Vec::new(),
+        difficulty: 1,
+        exchange: None,
+        events: Vec::new(),
+        owners: Vec::new(),
+        teleporters: Vec::new(),
+        towns: vec![town],
+        garrisons: Vec::new(),
+        bonuses: Vec::new(),
+        banks: Vec::new(),
+        taverns: Vec::new(),
+        trades: Vec::new(),
+        casters: Vec::new(),
+    };
+    let m = lay_out(&plan);
+    let water = |m: &RawMap| -> Vec<(usize, usize)> {
+        let tiles = (0..64).filter(|&i| m.terrain.tiles[i].terrain == 8);
+        tiles.map(|i| (i % 8, i / 8)).collect()
+    };
+    assert_eq!(water(&m), [(2, 6), (4, 6)]);
+    let unseen = Unseen {
+        seed: None,
+        armies: Vec::new(),
+        tiles: vec![Some((0, 0, 0)); 64],
+        removed: Vec::new(),
+        added: vec![((2, 6, 0), 0), ((0, 7, 0), 0)],
+        moved: Vec::new(),
+        experience: Vec::new(),
+        owners: Vec::new(),
+        towns: Vec::new(),
+        added_towns: Vec::new(),
+        teleporters: Vec::new(),
+    };
+    let other = vary(&m, 0, &unseen, |_| true, |_| true);
+    assert_eq!(water(&other), [(2, 6), (4, 6)]);
+    let blockers = |m: &RawMap| -> Vec<(u8, u8)> {
+        let objects = m.objects.iter().filter(|o| o.template == 1);
+        objects.map(|o| (o.pos.x, o.pos.y)).collect()
+    };
+    assert_eq!(blockers(&m), []);
+    assert_eq!(blockers(&other), [(0, 7)]);
+}
+
 /// [`vary`] and the teleporters (E08 T106b2): on an 8 × 8 map of dirt with a column of water,
 /// where Red sees the four left columns, the entrance it sees stays, of those it never sees one is
 /// removed; the tiles they are visited from keep their surface under rock (the exit's grass, the
@@ -4494,6 +4587,7 @@ fn vary_changes_the_towns_the_viewer_never_sees_only() {
         tight: false,
         visited,
         events: Vec::new(),
+        service: None,
     };
     let plan = super::play::Plan {
         version: crate::model::Version::Sod,

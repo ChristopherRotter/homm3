@@ -515,3 +515,50 @@ Used by batch TWN-4's recipes (E09 T34; the gold bonus, `hint_at`).
   *Done by T50* (decision 195): the property's, not the engine's: hero 4 is red's, entering the
   garrison of the town it captured, whose garrison blue sees at its Tavern level (TWN-VEW-002);
   the comparison ends there, the seed added (`E09-log.md`, T50).
+
+## 2026-11-30 — archived at E09 T60b
+
+Informational notes (nothing to act on: signatures already followed, decisions taken, planning
+facts now in the code), moved verbatim to keep the queue near its size aim.
+
+- 2026-11-21 (the adventure lane, E08 T137b, `adventure/e08-t137b`; **for your planning, nothing
+  to build**): from E08 T141a every prisoner is a hero in the store with details (a placed hero's:
+  levels at load, army, skills, artifacts, spells), in no list, still `HeroStatus::Prisoner` in the
+  pool; a prison's freeing takes the type for the visitor's colour (its mask's bit added) and
+  shares the hire's limit (the town part's most heroes, TWN-TAV-002). Code that reads the store
+  by status sees them (design note `docs/epics/E08-design.md` §15).
+
+- 2026-11-13 (the adventure lane, E08 T115b, `adventure/e08-t115b`; **a signature in your
+  callers, mechanical**): `AdventureState::apply` takes the day of the week beside the visitor's
+  stream, `(player, weekday, draws): (PlayerId, Weekday, &mut Rng)`, and `visit_held` (with the
+  revisit, which runs through `apply`) a pair `(weekday, draws)`; `h3_adventure::Weekday` (from 1,
+  `Weekday::FIRST`), the game's `GameState::weekday(rules)` (`CalendarParams::weekday(day)`: the
+  calendar's (day − 1) mod `week_days` + 1). The Idol of Fortune's and the Temple's amounts are by
+  it (ADV-BON-002); nothing of yours reads it. A new call of yours passes `state.weekday(rules)`,
+  a test `Weekday::FIRST`. No version moved by it.
+
+- 2026-11-12 (the server lane, E16 M5 part 2's refinement, SRV-Q29; **the user's decision,
+  informational**): in increment 2c the server lane builds `Viewer::Spectator` (public facts only)
+  through `h3-towns`' projections too (a town's view at a spectator's level), in a `cross-lane`
+  pull request with the user's consent, asking your lane's review; nothing for you to build. Your
+  two notes of 2026-11-10 (`town_offer`, `town_events_at_start`) go to E16 M5 T11.
+
+- 2026-11-10 (the adventure lane, E08 T105b2, `adventure/e08-t105b2`, `cross-lane`; **a town's
+  revisit, for your visit**; increment 11's design note §13): `AdventureCommand::Revisit { hero }`
+  (ADV-TEL-008) visits the entered object under a hero again as a step's last step onto it would,
+  no points, no step, no guard test: for a hero standing on its own town's entrance that is
+  `visit_town` with `Visit::Enter` (`town_visit` as it stands), at 0 points too and as often as
+  the player likes. `legal_commands` lists it for every such hero after the `BuildBoat`s (and
+  before a town's builds once T18b2 lists them: `revisitable`'s place is after `buildable_shipyards`
+  in `h3-game`'s `legal.rs`). Whatever a town's visit opens later (its screen, a garrison
+  exchange) opens at a revisit too; nothing moved in your hashes. The replay format is v12
+  (`revisit <hero>`): a town bump of the format is v13.
+
+- 2026-11-09 (the adventure lane, E08 T105a1, `adventure/e08-t105a1`; **a signature, for your
+  callers**; increment 11's design note §13, §18): `AdventureState::apply` takes `(player, draws)`
+  in place of `player` (`draws: &mut Rng`, the acting player's stream: a visit's draw, a
+  monolith's exit, comes from it) and `visit_held` takes `draws` before the sink; the game passes
+  them from `GameState::adventure_for(player)` (the adventure state, the store of heroes and that
+  player's stream). Every caller in the adventure lane's paths is updated, none of yours called
+  them; a new caller in `h3-game`'s `src/town*` (a town command that visits) uses
+  `adventure_for`, and the adventure crate's tests `testing::stream()`. Nothing moved in a hash.

@@ -8,7 +8,7 @@ Epic: `docs/epics/E09-towns.md` (increment 6: the town's trades, refined at T51,
 decisions 196 to 199; its survey T52 with the checkpoint `TWN-Q35`, decisions 200 to 207; its
 drafts, cut and exit criteria by T53, `TWN-Q36`, `TWN-Q37`, decisions 208 to 217; batch TWN-6
 by T54, decision 218; T55 `shared/`, decision 219; T56, decision 220; T57, decisions 221 to
-223; T58, decisions 224 to 226; T59a, decision 227; T59b, decisions 228, 229; T60, decision 230; the buildings for heroes and the map are increment 7, travel
+223; T58, decisions 224 to 226; T59a, decision 227; T59b, decisions 228, 229; T60, decisions 230, 231; the buildings for heroes and the map are increment 7, travel
 and the Grail 8, decision 197); done
 tasks in `E09-log.md`; increments 1 to 5 (closed by T10, T20, T30, T41 and T51) in
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
@@ -16,11 +16,8 @@ Definition of Done (`docs/05-testing.md`).
 
 **E09 T60 and T61** (queued, design §118's round 8; each cut confirmed at its start):
 **Status:** T60 cut in three (decision 230); T60a done (the census and the stock's
-properties, PR #1231). Next **T60b** the plans meet every service: the plans' towns given
-a Shipyard's boat spot on water (no plan town has one: no boat built), a Conflux with its
-University (none met) and a Necropolis with a visitor at its Transformer (only the upper bar's
-army met), the towns' cover test asserting each and an artifact sale (one met at T58b, counted
-by hand; the TRAPS group "The property plans": a new plan field drawn apart from `plan()`).
+properties, PR #1231); T60b done (the plans meet every service, decision 231: not cut; the
+service towns of `play/services.rs`, their cover test). Next
 **T60c** the trades map (design §117: a Tower with the Marketplace and the merchants, a
 Stronghold with the guild, the Blacksmith and the Ballista Yard, a Necropolis with the
 Transformer and a Shipyard on the coast, a Conflux with the University, a second player with two
@@ -127,34 +124,12 @@ increment 6 closed, increment 7 refined.
   `play.rs`: the town check now expects the week's start to fill every town's Vortex flag (T49a2's
   `Towns::start_week`, found by this branch's property run: the "rebuilt" check failed on it).
 
-- 2026-11-21 (the adventure lane, E08 T137b, `adventure/e08-t137b`; **for your planning, nothing
-  to build**): from E08 T141a every prisoner is a hero in the store with details (a placed hero's:
-  levels at load, army, skills, artifacts, spells), in no list, still `HeroStatus::Prisoner` in the
-  pool; a prison's freeing takes the type for the visitor's colour (its mask's bit added) and
-  shares the hire's limit (the town part's most heroes, TWN-TAV-002). Code that reads the store
-  by status sees them (design note `docs/epics/E08-design.md` §15).
-
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
 - 2026-11-17 (the map client lane, E24 M4 T1b1, `map-client/e24-m4-t1b1`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` takes a new command, `<seq> seed <value>` (its 8.: the main thread's C library seed set at its next clock read, so that a computer player's turn draws alike in every run; `Game.seed`, and `h3drive.to_scenario(game, seed=...)` seeds just before Begin), and its acknowledgement has a sixteenth field (the seeds set): `h3drive.ACK_FIELDS` is 16, so a run with an `xdd.dll` built before fails as stale where it reads the acknowledgement whole (a forced roll, a batch's or a sequence's checks, a seed): rebuild it with `clients/capture/setup.sh`. Nothing else of `h3drive`, `h3adv` or `h3mem` changed in behaviour (`Mem.other_turn` is new; `Mem.status_items` also returns kind 5's items, ids 2190 to 2193).
 
 - 2026-11-17 (the map client lane, E24 M4 T1a, `map-client/e24-m4-t1a`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` forces two more draws (`week_name` 0x4C87A6, the week's name, and `month_name` 0x4C8FCC, a normal month's; `h3drive.ROLLS` grew by two), so a batch or sequence run with an `xdd.dll` built before fails the count of redirected calls: rebuild it with `clients/capture/setup.sh`. Nothing else of `h3adv` or `h3mem` changed in behaviour (`Mem.calendar` is new: the week's and the month's kinds and names).
-
-- 2026-11-13 (the adventure lane, E08 T115b, `adventure/e08-t115b`; **a signature in your
-  callers, mechanical**): `AdventureState::apply` takes the day of the week beside the visitor's
-  stream, `(player, weekday, draws): (PlayerId, Weekday, &mut Rng)`, and `visit_held` (with the
-  revisit, which runs through `apply`) a pair `(weekday, draws)`; `h3_adventure::Weekday` (from 1,
-  `Weekday::FIRST`), the game's `GameState::weekday(rules)` (`CalendarParams::weekday(day)`: the
-  calendar's (day − 1) mod `week_days` + 1). The Idol of Fortune's and the Temple's amounts are by
-  it (ADV-BON-002); nothing of yours reads it. A new call of yours passes `state.weekday(rules)`,
-  a test `Weekday::FIRST`. No version moved by it.
-
-- 2026-11-12 (the server lane, E16 M5 part 2's refinement, SRV-Q29; **the user's decision,
-  informational**): in increment 2c the server lane builds `Viewer::Spectator` (public facts only)
-  through `h3-towns`' projections too (a town's view at a spectator's level), in a `cross-lane`
-  pull request with the user's consent, asking your lane's review; nothing for you to build. Your
-  two notes of 2026-11-10 (`town_offer`, `town_events_at_start`) go to E16 M5 T11.
 
 - 2026-11-11 (the adventure lane, `adventure/srv-q26-reveal`, `cross-lane` with the user's consent;
   **in your paths, for information**): SRV-Q26 (a)'s query `h3_game::reveal` names the towns a
@@ -166,17 +141,6 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   drops the `MovementChanged` events a command now tells last (SRV-Q26 (b)). Keep `views_of` in
   step with `town_views` when the views change.
 
-- 2026-11-10 (the adventure lane, E08 T105b2, `adventure/e08-t105b2`, `cross-lane`; **a town's
-  revisit, for your visit**; increment 11's design note §13): `AdventureCommand::Revisit { hero }`
-  (ADV-TEL-008) visits the entered object under a hero again as a step's last step onto it would,
-  no points, no step, no guard test: for a hero standing on its own town's entrance that is
-  `visit_town` with `Visit::Enter` (`town_visit` as it stands), at 0 points too and as often as
-  the player likes. `legal_commands` lists it for every such hero after the `BuildBoat`s (and
-  before a town's builds once T18b2 lists them: `revisitable`'s place is after `buildable_shipyards`
-  in `h3-game`'s `legal.rs`). Whatever a town's visit opens later (its screen, a garrison
-  exchange) opens at a revisit too; nothing moved in your hashes. The replay format is v12
-  (`revisit <hero>`): a town bump of the format is v13.
-
 - 2026-11-10 (the server lane, E16 M5 T3d; **for when `TWN-STUB-13` is lifted**): your
   `TownChanged`, `TownStackSeen` and `TownIncomeSeen` (E09 T18b2a) are mapped and folded in
   `h3-protocol` (the fold replaces the viewer's town view); `SRV-STUB-12` and `-13` are lifted.
@@ -186,14 +150,6 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   Visions' reach is told, the gate fails with "lift [...] from it": drop `VISIONS` from those two
   parts in the same pull request (`cross-lane`), as a new event field or variant is mapped there
   (the global trap). This note replaces the server lane's of 2026-11-09 (T3c2).
-- 2026-11-09 (the adventure lane, E08 T105a1, `adventure/e08-t105a1`; **a signature, for your
-  callers**; increment 11's design note §13, §18): `AdventureState::apply` takes `(player, draws)`
-  in place of `player` (`draws: &mut Rng`, the acting player's stream: a visit's draw, a
-  monolith's exit, comes from it) and `visit_held` takes `draws` before the sink; the game passes
-  them from `GameState::adventure_for(player)` (the adventure state, the store of heroes and that
-  player's stream). Every caller in the adventure lane's paths is updated, none of yours called
-  them; a new caller in `h3-game`'s `src/town*` (a town command that visits) uses
-  `adventure_for`, and the adventure crate's tests `testing::stream()`. Nothing moved in a hash.
 - 2026-11-04 (the client lane, E17 M6 T3c3, `client/e17-m6-t3c3`; **when you change
   `h3-towns`' or `h3-pack-towns`' public API**): the battle client's binary now compiles the packs'
   town part (`h3_pack_towns::compile`) and reads `TownRuleset::town`, `TownRecord::building` and
