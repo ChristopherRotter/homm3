@@ -6144,3 +6144,131 @@ the wiki ("half the recruitment cost") and VCMI 1.7.5 (`battleGetSurrenderCost`,
 the discounts, rounded once; not the original's factor, BAT-FLE-002) are silent on the order. The
 code settles it (integer steps and one product, no table loaded at run time): no experiment; fix
 candidate B-1.
+
+### 7.65 Code reading: turns, a rebirth on the way, the facing at a strike (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "Turns"). Read: move_and_attack 0x478900 in full, stack_walk's step loop (0x442266 to
+0x4423FE), enter_hex 0x46A570, stack_fly 0x4B49C0, phoenix_rebirth_check 0x469440 in full with its
+callers, the dispatcher's hero cast (0x479036 to 0x4790EB), Defend's tests (0x479706 to 0x479735),
+Wait (0x479906 to 0x479AE4) and the common tail (0x479BD3 to 0x479DA1), the battle loop's action
+part (0x474482 to 0x474656), the Magic Mirror's redirect (0x59EE7A to 0x59EF96), every read of
+Blind's duration +0x290, strike_action's side choice (0x445BC2 to 0x445CBF), stack_neighbor 0x523DF0,
+hex_neighbor 0x523D90, melee_strike's head (0x441610 to 0x441784), adjacent_enemies_mask 0x523B20,
+the multi-headed loop's head (0x440310 to 0x44037E), stack_direction_to 0x4458B0, the turns of
+walk_step (0x43F0C7 to 0x43F0E5), the flight (0x4B4A53 to 0x4B4AF7), the teleporting move
+(0x4B4E90, stack_teleport_animation's head 0x4B4F18 to 0x4B4F76), the creature cast (0x44830B to
+0x44832D, 0x448714 to 0x44872F) and raise_stack (0x5A7665 to 0x5A767D), the army loop's hex
+(0x4636D2 to 0x463721) and berserk_candidates 0x445490 in full. The path: the human player's (the
+computer's routines only where named). Insight only, nothing copied (Q29).
+
+**A rebirth on the way (r5b).** The walker steps, enters the new hexes (enter_hex at 0x44237E: Fire
+Wall 0x59FCD0, Land Mine 0x59FB40, the moat) and walks on while the count +0x4C is above 0 (0x442383
+to 0x44238D); at 0 it stops and answers "stopped early" (0x442395). Both triggers end with the
+rebirth check (0x59FDD0, 0x59FCB2), which raises a dead creature-131 record with a cast left at once
+(raise_stack clears the dead bit, 0x5A7867) and sets its acted bit (0x46950A to 0x469516): the reborn
+stack has creatures when the walker tests, and walks on. move_and_attack strikes when the move
+answered true and the dead bit is clear (0x478976 to 0x478990): the reborn stack attacks. The
+Phoenix flies (flag `0x2`): stack_fly enters only its landing hexes, after the flight (0x4B4A1E), and
+the move handler answers true for a flight (0x4459EB); in the game the case is a Phoenix landing on a
+mine or Fire Wall to attack, reborn there, striking; a walker with `rebirth` (none in SoD) walks on.
+**Agrees:** `obstacles::enter` returns whether the stack lives after `raise::rebirths`,
+`travel_through` walks on and `travel` answers arrived, and `command::apply`'s `Plan::Attack` then
+strikes (BAT-MAG-059, BAT-MAG-028, BAT-MAG-033; the test `a_damage_spell_a_shot_and_a_mine_bring_the_rebirth_too`,
+its landing and its return, `h3-battle/src/tests/rebirth.rs`); VCMI 1.7.5 too (the unit comes back at
+its death, and `handleObstacleTriggersForUnit` answers `unit.alive() && !movementStopped`,
+`lib/battle/CBattleInfoCallback.cpp` L1237-L1296, which `doAttackAction` alone stops on,
+`server/battles/BattleActionProcessor.cpp` L242-L257); the wiki silent.
+
+**The active Phoenix its own hero's spell kills (r1).** The hero's cast (action 1) casts (0x479056)
+and ends the turn only when the active stack's count is 0 (0x47905B to 0x479060). The damage cases
+and the area and mass handlers run the rebirth check before they return (cast_spell's six calls,
+0x5A4B95, 0x5A524B, 0x5A6C61), so a reborn active Phoenix has creatures and keeps the turn, with its
+acted bit set. In that turn a move, an attack or a shot never test the bit (a good-morale roll after
+them clears it, BAT-MOR-003); Wait sets the waited bit and the pick 0x465080 passes over an acted
+stack, so a wait is its last action of the round; **Defend** tests it: a stack whose acted or
+defending bit is set gets no bonus, no defending bit and no log line, and its turn ends (0x47970C to
+0x479711, on to 0x4798DD; §7.64). **Agrees** on the turn: `Plan::Cast` ends the active stack's turn
+only when it is dead, and `raise::rebirths` marks the reborn stack `ACTED` (BAT-MAG-001, BAT-MAG-059;
+the test `an_active_phoenix_its_heros_spell_killed_comes_back_having_acted`, `tests/rebirth.rs`);
+VCMI keeps an active unit that lives after a hero's cast too (`server/battles/BattleFlowProcessor.cpp`
+L816-L831), without an acted mark (BAT-MAG-059's VCMI source). **Differs** on Defend: `Plan::Defend`
+sets `DEFENDING` whatever the stack's marks and `damage::effective_defense` gives the bonus
+(BAT-TRN-004), as VCMI's `doDefendAction` (L160-L214, no test) and the wiki's Combat page ("Defending
+grants them a 20% bonus", BAT-TRN-004's source). Only a reborn active stack is marked acted in its
+own turn (the engine sets `ACTED` at the turn's end, `turn::end_turn`): question C-Q1, with B-Q1
+(the same test), row TU-1.
+
+**A Blind the Magic Mirror redirects to the active stack (r2b).** The redirect (0x59EE7A to 0x59EF96:
+not Dispel, a target of the other side than the acting side +0x132C0, alive, the chance drawn) draws
+the new target among the acting side's records, passing over the dead and the arrow towers only
+(0x59EEE8 to 0x59EF54): the active stack is one. The hero's cast keeps the turn (above), and nothing
+after it reads Blind's duration for the active stack: +0x290's readers are the pick (0x465222), the
+melee attack (0x441D9C, 0x441E91), the Harpies' return (0x478A0D), the Enchanters (0x4481C2) and the
+computer's routines; the dispatcher's tail picks no stack (0x479C6A), and the battle loop asks only
+for Berserk (+0x284, 0x4745DF) before the controls (0x474625) or the computer (0x4744C0, 0x4744CF).
+So the blinded active stack acts in the turn it is in and passes from its next pick (a hypnotized
+active stack its controller's hero blinds alike). **Agrees:** BAT-MAG-024 says so (`Plan::Cast`
+tests only death and, through `turn::berserk_now`, Berserk; no test). VCMI 1.7.5 ends the turn of an
+active unit a hero's cast left unable to move (`!activeStack->canMove()`, Blind's `NOT_ACTIVE`;
+`BattleFlowProcessor.cpp` L816-L831, its comment naming "reflected spell like blind"); the wiki not
+consulted. The engine follows the reading against VCMI: question C-Q2, row TU-2.
+
+**The facing at a strike (§7.25's leads).** stack_neighbor 0x523DF0 takes a two-hex stack's
+directions 0 to 2 from its right hex and 3 to 5 from its left hex (its position or position ± 1 by
+the facing +0x44), 6 and 7 (above and below its middle) from its front hex as 5 and 3 facing right,
+0 and 2 facing left; hex_neighbor 0x523D90 maps 6 and 7 the same way. Turning around (0x446720)
+keeps the two hexes, so stack_neighbor names the same hex for a direction before and after a turn.
+The strike (0x445BC2 to 0x445C40) tries the directions 0 to 7 from the position for the target's
+hexes and takes the first on its current front side (0 to 2 facing right, 3 to 5 facing left), else
+6 or 7 (no turn), else the first on its back side, after which it turns around (0x445C6A); the
+struck stack picks its side the same way (stack_direction_to 0x4458B0). melee_strike's breath
+(0x44171B to 0x441762) is the stack on the hex one further than the struck hex in that direction
+(hex_neighbor of stack_neighbor of the position; for 6 and 7 by the current facing, on the line from
+the front hex through the target), the target itself excluded (its mark +0xF0, 0x441714); the
+Cerberi (creature 47, 0x441663 to 0x44170C) keep of the neighbour mask (a set bit: no enemy there,
+0x523B20) only that direction and the place on each side of it around the stack (0x660878,
+0x660898), and the loop 0x440310 strikes from the position after the turn (0x440344). So the
+strike's own turn moves nothing they measure (§7.25's question), but the facing at the strike picks
+the direction among several touching hexes and, for 6 and 7, the breath's line. That facing is the
+side's (1 − side, 0x43D846) but inside move_and_attack, whose move passes 0 (0x47896C): a walker
+faces its last step (walk_step: right for 0 to 2, left for 3 to 5), a flyer or teleporter the side
+its landing column lies on (0x4B4A53 to 0x4B4AF7, 0x4B4F18 to 0x4B4F76), and it turns back only
+after the strike (0x478A35 to 0x478A57). (A raised or reborn stack faces its side's way again,
+unanimated, 0x5A7665 to 0x5A767D. In a hidden battle the creature cast does not turn its caster
+back, 0x448722: not followed.) **The engine** (`combat::pattern_hexes`, VCMI's port; BAT-ATK-003)
+starts from the front hex by side, else the rear hex, toward the target's rear hex if adjacent, else
+its front hex. A brute force over every touching placement of a two-hex striker and a one- or
+two-hex target inside columns 1 to 15, both sides each (the side columns' missing table entries
+taken alike, BAT-QUIRK-28), agrees exactly at the side's facing against the other side's stacks
+(4 820 placements). It differs against a two-hex stack of the striker's own side (a berserk or
+hypnotized striker; the breath on 486 of 2 608 placements, the Cerberi's heads on 540) and with the
+facing turned (the breath on 504 of 2 212 one-hex and 972 of 2 608 two-hex placements, the heads on
+1 080 two-hex placements of the other side): an attacker's Dragon that flew leftwards onto (5, 6) and
+(6, 6) and strikes a stack on (6, 5), above its middle, breathes on (6, 4), the engine on (5, 4).
+VCMI keeps no facing (its head is the front hex by side); the wiki gives no geometry: question C-Q3,
+row TU-3. The computer's own breath and multi-headed estimates (0x436760 through 0x445840, 0x448AB0)
+were not re-read.
+
+**The placement (#150's call 2).** Without the bank flag the army loop takes a stack's hex from
+battle_army_hexes 0x63D0A8 (rows 0, 2, 4, 5, 6, 8, 10 of column 1 or 15) by its ordinal's place in
+loose_formation_slots 0x63D118 or tight_formation_slots 0x63D1DC (0x4636D2 to 0x463703; the
+tight one for a human side's hero with the tight bit, 0x463671 to 0x463688), and stack_setup_with_hero stores it as the position (§7.64):
+the table hex is the rear hex, the front hex one column in, without a search or a test of the other
+hex. **Agrees:** the pack's `loose_formation` and `tight_formation` name the same rows by the same
+ordinals (all 14 tables compared), and `state::closest_free` (BAT-SET-001) puts the front hex nearest
+the desired edge hex, which the front hex itself cannot take (its rear hex would stand in a side
+column), so on free hexes the rear hex lands on the table hex. The engine's search past a taken
+footprint has no counterpart in the original (whether its obstacles or war machines can take an
+army hex is the obstacle generator's point, not read).
+
+**The berserk shooter's distance (#150's call 2).** berserk_candidates 0x445490 measures a shooter's
+candidates by hex_distance 0x469670 between the two positions +0x38 (0x4455E5 to 0x4455EB): for a
+two-hex stack the hex behind it by its facing, at a berserk turn its side's, the rear hex; a walker's
+by the pathfinder's cost at the candidate's position (§7.41). The nearest are kept and one is drawn
+(0x4456D0). **Differs:** `control::searched` (BAT-MAG-025) measures between the front hexes, as VCMI
+(`getBerserkForcedAction`, `getPosition()` its head, `lib/battle/CBattleInfoCallback.cpp`
+L1542-L1563); the wiki not consulted. With a two-hex shooter (Medusas, Ice Elementals) or candidate
+the nearest set moves by a hex: berserk Archers five hexes from a defending Dragon's front hex (six
+from its rear) and from a one-hex stack shoot the one-hex stack in the original, either in the
+engine. Question C-Q4, row TU-4.
