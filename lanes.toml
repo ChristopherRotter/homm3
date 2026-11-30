@@ -299,7 +299,7 @@ paths = [
 
 # WoG's content (E35; the user, 2026-11-30, WOG-Q1): the epic, its survey (the catalogue of the WoG
 # builds), experiments and ADR draft. WoG's code and packs are built after the base game and E18,
-# split by the ADR draft (E35 decision 4); paths join when increment 2 is cut.
+# split by the ADR draft (E35 decision 4); its building paths join at increment 2's T2a (cut at T1f).
 [[lane]]
 name = "wog"
 code = "WOG"
