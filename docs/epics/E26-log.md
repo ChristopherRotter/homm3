@@ -118,3 +118,32 @@ The record of E26's tasks: what each built and decided, beyond the one line in t
 - Left for the checkpoint with the user: BAT-STUB-18 (exit criterion 2), increment 2's
   refinement from T4's numbers, the closure of increment 1.
 
+
+## T6 — the checkpoint and the closure (2026-11-30)
+
+- **The user's decisions:** (1) BAT-STUB-18: the hypnotized shooter leaves itself out, as the
+  walker does (BAT-Q58 keeps what the original does; it now names the shooter too); (2)
+  increment 2 not built: the epic closes at increment 1, the guess left as a sketch (T4: no
+  strength to gain on random armies), and the battle lane then takes its whole inbox and pauses;
+  (3) the AI lane's stalled game (its inbox note of 2026-11-21, `E25-log.md` T43: both sides'
+  fair actors chose Armageddon, which every stack's defences made the battle refuse, at every
+  turn, and defended for about 110 rounds): a refused cast is chosen again, the hero's without
+  its spell (rejected: the stack's action at once; Defend kept as a stub). ADR-0027 point 3
+  amended.
+- **Built:** `aim.rs`'s `pick` skips the shooter itself (BAT-AI-002); `choose_fair` is
+  `unchecked`'s parts on the world (`fair`): the hero's cast chosen again without each spell the
+  battle refuses until it accepts one or none is left (`hero_cast`, `hero::cast`'s `refused`),
+  a creature's refused cast decided again as the stack's action without a creature cast
+  (`action`; `walker::turn` and `shooter::shoot` take `creature_casts`), each choice's draws
+  made again from the caller's stream; `Decision::hero_cast` and `action` call the same parts, so
+  the parts still chain to `choose_fair`'s command and stream. Legality is the side's to know
+  (its legal commands are its client's and the env's mask). `POLICY_VERSION` 20.
+- **Tests:** `a_hypnotized_shooter_never_shoots_itself` (`h3-battle`'s `tests/aim.rs`: a plain
+  and an area shooter; it fails without the cut). The properties assert no fallback at all: the
+  test ruleset's random heroes carry a spell defence half the time (a spell's or a level's
+  immunity, the mind immunity, the negation): 2 145 decisions, a hero's cast chosen again in 8;
+  the harvested property plays its game 6 once more from the same streams with defences: 1 901
+  decisions, a cast chosen again in 15 (the hero's 2, a creature's 13), its earlier numbers kept
+  (114 worlds with a hidden pit, 31 twins with the pits elsewhere).
+- **Records:** the AI lane's `bots-report-v1.json` and `bots-neutral-v1.json` regenerated for
+  `POLICY_VERSION` 20 (its `batch-system-neutral-v1` bench is its to re-baseline: its inbox).

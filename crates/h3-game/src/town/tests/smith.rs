@@ -300,3 +300,5 @@ fn the_garrison_hero_buys_only_with_the_visitor_only_flag_off() {
         TownCommandError::NoVisitor,
     );
 }
+
+mod ally;

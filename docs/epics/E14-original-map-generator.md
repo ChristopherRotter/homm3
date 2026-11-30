@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 3 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; `E14-archive.md`); increments 4 to 7 cut,
-increment 4 refined (T4a to T4e, T4d cut into T4d1 and T4d2, decision 15; T4a to T4d1 done); next T4d2 · Lane: **rmg** (opened
+increment 4 refined (T4a to T4e, T4d cut into T4d1 and T4d2, decision 15; T4a to T4d2 done, decisions 17, 18); next T4e · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -104,6 +104,16 @@ objects' values and the guards' strengths read from the original rather than gue
    -19's, the same case, joined by the runner) registered together at T4d2 in one re-hash
    (`cross-lane`), with the guard tables' harvest
    (RMG-STUB-3); until then T4d1 runs the original's behaviour behind plain booleans (RMG-STUB-2).
+17. **The Keymaster colour and T4d2 whole** (the user, 2026-11-30): T4d2's first question
+   answered: the tents do not lack room, the Keymaster colour +0xF5C is never initialised (the
+   generator is a stack object), so no tent prototype matches and the original places no Border
+   Guard nor, in step 10, any Keymaster's Tent. **RMG-QUIRK-27** fix-optional: `faithful` no colour,
+   `fixed` colours from 0; its flag joins the six in T4d2's one re-hash (seven). T4d2 kept whole,
+   worker sub-agents as needed; the placed guard (and RMG-QUIRK-7's and -8's halves) is reached only
+   with RMG-QUIRK-27's fix, so unit tests check it.
+18. **RMG-QUIRK-8 retired** (the user, 2026-11-30): read again at T4d2, a shipyard's Border Guard
+   tent goes to the far template zone, never water (`rmg.txt` has no water zone terrain): not a
+   quirk, no flag. T4d2 registers six flags (RMG-QUIRK-7, -9, -10, -19, -26, -27).
 
 **Agent decisions** (change freely):
 
@@ -153,7 +163,7 @@ about one session, the oracle's set staged from the PC for each):
 | T4b | Steps 4 and 5, the towns (RMG-TWN-001 to -005), with the object placing they need (RMG-OBJ-009 to -011: `rmg_map_place_object`, `rmg_map_can_place`, the town prototypes); RMG-QUIRK-13, -23's towns' half, the open table's Ownership 0 starts; RMG-QUIRK-25's fix designed and its flag registered (`cross-lane`, a re-hash) | the cells after steps 4 and 5 and the draws to them equal |
 | T4c | Step 6's obstacle plan (RMG-CON-001 to -012): the lanes, the jagged segments and branches, the walls, the cells of no zone, the islets (the terrain painter's flush: its water and rock branches against the oracle), the joining, the cost flood, the carving, the shores sealed; RMG-QUIRK-5 | its draws equal the oracle log's prefix of step 6 (an oracle run; step 6 has one dump, its cells checked with T4d's) |
 | T4d1 | Step 6's connections but the Border Guards (RMG-CON-013 to -018, -020, -021): by land, by shipyard, by gates, by monoliths, the guards' values and monsters; RMG-QUIRK-9, -10, -11's guards' half, -19, -26 (their flags at T4d2, decision 16); the open table's 6LM10 self-connection (decision 15) | the cells after step 6 and the draws to it equal |
-| T4d2 | The Border Guards (RMG-CON-019): `rmg_border_guard_place` and its ring, the monoliths' guard, the carve's pending guard; RMG-QUIRK-7, -8; the six flags registered and the guard tables harvested (decision 16, `cross-lane`) | the flagged connections as the oracle's (`m1-2p-ready`); the flags' off halves tested |
+| T4d2 | The Border Guards (RMG-CON-019): `rmg_border_guard_place` and its ring, the monoliths' guard, the carve's pending guard; RMG-QUIRK-7, -27 (decision 17: the colour never initialised), -8 retired (decision 18); the six flags registered and the guard tables harvested (decisions 16 to 18, `cross-lane`) | the flagged connections as the oracle's (`m1-2p-ready`); the flags' off halves and the placed guard (RMG-QUIRK-27 off) tested |
 | T4e | Step 7, the junction zones (RMG-OBS-001, -002); RMG-QUIRK-1's form (decision 11); the increment's exit (a) to (e) | the cells after step 7 and the draws to it equal |
 
 ## Risks
@@ -195,4 +205,8 @@ its checkpoint) and increment 3's (T3a to T3e, its checkpoint): `E14-archive.md`
 - T4d1 (2026-11-28, decision 15): step 6's connections but the Border Guards (RMG-CON-013 to
   -018, -020, -021); the corpus's 25th case (`m1-2p-ready`, Ready or Not); step 6's draws and
   cells equal, 25 of 25; log `## T4d1`.
+- T4d2 (2026-11-30, decisions 17, 18): step 6's Border Guards (RMG-CON-019); the Keymaster
+  colour never initialised (RMG-QUIRK-27: no Border Guard nor tent in `faithful`); RMG-QUIRK-8
+  retired; six flags (62 to 67) and the guard tables harvested (`cross-lane`); step 6 still equal,
+  25 of 25; log `## T4d2`.
 

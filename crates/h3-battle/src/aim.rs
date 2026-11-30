@@ -1709,7 +1709,10 @@ fn pick(
     for (i, t) in (0u8..).zip(state.stacks.iter()) {
         let target = StackId(i);
         // In a prediction not a stack without hit points left after the planned damage (0x41EC34).
-        if !t.is_alive() || !me.may_attack(t) || ctx.spent(state, target) {
+        // Not the shooter itself: the original's loop over the side its controller fights holds a
+        // hypnotized shooter too and has no test for it (BAT-Q58, the walker's BAT-STUB-10); the
+        // engine refuses the shot at itself (ADR-0027 point 3; the user, E26's checkpoint).
+        if target == shooter || !t.is_alive() || !me.may_attack(t) || ctx.spent(state, target) {
             continue;
         }
         let fp = t.footprint(field);

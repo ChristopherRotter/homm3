@@ -340,3 +340,42 @@ side note on an own town's placed enemy visitor, TWN-VIS-002, theirs).
   open point); an attacker's win: the hero removed, told to its owner, the town captured; a
   placed visitor of another team on its own side; an ally entering a town learns its guild's
   spells at the visit's end, no capture.
+
+## T3c2 — an ally's town at a visit: the screen and the trades (2026-11-30)
+
+Branch `adventure/e10-t3c2` (`cross-lane`: the town lane's modules, decision 17; its inbox told).
+Baseline: `master` c9a3786 (CI green on c3b3fae, T3c1's merge, the same engine code); the setup's
+full baseline stopped to free the CPUs, CI's verify the baseline. Staged the originals from the PC
+at the start (58 of 58 equal to the sums of 2026-11-25). **The user** (decisions 23, 24): T3c2 whole,
+a worker sub-agent per part in turn, the town's boat read and built in the last part; an ally's
+visitor at an own town serves nothing. No new code reading: survey `E09-trades.md` §2.1, §2.2, §4.2,
+§5.4, §6.5, §7.7 had read every path (the Marketplace's click tests the owner, 0x5D388A; the
+merchants', the guild's, the Blacksmith's, the University's, the Transformer's and the Shipyard's
+none).
+
+- **The access** (`h3_game`'s `town::access`, `Access::{Own, Visit(hero)}`, `ally_visitor`):
+  another player's town is an ally's visit when its owner is the actor's ally and its visitor the
+  actor's hero; else `NotOwner`. Building, hiring, recruiting, the rows, the garrison, the guild's
+  spell book and the tavern stay the owner's.
+- **The window** (TWN-MKT-001, -002 amended): at an ally's visit only where the Artifact Merchants
+  or the Freelancer's Guild stand (a Marketplace alone `NoMarket`), its hero the visitor, at the
+  actor's count (at least 1) and treasury; the adventure's window tests no owner (unchanged).
+- **The services** (TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001 amended): the visitor the
+  student and the buyer, its army alone transformed (the ally's garrison `NotOwner`, the ally's
+  garrison hero `NotTownHero`: *agent's call*, the original's upper-bar selection not read, §12);
+  the boat on the ally's spot, the actor's, paid by it. Decision 24 was already the code's at an
+  own town (`NotTownHero`, `NoVisitor`), now tested.
+- **The screen** (TWN-VEW-004 amended; `TWN-STUB-11` had no registry entry): `Seer::view` gives
+  the town's buildings whole to an ally's visiting player; `town::Visits` around `apply` (only with
+  a recording sink and allies) tells a visit's start and end after the command; the changes during
+  it by `Told` as before. *Agent's call:* a view the command already told may be told again
+  unchanged at the visit's start or end.
+- **The listing:** an ally's visit's commands after the actor's own towns', in the own town's order.
+- **`TWN-STUB-21` lifted** (registry entry deleted). No hash, wire, replay or version moved.
+- **Tests:** `town/tests/{market,smith,university,transform,boat}/ally.rs` (each service at an
+  ally's visit and charged to the actor, refused and unlisted without its visitor or at an enemy's
+  town, an own town's ally visitor never served, the ally's garrison and garrison hero refused);
+  the view's start, end and a build during the visit.
+- **Left for T7's `shared/` amendments:** `docs/06-security.md` lines 139, 189, 339 to 340 still
+  say an ally's town waits for E10.
+

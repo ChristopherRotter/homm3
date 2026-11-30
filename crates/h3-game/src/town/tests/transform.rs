@@ -304,3 +304,5 @@ fn the_upper_bar_is_the_garrison_heros_army_where_one_stands() {
         imp
     );
 }
+
+mod ally;

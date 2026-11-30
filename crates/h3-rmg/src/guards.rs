@@ -9,7 +9,7 @@ use h3_content::Ruleset;
 
 use crate::generate::{Stream, Trace};
 use crate::objects::{MONSTERS, ObjectFault, Objects};
-use crate::part::Zone;
+use crate::part::{GUARD_STRENGTHS, GuardTables, Zone};
 use crate::settings::MapFormat;
 
 /// The call site of a guard monster's creature draw (`rmg_guard_monster_create`,
@@ -30,17 +30,6 @@ const ROE_LAST: usize = 116;
 
 /// A guard's least value (below it 0, none).
 const LEAST_GUARD: i32 = 2000;
-
-// stub: RMG-STUB-3 — the four guard tables are pack data by ADR-0029 point 5 (`packs/sod/rmg.toml`'s
-// `[generator]`, harvested `cross-lane`); kept here, with their addresses, until harvested.
-/// `rmg_guard_threshold_low` 0x6823F0 by monster strength 0 to 5.
-const THRESHOLD_LOW: [i32; 6] = [50_000, 2_500, 1_500, 1_000, 500, 0];
-/// `rmg_guard_threshold_high` 0x682408.
-const THRESHOLD_HIGH: [i32; 6] = [50_000, 7_500, 7_500, 7_500, 5_000, 5_000];
-/// `rmg_guard_factor_low` 0x682420.
-const FACTOR_LOW: [i32; 6] = [0, 2, 3, 4, 6, 6];
-/// `rmg_guard_factor_high` 0x682438.
-const FACTOR_HIGH: [i32; 6] = [0, 2, 3, 4, 4, 6];
 
 /// The packs' creature keys by the original's creature id, 0 to 144 (`h3_map`'s import codes,
 /// the packs' `# original id`; empty: the four ids CRTRAITS.TXT leaves "NOT USED"). The packs'
@@ -248,6 +237,8 @@ pub(crate) struct GuardInput<'a> {
     pub format: MapFormat,
     /// The generator's monster strength (+0x10BC), 1 to 5 (RMG-SET-005).
     pub strength: i32,
+    /// The guard value tables (the part's [`GuardTables`]).
+    pub values: &'a GuardTables,
     /// `quirk.rmg.roe_guard_walk` (RMG-QUIRK-10): RoE's draw walks from creature 144, not from the
     /// last it filtered.
     pub roe_guard_walk: bool,
@@ -272,26 +263,27 @@ pub(crate) struct NewMonster {
     pub count: i32,
 }
 
-/// A connection's guard value for its value `value` and the generator's monster strength `s`
-/// (`rmg_connection_by_land` 0x54138A, the other ways' alike; not wide): (value − low[s]) ×
-/// low factor[s] / 4 when above the low threshold, plus (value − high[s]) × high factor[s] / 4
-/// when above the high one (32-bit products, the quarters truncating), 0 under 2000. `s` is 1 to
-/// 5 (RMG-SET-005's clamp; the port clamps to the tables, which the original never leaves).
+/// A connection's guard value for its value `value`, the generator's monster strength `s` and
+/// the tables `t` (`rmg_connection_by_land` 0x54138A, the other ways' alike; not wide): (value −
+/// low[s]) × low factor[s] / 4 when above the low threshold, plus (value − high[s]) × high
+/// factor[s] / 4 when above the high one (32-bit products, the quarters truncating), 0 under 2000.
+/// `s` is 1 to 5 (RMG-SET-005's clamp; the port clamps to the tables, which the original never
+/// leaves).
 // rule: RMG-CON-018
-pub(crate) fn guard_value(value: i32, s: i32) -> i32 {
-    let s = s.clamp(0, 5) as usize;
+pub(crate) fn guard_value(value: i32, s: i32, t: &GuardTables) -> i32 {
+    let s = s.clamp(0, GUARD_STRENGTHS as i32 - 1) as usize;
     let mut g = 0i32;
-    if value > THRESHOLD_LOW[s] {
+    if value > t.threshold_low[s] {
         g = value
-            .wrapping_sub(THRESHOLD_LOW[s])
-            .wrapping_mul(FACTOR_LOW[s])
+            .wrapping_sub(t.threshold_low[s])
+            .wrapping_mul(t.factor_low[s])
             / 4;
     }
-    if value > THRESHOLD_HIGH[s] {
+    if value > t.threshold_high[s] {
         g = g.wrapping_add(
             value
-                .wrapping_sub(THRESHOLD_HIGH[s])
-                .wrapping_mul(FACTOR_HIGH[s])
+                .wrapping_sub(t.threshold_high[s])
+                .wrapping_mul(t.factor_high[s])
                 / 4,
         );
     }
@@ -412,4 +404,4 @@ pub(crate) fn create<T: Trace>(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
