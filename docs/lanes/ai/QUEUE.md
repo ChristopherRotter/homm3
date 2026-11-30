@@ -52,6 +52,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, E26's checkpoint and closure, `battle/e26-closure`, `cross-lane`
+  for your records; **yours: re-baseline `batch-system-neutral-v1`**): `h3_battle_ai::POLICY_VERSION`
+  is 20. A hypnotized shooter leaves itself out of its targets (BAT-STUB-18), and the fair actor
+  chooses a refused cast again: its hero's without that spell until the battle accepts one or none
+  is left, its creature's as the stack's action without a creature cast (ADR-0027 point 3 as
+  amended; `Decision`'s parts alike). This answers your E25 T43 note (the stalled siege game).
+  `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
+  request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
+  yours to re-baseline, and a later ceiling or ladder run meets the new version.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
   tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a
