@@ -1,0 +1,74 @@
+commands = [
+    "0 town market 0",
+    "0 answer market buy 0 6",
+    "0 answer market leave",
+    "0 end-turn",
+    "1 town market 4",
+    "1 answer market buy 1 6",
+    "1 answer market leave",
+    "1 end-turn",
+    "0 town market 0",
+    "0 answer market leave",
+]
+checkpoints = [
+    "0xb76e8f0d2da09077",
+    "0x11acd8f5f2724c31",
+    "0x4148f05fb67ffec8",
+    "0x715de0a01e039753",
+    "0x14eb42bc2c979417",
+    "0xc5c3a03d5ae5b21c",
+    "0x71f446ecddf35308",
+    "0x9b666e8f9813d604",
+    "0xa6c3b856aff9d98b",
+    "0x9b666e8f9813d604",
+]
+
+[replay]
+format = 31
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x810a2c4eb5a0373f"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 42
+adventure_state_hash_version = 31
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-trades-36.h3m"
+hash = "0x5e02d020056aa8d3"
+import_version = 30
+
+[result]
+day = 2
+final_hash = "0x9b666e8f9813d604"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 5
