@@ -168,7 +168,35 @@
       VirtualProtect's first five bytes (its hot-patch prologue) become a jump to vp_fixed, which
       fails a NULL as Windows does and hands every other call to VirtualProtectEx. h3hota.exe
       imports DDRAW.dll, not xdd.dll: the harness's run copy names this DLL instead
-      (hota-setup.sh), the installation's never changes. */
+      (hota-setup.sh), the installation's never changes.
+  12. The computer player's trace (E31 T2k, *provisional*; the runbook, "The computer's trace
+      (E31 T2k)"): with H3AI set as well, 9 calls of the computer's turn go through ai_thunk_call,
+      each only where its bytes are the call the table names (as 10.'s): ai_player_turn's
+      (0x408BD8), ai_turn_start's (0x525F01), ai_hero_turn's two (0x525F9F, the first pass;
+      0x526194, the second), ai_turn_middle's (0x525FCA), ai_town_visit's (0x526262),
+      ai_hero_destination's two (0x526878, the search; 0x430359, the walk's replan) and
+      ai_hero_walk's (0x5269D0). The computer's turn runs without waiting for the clock when no
+      human sees its heroes, so the memory cannot be polled during it: the hooks log it, one line
+      an event, to <dir>\ai.log (dir H3AI's value when it is more than one character, else
+      H3CLOCK's), appended, flushed at each turn's end: "<event> <site> <fields> <hex dumps>", the
+      site the call's address in hex, the dumps the records as memory holds them. "turn <site>
+      <colour> <day> <week> <month> <player>" before ai_player_turn (the player's record, 0x168
+      bytes); after it "hero-final <site> <index> <hero>" for each of the player's heroes (0x492
+      bytes), "town-final <site> <index> <town>" for each of its towns (0x168 bytes) and "turn-end
+      <site> <colour> <player> <ai record>" (ai_player_records 0x692950 + 0x98 x colour, 0x98
+      bytes). "start <site> <colour> <ai record>" after ai_turn_start. "hero <site> <index>
+      <hero>" before ai_hero_turn, "hero-end" after it. "middle <site> <colour> <player>" before
+      ai_turn_middle, "middle-end" after it. "town <site> <hero index> <town index>" before
+      ai_town_visit (-1 for no town). "search-end <site> <hero index> <budget> <rate> <score>
+      <candidate> <destination>" after ai_hero_destination: its budget (edx), answer (eax) and the
+      score its second argument points to, the returned ai_candidate (its first argument, 0x10
+      bytes) and the hero's +0x35 to +0x43 (15 bytes). "walk <site> <hero index> <hero> <player>"
+      before ai_hero_walk, "walk-end" after it (the hero's owner's record). The hooks run on their
+      own stack, as 10.'s; the callees' conventions: ai_player_turn this in ecx and the colour on
+      the stack, ai_turn_start and ai_turn_middle the computer's record in ecx, ai_hero_turn,
+      ai_town_visit (the town in edx), ai_hero_destination (the budget in edx, the candidate the
+      first stack argument) and ai_hero_walk the hero in ecx. The ack's nineteenth field counts
+      the hooks placed (9 with H3AI). */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -309,6 +337,7 @@ static DWORD game_thread;  /* 8.: the main thread, whatever the sound */
 static volatile LONG seed_pending, seeds_set;
 static int date_hooks; /* 9.: the ack's seventeenth field, the date imports hooked */
 static int rmg_hooked; /* 10.: the ack's eighteenth field, the generator's hooks placed */
+static int ai_hooked;  /* 12.: the ack's nineteenth field, the computer's hooks placed */
 static DWORD seed_value;
 
 static DWORD WINAPI virtual_time(void)
@@ -1246,11 +1275,11 @@ static DWORD WINAPI control(LPVOID unused)
         LeaveCriticalSection(&lock);
         f = fopen(tmp_path, "w");
         if (f) {
-            fprintf(f, "%lu %lu %ld %ld %ld %d %ld %d %d %ld %d %ld %d %d %ld %ld %d %d\n", applied,
-                    (unsigned long)t, (long)reads, (long)forced_draws, waiting, redirected,
-                    (long)refused, bink_clock, sound_hooks, (long)unfollowed, smack_clock,
-                    (long)clip_reads, summary_hooked, smack_sound, (long)bink_sound,
-                    (long)seeds_set, date_hooks, rmg_hooked);
+            fprintf(f, "%lu %lu %ld %ld %ld %d %ld %d %d %ld %d %ld %d %d %ld %ld %d %d %d\n",
+                    applied, (unsigned long)t, (long)reads, (long)forced_draws, waiting,
+                    redirected, (long)refused, bink_clock, sound_hooks, (long)unfollowed,
+                    smack_clock, (long)clip_reads, summary_hooked, smack_sound, (long)bink_sound,
+                    (long)seeds_set, date_hooks, rmg_hooked, ai_hooked);
             fclose(f);
             MoveFileExA(tmp_path, ack_path, MOVEFILE_REPLACE_EXISTING);
         }
@@ -1776,6 +1805,284 @@ static int rmg_hook_all(void)
     return n;
 }
 
+/* 12.: the computer player's trace. */
+enum ai_what {
+    AI_TURN,   /* ai_player_turn */
+    AI_START,  /* ai_turn_start */
+    AI_HERO,   /* ai_hero_turn */
+    AI_MIDDLE, /* ai_turn_middle */
+    AI_TOWN,   /* ai_town_visit */
+    AI_SEARCH, /* ai_hero_destination */
+    AI_WALK,   /* ai_hero_walk */
+};
+struct ai_hook {
+    DWORD call;   /* the call instruction */
+    DWORD target; /* what it calls */
+    enum ai_what what;
+};
+static const struct ai_hook ai_hooks[] = {
+    {0x408BD8, 0x525E80u, AI_TURN},   /* the adventure loop: ai_player_turn */
+    {0x525F01, 0x4297C0u, AI_START},  /* ai_player_turn: ai_turn_start */
+    {0x525F9F, 0x5261F0u, AI_HERO},   /* ai_player_turn's first pass: ai_hero_turn */
+    {0x526194, 0x5261F0u, AI_HERO},   /* ai_player_turn's second pass: ai_hero_turn */
+    {0x525FCA, 0x428DD0u, AI_MIDDLE}, /* ai_player_turn: ai_turn_middle */
+    {0x526262, 0x5253D0u, AI_TOWN},   /* ai_hero_turn: ai_town_visit */
+    {0x526878, 0x42E0B0u, AI_SEARCH}, /* ai_hero_search_and_walk: ai_hero_destination */
+    {0x430359, 0x42E0B0u, AI_SEARCH}, /* ai_hero_walk's replan: ai_hero_destination, mode 5 */
+    {0x5269D0, 0x42FEE0u, AI_WALK},   /* ai_hero_search_and_walk: ai_hero_walk */
+};
+#define AI_HOOKS (sizeof ai_hooks / sizeof *ai_hooks)
+#define AI_GAME 0x6994E8u      /* the game's pointer */
+#define AI_RECORDS 0x692950u   /* ai_player_records, 0x98 bytes a colour */
+#define AI_PLAYERS 0x20AD0u    /* game: the players, 0x168 bytes each */
+#define AI_HEROES 0x21620u     /* game: the heroes, 0x492 bytes each, 156 */
+#define AI_TOWNS 0x21614u      /* game: the towns' vector, 0x168 bytes each */
+
+static char ai_path[MAX_PATH];
+static FILE *ai_log;
+/* The calls under way (they nest: a walk's replan inside the walk inside the hero's turn inside
+   the player's): their hooks, return addresses, ecx, edx and stack arguments. */
+#define AI_DEPTH 8
+static int ai_open_hook[AI_DEPTH];
+static DWORD ai_open_back[AI_DEPTH], ai_open_ecx[AI_DEPTH], ai_open_edx[AI_DEPTH];
+/* The first two stack arguments as they were at the call: a callee may reuse their slots. */
+static DWORD ai_open_args[AI_DEPTH][2];
+static int ai_depth;
+/* For the asm below (the computer's turn runs on the game's main thread). */
+DWORD ai_target, ai_back, ai_game_esp;
+#define AI_STACK (1 << 18)
+__attribute__((aligned(16))) BYTE ai_stack[AI_STACK];
+
+static BYTE *ai_game(void)
+{
+    return *(BYTE **)AI_GAME;
+}
+
+/* The hero's index of a hero record's address, -1 for another. */
+static long ai_hero_index(DWORD hero)
+{
+    DWORD base = (DWORD)ai_game() + AI_HEROES;
+    if (hero < base || (hero - base) % 0x492 || (hero - base) / 0x492 >= 156)
+        return -1;
+    return (long)((hero - base) / 0x492);
+}
+
+static BYTE *ai_player(long colour)
+{
+    return ai_game() + AI_PLAYERS + 0x168 * colour;
+}
+
+/* " <hex>" of `n` bytes at `p`. */
+static void ai_hex(const BYTE *p, size_t n)
+{
+    size_t i;
+    fputc(' ', ai_log);
+    for (i = 0; i < n; i++)
+        fprintf(ai_log, "%02X", p[i]);
+}
+
+/* The colour of the computer's record at `record`. */
+static long ai_colour(DWORD record)
+{
+    return (long)((record - AI_RECORDS) / 0x98);
+}
+
+/* The turn's end: the player's heroes and towns, its record and the computer's. */
+static void ai_turn_end(long colour, DWORD eax)
+{
+    BYTE *player = ai_player(colour);
+    signed char heroes = (signed char)player[0x1], towns = (signed char)player[0x3E], k;
+    BYTE *town_base = *(BYTE **)(ai_game() + AI_TOWNS);
+    for (k = 0; k < heroes && k < 8; k++) {
+        long index = *(long *)(player + 0x8 + 4 * k);
+        if (index < 0 || index >= 156)
+            continue;
+        fprintf(ai_log, "hero-final 408BD8 %ld", index);
+        ai_hex(ai_game() + AI_HEROES + 0x492 * index, 0x492);
+        fputc('\n', ai_log);
+    }
+    for (k = 0; k < towns && k < 48; k++) {
+        signed char index = (signed char)player[0x40 + k];
+        if (index < 0 || !town_base)
+            continue;
+        fprintf(ai_log, "town-final 408BD8 %d", index);
+        ai_hex(town_base + 0x168 * index, 0x168);
+        fputc('\n', ai_log);
+    }
+    fprintf(ai_log, "turn-end 408BD8 %ld %lu", colour, (unsigned long)eax);
+    ai_hex(player, 0x168);
+    ai_hex((const BYTE *)(AI_RECORDS + 0x98 * colour), 0x98);
+    fputc('\n', ai_log);
+    fflush(ai_log);
+}
+
+/* Before a hooked call (`back` its return address, `ecx`, `edx` and `args` its registers and
+   stack arguments): the event logged; returns the call's target. */
+__attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWORD *args)
+{
+    size_t i;
+    const struct ai_hook *h = NULL;
+    for (i = 0; i < AI_HOOKS; i++)
+        if (ai_hooks[i].call + 5 == back)
+            h = &ai_hooks[i];
+    if (!h)
+        return 0; /* never: the thunk is reached from the table's calls alone */
+    if (ai_depth < AI_DEPTH) {
+        ai_open_hook[ai_depth] = (int)(h - ai_hooks);
+        ai_open_back[ai_depth] = back;
+        ai_open_ecx[ai_depth] = ecx;
+        ai_open_edx[ai_depth] = edx;
+        ai_open_args[ai_depth][0] = args[0];
+        ai_open_args[ai_depth++][1] = args[1];
+    }
+    if (!ai_log)
+        ai_log = fopen(ai_path, "a");
+    if (!ai_log)
+        return h->target;
+    switch (h->what) {
+    case AI_TURN: {
+        unsigned short *date = (unsigned short *)(ai_game() + 0x1F63E);
+        fprintf(ai_log, "turn %lX %ld %u %u %u", (unsigned long)h->call, (long)args[0], date[0],
+                date[1], date[2]);
+        ai_hex(ai_player((long)args[0]), 0x168);
+        break;
+    }
+    case AI_HERO:
+        fprintf(ai_log, "hero %lX %ld", (unsigned long)h->call, ai_hero_index(ecx));
+        ai_hex((const BYTE *)ecx, 0x492);
+        break;
+    case AI_MIDDLE:
+        fprintf(ai_log, "middle %lX %ld", (unsigned long)h->call, ai_colour(ecx));
+        ai_hex(ai_player(ai_colour(ecx)), 0x168);
+        break;
+    case AI_TOWN: {
+        BYTE *town_base = *(BYTE **)(ai_game() + AI_TOWNS);
+        long town = edx && town_base ? (long)((edx - (DWORD)town_base) / 0x168) : -1;
+        fprintf(ai_log, "town %lX %ld %ld", (unsigned long)h->call, ai_hero_index(ecx), town);
+        break;
+    }
+    case AI_WALK:
+        fprintf(ai_log, "walk %lX %ld", (unsigned long)h->call, ai_hero_index(ecx));
+        ai_hex((const BYTE *)ecx, 0x492);
+        ai_hex(ai_player(((signed char *)ecx)[0x22]), 0x168);
+        break;
+    default:
+        return h->target; /* AI_START, AI_SEARCH: after the call only */
+    }
+    fputc('\n', ai_log);
+    return h->target;
+}
+
+/* At a hooked call's return (`eax` its answer): the event logged; returns the caller's return
+   address. */
+__attribute__((used)) DWORD __cdecl ai_post(DWORD eax)
+{
+    const struct ai_hook *h;
+    DWORD ecx, edx, *args;
+    if (ai_depth == 0)
+        return 0; /* never: a call through the thunk has its return address kept */
+    ai_depth--;
+    h = &ai_hooks[ai_open_hook[ai_depth]];
+    ecx = ai_open_ecx[ai_depth];
+    edx = ai_open_edx[ai_depth];
+    args = ai_open_args[ai_depth];
+    if (ai_log) {
+        switch (h->what) {
+        case AI_TURN:
+            ai_turn_end((long)args[0], eax);
+            break;
+        case AI_START:
+            fprintf(ai_log, "start %lX %ld", (unsigned long)h->call, ai_colour(ecx));
+            ai_hex((const BYTE *)ecx, 0x98);
+            fputc('\n', ai_log);
+            break;
+        case AI_HERO:
+            fprintf(ai_log, "hero-end %lX %ld", (unsigned long)h->call, ai_hero_index(ecx));
+            ai_hex((const BYTE *)ecx, 0x492);
+            fputc('\n', ai_log);
+            break;
+        case AI_MIDDLE:
+            fprintf(ai_log, "middle-end %lX %ld", (unsigned long)h->call, ai_colour(ecx));
+            ai_hex(ai_player(ai_colour(ecx)), 0x168);
+            fputc('\n', ai_log);
+            break;
+        case AI_SEARCH:
+            fprintf(ai_log, "search-end %lX %ld %ld %ld %ld", (unsigned long)h->call,
+                    ai_hero_index(ecx), (long)edx, (long)eax,
+                    args[1] ? *(long *)args[1] : 0L);
+            ai_hex((const BYTE *)args[0], 0x10);
+            ai_hex((const BYTE *)ecx + 0x35, 15);
+            fputc('\n', ai_log);
+            break;
+        case AI_WALK:
+            fprintf(ai_log, "walk-end %lX %ld", (unsigned long)h->call, ai_hero_index(ecx));
+            ai_hex((const BYTE *)ecx, 0x492);
+            ai_hex(ai_player(((signed char *)ecx)[0x22]), 0x168);
+            fputc('\n', ai_log);
+            break;
+        default:
+            break; /* AI_TOWN: before the call only */
+        }
+    }
+    return ai_open_back[ai_depth];
+}
+
+/* A hooked call: as 10.'s rmg_thunk_call, on the hooks' own stack, with edx handed to ai_pre
+   too (pushal: eax, ecx, edx, ebx, esp, ebp, esi, edi; after pushfl edx at 24(%esp), ecx at
+   28(%esp), eax at 32(%esp)). */
+void ai_thunk_call(void);
+__asm__(".text\n"
+        ".globl _ai_thunk_call\n"
+        "_ai_thunk_call:\n"
+        "    movl %esp, _ai_game_esp\n"
+        "    movl $_ai_stack+262144, %esp\n"
+        "    pushal\n"
+        "    pushfl\n"
+        "    movl _ai_game_esp, %eax\n"
+        "    leal 4(%eax), %edx\n"
+        "    pushl %edx\n"
+        "    pushl 28(%esp)\n"
+        "    pushl 36(%esp)\n"
+        "    pushl (%eax)\n"
+        "    call _ai_pre\n"
+        "    addl $16, %esp\n"
+        "    movl %eax, _ai_target\n"
+        "    popfl\n"
+        "    popal\n"
+        "    movl _ai_game_esp, %esp\n"
+        "    leal 4(%esp), %esp\n"
+        "    call *_ai_target\n"
+        "    movl %esp, _ai_game_esp\n"
+        "    movl $_ai_stack+262144, %esp\n"
+        "    pushal\n"
+        "    pushfl\n"
+        "    pushl 32(%esp)\n"
+        "    call _ai_post\n"
+        "    addl $4, %esp\n"
+        "    movl %eax, _ai_back\n"
+        "    popfl\n"
+        "    popal\n"
+        "    movl _ai_game_esp, %esp\n"
+        "    jmp *_ai_back\n");
+
+/* Hooks the table's calls (each where its bytes are what the table says); returns how many. */
+static int ai_hook_all(void)
+{
+    size_t i;
+    int n = 0;
+    for (i = 0; i < AI_HOOKS; i++) {
+        const struct ai_hook *h = &ai_hooks[i];
+        BYTE *at = (BYTE *)h->call;
+        DWORD rel;
+        memcpy(&rel, at + 1, sizeof rel);
+        if (at[0] != 0xE8 || h->call + 5 + rel != h->target)
+            continue;
+        n += rmg_patch(h->call, 0xE8, (DWORD)ai_thunk_call);
+    }
+    FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+    return n;
+}
+
 /* 11.: VirtualProtect as Windows answers a NULL for the old protection. */
 static BOOL WINAPI vp_fixed(void *addr, SIZE_T size, DWORD prot, DWORD *old)
 {
@@ -1851,6 +2158,15 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
                                        (FARPROC)fixed_local_time) != NULL)
                          + (hook_by_name(exe, "kernel32.dll", "GetSystemTime",
                                          (FARPROC)fixed_system_time) != NULL);
+        }
+    }
+    {
+        /* 12.: the computer's trace, in H3AI's directory or the clock's. */
+        char named[MAX_PATH - 8];
+        DWORD m = GetEnvironmentVariableA("H3AI", named, sizeof named);
+        if (m > 0 && m < sizeof named) {
+            snprintf(ai_path, sizeof ai_path, "%s\\ai.log", m > 1 ? named : dir);
+            ai_hooked = ai_hook_all();
         }
     }
     if (GetEnvironmentVariableA("H3RMG", NULL, 0)) {
