@@ -1114,6 +1114,12 @@ lane's, later). With ERA as the oracle the classes become:
 5. **Interface, crashes, the presentation's random draws, ERM, the platform:** out.
 6. **Exploits:** always fixed (AGENTS.md), whatever ERA does.
 
+**Decided** (the user, 2026-11-30, WOG-Q3; the epic's decisions 8 to 11): the oracle is ERA 2.304
+as proposed; ERA's fixes of SoD's bugs are **an ERA profile** that sets those bugs' flags to fixed
+when chosen (not tied to `wog`); ERA's rule changes are **optional switches** that can take
+ERA's or HotA's variant of the same SoD rule (E18's shape); the core, then every option, as
+proposed below.
+
 **What is built, and the order** (for T1f): the pack and the options registry first; then
 stack experience; Commanders; the new creatures with the 8th level and their dwellings; the
 artifacts, banks and objects (after E12); then the options in batches by lane — the 88 rules on
