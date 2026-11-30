@@ -162,3 +162,60 @@ splits; §2.6's "0, 24, 77 missing" are files ERA keeps under 78, 54 and 1.
 **Not done, as scoped:** no semantic reading of each script pair, function or plugin (T1d's, per
 feature); the ratios measure code and command shape, not behaviour. The ERA CHANGELOG's per-script
 history was not read (a source for T1d).
+
+## T1d — the survey of every feature and ERA fix, the checkpoint (2026-11-30, increment 1)
+
+**Scope, as refined** (verbatim from the epic):
+
+- **T1d The survey** (next; `docs/rules/surveys/E35-wog.md`). One entry per feature: the core
+  (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
+  heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
+  touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),
+  its difference between the builds, its random draws, a size estimate, and its classification
+  (WoG rule, ERA fix, slip, interface only). The ERA fixes listed with a proposed
+  classification. **Stop for the user:** the oracle (decision 1), the mod set and each fix's
+  class (decision 3), which features are built and in what order.
+
+**Done** in a cloud sandbox with the user present for the checkpoint.
+
+- **Staged** from the PC: `era-2.304.tar`, `t1c-listings.tar` and 3.58f's `main1` to `main5`
+  (checked against `package.sha256`, unpacked with `unrar`).
+- **Read for facts** (decision 7): `wog features.html` (byte-identical to 3.58f's `WoG
+  Features.htm`: it describes 3.58f), split by section, the core's sections read; the dialog's
+  texts of both builds compared option by option (word similarity of the descriptions); every
+  ERA script's header (its change notes since 2004); ERA's `CHANGELOG.md`, its `game bug fixes
+  extended.dll` entries (about 150 bullets) and a keyword filter of its WoG entries (264 lines);
+  the AfterWoG `fix towers damage` patch disassembled (a reversed division made a
+  multiplication, in the arrow tower's target choice and the battle's end test).
+- **Counted** with scratch tools (in `/home/claude/t1d`, not kept: an options table from both
+  dialogs, the scripts' command and random-draw counts per pair, the generator of §4.2's tables
+  from hand-written annotations): 233 option numbers, 207 in both builds.
+- **Cross-referenced** ERA's fixes with the ledgers: BAT-QUIRK-5, -13, -17, -20, -22, -25, -29,
+  ADV-QUIRK-18, -46, -54, the Dimension Door entries, AI-QUIRK-2 and -4, TWN-QUIRK-18.
+
+**Findings** (survey §4): the core is 17 entries, three XL (stack experience, Commanders, the
+new creatures); the options are 208 WoG rules (88 on by default), 5 ERA rules, 18 interface, 2
+out; their 82 rule scripts weigh 10 L, 32 M, 40 S. ERA's fixes fall into seven groups: SoD's
+battle, adventure and computer bugs (many already in the ledgers), WoG's own bugs, ERA's rule
+changes shipped as fixes (luck, starting armies, the first dwellings, the computer's spoils,
+poison and Dispel, Shackles of War), the battle's random stream, and interface or crashes. Of 33
+AfterWoG patches four touch rules among the 21 on; the 12 off are not in the oracle.
+
+**The checkpoint** (WOG-Q3, one `AskUserQuestion` round of four, a recommendation each):
+
+1. The oracle: **ERA 2.304 + WoG 3.9.20** (recommended) — decision 8.
+2. ERA's fixes of SoD's bugs: the user's own answer, **an ERA profile** that, when used, sets the
+   relevant bugs' flags to fixed — decision 9 (over "fixed whenever WoG is on", recommended).
+3. ERA's rule changes: the user's own answer, **optional switches** built so that the engine can
+   plug in ERA's or HotA's behaviour, as the two will overlap or collide — decision 10 (over
+   "rules of the wog set", recommended).
+4. The build: **the core, then every option** (recommended) — decision 11.
+
+**Handed on:** the hota lane's inbox (decision 10: HotA's changes to the same SoD rules are the
+other variant of each switch). T1e takes decisions 9 and 10 into the ADR draft and E18's
+requirements.
+
+**Not done, as scoped:** no rule written to the catalog; each feature's full reading (its
+script pair line by line, its functions, `ERM-Help.chm`, the wiki) is its build's. A source for
+later: ERA's changelog links the plugins' sources (`daemon1995/h3era_plugins`), not read
+(decision 7 applies; its licence to note when read).
