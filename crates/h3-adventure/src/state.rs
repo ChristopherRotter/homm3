@@ -140,6 +140,7 @@ mod economy;
 mod events;
 mod factory;
 mod flags;
+mod freed;
 mod garrisons;
 mod hill_fort;
 mod holds;

@@ -264,8 +264,8 @@ pub struct MarketView {
     pub place: MarketSeen,
     /// What the window offers (`h3_adventure::AdventureState::market_offers`).
     pub offers: MarketOffers,
-    /// With the transfer's screen, every other player of the game in order (ADV-MKT-004); none
-    /// without it.
+    /// With the transfer's screen, every other player of the game not defeated in order
+    /// (ADV-MKT-004; GAM-END-003, since E10 T4); none without it.
     pub recipients: Vec<PlayerId>,
 }
 
