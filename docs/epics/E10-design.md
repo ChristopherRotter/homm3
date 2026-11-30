@@ -143,7 +143,15 @@ requests (decision 17), the town lane's inbox told at each.
   another team's step onto the gate of a town whose visitor is the owner's ally. Its original rule
   (is the garrison merged into the ally's army, TD-7, and whose side is it) is **read at T3c's
   start** (`town_visit` 0x4AAFD0 with `town_defended` 0x5BDFE0; survey `E09-towns.md` §7.2, §9.2)
-  and checked by batch GAM-1's row 8 (§19).
+  and checked by batch GAM-1's row 8 (§19). **As read and built (T3c1, 2026-11-30; decision 22;
+  survey §6.1):** the garrison merges into the ally's hero's army as into an own visitor's
+  (TD-7), and the siege is the **town owner's side** (`town_visit` passes the town's owner,
+  0x4AB319; `battle_side_setup` 0x4639F0 side 1's player): its seat, funds, human flag and
+  colour; the hero's own facts stay its owner's (the merge's slots, the battle's changes, the
+  levels, the loss: `hero_level_up` 0x4DA720 reads its +0x22). VCMI keeps the hero's owner's side.
+  *Agent's call:* a visitor of another team than the town owner's (a map's placement alone)
+  defends on its own side. `h3_game`'s `town::defending_side` (the seat in `start_battle`), the
+  heroes' owners in `end_battle`; no hash, no wire change.
 - **Town Portal** lists the towns of the hero's team (survey §6): written into `ADV-STUB-20`'s
   reason by T3a for E09's increment 7, which builds the spell.
 
@@ -338,7 +346,7 @@ build's rounds 3 and 4 start from the readings and round 6 folds its outcome in.
 | Row | What | Predicted | Settles |
 |---|---|---|---|
 | GAM-1-7 | Red and Blue humans on two teams, Tan computer: Red, without a town, loses its last hero attacking Tan's in its own turn | GENRLTXT 96, then the turn passes to Blue at once (or End Turn alone is offered) | §11's turn |
-| GAM-1-8 | Red and Blue allied humans, Tan computer: Blue's hero visits Red's town (with a garrison); Tan's hero steps onto the gate | as T3c's reading (§7): the defending army and side | §7's siege |
+| GAM-1-8 | Red and Blue allied humans, Tan computer: Blue's hero visits Red's town (with a garrison); Tan's hero steps onto the gate | as T3c1's reading (§7): a siege, Red's garrison merged into Blue's hero's army, the defending side Red's (Red's colour, Red plays it) | §7's siege |
 
 Rows 1 to 3 and 5 to 7 need colours started without a town or a hero: T5a checks the writer's
 fields and asks the battle lane's consent for any it adds. A verdict against a reading moves its rule in round 6 (T6), before the audit.

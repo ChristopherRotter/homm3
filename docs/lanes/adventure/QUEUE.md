@@ -14,16 +14,17 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
 - **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
   (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
-- **T3c** (`cross-lane`, the town lane's files; its inbox told at the start, 2026-11-30): an
-  ally's town (§7), cut in two (decision 22). **T3c1 in progress** (`adventure/e10-t3c1`): the
-  siege of an ally's visitor, read (`town_visit` 0x4AB319 the town's owner as the defending side's
-  player; `battle_side_setup` 0x4639F0, `adventure_battle` 0x4AD500), its rule written (TWN-SIE-001
-  amended) and tested; the guild teaching an ally entering a town tested. **T3c2** next: the town
-  screen at an ally's visit (its buildings to the visitor's player, `TWN-STUB-11`), the trades
-  (`TWN-STUB-21` lifted), building and recruiting the owner's.
+- **T3c1 done** (2026-11-30, `adventure/e10-t3c1`; decision 22; `E10-log.md`): the siege of an
+  ally's visitor read and built (the town owner's side, the hero's own facts its owner's;
+  TWN-SIE-001, -002 amended), the guild teaching an ally entering a town tested.
+- **T3c2** (`cross-lane`, the town lane's files; its inbox told at T3c1's start): an ally's town
+  screen at a visit (its buildings to the visitor's player, `TWN-STUB-11`), the trades
+  (`TWN-STUB-21` lifted: the Marketplace's window, the Artifact Merchants and the Freelancer's
+  Guild at the visitor's player's count, TD-29; the University, the Skeleton Transformer and the
+  Blacksmith; the listing), building and recruiting the owner's (`NotOwner`).
 - **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
   (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3c1 in progress, T3c2 next.
+- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3c2 next.
 
 ## Inbox
 

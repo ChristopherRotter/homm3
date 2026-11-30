@@ -115,28 +115,61 @@ fn an_ally_s_visitor_defends_on_the_town_owner_s_side_with_the_garrison_merged_i
     assert!(after.battle(GREEN).is_none());
     let refused = after.clone();
     let command = GameCommand::Battle(Command::Defend);
-    assert!(apply(&mut after, &rules, Actor::Player(GREEN), command, &mut Vec::new()).is_err());
+    assert!(
+        apply(
+            &mut after,
+            &rules,
+            Actor::Player(GREEN),
+            command,
+            &mut Vec::new()
+        )
+        .is_err()
+    );
     assert_eq!(after, refused);
 }
 
-// covers: TWN-SIE-001, TWN-SIE-002, GAM-BAT-002, GAM-BAT-008, TWN-CAP-003
+// covers: TWN-SIE-001, TWN-SIE-002, GAM-BAT-002, GAM-BAT-008, TWN-CAP-003, GAM-TEM-004
 #[test]
 fn the_ally_s_hero_keeps_its_gains_as_its_owner_s_or_leaves_for_the_capture() {
     let rules = merge_rules();
     let imp = rules.core().creature_by_key("t:imp").unwrap();
-    // Red's lone imp falls to the merged army: green's hero, blue's side the winner, keeps the
-    // merged army's creatures and gains the battle's experience, told to green alone; its levels
-    // are green's to choose.
-    let mut game = game(&rules, &allied(&rules, vec![stack(1, imp, 1)]));
+    // Red's lone gog falls to the merged army, killing two of its imps first: green's hero, blue's
+    // side the winner, keeps the merged army's creatures and gains the battle's experience, told
+    // to green alone; its levels are green's to choose.
+    let gog = rules.core().creature_by_key("t:gog").unwrap();
+    let mut game = game(&rules, &allied(&rules, vec![stack(1, gog, 1)]));
     let mut events = step_onto_gate(&rules, &mut game);
-    events.extend(play(&mut game, &rules, fight));
+    let fought = play(&mut game, &rules, fight);
+    events.extend(fought.iter().cloned());
     assert!(game.battle(RED).is_none() && !captured(&events));
     assert!(game.adventure().hero(HERO).is_none());
-    let kept = &game.adventure().hero(BLUE_HERO).unwrap().army;
+    let kept = game.adventure().hero(BLUE_HERO).unwrap().army.clone();
     let (army, _) = merged(&rules);
     let creatures = |stacks: &[ArmyStack]| stacks.iter().map(|s| (s.slot, s.creature)).collect();
-    let both: (Vec<_>, Vec<_>) = (creatures(kept), creatures(&army));
+    let both: (Vec<_>, Vec<_>) = (creatures(&kept), creatures(&army));
     assert_eq!(both.0, both.1);
+    // Its losses told to its owner's ally, blue, as its other changes (GAM-TEM-004): each slot
+    // the battle changed.
+    let lost: Vec<_> = army
+        .iter()
+        .zip(&kept)
+        .filter(|(was, is)| was != is)
+        .map(|(_, is)| (BLUE, is.slot, Some(*is)))
+        .collect();
+    assert!(!lost.is_empty());
+    let seen: Vec<_> = fought
+        .iter()
+        .filter_map(|event| match *event {
+            GameEvent::HeroStackSeen {
+                player,
+                hero: BLUE_HERO,
+                slot,
+                stack,
+            } => Some((player, slot, stack)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(seen, lost);
     assert_eq!(experience(&events), [GREEN]);
     assert!(game.level_up(BLUE).is_none());
     while game.level_up(GREEN).is_some() {
@@ -189,4 +222,3 @@ fn a_placed_visitor_of_another_team_than_the_town_s_defends_on_its_own_side() {
     assert_eq!(battle_at.owners(), [Some(RED), Some(GREEN)]);
     assert_eq!(battle_at.heroes(), [Some(HERO), Some(BLUE_HERO)]);
 }
-
