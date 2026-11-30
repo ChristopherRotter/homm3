@@ -50,8 +50,8 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
   **T60c (2026-11-30):** no file of T3c2's touched either: a new fixture `e09-trades-36.h3m` with
   its tests (`h3-map`'s `town_trades_map.rs`, no ally on it), eight `town-trades-*-s1` goldens
-  (the counts 138) and the workload `legal-trades-36`; whichever of T3c2 and T60c merges second
-  re-records the other's goldens if its hash or wire moved.
+  (the counts 138) and the workload `legal-trades-36`. T3c2 merged first (#1252) with no hash,
+  wire or replay moved: T60c merged it in, its map tests and goldens unchanged.
 
 - 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
   consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
@@ -69,6 +69,7 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
   TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
   `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
+
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
   teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:

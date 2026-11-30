@@ -18,13 +18,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   increment 6 closed, increment 7 refined with the user). In the inbox for review: E08 T141a's
   note (2) (the Thieves' Guild's best hero row may follow `AdventureState::hero_list`); the AI
   lane's E31 note (a town's creature upgrade: where planned?); E10 T3c1's (an enemy hero placed on
-  an own town's gate: the original opens the town, no siege). For the next `shared/` pull
+  an own town's gate: the original opens the town, no siege); E10 T3c2's (#1252: an ally's town
+  at a visit, `TWN-STUB-21` lifted, the trades' catalog entries amended). For the next `shared/` pull
   request: ADR-0028 point 6's `marketplaces(store, part, player)` is `(store, part, towns)` as
   built (design §103's *As built*). For T61: design §117's "a Bone Dragon … refused" reads against
   TWN-TRF-001 (decision 232: the Bone Dragon becomes a Skeleton); `legal-trades-36` found an open
   window's answers half of a listing (`E09-log.md`, T60c). Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13` (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss
-  condition), `-17` (increment 8), `-18` (E13), `-21` (E10's teams; E10 T3c2 lifts it).
+  condition), `-17` (increment 8), `-18` (E13).
 - **Open pull requests:** T60c's (`town/e09-t60c`, `cross-lane`); watch it until it merges
   (T60b's #1242 merged 2026-11-30).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
