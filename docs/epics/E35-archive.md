@@ -29,7 +29,9 @@ open and the decisions that apply to the whole epic. Each task's full record is 
   what, maps, ERM, randomness, sources, the vision), WoG's requirements for E18 with the switches
   and the profiles' flags (survey §5); reviewed (decisions 12 to 15, WOG-Q4); ADR-0009 amendment 4
   and the vision in `shared/e35-t1e`. Record: `E35-log.md`, `## T1e`.
-- **T1f The cut** of increments 2 onwards, each with its owner, rules, ledger entries and exit.
+- **T1f The cut** — done 2026-12-01: increments 2 to 14, each with its owners, options, rules'
+  homes, ledger entries and exit; increment 2 refined (T2a to T2f); the checkpoint (decisions 16
+  to 19, WOG-Q5). Record: `E35-log.md`, `## T1f`.
 
 **Increment 1's exit:** both builds catalogued with hashes (or 3.58f's absence recorded with the
 user's decision); every WoG feature and ERA fix in the survey; decisions 1 and 3 answered; the

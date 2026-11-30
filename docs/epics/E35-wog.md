@@ -104,6 +104,21 @@ survey's §1 has it in full.
     The session's proposals of the refinement (the pack, options as a closed registry, the new
     state with the bench gate, the vision's amendment, E18's shape) are in the ADR draft.
 
+**Decisions at T1f** (the user, 2026-12-01, WOG-Q5; the cut, "How the building is cut" below):
+
+16. **The building is cut by feature** in decision 11's order, with **ERA's layer right after the
+    pack** (increment 3; recommended, over after the core and last): ERA's SoD rules (luck alone
+    changes every battle the oracle plays) exist before WoG's features are compared with ERA, and
+    the switches are built beside HotA's.
+17. **The lanes' items go out per increment**, at its first task (recommended, E34's way; over
+    every lane's items now, marked blocked): lane queues are read at every start. **The SoD bugs
+    ERA fixes that no ledger holds go now** (survey §5.3, "New flags") to the battle, adventure,
+    rmg and ai lanes as checks for `faithful`: they concern SoD alone.
+18. **Decision 13's defaults confirmed** (T1e's reading of "Flags, era on"): `faithful` replays
+    3.58f's bug, both ERA profiles have ERA's fix, `strict-fixed` fixes it.
+19. **The later layers are in the cut** (all three chosen): the computer player in WoG games (11),
+    the generator (13) and WoG with HotA (14), each scoped at its start.
+
 ## Scope
 
 - Sourcing and cataloguing the WoG builds (ERA 2.304 as installed; WoG 3.58f from the user's
@@ -131,16 +146,16 @@ Scope, tasks and exit verbatim in `E35-archive.md`; each task's record in `E35-l
 
 | Increment | Closed | What it gave |
 |---|---|---|
-| 1 — The reading, the oracle, the survey | 2026-12-01 (T1f, WOG-Q5) | ERA 2.304 and 3.58f catalogued and diffed, the survey (17 core entries, 233 options, ERA's fixes), the oracle and the mod set (decisions 8 to 11), the ADR draft (decisions 12 to 15), the cut (decisions 16 onwards) |
+| 1 — The reading, the oracle, the survey | 2026-12-01 (T1f, WOG-Q5) | ERA 2.304 and 3.58f catalogued and diffed, the survey (17 core entries, 233 options, ERA's fixes), the oracle and the mod set (decisions 8 to 11), the ADR draft (decisions 12 to 15), the cut (decisions 16 to 19) |
 
 ## How the building is cut (T1f)
 
-By feature, in decision 11's order: the pack and the options (2), ERA's layer (3), the core (4 to 8),
-the options (9, 10), then the layers that wait for other epics (11 to 14). Each increment names
-its owners (decision 15: the wog lane its pack, harvest and `h3-wog`; the owning lanes their rules),
-the options it builds (the survey's numbers, §4.2; every one of the 233 placed once: 213 rule
-options, 18 interface options to the clients, 2 out), its rules' homes, its ledger entries and its
-exit. **For every increment:**
+By feature, in decision 11's order (decisions 16, 19): the pack and the options (2), ERA's layer
+(3), the core (4 to 8), the options (9, 10), then the layers that wait for other epics (11 to 14).
+Each increment names its owners (decision 15: the wog lane its pack, harvest and `h3-wog`; the
+owning lanes their rules), the options it builds (the survey's numbers, §4.2; every one of the 233
+placed once: 213 rule options, 18 interface options to the clients, 2 out), its rules' homes, its
+ledger entries and its exit. **For every increment:**
 
 - **Waits for** E18's refinement (the shape, survey §5.1) and the base game's epics it names
   (decision 4); E18 may reshape increments 2 and 3, and the cut is amended then.
@@ -158,7 +173,8 @@ exit. **For every increment:**
   are fixed in every profile, no flag.
 - **The wire:** a new command, event or observed field is mapped by the server lane in the same
   pull request (`docs/HANDOFF.md`, "Engine types on the wire").
-- **Inboxes:** an increment's items go to its lanes' inboxes when it starts (its first task).
+- **Inboxes:** an increment's items go to its lanes' inboxes when it starts (its first task;
+  decision 17).
 
 ## Increment 2 — The `wog` pack, the options, the harness (refined)
 
@@ -215,8 +231,7 @@ is committed but numbers and names (decision 6, Q13); the readers' tests use syn
 
 Exit: a game with `wog` loads WoG's content and overrides and sets up with its options (none yet
 built); SoD's games unchanged (replays and hashes); every harvested value traced to its source; the
-harness records ERA (or its absence and the fallback are recorded); increment 3's items in its
-lanes' inboxes.
+harness records ERA (or its absence and the fallback are recorded).
 
 ## Increments 3 to 14 — cut (T1f)
 
@@ -225,16 +240,17 @@ W14), increment 2. *Owners:* battle (the profiles in `base` and its ledger), eac
 ledger's columns, flags and switches; wog (the pack's toggles, the oracle's configuration).
 *Builds:* `base:era-base` and `base:era-fixed` (ADR draft point 5); two more defaults in every
 ledger entry; §5.3's flags (five off, four compared, BAT-QUIRK-25 split); the new flags for the SoD
-bugs ERA fixes that no ledger holds (§5.3); the 13 switches' `era` variants (§5.2): luck, Shackles
-of War, poison and Dispel, a monster's spell power, innate resistance (battle); the starting army,
-the map dwellings' growth with WoG's options 7 and 8, the Hill Fort, specialists' upgrades, the
-spells after Town Portal (adventure); the starting dwellings (town); the computer's spoils (ai);
-the Crypts' limit (rmg). *Options:* 7, 8. *Rules:* each `era` variant beside SoD's rule
-(BAT-LCK, BAT-FLE, GAM-SET, TWN-SET, ADV-HFT, …). *Ledgers:* the battle, adventure, town, rmg and
-ai ledgers' columns and new flags (`faithful` on; `strict-fixed`, `era-base`, `era-fixed` off).
-*Exit:* both ERA profiles chosen at setup; each switch's `era` variant built and tested under every
-variant built so far (HotA's where E34's M4 has built it); a game without `wog` under `faithful`
-and `strict-fixed` unchanged; the harness plays the oracle's configuration as the engine does.
+bugs ERA fixes that no ledger holds (§5.3; the lanes check them from T1f's notes, decision 17); the
+13 switches' `era` variants (§5.2): luck, Shackles of War, poison and Dispel, a monster's spell
+power, innate resistance (battle); the starting army, the map dwellings' growth with WoG's options 7
+and 8, the Hill Fort, specialists' upgrades, the spells after Town Portal (adventure); the starting
+dwellings (town); the computer's spoils (ai); the Crypts' limit (rmg). *Options:* 7, 8. *Rules:*
+each `era` variant beside SoD's rule (BAT-LCK, BAT-FLE, GAM-SET, TWN-SET, ADV-HFT, …). *Ledgers:*
+the battle, adventure, town, rmg and ai ledgers' columns and new flags (`faithful` on;
+`strict-fixed`, `era-base`, `era-fixed` off). *Exit:* both ERA profiles chosen at setup; each
+switch's `era` variant built and tested under every variant built so far (HotA's where E34's M4 has
+built it); a game without `wog` under `faithful` and `strict-fixed` unchanged; the harness plays the
+oracle's configuration as the engine does.
 
 **4 — Stack experience.** *Needs:* E18 (W2, W6, W15), increment 2 (3 for comparing with the
 oracle). *Owners:* wog (creates `h3-wog`: ranks 0 to 10, the bonus table, merging, the gain, the
@@ -283,20 +299,19 @@ ERA's; without `wog` unchanged.
 **8 — The objects, the banks, WoGification, WoG's maps.** *Needs:* E12 (map objects), E18 (W8, W12,
 W13), increments 6 and 7 (what WoGification places). *Owners:* adventure (WoG's map objects, the six
 banks, the Sphinx's blessings and curses with a typed answer, WoGification as a stage between the
-import and the game's build, the 0x33 import with its ERM dropped and a warning); battle (the
-banks' battles where they differ). *Options:* 5, 137 to 143, 165, 195, 196, 242, 252. *Rules:*
-`ADV-`. *Ledger:* ERA's bugs as found. *Exit:* a WoG map imports; WoGification draws at the
-oracle's draw points and counts (ADR draft point 11); each object and bank as ERA's; without
-`wog` unchanged.
+import and the game's build, the 0x33 import with its ERM dropped and a warning); battle (the banks'
+battles where they differ). *Options:* 5, 137 to 143, 165, 195, 196, 242, 252. *Rules:* `ADV-`.
+*Ledger:* ERA's bugs as found. *Exit:* a WoG map imports; WoGification draws at the oracle's draw
+points and counts (ADR draft point 11); each object and bank as ERA's; without `wog` unchanged.
 
 **9 — The options I: on by default (68).** *Needs:* the core features each option extends
 (increments 4 to 8). *Owners:* adventure (43: the objects 11 to 18, 21, 26, 28 to 32, 43, 44, 52,
-60, 70, 104, 107 to 110, 145; Week of Monsters 20, 134, 136, 200; Mithril 36, 170, 171; 58, 65,
-132, 133, 181, 192, 225; the hero skills 35, 103, 217 in `h3-heroes`); battle (16: the enhanced
-skills 201 to 206 and 208 to 214, their hero-level parts in `h3-heroes`; 33, 34, 102); town (105); the setup's (the map rules' page 101; the bans on by default 146 to
-148, 150, 151, 197, 224). A script's options that are off may come with it where they share its
-code. *Rules:* in the catalog of the context each changes. *Exit:* every option on by default
-built and tested on and off.
+60, 70, 104, 107 to 110, 145; Week of Monsters 20, 134, 136, 200; Mithril 36, 170, 171; 58, 65, 132,
+133, 181, 192, 225; the hero skills 35, 103, 217 in `h3-heroes`); battle (16: the enhanced skills
+201 to 206 and 208 to 214, their hero-level parts in `h3-heroes`; 33, 34, 102); town (105); the
+setup's (the map rules' page 101; the bans on by default 146 to 148, 150, 151, 197, 224). A script's
+options that are off may come with it where they share its code. *Rules:* in the catalog of the
+context each changes. *Exit:* every option on by default built and tested on and off.
 
 **10 — The options II: the rest (112).** *Owners:* adventure, battle and town by lane; the map
 rules (page 4: 111 to 130, 239) and the bans (page 5) each as one batch. *Exit:* every rule option
