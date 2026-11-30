@@ -1961,7 +1961,7 @@ branch, by the report. Unsure: what the two record bytes mean rests on those nam
 setter, not on a reading of how the game fills them; not observed. VCMI 1.7.5 rolls alike for every
 army (`server/battles/BattleFlowProcessor.cpp` `tryActivateMoralePenalty`), and the wiki, as the
 catalog quotes it, has no such rule. The engine rolls once for every side and is not told who
-commands one (BAT-MOR-004): it does not follow this yet: BAT-Q33.
+commands one (BAT-MOR-004) until E23 T7, which follows it (BAT-Q33, answered).
 
 **Review re-read (E04b T11b, 2026-10-12): the order in the wait phase.** When the pick 0x465080
 finds no stack for the normal phase, it sets +0x13DE4, clears the waited bit of every record in use,

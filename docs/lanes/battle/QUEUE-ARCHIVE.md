@@ -4,6 +4,13 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-11-30 (the battle lane's inbox, `battle/inbox-2026-11-30`; the entry below moved verbatim
+  from `QUEUE.md`, the last of the 2026-10-19 consolidation): **settled.** Eight of the nine
+  sources reworded to the current readings (BAT-MAG-006's search order, 022, 032, 035, 048, 049,
+  057, 066; BAT-MOR-004's still right); `installation.md` §7.21's BAT-Q33 line corrected, and
+  §7.58's stops against §7.16's filed as a reading to check (the experiments README); `t:faithful`
+  documented (`tests/support.rs`, `TRAPS.md`), not renamed (102 files).
+- **Docs:** code-reading sources that word older readings: BAT-MAG-006, 022, 032, 035, 048, 049, 057, 066, BAT-MOR-004; the battle tests' profile `t:faithful` has no quirks (a misleading name). (`packs/README.md`'s "Profiles" and `installation.md` §7.23's order: done 2026-11-02.)
 - 2026-11-30 (the battle lane's inbox, `battle/inbox-2026-11-30`; the entries below moved verbatim
   from `QUEUE.md`): **settled.** BAT-TER-005's hero half stays the battle's: calling
   `spell_masteries_on` would move the battlefield's raise across the seam (the masteries arriving

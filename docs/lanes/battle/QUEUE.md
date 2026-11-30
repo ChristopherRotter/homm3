@@ -22,6 +22,4 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   `master` db1b64f (the PR changes no battle file; CI run 46190540807, job 141120220380, has the
   minimal input). Not added to the regressions file by the adventure lane, so `master` stays green
   until you take it.
-- **Docs:** code-reading sources that word older readings: BAT-MAG-006, 022, 032, 035, 048, 049, 057, 066, BAT-MOR-004; the battle tests' profile `t:faithful` has no quirks (a misleading name). (`packs/README.md`'s "Profiles" and `installation.md` §7.23's order: done 2026-11-02.)
-
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
