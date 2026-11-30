@@ -18,6 +18,7 @@ Quicksand test). The prose stays; the map indexes it.
 | `docs/exe/map.toml` | Our readings: functions, notable sites inside them, tables, globals. One line per entry, sorted by address | common: any lane, in the pull request of its reading |
 | `docs/exe/structs.toml` | Record layouts we read (the battle stack, the battle manager, hex records, objects, the static tables' records) | common |
 | `docs/exe/h3api.toml` | H3API's names and layouts ported onto this build. **Generated, guesses**; never edited by hand | shared |
+| `docs/exe/hota-map.toml` | What HotA 1.8.1's `HotA.dll` patches, one line per patched function of this build (its `h3hota.exe` start, name, area, patches by kind, handlers). **Generated** by `docs/lanes/hota/tools/hota_hooks.sh`; HotA runs on `h3hota.exe` (SoD 3.2's layout), not this build (`docs/rules/surveys/E34-installation.md`) | shared |
 | `scripts/exe.py` | The reading tool (below) | shared |
 | `scripts/exe_h3api.py` | The H3API port (`exe.py port-h3api`) | shared |
 | `xtask/src/exemap.rs` | `cargo xtask check-exe-map`, a verify gate | shared |
