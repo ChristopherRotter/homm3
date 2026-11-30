@@ -109,11 +109,28 @@ def bare_tokens(b: bytes):
             for ext in EXTS}
 
 
+# The towns' two-letter codes in the stems of SoD's names (`TBCSBACK`, `SGRMBACK`) and HotA's
+# three (Cove, Factory, Bulwark, read off `sgcvback`, `sgfaback`, `sgbuback`; T1d).
+TOWN_CODES = (b"cs", b"rm", b"tw", b"in", b"nc", b"dn", b"st", b"fr", b"el", b"cv", b"fa", b"bu")
+
+
+def town_variants(stem: bytes):
+    """A stem with a town code after a two-letter prefix (`tbcsback`) under every other code."""
+    if len(stem) >= 4 and stem[2:4] in TOWN_CODES:
+        return {stem[:2] + c + stem[4:] for c in TOWN_CODES}
+    return set()
+
+
 def expand(names):
-    """Each name under every extension, and its stem's digit runs varied (same width)."""
+    """Each name under every extension, under every town code (`town_variants`), and its stem's
+    digit runs varied (same width)."""
     out = set(names)
+    stems = set()
     for n in names:
         stem = n.rsplit(b".", 1)[0]
+        stems.add(stem)
+        stems |= town_variants(stem)
+    for stem in stems:
         for ext in EXTS:
             out.add(stem + b"." + ext.encode())
         for m in re.finditer(rb"\d+", stem):

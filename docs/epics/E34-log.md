@@ -2,6 +2,37 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M1 T1d — The checkpoint with the user (2026-11-30, `hota/e34-t1d`)
+
+M1 closed with the user (HTA-Q2; one `AskUserQuestion` round of four, a recommendation each),
+after a summary of the survey's count (72 items: battle 19, adventure 35, town 7, rmg 2, ai 2,
+client 6, map-client 1; D 26, R 24, P 14, F 1, C 7) and E18's requirements.
+
+- **The decoder shown:** `hota_lod.py decode` run on the user's computer into
+  `original-data/hota/plain/`; three backgrounds (Cove's and Factory's town screens, Bulwark's
+  siege field) decoded and shown to the user, nothing committed. Two of them had been unnamed:
+  `hota_lod.py` now also tries each name under every town's two-letter code (SoD's nine and
+  HotA's `cv`, `fa`, `bu`, read off `sgcvback`, `sgfaback`, `sgbuback`), which names 84 more
+  entries (4 180 of 5 232, 80 %): the three towns' backgrounds and their building pictures
+  (`tz…`; Factory's `tzfadw_7` and `tzfaup_7` are its second level-7 dwelling, HT-2).
+- **The answers:** (1) Decision 3: the user's choice **"HotA+WoG together"**, over "the shape
+  only" (recommended) and "the shape now, the combination later": E18's own aim is HotA and WoG
+  played together in one game (WoG's features on HotA's content). Written as decision 3
+  corrected; the reading that HotA alone and WoG alone stay truthful to their own originals,
+  and that the combination's conflicts are settled at E18's refinement, is the session's, to
+  confirm there. (2) The reference (plain `h3hota.exe`) and the not-built list (lobby, ranked
+  play, editors, the online-only 100-round limit and gosolo): **confirmed** (decisions 6, 7).
+  (3) The building's cut: **by layer, as sketched** (recommended; decision 8). (4) The harvest:
+  **the hota lane** (recommended; decision 9), owning `packs/hota/` and a `hota` module of
+  `h3-harvest`, the `lanes.toml` change at M2's T2a.
+- **E18 handed over:** the survey's §6 "For E18" with an eighth requirement from the wog lane's
+  inbox (E35 decision 10: a rule both extensions change is one switch with a value per variant)
+  and the combination; the BACKLOG's E18 row in `shared/e34-t1d`. The wog lane's inbox notes
+  the corrected aim for its T1e.
+- **M2 refined:** T2a to T2e (the readers and the lane's paths, the pack's frame, the new content,
+  SoD's content changed, the edition switched on and the inboxes filled); it waits for E18 and
+  the base game (decision 4). The survey's campaigns pointed at E19 (save import); corrected to E20.
+
 ## M1 T1c — The harness under HotA (2026-11-30, `hota/e34-t1b-t1c`)
 
 Plain HotA 1.8.1 runs in the capture harness under Wine 9.0, in an instance of its own

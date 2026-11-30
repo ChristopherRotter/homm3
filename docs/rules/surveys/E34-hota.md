@@ -27,8 +27,8 @@ pack; **F** a format or reader; **C** the clients only. **Lane** is the owner at
 (decision 4): battle, adventure (`h3-adventure`, `h3-heroes`, `h3_map`), town, rmg, ai, client
 (the shell and battle screens), map-client.
 
-**Not covered:** HotA's online lobby, ranked play and its editors (map, campaign, template:
-decision 5's not-built list, to confirm at T1d); bug fixes that only remove a crash or a display
+**Not covered:** HotA's online lobby, ranked play, its editors (map, campaign, template) and its
+online-only rules (the epic's decision 7, confirmed at T1d); bug fixes that only remove a crash or a display
 fault (they are not rules; the quirks ledger meets them when a rule they touch is built);
 interface conveniences that change no rule (§5 lists the screens).
 
@@ -193,7 +193,7 @@ From `dat` (names and kinds; effects from `log`, to read at M4):
   counters and loops (`log`). Adventure; **P** (E18: the largest new primitive set after the
   creatures').
 - **Five campaigns** (Under the Jolly Roger, Terror of the Seas, Horn of the Abyss, Forged in
-  Fire, All In; `dat` `campaign20`–`24`, their videos and maps). E19's campaigns; **D** once
+  Fire, All In; `dat` `campaign20`–`24`, their videos and maps). E20's campaigns; **D** once
   campaigns are built.
 - **Setup options:** creature weeks, months and the plague can be turned off (`log`); a town's
   allowed types (`notes` 1.8.0); turn durations as SoD. **R**/**D**.
@@ -371,7 +371,7 @@ By room: D 26, R 24, P 14, F 1, C 7.
 | HT-30 | A | battle | P | Battles on ships (boat and deck fields) | 1.7 |
 | HT-31 | A | adventure | D | Map sizes H, XH, G | 1.8 |
 | HT-32 | A | adventure | P | The event system (map scripting) | 1.8 |
-| HT-33 | A | adventure | D | Five campaigns (with E19) | 1.8 |
+| HT-33 | A | adventure | D | Five campaigns (with E20) | 1.8 |
 | HT-34 | A | adventure | R | Setup options: no creature weeks, months or plague; a town's allowed types | 1.8 |
 | HT-35 | B | battle | D | Creatures' costs, growths, map counts, values | 2 |
 | HT-36 | B | battle | R | 86 creatures' changed abilities (in code) | 2 |
@@ -422,14 +422,21 @@ guardrails, checked lane by lane); (2) a way for an extension to add tier-3 prim
 items) without a fork; (3) rule hooks for an edition's changed formulas (the R items: luck,
 skills, movement, spells, growth); (4) two level-7 dwellings and a second upgrade in a town's
 tree; (5) vehicles beyond the boat; (6) map scripting (the event system); (7) the format's
-versioning (0x20 sub-versions).
+versioning (0x20 sub-versions); (8) a SoD rule that HotA and WoG (ERA) both change is **one
+switch with a value per variant** (SoD, HotA, ERA), not a boolean per extension (the wog lane's
+inbox note, E35 decision 10; the overlap: negative luck, a lucky strike on every target, Shackles
+of War between two heroes, starting towns with two dwellings, accumulating external dwellings).
+Handed over at T1d (HTA-Q2) with the epic's decision 3 as corrected: E18 also makes HotA and WoG
+playable **together** in one game, so where the two claim the same ids or change the same rule
+(the switches of (8) among them) the combination is E18's to settle; ERA's WoG mod already carries
+some of HotA's objects (`E35-wog.md` §1).
 
-## 7. Leads for T1d
+## 7. After T1d
 
-- The third town: the epic and the refinement knew Cove and Factory; 1.8.0 added **Bulwark**
-  (here and `obs`: T1c's recipes play it). Decision 2's pin to 1.8.1 includes it.
+Settled at M1's checkpoint (HTA-Q2; the epic's decisions 3 and 6 to 9, M2 refined). Still true
+for the building:
+
 - `log` was read through summaries (three parts of 227 000 characters): the list in §3 is
   complete enough to size the work, not to build it; each lane re-reads its items.
-- Decision 5's not-built list: the 100-round limit and the gosolo rule are online-only.
 - Next sources for M4: the `dll` handlers by area (`hota-map.toml`), the wiki's creature and
   object pages, observation on the harness (`hota` recipes).
