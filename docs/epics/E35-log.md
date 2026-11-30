@@ -67,3 +67,52 @@ in `EraPlugins`, not 25 (corrected there); 12 of the 33 patches are off.
 run died; done in foreground calls of under 30 s each instead). Deleting is not allowed in the
 PC's connected folders by default: two partial hash files were moved to
 `original-data/wog/_to_delete/` for the user to delete (gitignored, harmless).
+
+## T1b — sourcing WoG 3.58f (2026-11-30, increment 1)
+
+**Scope, as refined** (verbatim from the epic):
+
+- **T1b Sourcing WoG 3.58f** (with the user). The user provides the installer (their media or
+  the official 3.58f release); it is installed into a folder of its own, its files hashed and
+  copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
+  is recorded: it decides whether experiments can be played in it. The released WoG source:
+  where it is, which licence; stop and ask before reading it (licence doubt, AGENTS.md).
+  **Stop for the user.**
+
+**Done** in the same session as T1a, with the user at two points.
+
+- **The sources.** The user named `ERA-Projects/era-project-eng` (MIT) as ERA's source. Read
+  through GitHub's pages and raw files: it is ERA's packaged build (binaries, mods, data; no
+  source), its tag `2.304` (`233993be`) byte-identical to the installation (`ERA_Project.ini`,
+  `era.dll`, `h3era.exe`, `hmm35wog.pac` fetched and hashed); its MIT notice is "Copyright (c)
+  2023 ERA-Projects". The sources proper: `ethernidee/era` (with `vfs`, `b2`, `era-modern`) and
+  `GrayFace/wog` (WoG 3.59 alpha), neither with a licence. **WOG-Q2** (interactive): read all of
+  them for facts only, as `Heroes3.exe` under ADR-0009 amendment 3 (decision 7); 3.58f is
+  sourced (decision 1 stands). Nothing of the sources was read beyond their front pages, file
+  lists and headers.
+- **The installer.** The user installed onto a Complete 4.0 copy (Windows 10) and SoD 3.2
+  (Windows 7): both failed after its language notice. The user then unpacked
+  `allinone_358f.exe` beside a fresh Complete copy (`D:\Heroes3\HoMM 3 WoG 358f`, connected) and
+  the package was catalogued without an installation: `unar` reported checksum failures in
+  `main2`/`main4`, `unrar` (Ubuntu's `unrar` package) tests every part intact and unpacks it.
+  The installer's own scripts (`ACTION.TXT`, `H3BITMAP.TXT`, `H3SPRITE.TXT`) give the
+  installation's result exactly (survey §2.3).
+- **Copied** to the PC's `original-data/wog/3.58f/package/` (14 files, hashes in
+  `package.sha256`; the folder's own hashes beside); unpacked in the sandbox to
+  `original-data/wog/3.58f-x/` (3 877 files, 96 MB; not on the PC, re-made with `unrar`).
+  Committed: `E35-wog-3.58f-files.tsv` (the package and the 283 non-asset files).
+- **Measured:** `h3wog.exe` against `h3era.exe` section by section and at H3API's 325 functions;
+  the 38 tables against SoD's and ERA's (the scratch tools of T1a, a port of
+  `h3_formats::text`); the 78 scripts against ERA's dialog's classic numbers.
+
+**Findings** (survey §2): `h3wog.exe` and `h3era.exe` share SoD 3.2's patched base byte for
+byte; WoG's own code section was rebuilt by ERA (0x7E366 → 0x835FB bytes). 3.58f's 38 tables:
+10 change SoD's, 28 are WoG's; against ERA 21 equal, 14 differ, 3 are 3.58f's only; ERA alone
+changed `arraytxt`, `credits`, `Rmg.txt`, `Rand_trn.txt` and grew `sptraits.txt`. 3.58f's
+`zsetup01.txt` does not parse under the engine's reader. Scripts 00 to 77; ERA's dialog lacks
+0, 22, 24, 62, 63, 77 and adds 253. The package bundles no original game file (the AB files
+are 1-byte placeholders). Documentation inside: `patch358f_hard_coded_changes.txt`,
+`patch358f_script_changes.txt` (for T1c and T1d).
+
+**Not done, as scoped:** no installation; whether 3.58f must run follows T1d's oracle choice.
+The cause of the installer's failure is not established (a guess: its registry lookup).
