@@ -45,7 +45,7 @@ const CASTS: i32 = 7;
 /// (ADR-0027 point 8), but with `human` the retreat test is asked as for a human's side
 /// ([`retreat::asked`]: [`crate::Decision::human`]'s). The spells in `refused` are left out of
 /// the choice: the fair actor's casts the battle refused (E26's checkpoint; the original's
-/// all-seeing computer leaves none out).
+/// all-seeing computer leaves none out). With the cast its spell.
 // rule: BAT-AI-017
 pub(crate) fn cast(
     state: &BattleState,
@@ -53,7 +53,7 @@ pub(crate) fn cast(
     (id, side): (StackId, BattleSide),
     (human, refused): (bool, &[SpellId]),
     rng: &mut Rng,
-) -> Option<Command> {
+) -> Option<(SpellId, Command)> {
     let hero = state.hero(side)?;
     if !hero.spell_book
         || hero.casts > 0
@@ -124,7 +124,7 @@ pub(crate) fn choose(
     (id, side, ctx): (StackId, BattleSide, computer::Context),
     (retreat, refused): (bool, &[SpellId]),
     rng: &mut Rng,
-) -> Option<Command> {
+) -> Option<(SpellId, Command)> {
     if retreat {
         sc.desperately();
     }
@@ -163,12 +163,14 @@ pub(crate) fn choose(
             best = Some((spell, v));
         }
     }
-    best.filter(|(_, v)| v.now || retreat)
-        .map(|(spell, v)| Command::Cast {
+    best.filter(|(_, v)| v.now || retreat).map(|(spell, v)| {
+        let cast = Command::Cast {
             spell,
             target: v.target,
             second: v.second,
-        })
+        };
+        (spell, cast)
+    })
 }
 
 /// A value `v` above 0 by the casts the hero's spell points cover (0x43CA0B to 0x43CA4E): `trunc(5v

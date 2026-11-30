@@ -207,7 +207,7 @@ pub fn unchecked(
     if let Some(phase) = state.tactics() {
         return tactics::turn(state, ruleset, (id, side, phase), rng);
     }
-    if let Some(cast) = hero::cast(state, ruleset, (id, side), (false, &[]), rng) {
+    if let Some((_, cast)) = hero::cast(state, ruleset, (id, side), (false, &[]), rng) {
         return cast;
     }
     stack(state, ruleset, (id, side), rng, (true, true))
@@ -225,16 +225,14 @@ fn hero_cast(
     human: bool,
     rng: &mut Rng,
 ) -> Option<Command> {
-    // Each round leaves one spell more out (`hero::cast` gives only casts), so the book ends it.
+    // Each round leaves one spell more out, so the book ends it.
     let mut refused: Vec<SpellId> = Vec::new();
     loop {
-        let cast = hero::cast(seen, ruleset, (id, side), (human, &refused), rng)?;
+        let (spell, cast) = hero::cast(seen, ruleset, (id, side), (human, &refused), rng)?;
         if h3_battle::validate(state, ruleset, side, cast).is_ok() {
             return Some(cast);
         }
-        if let Command::Cast { spell, .. } = cast {
-            refused.push(spell);
-        }
+        refused.push(spell);
     }
 }
 
