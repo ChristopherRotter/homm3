@@ -5353,7 +5353,7 @@ impl Loop {
                 self.draw_minimap();
                 self.draw_lists();
                 self.visited(t, find);
-                self.resume(t, queued)?;
+                return self.resume(t, queued);
             }
 
             Then::Resume => {
@@ -5776,19 +5776,24 @@ impl Loop {
     /// the kingdom's list with no choice of its own, both lists and the minimap drawn, the view
     /// with it; no town screen); then the visit's end.
     fn won(&mut self, t: u32, find: usize, defender: Defender) {
-        let found = self.finds.get(find).map(|f| (f.at, f.blocks));
-        match (defender, found) {
-            (Defender::Hero, Some((at, _))) => {
+        let (at, object) = self
+            .finds
+            .get(find)
+            .map_or((None, None), |f| (Some(f.at), f.blocks));
+        match defender {
+            Defender::Hero => {
                 let beaten = (0..self.heroes.len()).find(|&i| {
-                    self.heroes[i].at == at && Some(i) != self.index && !self.left.contains(&i)
+                    Some(self.heroes[i].at) == at
+                        && Some(i) != self.index
+                        && !self.left.contains(&i)
                 });
                 self.step_objects(t);
                 self.draw(t);
                 self.left.extend(beaten);
                 self.lose(t, Then::Beaten(find));
             }
-            (Defender::Town(town, colour), Some((_, Some(object)))) => {
-                self.raise(Some((object, colour)));
+            Defender::Town(town, colour) => {
+                self.raise(object.map(|o| (o, colour)));
                 self.kingdom.towns.push(town);
                 self.chosen.towns.push(None);
                 self.draw_lists();
@@ -5796,7 +5801,6 @@ impl Loop {
                 self.draw(t);
                 self.visited(t, find);
             }
-            _ => self.visited(t, find),
         }
     }
 

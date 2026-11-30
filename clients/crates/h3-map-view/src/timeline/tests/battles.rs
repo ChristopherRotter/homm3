@@ -503,6 +503,16 @@ fn a_beaten_defender_leaves_after_the_fade_in() {
     let l = run_start(&start, &actions, 1460);
     assert!(!l.boxed() && l.dissolving.is_some());
     assert_eq!(l.drawn().left, [1]);
+    // A recording's hero whose experience reaches a level with no dialog: refused there.
+    let (mut start, actions, ..) = humans("seat-human-hero");
+    start.experience = Some(990);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let refused = (1..=1310).find_map(|t| {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .err()
+            .map(|why| (t, why))
+    });
+    assert_eq!(refused, Some((1310, Unplayable::LevelUp(2))));
 }
 
 #[test]

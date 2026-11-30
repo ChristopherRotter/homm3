@@ -484,17 +484,15 @@ pub fn removed(events: &[GameEvent]) -> Option<Pos> {
 /// What [`told`] builds of `visit` beyond its flag alone.
 fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told> {
     let events = &visit.events;
-    // What a battle's end took off the map: the object (`ObjectRemoved`) or the hero
-    // (`HeroRemoved`).
-    let removed = |ended: &[GameEvent], hero: bool| {
-        ended.iter().any(|e| match e {
-            GameEvent::Adventure {
-                event: AdventureEvent::ObjectRemoved { .. },
-            } => !hero,
-            GameEvent::Adventure {
-                event: AdventureEvent::HeroRemoved { .. },
-            } => hero,
-            _ => false,
+    // Whether a battle's end took the hero off the map (`HeroRemoved`).
+    let removed = |ended: &[GameEvent]| {
+        ended.iter().any(|e| {
+            matches!(
+                e,
+                GameEvent::Adventure {
+                    event: AdventureEvent::HeroRemoved { .. },
+                }
+            )
         })
     };
     // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
@@ -519,7 +517,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         return Some(Told::Guarded {
             battle: battle.started,
             winner: winner(result),
-            lost: removed(&battle.ended, true),
+            lost: removed(&battle.ended),
             flag: visit.flag,
             resource: u8::try_from(subclass).unwrap_or(u8::MAX),
             experience: gain(&battle.ended).experience,
