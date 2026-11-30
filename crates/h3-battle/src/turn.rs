@@ -239,8 +239,10 @@ fn push(out: &mut FixedVec<StackId, STACK_CAPACITY>, id: StackId) {
 /// activation, BAT-TRN-004) and the heroes' casts (BAT-MAG-001); then the timed effects lose a
 /// round or end (BAT-MAG-010), the clones lose a round or vanish (BAT-MAG-038), then the spell
 /// obstacles (BAT-MAG-027). A clone's original lives, but with quirk BAT-QUIRK-7 a stack that
-/// became its own clone can vanish as its side's last one: the battle's end is checked after the
-/// clones (BAT-END-001; the original asks for the winner after every action, 0x479BDC).
+/// became its own clone can vanish as its side's last one: the battle's end is checked last, after
+/// the clones and the obstacles, which end no battle (BAT-END-001; the original asks for the
+/// winner after every action, 0x479BDC, so after the whole round start), and `BattleEnded` stays
+/// the battle's last event.
 // rule: BAT-TRN-003, BAT-MAG-001
 pub(crate) fn start_round<S: Sink>(state: &mut BattleState, ruleset: &BattleRuleset, sink: &mut S) {
     state.round = state.round.saturating_add(1);
@@ -265,9 +267,9 @@ pub(crate) fn start_round<S: Sink>(state: &mut BattleState, ruleset: &BattleRule
     effects::count_down(state, ruleset, sink);
     // rule: BAT-MAG-038
     crate::created::count_down(state, ruleset, sink);
+    obstacles::count_down(state, sink);
     // rule: BAT-END-001
     crate::combat::check_end(state, sink);
-    obstacles::count_down(state, sink);
 }
 
 /// The side the tie-break counts as activated last after stack `s`'s turn (BAT-TRN-001): its

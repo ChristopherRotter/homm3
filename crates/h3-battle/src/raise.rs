@@ -53,8 +53,8 @@ pub(crate) fn mark_corpses(state: &mut BattleState) {
 /// How a cast tests the stack it raises (the original's 0x5A8090 for Resurrection and Animate
 /// Dead, case 0x5A8467): the spell whose conditions, level and immunities apply and, unless the
 /// test has none, the hit points the cast raises, with the caster's bonuses for that spell, which
-/// must reach one creature's health. A sacrifice that finds its stack by another spell's test
-/// (quirk BAT-QUIRK-5) then asks its `own` of the stack found ([`sacrifice_admits`]). A hero's
+/// must reach one creature's health. A sacrifice then asks its `own` of the stack found
+/// ([`sacrifice_admits`]), which it found by another spell's test with quirk BAT-QUIRK-5. A hero's
 /// raising spell searches again from the found stack's position (`hero_raise`: with quirk
 /// BAT-QUIRK-30 a two-hex corpse is found by its rear hex alone, 0x5A1917); a sacrifice and a
 /// stack raiser raise the stack they found (0x5A1A49, 0x4485BE).
@@ -89,8 +89,9 @@ pub(crate) const fn creature_test(spell: SpellRef<'_>, hit_points: u64) -> Raise
 /// The test of `hero`'s cast of `spell` at `mastery` for the stack it raises: the spell's own with
 /// its hit points (BAT-MAG-035); for a sacrifice, with quirk BAT-QUIRK-5 that of the spell it tests
 /// as (Resurrection's, at the hero's mastery in it), by which the original finds the stack, and
-/// then the sacrifice's own of the stack found; else its own alone, without hit points
-/// (BAT-MAG-036).
+/// then the sacrifice's own of the stack found; else its own alone, without hit points, a created
+/// stack refused all the same (BAT-MAG-036: the original's own test of the stack to raise, which
+/// the quirk does not concern).
 pub(crate) fn test_for<'r>(
     state: &BattleState,
     hero: &HeroRecord,
@@ -105,7 +106,7 @@ pub(crate) fn test_for<'r>(
         (true, None) => RaiseTest {
             spell: (id, spell),
             hit_points: None,
-            own: None,
+            own: Some((id, spell)),
             hero_raise: false,
         },
         (true, Some((t, s))) => RaiseTest {
@@ -165,13 +166,13 @@ fn can_affect(
         && !(stack.is_alive() && kept_off(stack, spell.1))
 }
 
-/// Whether the sacrifice `own` of `side` takes stack `s`, found by another spell's test, as the
-/// stack it raises (BAT-MAG-036 with quirk BAT-QUIRK-5; the original's target test 0x5A39C0 asks
-/// 0x5A8090 about the spell itself once the stack is found, and for Sacrifice's stack to raise
-/// that is case 0x5A8523 without the controller's test: a living creature, not a stack the
-/// battle created, fewer creatures than at the start, then the general tests, so the spell's own
-/// level and school against immunities and Anti-Magic): a stack the battle did not create that
-/// the spell can affect.
+/// Whether the sacrifice `own` of `side` takes stack `s`, found by its test (with quirk
+/// BAT-QUIRK-5 another spell's), as the stack it raises (BAT-MAG-036; the original's target test
+/// 0x5A39C0 asks 0x5A8090 about the spell itself once the stack is found, and for Sacrifice's
+/// stack to raise that is case 0x5A8523 without the controller's test: a living creature, not a
+/// stack the battle created, fewer creatures than at the start, then the general tests, so the
+/// spell's own level and school against immunities and Anti-Magic): a stack the battle did not
+/// create that the spell can affect.
 // rule: BAT-MAG-036
 fn sacrifice_admits(
     state: &BattleState,
