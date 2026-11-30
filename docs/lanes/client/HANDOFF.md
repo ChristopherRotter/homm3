@@ -13,7 +13,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and who is human after it kept for E24 M5: `save::Loaded`, `save::Humans`). **Next: none
   queued.** M5 (in play: decision 69) is refined with the user once E24 M5 hosts play; its
   prerequisites are the epic's "M5" section (the map-client and adventure lanes' inboxes told,
-  2026-11-21); until then the lane's next work is the user's choice (E28, E29: `BACKLOG.md`).
+  2026-11-21); until then the lane's next work is the user's choice (E28: `BACKLOG.md`; E29, refined 2026-11-30, after E27).
   Decisions to carry (all: the epic's list): the dialogs' input one implementation (20;
   `h3_ui::input`); the shell's code as the battle's (21); every pixel of a Smacker clip through
   its palette (24); every clip's sound at the effects setting (27); the client draws whole where
