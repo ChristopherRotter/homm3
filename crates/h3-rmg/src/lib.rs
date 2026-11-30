@@ -71,16 +71,19 @@ pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
 };
-pub use objects::{NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, Shape};
+pub use objects::{
+    NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, SITE_PROTOTYPE_CHOICE, Shape,
+};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,
 };
 pub use part::{
-    Connection, ConnectionOverride, GeneratorTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE,
-    NO_LIMIT, OBJECT_TYPES, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
-    ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
-    RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, Zone, ZoneKind,
+    Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorTables, GuardTables, LAYOUT_POINTS,
+    MAX_PICTURES, MAX_SHAPE, NO_LIMIT, OBJECT_TYPES, ObjectSettings, ObjectTemplate,
+    ObjectTemplateLine, ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack,
+    RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, Zone,
+    ZoneKind,
 };
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
@@ -108,8 +111,9 @@ pub use h3_kernel::rng::CrtRand;
 /// Version of [`RmgRuleset`]'s canonical hash (ADR-0029 point 7): bumped whenever the bytes the
 /// part hashes change for the same tables (2: the generator's tables, E14 T2c; 3: step 1's
 /// tables, E14 T3c; 4: the terrain painter's picture sets, E14 T3e; 5: the object templates'
-/// `.msk` footprints and colour masks, the object settings, E14 T4b).
-pub const RMG_RULESET_HASH_VERSION: u32 = 5;
+/// `.msk` footprints and colour masks, the object settings, E14 T4b; 6: the guard tables, E14
+/// T4d2).
+pub const RMG_RULESET_HASH_VERSION: u32 = 6;
 
 #[cfg(test)]
 mod tests;

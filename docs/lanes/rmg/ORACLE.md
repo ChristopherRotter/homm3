@@ -50,7 +50,7 @@ in all, water none, normal and islands, monsters weak, normal and strong, seeds 
 choices. Since T3a three cases for RMG-QUIRK-24, their seeds found by the port's template draw:
 `s1-3p-2sm2i2` (2SM2i(2), whose human starts 3 and 5 have no Ownership, three players),
 `s1-2p-2sm0k` and `s1-1p-c1-2sm0k` (2SM0k, whose computer starts 3 to 8 have none; two players, one
-of them computer-only in the second). Since T4d1 `m1-2p-ready` (Ready or Not, M, seed 2120000037), whose connections 4-5, 6-5 and 7-5 carry the Border Guard flag: its tents find no room, no guard is placed (E14 T4d1, seven such maps tried). Each `kept.txt` line: the seed and template the description names, the format, size,
+of them computer-only in the second). Since T4d1 `m1-2p-ready` (Ready or Not, M, seed 2120000037), whose connections 4-5, 6-5 and 7-5 carry the Border Guard flag: no Border Guard is placed (E14 T4d1, seven such maps tried): not for want of room, as T4d1 read it, but because the Keymaster colour +0xF5C is never initialised and matches no tent (RMG-QUIRK-27, E14 T4d2). Each `kept.txt` line: the seed and template the description names, the format, size,
 levels, the decompressed map's length and the first 16 hex digits of the SHA-256 of the map and
 of its gzip file.
 

@@ -4,8 +4,9 @@
 //! `packs/ab/rmg.toml` holds AB's three tables as the game reads them (`rmg.txt`'s templates,
 //! `objects.txt`'s template lines, `rand_trn.txt`'s rows), `packs/sod/rmg.toml` SoD's additions
 //! (three templates; `objects.txt`'s added and changed lines) and the generator's constants read
-//! from SoD's executable (`[generator]`, E14 T2c); both are harvested by `h3-harvest` (E14 T2b,
-//! [`ORIGINAL_PACKS`]), each `objects.txt` line with its picture's `.msk` (E14 T4b). The format: `packs/README.md`, "The map generator's tables".
+//! from SoD's executable (`[generator]`, E14 T2c; the guard tables E14 T4d2); both are harvested
+//! by `h3-harvest` (E14 T2b, [`ORIGINAL_PACKS`]), each `objects.txt` line with its picture's
+//! `.msk` (E14 T4b). The format: `packs/README.md`, "The map generator's tables".
 //! Parsing is strict like `h3-pack`'s (unknown fields are errors, numbers must fit their types, a
 //! mark string has its length and only `0` and `1`); the compiler checks the references.
 
@@ -17,9 +18,10 @@ use std::fmt;
 use h3_content::{PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_rmg::{
-    Connection, ConnectionOverride, GeneratorTables, MAX_PICTURES, OBJECT_TYPES, ObjectSettings,
-    ObjectTemplate, ObjectTemplateLine, ObjectTemplateOverride, Obstacle, PictureSet,
-    RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, Template, Zone, ZoneKind,
+    Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorTables, GuardTables, MAX_PICTURES,
+    OBJECT_TYPES, ObjectSettings, ObjectTemplate, ObjectTemplateLine, ObjectTemplateOverride,
+    Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, Template,
+    Zone, ZoneKind,
 };
 use serde::Deserialize;
 
@@ -214,6 +216,10 @@ struct GeneratorDto {
     object_from_above: String,
     object_removable: String,
     object_class_groups: Vec<(u8, u8)>,
+    guard_threshold_low: [i32; GUARD_STRENGTHS],
+    guard_threshold_high: [i32; GUARD_STRENGTHS],
+    guard_factor_low: [i32; GUARD_STRENGTHS],
+    guard_factor_high: [i32; GUARD_STRENGTHS],
 }
 
 #[derive(Deserialize)]
@@ -534,6 +540,12 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
                 picture_sets,
                 rock_pictures,
                 object_settings,
+                guards: GuardTables {
+                    threshold_low: g.guard_threshold_low,
+                    threshold_high: g.guard_threshold_high,
+                    factor_low: g.guard_factor_low,
+                    factor_high: g.guard_factor_high,
+                },
             })
         })
         .transpose()?;
