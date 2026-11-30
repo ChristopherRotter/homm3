@@ -496,7 +496,9 @@ pub fn first_game_frame(
 }
 
 /// The first frame of the battle `ground` holds (its `name` in `lines`), as its element draws it
-/// at its start: unattended, no sound, a stopped clock, the settings read at the window's start.
+/// at its start: unattended, no sound, a stopped clock, the settings read at the window's start;
+/// since E24 M5 T6c a battle against a player's side before its first turn (`battle_start`'s fade
+/// in comes before the first activation: `Hosted::before_first_turn`).
 fn start_frame(
     battles: &Battles,
     ground: &Ground,
@@ -531,6 +533,11 @@ fn start_frame(
             return Ok(None);
         }
     };
+    // Before its first turn where its defender is a player's (E24 M5 T6c, design §5.34: the
+    // panel as built, in the defender's colours, `seat-human-*` at the fade in's end).
+    if let Some(screen) = hosted.before_first_turn()? {
+        return Ok(Some(screen));
+    }
     Ok(hosted.due(0)?.map(|frame| frame.screen))
 }
 

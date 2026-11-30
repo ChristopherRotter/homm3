@@ -3837,6 +3837,27 @@ impl<'g> Battle<'g> {
         self.panels.scrolls(&self.timeline().turns, t)
     }
 
+    /// The battle's draw list before its first turn where its defender is a player's (E24 M5
+    /// T6c; the map client lane's design §5.34): as it stands behind the tactics phase's message
+    /// (no stack outlined, the heroes' flags at their start frames, the panel as built for the
+    /// defender, 0x462D24), what `battle_start` fades in before the first activation (recorded:
+    /// a hot seat's battle of two humans, the panel in the defender's colours and its spell book
+    /// lit at the fade in's end, the acting side's from the first turn). None where the defender
+    /// is no player's (a neutral's: the panel built in the game's player's colours, not read).
+    ///
+    /// # Errors
+    /// As [`Battle::list_at`]'s.
+    pub fn list_before_first_turn(&mut self) -> Result<Option<Vec<Draw>>, String> {
+        let defender = self.record.first_snapshot().map(|o| o.sides[1].colour);
+        if !matches!(defender, Some(Some(_))) {
+            return Ok(None);
+        }
+        let opening = core::mem::replace(&mut self.opening, true);
+        let list = self.list_at(0);
+        self.opening = opening;
+        list.map(Some)
+    }
+
     /// The draw list of the battle at `t` (the playhead's moment: going back starts it over; the
     /// battle played on first if `t` is at or past its timeline's end).
     pub fn list_at(&mut self, t: u32) -> Result<Vec<Draw>, String> {
