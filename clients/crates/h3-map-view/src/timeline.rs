@@ -3095,7 +3095,7 @@ impl Loop {
             done => return done.map(|_| ()),
         }
         // A computer's attack on a hot seat's human (E24 M5 T6c): its boxes, its wait.
-        if self.defend_on(t)? {
+        if self.defend_on(t) {
             return Ok(());
         }
         match self.ai_on(t)? {
@@ -4680,7 +4680,10 @@ impl Loop {
             // A hot seat's cover's OK and a timed event's close (E24 M5 T5, design §5.31).
             Told::Cover => return self.covered_ok(t),
             // A computer's attack's box (E24 M5 T6c, design §5.34).
-            Told::Defend => return self.defend_ok(t),
+            Told::Defend => {
+                self.defend_ok(t);
+                return Ok(());
+            }
             // The expiry's box closed (E24 M5 T5 part five, design §5.32): the timer stopped
             // (0x408835) and the turn's change (`next_player_turn` 0x408840), no question asked.
             Told::Expired => {
@@ -4887,12 +4890,11 @@ impl Loop {
         }
         // A defender's level-ups in a computer's turn (E24 M5 T6c, design §5.34): its hero is
         // none of the viewer's panels' (`hero_level_up` 0x4AE42C), the mouse not looked at.
-        if leveling.after == After::Defended {
-            return self.defended_end(t);
+        if leveling.after != After::Defended {
+            self.gain(leveling.raised);
+            self.column = None;
+            self.moved();
         }
-        self.gain(leveling.raised);
-        self.column = None;
-        self.moved();
         match leveling.after {
             After::Found(i) => self.found_end(t, i),
             After::Answer(i, answer) => self.answer_end(t, i, *answer),
@@ -4908,7 +4910,7 @@ impl Loop {
                 self.won(t, i, defender);
                 Ok(())
             }
-            After::Defended => Ok(()),
+            After::Defended => self.defended_end(t),
         }
     }
 

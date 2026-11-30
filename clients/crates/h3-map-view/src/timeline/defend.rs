@@ -78,10 +78,10 @@ impl Loop {
 
     /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,
     /// at most the tables' wait from now; at once without a wait.
-    pub(super) fn defend_ok(&mut self, t: u32) -> Result<(), Unplayable> {
+    pub(super) fn defend_ok(&mut self, t: u32) {
         let wait = self.rules.turn.wait;
         let Some(defending) = &mut self.defending else {
-            return Ok(());
+            return;
         };
         let until = match defending.sample_end {
             Some(end) if end > t => t.saturating_add((end - t).min(wait)),
@@ -89,42 +89,39 @@ impl Loop {
         };
         defending.until = Some(until);
         if until <= t {
-            return self.defend_switch(t);
+            defending.switched = true;
+            let fight = (defending.defend.battle, defending.defend.winner);
+            self.defend_switch(t, fight);
         }
-        Ok(())
     }
 
     /// The loop's turn at `t` during an attack: its boxes' own loop (the cover's, a level-up's),
     /// the wait and at its end the switch. Whether an attack holds the loop.
-    pub(super) fn defend_on(&mut self, t: u32) -> Result<bool, Unplayable> {
-        let Some(defending) = &self.defending else {
-            return Ok(false);
+    pub(super) fn defend_on(&mut self, t: u32) -> bool {
+        let Some(defending) = &mut self.defending else {
+            return false;
         };
         if self.boxed.is_some() {
             self.box_step(t);
         } else if !defending.switched && defending.until.is_some_and(|until| t >= until) {
-            self.defend_switch(t)?;
+            defending.switched = true;
+            let fight = (defending.defend.battle, defending.defend.winner);
+            self.defend_switch(t, fight);
         }
-        Ok(true)
+        true
     }
 
-    /// The wait's end at `t`: the lists and the quest log drawn over the cover, then the battle's
-    /// switch from the screen as it shows (its fades as a walk's battle's, the battle handed over
-    /// at its whole: [`Loop::battles`]).
-    fn defend_switch(&mut self, t: u32) -> Result<(), Unplayable> {
-        if let Some(covered) = &mut self.covered {
-            covered.lists = true;
-        }
+    /// The wait's end at `t`: the lists and the quest log drawn over the cover, then the switch of
+    /// the battle `battle` won by `winner` from the screen as it shows (its fades as a walk's
+    /// battle's, the battle handed over at its whole: [`Loop::battles`]).
+    fn defend_switch(&mut self, t: u32, (battle, winner): (u32, i32)) {
+        self.covered = self.covered.map(|c| Covered { lists: true, ..c });
         self.drawn.cover = self.covered;
         self.draw_lists();
-        let Some(defending) = &mut self.defending else {
-            return Ok(());
-        };
-        defending.switched = true;
         let fight = Fight {
             attacker: 0,
-            battle: defending.defend.battle,
-            winner: defending.defend.winner,
+            battle,
+            winner,
             after: AfterBattle::Defended,
             experience: 0,
             object: None,
@@ -142,7 +139,6 @@ impl Loop {
             fight,
             rest: None,
         });
-        Ok(())
     }
 
     /// The map back after the battle at `t` (its fade in's end): the mouse shown, the defender's
@@ -156,10 +152,10 @@ impl Loop {
             .map(|d| d.defend.levels.clone())
             .unwrap_or_default();
         self.due_levels.extend(levels);
-        if self.level_up(t, super::After::Defended)?.is_some() {
-            self.defended_end(t)?;
+        match self.level_up(t, super::After::Defended)? {
+            Some(_) => self.defended_end(t),
+            None => Ok(()),
         }
-        Ok(())
     }
 
     /// What the battle's end changes on the map at `t`, after the defender's level-ups: the flags

@@ -242,11 +242,37 @@ fn an_attack_s_steps_without_an_attack_under_way() {
     // Each of the attack's steps does nothing with none under way.
     let (start, ..) = attacked("seat-defend-hero");
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
-    assert_eq!(l.defend_ok(5), Ok(()));
-    assert_eq!(l.defend_on(5), Ok(false));
+    l.defend_ok(5);
+    assert!(!l.defend_on(5));
     assert_eq!(l.defended_end(5), Ok(()));
     l.defended_after(5).unwrap();
     assert!(l.switching.is_none() && l.cursor().shown);
     l.defended_left(5).unwrap();
     assert!(l.defending.is_none());
+    // A level the selected hero's experience reaches with no dialog: refused there.
+    l.experience = Some(1500);
+    l.experienced = l.index;
+    assert_eq!(l.defended_after(5), Err(Unplayable::LevelUp(2)));
+}
+
+#[test]
+fn an_attack_without_sound_or_a_turn_after_it() {
+    // No sound: the cover's box and its wait as with it. The computer's turn with no turn after
+    // it: refused at the battle's return, where it ends.
+    let (mut start, actions, ..) = attacked("seat-defend-town");
+    start.sound = None;
+    let l = attacked_to(&start, &actions, 7760);
+    assert!(l.switching.is_none() && !l.boxed() && l.defending.is_some());
+    let (mut start, actions, ..) = attacked("seat-defend-town");
+    start.turns.truncate(2);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let refused = (1..=12_610).find_map(|t| {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .err()
+            .map(|why| (t, why))
+    });
+    assert_eq!(
+        refused,
+        Some((12_610, Unplayable::Command(panels::id::END_TURN)))
+    );
 }
