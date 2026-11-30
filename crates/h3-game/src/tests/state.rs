@@ -35,6 +35,8 @@ fn drawn(rules: &GameRuleset, hero_type: HeroTypeId, seed: u64) -> Vec<ArmyStack
     state.adventure().hero(HeroId::new(1)).unwrap().army.clone()
 }
 
+/// `player`'s `EndTurn`, its events but the days without a town (E10 T4: [`undated`]; `setup`'s
+/// players hold none).
 fn end_turn(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -48,7 +50,7 @@ fn end_turn(
         GameCommand::EndTurn,
         &mut events,
     )
-    .map(|()| events)
+    .map(|()| undated(events))
 }
 
 // covers: GAM-SET-001
@@ -299,7 +301,9 @@ fn the_command_errors_read_well() {
 
 proptest! {
     /// Any sequence of `EndTurn`s by any actors: a rejected one changes nothing, an accepted one
-    /// passes the turn on, and two runs of the same sequence end in the same state.
+    /// passes the turn on or (E10 T4) ends the game (`setup`'s players hold no town: one is out
+    /// after seven of its turns, GAM-END-002), and two runs of the same sequence end in the same
+    /// state.
     #[test]
     fn end_turns_are_atomic_and_deterministic(seed in 0u64..1000, actors in proptest::collection::vec(0u8..4, 0..40)) {
         let rules = rules();
@@ -311,7 +315,7 @@ proptest! {
                 Ok(events) => {
                     accepted += 1;
                     prop_assert!(!events.is_empty());
-                    prop_assert!(state.is_acting(PlayerId::new(actor ^ 1)));
+                    prop_assert!(state.is_over() || state.is_acting(PlayerId::new(actor ^ 1)));
                 }
                 Err(_) => {
                     prop_assert_eq!(&state, &before);

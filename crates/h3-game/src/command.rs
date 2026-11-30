@@ -1401,8 +1401,15 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
 /// OwnHeroes`), told after the slots of each hero's army that the command changed, to each ally
 /// of its owner that sees it (since E10 T3b2, [`GameEvent::HeroStackSeen`]; none in a game
-/// without teams).
-// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004
+/// without teams). Since E10 T4 (design note §9, §13): once the game is over every command is
+/// refused before anything else ([`GameCommandError::GameOver`], GAM-END-007); after every
+/// accepted command but `EndTurn` (a player's or the system's, whose turn end checks it), and
+/// whatever the sink, the game's end is checked (GAM-END-006, `GameState::check_end`) after
+/// those tells, so that a [`GameEvent::GameOver`] is the command's last event; when the check
+/// ended the turn of the group's last acting player (its defeat in its own turn, GAM-END-003) the
+/// turn passes on at once, its changes told as an `EndTurn`'s are (the next turn's movement
+/// points).
+// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004, GAM-END-006, GAM-END-007
 ///
 /// # Errors
 ///
@@ -1414,18 +1421,51 @@ pub fn apply<S: Sink>(
     command: GameCommand,
     sink: &mut S,
 ) -> Result<(), GameCommandError> {
+    if state.is_over() {
+        return Err(GameCommandError::GameOver);
+    }
     state.check_held(held_as(actor, &command))?;
-    // What the command changes of the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, of
-    // their battle bonuses and timed marks is told after it.
+    let checked = !matches!(
+        command,
+        GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
+    );
+    told(state, rules, sink, |state, sink| {
+        run(state, rules, actor, command, sink)?;
+        state.run_rests(rules, sink);
+        Ok(())
+    })?;
+    if checked {
+        state.check_end(rules, sink);
+        if state.turn_passes() {
+            told(state, rules, sink, |state, sink| {
+                state.pass_turn(rules, sink);
+                Ok(())
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// Runs `step` and tells what it changed that the events do not (a sink that keeps events alone,
+/// [`Sink::RECORDS`]; [`apply`]'s tells): the allies' visits it starts or ends (E10 T3c2,
+/// TWN-VEW-004), the armies the owners' allies see (E10 T3b2, GAM-TEM-004), and the heroes'
+/// movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
+///
+/// # Errors
+///
+/// `step`'s, nothing told.
+fn told<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    sink: &mut S,
+    step: impl FnOnce(&mut GameState, &mut S) -> Result<(), GameCommandError>,
+) -> Result<(), GameCommandError> {
     let own = S::RECORDS.then(|| state.adventure().own_heroes());
-    // E10 T3b2: what it changes of the armies the owners' allies see (GAM-TEM-004).
     let team = S::RECORDS
         .then(|| crate::team::TeamArmies::of(state))
         .flatten();
-    // E10 T3c2: the allies' visits it starts or ends (TWN-VEW-004).
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
-    run(state, rules, actor, command, sink)?;
-    state.run_rests(rules, sink);
+    step(state, sink)?;
     if let Some(visits) = visits {
         visits.tell(state, rules, sink);
     }

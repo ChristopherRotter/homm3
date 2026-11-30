@@ -402,6 +402,10 @@ pub struct GameState {
     /// The game's result, once a check ended it (GAM-END-007; E10 T4, design note §8, §13): every
     /// command is refused from then on.
     result: Option<GameResult>,
+    /// Whether a player was human at the build (GAM-END-005; E10 T4, design note §12): a game
+    /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
+    /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
+    human_at_build: bool,
 }
 
 impl GameState {
@@ -533,6 +537,7 @@ impl GameState {
             progression: Arc::new(progression),
             adventure,
             result: None,
+            human_at_build: setup.players.iter().any(|player| player.human),
         };
         // rule: TWN-GLD-005
         // E09 T48a: the main towns' heroes learn their guilds' spells (TD-10), drawing nothing.
@@ -549,7 +554,10 @@ impl GameState {
             .collect();
         town::tavern::at_start(&mut state, rules, &undrawn);
         let mut start = StartSink(Vec::new());
-        state.start_group(rules, &mut start);
+        // rule: GAM-END-006
+        // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
+        // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
+        state.start_group(rules, &mut start, false);
         // Only a town's events fire into it, so a map with some has a calendar, not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
             calendar.start_events = start.0;
@@ -573,9 +581,13 @@ impl GameState {
             .collect()
     }
 
-    /// Ends `player`'s turn (`EndTurn`). When every player of the group has ended its turn the
-    /// next group's turn starts; after the last group the day advances (GAM-TRN-002) and the
-    /// first group's turn starts. A rejected command changes nothing.
+    /// Ends `player`'s turn (`EndTurn`). Since E10 T4 the game's end is checked after
+    /// `TurnEnded` (GAM-END-006), then the player's days without a town count down (GAM-END-002),
+    /// unless the check ended the game (GAM-END-007: nothing advances). When every player of the
+    /// group has ended its turn the next group's turn starts; after the last group the day
+    /// advances (GAM-TRN-002) and the first group's turn starts; a group without a player left to
+    /// act is passed over ([`Self::pass_turn`], GAM-END-003). A rejected command changes nothing.
+    // rule: GAM-END-006, GAM-END-002
     pub(crate) fn end_turn<S: Sink>(
         &mut self,
         rules: &GameRuleset,
@@ -587,15 +599,14 @@ impl GameState {
         // rule: TWN-TAV-005
         town::tavern::clear_marks(self, Some(player));
         sink.emit(GameEvent::TurnEnded { player });
-        if self.players.iter().any(|p| p.acting) {
+        // E10 T4: the check, then the outgoing player's count-down (the original's
+        // `next_player_turn` 0x4C7019, 0x4C7133; none once the check ended the game, 0x4C701E).
+        self.check_end(rules, sink);
+        if self.is_over() {
             return Ok(());
         }
-        self.group += 1;
-        if self.group == self.groups.len() {
-            self.group = 0;
-            self.advance_day(rules, sink);
-        }
-        self.start_group(rules, sink);
+        self.count_down(player);
+        self.pass_turn(rules, sink);
         Ok(())
     }
 
@@ -1618,18 +1629,38 @@ impl GameState {
     /// Starts the turn of the current group: each of its players acts, each context runs its
     /// start-of-turn step for it (the adventure's movement points, ADV-MOV-002), and then the
     /// map's timed events fire for it (GAM-CAL-004, E08 T85b: [`Self::fire_events`]), then its
-    /// towns' events (TWN-EVT-001, E09 T18c: `town::fire_events`).
-    fn start_group<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
+    /// towns' events (TWN-EVT-001, E09 T18c: `town::fire_events`). Since E10 T4 a defeated
+    /// player is passed over (GAM-END-003); with `check`, a human player's turn start checks the
+    /// game's end after `TurnStarted` and before its timed events (GAM-END-006: the original's
+    /// `player_turn_start` 0x4CC831; a computer's runs none, nor the game's first turn), a player
+    /// it defeats starting nothing more; last, a player whose days without a town count tells
+    /// them (GAM-END-002, [`GameEvent::DaysLeft`]). Once a check ended the game no other player
+    /// starts.
+    // rule: GAM-END-002, GAM-END-003, GAM-END-006
+    fn start_group<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S, check: bool) {
         let group = self.groups[self.group].clone();
         for player in group {
+            if self.is_over() {
+                return;
+            }
+            if self.players[player.index()].defeated.is_some() {
+                continue;
+            }
             self.players[player.index()].acting = true;
             self.adventure
                 .start_turn(rules.core(), rules.adventure(), &self.heroes, player);
             // E09 T37a: its tavern heroes' points (TWN-TAV-005).
             town::tavern::start_turn(self, rules, player);
             sink.emit(GameEvent::TurnStarted { player });
+            if check && self.players[player.index()].human {
+                self.check_end(rules, sink);
+                if !self.players[player.index()].acting {
+                    continue;
+                }
+            }
             self.fire_events(player, sink);
             town::fire_events(self, rules, player, sink);
+            self.tell_days_left(player, sink);
         }
     }
 
@@ -1935,7 +1966,7 @@ impl CanonicalHash for GameState {
     /// state's hash. Since v43 (E10 T4) each player's defeat after its acting flag (0 for none,
     /// else 1, the day and the reason's tag: [`Defeat`]'s encoding) and its days without a town
     /// (0 for none, else 1 and the days), and the game's result after the players (0 for none,
-    /// else 1 and [`GameResult`]'s encoding).
+    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(GAME_STATE_HASH_VERSION);
         h.write_u64(self.seed);
@@ -1974,8 +2005,9 @@ impl CanonicalHash for GameState {
             }
             player.rng.hash_into(h);
         }
-        // v43 (E10 T4): the game's result.
+        // v43 (E10 T4): the game's result and whether a player was human at the build.
         hash_option(self.result.as_ref(), h);
+        h.write_bool(self.human_at_build);
         self.treasuries.hash_into(h);
         let decisions = self.decisions.as_deref().unwrap_or_default();
         h.write_len(decisions.len());
@@ -2439,7 +2471,7 @@ impl GameState {
         }
         self.groups = groups;
         self.group = 0;
-        self.start_group(rules, &mut crate::command::NoopSink);
+        self.start_group(rules, &mut crate::command::NoopSink, false);
     }
 
     /// The master seed.

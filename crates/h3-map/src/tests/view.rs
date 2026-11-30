@@ -1775,6 +1775,11 @@ fn check_told(
                     | AdventureEventKind::ObjectMarked {
                         object_type,
                         anchor,
+                    }
+                    // E10 T4: an object a defeated player owned made neutral (GAM-END-003).
+                    | AdventureEventKind::ObjectFreed {
+                        object_type,
+                        anchor,
                     },
                 seen_by,
             }) => {
@@ -2406,6 +2411,26 @@ fn check_told(
                     started = true;
                 }
                 group.push(player);
+            }
+            // E10 T4: the days without a town are the viewer's own (GAM-END-002); a defeat is
+            // public, its turn's end told apart (GAM-END-003); the game's end too, ending every
+            // turn without `TurnEnded` (GAM-END-007).
+            GameEvent::LastTownLost { player } | GameEvent::DaysLeft { player, .. } => {
+                prop_assert_eq!(player, viewer);
+            }
+            // A defeated viewer's open decision is dropped (`h3_game`'s `state/end.rs`).
+            // its timed events too (`GameState::events_today`).
+            GameEvent::PlayerDefeated { player, .. } => {
+                if player == viewer {
+                    decision = None;
+                    today.clear();
+                }
+            }
+            GameEvent::GameOver { .. } => {
+                acting.iter_mut().for_each(|acts| *acts = false);
+                started = false;
+                decision = None;
+                today.clear();
             }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
@@ -3916,6 +3941,20 @@ proptest! {
                     prop_assert_eq!(ta, tb);
                     break;
                 }
+            }
+            // E10 T4: a defeat and the game's end are public (GAM-END-003, -007) and follow what
+            // the viewer may not see (another player's heroes and towns): where the two games'
+            // differ, the comparison ends.
+            let ended = |told: &[GameEvent]| {
+                told.iter().any(|e| {
+                    matches!(
+                        e,
+                        GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+                    )
+                })
+            };
+            if (ended(&ta) || ended(&tb)) && ta != tb {
+                break;
             }
             prop_assert_eq!(ta, tb);
             if leaks(&a) || leaks(&b) {

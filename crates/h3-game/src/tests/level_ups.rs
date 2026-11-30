@@ -50,6 +50,9 @@ fn game(rules: &GameRuleset, experience: u32, banned: &[&str]) -> GameState {
     for hero in &mut setup.heroes {
         hero.details.experience = Some(experience);
     }
+    // E10 T4: the loser's owner stays in the game (GAM-END-001).
+    setup.heroes.push(bystander(RED, Pos::new(3, 0, 0)));
+    setup.heroes.push(bystander(BLUE, Pos::new(0, 3, 0)));
     setup.banned_skills = banned
         .iter()
         .map(|k| rules.core().skill_by_key(k).unwrap())

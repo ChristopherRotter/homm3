@@ -15,6 +15,7 @@ mod casts;
 mod day;
 mod decisions;
 mod dwellings;
+mod end;
 mod events;
 mod exchanges;
 mod factory;
@@ -78,10 +79,11 @@ use super::*;
 use crate::treasury::Treasuries;
 
 /// A command's events but the heroes' movement changes it tells last (SRV-Q26 (b), [`apply`]),
-/// which `tests::moves` checks: for a test of the command's other events. They come after every
+/// which `tests::moves` checks, and (E10 T4) the days without a town a check tells
+/// ([`undated`]): for a test of the command's other events. The movement changes come after every
 /// other event of each command in `events`.
 pub(crate) fn moved(events: Vec<GameEvent>) -> Vec<GameEvent> {
-    events
+    undated(events)
         .into_iter()
         .filter(|e| {
             !matches!(
@@ -90,6 +92,50 @@ pub(crate) fn moved(events: Vec<GameEvent>) -> Vec<GameEvent> {
                     kind: h3_adventure::AdventureEventKind::MovementChanged { .. },
                     ..
                 })
+            )
+        })
+        .collect()
+}
+
+/// A hero of `owner` on `pos` with nine imps, which no test moves (E10 T4): it keeps its owner in
+/// the game when the owner's other heroes leave the map in a test that is not the end's
+/// (GAM-END-001: [`setup`]'s players hold no town). Placed last, so the other heroes' ids and
+/// setup draws stay; a Loner, so Orrin's status in the pool is the tests' heroes'.
+pub(crate) fn bystander(owner: PlayerId, pos: Pos) -> GameHeroSetup {
+    GameHeroSetup {
+        hero_type: Some(HeroTypeId::from_raw(1)),
+        owner,
+        pos,
+        army: HeroArmy::Custom(vec![ArmyStack {
+            slot: 0,
+            creature: IMP,
+            count: 9,
+        }]),
+        formation: Formation::Loose,
+        details: HeroDetailsSetup::default(),
+    }
+}
+
+/// Keeps `state`'s players in the game for a test of a long run of days that is not the end's
+/// (E10 T4; `tests::end`'s): [`setup`]'s players hold no town, so each would be out after seven
+/// of its turns (GAM-END-002); their days are set back to 7, which no check tells (each turn
+/// start still tells them: [`undated`]).
+pub(crate) fn keep_days(state: &mut GameState) {
+    for raw in (0..=u8::MAX).take(state.players()) {
+        state.set_days_without_town(PlayerId::new(raw), Some(7));
+    }
+}
+
+/// `events` but the days without a town (GAM-END-002, E10 T4: [`GameEvent::LastTownLost`],
+/// [`GameEvent::DaysLeft`]), which `tests::end` checks: [`setup`]'s players hold no town, so the
+/// first check after a command sets both players' days and each later turn start tells them.
+pub(crate) fn undated(events: Vec<GameEvent>) -> Vec<GameEvent> {
+    events
+        .into_iter()
+        .filter(|e| {
+            !matches!(
+                e,
+                GameEvent::LastTownLost { .. } | GameEvent::DaysLeft { .. }
             )
         })
         .collect()

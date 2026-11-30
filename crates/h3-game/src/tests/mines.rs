@@ -76,7 +76,8 @@ pub(super) fn fight(state: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent
     let mut all = Vec::new();
     for _ in 0..4000 {
         let Some(battle) = state.battle(RED) else {
-            return all;
+            // E10 T4: but the days without a town (`undated`).
+            return undated(all);
         };
         let actor = battle.owner_to_act().map_or(Actor::System, Actor::Player);
         let listed = legal_commands(state, rules, actor);
