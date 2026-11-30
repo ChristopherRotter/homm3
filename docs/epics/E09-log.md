@@ -7306,3 +7306,76 @@ the census nor a pack): every step passes but `check-lane` (by design; `check-la
 
 **The queue:** T60b out; T60c next (the trades map), then T61. Ids: decisions next 232; quirks
 next `-24`; stubs `TWN-STUB-23`.
+
+### T60c — the town trades map, its replays, its workload (2026-11-30)
+
+One session, the user present at the start; branch `town/e09-t60c`, `cross-lane` (the adventure
+lane's `h3-map` tests (`tests/mod.rs`, the new `tests/town_trades_map.rs`), the fixture and the
+golden replays, `h3-cli`'s `tests/adventure_replays.rs`, `benches/adventure/`; the server lane's
+`h3-protocol` and `h3-server` golden counts; as T50's). Starting point: `master` at ac4c42b
+(#1242, T60b, merged that evening; CI green on `master`); the setup's baseline was lost when the
+sandbox VM restarted, CI's green run on `master` standing for it. The user's computer was
+connected: the four LODs, `Heroes3.exe`, `maps.tar` and `extracted.tar` staged. **The cut**
+(decision 232): the user chose T60c whole, as recommended. No sub-agents.
+
+- **The town trades map** (`fixtures/maps/e09-trades-36.h3m`, `h3-map`'s `town_trades_map.rs`; SoD,
+  36 × 36 of grass, a lake south of the Ossuary): red's Tower "Emporium" (the Marketplace, the
+  Artifact Merchants), Stronghold "Warcamp" (the Blacksmith, the Marketplace, the Freelancer's
+  Guild, the Ballista Yard), Necropolis "Ossuary" (a Shipyard, the Cursed Temple, the Skeleton
+  Transformer; twelve Zombies; its spot (5, 28) on the lake) and Conflux "Lyceum" (the
+  Marketplace, Mage Guild 1, the Magic University); blue's Dungeon "Bazaar" (the Marketplace, the
+  merchants) and Castle "Mart" (a Marketplace): red trades at three Marketplaces, blue at two. A
+  visitor at each town but the Mart (red's Alchemist with nothing worn, Barbarian with Goblins and
+  Wolf Riders, Necromancer with two Green Dragons, an Azure Dragon, Pikemen, Bone Dragons and
+  Skeletons, Planeswalker with basic Leadership alone; blue's Warlock with nothing worn), red's
+  Wizard beside the Emporium (every body position worn, the fifth misc position's Crest of Valor
+  among them, the Ballista, the spell book, a backpack of 64), red's Knight on the coast beside
+  the spot. A new fixture (the task's call, §117): the guild map's seven replays kept.
+- **The replays** (seed 1, each with its test; N 4 for the month, else 1): `town-trades-market-s1`
+  (the Emporium's window at three: five wood for 250 gold, 1 000 gold transferred to blue, no
+  creature sale there; the Warcamp's: ten Goblins to the Freelancer's Guild for 200; blue's at
+  the Bazaar at two: two ore for 74, D-70's 37), `town-trades-sale-s1` (the Wizard onto the
+  entrance; a purchase refused `NoRoom`, the Ballista and the book `NotTradable`; the Crest of
+  Valor sold from the fifth misc position for 300 gold, T-22 fixed; the purchase still `NoRoom`,
+  the Collar takes the neck; a backpack artifact for a gem; the Collar bought into the backpack's
+  last place), `town-trades-stock-s1` (red buys entry 0 for 1 667 gold; blue's window shows it
+  empty and refuses it, `Entry(0)`, blue buys entry 1 for 4 000 at two; red's window on day 2
+  shows both empty), `town-trades-month-s1` (63 commands: entry 0 empty to day 28, the others
+  kept; day 29 draws the seven anew, each of its entry's class; red buys entry 0 again),
+  `town-trades-smith-s1` (the Ammo Cart for 1 000 and the Ballista for 2 500, each at its own
+  position; a second of either `HasWarMachine`), `town-trades-boat-s1` (a boat for 1 000 gold
+  and 10 wood; `BoatSpotTaken` while it lies there and while the Knight, who boarded it with his
+  points spent, stands there in it; on day 2 he sails off and a second boat is launched),
+  `town-trades-university-s1` (the four schools for 2 000 each; Fire and Air Magic at Basic in
+  one visit; `NotTownHero` for the Alchemist), `town-trades-transformer-s1` (the Green Dragons and
+  the Azure Dragon to Bone Dragons, the Pikemen and the Bone Dragons to Skeletons, each count in
+  its slot and nothing merged; the garrison's Zombies to Skeletons; every Skeleton stack
+  `NothingToTransform`; free). **§117's "a Bone Dragon … refused"** reads against TWN-TRF-001
+  (the original's table and the wiki: every creature but the Skeleton and the ten dragons and
+  hydras becomes a Skeleton, the Bone Dragon among them): the replay turns the Bone Dragons into
+  Skeletons and refuses the Skeletons. The goldens to 138 (`h3-protocol`'s fold and session,
+  `h3-server`'s record); `h3-cli`'s replays and both suites pass over them.
+- **The workload** `legal-trades-36` (new: the listing before each step of 16 random games of 7
+  days on the trades map; 3 958 listings, 99 996 769 Ir, about 25 300 a listing; master's engine
+  code): an open market window's answers 50 % (`GameState::window_answers`: `market_answers` 44 %,
+  of it `AdventureState::market_offers` 38 %, the stock's entries priced in every resource 20 %
+  with `MarketParams::artifact_price` 19 %, the trades' offers 13 %), the hall's offer 16 %, the
+  window's opening 9 % (`town::market::listed`; `offers_an_answer` 7 %), `holds_capitol` 5 %.
+  The window's answers build its whole view to list them: the first place to look if the listing
+  is ever trimmed (a note here; no task queued). The month's draw stays measured by
+  `month-start-builds-36` (T57: the draw made whether or not merchants stand).
+- **Versions:** none moved. Ids: decisions next 233.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data` after merging
+`master` (6561539: E14 T4d2's core hash, the eight goldens re-recorded, their `ruleset_hash`
+lines alone moving): coverage 1 672 s, determinism 638 s, bench-check 1 092 s (every workload
+inside its gate; the fork workloads' +1.98 % is `master`'s, the adventure lane's inbox),
+doc-drift, original-data 1 766 s pass; clippy (two `clone`s of a `Copy` error) and check-rules
+(quirk ids in `covers:` lines) failed and pass after their fixes (`--only`); `check-lane` by
+design (`check-lane --cross-lane --base origin/master` ok). `cargo check --workspace
+--all-targets` clean; `h3-cli`'s replays and `h3-protocol`'s and `h3-server`'s suites pass over
+the 138 goldens but `h3-server`'s timed `a_spectator_watches_a_timed_game_through_a_restart_to_a_
+stalled_battles_void`, which failed once with both suites on the two CPUs and passes alone.
+
+**The queue:** T60c out, T60 done; T61 next (the audit, increment 6's closure, increment 7
+refined). Ids: decisions next 233.
