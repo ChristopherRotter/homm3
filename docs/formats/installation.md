@@ -5706,8 +5706,9 @@ and its cost becomes 1 (unless marked at 1 already), and for a two-hex record it
 
 **The stale stops** (survey slip 30). 0x436300 adds a turn at a stop (+0x68 at the cell's hex,
 0x4363BA to 0x4363C9), and 0x4B3400 marks the stops for its own stack at every search's start
-(0x4B3290 from 0x4B353E: none for a flyer, else the moat and the pits its controller sees but its own
-hexes). With the destination map the plan so reads the stops of the last search before it. In
+(0x4B3290 from 0x4B353E: none for a flyer, else the moat by the stack's controller and the pits of
+its own side (+0xF4) or revealed, but its own hexes; corrected 2026-11-30, §7.63: this read "the
+pits its controller sees", which is the engine's port, Q-0002's fix, not the original). With the destination map the plan so reads the stops of the last search before it. In
 0x421F80 with the flag 1 those are 0x422B20's with flag 1 (each record of the side it does not pass
 over, R left out, §7.38) and then 0x420260's (each enemy it does not pass over that cannot shoot now,
 on Normal and above or for a human side, §7.36): the last of 0x420260's searches, else the last of
@@ -5935,3 +5936,93 @@ column toward the enemy (BAT-GEO-002; batch E13's E13-4, survey §14). The reade
 `h3_formats::exe::bank_hexes` (the build's `KnownBuild::bank_hexes_va`); `h3-harvest` reads it
 into `Inputs::bank_hexes` and writes `[battle]`'s `bank_positions` as `[x, y]` (`packs/README.md`).
 It checks each value is a hex number 0 to 255 (`FormatError` otherwise). Nothing copied (Q29).
+
+### 7.63 Code reading: the controller against the owner, and the walk's stops (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "The controller against the owner", "The walk's stops: whose pits"). Read: the heads of
+0x467510 (0x46751A to 0x4675D7) and 0x467600 (0x46760C to 0x467658), 0x4428F0's artifact test
+(0x44292E to 0x44296D), the turn start's Elixir test (0x446EE4 to 0x446F05), 0x465330's head
+(0x465389 to 0x4653AE), the dispatcher's hero cast (0x479036 to 0x479060) and its pick (0x479C6A to
+0x479C87), every write of +0x132C0, 0x4762F0, 0x465830, 0x4658B0 and 0x4B3290 in full. The path:
+the human player's (no `ai_*` caller). Insight only, nothing copied (Q29).
+
+**The bows: the controller's hero.** shot_wall_test 0x467510 takes as its side the stack's
+controller, `1 − +0xF4` while Hypnotize's duration +0x288 is not 0, else +0xF4 (0x46751A to
+0x46753A), and after the creature and row tests asks that side's hero (+0x53CC + 4 × side) for
+artifact 91 (Golden Bow) and 137 (Bow of the Sharpshooter) (0x4675AE to 0x4675D7).
+shot_full_damage_distance 0x467600 takes the same side and asks the same two (0x46760C to
+0x467658); stack_can_shoot_now 0x4428F0 takes it too for the shot beside an enemy, artifact 137
+(0x44292E to 0x44296D). The Elixir of Life's regeneration (stack_turn_start, artifact 131) asks the
+owner's hero, +0xF4 without +0x288 (0x446EE4 to 0x446F05). The Archery artifacts (Bow of Elven
+Cherrywood, Bowstring of the Unicorn's Mane, Angel Feather Arrows) count in the hero's ranged rate,
+which the damage's stages take from the controller (0x443898, §7.14; BAT-HER-004; not re-read). So a
+hypnotized shooter shoots unhalved beyond ten hexes and over the walls, and shoots beside an enemy,
+when the hero of the side that controls it wears the bow, whatever its owner's hero wears.
+**The engine:** `hero::trait_effects` (`h3-battle/src/hero.rs`), called once per stack when the state
+is built (`state.rs`, with `setup.heroes[side]`), sets `NO_DISTANCE_PENALTY` and `NO_WALL_PENALTY`
+(`NoRangePenalty`) and `SHOOTS_WHEN_ADJACENT` (`ShootWhenAdjacent`) from the owner's hero for the
+whole battle; `combat.rs` (the penalty, `siege::wall_penalty`, the shot test) and `computer.rs` read
+the bits. A hypnotized shooter keeps its owner's bows and never takes its controller's: the two
+differ when exactly one hero wears a bow (a factor 2 on a shot, or a shot against a melee strike).
+The regeneration agrees. **Sources:** the wiki's Hypnotize page says a hypnotized stack "inherits
+properties of artifacts which provide magic immunity from their opponent instead of their hero" (the
+controller's, as the reading, for other artifacts); it and the Archery page are silent on the bows.
+VCMI 1.7.5 hangs a battle stack's bonuses on its own army (`lib/CStack.cpp` L63-L80, `localInit`),
+which Hypnotize does not change, and asks the shooter's bonuses for both penalties
+(`lib/battle/CBattleInfoCallback.cpp` L261-L275, L2018-L2027): the owner's hero, as the engine (it
+reads Archery so too, where the engine takes the controller, BAT-HER-004). A conflict of sources:
+question A-Q1, with a confirmation row in the experiments block.
+
+**Hypnotize ending in the active stack's turn.** stack_activation 0x465330 sets the acting side
++0x132C0 to the active stack's controller (0x465389 to 0x4653AE). The other writes of +0x132C0 are
+the battle's construction and start (0x46282F, 0x462D24, 0x462EB3, 0x463FB5) and the retaliation's
+swap and swap back around the struck stack's strike (melee_attack, 0x441E2F to 0x441E52). The hero's
+cast (action 1, the dispatcher's case 0x479036; its index is the action less 1, 0x479025) casts
+(0x479056) and ends the turn only when the active stack's count is 0 (0x47905B to 0x479060); else
+the dispatcher picks no stack (0x479C6A) and no activation runs. So a cast of the controlling hero
+that ends the active stack's Hypnotize, Dispel at Advanced (any stack) or Expert (every stack,
+BAT-MAG-016), leaves the acting side the controller's until the next activation: the controls
+(0x4782D0), the cursor (0x476490) and an area spell's hero (0x5A4A05, §7.21) stay the controller's,
+so the controlling player gives that stack's action, and the cursor, which judges a target by the
+acting side against the target's side (§7.14), lets the freed stack attack its own side's stacks;
+the other side's hero casts nothing in that turn. Berserk ends Hypnotize too, but a berserk active
+stack acts at once in both (BAT-MAG-025, `turn::berserk_now`). A good-morale re-entry goes through
+the pick 0x465080 and so the activation again: the owner's then (not traced further). **The engine:** `BattleState::side_to_act` (`state.rs`) is
+the active stack's `Stack::controller` at every call, and `command::plan` (`command.rs`) checks it at
+every command: once Hypnotize ends, the owner commands the rest of the turn at once, its hero may
+cast if it has not cast this round, and it may retreat or surrender. **Sources:** VCMI 1.7.5 as the
+engine (after a hero's cast the active stack stays, `server/battles/BattleFlowProcessor.cpp`
+L815-L826, and every action is checked against `battleGetOwner(active)`,
+`server/battles/BattleActionProcessor.cpp` L1739-L1745); the wiki silent ("Berserk dispels the
+spell" only). A conflict of sources: question A-Q2, with an experiment row.
+
+**The battle's end with only hypnotized stacks.** battle_is_over 0x465830 walks each side's own
+records (+0x54CC + 0x6EE8 × side, records 0 to 19: the creature +0x34 not −1, the flags +0x84 not
+dead, bit 21, nor a war machine, bit 6), side_qualifies_as_winner 0x4658B0 the same records with
+summoned stacks left out too (bit 22); neither reads +0x288, and battle_winner 0x4762F0 asks both
+with the acting side first. The records are filed by the real side, so a hypnotized stack counts for
+its owner: a side whose living stacks are all hypnotized has not lost. **Agrees:**
+`combat::check_end` counts `Stack::side` (BAT-END-001, BAT-MAG-026; the test
+`a_hypnotized_stack_fights_for_the_other_side`, its second battle, `h3-battle/src/tests/control.rs`);
+VCMI counts `unitSide()` (`CBattleInfoCallback::battleIsFinished`, L2408-L2438); the wiki is silent.
+
+**The walk's stops, whose pits.** mark_walk_stops 0x4B3290 (`this` the pathfinder; the stack)
+clears the stops (+0x68); none for a flyer (flag `0x2`) or creature 54, 55 (0x4B32A9 to 0x4B32C8).
+With a moat (+0x53A8) it marks the 11 hexes of 0x63BCE8, with +0x53A9 those of 0x63BCF4 too, and
+clears the sixth of each (95, 94) again unless the gate is closed (+0x53A4 = 3) and the stack's
+**controller**, `1 − +0xF4` while +0x288 is not 0, is the attacker (0x4B331F to 0x4B3379). Then
+every hex whose object bit `0x4` (Quicksand; the manager's +0x1D4 + 0x70 × hex) is set and whose
+object (+0x1D8, the 24-byte records from +0x13D5C) has its owner byte (+9) equal to the stack's
+**+0xF4** or its revealed byte (+0xA) set (0x4B3384 to 0x4B33D4): the pits of its **own side**, no
++0x288 test. Its own hexes last (0x4B33D6 to 0x4B33F5). So §7.16 is right ("+0xF4, the real side
+even when hypnotized") and §7.58's "the pits its controller sees" was wrong (corrected there). The
+original's hypnotized walker stops at its owner's pits, hidden from its controller (the leak Q-0002
+fixes), and its path crosses its controller's own hidden pits, where its step test stops it and
+reveals the pit (0x441FA0, §7.16). **The engine:** `pathfinder::stops`, `Search::run`'s inline copy
+and `movement::reachable_within` take the pits the controller sees
+(`obstacles::seen_pits(state, mover.controller())`) and the moat by the controller
+(`siege::stops`): the moat agrees (BAT-SIE-004); the pits are Q-0002's recorded fix (the quirks
+ledger; BAT-MAG-031, BAT-MAG-032; the test `a_hypnotized_walker_uses_its_controllers_view`,
+`h3-battle/src/tests/pits.rs`). Nothing to change in the rules; the doc comments of
+`pathfinder::stops` and `computer::search_stops` credit 0x4B3290 with the controller's pits.
