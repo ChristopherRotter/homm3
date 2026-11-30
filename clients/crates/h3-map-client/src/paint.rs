@@ -47,7 +47,7 @@ use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
     Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover, Cursor,
-    DEFAULT_CURSOR, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found,
+    DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found,
     HandOver, Hero, LevelBox, Move, NextTurn, Owners, Question, Rules, Start, Switch, TownBoxes,
     TurnClock, Walked,
 };
@@ -147,6 +147,8 @@ pub struct Played {
     pub between: Vec<(usize, engine::OtherEnd)>,
     pub lists: Vec<Vec<u16>>,
     pub waits: bool,
+    /// Since E24 M5 T6c: the battles the viewer defends.
+    pub defended: Vec<engine::Defended>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -205,6 +207,7 @@ pub fn played_of(
         between: game.between,
         lists: game.lists,
         waits: game.waits,
+        defended: game.defended,
     })
 }
 
@@ -273,12 +276,21 @@ pub fn for_sequence<'a>(
             played(assets, &raw, &map, r)
         })
         .transpose()?;
-    let after = played.as_ref().map(|p| (p.label.as_str(), &p.table));
+    // A hot seat's record whose recording hands the seat over (E24 M5 T6c, design §5.34): the
+    // record is one human's (its viewer's), the other humans' views and what they see of the
+    // computers' turns not in it, so the start, the turns and the computers' walks are the
+    // recording's (as an unscripted hot seat's), the record giving the viewer's own walks and
+    // visits and the battles it defends.
+    let seated = played.is_some() && sequence.hot_seat.is_some() && hands_over(&live_path)?;
+    let after = played
+        .as_ref()
+        .filter(|_| !seated)
+        .map(|p| (p.label.as_str(), &p.table));
     let mut painter = Painter::new(assets, &raw, Some(&live_path), after, view, &[])?;
     // The recording's facts, or none with a record (E24 M4 T4a2): its timeline only compared.
     let facts = match played {
-        Some(_) => "",
-        None => recorded.as_deref().unwrap_or_default(),
+        Some(_) if !seated => "",
+        _ => recorded.as_deref().unwrap_or_default(),
     };
     // A walk's hero is the live part's selected one, its paths the ones the recording shows (the
     // record's walks with one). The mouse-over's facts (E24 M3 T6a1) select a hero too: the
@@ -318,7 +330,7 @@ pub fn for_sequence<'a>(
     // recorded `hero` lines (E24 M4 T1b2).
     let lines = sequence.heroes(facts)?;
     let (question, turns) = painter
-        .boxes(&lines, played.as_ref(), None)
+        .boxes(&lines, played.as_ref().filter(|_| !seated), None)
         .map_err(|e| format!("{}: {e}", live_path.display()))?;
     // A hot seat's hand-overs (E24 M5 T5, design §5.31): each human's turn covered, the game's
     // first too with `start`; the cover's sound's length for the wait in a sound run.
@@ -332,9 +344,15 @@ pub fn for_sequence<'a>(
             // The situation's colours with a hero too (E24 M5 T6c): a record's start shows only
             // the heroes in the viewer's sight.
             let owners: Vec<u8> = situation.heroes.iter().map(|h| h.owner).collect();
-            let (turns, boxes) = painter
+            let (mut turns, boxes, humans) = painter
                 .hot_seat((names, &owners), turns, &raw, sequence.start)
                 .map_err(|e| format!("{}: {e}", live_path.display()))?;
+            // The battles the record's viewer defends on the computers' turns (E24 M5 T6c).
+            if let Some(p) = played.as_ref().filter(|_| seated) {
+                painter
+                    .defended(&mut turns, p, (names, &humans))
+                    .map_err(|e| format!("{}: {e}", live_path.display()))?;
+            }
             let seat = HandOver {
                 boxes,
                 sample,
@@ -442,6 +460,40 @@ pub fn for_sequence<'a>(
         recorded,
         battles: Vec::new(),
     })
+}
+
+/// A computer's `walk` judged by another human's `explored` tiles (E24 M5 T6c, design §5.34: a hot
+/// seat's computer's turn in the view of the human shown, `tile_or_neighbour_seen` 0x41A750): its
+/// hero's tile at its choice (`map`'s, where its turn starts), each step by its start or its end.
+fn seen_by(walk: &mut timeline::Steps, map: &[h3_map_view::live::LiveHero], explored: &Explored) {
+    let sees = |at: Pos| {
+        let [x, y] = [i32::from(at.x), i32::from(at.y)];
+        (-1..=1).any(|dy| (-1..=1).any(|dx| explored.explored(x + dx, y + dy, at.z)))
+    };
+    let mut from = map.get(walk.hero).map(|h| h.at);
+    walk.seen = Some(from.is_some_and(sees));
+    walk.unseen.clear();
+    for (i, step) in walk.steps.iter().enumerate() {
+        if !(from.is_some_and(sees) || sees(step.at)) {
+            walk.unseen.push(i);
+        }
+        from = Some(step.at);
+    }
+}
+
+/// Whether the kept live part at `path` shows a hot seat's hand-over (E24 M5 T6c: a `[[seat]]`
+/// table, the view shown to another human); none kept: no.
+///
+/// # Errors
+/// The live part does not parse.
+fn hands_over(path: &Path) -> Result<bool, String> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(false);
+    };
+    let table: toml::Table = text
+        .parse()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(table.contains_key("seat"))
 }
 
 /// A whole game's record set up to play without a recording (E24 M4 T4c, design §5.17): the map
@@ -1361,6 +1413,11 @@ impl<'a> Painter<'a> {
             )
         });
         let hover = self.hover()?;
+        // Each map hero's type (E24 M5 T6c: a computer's walking hero among several).
+        let types: Vec<u8> = hover
+            .as_ref()
+            .map(|h| h.facts().heroes.iter().map(|&(t, _)| t).collect())
+            .unwrap_or_default();
         let object_at = |at: Pos| {
             let tile = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
             hover.as_ref()?.base(tile)?.object
@@ -1375,7 +1432,7 @@ impl<'a> Painter<'a> {
                         Some(other) => turn::record_walks(other, ids, &live.heroes, &object_at)?,
                         None => Vec::new(),
                     },
-                    _ => turn::walks(&live.turns, i, &live.heroes, lines)?,
+                    _ => turn::walks(&live.turns, i, (&live.heroes, &types), lines)?,
                 };
                 // What stepless commands changed before this turn (E24 M4 T4c2, MCL-Q46 (c); since
                 // E24 M4 T6, R1-5, every removal, a flag, a hero lost).
@@ -1454,7 +1511,7 @@ impl<'a> Painter<'a> {
         mut turns: Vec<NextTurn>,
         raw: &RawMap,
         opening: bool,
-    ) -> Result<(Vec<NextTurn>, Boxes), String> {
+    ) -> Result<(Vec<NextTurn>, Boxes, Vec<u8>), String> {
         let live = &self.live;
         let mut colours: Vec<u8> = live.heroes.iter().map(|h| h.owner).collect();
         colours.extend(owners);
@@ -1475,9 +1532,18 @@ impl<'a> Painter<'a> {
             .map(|(&colour, name)| Ok((colour, self.hand_box(colour, name)?)))
             .collect::<Result<Vec<_>, String>>()?;
         let mut before = self.live.viewer;
+        // The seat shown since the last human's cover (none: the live part's own view).
+        let mut shown: Option<usize> = None;
         for next in &mut turns {
             let player = next.turn.player;
             if !humans.contains(&player) || matches!(next.turn.status, Status::Turn(_)) {
+                // A computer's walks seen by the human shown (E24 M5 T6c: `seat-defend-*`'s,
+                // another human's view than the live part's).
+                if let Some(seat) = shown.and_then(|k| self.live.seats.get(k)) {
+                    for walk in &mut next.walks {
+                        seen_by(walk, &self.live.heroes, &seat.explored);
+                    }
+                }
                 before = player;
                 continue;
             }
@@ -1509,6 +1575,7 @@ impl<'a> Painter<'a> {
                 next.list = Some(colour_heroes(live, &next.turn.kingdom, player));
             }
             let events = self.timed_events(raw, player, next.turn.kingdom.date)?;
+            shown = seat.or(shown);
             next.cover = Some(Cover {
                 seat,
                 computers,
@@ -1526,7 +1593,101 @@ impl<'a> Painter<'a> {
             };
             turns.insert(0, self.opening(cover));
         }
-        Ok((turns, boxes))
+        Ok((turns, boxes, humans))
+    }
+
+    /// The battles a hot seat's record's viewer defends (E24 M5 T6c, design §5.34) on the
+    /// recording's computers' turns `turns`: each on the walk of the next turn of its attacker's
+    /// colour with one, in order, with its cover's box (GENRLTXT 48 with the defender's hot-seat
+    /// name, `names` by `humans`' order, and the word of what it attacks: a town's by the
+    /// battle's tile, a hero's, else a garrison's; the defender's crest; framed in the highest
+    /// human's colours, `viewing_player` 0x4CEA20 in a computer's turn as MCL-Q79 reads it), its
+    /// winner, its defender's level-ups' dialogs and what its end changes (the heroes off the map
+    /// by their tiles, the objects flagged by their anchors' indexes).
+    ///
+    /// # Errors
+    /// A battle with no turn of its attacker's colour left to take it, or that the record does not
+    /// end; a box or a level-up that does not lay out.
+    fn defended(
+        &mut self,
+        turns: &mut [NextTurn],
+        played: &Played,
+        (names, humans): (&[String], &[u8]),
+    ) -> Result<(), String> {
+        let hover = self.hover()?;
+        let at = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
+        let base = |p: Pos| hover.as_ref().and_then(|h| h.base(at(p)));
+        let viewer = self.live.viewer;
+        let texts = &self.assets.tables.texts;
+        let name = humans
+            .iter()
+            .position(|&c| c == viewer)
+            .and_then(|k| names.get(k));
+        let name = turn::seat_name(texts, viewer, name.map(String::as_str));
+        let framed = humans.iter().copied().max().unwrap_or(viewer);
+        let mut next = 0;
+        for battle in &played.defended {
+            let k = (next..turns.len())
+                .find(|&k| {
+                    let t = &turns[k];
+                    matches!(t.turn.status, Status::Turn(_))
+                        && t.turn.player == battle.player
+                        && !t.walks.is_empty()
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "a battle colour {} begins: no computer's walk of its left in the recording",
+                        battle.player
+                    )
+                })?;
+            next = k + 1;
+            let winner = battle
+                .winner
+                .ok_or("a battle the viewer defends: the record does not end it")?;
+            let class = battle.tile.and_then(base).map(|b| b.class);
+            let kind = match (class, battle.hero) {
+                (Some(h3_map_view::live::TOWN_CLASS), _) => turn::Attacked::Town,
+                (_, Some(_)) => turn::Attacked::Hero,
+                _ => turn::Attacked::Garrison,
+            };
+            let told = Told {
+                text: turn::under_attack(texts, &name, kind),
+                pictures: vec![(finds::CREST, i32::from(viewer))],
+            };
+            let pictures = self.pictures(&told)?;
+            let assets = self.assets;
+            let message = Arc::new(message::told(
+                &assets.layout.message,
+                self.fonts()?,
+                &told.text,
+                Style::Ok,
+                &pictures,
+                (framed, assets.bugs),
+            ));
+            let levels = battle
+                .levels
+                .iter()
+                .filter_map(|&l| played.levels.get(l))
+                .map(|l| self.record_level(l, false))
+                .collect::<Result<Vec<_>, String>>()?;
+            let flags = battle
+                .flagged
+                .iter()
+                .filter_map(|&(anchor, colour)| base(anchor)?.object.map(|o| (o, colour)))
+                .collect();
+            let defend = Defend {
+                battle: battle.started,
+                winner,
+                told: message,
+                levels,
+                lost: battle.lost.clone(),
+                flags,
+            };
+            if let Some(walk) = turns[k].walks.last_mut() {
+                walk.defend = Some(defend);
+            }
+        }
+        Ok(())
     }
 
     /// The game's start covered (E24 M5 T5, design §5.31: `adventure_manager_start` 0x406FD0): a

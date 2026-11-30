@@ -2131,3 +2131,36 @@ script = [
     "1 battle defend",
     "0 battle attack 2 82",
 ]
+
+[[sequence]]
+id = "seat-defend-hero"
+situation = "seq-seat-defend-hero"
+ms = 14000
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "Tan, the computer, attacks Red's hero after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with Red's crest; its OK, the battle played by Auto Combat and lost, the result window; the return to the computer's screen (Red's hero gone), Tan's turn's end and Red's hand-over on day 2, its cover and box"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+]
+script = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 move 2 4,29,0 4,28,0 4,27,0 4,26,0",
+    "2 move 2 4,25,0 4,24,0 4,23,0",
+    "2 move 2 4,22,0 4,21,0 4,20,0",
+    "2 battle move 91",
+    "0 battle defend",
+    "2 battle move 96",
+    "0 battle defend",
+    "2 battle attack 1 99",
+    "2 answer level-up first",
+    "2 end-turn",
+]

@@ -975,6 +975,22 @@ pub struct Start {
 }
 
 impl Start {
+    /// The battles its switches hand over, by their record's numbers (E24 M4 T5b2: the finds'
+    /// fights and their answers'; since E24 M5 T6c the computers' attacks on a hot seat's human).
+    #[must_use]
+    pub fn fights(&self) -> Vec<u32> {
+        let defended = self
+            .turns
+            .iter()
+            .flat_map(|t| &t.walks)
+            .filter_map(|w| w.defend.as_ref().map(|d| d.battle));
+        self.finds
+            .iter()
+            .flat_map(Found::battles)
+            .chain(defended)
+            .collect()
+    }
+
     /// The result of the battle `battle` the host gave (E24 M5 T6a, design §5.33), kept with the
     /// host's facts as the loop keeps it ([`Loop::add_battle`]): the window's headless check plays
     /// the start with it as the loop played the battle's return.
@@ -1239,6 +1255,9 @@ pub enum AfterBattle {
     /// flag, the town list and the minimap; recorded, `seat-human-town` at 1 310, the fade in's
     /// end; no town screen), then the visit's end.
     Captured,
+    /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34, [`Defend`]): the
+    /// computer's screen, the defender's level-ups, then what the battle's end changes.
+    Defended,
 }
 
 impl AfterBattle {
@@ -1534,6 +1553,32 @@ pub struct Steps {
     /// [`Steps::unseen`] ones (Blackout apart) and each end by its [`End::seen`]; none: the
     /// viewer's explored tiles decide ([`Loop::sees`], a recording's).
     pub seen: Option<bool>,
+    /// The battle its last step begins against a hot seat's human (E24 M5 T6c, design §5.34):
+    /// handed over at the walk's end ([`Loop::defend_start`]); none: no battle.
+    pub defend: Option<Defend>,
+}
+
+/// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34, *provisional*: a record's
+/// battle at a recording's computer's walk's end, its box laid out by the adapter): the cover and
+/// its box, the battle's switch, then on the computer's screen the defender's level-ups and what
+/// the battle's end changes on the map, the computer's turn going on after it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Defend {
+    /// The battle: the record's number of the `GameEvents` whose `BattleStarted` began it.
+    pub battle: u32,
+    /// The winner: 0 the attacker, 1 the defender, −1 none.
+    pub winner: i32,
+    /// The cover's box (GENRLTXT 48 with the defender's owner's name and the defender's word, the
+    /// defender's crest, framed in the shown human's colours).
+    pub told: Arc<MessageBox>,
+    /// The defending hero's level-ups after it (the record's, in its owner's colours).
+    pub levels: Vec<LevelBox>,
+    /// The heroes off the map at its end by their tiles (the beaten side's, the attacker's the
+    /// walking one): each dissolved (`killfade.82M`) where it stood.
+    pub lost: Vec<Pos>,
+    /// The objects that changed owner at its end (a town, a garrison taken), each by its index
+    /// and its new owner's colour.
+    pub flags: Vec<(usize, u8)>,
 }
 
 /// A computer's move's end (E24 M4 T6, the reviewer's R1-3, R1-5, *provisional*: a record's, one
@@ -2054,6 +2099,10 @@ pub struct Loop {
     seat_shown: Option<usize>,
     covered: Option<Covered>,
     handing: Option<Handing>,
+    /// A computer's attack on a hot seat's human under way (E24 M5 T6c, design §5.34), and
+    /// whether one came in the computer's turn under way.
+    defending: Option<Box<defend::Defending>>,
+    attacked: bool,
     ends: BTreeMap<u8, Ended>,
     viewer: u8,
     /// A timed turn's clock (E24 M5 T5 part five, design §5.32: [`Start::clock`]): the turn timer
@@ -2122,6 +2171,8 @@ struct AiTurn {
     open: bool,
     /// The viewer's turn's end.
     ended: Ended,
+    /// The battle the walk under way begins at its end (E24 M5 T6c, [`Steps::defend`]).
+    defend: Option<Defend>,
 }
 
 /// What the viewer's turn's end leaves for its next day (E24 M4 T1a's turn's change): its
@@ -2184,6 +2235,9 @@ enum After {
     /// A battle won against another player's side (E24 M5 T6c, the find's place): its
     /// defending hero's leave or its town's capture, then the visit's end ([`Loop::won`]).
     Won(usize, Defender),
+    /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34): what its end
+    /// changes on the map, then the computer's turn ([`Loop::defended_end`]).
+    Defended,
 }
 
 /// An object's dissolve under way (E24 M4 T2a2 part B, design §5.3): its start, the draw before
@@ -2276,6 +2330,9 @@ enum Then {
     /// minimap and the lists drawn, the visit's end (the find's place), the actions given
     /// meanwhile.
     Beaten(usize),
+    /// A hero a computer's attack on a hot seat's human took off the map (E24 M5 T6c): the
+    /// minimap and the lists drawn, the computer's turn going on ([`Loop::defended_left`]).
+    Defended,
 }
 
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
@@ -2394,6 +2451,9 @@ enum Told {
     /// A timed event's box at a covered turn's start (E24 M5 T5, MCL-Q71): its close opens the
     /// next, after the last the turn's start.
     Event,
+    /// A computer's attack's box over its cover (E24 M5 T6c, design §5.34): its OK starts the
+    /// wait for the cover's sound, then the battle's switch ([`Loop::defend_ok`]).
+    Defend,
     /// The turn's time expired (E24 M5 T5 part five, design §5.32: GENRLTXT 202 at the adventure
     /// manager's first message once `turn_timer_expired`): its OK or its own close 15 s on stops
     /// the timer and ends the turn, End Turn's question never asked.
@@ -2614,6 +2674,8 @@ impl Loop {
             seat_shown: None,
             covered: None,
             handing: None,
+            defending: None,
+            attacked: false,
             ends: BTreeMap::new(),
             viewer: start.player,
             clock: start.clock.clone().map(Arc::new),
@@ -2964,9 +3026,10 @@ impl Loop {
             if self.wait_input(action) {
                 continue;
             }
-            if self.ai.is_some() {
+            if self.ai.is_some() && self.boxed.is_none() {
                 // During a computer's turn the messages wait in the queue, which the next human's
-                // start empties (*provisional*); the mouse's point is read at once.
+                // start empties (*provisional*); the mouse's point is read at once. A box open in
+                // it takes them (E24 M5 T6c: a computer's attack's, a defender's level-up).
                 if let Action::Pointer(at)
                 | Action::Click(at)
                 | Action::Press(at)
@@ -3016,6 +3079,10 @@ impl Loop {
         match self.box_timeout(t) {
             Ok(false) => {}
             done => return done.map(|_| ()),
+        }
+        // A computer's attack on a hot seat's human (E24 M5 T6c): its boxes, its wait.
+        if self.defend_on(t)? {
+            return Ok(());
         }
         match self.ai_on(t)? {
             Some(true) => self.idle_message(t),
@@ -4013,6 +4080,7 @@ impl Loop {
             chosen: false,
             open,
             ended,
+            defend: None,
         });
         self.ai_on(t)?;
         Ok(())
@@ -4094,9 +4162,15 @@ impl Loop {
                 }
                 continue;
             }
+            // The walk's battle against a hot seat's human at its end (E24 M5 T6c).
+            if let Some(defend) = ai.defend.take() {
+                self.defend_start(t, defend);
+                return Ok(Some(false));
+            }
             if let Some(walk) = ai.walks.pop_front() {
                 let again = core::mem::replace(&mut ai.chosen, true);
                 ai.slot = walk.slot;
+                ai.defend.clone_from(&walk.defend);
                 ai.ends = walk.ends.into();
                 ai.done = 0;
                 ai.judged = walk.seen;
@@ -4332,7 +4406,13 @@ impl Loop {
         // read; E24 M4 T4c2, after the move's last step's own step in [`Loop::ai_on`]: `ai-walk`'s
         // two at 1660, the next at 1840; `game-ai-boat`'s two at 1480, the next at 1660, and its
         // one at 2780 after the landing's dissolve, the next at 2960, not at the late deadline).
-        self.step_objects(t);
+        // Not after a computer's attack on a hot seat's human (E24 M5 T6c, design §5.34: its
+        // `view_shown` put back as the walk out of sight left it, 0x4AE89D; recorded,
+        // `seat-defend-town`'s turn's end at the fade in's end, `seat-defend-hero`'s after the
+        // dissolve, both with no step).
+        if !core::mem::take(&mut self.attacked) {
+            self.step_objects(t);
+        }
         self.frame_at = self
             .frame_at
             .max(t.saturating_add(self.rules.frame_ms.max(1)));
@@ -4585,6 +4665,8 @@ impl Loop {
             Told::DaysLeft => self.choose(t, true),
             // A hot seat's cover's OK and a timed event's close (E24 M5 T5, design §5.31).
             Told::Cover => return self.covered_ok(t),
+            // A computer's attack's box (E24 M5 T6c, design §5.34).
+            Told::Defend => return self.defend_ok(t),
             // The expiry's box closed (E24 M5 T5 part five, design §5.32): the timer stopped
             // (0x408835) and the turn's change (`next_player_turn` 0x408840), no question asked.
             Told::Expired => {
@@ -4789,6 +4871,11 @@ impl Loop {
             self.open_level(t, leveling);
             return Ok(());
         }
+        // A defender's level-ups in a computer's turn (E24 M5 T6c, design §5.34): its hero is
+        // none of the viewer's panels' (`hero_level_up` 0x4AE42C), the mouse not looked at.
+        if leveling.after == After::Defended {
+            return self.defended_end(t);
+        }
         self.gain(leveling.raised);
         self.column = None;
         self.moved();
@@ -4807,6 +4894,7 @@ impl Loop {
                 self.won(t, i, defender);
                 Ok(())
             }
+            After::Defended => Ok(()),
         }
     }
 
@@ -5343,6 +5431,7 @@ impl Loop {
         match then {
             // A computer's pickup or landing: its turn on in the dissolve's last millisecond.
             Then::Ai | Then::AiLanded => return self.ai_on(t).map(|_| ()),
+            Then::Defended => return self.defended_left(t),
             // A computer's boarding: its step's animation onto the boat, its turn on.
             Then::AiBoard(to, single) => {
                 self.ai_animate(t, to, single);
@@ -5619,8 +5708,18 @@ impl Loop {
     /// `manager_run`, 0x4AE30F), the hero on its tile as the battle's start left it, the fade
     /// in's first step at once.
     fn map_back(&mut self, t: u32) {
+        // A computer's attack's cover gone (E24 M5 T6c: `covered_view_redraw` after the battle);
+        // its cursor set after the fade in (`adventure_battle` 0x4AE302: recorded,
+        // `seat-defend-*`'s at the fade in's end), not by the map's return.
+        self.covered = None;
         self.palette_at = t.saturating_add(BACK_CYCLE_MS);
-        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        let defended = self
+            .switching
+            .as_ref()
+            .is_some_and(|s| s.fight.after == AfterBattle::Defended);
+        if !defended {
+            self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        }
         self.cursor.shown = false;
         // Every item drawn (`adventure_full_update`): the lists, the chat's edit over the hint
         // (E24 M5 T6c: `seat-human-hero`'s hint from its click gone by the lists' draw at 1 830).
@@ -5641,6 +5740,10 @@ impl Loop {
         let Switching {
             find, fight, rest, ..
         } = switching;
+        // A computer's attack on a hot seat's human (E24 M5 T6c): its own return.
+        if fight.after == AfterBattle::Defended {
+            return self.defended_after(t);
+        }
         // The selected hero's path made again (`mobilize_hero(0, 0, 1)`, design §5.19): none to
         // the tile it fought for, so move hero is disabled (recorded, `battle-won` at 810).
         self.path.clear();
@@ -8234,6 +8337,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 }
 
 mod clock;
+mod defend;
 mod hand;
 
 #[cfg(test)]

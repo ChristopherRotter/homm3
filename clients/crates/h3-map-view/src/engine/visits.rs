@@ -1158,7 +1158,7 @@ fn resource(gained: &Gain) -> Option<(i32, i32)> {
 
 /// A battle's winner as the timeline's `battle` line gives it (E24 M4 T5b2): 0 the attacker, 1
 /// the defender (an attacker that retreated or surrendered lost), −1 a draw.
-fn winner(result: &Outcome) -> i32 {
+pub(super) fn winner(result: &Outcome) -> i32 {
     match result {
         Outcome::Victory {
             side: Side::Attacker,

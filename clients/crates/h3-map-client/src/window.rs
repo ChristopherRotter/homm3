@@ -972,7 +972,7 @@ pub(crate) fn window(
     }
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
-        for n in start.finds.iter().flat_map(Found::battles) {
+        for n in start.fights() {
             if let Some(k) = list.began(n)
                 && let Some(screen) = battles::first_frame(list, k, &mut lines)?
             {

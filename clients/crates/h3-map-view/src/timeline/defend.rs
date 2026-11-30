@@ -1,0 +1,207 @@
+//! A computer's attack on a hot seat's human (E24 M5 T6c, *provisional*;
+//! `docs/epics/E24-design.md` §5.34): `adventure_battle` 0x4AD470 with a human here defending
+//! against a computer. At the attacking walk's end (out of the shown human's sight: in its step's
+//! millisecond) the cover (`covered_view_new_week` 0x4CA840 with the defender's owner: the arrow,
+//! the music faded and the cover's sound, the view covered, the empty lists, the blank resource
+//! bar, the shield; kind 5 under it, the current player a computer) and its box (GENRLTXT 48 with
+//! the defender's crest); its OK waits for the cover's sound (at most [`TurnArt::wait`]), then the
+//! lists and the quest log are drawn over the cover (0x4CA9A4 to 0x4CA9D0: recorded reaching the
+//! screen) and the battle's switch begins (no busy cursor: the walk's end sets none here). At the
+//! map's return the computer's screen drawn whole (the shown human's view under the shield, the
+//! cover gone: `covered_view_redraw`), the defender's level-ups over it, then what the battle's
+//! end changes on the map: a town's or a garrison's flag at once, a beaten hero's leave
+//! (`hero_leave_game` 0x4AE80F: the objects stepped, `killfade.82M` where it stood, then the
+//! minimap and the lists; the computer's walking hero no longer selected); the computer's turn
+//! goes on after it. Neither the shown player nor the current one changes: the seat changes
+//! hands by the box alone.
+//!
+//! [`TurnArt::wait`]: crate::turn::TurnArt::wait
+
+use alloc::boxed::Box;
+use alloc::sync::Arc;
+
+use crate::hover::Hint;
+use crate::live::Covered;
+
+use super::{
+    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Switching, Then, Told,
+    Unplayable,
+};
+
+/// A computer's attack under way (its facts, the cover's sound's end, once its box's OK came the
+/// switch's millisecond, and whether its battle was handed over).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Defending {
+    defend: Defend,
+    sample_end: Option<u32>,
+    until: Option<u32>,
+    switched: bool,
+}
+
+/// The switch's find for a defended battle: none of [`super::Start::finds`].
+const NO_FIND: usize = usize::MAX;
+
+impl Loop {
+    /// The battle `defend` the computer's walk begins at `t` (0x4AE1B1 to 0x4AE238): the cover,
+    /// its box over it.
+    pub(super) fn defend_start(&mut self, t: u32, defend: Defend) {
+        self.attacked = true;
+        self.set_cursor(DEFAULT_CURSOR, 0);
+        if let Some(sound) = &mut self.sound {
+            sound.fade(t);
+            sound.cover(t, &self.rules.turn.cover);
+        }
+        let sample_end = self
+            .seat
+            .as_ref()
+            .and_then(|s| s.sample)
+            .map(|length| t.saturating_add(length));
+        self.covered = Some(Covered {
+            frame: self.framed,
+            date: self.kingdom.date,
+            quests: self.kingdom.quests,
+            resources: None,
+            started: false,
+            lists: false,
+        });
+        self.drawn.hint = Hint::Empty;
+        self.draw(t);
+        let told = Arc::clone(&defend.told);
+        self.defending = Some(Box::new(Defending {
+            defend,
+            sample_end,
+            until: None,
+            switched: false,
+        }));
+        self.open_box(told, Told::Defend);
+    }
+
+    /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,
+    /// at most the tables' wait from now; at once without a wait.
+    pub(super) fn defend_ok(&mut self, t: u32) -> Result<(), Unplayable> {
+        let wait = self.rules.turn.wait;
+        let Some(defending) = &mut self.defending else {
+            return Ok(());
+        };
+        let until = match defending.sample_end {
+            Some(end) if end > t => t.saturating_add((end - t).min(wait)),
+            _ => t,
+        };
+        defending.until = Some(until);
+        if until <= t {
+            return self.defend_switch(t);
+        }
+        Ok(())
+    }
+
+    /// The loop's turn at `t` during an attack: its boxes' own loop (the cover's, a level-up's),
+    /// the wait and at its end the switch. Whether an attack holds the loop.
+    pub(super) fn defend_on(&mut self, t: u32) -> Result<bool, Unplayable> {
+        let Some(defending) = &self.defending else {
+            return Ok(false);
+        };
+        if self.boxed.is_some() {
+            self.box_step(t);
+        } else if !defending.switched && defending.until.is_some_and(|until| t >= until) {
+            self.defend_switch(t)?;
+        }
+        Ok(true)
+    }
+
+    /// The wait's end at `t`: the lists and the quest log drawn over the cover, then the battle's
+    /// switch from the screen as it shows (its fades as a walk's battle's, the battle handed over
+    /// at its whole: [`Loop::battles`]).
+    fn defend_switch(&mut self, t: u32) -> Result<(), Unplayable> {
+        if let Some(covered) = &mut self.covered {
+            covered.lists = true;
+        }
+        self.drawn.cover = self.covered;
+        self.draw_lists();
+        let Some(defending) = &mut self.defending else {
+            return Ok(());
+        };
+        defending.switched = true;
+        let fight = Fight {
+            attacker: 0,
+            battle: defending.defend.battle,
+            winner: defending.defend.winner,
+            after: AfterBattle::Defended,
+            experience: 0,
+            object: None,
+            army: None,
+            defender: None,
+        };
+        self.cursor.shown = false;
+        self.switched.push(fight.battle);
+        self.again = false;
+        self.switching = Some(Switching {
+            phase: Phase::Out,
+            start: t,
+            before: Arc::new(self.drawn.clone()),
+            find: NO_FIND,
+            fight,
+            rest: None,
+        });
+        Ok(())
+    }
+
+    /// The map back after the battle at `t` (its fade in's end): the mouse shown, the defender's
+    /// level-ups, then [`Loop::defended_end`].
+    pub(super) fn defended_after(&mut self, t: u32) -> Result<(), Unplayable> {
+        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        self.cursor.shown = true;
+        let levels = self
+            .defending
+            .as_ref()
+            .map(|d| d.defend.levels.clone())
+            .unwrap_or_default();
+        self.due_levels.extend(levels);
+        if self.level_up(t, super::After::Defended)?.is_some() {
+            self.defended_end(t)?;
+        }
+        Ok(())
+    }
+
+    /// What the battle's end changes on the map at `t`, after the defender's level-ups: the flags
+    /// raised; a beaten hero (the first of them on the map) leaving with its dissolve, the
+    /// computer's turn going on at its end; else the turn going on at once.
+    pub(super) fn defended_end(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some((flags, lost)) = self
+            .defending
+            .as_ref()
+            .map(|d| (d.defend.flags.clone(), d.defend.lost.clone()))
+        else {
+            return Ok(());
+        };
+        for flag in flags {
+            self.raise(Some(flag));
+        }
+        let beaten = lost.iter().find_map(|&at| {
+            (0..self.heroes.len()).find(|&i| self.heroes[i].at == at && !self.left.contains(&i))
+        });
+        let Some(beaten) = beaten else {
+            self.defending = None;
+            return self.ai_on(t).map(|_| ());
+        };
+        self.step_objects(t);
+        if Some(beaten) == self.index {
+            self.lifted = false;
+            self.hero = None;
+            self.index = None;
+            self.selected_id = None;
+        }
+        self.draw(t);
+        self.left.push(beaten);
+        self.lose(t, Then::Defended);
+        Ok(())
+    }
+
+    /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the attack over,
+    /// the computer's turn going on.
+    pub(super) fn defended_left(&mut self, t: u32) -> Result<(), Unplayable> {
+        self.draw_minimap();
+        self.draw_lists();
+        self.defending = None;
+        self.ai_on(t).map(|_| ())
+    }
+}
