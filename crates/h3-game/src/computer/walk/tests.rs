@@ -1047,7 +1047,26 @@ fn summon_boat_is_cast_on_the_walk_s_first_step_only_and_ends_the_walk_either_wa
 /// (0, 3)) with its Shipyard built or not, red's map Shipyard on (3, 2) (its boat tile (1, 3)),
 /// red's hero on (0, 2) and `gold` gold.
 fn harbour(built: bool, gold: u32) -> (GameRuleset, GameState) {
-    let rules = crate::town::tests::towns_rules();
+    harbour_of(crate::town::tests::towns_rules(), built, gold)
+}
+
+/// [`harbour`] on the town fixture whose Shipyard costs `price` gold.
+fn dear_harbour(price: u32, built: bool, gold: u32) -> (GameRuleset, GameState) {
+    let mut towns = crate::town::tests::town_pack(false);
+    for town in &mut towns.towns {
+        for building in &mut town.buildings {
+            if building.roles.shipyard {
+                building.cost = vec![(crate::tests::key("t:gold"), price)];
+            }
+        }
+    }
+    let core = crate::town::tests::towns_core_pack(false);
+    let rules = crate::town::tests::rules_with_adventure(core, &towns, |_| ());
+    harbour_of(rules, built, gold)
+}
+
+/// [`harbour`] on `rules`.
+fn harbour_of(rules: GameRuleset, built: bool, gold: u32) -> (GameRuleset, GameState) {
     let mut setup = crate::town::tests::towns_setup(&rules);
     for x in 0..2 {
         setup.map.tiles[12 + x].terrain = TerrainId::from_raw(2);
@@ -1089,6 +1108,11 @@ fn the_boat_marks_are_the_towns_spots_with_a_shipyard_built_or_bought_now_and_th
     assert_eq!(marks(&short_built, &rules, RED), [p(0, 3), p(1, 3)]);
     let (rules, poor) = harbour(true, 999);
     assert_eq!(marks(&poor, &rules, RED), []);
+    // A Shipyard of 500 gold: its cost and the boat's left over, or the town unmarked.
+    let (rules, dear) = dear_harbour(500, false, 1510);
+    assert_eq!(marks(&dear, &rules, RED), [p(0, 3), p(1, 3)]);
+    let (rules, short) = dear_harbour(500, false, 1509);
+    assert_eq!(marks(&short, &rules, RED), [p(1, 3)]);
     // The blue player marks nothing: neither town nor Shipyard is its.
     assert_eq!(marks(&rich, &rules, PlayerId::new(1)), []);
 }
@@ -1114,6 +1138,19 @@ fn a_boat_mark_s_price_is_the_boat_s_and_an_unbuilt_shipyard_s_by_the_player_s_w
     };
     // The fixture's Shipyard costs nothing: built or not, the boat alone.
     assert_eq!(price(false, p(0, 3)), -2020);
+    // One of 500 gold, never built: its cost beside the boat's, whether it can be built or not.
+    let (rules, state) = dear_harbour(500, false, 0);
+    let record = Record::default();
+    let weights = vec![fixture::tenths(20); rules.core().resources().len()];
+    let on_map = state.adventure().hero(HERO).unwrap();
+    let details = state.hero(HERO).unwrap();
+    let hero = Fighter { on_map, details };
+    let valued = crate::computer::artifacts::Valued::new(&state, &rules, (&record, &weights), hero);
+    let asked = crate::computer::towns::Asked {
+        hero: &valued,
+        record: &record,
+    };
+    assert_eq!(purchase(asked, p(0, 3)), -3020);
     assert_eq!(price(true, p(0, 3)), -2020);
     assert_eq!(price(false, p(1, 3)), -2020);
     assert_eq!(price(true, p(2, 2)), -200_000);
