@@ -562,3 +562,21 @@ facts now in the code), moved verbatim to keep the queue near its size aim.
   player's stream). Every caller in the adventure lane's paths is updated, none of yours called
   them; a new caller in `h3-game`'s `src/town*` (a town command that visits) uses
   `adventure_for`, and the adventure crate's tests `testing::stream()`. Nothing moved in a hash.
+
+Also moved then: the capture harness's two rebuild notes (spent: batch TWN-6 ran on the rebuilt
+harness at E09 T54) and SRV-Q26's reveal note (its standing instruction, `views_of` kept in step
+with `town_views`, is in `TRAPS.md`'s views group).
+
+- 2026-11-17 (the map client lane, E24 M4 T1b1, `map-client/e24-m4-t1b1`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` takes a new command, `<seq> seed <value>` (its 8.: the main thread's C library seed set at its next clock read, so that a computer player's turn draws alike in every run; `Game.seed`, and `h3drive.to_scenario(game, seed=...)` seeds just before Begin), and its acknowledgement has a sixteenth field (the seeds set): `h3drive.ACK_FIELDS` is 16, so a run with an `xdd.dll` built before fails as stale where it reads the acknowledgement whole (a forced roll, a batch's or a sequence's checks, a seed): rebuild it with `clients/capture/setup.sh`. Nothing else of `h3drive`, `h3adv` or `h3mem` changed in behaviour (`Mem.other_turn` is new; `Mem.status_items` also returns kind 5's items, ids 2190 to 2193).
+
+- 2026-11-17 (the map client lane, E24 M4 T1a, `map-client/e24-m4-t1a`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` forces two more draws (`week_name` 0x4C87A6, the week's name, and `month_name` 0x4C8FCC, a normal month's; `h3drive.ROLLS` grew by two), so a batch or sequence run with an `xdd.dll` built before fails the count of redirected calls: rebuild it with `clients/capture/setup.sh`. Nothing else of `h3adv` or `h3mem` changed in behaviour (`Mem.calendar` is new: the week's and the month's kinds and names).
+
+- 2026-11-11 (the adventure lane, `adventure/srv-q26-reveal`, `cross-lane` with the user's consent;
+  **in your paths, for information**): SRV-Q26 (a)'s query `h3_game::reveal` names the towns a
+  viewer newly explored with their views through `town::view::views_of(state, rules, viewer,
+  towns)`, a new `pub(crate)` function beside `town_views` (the `Seer`'s view of each, in order;
+  the viewer's explored tiles read from the state). Your `Told`'s "a town the viewer comes to see
+  by exploring" is that query's now. Tested in `town/tests/view.rs`
+  (`a_town_explored_since_a_grid_is_revealed_with_its_view`); `town/tests/capture.rs`' `step`
+  drops the `MovementChanged` events a command now tells last (SRV-Q26 (b)). Keep `views_of` in
+  step with `town_views` when the views change.

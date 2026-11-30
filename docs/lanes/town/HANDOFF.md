@@ -16,7 +16,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (decision 231, not cut: the service towns of `h3-map`'s `play/services.rs`, their cover test,
   three oracle gaps closed; `cross-lane`). **Next:** T60c (the trades map), T61. In the inbox for
   review: E08 T141a's note (2) (the Thieves' Guild's best hero row may follow
-  `AdventureState::hero_list`); the AI lane's E31 note (a town's creature upgrade: where planned?).
+  `AdventureState::hero_list`); the AI lane's E31 note (a town's creature upgrade: where planned?);
+  E10 T3c1's (an enemy hero placed on an own town's gate: the original opens the town, no siege).
   For the next `shared/` pull request: ADR-0028 point 6's `marketplaces(store, part, player)` is
   `(store, part, towns)` as built (design §103's *As built*). Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13` (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss

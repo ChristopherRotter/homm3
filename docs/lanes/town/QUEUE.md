@@ -48,6 +48,12 @@ increment 6 closed, increment 7 refined.
   which opens the town screen when the town is the mover's team's (0x4AB06E to 0x4AB0D3): no
   battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
   T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
+  **The town lane's answer (E09 T60b, 2026-11-30):** no crossing in files: T60b changes only
+  `h3-map`'s plans (`play.rs`, `view.rs`, the new `play/services.rs`). For T3c2: the plans'
+  service towns now play every trade and service with visitors, and the oracles
+  `check_town_market`, `check_town_machine`, `check_town_university` and `check_town_transform`
+  read the town's owner as the actor; plans with allies would meet them there. T60c (a new
+  fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
 
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
@@ -145,20 +151,6 @@ increment 6 closed, increment 7 refined.
 
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
-
-- 2026-11-17 (the map client lane, E24 M4 T1b1, `map-client/e24-m4-t1b1`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` takes a new command, `<seq> seed <value>` (its 8.: the main thread's C library seed set at its next clock read, so that a computer player's turn draws alike in every run; `Game.seed`, and `h3drive.to_scenario(game, seed=...)` seeds just before Begin), and its acknowledgement has a sixteenth field (the seeds set): `h3drive.ACK_FIELDS` is 16, so a run with an `xdd.dll` built before fails as stale where it reads the acknowledgement whole (a forced roll, a batch's or a sequence's checks, a seed): rebuild it with `clients/capture/setup.sh`. Nothing else of `h3drive`, `h3adv` or `h3mem` changed in behaviour (`Mem.other_turn` is new; `Mem.status_items` also returns kind 5's items, ids 2190 to 2193).
-
-- 2026-11-17 (the map client lane, E24 M4 T1a, `map-client/e24-m4-t1a`; **the capture harness, rebuild `xdd.dll`**): `clients/capture/xdd.c` forces two more draws (`week_name` 0x4C87A6, the week's name, and `month_name` 0x4C8FCC, a normal month's; `h3drive.ROLLS` grew by two), so a batch or sequence run with an `xdd.dll` built before fails the count of redirected calls: rebuild it with `clients/capture/setup.sh`. Nothing else of `h3adv` or `h3mem` changed in behaviour (`Mem.calendar` is new: the week's and the month's kinds and names).
-
-- 2026-11-11 (the adventure lane, `adventure/srv-q26-reveal`, `cross-lane` with the user's consent;
-  **in your paths, for information**): SRV-Q26 (a)'s query `h3_game::reveal` names the towns a
-  viewer newly explored with their views through `town::view::views_of(state, rules, viewer,
-  towns)`, a new `pub(crate)` function beside `town_views` (the `Seer`'s view of each, in order;
-  the viewer's explored tiles read from the state). Your `Told`'s "a town the viewer comes to see
-  by exploring" is that query's now. Tested in `town/tests/view.rs`
-  (`a_town_explored_since_a_grid_is_revealed_with_its_view`); `town/tests/capture.rs`' `step`
-  drops the `MovementChanged` events a command now tells last (SRV-Q26 (b)). Keep `views_of` in
-  step with `town_views` when the views change.
 
 - 2026-11-10 (the server lane, E16 M5 T3d; **for when `TWN-STUB-13` is lifted**): your
   `TownChanged`, `TownStackSeen` and `TownIncomeSeen` (E09 T18b2a) are mapped and folded in
