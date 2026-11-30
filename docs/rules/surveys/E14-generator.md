@@ -1349,6 +1349,19 @@ to the first cell of cost 0 (a cell already joined), a jagged path from the poin
 r = `rand() %` min(L, the zone's size) − min / 2; each step's cell made free and its 3 × 3 in the
 zone cleared of bit 26), then a flood from the point. Points of cost 0 or unreached are skipped.
 
+**Step 7 as ported (T4e).** `h3-rmg`'s `junctions.rs`, equal to the phase oracle on the 7 corpus
+cases with a junction zone at the first run. Read whole again: step 7's loop (0x549B6A to
+0x549BA5) takes every zone generator, step 2's water zones among them, by its template zone's type
++0x4 and its own terrain +0xC; the zone byte is compared with the template zone's +0x0 (its index
+once kept). The reset leaves the cost's high half and +0x20 alone; a later point is joined at cost
+1 to 30000 (`ja 0x7530`, carve's limit is 29999). The walk back reads the previous cells unchecked
+(RMG-QUIRK-4: a point on the zone's water keeps an older cost and can lead to a reset cell, previous
+−1); the path's z is the zone generator's level, not the walk's. `rmg_junction_path_draw` is not
+the lanes' segment code: one stack of points, the step's start p moving to each popped point once
+the midpoint is p or q; the displacement draws `rand() %` M with M = min(L, the zone generator's
+size +0x1C) but divides by L; a mark clamps p to the map (the lanes' skip one off it) and clears
+only bit 26 in the zone's 3 × 3.
+
 **Step 8, mines.** Per zone generator in order, per resource 0 to 6 (wood, mercury, ore, sulfur,
 crystal, gems, gold): its least mines (zone +0x4C), each by `rmg_mine_place` with spacing 0, until
 the resource's first failure; the first wood and the first ore of a start zone (type 0 or 1) with a
