@@ -5,7 +5,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E35** (WoG's content): increment 1 in progress. **T1a done** 2026-11-30 (the survey's §1, `docs/rules/surveys/E35-wog.md`; hashes in `E35-wog-era-2.304-files.tsv`; record `E35-log.md`). **T1b in progress** on `wog/e35-t1b` (stacked on T1a's branch, pushed, no PR until T1b is done): the sources and licences found (survey §2.1), WOG-Q2 answered (decision 7: read for facts only; 3.58f is sourced). **Waiting on the user:** WoG 3.58f installed into a new folder holding a copy of Complete, then connected; next its catalogue into `original-data/wog/3.58f/` by §1's method.
-- **Open pull requests:** **#1243** (`wog/e35-t1a`, T1a, docs only, with a note in the battle lane's inbox). Watch it until it merges.
+- **Open pull requests:** none (T1a's #1243 and the README's #1244 merged 2026-11-30). T1b's branch `wog/e35-t1b` is pushed; its PR opens when T1b is done.
 - **Owns** (`lanes.toml`): E35's epic, surveys and experiments, this folder (ADR drafts in `adr-drafts/`). WoG's code and packs are built after the base game's epics and E18, split between this lane and the owning lanes by T1e's ADR draft (decision 4).
 - **Versions:** none yet.
 - **Ids:** questions `WOG-Q<n>` (next 3), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 1), decisions next 8.
