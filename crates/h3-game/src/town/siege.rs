@@ -7,7 +7,8 @@
 //! [`super::capture`]. Since E09 T8b2b the garrison's merge into the defending visitor's army
 //! before it ([`merge`], TWN-SIE-002; the town epic's design note §10). Since E09 T28b2 a garrison
 //! hero defends a siege with its own army, raised by the town as a visitor is (the design note
-//! §54).
+//! §54). Since E10 T3c1 (the adventure lane's, `cross-lane`; increment 1's design note §7) an
+//! ally's visitor defends a siege on the town owner's side ([`defending_side`]).
 
 use alloc::vec::Vec;
 
@@ -17,6 +18,30 @@ use h3_contracts::{BattleHero, BattleSetup, PlayerId, TownId};
 use h3_towns::{DefenderBonus, Towns, defender_bonus, siege};
 
 use crate::GameRuleset;
+
+/// The player of `start`'s defending side when it is not its defender's owner (TWN-SIE-001; E10
+/// T3c1, increment 1's design note §7; survey `E10-teams.md` §6.1): a siege
+/// ([`BattleStart::town`]) a hero defends, in a town whose owner is of that hero's team, is the
+/// **town owner's** side, as the original's `town_visit` passes the town's owner to
+/// `adventure_battle` (0x4AB319) and `battle_side_setup` makes it side 1's player: so an ally's
+/// visitor defends on the town owner's side, which plays it outside its turn (its seat, colour,
+/// human flag and funds; GAM-BAT-001), while the hero's own facts stay its owner's
+/// (`GameState::end_battle`). None for every other battle, whose side is its defender's owner
+/// ([`Defender::owner`]): a hero of the town owner's (the same player), the battle beside a
+/// garrison hero (no siege: the visitor's own, 0x4AB28B), a garrison without a hero, and the
+/// visitor of another team than the town's that only a map's placement gives (TWN-SET-010: its
+/// own side, *agent's call*; the original's town owner, which would play against itself when it
+/// attacks, or the neutral seat).
+// rule: TWN-SIE-001
+pub(crate) fn defending_side(adventure: &AdventureState, start: &BattleStart) -> Option<PlayerId> {
+    let (Some(town), Defender::Hero(hero)) = (start.town, &start.defender) else {
+        return None;
+    };
+    let map = adventure.map();
+    map.town_object(town)
+        .and_then(|index| adventure.owner(index))
+        .filter(|&owner| owner != hero.owner && adventure.allied(owner, hero.owner))
+}
 
 /// The garrison's merge before a siege its town's visitor defends (TWN-SIE-002; the town epic's
 /// design note §10; E09 T8b2b): when `start` is a siege ([`BattleStart::town`]) whose defender is
