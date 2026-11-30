@@ -63,6 +63,17 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-11-30, E24 M5 T6c (in progress)** (kept whole by the user at its start; one runner and
+  workers in turn, branch `map-client/e24-m5-t6c`). Done: part one, the prerequisites (a
+  situation's town garrison passed to the writer, which already wrote it, so no engine crate
+  changed; the level-up's hero after a defended battle from the battle's winner,
+  `seat-defend-level`'s live part now names Red's Yog, 96). Next: part two, the two humans'
+  battle (CLT-STUB-5, `seat-human-*`); then part three, the record player's defended battle
+  (MCL-STUB-3, `seat-defend-*`). Found at the start: RUSTSEC-2026-0620 (`curve25519-dalek` 5.0.0)
+  failed `master`'s scheduled advisories job; both lockfiles at 5.1.0 in PR #1234 (merged into
+  this branch). The PC up at the start (58 originals, sums checked); the VM restarted once (the
+  baseline's clippy and tests had passed; its `deny` failed on the advisory).
+
 - **2026-11-28, E24 M5 T6b** (kept whole by the user at its start, "use a subagent efficiently if
   necessary"; one runner, a reading sub-agent, three recording workers in turn, about seven hours):
   the reading (design §5.34) and six `seat-defend-*` and `seat-human-*` sequences recorded twice
@@ -78,11 +89,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   originals, sums checked; `shell-videos.vid`, the saves, the SoD tables, the manuals); the VM
   restarted once (the baseline lost: CI's green `master` stood in); `master` merged after E09
   T59b1 (#1224, clean).
-
-- **2026-11-27 to 28, E24 M5 T5** (kept whole by the user at its start; one runner, five
-  worker sub-agents in turn): the reading, the hot seat recorded, the hand-over built, the clock
-  recorded and built (the log's five parts); MCL-Q70 to Q77 asked, MCL-Q47 answered and MCL-Q11
-  (c) settled by the user's M4 hand test (parts 3 to 5; the kit's packs and ADPCM samples: TRAPS).
-  The PC up at the start (58 originals, sums checked); the session's server restarted four times
-  (the VM kept, each worker resumed from its transcript); the disk watched (prune `incremental`
-  and `llvm-cov-target` between builds). `master` merged in after E10 T3a (two doc conflicts).
