@@ -557,6 +557,7 @@ fn tables() -> GeneratorTables {
                 class_group,
             })
             .collect(),
+        guards: guards::tests::TABLES,
     }
 }
 

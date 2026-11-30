@@ -60,6 +60,7 @@ pub(crate) fn tables() -> GeneratorTables {
         picture_sets: sets,
         rock_pictures: rock,
         object_settings: Vec::new(),
+        guards: crate::guards::tests::TABLES,
     }
 }
 

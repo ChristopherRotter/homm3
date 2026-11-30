@@ -14,16 +14,21 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
 - **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
   (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
-- **T3c** (`cross-lane`, the town lane's files; its inbox told at the start): an ally's town (§7):
-  the entering's guild and buildings, the trades (`TWN-STUB-21` lifted), building and recruiting
-  the owner's; the siege of an ally's visitor **read first** (`town_visit` 0x4AAFD0,
-  `town_defended` 0x5BDFE0), its rule written and tested.
+- **T3c1 done** (2026-11-30, `adventure/e10-t3c1`; decision 22; `E10-log.md`): the siege of an
+  ally's visitor read and built (the town owner's side, the hero's own facts its owner's;
+  TWN-SIE-001, -002 amended), the guild teaching an ally entering a town tested.
+- **T3c2** (`cross-lane`, the town lane's files; its inbox told at T3c1's start): an ally's town
+  screen at a visit (its buildings to the visitor's player, `TWN-STUB-11`), the trades
+  (`TWN-STUB-21` lifted: the Marketplace's window, the Artifact Merchants and the Freelancer's
+  Guild at the visitor's player's count, TD-29; the University, the Skeleton Transformer and the
+  Blacksmith; the listing), building and recruiting the owner's (`NotOwner`).
 - **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
   (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3c next (the town lane's inbox told at its start).
+- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3c2 next.
 
 ## Inbox
 
+- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also found there: `fork-boxes-xl-144` and `fork-stones-xl-144` already measure +1.98 % on their baselines on `master` (262 400 024 and 262 800 024 Ir; CI's run on #1239 and the sandbox agree, the same on `master` and the branch), so the next small change near them trips the 2 % gate; `day-start-xl-144` was re-baselined in #1239 (glibc's allocator alone moved, its description).
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player

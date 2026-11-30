@@ -13,6 +13,15 @@ use crate::generate::StepState;
 use crate::objects::tests::{line, settings};
 use crate::part::{ObjectTemplate, Strength, ZoneKind};
 
+/// The original's guard tables (SoD's `[generator]`, `rmg_guard_threshold_low` 0x6823F0 to
+/// `rmg_guard_factor_high` 0x682438).
+pub(crate) const TABLES: GuardTables = GuardTables {
+    threshold_low: [50_000, 2_500, 1_500, 1_000, 500, 0],
+    threshold_high: [50_000, 7_500, 7_500, 7_500, 5_000, 5_000],
+    factor_low: [0, 2, 3, 4, 6, 6],
+    factor_high: [0, 2, 3, 4, 4, 6],
+};
+
 #[derive(Debug, Default)]
 struct Log {
     draws: Vec<(u32, u32)>,
@@ -101,6 +110,7 @@ fn guard(
         creatures,
         format,
         strength: 3,
+        values: &TABLES,
         roe_guard_walk: walk,
     };
     let mut log = Log::default();
@@ -126,15 +136,27 @@ fn prototype(objects: &Objects, subclass: u32) -> usize {
 /// nothing; a strength past the tables takes their ends.
 #[test]
 fn the_guard_value_takes_the_strengths_thresholds_and_factors() {
-    assert_eq!(guard_value(1_500, 3), 0);
-    assert_eq!(guard_value(3_000, 3), 2_000);
-    assert_eq!(guard_value(10_000, 3), 9_000 + 2_500);
-    assert_eq!(guard_value(10_001, 2), (8_501 * 3) / 4 + (2_501 * 3) / 4);
-    assert_eq!(guard_value(60_000, 0), 0);
-    assert_eq!(guard_value(6_000, 5), 9_000 + 1_500);
-    assert_eq!(guard_value(6_000, 9), guard_value(6_000, 5));
-    assert_eq!(guard_value(60_000, -1), 0);
-    assert_eq!(guard_value(-5, 5), 0);
+    assert_eq!(guard_value(1_500, 3, &TABLES), 0);
+    assert_eq!(guard_value(3_000, 3, &TABLES), 2_000);
+    assert_eq!(guard_value(10_000, 3, &TABLES), 9_000 + 2_500);
+    assert_eq!(
+        guard_value(10_001, 2, &TABLES),
+        (8_501 * 3) / 4 + (2_501 * 3) / 4
+    );
+    assert_eq!(guard_value(60_000, 0, &TABLES), 0);
+    assert_eq!(guard_value(6_000, 5, &TABLES), 9_000 + 1_500);
+    assert_eq!(
+        guard_value(6_000, 9, &TABLES),
+        guard_value(6_000, 5, &TABLES)
+    );
+    assert_eq!(guard_value(60_000, -1, &TABLES), 0);
+    assert_eq!(guard_value(-5, 5, &TABLES), 0);
+    // The part's tables, not constants: another low factor, another value.
+    let other = GuardTables {
+        factor_low: [8; GUARD_STRENGTHS],
+        ..TABLES
+    };
+    assert_eq!(guard_value(3_000, 3, &other), 4_000);
 }
 
 // covers: RMG-CON-021

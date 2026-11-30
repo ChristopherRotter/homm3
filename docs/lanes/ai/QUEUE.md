@@ -47,6 +47,7 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). The two bot reports were regenerated (release): only their `engine` lines changed, `core` to the new hash and `adventure` from `9fc40eb6455ae78a`, already stale on `master`, to `8fd1f08c87914e35`, the value the replays record. A branch of yours regenerating them before this merges carries both.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
   tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a
