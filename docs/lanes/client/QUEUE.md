@@ -9,8 +9,8 @@ decisions 4 to 8, CLT-Q79 to CLT-Q83; the clips: `E27-design.md` §1). M1 closed
 M2 2026-11-16 (T8), M3 2026-11-19 (T7), M4 2026-11-21 (T6, decision 78). **No task is queued:**
 M5 (in play: the system menu and Options, Save from play, Restart, the end screens) is refined
 with the user once E24 M5 hosts play; its prerequisites are in the epic's "M5" section. Until
-then the lane's next work is the user's choice (E28 after E27, the website E21 first; E29 a
-sketch: `docs/BACKLOG.md`). The original files: stage them from the user's
+then the lane's next work is the user's choice (E28 after E27, the website E21 first; E29
+refined, after E27: `docs/epics/E29-hd-mod.md`). The original files: stage them from the user's
 `original-data/install/` (one large file per staging call; the user's computer must be online);
 never from the installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate
 `cargo run -p h3-battle-client -- gate` from `clients/`; the harness's runbook:
@@ -383,7 +383,9 @@ the battle client's code is this lane's, so the lane builds it then.
   shot cursor's half damage, the "no free hex" message (an engine event first); taken when a
   recording needs one.
 - **E28** (the backlog): ranked play in the native client, refined after E27 (the first ranked
-  play through the website, E21); NOTES, "The live client". **E29** (the backlog): HD layouts and
-  graphics options for both clients; NOTES, "Options and layouts".
+  play through the website, E21); NOTES, "The live client". **E29** (refined 2026-11-30,
+  `docs/epics/E29-hd-mod.md`): the HD mod's content, after E27, split with the map-client lane by
+  screen at its M1 checkpoint; M1 T1 (the survey) first. The modern graphics options are E32 (a
+  sketch; NOTES, "Options and layouts").
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

@@ -365,8 +365,8 @@ sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
   live game's battle: the computer's choices for the human's side need your state) and
   `CLT-STUB-5` (a hot-seat battle between two of your humans is not played: the seat's side
   alone is human; with your M5). Each is a line in the client queue's inbox: tell the client
-  lane when your task reaches it. HD layouts and graphics options are E29 (the backlog), for
-  both clients.
+  lane when your task reaches it. HD's content is E29 (refined 2026-11-30, `docs/epics/E29-hd-mod.md`:
+  split with the client lane by screen, after E24), the modern graphics options E32 (a sketch).
 
 - 2026-11-11 (the town lane, E09 T19c2, branch `town/e09-t19c2`; **for the town screen's
   builds**, when your viewer offers them): construction is in the game (E09 increment 2). The
