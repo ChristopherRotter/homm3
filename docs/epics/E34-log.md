@@ -2,6 +2,58 @@
 
 The full record of E34's done tasks, newest first. The epic file keeps one line per done task.
 
+## M1 T1c — The harness under HotA (2026-11-30, `hota/e34-t1b-t1c`)
+
+Plain HotA 1.8.1 runs in the capture harness under Wine 9.0, in an instance of its own
+(`clients/capture/hota-setup.sh`; the runbook's "HotA").
+
+- **Why Wine stopped it:** at the start `HotA.dll` restores a patched page of `h3hota.exe` with
+  `VirtualProtect(addr, 5, 0x80, NULL)`. Windows fails that call; Wine 9.0's kernelbase reads the
+  NULL and HotA's handler writes a CRASH INFO file. Found with `WINEDEBUG=+relay,+seh`. Fixed in
+  `xdd.c` section 11 (in `h3hota.exe` only: `VirtualProtect`'s hot-patch prologue jumps to a
+  wrapper that fails a NULL as Windows does). `h3hota.exe` imports `DDRAW.dll`, not `xdd.dll`:
+  `hota-setup.sh` renames the import in the run copy (one string, file offset 0x25c7d8).
+  `binkw32new.dll` was missing from T1a's staging set (a message box at the start).
+- **The driver:** `H3_EXE` (`h3drive.py`) and a recipe's `exe` and `maps_dir` (`h3shell.py`); the
+  GOG groups and HotA's stay apart (a run of every group, `drawn`). The GOG side is unchanged:
+  `menu-main`'s 26 shots are pixel-identical with `master`'s `xdd.dll` and this one (they differ
+  from the kept digests in this sandbox with either: its VIDEO.VID lacked `shell-videos.vid`).
+  The harness's unit tests pass (57).
+- **The recipes** (`shell/hota.toml`, kept in `shell/kept/hota.txt`): `hota-map` (`[HotA] Face
+  To Face` with Bulwark, Dhuin and an artifact chosen), `hota-town` (Bulwark's town screen),
+  `hota-battle` (Dhuin's Bulwark creatures against Pikemen). Each recorded twice, identical, after
+  three findings: HotA's load advances only with the game's clock (60 s of it in 500 ms steps);
+  after it the animations' phase differs from run to run (the river, lake, campfire and an
+  animated building: masked); HotA's main menu animates on its own timer (no recipe shoots it).
+  The bank at (10, 33) and the monster were found from the map's object templates and a walk.
+- **Not done:** reading HotA's memory (the map's phases, as the SoD stills do) and a probe for
+  each HotA screen beyond the main menu (the recipes step by fixed times).
+
+## M1 T1b — The survey (2026-11-30, `hota/e34-t1b-t1c`)
+
+`docs/rules/surveys/E34-hota.md`: every difference of HotA 1.8.1 from SoD found in the data, the
+wiki and HotA's notes, as 72 items (HT-1 to HT-72) by lane (battle 19, adventure 35, town 7,
+rmg 2, ai 2, client 6, map-client 1) and class (34 added, 16 of SoD's changed, 16 rules and
+format, 6 screens); by room 26 data, 24 changed rules, 14 new primitives (about 40 primitives
+inside them), 1 format, 7 client-only. E18's requirements are its §6.
+
+- **Tools:** `hota_dat.py` (the `HDAT` container unpacked: records, texts, a listing) and
+  `hota_tables.py` (`HotA_lng.lod`'s tables against SoD's, field by field; rows end in CR LF, a
+  quoted field may hold a bare LF).
+- **Content (`HotA.dat`):** three towns, **Bulwark** too (1.8.0; the epic knew two); 50
+  creatures 150–199 (Cove 14, Factory 15 and SoD's Halfling, Bulwark 14, 4 neutrals, the
+  Cannon, Sea Dog, Electric Tower) with their abilities' text; 6 classes, 59 heroes (one
+  specialty of a kind SoD lacks); 23 artifact ids; spell 81; skills 28 and 29; 12 banks, 7
+  warehouses, 25 objects, 4 ships and the airship; 2 terrains, 3 battlefields, 60 obstacles; map
+  sizes H, XH, G; the event system; 5 campaigns.
+- **SoD's content changed (`HotA_lng.lod`):** 46 creature numbers, 86 ability texts, spell
+  powers (Fire Wall, Armageddon, the Protections, elemental summons), 16 skills' texts, 117
+  heroes' starting armies, the classes' weights, banks, 22 buildings' texts.
+- **Rules (the wiki's changelog):** read through WebFetch summaries in three parts (the page is
+  227 000 characters): leads for each lane, re-read at their building.
+- **Wiki access:** `heroes.thelazy.net` is fetched after a WebSearch finds the page (the
+  session's allowlist).
+
 ## M1 T1a — The installation and the reading's map (2026-11-30, `hota/e34-t1a`)
 
 Read in a cloud sandbox from the user's HotA 1.8.1 installation (staged into

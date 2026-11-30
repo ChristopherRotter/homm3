@@ -1,7 +1,7 @@
 # E34 — HotA's content
 
-Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). M1 is refined and M2 to M7 are
-sketched. M1 starts now in the new **hota** lane. The building (M2 onward) waits until the base
+Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). M1 is refined (T1a to T1c done,
+T1d next) and M2 to M7 are sketched. M1 starts now in the new **hota** lane. The building (M2 onward) waits until the base
 game's epics are done, and each domain part is built by the lane that owns it (decision 4). It
 builds on E18's extension shape (decision 3).
 
@@ -93,25 +93,12 @@ harness's and the readers' local tools. Nothing is decrypted into the repository
   (`docs/rules/surveys/E34-installation.md`, `docs/exe/hota-map.toml`, the tools in
   `docs/lanes/hota/tools/`; the record in `E34-log.md`). The facts went into the lane's survey
   file, not `installation.md` (the battle lane's).
-- **T1b — The survey** (`docs/rules/surveys/E34-hota.md`). It lists every difference of HotA 1.8.1
-  from SoD, from the data, the wiki, observation and, where those leave a question, the DLL:
-  - content added: factions and towns, creatures and neutrals, heroes and classes, artifacts,
-    spells, secondary skills, map objects, terrains and battlefields;
-  - SoD's content changed;
-  - the rules changed: battle, adventure, towns, heroes, a game's setup and end;
-  - the map format, the generator and its templates, and the computer player;
-  - the screens, and HD's features that depend on HotA's content (E29 decision 7).
-
-  For each item it gives the source, the domain and the owning lane, and says whether the engine
-  already has room for it (ADR-0006's guardrails: counts as parameters, no `match` over the nine
-  towns) or needs something E18 must add (a count, a primitive, a rule hook). It ends with a count
-  per lane and per class, the size the building's milestones are cut by.
-- **T1c — The harness under HotA.** Plain HotA (`h3hota.exe`) runs in the capture harness under
-  Wine. The files are staged from the installation into `original-data/`, and HotA's settings are
-  written in the staged copy only. One recipe per class is recorded twice: a HotA map loaded, a new
-  faction's town screen, a battle with a new creature. The runbook gets a section. If Wine refuses
-  HotA, the survey's observations fall back to the user's Windows machine, and the trap is
-  recorded.
+- **T1b — The survey.** **Done** 2026-11-30 (`docs/rules/surveys/E34-hota.md`: 72 items, HT-1 to
+  HT-72, by lane and class; the tools `hota_dat.py`, `hota_tables.py`; the record in `E34-log.md`).
+  HotA 1.8.1 has **three** new towns: Bulwark (1.8.0) besides Cove and Factory.
+- **T1c — The harness under HotA.** **Done** 2026-11-30 (`clients/capture/hota-setup.sh`, the
+  runbook's "HotA", the `hota` recipes recorded twice, identical; the record in `E34-log.md`).
+  Wine refused HotA only through a Wine 9 bug, fixed in the harness's `xdd.dll`.
 - **T1d — The checkpoint with the user.** It covers the survey's count, HotA's requirements handed
   to E18 (its refinement next), the reference and the not-built list confirmed, the decoder shown,
   decision 3's reading confirmed, and M2 refined.
