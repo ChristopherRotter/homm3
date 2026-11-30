@@ -5,7 +5,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E34** (HotA's content, HotA 1.8.1 as its own edition): refined 2026-11-30 (HTA-Q1; `docs/epics/E34-hota.md`, decisions 1 to 5). **M1 T1a done** 2026-11-30 (`docs/rules/surveys/E34-installation.md`). **Next: T1b** (the survey; `QUEUE.md`), T1c beside it.
-- **Open pull requests:** `shared/e34-hota-map` (`docs/exe/hota-map.toml`, the README's file row; merges first), then `hota/e34-t1a`.
+- **Open pull requests:** #1245 `shared/e34-hota-map` (`docs/exe/hota-map.toml`, the README's file row; merges first), then #1246 `hota/e34-t1a`. Watch both until merged.
 - **Owns** (`lanes.toml`): E34's epic, surveys and experiments, this folder (with the reading tools in `tools/`). HotA's code and packs are built by the domain lanes after the base game (decision 4); `docs/exe/`'s files for `HotA.dll` are shared.
 - **Versions:** none yet.
 - **Ids:** questions `HTA-Q<n>` (next 2), quirks `HTA-QUIRK-<n>` (next 1), stubs `HTA-STUB-<n>` (next 1), decisions next 6.
