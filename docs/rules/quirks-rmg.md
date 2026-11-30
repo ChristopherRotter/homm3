@@ -330,6 +330,20 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Regression test: `h3-rmg`'s `one_way_monoliths_share_a_channel_or_take_two_by_the_flag` (both halves, the last channel's) and `pass_2_moves_the_monolith_index_by_the_channels_taken` (the index by 1 or 2; E14 T4d1); on, the corpus's 3 cases with one-way monoliths (`l1-4p-a`, `xl1-6p-c2`, `xl2-8p-t4-islands`) equal the oracle's step 6
 - Decided by / date: the user, 2026-11-27 (E14 decision 12)
 
+### RMG-QUIRK-27 — The Keymaster colour nobody initialises: no Border Guard, no Keymaster's Tent
+- Class: fix-optional (the user, 2026-11-30, E14 decision 17)
+- Context / rules affected: step 6, `rmg_border_guard_place` 0x540D60 (RMG-CON-019) and `rmg_monolith_border_guard` 0x542B00; step 10, the Keymaster's Tents' generator (`rmg_keymaster_generator_value` 0x534FA0, generator 7, increment 5); survey §2.1, §2.3
+- Original behavior: the generator is `rmg_generate_and_write` 0x54BF60's stack object (0x14E0 bytes at ebp − 0x14EC), and neither `rmg_generator_create` 0x537B10 nor `rmg_generator_base_init` 0x536070 nor the caller writes the Keymaster colour +0xF5C; its only writes (0x540F6C to 0x540FA3, `rmg_keymaster_guard_pile_place` 0x54BA22 to 0x54BBC1, `rmg_generator_remove_object` 0x54BD47 to 0x54BD7E) follow a placed tent. Its first read is the stack's leftover word: `rmg_border_guard_place` seeks the Keymaster's Tent prototype whose subtype equals it, finds none and returns −1 before any object, mark or draw (0x540DBF), so the connection takes its guard monster; step 10 values a tent only while +0xF5C is its colour (0x534FA6), so it never offers one. Observed: the seven flagged oracle maps of E14 T4d1 (Ready or Not, Worlds at War) place no Border Guard and draw nothing at 0x542A8F (T4d1 read it as "the tents find no room"); no corpus map holds a Keymaster's Tent or Border Guard (survey §3.3.2's census); players report that neither ever appears on the original's random maps (the Heroes wiki, "Random Map", Adventure Map). The monoliths' Border Guard still runs the joining again (`rmg_zone_paths_connect` 0x5405D0) before its colour test.
+- Intended/expected behavior: the colours handed out from 0 (the code's own reset at 0x540F6C: 0, then the first colour not marked in +0x1100): a flagged connection gets its Border Guard and its Keymaster's Tent, step 10 offers tents.
+- Impact: gameplay-altering: the templates' Border Guard connections (Gauntlet, Ready or Not, Worlds at War: rmg.txt column 80) and step 10's tents never appear; with the fix on, RMG-QUIRK-7's and -8's behaviours become reachable.
+- Community status: known as an observation (Heroes wiki, "Random Map": Border Guards and Keymaster's Tents never appear on random maps); its cause not stated there
+- Sources: code reading (E14 T4d2: the constructor, the stack frame, every write of +0xF5C); observation (ORACLE.md: E14 T4d1's seven maps, the census); wiki (https://heroes.shoutwiki.com/wiki/Random_map)
+- Flag: `quirk.rmg.keymaster_colour_unset` (registered at E14 T4d2)
+- Defaults: faithful = on (no colour: the word's value was not measured; any value that is no tent's subtype behaves alike, and the oracle's maps and the players' reports show none that is), fixed = off (+0xF5C 0 at the start).
+- Limits (documented): a second map in one game, or another environment's stack, could leave a word that is a colour 0 to 7; not seen.
+- Regression test: E14 T4d2 (the corpus's `m1-2p-ready`, its flagged connections unguarded by Border Guards in `faithful`; `h3-rmg`'s unit tests of the placed guard with the flag off)
+- Decided by / date: the user, 2026-11-30 (E14 decision 17)
+
 ## Considered, not quirks
 
 Reproduced in every profile, no flag (the user, 2026-11-24, T1c2: group E of the classification, and the oracle's memory bits). A later reading that shows one changes a map's gameplay re-opens it here.

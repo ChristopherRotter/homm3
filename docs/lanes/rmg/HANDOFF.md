@@ -15,6 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
+### 2026-11-30 — T4d2 the Border Guards, whole (`shared/e14-t4d2`, in progress)
+
+A new chat; staged the oracle's set from the PC (68 files, 58 sums checked); the VM restarted once (the setup's baseline lost: CI's green `master` stands for it). **Why the tents find no room:** they don't lack room: the Keymaster colour +0xF5C is never initialised (the generator is `rmg_generate_and_write`'s stack object), no tent prototype matches, nothing is placed or drawn; step 10 never offers a tent either. The user: RMG-QUIRK-27 fix-optional (its flag the seventh), T4d2 whole with workers (decision 17). **In progress:** the ledger, decision 17, the map's summary, ORACLE.md written; next worker 1 (the Border Guard code behind plain booleans), worker 2 (the seven flags, the guard tables' harvest, the re-hash and re-records), then the docs and the verify.
+
 ### 2026-11-28 — T4d1 step 6's connections but the Border Guards (`rmg/e14-t4d1`)
 
 A new chat; staged the oracle's set from the PC (67 files, 58 sums checked); #1217 had merged; the setup's local baseline stopped (CI's green `master` stands for it). The oracle's run showed no corpus case reaches a Border Guard: the user cut T4d at them (decision 15) and put the six flags in T4d2's one re-hash (decision 16). A Ready or Not case recorded (`m1-2p-ready`); seven oracle maps place no guard (the tents find no room). Three workers in turn: the frame, land and guards; shipyards and gates; monoliths and the whole step. Step 6's draws and cells equal on 25 of 25. Master merged in. Full record: the log's `## T4d1`.
@@ -22,7 +26,3 @@ A new chat; staged the oracle's set from the PC (67 files, 58 sums checked); #12
 ### 2026-11-27 — T4c step 6's obstacle plan (`rmg/e14-t4c`, #1217, merged)
 
 A new chat; staged the oracle's set from the PC (67 files, 58 sums checked); #1210 had merged. The user kept T4c whole (decision 13) and accepted the Ownership 0 starts for now (to compare with VCMI and HotA later). One oracle run (24 of 24 as `phases.txt`); `h3rmg.py plan --record` wrote `rmg/plan.txt`. Three workers in turn: the lanes, walls and cells of no zone; the islets; the joining, cost flood, carve and seal with the painter's flush. The plan's draws equal on 24 of 24, the cells after it too. RMG-QUIRK-5 is reached by `l1-4p-c`, harmlessly: narrowed, the user confirmed (RMG-Q3, decision 14). Seven quirk candidates into the ledger's open table. CI's coverage job hit its 60 minutes: the painter's transition pass made 3.5 times faster (exact). Master merged in twice. Full record: the log's `## T4c`.
-
-### 2026-11-27 — T4b steps 4 and 5, the towns (`shared/e14-t4b`, #1210, `cross-lane`)
-
-Same chat as T4a. Staged the oracle's set from the PC (67 files, 58 sums checked); the user kept T4b whole with worker sub-agents and agreed the `.msk` harvest cross-lane (decision 12; RMG-QUIRK-26 fix-optional). Three workers in turn: the objects' data (every line's `.msk`, the 232 classes' settings, `RMG_RULESET_HASH_VERSION` 5), the object model (`objects.rs`), steps 4 and 5 (`towns.rs`, two flags, `faithful`'s core hash re-pinned). The corpus equals the phase oracle to step 5 on 24 of 24 at the first run. Asked: the Ownership 0 starts' class, a look at RMG-QUIRK-25's fix.
