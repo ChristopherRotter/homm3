@@ -266,8 +266,8 @@ fn hero_turn(
     rng: &mut Rng,
 ) -> Option<GameCommand> {
     let second = turn.pass == Pass::Second;
-    plans.trace(|_| TraceEvent::HeroTurn {
-        hero: hero.id,
+    plans.trace(|plans| TraceEvent::HeroTurn {
+        hero: trace::hero(turn, plans, hero),
         second,
     });
     // stub: AI-STUB-4

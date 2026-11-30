@@ -25,10 +25,10 @@ pub enum TraceEvent {
     /// The turn's start and its records (CPU-STA-001).
     TurnStart(TraceStart),
     /// A hero's turn begins (`ai_hero_turn` 0x5261F0): a pick of the first pass, or of the second
-    /// (`second`).
+    /// (`second`); the hero's tile, points and kept plan then.
     HeroTurn {
         /// The hero.
-        hero: HeroId,
+        hero: TraceHero,
         /// Whether the turn is in its second pass (after the middle).
         second: bool,
     },

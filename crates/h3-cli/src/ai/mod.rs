@@ -8,6 +8,7 @@
 //! h3 ai census <maps folder or file>... [--out <file>]
 //! h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
 //!                [--difficulty 1] [--checked false|true]
+//! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
 //! h3 ai eval [--set report-v1|neutral-v1|v0]
 //!            [--policies random,aggressor,greedy,system,system-all-seeing]
 //!            [--max-steps 2000] [--episodes <per kind, 500 | v0: 1000>] [--json <file>]
@@ -23,6 +24,7 @@ pub mod census;
 pub mod computer;
 pub mod eval;
 pub mod rating;
+pub mod trace;
 
 use std::path::PathBuf;
 
@@ -37,6 +39,8 @@ pub const USAGE: &str = "usage:
   h3 ai census <maps folder or file>... [--out <file>]
   h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
                  [--difficulty 1] [--checked false|true]
+  h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
+              (E31 T2k: the computer's trace, JSON lines; clients/capture/h3trace.py diffs it)
   h3 ai ceiling [--set report-v1|neutral-v1] [--episodes <per kind, 100>]
                 [--opponents system,system-all-seeing] [--budget 8] [--worlds side|true]
                 [--max-steps 2000] [--seed 0] [--threads <cores>] [--out <games file>]
@@ -121,6 +125,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
         "census" => census(&args),
         "ceiling" => ceiling(&args),
         "computer" => computer(&args),
+        "trace" => trace(&args),
         "eval" => eval(&args),
         _ => Err(format!("unknown ai command `{command}`\n{USAGE}")),
     }
@@ -168,6 +173,30 @@ fn bench(args: &Args) -> Result<(), String> {
         report.steps as f64 / report.secs
     );
     Ok(())
+}
+
+/// `h3 ai trace`: the engine's side of a computer player's trace (E31 T2k; `trace`'s
+/// documentation): the map's human seats only end their turns, the computer seats play with their
+/// record on; JSON lines to `--out` or the standard output.
+fn trace(args: &Args) -> Result<(), String> {
+    args.check(&["map", "days", "seed", "difficulty", "out"])?;
+    let map = args
+        .get("map")
+        .ok_or_else(|| format!("--map is required\n{USAGE}"))?;
+    let options = trace::TraceOptions {
+        map: PathBuf::from(map),
+        days: args.num("days", 3)?,
+        seed: args.num("seed", 1)?,
+        difficulty: args.num("difficulty", 1)?,
+    };
+    let lines = trace::run(&options)?;
+    match args.get("out") {
+        Some(path) => std::fs::write(path, lines).map_err(|e| format!("{path}: {e}")),
+        None => {
+            print!("{lines}");
+            Ok(())
+        }
+    }
 }
 
 /// `h3 ai computer`: the original's computer player playing a map's games (E31 T2a; the gated
