@@ -1,6 +1,7 @@
 # E26 — The fair system actor
 
-Status: **in progress**, refined 2026-11-02 (BAT-Q63); increment 1 built, its checkpoint with the user next · Lane: **battle**
+Status: **closed** 2026-11-30 at increment 1 (every exit criterion met: `E26-log.md`, "T6 — the
+checkpoint and the closure"; increment 2 left as a sketch, the user), refined 2026-11-02 (BAT-Q63) · Lane: **battle**
 (the callers' switch to it: the AI, adventure, server and client lanes, by their inboxes) ·
 Follows E23 (the original's battle AI, ADR-0027) and E25's refinement (AI-Q10)
 
@@ -64,10 +65,14 @@ all-seeing computer kept as a game's option. The AI lane may train against it an
 | T3 | The properties: reads nothing hidden, no fallback, the original where nothing is hidden, determinism (test ruleset and harvested packs) | done 2026-11-02 (`E26-log.md` T3) |
 | T4 | `h3 bench-computer --sight fair`, `--duel 1`: its cost per decision against `choose` and its strength against the all-seeing one, recorded | done 2026-11-02 (`E26-log.md` T4: +0.8 % Ir per decision; 0.500 against the all-seeing one) |
 | T5 | The hand-over and the checkpoint: the other lanes' inbox notes, docs, TRAPS, the closure | done 2026-11-02 but the checkpoint (`E26-log.md` T5) |
+| T6 | The checkpoint (the user, 2026-11-30): BAT-STUB-18 cut as the walker's, a refused cast chosen again (the AI lane's stalled game), increment 2 left as a sketch, the closure | done 2026-11-30 (`E26-log.md` T6; `POLICY_VERSION` 20) |
 
 The tasks' scope and acceptance: the battle lane's `QUEUE.md`; their record: `E26-log.md`.
 
-## Increment 2 (sketch, refined after T4's measurement): the guess
+## Increment 2 (not built; a sketch left at the closure): the guess
+
+The user closed the epic at increment 1 (2026-11-30): T4 found no strength to gain on random
+armies. Taken up as its own work if the AI lane's ladder or a game shows the guess matters.
 
 - A public record of what a side saw of the other side's hero: the spells it cast (a state
   field, its observation and the AI lane's encoding, the protocol: `cross-lane`, a state hash
@@ -89,6 +94,10 @@ The tasks' scope and acceptance: the battle lane's `QUEUE.md`; their record: `E2
 4. The callers' lanes have it in their inboxes; the docs and the ADR say what it is.
 5. Increment 2's exit criteria come with its refinement.
 
+All met at the closure (`E26-log.md` T6): 1 and 2 by T3's properties as extended at the
+checkpoint (random heroes with spell defences, no fallback), 3 by T4, 4 by T5 and T6's notes;
+5 lapsed with increment 2.
+
 ## Risks
 
 - **Cost:** a copy of the battle, a hero check and the templates per call, two calls per
@@ -96,6 +105,7 @@ The tasks' scope and acceptance: the battle lane's `QUEUE.md`; their record: `E2
   templates when no spell creates a stack) only if it is over the budget.
 - **A world's legal commands may differ from the battle's** where legality reads something
   hidden; the validation on the battle then gives Defend. T3's property finds such a case; a
-  stub records it.
+  stub records it. **Met** (the AI lane, 2026-11-21: a refused Armageddon at every turn stalled
+  a battle): the checkpoint chooses a refused cast again.
 - **Weaker play** where the original's estimates rely on the other hero's magic (its area
   threat, protections, the odds): measured in T4, the reason for increment 2.

@@ -4,6 +4,28 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-11-30 (E26's checkpoint; the entry below moved verbatim from `QUEUE.md`): **settled.**
+  A refused cast is chosen again (the hero's without its spell, a creature's as the stack's
+  action without a creature cast; ADR-0027 point 3 as amended); both open points answered: the
+  stack acts once no cast is left, and the properties now meet it on real battles too
+  (`E26-log.md` T6).
+- 2026-11-21 (the AI lane, E25 T43, docs only; **for E26's checkpoint, with BAT-STUB-19**): the
+  fair actor can stall a battle. When the cast its hero picks on its world is one the battle
+  refuses, `checked` gives Defend for the stack's whole turn, and the same cast is picked again
+  next turn. Seen in `h3 ai ceiling`'s rollouts (`E25-log.md` T43, "The stalled game"): the
+  report set's siege_hero episode 54, the improved seat attacking, side worlds (the defender's
+  hero a guess). After a Wait at step 24, both sides' fair actors pick Armageddon at every turn
+  (`unchecked`: `Cast { spell: #26, target: None }`); `validate` refuses it
+  (`InvalidSpellTarget`, `no_target`: no stack it could affect), and every stack of both sides
+  defends for about 110 rounds until the war machines and turrets end it (step 1 550). The
+  all-seeing actor on the same states attacks, shoots and casts. The world misses what makes
+  the battle refuse the cast (the other hero's spell defences, guessed). Reproduction: from the
+  repository's root, `h3 ai ceiling --episodes 100 --opponents system --budget 4 --worlds side
+  --out <copy of python/records/ceiling/report-side-4-games.toml>` plays that game alone on the
+  run's build (`master` at 6fd5e34; a later engine change moves the identity, and the file is
+  refused); its first decision runs the stalling rollouts.
+  Open points: whether a refused hero cast should give the stack's own action instead, and
+  whether a real battle (the fair actor's world against the true battle) can meet it too.
 - 2026-11-15 (the battle lane's inbox session; the entries below moved verbatim from `QUEUE.md`):
   **settled.** CLT-Q69 (a)'s engine split built (`BattleState::setup`, `begin`, `has_begun`; the
   server lane's inbox told); CLT-Q63 (a) and the retreat test's reading at an automatic war

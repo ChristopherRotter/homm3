@@ -6,17 +6,9 @@ Pre-refined tasks of the battle lane, in order, then the inbox of discovered wor
 
 E23, the original's battle AI, is **closed** (2026-10-24; `docs/epics/E23-original-battle-ai.md`, its log's "T7 — the closure"; the cuts of its tasks: OPEN-QUESTIONS BAT-Q52 to BAT-Q61 and the epic file). E04b closed on 2026-10-12, E04c on 2026-10-16 (their epic files and logs; their cuts: OPEN-QUESTIONS BAT-Q10 to BAT-Q27, BAT-Q37 to BAT-Q50).
 
-**Now: E26, the fair system actor** (the user, 2026-11-02, BAT-Q63; `docs/epics/E26-fair-system-actor.md`, record `E26-log.md`): the original's computer, unchanged, on its side's world (`BattleState::determinized`; ADR-0027 point 4 amended). Increment 1 assumes nothing of the other side's hero's private part; increment 2 (a sampled prior, updated by what the side has seen) is refined at the checkpoint. T1 to T5 done 2026-11-02 (the design, `choose_fair`, its properties with one fallback that the all-seeing computer shares, BAT-STUB-18, its cost of +0.8 % per decision and its strength of 0.500 against the all-seeing one, the hand-over); the checkpoint below is next. **Then E11, the historical rules of RoE and AB** (refined 2026-10-24, Q58; `docs/epics/E11-historical-rules.md`): T1, the sourcing and catalogue with the user's own original media.
+E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user at its checkpoint; `docs/epics/E26-fair-system-actor.md`, its log's "T6"): BAT-STUB-18 cut as the walker's, a refused cast chosen again, increment 2 (the guess) left as a sketch.
 
-- **E26 increment 1's checkpoint.** *Scope:* with the user: (1) BAT-STUB-18 (a hypnotized
-  shooter aims at itself, `aim.rs::pick`; `choose` and `choose_fair` both give Defend): the
-  walker's cut (BAT-Q58's) for the shooter too, a `POLICY_VERSION` bump with the AI lane's
-  records, or kept until a batch row shows the original's outcome; exit criterion 2 rests on it;
-  (2) increment 2 (the guess's prior and memory) from T4's numbers (`E26-log.md` T4: the fair
-  actor wins 0.500 against the all-seeing one, so the guess gains little win rate on random
-  armies), with BAT-STUB-19 (found 2026-11-15: the world guesses the other hero's spell defences,
-  which the viewer's cast candidates show for a stack that side controls); (3) the closure of increment 1 (move it to `E26-archive.md`). *Depends on:* the
-  user. *Status:* waiting (the user).
+**Now: the inbox** (the user, 2026-11-30): the battle lane takes every open item below, then **pauses**. E11 (the historical rules of RoE and AB, refined 2026-10-24, Q58; `docs/epics/E11-historical-rules.md`) waits for the user's original media and a restart of the lane.
 
 ## Inbox
 
@@ -140,23 +132,6 @@ E23, the original's battle AI, is **closed** (2026-10-24; `docs/epics/E23-origin
   reveals); `MapSpec`'s two new vectors default empty, so no spec changes. Tests:
   `builds_increment_15_s_objects`, the tables' test with the Market of Time last. A worn Spell
   Scroll holds no spell in the format: a spec's scroll to wear is picked up from `[[map.scroll]]`.
-- 2026-11-21 (the AI lane, E25 T43, docs only; **for E26's checkpoint, with BAT-STUB-19**): the
-  fair actor can stall a battle. When the cast its hero picks on its world is one the battle
-  refuses, `checked` gives Defend for the stack's whole turn, and the same cast is picked again
-  next turn. Seen in `h3 ai ceiling`'s rollouts (`E25-log.md` T43, "The stalled game"): the
-  report set's siege_hero episode 54, the improved seat attacking, side worlds (the defender's
-  hero a guess). After a Wait at step 24, both sides' fair actors pick Armageddon at every turn
-  (`unchecked`: `Cast { spell: #26, target: None }`); `validate` refuses it
-  (`InvalidSpellTarget`, `no_target`: no stack it could affect), and every stack of both sides
-  defends for about 110 rounds until the war machines and turrets end it (step 1 550). The
-  all-seeing actor on the same states attacks, shoots and casts. The world misses what makes
-  the battle refuse the cast (the other hero's spell defences, guessed). Reproduction: from the
-  repository's root, `h3 ai ceiling --episodes 100 --opponents system --budget 4 --worlds side
-  --out <copy of python/records/ceiling/report-side-4-games.toml>` plays that game alone on the
-  run's build (`master` at 6fd5e34; a later engine change moves the identity, and the file is
-  refused); its first decision runs the stalling rollouts.
-  Open points: whether a refused hero cast should give the stack's own action instead, and
-  whether a real battle (the fair actor's world against the true battle) can meet it too.
 - 2026-11-21 (the adventure lane, E08 T137b, `adventure/e08-t137b`, docs only; **for later,
   nothing blocks**): `h3_heroes::spell_masteries_on(details, core, SchoolRaise)` (T141b, ADR-0013 point 17
   drafted, E08 decision 405) gives Expert for the raised schools: BAT-TER-005's hero half could

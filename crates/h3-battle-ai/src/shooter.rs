@@ -20,18 +20,23 @@ use crate::casts;
 
 /// The command of the computer's shooter `id` (0x41F060): [`computer::valued_shot`]'s target, the
 /// shot aimed where it says; a wall shot when [`wall_shot`] batters one; Defend without a target.
-/// With BAT-QUIRK-25 off, a cast of a fixed spell that beats the shot's value instead (survey
-/// slip 25, [`casts::before_shot`]; its draws from `rng` after the shot's own).
+/// With BAT-QUIRK-25 off and `creature_casts`, a cast of a fixed spell that beats the shot's
+/// value instead (survey slip 25, [`casts::before_shot`]; its draws from `rng` after the shot's
+/// own).
 // rule: BAT-AI-002
 pub(crate) fn shoot(
     state: &BattleState,
     ruleset: &BattleRuleset,
     id: StackId,
+    creature_casts: bool,
     rng: &mut Rng,
 ) -> Command {
     let wall = |ctx: &Context, best: i32| wall_shot(state, ruleset, (ctx, id), best, rng);
     let (shot, value) = computer::valued_shot(state, ruleset, id, wall);
-    if let Some(cast) = casts::before_shot(state, ruleset, id, value, rng) {
+    if let Some(cast) = creature_casts
+        .then(|| casts::before_shot(state, ruleset, id, value, rng))
+        .flatten()
+    {
         return cast;
     }
     match shot {

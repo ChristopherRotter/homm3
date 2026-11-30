@@ -34,7 +34,7 @@ use h3_kernel::Rng;
 use proptest::prelude::{any, prop_assert, prop_assert_eq, proptest};
 use proptest::test_runner::Config;
 
-use super::{Decision, POLICY_VERSION, Sight, checked, choose, unchecked};
+use super::{Decision, POLICY_VERSION, Sight, checked, choose, choose_fair, unchecked};
 use crate::walker::Walker;
 
 mod casts;
@@ -1845,7 +1845,7 @@ fn a_refused_choice_falls_back_to_defend() {
     assert!(validate(&state, &r, side, refused).is_err());
     assert_eq!(checked(&state, &r, side, refused), Command::Defend);
     assert_eq!(checked(&state, &r, side, Command::Wait), Command::Wait);
-    assert_eq!(POLICY_VERSION, 19);
+    assert_eq!(POLICY_VERSION, 20);
 }
 
 /// The setup of `setup` on `difficulty`.
@@ -2011,6 +2011,13 @@ fn a_side_not_to_act_gets_no_part_of_a_decision() {
         assert_eq!(other.action(&mut rng), Command::Defend);
         assert_eq!(rng, Rng::from_seed(2), "no draw");
     }
+    // The fair actor too gives Defend to a side not to act, which the engine refuses.
+    let mut rng = Rng::from_seed(2);
+    assert_eq!(
+        choose_fair(&state, &r, side.opponent(), &mut rng),
+        Command::Defend
+    );
+    assert_eq!(rng, Rng::from_seed(2), "no draw");
     assert_eq!(Sight::default(), Sight::Fair);
     let mut parts = Rng::from_seed(3);
     assert_eq!(
