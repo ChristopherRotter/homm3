@@ -54,6 +54,20 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
 - **Code reading** of the user's `Heroes3.exe` is allowed for insight (Q29) and, since Q57, preferred to a new experiment when a reliable reading settles a rule (`docs/04-rules-and-sources.md` §2). Nothing of the executable's code is committed: no listings, no decompiled code, no tool output. What is committed: addresses, our names, record layouts and findings in our own words and numbers (`docs/exe/`, `docs/formats/installation.md`).
 - **H3API** (https://github.com/RoseKavalier/H3API, MIT, (c) 2021 RoseKavalier) may be used as a source of names and record layouts for the executable. Its names are ported onto this build as guesses (`docs/exe/h3api.toml`, generated, carrying H3API's copyright and permission notice) and point to where to read; they are not a source for a rule on their own. H3API code is not ported into the engine (doing so would need the MIT notice and an origin comment, as point 2 asks for VCMI).
 
+## Amendment 4 — WoG's and ERA's sources (2026-11-30, the user's decision WOG-Q2; E35 decision 7)
+
+- **WoG's and ERA's sources are read for facts only**, as the executable's code is (amendment 3):
+  the released WoG source (`GrayFace/wog`, 3.59 alpha), ERA's engine (`ethernidee/era` and its
+  libraries), the ERM scripts, ERA's plugins and patches, and ERA's package
+  (`ERA-Projects/era-project-eng`). What is committed: findings in our own words and numbers,
+  with addresses, file and function names as pointers. Nothing of theirs is copied, translated or
+  ported into the engine; none of their files is committed.
+- **Licences:** the two source repositories carry none; the package's MIT notice ("Copyright (c)
+  2023 ERA-Projects") is not taken to cover the WoG team's, its other authors' or 3DO's work
+  bundled in it. Porting any of it would need a new decision.
+- WoG's harvested gameplay data and names go into a `wog` pack under amendment 2's rule (E35
+  decision 6). HotA's files are read under the same terms by E34's decision 1 (HTA-Q1).
+
 ## Revision history
 
 - 2026-09-30: Proposed (recommended permissive option (b), interim rule "do not copy or translate VCMI code").
@@ -61,3 +75,4 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
 - 2026-09-30: Amended: Q9 answered (import-only, gitignored `original-data/`, installation read-only by rule).
 - 2026-09-30: Amended (E02 T1): Q13 revises Q9 — harvested gameplay data and names are committed as packs; original files and flavor text are not.
 - 2026-10-08: Amendment 3 (`shared/exe-map`): code reading and H3API (Q29, Q57).
+- 2026-11-30: Amendment 4 (`shared/e35-t1e`): WoG's and ERA's sources read for facts only (WOG-Q2, E35 decision 7).
