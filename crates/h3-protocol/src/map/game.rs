@@ -316,6 +316,7 @@ pub(crate) fn thieves_guild(view: &ThievesGuildView) -> ThievesGuild {
                 places: ranking.places.clone(),
             })
             .collect(),
+        of: view.of.iter().map(|p| p.raw()).collect(),
         players: view.players.iter().copied().map(guild_player).collect(),
     }
 }

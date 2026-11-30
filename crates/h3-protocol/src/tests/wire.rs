@@ -815,6 +815,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         row: game::GuildRow::Heroes,
                         places: vec![0, 0],
                     }],
+                    of: vec![0, 2],
                     players: vec![game::GuildPlayer {
                         hero: Some(game::GuildHero {
                             hero_type: 9,

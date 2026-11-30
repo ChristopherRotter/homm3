@@ -1430,7 +1430,8 @@ pub enum GuildRow {
 pub struct GuildRanking {
     /// The row.
     pub row: GuildRow,
-    /// Each player's place, by player id.
+    /// Each player's place, by its place in the guild's players ([`ThievesGuild::of`]; by player
+    /// id before v92), 0 the first.
     pub places: Vec<u8>,
 }
 
@@ -1465,13 +1466,16 @@ pub struct ThievesGuild {
     pub level: u8,
     /// The rows the level shows, in [`GuildRow`]'s order.
     pub rows: Vec<GuildRanking>,
-    /// Every player of the game, by id.
+    /// The players it shows, in id order (v92, E10 T4): every player of the game but a defeated
+    /// one (GAM-END-003). The rows' places and [`Self::players`] are by the place here.
+    pub of: Vec<u8>,
+    /// Each player of [`Self::of`]'s parts beside the rows, in that order.
     pub players: Vec<GuildPlayer>,
 }
 
 /// A part of the Thieves' Guild a Den of Thieves' visit tells (`h3_game::GuildPart`; protocol
 /// v74): after its `ThievesGuildSeen`, every shown row's places (the rows in order, each row's
-/// players by id), then every player's parts by id.
+/// players in [`ThievesGuild::of`]'s order), then every shown player's parts in that order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GuildPart {
     /// A player's place in a row.
@@ -1499,13 +1503,15 @@ impl ThievesGuild {
         Self {
             level,
             rows: Vec::new(),
+            of: Vec::new(),
             players: Vec::new(),
         }
     }
 
     /// Adds a part after the ones before it (`GuildPartSeen`): a place to its row, a place of a
-    /// row other than the last one's beginning that row; a player's parts to the players. From
-    /// [`Self::at`] of the told level, the parts in order give the told guild.
+    /// row other than the last one's beginning that row; a player's parts to the players, the
+    /// player to [`Self::of`] (v92). From [`Self::at`] of the told level, the parts in order give
+    /// the told guild.
     pub fn see(&mut self, part: GuildPart) {
         match part {
             GuildPart::Place { row, of: _, place } => match self.rows.last_mut() {
@@ -1515,7 +1521,10 @@ impl ThievesGuild {
                     places: vec![place],
                 }),
             },
-            GuildPart::Player { of: _, shown } => self.players.push(shown),
+            GuildPart::Player { of, shown } => {
+                self.of.push(of);
+                self.players.push(shown);
+            }
         }
     }
 }

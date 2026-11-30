@@ -314,7 +314,9 @@ pub mod wire;
 /// `PlayerDefeated` (`wire::game::Defeat`'s reason, public) and `GameOver` (`GameResult`, public);
 /// `AdventureEvent::ObjectFreed` (an ownable made neutral by its owner's defeat); the refusals
 /// `GameReject::Defeated` and `GameOver`; `Player::human` and `Player::defeated`,
-/// `GameObservation::days_without_town` (the viewer's own) and `GameObservation::result`.
+/// `GameObservation::days_without_town` (the viewer's own) and `GameObservation::result`;
+/// `ThievesGuild::of` (the players the guild shows, a defeated one left out: the rows' places and
+/// the players by their place in it, no longer by player id).
 pub const PROTOCOL_VERSION: u32 = 92;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

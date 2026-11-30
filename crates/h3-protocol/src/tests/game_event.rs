@@ -516,6 +516,7 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
                 places: ranking.places.clone(),
             })
             .collect(),
+        of: view.of.iter().map(|p| p.raw()).collect(),
         players: (view.players.iter())
             .map(|shown| w::GuildPlayer {
                 hero: shown.hero.map(|h| w::GuildHero {
@@ -2288,7 +2289,8 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // E09 T39b2 (v74): a guild at everything for two players, its events as a Den of Thieves'
     // visit tells them (`ThievesGuildView::parts`), map back for its viewer alone and round-trip;
     // seen in order from the told level (`ThievesGuild::see`), the parts make the whole guild's
-    // wire view, which is the query's mapping of it.
+    // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
+    // defeated and left out, the places and the players' parts by their place among them.
     let hero = |ty, skills| {
         Some(GuildHero {
             hero_type: Handle::from_raw(ty),
@@ -2303,6 +2305,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
                 places: vec![k % 2, (k + 1) % 2],
             })
             .collect(),
+        of: vec![P0, PlayerId::new(2)],
         players: vec![
             GuildPlayer {
                 hero: hero(3, Some([1, 2, 3, 99])),
@@ -2336,6 +2339,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
         .for_each(|part| told.see(part));
     assert_eq!(told, guild_wire(&view));
     assert_eq!(told, crate::map::game::thieves_guild(&view));
+    assert_eq!(told.of, [0, 2]);
     round_trips(&told);
 }
 
