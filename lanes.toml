@@ -291,7 +291,8 @@ paths = [
 ]
 
 # The battle client (E17: the battle viewer, then sieges and live play; closed at its M7 T4,
-# 2026-11-12), then the game shell (E27, the lane's once E17 closed): the rest of the client
+# 2026-11-12), then the game shell (E27, the lane's once E17 closed), then the HD mod's content (E29,
+# its file the client lane's, its work split with the map-client lane; 2026-11-30): the rest of the client
 # workspace. The client foundation and the capture harness are common (above).
 [[lane]]
 name = "client"
@@ -300,6 +301,7 @@ paths = [
     "clients/",
     "docs/epics/E17*",
     "docs/epics/E27*",
+    "docs/epics/E29*",
     "docs/lanes/client/",
 ]
 
