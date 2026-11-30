@@ -170,15 +170,19 @@ pub(crate) fn stacks_on(state: &BattleState, field: Field) -> [Option<StackId>; 
 /// The command of the computer's walker `id` of `side` (0x421F80; BAT-AI-005): the walker's choice
 /// ([`Walker::choose`], its draws from `rng`); without one the creature cast entry again with the
 /// value the choice left ([`casts::entry`], BAT-AI-012); without a cast, Wait on Hard and above or
-/// for a human side outside the wait phase, else Defend.
+/// for a human side outside the wait phase, else Defend. Without `creature_casts` the entry is
+/// never asked (the fair actor's creature cast the battle refused, E26's checkpoint).
 // rule: BAT-AI-005
 pub(crate) fn turn(
     state: &BattleState,
     ruleset: &BattleRuleset,
     (id, side): (StackId, BattleSide),
+    creature_casts: bool,
     rng: &mut Rng,
 ) -> Command {
-    Walker::new(state, ruleset, (id, side)).turn(rng).0
+    let mut walker = Walker::new(state, ruleset, (id, side));
+    walker.asks_entry &= creature_casts;
+    walker.turn(rng).0
 }
 
 impl<'a> Walker<'a> {

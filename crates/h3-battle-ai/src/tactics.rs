@@ -55,7 +55,7 @@ pub(crate) fn turn(
     } else if !hard && me.flags.contains(StackFlags::WAITED) {
         Command::Wait
     } else {
-        walker::turn(state, ruleset, (id, side), rng)
+        walker::turn(state, ruleset, (id, side), true, rng)
     };
     if command == Command::Defend {
         // stub: BAT-STUB-16

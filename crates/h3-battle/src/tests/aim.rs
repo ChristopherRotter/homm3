@@ -1132,7 +1132,13 @@ fn a_hypnotized_shooter_never_shoots_itself() {
         st.spells.status = st.spells.status.with(Status::HYPNOTIZED, true);
         let shot = |s: &BattleState| crate::computer::valued_shot(s, &r, StackId(1), |_, _| None).0;
         assert!(
-            matches!(shot(&s), crate::aim::Shot::Stack { target: StackId(2), .. }),
+            matches!(
+                shot(&s),
+                crate::aim::Shot::Stack {
+                    target: StackId(2),
+                    ..
+                }
+            ),
             "{key}: {:?}",
             shot(&s)
         );

@@ -96,7 +96,10 @@ mod walker;
 #[cfg(test)]
 mod tests;
 
+use alloc::vec::Vec;
+
 use h3_battle::{BattleSide, BattleState, Command, StackId, StackTraits, computer};
+use h3_content::SpellId;
 use h3_content_battle::BattleRuleset;
 use h3_kernel::Rng;
 
@@ -110,9 +113,8 @@ pub const POLICY_VERSION: u32 = 20;
 
 /// The command the original's computer gives for `side`, the side to act in `state` (the active
 /// stack's controller, BAT-MAG-026), whatever `BattleSetup.human` says (ADR-0027 point 8):
-/// [`unchecked`]'s choice when the engine accepts it, else Defend (ADR-0027 point 3; one such
-/// choice is known, a hypnotized shooter's shot at itself, BAT-STUB-18; the property tests assert
-/// no other). Its draws come from `rng`, the caller's stream, never the battle's (point 5); the
+/// [`unchecked`]'s choice when the engine accepts it, else Defend (ADR-0027 point 3; the property
+/// tests assert the engine accepts every choice). Its draws come from `rng`, the caller's stream, never the battle's (point 5); the
 /// same state and stream give the same command. For a side not to act, or a battle that is over,
 /// it gives Defend, which the engine refuses.
 // rule: BAT-AI-001
@@ -128,14 +130,20 @@ pub fn choose(
 }
 
 /// The fair system actor's command for `side` (ADR-0027 point 4 as amended, E26; BAT-AI-025):
-/// the original's computer ([`unchecked`]) on `side`'s world of the battle
+/// the original's computer ([`unchecked`]'s parts) on `side`'s world of the battle
 /// ([`BattleState::determinized`] without a guess: everything `side` may not know replaced, the
 /// other side's hero a hero of its type with the public part the battle shows, its hidden spell
 /// obstacles placed again by their rule), its choice checked on the battle as [`choose`]'s.
 /// The world's seed is drawn from a copy of `rng`, so the policy's own draws keep the original's
 /// order and leave `rng` where [`choose`] leaves it: where `side` may know everything (no other
-/// hero, no hidden obstacle of the other side) the command is [`choose`]'s. Defend for a world
-/// the battle refuses (none is known: a hero of its type alone always passes).
+/// hero, no hidden obstacle of the other side) the command is [`choose`]'s. A cast the battle
+/// refuses (the world guesses what makes it refuse, the other hero's spell defences: BAT-STUB-19)
+/// is chosen again, as a player whose cast the game refuses does (its side knows its legal
+/// commands): its hero's without that spell until the battle accepts a cast or none is left
+/// ([`hero_cast`]), its creature's as the stack's action without a creature cast ([`action`]);
+/// the draws of each choice made again from `rng` (the user, E26's checkpoint; ADR-0027 point 3
+/// as amended). Defend for a world the battle refuses (none is known: a hero of its type alone
+/// always passes).
 // rule: BAT-AI-025
 // Never inlined, as `choose`: the world's cost is part of a decision's (ADR-0027 point 11).
 #[inline(never)]
@@ -149,8 +157,32 @@ pub fn choose_fair(
     state
         .determinized(ruleset, side, None, seed)
         .map_or(Command::Defend, |world| {
-            checked(state, ruleset, side, unchecked(&world, ruleset, side, rng))
+            checked(
+                state,
+                ruleset,
+                side,
+                fair(&world, state, ruleset, side, rng),
+            )
         })
+}
+
+/// [`choose_fair`]'s choice on `world` for `side` before its check on the battle `state`:
+/// [`unchecked`]'s parts, its casts that `state` refuses chosen again.
+fn fair(
+    world: &BattleState,
+    state: &BattleState,
+    ruleset: &BattleRuleset,
+    side: BattleSide,
+    rng: &mut Rng,
+) -> Command {
+    let Some(id) = acting(world, side) else {
+        return Command::Defend;
+    };
+    if let Some(phase) = world.tactics() {
+        return tactics::turn(world, ruleset, (id, side, phase), rng);
+    }
+    hero_cast((world, state), ruleset, (id, side), false, rng)
+        .unwrap_or_else(|| action((world, state), ruleset, (id, side), rng, true))
 }
 
 /// The original's computer's choice for `side` before validation (the property tests assert the
@@ -175,10 +207,56 @@ pub fn unchecked(
     if let Some(phase) = state.tactics() {
         return tactics::turn(state, ruleset, (id, side, phase), rng);
     }
-    if let Some(cast) = hero::cast(state, ruleset, (id, side), false, rng) {
+    if let Some(cast) = hero::cast(state, ruleset, (id, side), (false, &[]), rng) {
         return cast;
     }
-    stack(state, ruleset, (id, side), rng, true)
+    stack(state, ruleset, (id, side), rng, (true, true))
+}
+
+/// The hero's cast of `side` at its stack `id`'s turn decided on `seen` ([`hero::cast`], with
+/// `human` as [`Decision::human`]'s), chosen again without its spell while the battle `state`
+/// refuses it (E26's checkpoint: on the fair world, which guesses the other hero's spell
+/// defences); none when no cast is left. On the battle itself (`seen` is `state`) the first
+/// choice, which the engine accepts (the property tests).
+fn hero_cast(
+    (seen, state): (&BattleState, &BattleState),
+    ruleset: &BattleRuleset,
+    (id, side): (StackId, BattleSide),
+    human: bool,
+    rng: &mut Rng,
+) -> Option<Command> {
+    // Each round leaves one spell more out (`hero::cast` gives only casts), so the book ends it.
+    let mut refused: Vec<SpellId> = Vec::new();
+    loop {
+        let cast = hero::cast(seen, ruleset, (id, side), (human, &refused), rng)?;
+        if h3_battle::validate(state, ruleset, side, cast).is_ok() {
+            return Some(cast);
+        }
+        if let Command::Cast { spell, .. } = cast {
+            refused.push(spell);
+        }
+    }
+}
+
+/// The stack `id`'s action decided on `seen` ([`stack`], the retreat test with `retreat`); a
+/// creature's cast the battle `state` refuses is decided again without a creature cast and
+/// without the test (E26's checkpoint: on the fair world, which guesses the other hero's spell
+/// defences). Not checked.
+fn action(
+    (seen, state): (&BattleState, &BattleState),
+    ruleset: &BattleRuleset,
+    (id, side): (StackId, BattleSide),
+    rng: &mut Rng,
+    retreat: bool,
+) -> Command {
+    let command = stack(seen, ruleset, (id, side), rng, (retreat, true));
+    if matches!(command, Command::CreatureCast { .. })
+        && h3_battle::validate(state, ruleset, side, command).is_err()
+    {
+        stack(seen, ruleset, (id, side), rng, (false, false))
+    } else {
+        command
+    }
 }
 
 /// The active stack of `side` when `side` is to act in `state`.
@@ -189,14 +267,14 @@ fn acting(state: &BattleState, side: BattleSide) -> Option<StackId> {
 /// The stack's action outside the tactics phase (0x477EE0, 0x4221F0; BAT-AI-001): the commanded
 /// Catapult's shot and First Aid Tent's heal; for any other stack, with `retreat`, the retreat
 /// test first ([`retreat::test`], BAT-AI-024: a yes is Retreat), then a shooter's shot or a
-/// walker's turn. Without `retreat` the test is not asked (its draws not made): [`Decision`]'s
-/// action, the test its caller's.
+/// walker's turn, a creature's cast among them only with `casts`. Without `retreat` the test is
+/// not asked (its draws not made): [`Decision`]'s action, the test its caller's.
 fn stack(
     state: &BattleState,
     ruleset: &BattleRuleset,
     (id, side): (StackId, BattleSide),
     rng: &mut Rng,
-    retreat: bool,
+    (retreat, casts): (bool, bool),
 ) -> Command {
     let me = &state.stacks()[id.index()];
     if me.is_catapult() {
@@ -209,9 +287,9 @@ fn stack(
         return Command::Retreat;
     }
     if computer::shoots(state, ruleset, id) {
-        return shooter::shoot(state, ruleset, id, rng);
+        return shooter::shoot(state, ruleset, id, casts, rng);
     }
-    walker::turn(state, ruleset, (id, side), rng)
+    walker::turn(state, ruleset, (id, side), casts, rng)
 }
 
 /// `command` when the engine accepts it from `side`, else Defend, in the tactics phase Wait,
