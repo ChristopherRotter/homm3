@@ -710,3 +710,5 @@ fn the_merchants_buy_the_visitors_artifact_at_the_place_it_names_for_its_price()
         assert_eq!(view(&rules, &other).offers.artifacts, []);
     }
 }
+
+mod ally;

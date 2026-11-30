@@ -74,7 +74,7 @@ pub(crate) use offer::legal_builds;
 pub(crate) use pool::{HeroPool, draw_heroes};
 pub(crate) use portal::Draws;
 pub(crate) use siege::{defending_side, mana_after, merge, siege_experience, siege_setup};
-pub(crate) use view::Told;
+pub(crate) use view::{Told, Visits};
 
 /// A set of the core's factions, a bit per faction below [`FactionSet::CAPACITY`] (the map's
 /// allowed towns, read through the ruleset's factions).

@@ -6,7 +6,8 @@
 //! (E09 T8c2), the facts of the popup's top level (`docs/06-security.md`, "Towns"). Since E09
 //! T18b2a the day's mark to every viewer and the buildings to the owner (TWN-VEW-004), and each
 //! viewer's changed views told ([`Told`], SRV-Q26: a server keeps a viewer's views by events).
-//! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`).
+//! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`). Since E10
+//! T3c2 the buildings also to an ally's visitor's player while it visits ([`Visits`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -16,6 +17,7 @@ use h3_content::{CreatureTypeId, FactionId, ResourceId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
 use h3_towns::{BuildingSet, CREATURE_INDEXES, GuildSlots, Summoned, TownRuleset, Towns};
 
+use super::command::ally_visitor;
 use crate::command::{GameEvent, Sink};
 use crate::{GameRuleset, GameState};
 
@@ -62,9 +64,10 @@ pub struct TownView {
     /// The popup's top level's facts, for a viewer at [`OWNER_LEVEL`] (the owner's team, or a
     /// hero's Visions in reach); none for every other viewer.
     pub owner_facts: Option<TownOwnerView>,
-    /// Its buildings, for its owner alone (TWN-VEW-004; E09 T18b2a): the original opens the town
-    /// screen from its owner's town list at any time, an ally's only at a visit (E10's teams,
-    /// `TWN-STUB-11`) and Visions' top level never (the popup shows no buildings). Since E09 T26b
+    /// Its buildings, for its owner (TWN-VEW-004; E09 T18b2a): the original opens the town
+    /// screen from its owner's town list at any time, an ally's only at a visit (since E10 T3c2
+    /// to the player of an ally of the owner whose hero is the town's visitor, while it stays:
+    /// [`Visits`]) and Visions' top level never (the popup shows no buildings). Since E09 T26b
     /// with its available creatures and its Portal, the town screen's too; since E09 T47b its
     /// guild (the quick view shows no spells).
     pub buildings: Option<TownBuildingsView>,
@@ -210,7 +213,8 @@ impl<'a> Seer<'a> {
     /// neutral town is nobody's) or one whose entrance a hero of the viewer's sees by Visions
     /// ([`visions`]), else the number of the viewer's own towns with a standing Tavern
     /// (`h3_towns::has_tavern`), at most [`TAVERN_LEVELS`]; the garrison by slot is the owner's
-    /// team's only; the buildings the owner's alone (TWN-VEW-004).
+    /// team's only; the buildings the owner's and, since E10 T3c2, an ally's visitor's player's
+    /// (TWN-VEW-004).
     // rule: TWN-VEW-001, TWN-VEW-002, TWN-VEW-003, TWN-VEW-004
     fn view(&mut self, town: TownId, explored: impl Fn(Pos) -> bool) -> Option<TownView> {
         let (state, rules, viewer) = (self.state, self.rules, self.viewer);
@@ -261,7 +265,10 @@ impl<'a> Seer<'a> {
                 garrison_hero: adventure.town_hero(town).is_some(),
             }),
             // rule: TWN-VEW-004
-            buildings: (owner == Some(viewer)).then(|| TownBuildingsView {
+            // E10 T3c2: an ally's visitor's player too, while it stays.
+            buildings: (owner == Some(viewer)
+                || ally_visitor(adventure, town, (owner, viewer)).is_some())
+            .then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
                 available: core::array::from_fn(|index| record.available(index)),
@@ -487,6 +494,66 @@ impl Told {
         }
         garrisons.tell(state, rules, sink);
     }
+}
+
+/// The allies' visits of a game where some player has an ally (TWN-VEW-004; E10 T3c2, E10's
+/// design note §7): each town whose visitor (TWN-VIS-002) is a hero of an ally of its owner, with
+/// that hero's player, in `TownId` order. Taken before a command ([`Self::of`]) and told after it
+/// ([`Self::tell`], `crate::apply`), so that a visit's start and end (a step onto or off the
+/// entrance, a hero's loss, any removal) tell the visiting player its view, its buildings given
+/// or taken (as `crate::team::TeamArmies` for the allies' armies). A change during the visit is
+/// told by the change's own [`Told`], which asks every player's view.
+#[derive(Debug, Default)]
+pub(crate) struct Visits(Vec<(TownId, PlayerId)>);
+
+impl Visits {
+    /// The allies' visits now; none in a game where no player has an ally (nothing to tell, no
+    /// work).
+    pub(crate) fn of(state: &GameState) -> Option<Self> {
+        let adventure = state.adventure();
+        adventure.has_allies().then(|| Self(ally_visits(adventure)))
+    }
+
+    /// Tells each player whose ally's visit started or ended since [`Self::of`] its view of the
+    /// town now ([`tell`]: the town's buildings while it visits, none after), in `TownId`, then
+    /// player order. A view the command's own [`Told`] already told is told again, the same
+    /// (*agent's call*: a told view is the viewer's whole view, so a repeat changes nothing).
+    // rule: TWN-VEW-004
+    pub(crate) fn tell<S: Sink>(self, state: &GameState, rules: &GameRuleset, sink: &mut S) {
+        let now = ally_visits(state.adventure());
+        let mut changed: Vec<(TownId, PlayerId)> = self
+            .0
+            .iter()
+            .filter(|visit| !now.contains(visit))
+            .chain(now.iter().filter(|visit| !self.0.contains(visit)))
+            .copied()
+            .collect();
+        // Unique: a pair left is not in `now`, one started not in `self`.
+        let _ = h3_kernel::order::sort_by_unique_key(&mut changed, |&visit| visit);
+        for (town, player) in changed {
+            for view in views_of(state, rules, player, &[town]) {
+                tell(player, &view, sink);
+            }
+        }
+    }
+}
+
+/// Each town whose visitor is a hero of an ally of its owner (not the owner's own), with the
+/// hero's player, in `TownId` order ([`Visits`]).
+fn ally_visits(adventure: &AdventureState) -> Vec<(TownId, PlayerId)> {
+    let map = adventure.map();
+    map.towns()
+        .iter()
+        .zip((0..=u16::MAX).map(TownId::new))
+        .filter_map(|(&index, town)| {
+            let owner = adventure.owner(index)?;
+            let visitor = adventure
+                .town_visitor(town)
+                .and_then(|h| adventure.hero(h))?;
+            (visitor.owner != owner && adventure.allied(owner, visitor.owner))
+                .then_some((town, visitor.owner))
+        })
+        .collect()
 }
 
 /// Tells `viewer` its view `view` of a town (TWN-VEW-001 to -004; E09 T18b2a): a

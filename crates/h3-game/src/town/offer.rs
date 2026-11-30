@@ -75,7 +75,8 @@ impl GameState {
 /// then since E09 T28a the
 /// hero moves between its bars `Enter`, `Leave`, `Swap` the adventure accepts (TWN-ROW-002 to
 /// -004; `rows::legal_moves`). A town built in today offers no build (TWN-BLD-004) and costs no
-/// Capitol test; a map without towns walks nothing.
+/// Capitol test; a map without towns walks nothing. Since E10 T3c2, after its own towns, the
+/// market's window and the services at each ally's town its hero visits ([`visits`]).
 // rule: TWN-BLD-001, TWN-BLD-004, TWN-REC-001, TWN-REC-002, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004
 // rule: TWN-TAV-003, TWN-GLD-006, TWN-GLD-007, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001
 pub(crate) fn legal_builds<'a>(
@@ -134,12 +135,13 @@ pub(crate) fn legal_builds<'a>(
             // E09 T58a2: its market window (TWN-MKT-002), its heroes as `market::open` reads
             // them.
             let at = (on_entrance, garrison);
-            let market = super::market::listed(state, rules, (town, player), at, &mut counted)
-                .then_some(TownCommand::Market { town });
+            let market =
+                super::market::listed(state, rules, (town, player, false), at, &mut counted)
+                    .then_some(TownCommand::Market { town });
             // E09 T59a: its war machines (TWN-SMT-001), then its boat (TWN-SHY-001), since E09
             // T59b1 its University's openings (TWN-UNI-001), asked at once of the town's record
             // (`bench-check`'s `legal-towns-36`).
-            let services = super::services::listed(state, rules, (town, player, record), at);
+            let services = super::services::listed(state, rules, (town, player, record, false), at);
             let guild = open
                 .into_iter()
                 .chain(book)
@@ -154,6 +156,42 @@ pub(crate) fn legal_builds<'a>(
                 .chain(guild)
                 .chain(moves)
         })
+        .chain(visits(state, rules, player))
+}
+
+/// The town commands `player` may give at its allies' towns its heroes visit (E10 T3c2, E10's
+/// design note §7; [`super::command::access`]'s ally's visit), for [`legal_builds`] after its own
+/// towns' (*agent's call*: an own town's order kept), in `TownId` order: the market's window where
+/// it opens and offers a legal answer (TWN-MKT-002, `market::listed` with the visit), then the
+/// services `apply` accepts there, in an own town's order (TWN-SMT-001, TWN-SHY-001, TWN-UNI-001,
+/// TWN-TRF-001; `services::listed` with the visit: the visitor alone served). Nothing in a game
+/// where no player has an ally.
+// rule: TWN-MKT-002, TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
+fn visits<'a>(
+    state: &'a GameState,
+    rules: &'a GameRuleset,
+    player: PlayerId,
+) -> impl Iterator<Item = GameCommand> + 'a {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let allies = adventure.has_allies();
+    let mut counted = None;
+    map.towns()
+        .iter()
+        .zip((0..=u16::MAX).map(TownId::new))
+        .filter(move |_| allies)
+        .filter_map(move |(&index, town)| {
+            let owner = adventure.owner(index);
+            let visitor = super::command::ally_visitor(adventure, town, (owner, player))?;
+            let at = (adventure.hero(visitor), adventure.town_hero(town));
+            let market =
+                super::market::listed(state, rules, (town, player, true), at, &mut counted)
+                    .then_some(TownCommand::Market { town });
+            let record = state.towns().get(town);
+            let services = super::services::listed(state, rules, (town, player, record, true), at);
+            Some(market.into_iter().chain(services).map(GameCommand::Town))
+        })
+        .flatten()
 }
 
 /// The buildings of `buildable` (a set over `town`'s faction's record) whose price `player`'s

@@ -15,7 +15,7 @@ use h3_content::VISITOR_ONLY_TRADES;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{TownCommandError, TownMarket};
 
-use super::command::owner;
+use super::command::{Access, access};
 use super::guild::heroes;
 use crate::command::{GameCommandError, Sink};
 use crate::{GameRuleset, GameState};
@@ -50,16 +50,23 @@ const SCREENS: [&[MarketScreen]; 4] = [
 /// `GameState::check_ready`, in this order, each refusal changing nothing:
 ///
 /// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
-/// 2. its owner `player`, else [`TownCommandError::NotOwner`] (an ally's town waits for E10's
-///    teams, `TWN-STUB-21`);
-/// 3. the window's hero ([`window_hero`]), then [`h3_towns::check_market`]'s tests with it: a
-///    Marketplace standing, or the Artifact Merchants or the Freelancer's Guild with a hero, else
-///    [`TownCommandError::NoMarket`] or [`TownCommandError::NoVisitor`].
+/// 2. its owner `player` or, since E10 T3c2, an ally's visit (`command::access`: the owner
+///    `player`'s ally and the town's visitor `player`'s hero), else
+///    [`TownCommandError::NotOwner`];
+/// 3. the window's hero (at an own town [`window_hero`], at an ally's visit the visitor), then
+///    [`h3_towns::check_market`]'s tests with it: a Marketplace standing, or the Artifact
+///    Merchants or the Freelancer's Guild with a hero, else [`TownCommandError::NoMarket`] or
+///    [`TownCommandError::NoVisitor`];
+/// 4. at an ally's visit the Artifact Merchants or the Freelancer's Guild standing, else
+///    [`TownCommandError::NoMarket`] (E10 T3c2, E10's design note §7; survey `E09-trades.md`
+///    §2.2: the Marketplace's own click tests the owner, 0x5D388A, the merchants' and the guild's
+///    entries none, and their window reaches the trades and the transfer too).
 ///
 /// Then the window is `player`'s open decision (`GameState::open_market`, `MarketOpened` to it),
-/// its place the town, its hero the window's (none possible), at any treasury and army (the
-/// original's window opens and disables what it cannot trade). No movement points, no mark: any
-/// number a turn.
+/// its place the town, its hero the window's (none possible at an own town), at any treasury and
+/// army (the original's window opens and disables what it cannot trade); its trades are an own
+/// town's window's with that hero, at `player`'s count ([`count`]) and treasury. No movement
+/// points, no mark: any number a turn.
 ///
 /// # Errors
 ///
@@ -76,12 +83,17 @@ pub(crate) fn open<S: Sink>(
         .towns()
         .get(town)
         .ok_or(GameCommandError::Town(TownCommandError::UnknownTown))?;
-    if owner(state, town) != Some(player) {
-        return Err(GameCommandError::Town(TownCommandError::NotOwner));
-    }
-    let hero = window_hero(state, rules, (town, player));
-    h3_towns::check_market(record, rules.towns(), hero.is_some())
+    let access = access(state, town, player).map_err(GameCommandError::Town)?;
+    let hero = match access {
+        Access::Own => window_hero(state, rules, (town, player)),
+        Access::Visit(visitor) => Some(visitor),
+    };
+    let offer = h3_towns::check_market(record, rules.towns(), hero.is_some())
         .map_err(GameCommandError::Town)?;
+    // E10 T3c2: an ally's Marketplace alone opens nothing to a visitor.
+    if access != Access::Own && !(offer.merchants || offer.freelancers) {
+        return Err(GameCommandError::Town(TownCommandError::NoMarket));
+    }
     let visit = MarketVisit {
         hero,
         place: MarketPlace::Town(town),
@@ -95,7 +107,8 @@ pub(crate) fn open<S: Sink>(
 /// `quirk.town.visitor_only_trades` off (`strict-fixed`) the town's garrison hero when no visitor
 /// of `player`'s stands there (the original's merchants and guild serve the visitor alone, batch
 /// TWN-6's TWN-6-5; its spell book, University, Transformer and Grail take the garrison hero);
-/// none else (a Marketplace's window opens without one).
+/// none else (a Marketplace's window opens without one). An ally's visitor is never it (E10
+/// decision 24, E10's design note §7: the original's service of any visitor is fixed, no flag).
 // rule: TWN-MKT-002
 pub(super) fn window_hero(
     state: &GameState,
@@ -117,8 +130,7 @@ pub(super) fn hero_of(
         hero.filter(|&(_, owner)| owner == player)
             .map(|(hero, _)| hero)
     };
-    // stub: TWN-STUB-21 (an ally's visitor at an own town is not the window's hero until E10's
-    // teams; its owner's trades at another's town wait for them too)
+    // E10 decision 24: an ally's visitor at an own town is never the window's hero.
     let visitor = own(visitor);
     if rules.core().quirks().is_enabled(VISITOR_ONLY_TRADES) {
         visitor
@@ -138,12 +150,14 @@ pub(super) fn hero_of(
 /// (`GameState::offers_an_answer`: such a trade, else a sale, a purchase or since E09 T58b an
 /// artifact's sale). `counted` is that
 /// count of Marketplaces ([`count`]), computed at the listing's first window that needs it and
-/// kept for the rest (one walk over the player's towns a listing at most).
+/// kept for the rest (one walk over the player's towns a listing at most). Since E10 T3c2 at an
+/// ally's visit too (`visit`, `town::offer::legal_builds`' allies' towns): only where the
+/// merchants or the guild stand ([`open`]'s fourth test), the visitor the window's hero.
 // rule: TWN-MKT-002
 pub(crate) fn listed(
     state: &GameState,
     rules: &GameRuleset,
-    (town, player): (TownId, PlayerId),
+    (town, player, visit): (TownId, PlayerId, bool),
     (visitor, garrison): (Option<&HeroOnMap>, Option<&HeroOnMap>),
     counted: &mut Option<u8>,
 ) -> bool {
@@ -159,6 +173,10 @@ pub(crate) fn listed(
     // Only the merchants' and the guild's screens read the window's hero: a Marketplace's
     // window alone offers the same without one.
     let reads = with.merchants || with.freelancers;
+    // E10 T3c2: an ally's Marketplace alone opens nothing to a visitor.
+    if visit && !reads {
+        return false;
+    }
     let heroes = [visitor, garrison].map(|on| on.map(|on| (on.id, on.owner)));
     let hero = reads.then(|| hero_of(rules, player, heroes)).flatten();
     let offer = if reads && hero.is_none() {
