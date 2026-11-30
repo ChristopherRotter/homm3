@@ -1,0 +1,10 @@
+# E27 M1 T2: the original's shell captures of shell/hota.toml (h3shell.py run --record): per shot
+# `<id> <shot> t<ms> <digest>`, per clip `<id> <clip> clip <frames>@<first>-<last> <digest>`; numbers only.
+hota-map options t3800 a70fff10067890e9
+hota-map map t64000 dfbf1ee161f38429
+hota-town options t3800 a70fff10067890e9
+hota-town map t64000 dfbf1ee161f38429
+hota-town town t68900 8897394d7ae80359
+hota-battle options t3800 a70fff10067890e9
+hota-battle map t64000 dfbf1ee161f38429
+hota-battle battle t81400 7c1828178a252b1b

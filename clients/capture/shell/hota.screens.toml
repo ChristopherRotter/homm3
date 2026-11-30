@@ -1,0 +1,20 @@
+# The screens the capture driver recognises (E17 M2 T1, *provisional*; h3drive.py learn):
+# a screen shows when every probe [x, y, 5-6-5 value] matches. Numbers only (ADR-0009).
+# [button.<name>] (M2 T6, h3adv.py learn-button): a button found anywhere on the screen,
+# its probes relative to its top-left corner, `size` its width and height.
+
+[hota_main_menu]
+probes = [
+    [75, 135, 0],
+    [395, 135, 2048],
+    [115, 145, 2080],
+    [295, 155, 4160],
+    [385, 145, 6144],
+    [195, 155, 6435],
+    [205, 125, 8581],
+    [285, 145, 10432],
+    [145, 155, 12385],
+    [65, 145, 14498],
+    [165, 155, 17096],
+    [105, 155, 20772],
+]
