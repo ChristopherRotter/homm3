@@ -115,6 +115,18 @@ computer's numbers its rules use (BAT-Q52). Layers forbid a domain crate to depe
     scenarios and replays name them. The viewers' setup fields (CLT-Q4, CLT-Q6) come when a
     full game's viewer needs them.
 
+15. **The automatic Ballista's turn** (amendment, 2026-11-30; the user, BAT-Q65 option (b);
+    ADR-0013 point 7 as amended): at the turn the battle hands to a marked side
+    (`BattleSetup.leave_question`) the policy asks the retreat test as at any stack's action
+    (BAT-AI-024, 0x477EE0's 0x41E570) and answers `Retreat` on a yes (the computer never
+    surrenders), else `Automatic { ask_no_more: false }`: the machine acts as the engine's
+    automatic Ballista, whose target is the computer's shooter's (BAT-WAR-008). No hero's cast
+    there (0x422DA0 leaves a war machine). A choice the battle refuses there falls back to
+    `Automatic`, never Defend. `Decision` gives a human's client the same parts (the test
+    without its gate, `Decision::human`; the leaving); the client asks GENRLTXT 414 on the
+    test's yes while the side's bit is set, and its Cancel is `Automatic { ask_no_more: true }`.
+    The policy's choices on unmarked sides are unchanged, so `POLICY_VERSION` stays.
+
 ## Consequences
 
 - Callers: `h3-sim`'s `Policy::System`, and the adventure's neutral seat (`AdventureEnv`, the
