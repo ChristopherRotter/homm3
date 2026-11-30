@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use super::*;
 use crate::cells::Cell;
-use crate::generate::GenerateError;
+use crate::generate::{GenerateError, Stream};
 use crate::layout::ZoneGenerator;
 use crate::painter::Pictures;
 use crate::painter::tests::tables;
@@ -212,6 +212,68 @@ fn a_carve_walks_back_to_cost_0() {
         bits(&cells, 0, OBSTACLES),
         ["....#", "..#.#", "#####", ".....", "....."]
     );
+}
+
+// covers: RMG-CON-011
+/// A carve crossing pending Border Guards: on (2, 0), colour 1, a Border Guard prototype of
+/// colour 1 for dirt drawn (0x546154) among those of page 4 or 5 or whose terrains hold dirt (not
+/// the one without dirt, nor colour 0's), created and placed there, its mark cleared and the cell
+/// kept free; on (1, 0), colour 2, which has none for dirt, a fault (the original's null),
+/// nothing placed, its mark cleared too.
+#[test]
+fn a_carve_places_the_pending_border_guards_it_crosses() {
+    let guard = |colour, page, terrains| ObjectTemplate {
+        actions: 1,
+        group: page,
+        terrains,
+        ..crate::objects::tests::line(GUARDS as u32, colour)
+    };
+    // Dirt is the terrains' character 8 (bit 8).
+    let lines = [
+        guard(0, 4, 0),
+        guard(1, 1, 0x0FF),
+        guard(1, 5, 0),
+        guard(1, 1, 0x100),
+        guard(2, 1, 0x0FF),
+    ];
+    let settings = crate::objects::tests::settings();
+    let mut picked = [false; 2];
+    for seed in 0..8 {
+        let mut cells = drawn(&[&["0000"; 4]]);
+        for (x, cost) in [(0, 0), (1, 1), (2, 2), (3, 3)] {
+            let c = cells.get_mut(x, 0, 0).unwrap();
+            c.movement = (c.movement & 0xFFFF_0000) | cost;
+            c.previous = [x - 1, 0, 0];
+        }
+        cells.get_mut(2, 0, 0).unwrap().pending_guard = 1 | 1 << 1 | 1 << 5;
+        cells.get_mut(1, 0, 0).unwrap().pending_guard = 1 | 2 << 1;
+        let mut objects = Objects::new(&lines, &settings, MapFormat::SoD, 1);
+        let mut log = Log::default();
+        carve(
+            &mut Stream::new(seed, &mut log),
+            &mut objects,
+            &mut cells,
+            [3, 0, 0],
+            false,
+        );
+        assert_eq!(log.draws.len(), 1);
+        assert_eq!(log.draws[0].0, crate::objects::SITE_PROTOTYPE_CHOICE);
+        let i = log.draws[0].1 as usize % 2;
+        picked[i] = true;
+        let prototype = [2, 3][i];
+        let placed = objects.placed();
+        assert_eq!(placed.len(), 1);
+        assert_eq!(
+            (placed[0].prototype, placed[0].position),
+            (prototype, [2, 0, 0])
+        );
+        assert_eq!(objects.prototypes()[prototype].used, 1);
+        let pending: Vec<u32> = (0..4).map(|x| cell(&cells, x, 0).pending_guard).collect();
+        assert_eq!(pending, [0, 0, 1 << 5, 0]);
+        assert_eq!(bits(&cells, 0, KEPT), [".###", "....", "....", "...."]);
+        assert_eq!(objects.take_fault(), Some(ObjectFault::NoPrototype));
+    }
+    assert_eq!(picked, [true, true]);
 }
 
 /// A carve from `at` with the flag `border_guard`, without objects: its draws.

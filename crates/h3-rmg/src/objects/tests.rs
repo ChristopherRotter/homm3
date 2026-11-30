@@ -214,6 +214,7 @@ fn the_shape_takes_the_msk_and_the_first_entrance() {
     assert!(s.has_entrance);
     assert_eq!(s.entrance, [2, 1]);
     assert_eq!((s.width, s.height, s.class, s.subclass), (4, 2, 5, 0));
+    assert_eq!((s.page, s.terrains), (1, 0x1FE));
     assert!(!s.sea);
     assert_eq!(s.cell(0, 0), Some((false, false)));
     assert_eq!(s.cell(3, 1), Some((false, true)));
@@ -234,6 +235,40 @@ fn the_shape_takes_the_msk_and_the_first_entrance() {
     sea.group = 0;
     sea.terrains = 0x1FE;
     assert!(!Shape::of(&sea).sea);
+}
+
+// covers: RMG-CON-019
+/// The Keymaster colours: +0x1100 one cleared byte per Keymaster's Tent prototype (class group
+/// 10), +0xF5C from 0 (RMG-QUIRK-27's fix) or unset. A placed colour is marked and +0xF5C moves to
+/// the first colour not marked, their count when all are; a colour past the bytes is a fault,
+/// nothing marked.
+#[test]
+fn the_keymaster_colours_are_handed_out_from_0() {
+    let lines = [line(10, 0), line(9, 0), line(10, 1)];
+    let mut o = Objects::new(&lines, &settings(), MapFormat::SoD, 1);
+    assert_eq!(
+        (o.keymaster(), o.keymasters()),
+        (Some(0), &[false, false][..])
+    );
+    o.keymaster_placed(1);
+    assert_eq!(
+        (o.keymaster(), o.keymasters()),
+        (Some(0), &[false, true][..])
+    );
+    o.keymaster_placed(0);
+    assert_eq!(
+        (o.keymaster(), o.keymasters()),
+        (Some(2), &[true, true][..])
+    );
+    assert_eq!(o.take_fault(), None);
+    o.keymaster_placed(2);
+    assert_eq!(
+        (o.keymaster(), o.keymasters()),
+        (Some(2), &[true, true][..])
+    );
+    assert_eq!(o.take_fault(), Some(ObjectFault::Keymaster));
+    o.unset_keymaster();
+    assert_eq!(o.keymaster(), None);
 }
 
 // covers: RMG-OBJ-009

@@ -1,6 +1,7 @@
-//! Step 6's connections on small maps (RMG-CON-013, -014, -020): the crossings, the boat reach,
-//! the two passes' bookkeeping, a land passage's candidates, carves and guard, and the
-//! shipyards' boat reach of pass 2. The corpus's against the phase oracle are `h3-pack-rmg`'s.
+//! Step 6's connections on small maps (RMG-CON-013 to -020): the crossings, the boat reach,
+//! the two passes' bookkeeping, a land passage's candidates, carves and guard, the shipyards,
+//! gates and monoliths, and the Border Guards (RMG-QUIRK-7, -8, -27 both ways). The corpus's
+//! against the phase oracle are `h3-pack-rmg`'s.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -286,9 +287,9 @@ fn a_land_connection_carves_a_passage_and_guards_it() {
 }
 
 // covers: RMG-CON-014, RMG-CON-018
-/// A wide connection is not guarded (no side drawn); with a Border Guard (none placed: E14
-/// T4d2) the carves keep their 3 × 3s and a guard monster still stands; a value under the
-/// guard's least stands none.
+/// A wide connection is not guarded (no side drawn); with the Border Guard flag (none placed: no
+/// Keymaster's Tent prototype) the carves keep their 3 × 3s and a guard monster still stands; a
+/// value under the guard's least stands none.
 #[test]
 fn a_wide_or_flagged_connection_carves_as_its_flags_say() {
     let mut world = World::new(2, vec![row(0, 1, 3_000, true, false)], two_zones());
@@ -643,8 +644,8 @@ const SHORE: [&str; 8] = [
 /// (4, 0) found from (2, 0) and from (3, 0), (4, 1) from (2, 1): one drawn among three (each
 /// once with RMG-QUIRK-19 off: among two). Placed there, its entrance a road target, the row below
 /// kept free (but a pending Border Guard's cell) and into zone 0's passages, the boat reach
-/// flooded from the water on its left; worth 2000, the guard monster below its entrance (the
-/// Border Guard placing none, E14 T4d2); wide, none. Made at this end.
+/// flooded from the water on its left; worth 2000, the guard monster below its entrance (with
+/// the flag too: no Keymaster's Tent prototype, no Border Guard); wide, none. Made at this end.
 #[test]
 fn a_shipyard_takes_a_shore_site_and_guards_its_entrance() {
     let mut differ = false;
@@ -790,8 +791,8 @@ fn two_levels() -> Cells {
 /// Gates: the positions of the overlap in both zones fitting on both levels of greatest distance
 /// sum, (2, 1) and (3, 2) (ties kept, a greater sum emptying them); one drawn, a gate there on
 /// each level, its entrance into both zones' passages, the cell below it kept free on each level
-/// (but a pending Border Guard's), worth 2000 a guard monster below each (the Border Guard placing
-/// none, E14 T4d2), zone 0's first. Made at both ends. A gate line without an entrance writes
+/// (but a pending Border Guard's), worth 2000 a guard monster below each (with the flag too: no
+/// Keymaster's Tent prototype), zone 0's first. Made at both ends. A gate line without an entrance writes
 /// below its offsets off the map (a fault).
 #[test]
 fn gates_take_the_farthest_common_position_and_guard_both_levels() {
@@ -931,8 +932,8 @@ fn two_boxes(connection: KeptConnection) -> World {
 
 // covers: RMG-CON-017, RMG-CON-018, RMG-CON-020
 /// Two-way monoliths: index 0 below the two-way prototypes' count takes the first for both ends,
-/// index 1 the second; an entrance in zone 0, worth 2000 a guard monster below it (the Border
-/// Guard placing none, E14 T4d2), then one in zone 1 with its own; both listed in +0x14D0 and
+/// index 1 the second; an entrance in zone 0, worth 2000 a guard monster below it (with the flag
+/// too: no Keymaster's Tent prototype), then one in zone 1 with its own; both listed in +0x14D0 and
 /// each anchor into its zone generator's passages; one index taken. Unguarded without a guard
 /// value; a zone without room gets none, the other its own.
 #[test]
@@ -1102,5 +1103,460 @@ fn monoliths_without_their_lines_are_faults() {
             }
         );
         assert_eq!(world.objects.take_fault(), Some(fault));
+    }
+}
+
+/// A Keymaster's Tent (class 10) or Border Guard (class 9) line of colour `colour`: 1 × 1, its
+/// anchor its entrance.
+fn key(class: u32, colour: u32) -> ObjectTemplate {
+    ObjectTemplate {
+        actions: 1,
+        ..line(class, colour)
+    }
+}
+
+/// The Keymaster's Tents of colours 0 and 1, then their Border Guards.
+fn keys() -> [ObjectTemplate; 4] {
+    [key(10, 0), key(10, 1), key(9, 0), key(9, 1)]
+}
+
+/// Level `z`'s pending Border Guards (+0x2C bit 0) as rows of their colours (bits 1-4), the
+/// others `.`.
+fn pending_colours(cells: &Cells, z: i32) -> Vec<alloc::string::String> {
+    let (w, h, _) = cells.size();
+    let colour = |x, y| {
+        let g = cells.get(x, y, z).unwrap().pending_guard;
+        if g & 1 == 0 {
+            '.'
+        } else {
+            char::from_digit(g >> 1 & 0xF, 16).unwrap()
+        }
+    };
+    (0..h)
+        .map(|y| (0..w).map(|x| colour(x, y)).collect())
+        .collect()
+}
+
+/// The placed objects of class `class`: their anchors.
+fn anchors(world: &World, class: u32) -> Vec<[i32; 3]> {
+    let placed = world.objects.placed();
+    placed
+        .iter()
+        .filter(|o| o.class == class)
+        .map(|o| o.position)
+        .collect()
+}
+
+/// The land world with the Border Guard flag: the tents' room zone 0's column 0 and zone 1's
+/// column 5, apart from the rings; the objects its monster (0), then [`keys`] (1 to 4).
+fn keyed_land() -> World {
+    let mut world = World::new(2, vec![row(0, 1, 3_000, false, true)], two_zones());
+    world.gens[0].bounds = [0, 0, 1, 6];
+    world.gens[1].bounds = [5, 0, 6, 6];
+    world.objects = with(2, &keys());
+    world
+}
+
+// covers: RMG-CON-014, RMG-CON-019
+/// RMG-QUIRK-27 off, a flagged land passage: a Border Guard of colour 0 at P, its tent at random
+/// in zone 1 (0x542A8F), P's 3 × 3 marked with colour 0 (obstacles) but P's cell back (1, y),
+/// kept free; RMG-QUIRK-7 on, one of colour 1 at Q, its tent in zone 0, Q's ring over P's (Q's
+/// own mark cleared under its guard, its cell back (4, y) kept free); colours 0 and 1 handed out,
+/// the next 2. One placed, the guard value is 0: no side drawn, no monster. Off, Q's is not
+/// tried: Q keeps P's mark, the next colour 1.
+#[test]
+fn a_land_passages_border_guards_take_the_next_colours_and_ring_themselves() {
+    for both in [true, false] {
+        let mut world = keyed_land();
+        world.both_sides = both;
+        let (out, draws) = world.connect(3);
+        let sites: Vec<u32> = draws.iter().map(|d| d.0).collect();
+        let tents = if both { 2 } else { 1 };
+        let mut expected = vec![SITE_PASSAGE_CELL];
+        expected.extend(vec![SITE_ZONE_OBJECT_CELL; tents]);
+        assert_eq!(sites, expected);
+        assert!(out.monsters.is_empty());
+        let y = 1 + draws[0].1 as i32 % 2;
+        let kinds: Vec<(u32, u32)> = world
+            .objects
+            .placed()
+            .iter()
+            .map(|o| (o.class, o.subclass))
+            .collect();
+        let tent_columns: Vec<i32> = anchors(&world, 10).iter().map(|a| a[0]).collect();
+        let (rings, kept) = if both {
+            assert_eq!(kinds, [(10, 0), (9, 0), (10, 1), (9, 1)]);
+            assert_eq!(anchors(&world, 9), [[2, y, 0], [3, y, 0]]);
+            assert_eq!(tent_columns, [5, 0]);
+            assert_eq!(world.objects.keymasters(), [true, true]);
+            ([".0111.", "......", ".0111."], "####")
+        } else {
+            assert_eq!(kinds, [(10, 0), (9, 0)]);
+            assert_eq!(anchors(&world, 9), [[2, y, 0]]);
+            assert_eq!(tent_columns, [5]);
+            assert_eq!(world.objects.keymasters(), [true, false]);
+            ([".000..", "...0..", ".000.."], "##..")
+        };
+        assert_eq!(world.objects.keymaster(), Some(tents as u32));
+        let colours = pending_colours(&world.cells, 0);
+        let y = y as usize;
+        assert_eq!(colours[y - 1..=y + 1], rings);
+        assert!(
+            colours
+                .iter()
+                .enumerate()
+                .all(|(r, row)| r.abs_diff(y) <= 1 || row == "......")
+        );
+        assert_eq!(bits(&world.cells, 0, KEPT)[y][1..5], *kept);
+        assert_eq!(world.objects.take_fault(), None);
+    }
+}
+
+// covers: RMG-CON-014, RMG-CON-019, RMG-CON-020
+/// A flagged land passage without its Border Guard. RMG-QUIRK-27 on (no colour) or no tent of
+/// the colour: none placed and nothing drawn, the guard monster stands as without the flag. A
+/// tent without room (zone 1's box empty) is deleted, its use count unchanged; with RMG-QUIRK-7
+/// off Q's is tried then: colour 0 at Q, its tent in zone 0. A tent of the colour without its
+/// Border Guard gives colour 0 with nothing placed: P's and Q's 3 × 3s marked with it, P and Q
+/// themselves too, no monster, the colour kept.
+#[test]
+fn a_land_passage_without_its_border_guard_falls_back_as_read() {
+    let mut world = keyed_land();
+    world.unset = true;
+    let (out, draws) = world.connect(3);
+    assert_eq!((draws.len(), out.monsters.len()), (5, 1));
+    assert_eq!(world.objects.placed().len(), 1);
+    assert_eq!(world.objects.keymaster(), None);
+    let mut world = keyed_land();
+    world.objects = with(2, &[key(10, 1), key(9, 0)]);
+    let (out, draws) = world.connect(3);
+    assert_eq!((draws.len(), out.monsters.len()), (5, 1));
+    assert_eq!(world.objects.keymaster(), Some(0));
+    let mut world = keyed_land();
+    world.gens[1].bounds = ZoneGenerator::NO_BOUNDS;
+    world.both_sides = false;
+    let (out, draws) = world.connect(3);
+    let sites: Vec<u32> = draws.iter().map(|d| d.0).collect();
+    assert_eq!(sites, [SITE_PASSAGE_CELL, SITE_ZONE_OBJECT_CELL]);
+    let y = 1 + draws[0].1 as i32 % 2;
+    assert!(out.monsters.is_empty());
+    assert_eq!(anchors(&world, 9), [[3, y, 0]]);
+    assert_eq!(anchors(&world, 10)[0][0], 0);
+    assert_eq!(world.objects.prototypes()[1].used, 1);
+    assert_eq!(world.objects.keymaster(), Some(1));
+    let mut world = keyed_land();
+    world.objects = with(2, &[key(10, 0)]);
+    let (out, draws) = world.connect(3);
+    assert_eq!(draws.len(), 1);
+    assert!(out.monsters.is_empty());
+    assert!(world.objects.placed().is_empty());
+    let y = 1 + draws[0].1 as usize % 2;
+    let colours = pending_colours(&world.cells, 0);
+    assert_eq!(colours[y - 1..=y + 1], [".0000.", "..00..", ".0000."]);
+    assert_eq!(world.objects.keymaster(), Some(0));
+}
+
+// covers: RMG-CON-019
+/// The guards' cells are written unchecked: three from x = −1, the first off the map (a fault;
+/// its guard placed there all the same, its entrance off the map), the others losing their marks
+/// (bits above 4 kept) and kept free; each guard created.
+#[test]
+fn a_border_guards_cell_off_the_map_is_a_fault() {
+    let mut world = keyed_land();
+    world.cells.get_mut(0, 0, 0).unwrap().pending_guard = 0b10_0111;
+    let (colour, draws) = world.run(0, |c| c.border_guard([-1, 0, 0], 3, 1));
+    assert_eq!((colour, draws.len()), (Some(0), 1));
+    assert_eq!(anchors(&world, 9), [[-1, 0, 0], [0, 0, 0], [1, 0, 0]]);
+    assert_eq!(world.cells.get(0, 0, 0).unwrap().pending_guard, 0b10_0000);
+    assert_eq!(bits(&world.cells, 0, KEPT)[0][..2], *"##");
+    assert_eq!(world.objects.prototypes()[3].used, 3);
+    assert_eq!(world.objects.take_fault(), Some(ObjectFault::Outside));
+}
+
+// covers: RMG-CON-019
+/// The ring around a guard at (1, 1): the cells of its 3 × 3 holding no object become obstacles
+/// marked with the colour's low four bits (one marked already keeps its bits 26 and 27, its
+/// colour replaced); then its cell back (0, 0) loses its mark and is kept free; a cell back off
+/// the map is passed. Beside a gate's guard a cell holding an object is passed, around a
+/// monolith's marked; off the map a fault.
+#[test]
+fn the_rings_and_marks_pend_the_guards_colour() {
+    let mut cells = drawn(&[&["000", "000", "000"]]);
+    mark_all(&mut cells, KEPT);
+    let mut objects = with(1, &[]);
+    objects.add(&mut cells, 0, [2, 0, 0]);
+    cells.get_mut(0, 1, 0).unwrap().pending_guard = 1 | 3 << 1;
+    cells.get_mut(1, 1, 0).unwrap().previous = [0, 0, 0];
+    ring(&mut cells, [1, 1, 0], 0x12);
+    assert_eq!(pending_colours(&cells, 0), [".2.", "222", "222"]);
+    assert_eq!(bits(&cells, 0, KEPT), ["#.#", "#..", "..."]);
+    assert_eq!(bits(&cells, 0, OBSTACLES), [".#.", ".##", "###"]);
+    cells.get_mut(1, 1, 0).unwrap().previous = [-1; 3];
+    ring(&mut cells, [1, 1, 0], 2);
+    assert_eq!(pending_colours(&cells, 0), ["22.", "222", "222"]);
+    pend_at(&mut cells, &mut objects, [2, 0, 0], 5, true);
+    assert_eq!(cells.get(2, 0, 0).unwrap().pending_guard, 0);
+    pend_at(&mut cells, &mut objects, [2, 0, 0], 5, false);
+    assert_eq!(cells.get(2, 0, 0).unwrap().pending_guard, 1 | 5 << 1);
+    assert_eq!(objects.take_fault(), None);
+    pend_at(&mut cells, &mut objects, [3, 0, 0], 5, false);
+    assert_eq!(objects.take_fault(), Some(ObjectFault::Outside));
+}
+
+// covers: RMG-CON-015, RMG-CON-019
+/// A flagged shipyard: three Border Guards of colour 0 from its entrance's column less 1 on the
+/// row below its anchor. RMG-QUIRK-8 on: the tent sought in the far zone generator's zone as
+/// passed, here water, where a land object finds no room: none placed, the monster below the
+/// entrance as without the flag. Off, that zone being water: the tent in the shipyard's own
+/// zone, no monster.
+#[test]
+fn a_shipyards_border_guards_take_their_tent_by_the_flag() {
+    for on_water in [true, false] {
+        let mut cells = drawn(&[&SHORE]);
+        sea(
+            &mut cells,
+            &[[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]],
+        );
+        for at in [[2, 0], [3, 0], [2, 1]] {
+            cross(&mut cells, at, 11, 4, 1);
+        }
+        let mut world = World::new(2, vec![row(0, 1, 3_000, false, true)], cells);
+        world.gens[0].bounds = [2, 0, 8, 3];
+        world.gens[1].bounds = [0, 0, 2, 3];
+        world.gens[1].terrain = i32::from(WATER);
+        let mut lines = vec![shipyard()];
+        lines.extend(keys());
+        world.objects = with(2, &lines);
+        world.on_water = on_water;
+        let ((made, out), draws) = world.run(0, |c| (yard(c), core::mem::take(&mut c.out)));
+        assert_eq!(made, [true, false]);
+        let sites: Vec<u32> = draws.iter().map(|d| d.0).collect();
+        let [x, y, _] = world.objects.placed()[0].position;
+        if on_water {
+            assert_eq!(
+                sites,
+                [
+                    SITE_SHIPYARD_PROTOTYPE,
+                    SITE_SHIPYARD_SITE,
+                    SITE_GUARD_CREATURE,
+                    crate::guards::SITE_GUARD_COUNT_PLUS,
+                    crate::guards::SITE_GUARD_COUNT_MINUS
+                ]
+            );
+            assert_eq!(out.monsters.len(), 1);
+            assert_eq!(world.objects.keymaster(), Some(0));
+        } else {
+            assert_eq!(
+                sites,
+                [
+                    SITE_SHIPYARD_PROTOTYPE,
+                    SITE_SHIPYARD_SITE,
+                    SITE_ZONE_OBJECT_CELL
+                ]
+            );
+            assert!(out.monsters.is_empty());
+            let below = y + 1;
+            assert_eq!(
+                anchors(&world, 9),
+                [[x - 2, below, 0], [x - 1, below, 0], [x, below, 0]]
+            );
+            let [u, v, _] = anchors(&world, 10)[0];
+            assert_eq!(world.cells.get(u, v, 0).unwrap().zone_index(), 0);
+            assert_eq!(world.objects.keymaster(), Some(1));
+        }
+        assert_eq!(world.objects.take_fault(), None);
+    }
+}
+
+// covers: RMG-CON-016, RMG-CON-019
+/// Flagged gates: a Border Guard of colour 0 below the entrance on level 0, its tent in zone 1
+/// (level 1), the cells left and right of it marked with its colour; RMG-QUIRK-7 on, one of
+/// colour 1 below it on level 1, its tent in zone 0, the cells beside it holding no object
+/// marked; no monster. Off, level 1's is not tried.
+#[test]
+fn gates_border_guards_mark_the_cells_beside_them() {
+    for both in [true, false] {
+        let mut world = World::new(3, vec![row(0, 1, 3_000, false, true)], two_levels());
+        world.gens[0].bounds = [0, 0, 4, 5];
+        world.gens[1].bounds = [1, 0, 5, 5];
+        world.gens[1].position[2] = 1;
+        let mut lines = vec![gate()];
+        lines.extend(keys());
+        world.objects = with(3, &lines);
+        world.both_sides = both;
+        let ((made, out), draws) = world.run(0, |c| (gates(c), core::mem::take(&mut c.out)));
+        assert_eq!(made, [true, true]);
+        let sites: Vec<u32> = draws.iter().map(|d| d.0).collect();
+        let tents = if both { 2 } else { 1 };
+        let mut expected = vec![SITE_GATE_PROTOTYPE, SITE_GATE_SITE];
+        expected.extend(vec![SITE_ZONE_OBJECT_CELL; tents]);
+        assert_eq!(sites, expected);
+        assert!(out.monsters.is_empty());
+        let [x, y, _] = world.objects.placed()[0].position;
+        let below = y + 1;
+        let mut guards = vec![[x, below, 0]];
+        if both {
+            guards.push([x, below, 1]);
+        }
+        assert_eq!(anchors(&world, 9), guards);
+        for (z, colour) in guards.iter().map(|g| g[2]).zip([1, 3]) {
+            for u in [x - 1, x + 1] {
+                let c = world.cells.get(u, below, z).unwrap();
+                if world.cells.objects_at(u, below, z).is_empty() {
+                    assert_eq!(c.pending_guard, colour);
+                }
+            }
+        }
+        assert_eq!(world.objects.keymaster(), Some(tents as u32));
+        assert_eq!(world.objects.take_fault(), None);
+    }
+}
+
+/// The monolith world flagged ([`two_boxes`]): the objects its monster (0), then [`keys`] (1 to
+/// 4), zone 0's cells `kept` kept free.
+fn keyed_boxes(kept: &[[i32; 2]]) -> World {
+    let mut world = two_boxes(row(0, 1, 3_000, false, true));
+    world.objects = with(2, &keys());
+    for &[x, y] in kept {
+        world.cells.get_mut(x, y, 0).unwrap().tile_data |= KEPT;
+    }
+    world
+}
+
+// covers: RMG-CON-019
+/// A monolith's Border Guard at (x, y) after the joining again: by its own cost, from 30000 (a
+/// cell no flood enters, not passable): none and nothing drawn; 0 (kept free, joined at 0): at
+/// the first of (x, y + 1), (x + 1, y), (x − 1, y), (x + 1, y + 1), (x − 1, y + 1) of its zone and
+/// kept free ((2, 1) is zone 1's), else at (x, y + 1); above 0: at its cell back. Placed, colour
+/// 0, its tent in zone 1, the five cells marked whatever they hold, the guard's own among them.
+/// Off the map the five are faults; a zone generator without an empty cell before any had one
+/// in the joining again too (and the floods reset then: none).
+#[test]
+fn a_monoliths_border_guard_stands_by_its_cost() {
+    let guard_at = |kept: &[[i32; 2]], at: [i32; 2]| {
+        let mut world = keyed_boxes(kept);
+        let (placed, draws) = world.run(0, |c| c.monolith_border_guard([at[0], at[1], 0], 1));
+        let guards = anchors(&world, 9);
+        (world, placed, draws.len(), guards)
+    };
+    // Not passable: no flood enters it.
+    let mut world = keyed_boxes(&[]);
+    world.cells.get_mut(1, 1, 0).unwrap().tile_data &= !FREE;
+    let (placed, draws) = world.run(0, |c| c.monolith_border_guard([1, 1, 0], 1));
+    assert_eq!((placed, draws.len()), (false, 0));
+    // The joining ran: zone 0's last empty cell kept free, its seed.
+    assert_ne!(world.cells.get(2, 5, 0).unwrap().tile_data & KEPT, 0);
+    let (world, placed, draws, guards) = guard_at(&[[0, 1], [1, 1]], [1, 1]);
+    assert_eq!((placed, draws, guards), (true, 1, vec![[0, 1, 0]]));
+    assert_eq!(
+        pending_colours(&world.cells, 0)[..3],
+        ["......", "0.0...", "000..."]
+    );
+    assert_eq!(world.objects.keymaster(), Some(1));
+    let (_, placed, draws, guards) = guard_at(&[[1, 1]], [1, 1]);
+    assert_eq!((placed, draws, guards), (true, 1, vec![[1, 2, 0]]));
+    let (world, placed, draws, guards) = guard_at(&[[0, 0]], [1, 1]);
+    let c = world.cells.get(1, 1, 0).unwrap();
+    assert!(c.near_cost() > 0);
+    assert_eq!((placed, draws, guards), (true, 1, vec![c.previous]));
+    let (mut world, placed, _, guards) = guard_at(&[[0, 5]], [0, 5]);
+    assert_eq!((placed, guards), (true, vec![[0, 6, 0]]));
+    assert_eq!(pending_colours(&world.cells, 0)[5], ".0....");
+    assert_eq!(world.objects.take_fault(), Some(ObjectFault::Outside));
+    let mut world = keyed_boxes(&[[1, 1]]);
+    world.gens[0].bounds = ZoneGenerator::NO_BOUNDS;
+    let (placed, draws) = world.run(0, |c| c.monolith_border_guard([1, 1, 0], 1));
+    assert_eq!((placed, draws.len()), (false, 0));
+    assert_eq!(
+        world.objects.take_fault(),
+        Some(ObjectFault::NoEmptyCell { zone: 0 })
+    );
+}
+
+// covers: RMG-CON-017, RMG-CON-019
+/// Flagged two-way monoliths (drawn from seed 0): zone 0's at (2, 2), the zones joined again,
+/// its Border Guard of colour 0 at its cell back (2, 3), the tent in zone 1, the five cells
+/// around it marked; RMG-QUIRK-7 on, zone 1's at (4, 4), the joining again carving through that
+/// ring places its pending guard on (1, 3) (a prototype of colour 0 drawn, 0x546154), then
+/// colour 1's at (5, 4) with its tent in zone 0; no monster. Off, zone 1's is not tried. With
+/// RMG-QUIRK-27 on, the joining runs but no guard stands: the monsters do.
+#[test]
+fn monoliths_border_guards_join_the_zones_again_first() {
+    let z = SITE_ZONE_OBJECT_CELL;
+    let monster = [
+        SITE_GUARD_CREATURE,
+        crate::guards::SITE_GUARD_COUNT_PLUS,
+        crate::guards::SITE_GUARD_COUNT_MINUS,
+    ];
+    let mut unset_sites = vec![z];
+    unset_sites.extend(monster);
+    unset_sites.push(z);
+    unset_sites.extend(monster);
+    for (both, unset, sites, placed, colour) in [
+        (
+            true,
+            false,
+            vec![z, z, z, crate::objects::SITE_PROTOTYPE_CHOICE, z],
+            vec![
+                (45, 0, [2, 2, 0]),
+                (10, 0, [4, 1, 0]),
+                (9, 0, [2, 3, 0]),
+                (45, 0, [4, 4, 0]),
+                (9, 0, [1, 3, 0]),
+                (10, 1, [0, 1, 0]),
+                (9, 1, [5, 4, 0]),
+            ],
+            Some(2),
+        ),
+        (
+            false,
+            false,
+            vec![z, z, z],
+            vec![
+                (45, 0, [2, 2, 0]),
+                (10, 0, [4, 1, 0]),
+                (9, 0, [2, 3, 0]),
+                (45, 0, [4, 4, 0]),
+            ],
+            Some(1),
+        ),
+        (
+            true,
+            true,
+            unset_sites,
+            vec![
+                (45, 0, [2, 2, 0]),
+                (54, 0, [2, 3, 0]),
+                (45, 0, [3, 0, 0]),
+                (54, 0, [3, 1, 0]),
+            ],
+            None,
+        ),
+    ] {
+        let mut world = two_boxes(row(0, 1, 3_000, false, true));
+        let mut lines = vec![monolith(45, 0, 1, 1)];
+        lines.extend(keys());
+        world.objects = with(2, &lines);
+        world.both_sides = both;
+        world.unset = unset;
+        let ((used, out), draws) = world.run(0, |c| (monoliths(c, 0), core::mem::take(&mut c.out)));
+        assert_eq!(used, 1);
+        assert_eq!(draws.iter().map(|d| d.0).collect::<Vec<_>>(), sites);
+        let found: Vec<(u32, u32, [i32; 3])> = world
+            .objects
+            .placed()
+            .iter()
+            .map(|o| (o.class, o.subclass, o.position))
+            .collect();
+        assert_eq!(found, placed);
+        assert_eq!(out.monsters.len(), if unset { 2 } else { 0 });
+        assert_eq!(world.objects.keymaster(), colour);
+        let rings = match (unset, both) {
+            (true, _) => ["......"; 4],
+            (false, true) => [".0.0..", "..00..", "...1.1", "...111"],
+            (false, false) => [".0.0..", ".000..", "......", "......"],
+        };
+        assert_eq!(pending_colours(&world.cells, 0)[2..], rings);
+        assert_eq!(world.objects.take_fault(), None);
     }
 }
