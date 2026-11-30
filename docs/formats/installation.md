@@ -6026,3 +6026,121 @@ and `movement::reachable_within` take the pits the controller sees
 ledger; BAT-MAG-031, BAT-MAG-032; the test `a_hypnotized_walker_uses_its_controllers_view`,
 `h3-battle/src/tests/pits.rs`). Nothing to change in the rules; the doc comments of
 `pathfinder::stops` and `computer::search_stops` credit 0x4B3290 with the controller's pits.
+
+### 7.64 Code reading: war machines, the bank battle, the surrender's price (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": the block's opening sentence on D-69 and the bank flag, "War machines", "The
+surrender's price"). Read: the army loop of battle_war_machine_stacks 0x463600 (0x463652 to
+0x46375D), stack_setup_with_hero 0x43D8B0 in full with stack_setup_from_creature's writes of the
+side, the facing and the position (0x43D824 to 0x43D858), every instruction naming +0x53C0 to
++0x53C7, stack_shot's supply test (0x43F9E1 to 0x43FA03) and every write of a stack's shots +0xD8,
+hero_remove_war_machine 0x4D9260 in full and its three call sites, every caller of stack_death
+0x444120, the dispatcher's Defend case (0x479706 to 0x4798F3) with its registers at the switch
+(0x478F83 to 0x47902F), stack_can_shoot_now 0x4428F0 in full, the surrender button's price (0x474FE9
+to 0x47507F), hero_surrender_factor 0x4E4580 in full and the computer's price 0x477A00 at its end
+(0x477A8D to 0x477AA6). The path: the human player's (the battle AI's functions only where named).
+Insight only, nothing copied (Q29).
+
+**The bank's two-hex guard (D-69).** The army loop passes each stack's hex, with the bank flag the
+table's (0x4636B7, §7.62), as stack_setup_with_hero's sixth argument (creature, count, hero, side,
+ordinal, hex, slot; 0x46370A to 0x463721). stack_setup_from_creature stores it unchanged as the
+position +0x38 and sets the facing +0x44 to `1 − side` (0x43D824 to 0x43D858); stack_setup_with_hero
+then marks the position's hex record and, for a two-hex creature (flag `0x1`), the hex `position + 1`
+when the facing is set (the attacker) or `position − 1` (the defender) (0x43D91A to 0x43D970).
+Nothing moves a stack that does not fit and nothing tests the second hex's column. So the guards on
+172, 2 and 87 stand on 171-172, 1-2 and 86-87, the attacker's two-hex stacks on 57-58 and so on: the
+table's hex is the rear hex, the front one column toward the other side's edge. **Agrees:** batch
+E13's E13-4 observed these cells (survey `E08-banks.md` §14, D-69 dissolved); the engine places the
+stack by `Field::footprint` (the position the rear hex, the front by `front_direction(side)`;
+`state.rs`'s bank branch; BAT-SET-001, BAT-GEO-002; the test
+`a_banks_stacks_stand_at_the_bank_positions_by_their_ordinal`, `h3-battle/src/tests/banks.rs`);
+VCMI 1.7.5's `creatureBankWide` (171, 1, 86) names the front hex of the same cells.
+
+**The battle AI and the bank flag.** +0x53C5 is written once, by battle_side_setup (0x463C48), and
+read three times, all at the battle's start: the tactics phase's test (battle_start, 0x462C5D), the
+setup's argument to battle_war_machine_stacks (0x46400D) and battle_obstacles (0x4662B3). No other
+instruction names it; the neighbours the battle AI reads, the special field +0x53C0 (a dword) and
+the anti-magic garrison's byte +0x53C4 (`ai_area_threat`, `ai_creature_cast_entry`,
+`ai_hero_cast_turn` and others), are byte or dword reads that do not cover it. So the computer's
+battle choices never read the flag: in a bank they meet only its effects (the places, no obstacles,
+no tactics phase, no war machines). **Agrees:** `h3-battle-ai` reads no `creature_bank` either (the
+guards play by `h3_battle_ai::choose` as any neutral side; E08 increment 13's design note §13 and §21, `E08-log.md`).
+
+**The Ammo Cart's test.** stack_shot 0x43F900 takes one shot off +0xD8 after the shot's animation
+(0x43FA03) unless the hero of the shooter's own side, +0x53CC + 4 × +0xF4 (no +0x288 test), wears
+artifact 5 (0x43F9E1 to 0x43FA01); no other instruction lowers a stack's shots (the other `dec`,
+`sub` and `mov` on an offset +0xD8 are other structures'). It tests no cart stack, but the cart's death takes
+the artifact: the routines that kill, strike_animation's end (0x4692C4 to 0x4692DD) and the two area
+routines (0x5A515D to 0x5A5175, 0x5A6BE0 to 0x5A6BF9), call hero_remove_war_machine 0x4D9260 for a
+dying war machine (flag `0x40`) with the hero of its record's side: creature 146 takes artifact 4,
+147 artifact 6, 148 artifact 5 off the 19 worn positions (hero_remove_artifact 0x4E2BD0), 145 (the
+Catapult) nothing. stack_shot runs strike_animation for every shot (0x43FCF1), so a cart killed by
+one shot no longer supplies the next. The other callers of stack_death remove nothing: a clone's
+last round (stack_round_start, 0x44731E), never a war machine, and a typed code's instant win
+(battle_win_by_code 0x4693A0: the game's cheated flag set, every record of the side given but a
+turret emptied and killed, 0x46941B), which ends the battle. So outside a bank the test holds exactly while the cart stands; in a bank (no war
+machine set up, 0x463758) a hero with the cart is supplied all battle. A side effect outside the
+battle's rules: the hero loses a machine's artifact at its death, not at the battle's end.
+**Agrees:** `combat::ammo_supplied` (a living `AMMO_SUPPLY` stack of the side, or `bank_supply`;
+BAT-WAR-004; the tests `the_ammo_cart_keeps_shots_full_until_it_is_destroyed_and_never_acts`,
+`tests/war.rs`, and `a_banks_battle_sets_up_no_war_machine_and_keeps_the_ammo_carts_supply`,
+`tests/banks.rs`); the wiki's War Machine page ("until the Ammo Cart is destroyed"; in a creature
+bank "it still provides unlimited ammo") and VCMI 1.7.5 (`unitHasAmmoCart`: a living cart) agree.
+The review's r3 ("no test that the cart stands") is answered: the artifact goes with the cart.
+
+**Defend: a war machine, the tactics phase.** The dispatcher's case 3 (0x479706; `ebx` the active
+stack, `esi` the battle, `edi` 0 since 0x478F83): a stack whose acted or defending bit (`0x4000000`,
+`0x8000000`) is set already gets nothing (0x47970C); else the acted bit is set (0x479717) and, in the
+tactics phase (+0x13D68) or for a war machine (flag `0x40`), the stored bonus +0x4DC is 0 (0x479722
+to 0x479735, 0x4798C3), the defending bit stays clear and no log line is written; otherwise
+`max(1, defense × 20 / 100)` as §7.9 has it. The turn ends either way (0x4798DD to 0x4798F3).
+**The engine:** the tactics phase refuses Defend (`command::plan_tactics`,
+`CommandError::InTacticsPhase`; BAT-TAC-002) and passes by Wait (`Plan::Pass`, the game's "next
+creature", batch 2a R7): no bonus in either, so the phase **agrees** (whether the original's panel
+offers Defend in the phase is a UI path, not read; it would be the same pass). An automatic war
+machine never defends in the engine (the tent without a patient does nothing, BAT-WAR-003, as the
+original's Defend there changes nothing, BAT-Q51). But a commanded Ballista (BAT-WAR-006) or First
+Aid Tent (BAT-WAR-007) is offered Defend (`legal::turn_commands`; only the Catapult is refused,
+`command::not_the_catapult`), and `Plan::Defend` sets `StackFlags::DEFENDING`, which
+`damage::effective_defense` turns into the bonus (BAT-TRN-004): such a war machine is harder to hurt
+until its next turn in the engine, not in the original. **Sources:** VCMI 1.7.5's `doDefendAction`
+(`server/battles/BattleActionProcessor.cpp` L160-L214) gives every unit the bonus, a war machine too,
+as the engine; the wiki (Combat, War Machine) is silent. A conflict of sources: question B-Q1, with
+batch row WM-1.
+
+**The usefulness tests and a Ballista without shots.** stack_can_shoot_now 0x4428F0 answers yes at
+once for creature 146 (the Ballista) and 149 (an Arrow Tower) (0x4428F6 to 0x442909): no test of the
+shots, the blockers or Forgetfulness. spell_useful_on_stack 0x447A80, the Master Genie's and the
+Enchanters' test, asks it (0x447C0E, 0x447CB9). So the original counts a Ballista as a shooter
+whatever its shots (it never runs dry, Q-0004), and a turret too. **The engine:** `casters::useful`
+(BAT-MAG-050, BAT-MAG-053) asks `combat::can_shoot`, whose `has_ammunition` wants shots left or
+`StackTraits::UNLIMITED_SHOTS`, which the setup gives the Ballista under Q-0004 (`state.rs`'s
+`war_machines`; BAT-WAR-002). **Agrees** in `faithful` (the Ballista always counts); in
+`strict-fixed` the fixed Ballista runs dry and then neither shoots nor counts, as that fix intends.
+One difference stays: a turret has 99 shots (the pack's `arrow_tower`), spends one a shot without a
+cart (`combat::shoot`) and shoots on at 0 (`war::act` does not ask `can_shoot`), but after its 99th
+shot `can_shoot` says no and the usefulness tests stop counting it, where the original always counts
+it: only after 99 rounds of a siege, fix candidate B-2.
+
+**The surrender's price.** (§7.19's review re-read, read again.) The surrender button sums `gold cost
+× (creatures − temporary)` over the acting side's records (0x474FE9 to 0x47505D, §7.19), asks
+hero_surrender_factor 0x4E4580 for `1 − discount` (left on the x87 stack, not stored: 1 less the
+discount's `f32`, at 53 bits), halves the integer sum toward 0 (`cdq`, `sub`, `sar 1`: 0x47506B to
+0x475073), stores the half as an `f32` (0x475076 to 0x475079), multiplies it by the factor and
+truncates (crt_ftol, 0x47507C to 0x47507F) into the price 0x695030. So the price is
+`trunc(f32(trunc(sum / 2)) × (1 − f32(discount)))`, two truncations with the halving's first: one
+Pixie (25 gold) at a discount of 10 % costs `trunc(12 × 0.9)` = 10. The half's `f32` is exact for a
+sum below 2^25. The discount: the Diplomacy value (`f32`), grown for a specialist, then + `f32(0.1)`
+for each of the artifacts 66, 67, 68 worn, each sum stored as an `f32`, at most `f32(0.9)`; for the
+observed 0.2 + 0.1 + 0.1 the stored sums give `f32(0.4)`, the engine's one summed rate (Q-0005's
+note), not pursued further. The computer's price 0x477A00 does the same steps (0x477A8D to
+0x477AA6). **The engine:** `flee::surrender_price` (BAT-FLE-002) computes `floor(sum × cost_percent
+× (1 − discount) / 100)` exactly (the discount's `f32` under Q-0005): one rounding at the end, 11 for
+the Pixie, one gold above the original whenever the sum is odd and a discount applies (11.25 against
+10.8). Its own computer's estimate, `retreat::price` (BAT-AI-024), already halves first. **Sources:**
+the wiki ("half the recruitment cost") and VCMI 1.7.5 (`battleGetSurrenderCost`,
+`lib/battle/CBattleInfoCallback.cpp` L2347-L2369: the full cost of the army's units times one less
+the discounts, rounded once; not the original's factor, BAT-FLE-002) are silent on the order. The
+code settles it (integer steps and one product, no table loaded at run time): no experiment; fix
+candidate B-1.
