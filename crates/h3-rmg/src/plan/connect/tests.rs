@@ -31,6 +31,12 @@ struct World {
     repeated: bool,
     /// RMG-QUIRK-26's flag.
     shared: bool,
+    /// RMG-QUIRK-7's flag.
+    both_sides: bool,
+    /// RMG-QUIRK-8's flag.
+    on_water: bool,
+    /// RMG-QUIRK-27's flag.
+    unset: bool,
 }
 
 impl World {
@@ -64,6 +70,9 @@ impl World {
             road_targets: Vec::new(),
             repeated: true,
             shared: true,
+            both_sides: true,
+            on_water: true,
+            unset: false,
         }
     }
 
@@ -91,6 +100,9 @@ impl World {
             shipyard_sites_repeated: self.repeated,
             underground_wide_walled: true,
             monolith_channels_shared: self.shared,
+            border_guard_both_sides: self.both_sides,
+            shipyard_guard_tent_on_water: self.on_water,
+            keymaster_colour_unset: self.unset,
         };
         let mut log = Log::default();
         let r = f(&mut Connect::new(

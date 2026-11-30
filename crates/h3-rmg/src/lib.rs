@@ -71,7 +71,9 @@ pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
 };
-pub use objects::{NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, Shape};
+pub use objects::{
+    NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, SITE_PROTOTYPE_CHOICE, Shape,
+};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

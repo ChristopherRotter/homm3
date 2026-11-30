@@ -4,19 +4,20 @@
 //! (`rmg_connection_by_land` 0x541140), else by a shipyard (`rmg_connection_by_shipyard`
 //! 0x541AD0), else, the other zone being land, by gates (`rmg_connection_by_gate` 0x542080); then
 //! per land zone generator with one left, by a shipyard, else, the other zone being land, by
-//! monoliths (`rmg_connection_by_monoliths` 0x542CE0). The Border Guards
-//! (`rmg_border_guard_place` 0x540D60, `rmg_monolith_border_guard` 0x542B00) are E14 T4d2's
-//! (RMG-STUB-1): they place nothing and draw nothing.
+//! monoliths (`rmg_connection_by_monoliths` 0x542CE0). A connection with the Border Guard flag
+//! (E14 T4d2, RMG-CON-019) tries its Border Guards (`rmg_border_guard_place` 0x540D60,
+//! `rmg_monolith_border_guard` 0x542B00) before its guard monsters: with RMG-QUIRK-27 on (the
+//! Keymaster colour never set) none is placed and nothing drawn, as in the original.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::PlanInput;
-use super::join::carve;
-use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES, STEP};
+use super::join::{GUARDS, REACHED, carve, join};
+use super::{PENDING, PlanInput, around, pending};
+use crate::cells::{Cell, Cells, ENTRANCE, FREE, KEPT, OBSTACLES, STEP};
 use crate::generate::{Stream, Trace};
 use crate::guards::{Monster, create, guard_value};
-use crate::objects::{NEIGHBOURS, ObjectFault, Objects, PlaceZone};
+use crate::objects::{NEIGHBOURS, ObjectFault, Objects, PlaceZone, TENTS};
 use crate::painter::{ROCK, WATER};
 use crate::part::Connection;
 
@@ -73,6 +74,10 @@ const SIDE_STEPS: [[i32; 2]; 4] = [[-3, 0], [1, 0], [-3, 1], [1, 1]];
 
 /// A land passage's crossings cost at most 100.
 const COSTLIEST: u32 = 100;
+
+/// `rmg_monolith_border_guard`'s five cells around a monolith's anchor (its stack table,
+/// 0x542B0A to 0x542B40): below, right, left, below right, below left.
+const MONOLITH_STEPS: [[i32; 2]; 5] = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1]];
 
 /// What step 6's connections write besides the cells and the objects.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -208,28 +213,57 @@ fn boat_from_yard(cells: &mut Cells, [x, y, z]: [i32; 3]) {
     }
 }
 
-/// `rmg_border_guard_place` 0x540D60: `count` guards from `at` eastward (by land 1 at P and Q, a
-/// shipyard 3 below its footprint from left of its entrance, gates 1 below each), the tent in
-/// zone generator `tent`'s zone, then the caller's marks (by land `rmg_border_guard_ring_mark`
-/// 0x540FC0, gates the two cells beside): the guard value 0 once one is placed (a shipyard's or
-/// gates' monsters are not placed then), else `value`.
-fn border_guard(_at: [i32; 3], _count: i32, _tent: usize, value: i32) -> i32 {
-    // stub: RMG-STUB-1 — E14 T4d2: the Border Guard (the next Keymaster colour, its tent at
-    // random in the zone, 0x542A8F, the marks); places nothing and draws nothing, as every
-    // flagged connection of the corpus whose tent finds no room.
-    value
+/// A cell marked with a pending Border Guard of `colour` (0x541071 to 0x54109B, the gates' and
+/// the monoliths' alike): unless +0x2C bit 0 already, made an obstacle (bit 26 set, 27 cleared);
+/// then +0x2C bit 0 set, bits 1-4 the colour's low four bits.
+fn pend_guard(c: &mut Cell, colour: u32) {
+    if !pending(c.pending_guard) {
+        c.tile_data = (c.tile_data & !KEPT) | OBSTACLES;
+    }
+    c.pending_guard = (c.pending_guard & !0x1E) | (colour & 0xF) << 1 | 1;
 }
 
-/// `rmg_monolith_border_guard` 0x542B00 before a monolith anchored at `at`: the zones' free cells
-/// joined again (`rmg_zone_paths_connect` 0x5405D0, every zone flooded anew), then one guard at
-/// the monolith's cell back or beside it, the tent in zone generator `tent`'s zone, and on
-/// success five cells around the monolith made obstacles: the guard value 0 once placed (no
-/// monster below the monolith then), else `value`.
-fn monolith_border_guard(_at: [i32; 3], _tent: usize, value: i32) -> i32 {
-    // stub: RMG-STUB-1 — E14 T4d2: the joining again (its draws at 0x546154 per pending guard
-    // crossed), the Border Guard and its tent (0x542A8F); joins nothing, places nothing and
-    // draws nothing.
-    value
+/// `rmg_border_guard_ring_mark` 0x540FC0 after a Border Guard of `colour` at `at` (a land
+/// passage's P or Q, on the map): the cells of its 3 × 3 clamped to the map holding no object
+/// marked ([`pend_guard`]; the guard's own holds it); then its cell back by its zone's flood
+/// (+0x10 to +0x18), when its x and y are on the map (its level, the flood's, unchecked), loses
+/// +0x2C bits 0-4 and is kept free (bit 27 set, 26 cleared).
+// rule: RMG-CON-019
+fn ring(cells: &mut Cells, [x, y, z]: [i32; 3], colour: u32) {
+    let (w, h, _) = cells.size();
+    for (u, v) in around(w, h, x, y) {
+        if cells.objects_at(u, v, z).is_empty() {
+            pend_guard(cells.clamped_mut(u, v, z), colour);
+        }
+    }
+    let [u, v, l] = cells.clamped(x, y, z).previous;
+    if let Some(c) = cells.get_mut(u, v, l) {
+        c.pending_guard &= !PENDING;
+        c.tile_data = (c.tile_data & !OBSTACLES) | KEPT;
+    }
+}
+
+/// The cell (x, y, z) beside a gate's Border Guard (`rmg_connection_by_gate` 0x542639 to
+/// 0x5427EE: only when it holds no object, `empty`) or around a monolith's
+/// (`rmg_monolith_border_guard` 0x542C52 to 0x542CBB: whatever it holds) marked with its pending
+/// colour ([`pend_guard`]). Written unchecked: off the map a fault ([`ObjectFault::Outside`],
+/// RMG-QUIRK-4; the original's row or level wraps), nothing marked.
+fn pend_at(
+    cells: &mut Cells,
+    objects: &mut Objects,
+    [x, y, z]: [i32; 3],
+    colour: u32,
+    empty: bool,
+) {
+    let held = !cells.objects_at(x, y, z).is_empty();
+    match cells.get_mut(x, y, z) {
+        Some(c) => {
+            if !(empty && held) {
+                pend_guard(c, colour);
+            }
+        }
+        None => objects.fail(ObjectFault::Outside),
+    }
 }
 
 /// `rmg_shipyard_site_fits` 0x541960 for a shipyard anchored at (x, y, z): the row below on the
@@ -305,12 +339,16 @@ struct Connect<'r, 'a, 't, T: Trace> {
 impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// The work over `cells`: each template zone's list, its entries' made flags from the
     /// connections' `created` (both ends alike), the crossing cells ([`crossings`]), a passage
-    /// list per zone generator.
+    /// list per zone generator; the Keymaster colour unset with RMG-QUIRK-27 on.
     fn new(
         stream: &'r mut Stream<'t, T>,
         input: &'r mut PlanInput<'a>,
         cells: &'r mut Cells,
     ) -> Self {
+        // RMG-QUIRK-27: the generator's +0xF5C as the original leaves it.
+        if input.keymaster_colour_unset {
+            input.objects.unset_keymaster();
+        }
         let lists = lists(input);
         let made = lists
             .iter()
@@ -475,10 +513,10 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// min(candidates, (n + 39) / 40) passages, each: P `rand() %` the candidates left (0x54146B,
     /// unsigned), the paths carved from P and from Q ([`carve`] with the Border Guard flag), P into
     /// k's +0x404 and Q into f's, P removed from the candidates; with the flag a Border Guard at
-    /// P (its tent in f's zone), then at Q (in k's), each placed making g 0 for this passage and
-    /// the later ones; then, g above 0, `rand() & 1` (0x541673) puts a guard monster
-    /// ([`Connect::guard`]) at P (0) or Q (1). Made.
-    // rule: RMG-CON-014, RMG-CON-020
+    /// P (its tent in f's zone), then at Q (in k's; [`Connect::two_guards`], each placed ringed,
+    /// [`ring`]), one placed making g 0 for this passage and the later ones; then, g above 0,
+    /// `rand() & 1` (0x541673) puts a guard monster ([`Connect::guard`]) at P (0) or Q (1). Made.
+    // rule: RMG-CON-014, RMG-CON-019, RMG-CON-020
     fn by_land(&mut self, k: usize, f: usize, row: &Connection) -> [bool; 2] {
         let gens = self.input.gens;
         let (g, h) = (&gens[k], &gens[f]);
@@ -530,13 +568,13 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             let p =
                 candidates.remove(self.stream.draw(SITE_PASSAGE_CELL) as usize % candidates.len());
             let q = back_of(self.cells, p);
-            carve(self.cells, p, row.border_guard);
+            let objects = &mut *self.input.objects;
+            carve(self.stream, objects, self.cells, p, row.border_guard);
             self.out.passages[k].push([p[0], p[1]]);
-            carve(self.cells, q, row.border_guard);
+            carve(self.stream, objects, self.cells, q, row.border_guard);
             self.out.passages[f].push([q[0], q[1]]);
-            if row.border_guard {
-                value = border_guard(p, 1, f, value);
-                value = border_guard(q, 1, k, value);
+            if row.border_guard && self.two_guards([(p, f), (q, k)], true) {
+                value = 0;
             }
             if value > 0 {
                 if self.stream.draw(SITE_PASSAGE_GUARD_SIDE) & 1 == 0 {
@@ -547,6 +585,75 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             }
         }
         [true, true]
+    }
+
+    /// `rmg_border_guard_place` 0x540D60: `count` Border Guards from `at` eastward, their
+    /// Keymaster's Tent in zone generator `tent`'s zone. The colour c is +0xF5C
+    /// ([`Objects::keymaster`]; unset, RMG-QUIRK-27, it is no tent's subtype); the first
+    /// Keymaster's Tent prototype of subclass c (class group 10; none: none, nothing placed or
+    /// drawn), then the first Border Guard prototype of subclass c (class group 9; none: colour
+    /// 0 with nothing placed, which the callers take for a placed guard); the tent placed at
+    /// random in the zone ([`Connect::place_in_zone`], 0x542A8F; no room: none, the tent deleted,
+    /// its use count unchanged); then per guard i from 0 the cell (x + i, y, z) loses +0x2C bits
+    /// 0-4 and is kept free (bit 27 set, 26 cleared; written unchecked, off the map a fault,
+    /// [`ObjectFault::Outside`]) and the guard is created and placed there through the
+    /// generator's slot 1; c marked and the next colour taken ([`Objects::keymaster_placed`]).
+    /// Returns c.
+    // rule: RMG-CON-019
+    fn border_guard(&mut self, [x, y, z]: [i32; 3], count: i32, tent: usize) -> Option<u32> {
+        let objects = &*self.input.objects;
+        let colour = objects.keymaster()?;
+        let keymaster = objects.with_subclass(TENTS, colour).next()?;
+        let Some(guard) = objects.with_subclass(GUARDS, colour).next() else {
+            return Some(0);
+        };
+        self.place_in_zone(keymaster, tent)?;
+        for i in 0..count {
+            let at = [x.wrapping_add(i), y, z];
+            match self.cells.get_mut(at[0], y, z) {
+                Some(c) => {
+                    c.pending_guard &= !PENDING;
+                    c.tile_data = (c.tile_data & !OBSTACLES) | KEPT;
+                }
+                None => self.input.objects.fail(ObjectFault::Outside),
+            }
+            let objects = &mut *self.input.objects;
+            objects.created(guard);
+            objects.add(self.cells, guard, at);
+        }
+        self.input.objects.keymaster_placed(colour);
+        Some(colour)
+    }
+
+    /// A flagged connection's two Border Guards ([`Connect::border_guard`], one each): by land at
+    /// P with its tent in f's zone, then at Q with its tent in k's (`rmg_connection_by_land`
+    /// 0x5415C9 to 0x541660); gates below the entrance on k's level, then on f's, alike
+    /// (`rmg_connection_by_gate` 0x542603 to 0x5427EE). The second is tried after the first was
+    /// placed too (RMG-QUIRK-7 on: two guards in a row, each key beyond the other guard), or only
+    /// when it was not (off). Each placed is marked: by land its ring ([`ring`], `ring` set), for
+    /// gates the cells left and right of it holding no object ([`pend_at`]). Whether one was
+    /// placed (the guard value 0 then).
+    // rule: RMG-CON-019
+    fn two_guards(&mut self, ends: [([i32; 3], usize); 2], ring_them: bool) -> bool {
+        let mut placed = false;
+        for (at, tent) in ends {
+            if placed && !self.input.border_guard_both_sides {
+                break;
+            }
+            let Some(colour) = self.border_guard(at, 1, tent) else {
+                continue;
+            };
+            placed = true;
+            let [x, y, z] = at;
+            if ring_them {
+                ring(self.cells, at, colour);
+            } else {
+                for u in [x.wrapping_sub(1), x.wrapping_add(1)] {
+                    pend_at(self.cells, self.input.objects, [u, y, z], colour, true);
+                }
+            }
+        }
+        placed
     }
 
     /// A guard monster worth `value` at `at` when it holds no object (0x541692 to 0x541746, the
@@ -626,10 +733,11 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// generator's slot 1; its entrance a road target (+0x14B0); the row below its footprint
     /// (x − width + 1..x, y + 1) kept free unless a Border Guard is pending and each cell into
     /// k's +0x404; the boat reach flooded from its water side ([`boat_from_yard`]). Its guard, on
-    /// the row below the anchor: with the Border Guard flag three guards from the entrance's
-    /// column less 1, the tent in f's zone; else, g above 0, a guard monster in the entrance's
+    /// the row below the anchor: with the Border Guard flag three Border Guards from the
+    /// entrance's column less 1 ([`Connect::border_guard`]), the tent in f's zone (RMG-QUIRK-8 on;
+    /// off, f being water, in k's); none placed, g above 0, a guard monster in the entrance's
     /// column ([`Connect::guard`]). Made at this end only.
-    // rule: RMG-CON-015, RMG-CON-020
+    // rule: RMG-CON-015, RMG-CON-019, RMG-CON-020
     fn by_shipyard(&mut self, k: usize, f: usize, row: &Connection) -> [bool; 2] {
         let gens = self.input.gens;
         let (g, h) = (&gens[k], &gens[f]);
@@ -711,7 +819,19 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
         let mut value = self.value(row);
         let ex = entrance[0];
         if row.border_guard {
-            value = border_guard([ex.wrapping_sub(1), below, z], 3, f, value);
+            // RMG-QUIRK-8: the far zone generator as the original passes it (0x541FA1); a
+            // flagged connection's is a template zone, never water.
+            let tent = if self.input.shipyard_guard_tent_on_water || h.terrain != i32::from(WATER) {
+                f
+            } else {
+                k
+            };
+            if self
+                .border_guard([ex.wrapping_sub(1), below, z], 3, tent)
+                .is_some()
+            {
+                value = 0;
+            }
         }
         if value > 0 {
             self.guard([ex, below, z], k, value);
@@ -729,9 +849,10 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// gate created and placed there on k's level, then one on f's; the entrance (x, y) into
     /// k's +0x404 and f's; the cell below the entrance kept free on each level ([`keep_below`]).
     /// Its guards: with the Border Guard flag one below the entrance on k's level, the tent in
-    /// f's zone, then one on f's level, the tent in k's; then, g above 0, a guard monster below
-    /// each entrance, k's level first ([`Connect::guard`]). Made at both ends.
-    // rule: RMG-CON-016, RMG-CON-020
+    /// f's zone, then one on f's level, the tent in k's ([`Connect::two_guards`]); none placed, g
+    /// above 0, a guard monster below each entrance, k's level first ([`Connect::guard`]). Made
+    /// at both ends.
+    // rule: RMG-CON-016, RMG-CON-019, RMG-CON-020
     fn by_gate(&mut self, k: usize, f: usize, row: &Connection) -> [bool; 2] {
         let gens = self.input.gens;
         let (g, h) = (&gens[k], &gens[f]);
@@ -799,9 +920,8 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             keep_below(self.cells, self.input.objects, [ex, ey, z]);
         }
         let (p, q) = ([ex, ey.wrapping_add(1), kz], [ex, ey.wrapping_add(1), fz]);
-        if row.border_guard {
-            value = border_guard(p, 1, f, value);
-            value = border_guard(q, 1, k, value);
+        if row.border_guard && self.two_guards([(p, f), (q, k)], false) {
+            value = 0;
         }
         if value > 0 {
             self.guard(p, k, value);
@@ -874,16 +994,18 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// 43's empty vector ([`ObjectFault::NoMonolith`]), with fewer exits than entrances past the
     /// exits' ([`ObjectFault::Prototype`]): nothing placed. The guard value g
     /// ([`Connect::value`]; the inline copy at 0x542D80 is [`guard_value`]'s). An entrance in
-    /// k's zone ([`Connect::monolith`]), then with the Border Guard flag its Border Guard (the
-    /// tent in f's zone; once placed g is 0), then, g above 0, a guard monster below its anchor
-    /// ([`Connect::guard`]); the same in f's zone, the tent in k's; for one-way an exit in k's
+    /// k's zone ([`Connect::monolith`]), then with the Border Guard flag its Border Guard
+    /// ([`Connect::monolith_border_guard`], the tent in f's zone; once placed g is 0), then, g
+    /// above 0, a guard monster below its anchor ([`Connect::guard`]); the same in f's zone, the
+    /// tent in k's, its Border Guard tried after the first was placed too (RMG-QUIRK-7 on) or only
+    /// when it was not (off); for one-way an exit in k's
     /// zone, then one in f's, unguarded. A monolith that finds no position is skipped. So a
     /// one-way connection is one channel whose entrances lead to either exit, its own zone's
     /// among them (RMG-QUIRK-26 on). Off (`monolith_channels_shared` clear), a one-way connection
     /// whose channel j is not the last takes the next, j + 1, for f's entrance and k's exit:
     /// each entrance leads to the other zone's exit alone; at the last channel (no next one free
     /// in the cycle) it keeps one. Returns the indices it took: 2 then, else 1.
-    // rule: RMG-CON-017, RMG-CON-020
+    // rule: RMG-CON-017, RMG-CON-019, RMG-CON-020
     fn by_monoliths(&mut self, k: usize, f: usize, row: &Connection, index: usize) -> usize {
         let objects = &mut *self.input.objects;
         let two_way = objects.group(TWO_WAY);
@@ -915,12 +1037,17 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             ([entrance, back[0]], Some([back[1], exit]))
         };
         let mut value = self.value(row);
+        let mut guarded = false;
         for ((g, tent), prototype) in [(k, f), (f, k)].into_iter().zip(entrances) {
             let Some([x, y, z]) = self.monolith(prototype, g, exits.is_some()) else {
                 continue;
             };
-            if row.border_guard {
-                value = monolith_border_guard([x, y, z], tent, value);
+            if row.border_guard
+                && (!guarded || self.input.border_guard_both_sides)
+                && self.monolith_border_guard([x, y, z], tent)
+            {
+                guarded = true;
+                value = 0;
             }
             if value > 0 {
                 self.guard([x, y.wrapping_add(1), z], g, value);
@@ -930,6 +1057,54 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             self.monolith(prototype, g, true);
         }
         used
+    }
+
+    /// `rmg_monolith_border_guard` 0x542B00 before a monolith anchored at (x, y, z): the zones'
+    /// free cells joined again first ([`join`]: every zone flooded anew, the pending Border Guards
+    /// a carve crosses placed; a zone generator without an empty cell before any had one a fault,
+    /// [`ObjectFault::NoEmptyCell`]), whatever the colour. Then by the anchor's own cost (+0x1C
+    /// bits 0-15): 30000 or more, none; above 0, the guard at its cell back by the flood (+0x10
+    /// to +0x18); 0, at the first of [`MONOLITH_STEPS`] around it of the anchor's zone byte and
+    /// kept free (bit 27), else at (x, y + 1). One Border Guard there ([`Connect::border_guard`],
+    /// the tent in zone generator `tent`'s zone); placed, the five cells of [`MONOLITH_STEPS`]
+    /// around the anchor marked with its pending colour whatever they hold ([`pend_at`]). The
+    /// five are read and written unchecked: off the map a fault ([`ObjectFault::Outside`],
+    /// RMG-QUIRK-4; the original's row wraps), passed. Whether a guard was placed.
+    // rule: RMG-CON-019
+    fn monolith_border_guard(&mut self, [x, y, z]: [i32; 3], tent: usize) -> bool {
+        if let Err(zone) = join(self.stream, self.input, self.cells) {
+            self.input.objects.fail(ObjectFault::NoEmptyCell { zone });
+        }
+        // The anchor is on the map, its zone generator's box's.
+        let c = *self.cells.clamped(x, y, z);
+        let cost = c.near_cost();
+        if cost >= REACHED {
+            return false;
+        }
+        let mut at = [x, y.wrapping_add(1), z];
+        if cost > 0 {
+            at = c.previous;
+        } else {
+            for [dx, dy] in MONOLITH_STEPS {
+                let (u, v) = (x.wrapping_add(dx), y.wrapping_add(dy));
+                let Some(n) = self.cells.get(u, v, z) else {
+                    self.input.objects.fail(ObjectFault::Outside);
+                    continue;
+                };
+                if n.zone_index() == c.zone_index() && n.tile_data & KEPT != 0 {
+                    at = [u, v, z];
+                    break;
+                }
+            }
+        }
+        let Some(colour) = self.border_guard(at, 1, tent) else {
+            return false;
+        };
+        for [dx, dy] in MONOLITH_STEPS {
+            let cell = [x.wrapping_add(dx), y.wrapping_add(dy), z];
+            pend_at(self.cells, self.input.objects, cell, colour, false);
+        }
+        true
     }
 }
 

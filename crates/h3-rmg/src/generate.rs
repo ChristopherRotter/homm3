@@ -4,8 +4,8 @@
 //! T3c, step 2 since T3d, step 3 since T3e), each draw and each step's end reported to a
 //! [`Trace`]. Steps 4 and 5, the towns, since T4b; step 6's obstacle plan (the lanes, the zone
 //! walls, the cells of no zone, the islets, the joining, the shores' seal) since T4c, its
-//! connections since T4d1 (by land, by a shipyard, by gates, by monoliths; the Border Guards
-//! T4d2's); steps 7 to 15 and the writer's content come with increments 4 to 7.
+//! connections since T4d1 (by land, by a shipyard, by gates, by monoliths), their Border Guards
+//! since T4d2; steps 7 to 15 and the writer's content come with increments 4 to 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -201,8 +201,8 @@ impl fmt::Display for GenerateError {
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 6 make, step 6's Border Guards aside
-/// (stub RMG-STUB-1: they, steps 7 to 15 and the writer's content come with increments 4 to 7).
+/// A generated map: so far what the frame and steps 1 to 6 make (stub RMG-STUB-1: steps 7 to
+/// 15 and the writer's content come with increments 4 to 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -273,7 +273,7 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// 5, the towns (`rmg_zone_first_town` 0x544A50, `rmg_zone_towns_place` 0x544AE0 per zone
 /// generator); step 6 (`rmg_paths_and_connections` 0x544920: the lanes, the zone walls, the
 /// cells of no zone, the islets, the joining, the shores' seal, the connections by land, by a
-/// shipyard, by gates and by monoliths and their guard monsters; its Border Guards not yet).
+/// shipyard, by gates and by monoliths, their Border Guards and guard monsters).
 ///
 /// # Errors
 ///
@@ -487,6 +487,15 @@ pub fn generate<T: Trace>(
             // stub: RMG-STUB-2 — RMG-QUIRK-26's flag (`quirk.rmg.monolith_channels_shared`)
             // registered at T4d2; every profile as faithful until then.
             monolith_channels_shared: true,
+            // stub: RMG-STUB-2 — RMG-QUIRK-7's flag (`quirk.rmg.border_guard_both_sides`)
+            // registered at T4d2 by worker 2; every profile as faithful until then.
+            border_guard_both_sides: true,
+            // stub: RMG-STUB-2 — RMG-QUIRK-8's flag (`quirk.rmg.shipyard_guard_tent_on_water`)
+            // registered at T4d2 by worker 2; every profile as faithful until then.
+            shipyard_guard_tent_on_water: true,
+            // stub: RMG-STUB-2 — RMG-QUIRK-27's flag (`quirk.rmg.keymaster_colour_unset`)
+            // registered at T4d2 by worker 2; every profile as faithful until then.
+            keymaster_colour_unset: true,
         },
         &mut cells,
     )?;

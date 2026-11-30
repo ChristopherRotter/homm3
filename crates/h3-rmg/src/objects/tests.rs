@@ -67,6 +67,8 @@ fn shape(width: i32, height: i32, blocked: &[[i32; 2]], entrances: &[[i32; 2]]) 
         sea: false,
         class: 5,
         subclass: 0,
+        page: 0,
+        terrains: 0,
     }
 }
 

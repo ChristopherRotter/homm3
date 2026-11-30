@@ -96,6 +96,8 @@ fn object(cells: &mut Cells, [x, y, z]: [i32; 3], entrance: bool) {
         sea: false,
         class: 0,
         subclass: 0,
+        page: 0,
+        terrains: 0,
     };
     cells.place(0, &shape, [x, y, z]).unwrap();
 }
@@ -434,6 +436,9 @@ fn walls_by(cells: &mut Cells, zones: usize, connections: &[KeptConnection], und
             shipyard_sites_repeated: true,
             underground_wide_walled: underground,
             monolith_channels_shared: true,
+            border_guard_both_sides: true,
+            shipyard_guard_tent_on_water: true,
+            keymaster_colour_unset: true,
         },
         cells,
     );
@@ -515,6 +520,9 @@ fn a_zone_byte_past_the_generators_is_left_unwalled() {
         shipyard_sites_repeated: true,
         underground_wide_walled: true,
         monolith_channels_shared: true,
+        border_guard_both_sides: true,
+        shipyard_guard_tent_on_water: true,
+        keymaster_colour_unset: true,
     };
     let mut log = Log::default();
     assert_eq!(
@@ -584,6 +592,9 @@ fn the_connections_object_fault_ends_the_plan() {
         shipyard_sites_repeated: true,
         underground_wide_walled: true,
         monolith_channels_shared: true,
+        border_guard_both_sides: true,
+        shipyard_guard_tent_on_water: true,
+        keymaster_colour_unset: true,
     };
     let mut log = Log::default();
     assert_eq!(

@@ -8,14 +8,21 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::{PlanInput, around, pending};
+use super::{PENDING, PlanInput, around, pending};
 use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES, STEP};
-use crate::objects::{NEIGHBOURS, Objects};
+use crate::generate::{Stream, Trace};
+use crate::objects::{NEIGHBOURS, ObjectFault, Objects, draw_prototype};
 use crate::painter::{ROCK, WATER};
+
+/// The Border Guards' class group (9, the generator's +0xC4).
+pub(super) const GUARDS: usize = 9;
+
+/// Dirt, the terrain `rmg_path_carve` draws a pending Border Guard's prototype for.
+const DIRT: u32 = 0;
 
 /// A carve's start must cost less (+0x1C bits 0-15): a cell its zone's flood never reached is
 /// left (32000).
-const REACHED: u32 = 30_000;
+pub(super) const REACHED: u32 = 30_000;
 
 /// `rmg_zone_cost_flood` 0x531460 on the map from `seed` (`water`: the zone generator's terrain
 /// is water), least cost first as `rmg_zone_distance_flood` (a vector kept sorted from the
@@ -104,12 +111,21 @@ pub(crate) fn cost_flood(cells: &mut Cells, objects: &Objects, [x, y, z]: [i32; 
 /// `rmg_path_carve` 0x5408E0 from the cell `from` with its flag `border_guard` (clear from the
 /// joining, a land connection's Border Guard flag from `rmg_connection_by_land`): when its cost
 /// (+0x1C bits 0-15) is 1 to 29999, back along the cells it was entered from (+0x10 to +0x18)
-/// while their cost is above 0, each cell kept free (bit 27 set, 26 cleared) and, with the flag
-/// clear, the cells of the start's zone in its 3 × 3 clamped to the map without +0x2C bit 0
-/// losing bit 26. The walk ends: every cost on it is below the one before, down to a cell of
-/// cost 0.
+/// while their cost is above 0. Each cell: with a pending Border Guard (+0x2C bit 0) a prototype
+/// of class group 9 and the colour in bits 1-4 drawn for dirt ([`draw_prototype`]: 0x546154 when
+/// one fits; none, a fault: the original uses the null, [`ObjectFault::NoPrototype`]), created
+/// and placed there through the generator's slot 1, bits 0-4 cleared; then the cell kept free
+/// (bit 27 set, 26 cleared) and, with the flag clear, the cells of the start's zone in its 3 × 3
+/// clamped to the map without +0x2C bit 0 losing bit 26. The walk ends: every cost on it is
+/// below the one before, down to a cell of cost 0.
 // rule: RMG-CON-011
-pub(crate) fn carve(cells: &mut Cells, [x, y, z]: [i32; 3], border_guard: bool) {
+pub(crate) fn carve<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    objects: &mut Objects,
+    cells: &mut Cells,
+    [x, y, z]: [i32; 3],
+    border_guard: bool,
+) {
     let (w, h, _) = cells.size();
     let start = cells.clamped(x, y, z);
     let zone = start.zone_index();
@@ -119,9 +135,18 @@ pub(crate) fn carve(cells: &mut Cells, [x, y, z]: [i32; 3], border_guard: bool) 
     let mut at = [x, y, z];
     loop {
         let c = cells.clamped_mut(at[0], at[1], at[2]);
-        // stub: RMG-STUB-1 — a cell with +0x2C bit 0 gets its pending Border Guard here
-        // (`rmg_prototype_draw` 0x546154 of the colour, placed by the generator's slot 1, +0x2C
-        // bits 0-4 cleared; E14 T4d2): none is pending before step 6's Border Guards.
+        if pending(c.pending_guard) {
+            let colour = c.pending_guard >> 1 & 0xF;
+            c.pending_guard &= !PENDING;
+            match draw_prototype(stream, objects, DIRT, GUARDS, colour) {
+                Some(guard) => {
+                    objects.created(guard);
+                    objects.add(cells, guard, at);
+                }
+                None => objects.fail(ObjectFault::NoPrototype),
+            }
+        }
+        let c = cells.clamped_mut(at[0], at[1], at[2]);
         c.tile_data = (c.tile_data & !OBSTACLES) | KEPT;
         let previous = c.previous;
         if !border_guard {
@@ -148,14 +173,19 @@ pub(crate) fn carve(cells: &mut Cells, [x, y, z]: [i32; 3], border_guard: bool) 
 /// `l1-4p-c`'s ninth), the original's seed is the one an earlier zone generator took, whose mark
 /// and flood change nothing, so none is made (RMG-QUIRK-5, as the user decided: RMG-Q3). Then every
 /// cell of the box of zone byte k, kept free, passable, neither rock nor water, whose cost is not
-/// 0 (row by row, as the floods leave them) gets a [`carve`] and a flood from it.
+/// 0 (row by row, as the floods leave them) gets a [`carve`] (placing the pending Border Guards
+/// it crosses) and a flood from it. Run again by `rmg_monolith_border_guard` 0x542B00.
 ///
 /// # Errors
 ///
 /// RMG-QUIRK-5 (exploit-fix): the index of a zone generator without an empty cell of its zone
 /// before any zone generator had one, which the original seeds from the stack's bytes.
 // rule: RMG-CON-009
-pub(crate) fn join(input: &PlanInput<'_>, cells: &mut Cells) -> Result<(), usize> {
+pub(crate) fn join<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &mut PlanInput<'_>,
+    cells: &mut Cells,
+) -> Result<(), usize> {
     let (w, h, levels) = cells.size();
     for z in 0..levels {
         for y in 0..h {
@@ -170,7 +200,8 @@ pub(crate) fn join(input: &PlanInput<'_>, cells: &mut Cells) -> Result<(), usize
     }
     // A zone generator before has tried an empty cell of its zone.
     let mut seeded = false;
-    for (k, g) in input.gens.iter().enumerate() {
+    let gens = input.gens;
+    for (k, g) in gens.iter().enumerate() {
         let id = k as i32;
         let water = g.terrain == i32::from(WATER);
         let [x0, y0, x1, y1] = g.bounds;
@@ -223,7 +254,7 @@ pub(crate) fn join(input: &PlanInput<'_>, cells: &mut Cells) -> Result<(), usize
                     && c.near_cost() != 0
                     && land != u32::from(WATER)
                 {
-                    carve(cells, [x, y, z], false);
+                    carve(stream, input.objects, cells, [x, y, z], false);
                     cost_flood(cells, input.objects, [x, y, z], water);
                 }
             }

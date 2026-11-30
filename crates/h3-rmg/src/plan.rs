@@ -5,11 +5,11 @@
 //! (`rmg_zone_borders_close` 0x53F880), the land cells of no zone made obstacles, the islets
 //! ([`islets`]), the zones' free cells joined ([`join`]), the water shores sealed ([`seal`]); then
 //! the connections ([`connect`], E14 T4d1: by land, by a shipyard, by gates, by monoliths, the
-//! guard monsters; the Border Guards T4d2's), which end step 6.
+//! guard monsters; T4d2: the Border Guards), which end step 6.
 //!
-//! A cell with +0x2C bit 0 (a pending Border Guard) keeps its bits 26 and 27 through every mark
-//! here but the carve's, which places the guard first (not ported: none is pending before the
-//! Border Guards, RMG-STUB-1).
+//! A cell with +0x2C bit 0 (a pending Border Guard of the colour in bits 1-4, marked by the
+//! Border Guards' rings) keeps its bits 26 and 27 through every mark here but the carve's, which
+//! places the guard first ([`join::carve`]).
 
 use alloc::collections::VecDeque;
 use alloc::vec;
@@ -76,12 +76,26 @@ pub(crate) struct PlanInput<'a> {
     /// channel, its entrances leading to both exits (on), or two where the next is free, each
     /// entrance leading to the other zone's exit (off).
     pub monolith_channels_shared: bool,
+    /// `quirk.rmg.border_guard_both_sides` (RMG-QUIRK-7): a flagged connection's second Border
+    /// Guard (Q's, the second level's gate, the second monolith's) is tried after the first was
+    /// placed too (on), or only when it was not (off).
+    pub border_guard_both_sides: bool,
+    /// `quirk.rmg.shipyard_guard_tent_on_water` (RMG-QUIRK-8): a shipyard's Border Guards take
+    /// their tent in the far zone generator's zone as the original passes it (on), or, that zone
+    /// being water, in the shipyard's own land zone (off).
+    pub shipyard_guard_tent_on_water: bool,
+    /// `quirk.rmg.keymaster_colour_unset` (RMG-QUIRK-27): the Keymaster colour +0xF5C as the
+    /// original leaves it, no colour, so no Border Guard is placed (on), or 0 at the start (off).
+    pub keymaster_colour_unset: bool,
 }
 
 /// +0x2C bit 0: a pending Border Guard, whose cell keeps its bits 26 and 27.
 const fn pending(guard: u32) -> bool {
     guard & 1 != 0
 }
+
+/// +0x2C bits 0-4: a pending Border Guard and its colour.
+const PENDING: u32 = 0x1F;
 
 /// The cells of the 3 × 3 around (x, y) clamped to a map of `w` × `h`, row by row.
 fn around(w: i32, h: i32, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
@@ -461,8 +475,8 @@ pub(crate) fn plan<T: Trace>(
     // in order.
     let painted = islets::islets(stream, input, cells).map_err(paint);
     // (5) The free cells joined (RMG-CON-009 to -011): `rmg_zone_paths_connect` 0x5405D0.
-    let joined =
-        join::join(input, cells).map_err(|zone| GenerateError::NoEmptyCell { step: 6, zone });
+    let joined = join::join(stream, input, cells)
+        .map_err(|zone| GenerateError::NoEmptyCell { step: 6, zone });
     painted.and(joined)?;
     // (6) The water shores sealed (RMG-CON-012): `rmg_water_shores_seal` 0x53FCB0; (7) after
     // them the connections (RMG-CON-013 on): `rmg_zone_connections_make` 0x543240.

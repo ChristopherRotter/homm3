@@ -12,7 +12,7 @@ use crate::layout::ZoneGenerator;
 use crate::painter::Pictures;
 use crate::painter::tests::tables;
 use crate::part::{OBJECT_TYPES, ObjectSettings, ObjectTemplate};
-use crate::plan::tests::{bits, drawn, generator, no_guards, no_objects, pend, zone};
+use crate::plan::tests::{Log, bits, drawn, generator, no_guards, no_objects, pend, zone};
 use crate::settings::MapFormat;
 
 /// The unreached cost of a cell as reset (`rmg_map_cell_reset`).
@@ -189,12 +189,12 @@ fn a_carve_walks_back_to_cost_0() {
     let before = marks(&cells);
     for cost in [0, REACHED] {
         cells.get_mut(3, 0, 0).unwrap().movement = cost;
-        carve(&mut cells, [3, 0, 0], false);
+        carve_of(&mut cells, [3, 0, 0], false);
         assert_eq!(marks(&cells), before);
     }
     cells.get_mut(3, 0, 0).unwrap().movement = 3;
     let mut flagged = cells.clone();
-    carve(&mut flagged, [3, 0, 0], true);
+    carve_of(&mut flagged, [3, 0, 0], true);
     assert_eq!(
         bits(&flagged, 0, KEPT),
         [".###.", ".....", ".....", ".....", "....."]
@@ -203,7 +203,7 @@ fn a_carve_walks_back_to_cost_0() {
         bits(&flagged, 0, OBSTACLES),
         ["#...#", "#####", "#####", ".....", "....."]
     );
-    carve(&mut cells, [3, 0, 0], false);
+    carve_of(&mut cells, [3, 0, 0], false);
     assert_eq!(
         bits(&cells, 0, KEPT),
         [".###.", ".....", ".....", ".....", "....."]
@@ -214,11 +214,24 @@ fn a_carve_walks_back_to_cost_0() {
     );
 }
 
+/// A carve from `at` with the flag `border_guard`, without objects: its draws.
+fn carve_of(cells: &mut Cells, at: [i32; 3], border_guard: bool) -> Vec<(u32, u32)> {
+    let mut log = Log::default();
+    carve(
+        &mut Stream::new(0, &mut log),
+        &mut no_objects(),
+        cells,
+        at,
+        border_guard,
+    );
+    log.draws
+}
+
 /// The joining of `gens` on `cells` with the zones 0 to 2 and `objects`.
 fn join_of(cells: &mut Cells, gens: &[ZoneGenerator], objects: &Objects) -> Result<(), usize> {
     let zones = [zone(0), zone(1), zone(2)];
     let pictures = Pictures::new(&tables());
-    let input = PlanInput {
+    let mut input = PlanInput {
         zones: &zones,
         connections: &[],
         gens,
@@ -230,8 +243,11 @@ fn join_of(cells: &mut Cells, gens: &[ZoneGenerator], objects: &Objects) -> Resu
         shipyard_sites_repeated: true,
         underground_wide_walled: true,
         monolith_channels_shared: true,
+        border_guard_both_sides: true,
+        shipyard_guard_tent_on_water: true,
+        keymaster_colour_unset: true,
     };
-    join(&input, cells)
+    join(&mut Stream::new(0, &mut Log::default()), &mut input, cells)
 }
 
 /// A land zone generator of zone `k` over `bounds` on level 0.
