@@ -130,12 +130,12 @@ AI on WoG (a later AI epic, after the pack set exists).
   `E35-wog-3.58f-files.tsv`): `h3wog.exe` has `h3era.exe`'s base byte for byte, WoG's section
   rebuilt; not installed (the installer fails on the user's systems; a manual installation is
   possible, needed only if T1d chooses observation in 3.58f). Record: `E35-log.md`, `## T1b`.
-- **T1c The diff** (next). Text tables field by field (3.58f against ERA, each against SoD); the
-  scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
-  noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),
-  matched against SoD's map (`docs/exe/map.toml`) where the build allows. The output's listings
-  stay out of git, a committed summary in the survey.
-- **T1d The survey** (`docs/rules/surveys/E35-wog.md`). One entry per feature: the core
+- **T1c The diff** — done 2026-11-30: tables field by field, the scripts paired (ERA's number is
+  78 − the classic one), WoG's code section matched function by function with the hook tables
+  (survey §3; listings on the PC, `original-data/wog/listings/`). The game plays `ZCrTrait.txt`;
+  the numbers differ only in `zcrtrait`, `crexpbon` and the object lists; both builds hook the same
+  326 SoD sites. Record: `E35-log.md`, `## T1c`.
+- **T1d The survey** (next; `docs/rules/surveys/E35-wog.md`). One entry per feature: the core
   (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
   heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
   touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),

@@ -15,6 +15,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 ## The tables
 
 - 3.58f's `zsetup01.txt` does not parse under `h3_formats::text` (an unclosed quote); ERA's does.
+- **WoG's tables end a record at CRLF only**: a bare LF belongs to the field (multi-line texts in `zcrexp`, `znpc00`, `zmess00`; two Ability Texts in 3.58f's `crtraits`/`zcrtrait`). `h3_formats::text` ends a record at a bare LF too and splits them: read WoG's tables by CRLF (survey §3.1). 3.58f's `zsetup01.txt` reads only without quoting.
+- **The game plays `ZCrTrait.txt`, not `crtraits.txt`** (both builds, every map: survey §3.1); objects come from `ZObjcts.txt` (the generator `ZAObjts.txt`, the editor `ZEObjts.txt`).
 - WoG's tables parse with `h3_formats::text`'s rules; compare them with SoD's ignoring whitespace-only fields (WoG adds an empty field to every row of `artevent.txt` and `genrltxt.txt`). `artraits.txt`: the Bow of Seeking's description spills into three one-field records (survey §1.5).
 
 ## The PC and staging
@@ -22,4 +24,11 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - The PC's shell (`device_bash`) kills a background job when its call ends: run long steps in the foreground, each under 180 s (hashing the whole installation took about 25 s). Deleting in the PC's folders is off: scratch files go to `original-data/wog/_to_delete/`.
 - **WoG 3.58f's parts are RAR archives that `unar` cannot fully read** (checksum and length errors in `main2.wog`, `main4.wog`): use `unrar` (Ubuntu's `unrar` package; `unrar t` tests them intact). Stage `original-data/wog/3.58f/package/` (14 files, one call; `package.sha256` beside) and unpack each part into its own folder.
 - `D:\Heroes3\HoMM 3 WoG 358f` (the user's Complete copy with the 3.58f package) is read-only like the other installations (decision 6).
+- **3.58f's tables come from `main1` to `main5`** (`main5`, the optional music part, carries `ZCmpMus.txt`). T1c's listings and scratch tools are one tar on the PC, `original-data/wog/listings/t1c-listings.tar` (untar in the sandbox's `original-data/wog/`).
 - Stage the copy as two tars, one call each: `original-data/wog/era-2.304.tar` (528 files, 120 MB) and `era-2.304-extra.tar` (Era Erm Framework, WoG Fix Lite); untar both in the sandbox's `original-data/wog/`. SoD's tables: `extracted.tar`. Check against `docs/rules/surveys/E35-wog-era-2.304-files.tsv`.
+
+## Reading the executables
+
+- **3.58f's WoG functions carry their source file:** the tracing call at their start (`pushal; push 0; push id; mov ecx, 0x285F0B8; call 0x703E40; popal`) passes `file × 10⁶ + line`, the released source's file numbers (`GrayFace/wog`'s `T1`: 1 `erm.cpp`, 2 `herospec.cpp`, 4 `common.cpp`, 6 `monsters.cpp`, 12 `npc.cpp`, 15 `crexpo.cpp`, …). ERA nop'd the tracing: match its functions through 3.58f's (`listings/code/code-match.tsv`).
+- **WoG's hooks are tables in its own `.data`** (3.58f 0x782B90, ERA 0x789080: SoD call site, original target, WoG function; the data patches after them), installed at run time: SoD's `.text` is byte-equal in both builds, so a hook is never visible as a patched call in the file. The WoGify options are one array (3.58f 0x830818, ERA 0x2771920).
+
