@@ -315,6 +315,9 @@ pub struct Ground {
     pub(crate) humans: [bool; 2],
     /// Who plays the computer's sides ([`Source::computer`]).
     computer: Computer,
+    /// The colour whose view the screen shows when its host names it (E24 M5 T6c, MCL-Q79 (a):
+    /// a hot seat's battle in a computer's turn, the highest human's; [`Ground::view_as`]).
+    viewing: Option<u8>,
     /// The samples' lengths once the window plays the battle's sounds (E17 M5 T5b2,
     /// [`Ground::play_sounds`]): the battle waits for them; unset, no sound and no waits.
     lengths: std::cell::OnceCell<Lengths>,
@@ -433,6 +436,13 @@ impl Ground {
     /// opened.
     pub fn play_sounds(&self, lengths: Lengths) {
         let _ = self.lengths.set(lengths);
+    }
+
+    /// The screen shows `colour`'s view (E24 M5 T6c, MCL-Q79 (a): the map's host names it for a
+    /// hot seat's battle in a computer's turn, `viewing_player` 0x4CEA20 the highest human
+    /// colour): the result window's and the boxes' colours, the stats' view.
+    pub fn view_as(&mut self, colour: u8) {
+        self.viewing = Some(colour);
     }
 
     /// Reads what the battle of `source` is drawn from: a record file, or a scenario's opening
@@ -639,6 +649,7 @@ impl Ground {
             towns,
             humans,
             computer: source.computer,
+            viewing: None,
             lengths: std::cell::OnceCell::new(),
         })
     }
@@ -3187,6 +3198,9 @@ impl<'g> Battle<'g> {
     /// (*provisional*: the client knows no adventure map's turn, and the executable falls back on
     /// the game's highest human colour, not the battle's).
     fn viewing_player(&self) -> u8 {
+        if let Some(colour) = self.ground.viewing {
+            return colour;
+        }
         match self.ground.humans {
             [true, _] => self.side_colour(0),
             [false, true] => self.side_colour(1),

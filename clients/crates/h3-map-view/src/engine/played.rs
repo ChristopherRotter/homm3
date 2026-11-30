@@ -491,7 +491,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     (&mut moves, &mut ends, &mut walkers),
                 );
                 // A battle's command takes none of the map's time (E24 M4 T6, the reviewer's
-                // R5-6): the battle is handed over whole, or not at all (MCL-STUB-3).
+                // R5-6): the battle is handed over whole, or not at all.
                 if !in_battle(command) {
                     commands.push(command_of(command));
                 }
@@ -689,11 +689,12 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                             }
                             if let Some(walk) = open.as_mut() {
                                 walk.battle.get_or_insert(*n);
-                            } else if core::mem::take(&mut answering) {
-                                commands.push(Command::Battle(*n));
                             } else if let Some(o) = &other {
                                 // A battle the viewer defends (E24 M5 T6c, design §5.34): in
-                                // another player's turn, its end read below.
+                                // another player's turn (none of the viewer's answers begins
+                                // it: a level-up of an earlier one answered), its end read
+                                // below.
+                                answering = false;
                                 defending = Some(defended.len());
                                 defended.push(Defended {
                                     player: o.colour,
@@ -705,6 +706,8 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                                     flagged: Vec::new(),
                                     levels: Vec::new(),
                                 });
+                            } else if core::mem::take(&mut answering) {
+                                commands.push(Command::Battle(*n));
                             }
                         }
                         GameEvent::Adventure {

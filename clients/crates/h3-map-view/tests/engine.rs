@@ -2711,6 +2711,163 @@ fn a_record_s_other_players_turns() {
 }
 
 #[test]
+fn a_record_s_battles_the_viewer_defends() {
+    // E24 M5 T6c (design §5.34): a `BattleStarted` in another player's turn is a battle the
+    // viewer defends, its attacker's colour, its tile and its defending hero; its end's winner,
+    // the heroes it takes off (by their tiles), the objects it flags (a town taken, a garrison)
+    // and the viewer's level-ups after it.
+    use h3_map_view::engine::Defended;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Answer, GameCommand, GameEvent, Pos, PrimarySkill, SkillOffer,
+    };
+    use h3_protocol::wire::{Outcome, Side};
+    let g = game();
+    let hero = |owner| {
+        g.observation
+            .adventure
+            .heroes
+            .iter()
+            .find(|h| h.owner == owner)
+            .unwrap()
+            .id
+    };
+    let (red, blue) = (hero(0), hero(1));
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let ended = |side| GameEvent::BattleEnded {
+        heroes: [Some(blue), Some(red)],
+        result: Outcome::Victory { side },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            // In the viewer's own turn, with no walk and no answer: none.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(red), None],
+                tile: pos(11, 10),
+            }]),
+            accepted(GameCommand::EndTurn {}),
+            events(vec![
+                GameEvent::TurnEnded { player: 0 },
+                GameEvent::TurnStarted { player: 1 },
+            ]),
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), Some(red)],
+                tile: pos(10, 10),
+            }]),
+            // A batch of it without its end.
+            events(vec![event(AdventureEvent::MovementChanged {
+                hero: blue,
+                movement: 0,
+                max_movement: 1500,
+            })]),
+            events(vec![
+                ended(Side::Attacker),
+                event(AdventureEvent::HeroRemoved {
+                    hero: blue,
+                    pos: pos(12, 10),
+                }),
+                event(AdventureEvent::TownCaptured {
+                    town: 0,
+                    anchor: pos(6, 10),
+                    owner: 1,
+                }),
+                event(AdventureEvent::ObjectFlagged {
+                    object_type: 33,
+                    anchor: pos(300, 10),
+                    owner: 1,
+                }),
+                event(AdventureEvent::HeroRemoved {
+                    hero: blue,
+                    pos: pos(300, 10),
+                }),
+                event(AdventureEvent::TilesRevealed {
+                    object_type: 0,
+                    count: 0,
+                }),
+            ]),
+            // A garrison's (no defending hero), won by the viewer: its hero's level-up.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), None],
+                tile: pos(300, 10),
+            }]),
+            events(vec![
+                ended(Side::Defender),
+                event(AdventureEvent::ObjectFlagged {
+                    object_type: 33,
+                    anchor: pos(6, 10),
+                    owner: 0,
+                }),
+                GameEvent::LevelUpOpened {
+                    player: 0,
+                    hero: red,
+                    level: 2,
+                    primary: PrimarySkill::Attack,
+                    offers: [22, 0],
+                },
+            ]),
+            accepted(GameCommand::Answer {
+                answer: Answer::LevelUp {
+                    offer: SkillOffer::First,
+                },
+            }),
+            events(vec![GameEvent::LevelGained {
+                player: 0,
+                hero: red,
+                level: 2,
+                primary: PrimarySkill::Attack,
+                skill: Some(22),
+            }]),
+            // One the record does not end.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), Some(red)],
+                tile: pos(10, 10),
+            }]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, &g.art, rules()).unwrap();
+    let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
+    assert_eq!(
+        played.defended,
+        [
+            Defended {
+                player: 1,
+                started: 51,
+                tile: Some(tile(10, 10)),
+                hero: Some(red),
+                winner: Some(0),
+                lost: vec![tile(12, 10)],
+                flagged: vec![(tile(6, 10), 1)],
+                levels: Vec::new(),
+            },
+            Defended {
+                player: 1,
+                started: 51,
+                tile: None,
+                hero: None,
+                winner: Some(1),
+                lost: Vec::new(),
+                flagged: vec![(tile(6, 10), 0)],
+                levels: vec![0],
+            },
+            Defended {
+                player: 1,
+                started: 51,
+                tile: Some(tile(10, 10)),
+                hero: Some(red),
+                winner: None,
+                lost: Vec::new(),
+                flagged: Vec::new(),
+                levels: Vec::new(),
+            },
+        ]
+    );
+    assert_eq!(played.levels[0].chosen, Some(0));
+}
+
+#[test]
 fn what_a_record_s_visits_tell() {
     use h3_map_view::asks::Ask;
     use h3_map_view::engine::visits::{self, Answered, Told};

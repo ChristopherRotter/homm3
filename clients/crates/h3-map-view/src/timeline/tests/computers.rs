@@ -555,6 +555,24 @@ fn a_turns_heroes_and_walks_from_its_facts() {
     let mut unselected = turns.clone();
     unselected[0].kingdom.selected = Selected::None;
     assert!(turn::walks(&unselected, 0, (&heroes, &[]), &lines).is_err());
+    // Several heroes of its colour (E24 M5 T6c, `seat-defend-hero`'s Tan): the selected one by
+    // its type among the map heroes' types; none of it, refused.
+    let mut two = turns.clone();
+    let mut second = two[0].kingdom.heroes[0];
+    second.portrait = 98;
+    two[0].kingdom.heroes.push(second);
+    two[0].kingdom.selected = Selected::Hero(1);
+    let mut three = heroes.clone();
+    three.push(LiveHero {
+        at: Pos { x: 9, y: 9, z: 0 },
+        ..heroes[1]
+    });
+    let types = [0, 5, 98];
+    let walked = turn::walks(&two, 0, (&three, &types), &lines).unwrap();
+    assert_eq!((walked[0].hero, walked[0].slot), (2, 1));
+    assert!(turn::walks(&two, 0, (&three, &[0, 5, 7]), &lines).is_err());
+    two[0].kingdom.selected = Selected::Hero(5);
+    assert!(turn::walks(&two, 0, (&three, &types), &lines).is_err());
 }
 
 #[test]

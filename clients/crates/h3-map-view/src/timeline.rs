@@ -991,6 +991,20 @@ impl Start {
             .collect()
     }
 
+    /// The colour whose view a battle `battle` it hands over shows (E24 M5 T6c, MCL-Q79 (a)): a
+    /// computer's attack on a hot seat's human, the highest human's (`viewing_player` 0x4CEA20 in
+    /// a computer's turn); none: the battle's own (its record's player's side).
+    #[must_use]
+    pub fn viewing(&self, battle: u32) -> Option<u8> {
+        let defended = self
+            .turns
+            .iter()
+            .flat_map(|t| &t.walks)
+            .any(|w| w.defend.as_ref().is_some_and(|d| d.battle == battle));
+        let seat = self.seat.as_ref().filter(|_| defended)?;
+        seat.boxes.iter().map(|&(colour, _)| colour).max()
+    }
+
     /// The result of the battle `battle` the host gave (E24 M5 T6a, design §5.33), kept with the
     /// host's facts as the loop keeps it ([`Loop::add_battle`]): the window's headless check plays
     /// the start with it as the loop played the battle's return.

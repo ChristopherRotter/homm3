@@ -149,8 +149,19 @@ pub(super) fn seated(
     &'static str,
     &'static str,
 ) {
-    let &(_, situation, timeline, live, sounds) =
-        SEATS.iter().chain(&CLOCKS).find(|s| s.0 == id).unwrap();
+    seated_by(SEATS.iter().chain(&CLOCKS).find(|s| s.0 == id).unwrap())
+}
+
+/// [`seated`]'s of a recording's entry (its id, situation, timeline, kept live part and samples).
+pub(super) fn seated_by(
+    &(id, situation, timeline, live, sounds): &(&str, &str, &'static str, &str, &'static str),
+) -> (
+    Start,
+    BTreeMap<u32, Vec<Action>>,
+    u32,
+    &'static str,
+    &'static str,
+) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let sequence = sequences.get(id).unwrap();
     let mut start = start(situation, sequence.scroll_speed().unwrap());

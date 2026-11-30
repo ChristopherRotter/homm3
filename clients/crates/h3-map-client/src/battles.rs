@@ -208,11 +208,11 @@ pub struct Run {
 /// unattended run's end), its sound on `sound`, the combat options' settings read again first;
 /// the sound handed back (its battle's streams removed) and how it went. A battle that does not
 /// load or start is noted in `lines` and skipped, its sound handed back; a failed write of the
-/// settings is noted there too.
+/// settings is noted there too. Since E24 M5 T6c in `viewing`'s view when given (MCL-Q79 (a)).
 pub fn host(
     win: &mut Window,
     battles: &mut Battles,
-    k: usize,
+    (k, viewing): (usize, Option<u8>),
     sound: Option<HostSound>,
     run: Run,
     lines: &mut Vec<String>,
@@ -222,13 +222,18 @@ pub fn host(
         return Ok((sound, Shown::default()));
     };
     let settings = battles.settings_now(lines);
-    let ground = match Ground::load_battle(&battles.source, battle) {
+    let mut ground = match Ground::load_battle(&battles.source, battle) {
         Ok(ground) => ground,
         Err(e) => {
             lines.push(format!("battle {}: {e}; not shown", k + 1));
             return Ok((sound, Shown::default()));
         }
     };
+    // A hot seat's battle in a computer's turn (E24 M5 T6c, MCL-Q79 (a)): the highest human's
+    // view, its result window's colours.
+    if let Some(colour) = viewing {
+        ground.view_as(colour);
+    }
     let prepared = match Prepared::new(&ground) {
         Ok(prepared) => prepared,
         Err(e) => {

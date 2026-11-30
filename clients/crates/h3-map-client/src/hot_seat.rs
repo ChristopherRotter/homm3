@@ -32,7 +32,7 @@
 //!   attacked): one seat over both sides (`GameSeat::both`), the attacker's record shown (the
 //!   human whose turn runs, the original's viewing player), each player's messages handed to it
 //!   in the order delivered, each command it sends played as its side's player's. A battle
-//!   against a computer colour's side is refused with an error (`MCL-STUB-3`, `MCL-STUB-5`: a
+//!   against a computer colour's side is refused with an error (`MCL-STUB-13`, `MCL-STUB-5`: a
 //!   computer's turns are ended at once, and its side would idle).
 //! - **The clock:** the turn's duration (`turndur.txt`'s record, [`clock`]) the session's turn
 //!   timer; the host reads its clock into the session ([`HotSeat::elapse`], before the session's
@@ -690,11 +690,11 @@ impl<'r> HotSeat<'r> {
             if let [Some(attacker), Some(defender)] = battle.owners()
                 && !(human(attacker) && human(defender))
             {
-                // stub: MCL-STUB-3 (a battle against a computer colour's side, MCL-STUB-5's)
+                // stub: MCL-STUB-13 (a battle against a computer colour's side, MCL-STUB-5's)
                 let colour = |p: PlayerId| self.seat(p).map_or(p.raw(), |s| s.colour);
                 return Err(format!(
                     "colour {} attacks colour {}: a battle against a computer's side is not \
-                     played yet (MCL-STUB-3, MCL-STUB-5)",
+                     played yet (MCL-STUB-13, MCL-STUB-5)",
                     colour(attacker),
                     colour(defender)
                 ));
@@ -1285,7 +1285,7 @@ pub(crate) mod tests {
     #[test]
     fn a_battle_against_a_computer_s_side_is_refused() {
         // E24 M5 T6a: Red's hero attacking Blue's, a computer's: the engine opens the battle, the
-        // host refuses it (no seat plays a computer's side: MCL-STUB-3, MCL-STUB-5).
+        // host refuses it (no seat plays a computer's side: MCL-STUB-13, MCL-STUB-5).
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("duel", DUEL);
         let game = begin(&file.0, Some(&[0][..]), (4, UNLIMITED), &rules).unwrap();
@@ -1296,7 +1296,7 @@ pub(crate) mod tests {
         assert_eq!(
             e,
             "colour 0 attacks colour 1: a battle against a computer's side is not played yet \
-             (MCL-STUB-3, MCL-STUB-5)"
+             (MCL-STUB-13, MCL-STUB-5)"
         );
     }
 
