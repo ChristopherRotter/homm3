@@ -119,6 +119,44 @@ pub(super) fn setup(rules: &GameRuleset, slots: &[u8]) -> GameSetup {
     setup
 }
 
+/// Below T1's entrance, off it (E10 T3c2's tests of an ally's visit).
+pub(super) const BESIDE_T1: Pos = Pos::new(3, 1, 0);
+
+/// [`setup`] with T0 built by `own` and T1 by `ally`, blue on red's team (`team`) or not, red's
+/// hero on T1's entrance (`visiting`) or beside it ([`BESIDE_T1`]); E10 T3c2's tests of an
+/// ally's visit at a town's services.
+pub(super) fn allied_setup(
+    rules: &GameRuleset,
+    (own, ally): (&[u8], &[u8]),
+    team: bool,
+    visiting: bool,
+) -> GameSetup {
+    let mut setup = setup(rules, own);
+    setup.towns[1].buildings = self::setup(rules, ally).towns[1].buildings;
+    if team {
+        setup.players[1].team = 0;
+    }
+    setup.heroes[0].pos = if visiting { T1_ENTRANCE } else { BESIDE_T1 };
+    setup
+}
+
+/// Of a game of [`allied_setup`] (not visiting) with blue's hero on T1's entrance: blue's hero
+/// enters T1's garrison in blue's turn, then red's steps onto the entrance in its next (E10
+/// T3c2's tests: an ally's garrison hero under red's visit).
+pub(super) fn visit_under_garrison(rules: &GameRuleset, game: &mut GameState) {
+    end_turn(rules, game, RED);
+    let enter = town_command(TownCommand::Heroes {
+        town: T1,
+        change: TownHeroChange::Enter,
+    });
+    run(rules, game, BLUE, enter).unwrap();
+    end_turn(rules, game, BLUE);
+    step(rules, game, T1_ENTRANCE);
+    let adventure = game.adventure();
+    assert_eq!(adventure.town_visitor(T1), Some(RED_HERO));
+    assert_eq!(adventure.town_hero(T1).map(|on| on.id), Some(BLUE_HERO));
+}
+
 /// The game of `setup` with red holding 10 000 gold.
 pub(super) fn game(rules: &GameRuleset, setup: &GameSetup) -> GameState {
     let mut game = GameState::new(rules, setup, 9).unwrap();

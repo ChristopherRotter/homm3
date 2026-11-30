@@ -1,0 +1,60 @@
+# E34 M1 T1c: plain HotA 1.8.1 (h3hota.exe) in its own instance (hota-setup.sh; the runbook,
+# "HotA"); run with H3_RUN, WINEPREFIX and H3_EXE=h3hota.exe. The maps are HotA's staged ones.
+
+# The map's start (both recipes): New Game (643, 70), Single Scenario (649, 65), the advanced
+# options (514, 519), Red's town arrow left once from Random (169, 145: Bulwark, the last
+# faction), the hero's right once (306, 145: Dhuin), the bonus's right once (382, 145: an
+# artifact), Begin (497, 555). HotA's load moves on with the game's clock (the runbook, "HotA"):
+# 60 s of it in 500 ms steps; the adventure map showed after some 40 s. The pointer waits at
+# (700, 560), off the map's edge: at (790, 300) the view scrolled east during the load. The
+# animations' phase after the load differs from run to run (the load's ticks: the runbook,
+# "HotA"): the box of the river, the lake, the campfire and the town's animated parts is left
+# out of the digests (the map's and, the same box, the town screen's animated building).
+
+[[recipe]]
+id = "hota-map"
+what = "E34 T1c: a HotA map loaded (format 0x20, Face to Face) with a new faction's town and hero (Bulwark, Dhuin)"
+exe = "h3hota.exe"
+maps_dir = "hota/install/Maps"
+maps = ["[HotA] Face To Face.h3m"]
+steps = [
+  "move:400,300", "until:hota_main_menu", "click:643,70", "step:500",
+  "click:649,65", "move:790,300", "step:1000", "click:514,519", "move:790,300", "step:500",
+  "click:169,145", "move:790,300", "step:200", "click:306,145", "move:790,300", "step:200",
+  "click:382,145", "move:790,300", "step:200", "shot:options",
+  "click-wait:497,555:3000", "move:700,560", "step:60000:500", "mask:280,85,480,305", "shot:map",
+]
+
+[[recipe]]
+id = "hota-town"
+what = "E34 T1c: a new faction's town screen (Bulwark), from the town list (775, 225), pressed twice"
+exe = "h3hota.exe"
+maps_dir = "hota/install/Maps"
+maps = ["[HotA] Face To Face.h3m"]
+steps = [
+  "move:400,300", "until:hota_main_menu", "click:643,70", "step:500",
+  "click:649,65", "move:790,300", "step:1000", "click:514,519", "move:790,300", "step:500",
+  "click:169,145", "move:790,300", "step:200", "click:306,145", "move:790,300", "step:200",
+  "click:382,145", "move:790,300", "step:200", "shot:options",
+  "click-wait:497,555:3000", "move:700,560", "step:60000:500", "mask:280,85,480,305", "shot:map",
+  "click:775,225", "move:700,560", "step:500", "click:775,225", "move:790,420", "step:4000:100", "shot:town",
+]
+
+[[recipe]]
+id = "hota-battle"
+what = "E34 T1c: a battle with new creatures (Dhuin's Kobolds, Snow Elves and their third stack against the wandering monster north of the road), its first screen"
+# From the map: the road's end at the fog (460, 247) pressed twice (the walk reveals the land
+# east), then the monster four tiles north of the hero (272, 115), pressed twice.
+exe = "h3hota.exe"
+maps_dir = "hota/install/Maps"
+maps = ["[HotA] Face To Face.h3m"]
+steps = [
+  "move:400,300", "until:hota_main_menu", "click:643,70", "step:500",
+  "click:649,65", "move:790,300", "step:1000", "click:514,519", "move:790,300", "step:500",
+  "click:169,145", "move:790,300", "step:200", "click:306,145", "move:790,300", "step:200",
+  "click:382,145", "move:790,300", "step:200", "shot:options",
+  "click-wait:497,555:3000", "move:700,560", "step:60000:500", "mask:280,85,480,305", "shot:map",
+  "click:460,247", "move:700,560", "step:300", "click:460,247", "move:700,560", "step:8000:250",
+  "click:272,115", "move:700,560", "step:300", "click:272,115", "move:700,560", "step:8000:250",
+  "shot:battle",
+]

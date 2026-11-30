@@ -103,6 +103,9 @@ ROOT = HERE.parent.parent
 # H3_RUN refused without WINEPREFIX (`instance_fault`): the default prefix is the other
 # instance's, so its game would be ended and its drive D: moved here.
 GAME_DIR = (Path(os.environ.get("H3_RUN") or ROOT / "original-data" / "wine") / "game").resolve()
+# The executable the run starts (E34 M1 T1c): HotA's `h3hota.exe` in its own instance
+# (`hota-setup.sh`; the runbook, "HotA"); the GOG `Heroes3.exe` otherwise.
+EXE = os.environ.get("H3_EXE", "Heroes3.exe")
 SCREENS = HERE / "screens.toml"
 DISPLAY = os.environ.get("H3_DISPLAY", ":99")
 # The game's own environment (E14 T3a, *provisional*; docs/lanes/rmg/ORACLE.md, "The memory
@@ -529,7 +532,7 @@ class Game:
         if os.environ.get("H3_FIXED_ENV"):
             e = dict(sorted(e.items()))
         self.proc = subprocess.Popen(
-            ["wine", "Heroes3.exe"], cwd=GAME_DIR, env=e, stdout=log, stderr=log
+            ["wine", EXE], cwd=GAME_DIR, env=e, stdout=log, stderr=log
         )
 
     def stop(self):
