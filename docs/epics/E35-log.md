@@ -54,9 +54,9 @@ changelog); all of Complete's files present byte for byte but `SMACKW32.DLL`; th
 rule (lower in `Mods/list.txt` wins) makes WoG Scripts' 231-row `zsetup01.txt` the dialog's,
 and ten community mods add scripts or plugins to every game (an oracle needs a cut mod list in a
 copy); 39 of WoG's 78 tables equal SoD's, 14 change (47 creatures, Centaurs shoot, 27 artifacts,
-Mithril, Resurrection out of Necropolis guilds, the generator's tables), 27 are new (stack
+Mithril, Resurrection out of Necropolis guilds, the generator's tables), 25 are new (stack
 experience, Commanders, banks, demolition, dwellings, the dialog); 216 options, 182 read by a
-script, 14 by none (code); 27 plugins (26 on), 33 binary patches (21 on).
+script, 20 through the map rules' loop, 14 by none (code); 27 plugins (26 on), 33 binary patches (21 on).
 
 **Corrections to the refinement's first look** (epic, "What the first look found"): 27 plugins
 in `EraPlugins`, not 25 (corrected there); 12 of the 33 patches are off.

@@ -80,7 +80,7 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 
 | File | Contents |
 |---|---|
-| [E35-wog.md](E35-wog.md) | increment 1: §1 the installed ERA 2.304 build (T1a): identity and hashes (`h3era.exe` is WoG's `H3WOG.EXE` on SoD 3.2's code), what ERA added and what was copied, the mods' order, the archives, the 14 changed and 27 new text tables with their columns, the WoGify dialog's 216 options and the 92 scripts' option numbers, the plugins and binary patches, what is not WoG, leads; §2 to §4 by T1b to T1d |
+| [E35-wog.md](E35-wog.md) | increment 1: §1 the installed ERA 2.304 build (T1a): identity and hashes (`h3era.exe` is WoG's `H3WOG.EXE` on SoD 3.2's code), what ERA added and what was copied, the mods' order, the archives, the 14 changed and 26 new text tables with their columns, the WoGify dialog's 216 options and the 92 scripts' option numbers, the plugins and binary patches, what is not WoG, leads; §2 to §4 by T1b to T1d |
 | [E35-wog-era-2.304-files.tsv](E35-wog-era-2.304-files.tsv) | the SHA-256 and size of every file copied from the installation (560) |
 
 This index is a common path (`lanes.toml`): each lane adds its epics' sections.

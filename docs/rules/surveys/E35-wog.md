@@ -172,7 +172,8 @@ templates in `_HD3_Data/Templates/` (E14's or E30's to look at).
 | `randtvrn.txt` | 354 → 354 | 256 tavern rumours replaced |
 | `credits.txt` | 3 → 3 | texts |
 
-**The 27 new tables** (the column names are the tables' own header rows):
+**The 26 new tables** (25 in `hmm35wog.pac`, `znpc00a.txt` in `wog scripts.pac`; the column names
+are the tables' own header rows):
 
 | Table | Records × fields | Columns, content |
 |---|---|---|
