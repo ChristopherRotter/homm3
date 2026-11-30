@@ -278,3 +278,5 @@ fn an_opening_is_listed_only_where_a_slot_is_open_at_a_price_paid() {
     run(&rules, &mut game, RED, university(T0, RED_HERO)).unwrap();
     assert_eq!(game.university(RED).unwrap().skills.len(), 1);
 }
+
+mod ally;

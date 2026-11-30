@@ -142,3 +142,5 @@ fn each_refusal_changes_nothing_in_its_order() {
         GameCommandError::Town(TownCommandError::NotStanding),
     );
 }
+
+mod ally;

@@ -9,7 +9,7 @@ use h3_contracts::{PlayerId, TownId};
 use h3_heroes::{HeroChange, HeroDetails};
 use h3_towns::{BuildingId, TownCommandError};
 
-use super::command::owner;
+use super::command::{Access, access};
 use super::market::window_hero;
 use crate::command::{GameCommandError, Sink};
 use crate::{GameRuleset, GameState};
@@ -19,14 +19,17 @@ use crate::{GameRuleset, GameState};
 /// `GameState::check_ready`, in this order, each refusal changing nothing:
 ///
 /// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
-/// 2. its owner `player`, else [`TownCommandError::NotOwner`] (the original tests no owner: an
-///    ally's town waits for E10's teams, `TWN-STUB-21`);
+/// 2. its owner `player` or, since E10 T3c2, an ally's visit (`command::access`: the owner
+///    `player`'s ally and the town's visitor `player`'s hero; the original tests no owner, survey
+///    §4.2), else [`TownCommandError::NotOwner`];
 /// 3. [`h3_towns::check_war_machine`]: the building of the record, selling a war machine,
 ///    standing, else [`TownCommandError::UnknownBuilding`], [`TownCommandError::NoWarMachine`] or
 ///    [`TownCommandError::NotStanding`]; the machine and its price;
 /// 4. the town's hero, the market window's ([`window_hero`]: the visitor, `player`'s; with
-///    `TWN-QUIRK-15`'s flag off the garrison hero when no visitor stands there, T-28), else
-///    [`TownCommandError::NoVisitor`] (the original's GENRLTXT 274);
+///    `TWN-QUIRK-15`'s flag off the garrison hero when no visitor stands there, T-28; never an
+///    ally's visitor, decision 24), else [`TownCommandError::NoVisitor`] (the original's
+///    GENRLTXT 274); at an ally's visit the visitor (E10 T3c2, E10's design note §7: never the
+///    ally's garrison hero);
 /// 5. the hero holds no such machine, worn or carried, and has a position free for it
 ///    ([`receives`]), else [`TownCommandError::HasWarMachine`] (the original's Buy disabled);
 /// 6. `player`'s treasury holds the price, else [`GameCommandError::CannotPay`] (every resource
@@ -53,16 +56,15 @@ pub(crate) fn buy<S: Sink>(
         .towns()
         .get(town)
         .ok_or(GameCommandError::Town(TownCommandError::UnknownTown))?;
-    // stub: TWN-STUB-21 (an ally's visit buys nothing at the Blacksmith, the University, the
-    // Transformer or the Shipyard yet: E10 T3c2's part 2)
-    if owner(state, town) != Some(player) {
-        return Err(GameCommandError::Town(TownCommandError::NotOwner));
-    }
+    let access = access(state, town, player).map_err(GameCommandError::Town)?;
     let core = rules.core();
     let sale = h3_towns::check_war_machine(record, rules.towns(), core, building)
         .map_err(GameCommandError::Town)?;
-    let hero = window_hero(state, rules, (town, player))
-        .ok_or(GameCommandError::Town(TownCommandError::NoVisitor))?;
+    let hero = match access {
+        Access::Own => window_hero(state, rules, (town, player)),
+        Access::Visit(visitor) => Some(visitor),
+    }
+    .ok_or(GameCommandError::Town(TownCommandError::NoVisitor))?;
     if !state
         .hero(hero)
         .is_some_and(|details| receives(details, core, sale.artifact))

@@ -10,7 +10,7 @@
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_towns::{TownArmy, TownCommandError, TransformerSale};
 
-use super::command::owner;
+use super::command::{Access, access};
 use super::view::Told;
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::{GameRuleset, GameState};
@@ -20,13 +20,18 @@ use crate::{GameRuleset, GameState};
 /// `GameState::check_ready`, in this order, each refusal changing nothing:
 ///
 /// 1. the town in the store of towns, else [`TownCommandError::UnknownTown`];
-/// 2. its owner `player`, else [`TownCommandError::NotOwner`] (the original tests no owner, survey
-///    §7.7: an ally's town waits for E10's teams, `TWN-STUB-21`);
+/// 2. its owner `player` or, since E10 T3c2, an ally's visit (`command::access`: the owner
+///    `player`'s ally and the town's visitor `player`'s hero; the original tests no owner, survey
+///    §7.7), else [`TownCommandError::NotOwner`];
 /// 3. [`h3_towns::check_transformer`]: a standing Skeleton Transformer, else
 ///    [`TownCommandError::NoTransformer`]; the part's table;
 /// 4. the army ([`army_of`]): for [`TownArmy::Visitor`] `player`'s hero on the town's entrance,
-///    else [`TownCommandError::NoVisitor`] (an ally's visitor's army is not the town owner's to
-///    change); [`TownArmy::Garrison`] always (no hero needed);
+///    else [`TownCommandError::NoVisitor`] (an ally's visitor's army at an own town is not
+///    `player`'s to change, decision 24); [`TownArmy::Garrison`] at an own town always (no hero
+///    needed), at an ally's visit never, [`TownCommandError::NotOwner`] (E10 T3c2, E10's design
+///    note §7, *agent's call*: the upper bar there is the ally's town's garrison or its garrison
+///    hero's army, the owner's, as an ally's town is not `player`'s to command; the original's
+///    selection of the upper bar at an ally's town was not read, survey §12);
 /// 5. `slot` one of the adventure part's army slots, else [`TownCommandError::UnknownSlot`];
 ///    a stack there, else [`TownCommandError::EmptySlot`];
 /// 6. its creature other than its target ([`TransformerSale::target`]), else
@@ -55,10 +60,12 @@ pub(crate) fn transform<S: Sink>(
         .towns()
         .get(town)
         .ok_or(refused(TownCommandError::UnknownTown))?;
-    if owner(state, town) != Some(player) {
+    let access = access(state, town, player).map_err(refused)?;
+    let sale = h3_towns::check_transformer(record, rules.towns()).map_err(refused)?;
+    // E10 T3c2: an ally's upper bar is the ally's.
+    if access != Access::Own && army == TownArmy::Garrison {
         return Err(refused(TownCommandError::NotOwner));
     }
-    let sale = h3_towns::check_transformer(record, rules.towns()).map_err(refused)?;
     let (hero, stacks) =
         army_of(state, (town, player), army).ok_or(refused(TownCommandError::NoVisitor))?;
     if slot >= rules.adventure().params().army_slots() {
