@@ -29,6 +29,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## Reading the executables
 
+- **Write the 3.2 base's addresses as `S:` + six digits** (`S:47ABC0`): `check-exe-map` reads every `0x` + six digits as a GOG `Heroes3.exe` address and fails on one its map does not cover. WoG's own sections (from 0x701000) are past the GOG image and keep `0x`.
 - **3.58f's WoG functions carry their source file:** the tracing call at their start (`pushal; push 0; push id; mov ecx, 0x285F0B8; call 0x703E40; popal`) passes `file × 10⁶ + line`, the released source's file numbers (`GrayFace/wog`'s `T1`: 1 `erm.cpp`, 2 `herospec.cpp`, 4 `common.cpp`, 6 `monsters.cpp`, 12 `npc.cpp`, 15 `crexpo.cpp`, …). ERA nop'd the tracing: match its functions through 3.58f's (`listings/code/code-match.tsv`).
 - **WoG's hooks are tables in its own `.data`** (3.58f 0x782B90, ERA 0x789080: SoD call site, original target, WoG function; the data patches after them), installed at run time: SoD's `.text` is byte-equal in both builds, so a hook is never visible as a patched call in the file. The WoGify options are one array (3.58f 0x830818, ERA 0x2771920).
 

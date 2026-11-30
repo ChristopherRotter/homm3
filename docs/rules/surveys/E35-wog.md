@@ -539,7 +539,10 @@ patches decoded) and the scratch tools that made them are in the PC's
 `original-data/wog/listings/` (`t1c-listings.tar`), out of git. Sources read for facts only
 (decision 7): the released WoG source `GrayFace/wog` (its `T1` folder: the source files' numbers,
 the hook tables' layout, the creature table's loader) and the header of ERA's
-`Tools/ScriptsToEra260` (in the installation, not copied).
+`Tools/ScriptsToEra260` (in the installation, not copied). **Addresses:** both executables
+carry SoD 3.2's layout below WoG's sections (H3API's addresses, §1.1), written `S:` + six digits
+(no `0x`: `check-exe-map` reads every `0x` + six digits as a GOG `Heroes3.exe` address); WoG's
+own sections (from 0x701000) are each build's, written `0x`.
 
 ### 3.1 The tables
 
@@ -555,10 +558,10 @@ below reads every table by CRLF.
 
 - **Creatures: `ZCrTrait.txt`, never `crtraits.txt`.** WoG's loader (3.58f 0x710D80, ERA
   0x7117CA; the source's `LoadCrTraits`) copies `ZCrTrait.txt` over SoD's name `crtraits.txt`
-  (0x675514) and then calls SoD's loader (0x47ABC0), for a WoG map and an SoD map alike (both
+  (S:675514) and then calls SoD's loader (S:47ABC0), for a WoG map and an SoD map alike (both
   branches name `ZCrTrait.txt`). `crtraits.txt` in WoG's archive is not what WoG plays.
 - **Objects:** the game reads `ZObjcts.txt` (a data patch writes `ZObj` over SoD's
-  `objects.txt`), the random map generator `ZAObjts.txt` (its push at 0x5366FB is patched);
+  `objects.txt`), the random map generator `ZAObjts.txt` (its push at S:5366FB is patched);
   `ZEObjts.txt` is named only by WoG's map editor (`h3wmaped.exe`).
 - **3.58f's three tables ERA lacks:** `crtrait0.txt` (an older creature table, 199 rows) is named
   by neither executable; `zamptext.txt` (campaign map names) and `zelp.txt` (help and rollover
@@ -648,9 +651,9 @@ notes against 3.58e are `Documentation/patch358f_script_changes.txt` and
 | ERA's code | — | `era.dll`, `vfs.dll`, `patcher_x86.dll`, `angel.dll`, 25 plugins, 21 binary patches (§1.7) |
 | Scripts | 78 | 92 |
 
-ERA's 13 new call sites (3.2 addresses): 0x419EA8, 0x4472F8 (near H3API's
-`H3CombatCreature::CanCastSpellAtEmptyHex`), 0x44C15C, 0x4CE132, 0x4EDCC5, 0x4EDEAF, 0x55543B,
-0x556FAF, 0x557493, 0x589190, 0x589259, 0x58C6E9, 0x5A223D; 67 of the 341 sites lie within
+ERA's 13 new call sites: S:419EA8, S:4472F8 (near H3API's
+`H3CombatCreature::CanCastSpellAtEmptyHex`), S:44C15C, S:4CE132, S:4EDCC5, S:4EDEAF, S:55543B,
+S:556FAF, S:557493, S:589190, S:589259, S:58C6E9, S:5A223D; 67 of the 341 sites lie within
 0x600 bytes of an H3API-named function (the map's reach for this build).
 
 **The function match.** Each function normalised: nops and WoG's call tracing dropped (3.58f's
