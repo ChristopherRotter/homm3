@@ -1,4 +1,4 @@
-# E14 — archive: closed increments 1 and 2
+# E14 — archive: closed increments 1 to 4
 
 Moved out of `E14-original-map-generator.md` on 2026-11-24 at increment 1's checkpoint (RMG-Q2,
 T1c3), verbatim, so that the epic file holds what is open and the decisions that apply to the
@@ -168,3 +168,48 @@ about one session, the oracle's set staged from the PC for each):
   picture sets harvested (`RMG_RULESET_HASH_VERSION` 4), `rmg_island_fill` read: the step's draws
   and cells equal the oracle's on 24 of 24 at the first run; RMG-QUIRK-21's painter's half on its
   flag, -3's and -4's step 3 cases typed; increment 3's exit (a) to (e) met; log `## T3e`.
+
+## Increment 4 — towns and connections (closed 2026-11-30)
+
+Moved out of `E14-original-map-generator.md` on 2026-11-30 at increment 4's checkpoint (decision
+19), verbatim: its row of the increments' table (which stays there, marked closed), its task table
+and its tasks done.
+
+| Inc | Scope | Rules (survey §3.2) | Ledger | Not read, read first | Its own exit |
+|---|---|---|---|---|---|
+| 4 | **Towns and connections:** steps 4 to 7 (the guards' creation, the gates, monoliths, shipyards and Border Guards) | TWN-001 to -005, OBJ-009 to -011, CON-001 to -021, OBS-001, -002 (31) | -1 (the form, decision 11); -3, -4, -5 (their cases); -7; -8; -9; -10; -11 (the guards' half); -13; -19; -23 (the towns' half); -25 (the fix); -26 (decision 12); the ledger's two open items (6LM10's self-connection, Ownership 0 starts) | OBJ-011's `rmg_map_can_place` branches (tents on water), CON-008's heightmap quadrants, CON-017's one-way monolith pairing, OBJ-008's null prototype, OBJ-009's masks | the cells after steps 4 to 7 equal |
+
+**Increment 4's tasks** (refined at increment 3's checkpoint, decision 11; in this order, each
+about one session, the oracle's set staged from the PC for each):
+
+| Task | What | Out |
+|---|---|---|
+| T4a (done) | Exit (e), the items not read, into the survey (code reading only): `rmg_map_can_place`'s outline, ring and water branches (OBJ-011; tents on water), the islets' heightmap quadrants (CON-008), the one-way monoliths' pairing (CON-017), the null prototype (OBJ-008), the objects' masks (OBJ-009) | the survey, the rules rewritten, `map.toml` |
+| T4b (done) | Steps 4 and 5, the towns (RMG-TWN-001 to -005), with the object placing they need (RMG-OBJ-009 to -011: `rmg_map_place_object`, `rmg_map_can_place`, the town prototypes); RMG-QUIRK-13, -23's towns' half, the open table's Ownership 0 starts; RMG-QUIRK-25's fix designed and its flag registered (`cross-lane`, a re-hash) | the cells after steps 4 and 5 and the draws to them equal |
+| T4c (done) | Step 6's obstacle plan (RMG-CON-001 to -012): the lanes, the jagged segments and branches, the walls, the cells of no zone, the islets (the terrain painter's flush: its water and rock branches against the oracle), the joining, the cost flood, the carving, the shores sealed; RMG-QUIRK-5 | its draws equal the oracle log's prefix of step 6 (an oracle run; step 6 has one dump, its cells checked with T4d's) |
+| T4d1 (done) | Step 6's connections but the Border Guards (RMG-CON-013 to -018, -020, -021): by land, by shipyard, by gates, by monoliths, the guards' values and monsters; RMG-QUIRK-9, -10, -11's guards' half, -19, -26 (their flags at T4d2, decision 16); the open table's 6LM10 self-connection (decision 15) | the cells after step 6 and the draws to it equal |
+| T4d2 (done) | The Border Guards (RMG-CON-019): `rmg_border_guard_place` and its ring, the monoliths' guard, the carve's pending guard; RMG-QUIRK-7, -27 (decision 17: the colour never initialised), -8 retired (decision 18); the six flags registered and the guard tables harvested (decisions 16 to 18, `cross-lane`) | the flagged connections as the oracle's (`m1-2p-ready`); the flags' off halves and the placed guard (RMG-QUIRK-27 off) tested |
+| T4e (done) | Step 7, the junction zones (RMG-OBS-001, -002); RMG-QUIRK-1's form (decision 11); the increment's exit (a) to (e) | the cells after step 7 and the draws to it equal |
+
+### Tasks done (increment 4)
+
+- Increment 3's checkpoint (2026-11-27, decision 11): increment 3 closed, increment 4 cut into T4a
+  to T4e; log `## Increment 3's checkpoint`.
+- T4a (2026-11-27): the items not read, read (the masks, the placing tests, the islets' height map,
+  the monoliths' pairing, the null prototype); log `## T4a`.
+- T4b (2026-11-27, whole, decision 12): steps 4 and 5, the towns, with the objects' data and
+  model; RMG-QUIRK-13's and -25's flags; the corpus to step 5 equal, 24 of 24; log `## T4b`.
+- T4c (2026-11-27, whole, decision 13): step 6's obstacle plan (RMG-CON-001 to -012), the
+  painter's flush; RMG-QUIRK-5 narrowed (RMG-Q3, decision 14); the plan's draws equal, 24 of 24
+  (`rmg/plan.txt`), the cells after it too; log `## T4c`.
+- T4d1 (2026-11-28, decision 15): step 6's connections but the Border Guards (RMG-CON-013 to
+  -018, -020, -021); the corpus's 25th case (`m1-2p-ready`, Ready or Not); step 6's draws and
+  cells equal, 25 of 25; log `## T4d1`.
+- T4d2 (2026-11-30, decisions 17, 18): step 6's Border Guards (RMG-CON-019); the Keymaster
+  colour never initialised (RMG-QUIRK-27: no Border Guard nor tent in `faithful`); RMG-QUIRK-8
+  retired; six flags (62 to 67) and the guard tables harvested (`cross-lane`); step 6 still equal,
+  25 of 25; log `## T4d2`.
+- T4e (2026-11-30): step 7, the junction zones (RMG-OBS-001, -002, `junctions.rs`): equal to the
+  phase oracle on the 7 corpus cases with a junction zone at the first run, 25 of 25 to step 7;
+  step 7's faults typed (RMG-QUIRK-3, -4), a colour-town zone's position past 7 refused (RMG-QUIRK-4);
+  RMG-QUIRK-1's model through step 7 (23 of 25); the increment's exit (a) to (e) met; log `## T4e`.
