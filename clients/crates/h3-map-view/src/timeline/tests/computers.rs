@@ -160,7 +160,7 @@ fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str)
             turn: t.clone(),
             message: None,
             heroes: turn::placed(&heroes, &boats, t).unwrap(),
-            walks: turn::walks(&turns, i, &heroes, &lines).unwrap(),
+            walks: turn::walks(&turns, i, (&heroes, &[]), &lines).unwrap(),
             taken: Vec::new(),
             flags: Vec::new(),
             lost: Vec::new(),
@@ -523,7 +523,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
     };
     let lines = [(100, east(5)), (160, east(6)), (260, east(7)), (1660, red)];
     assert_eq!(
-        turn::walks(&turns, 0, &heroes, &lines),
+        turn::walks(&turns, 0, (&heroes, &[]), &lines),
         Ok(vec![Steps {
             hero: 1,
             slot: 0,
@@ -532,22 +532,29 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
+            defend: None,
         }])
     );
-    assert_eq!(turn::walks(&turns, 1, &heroes, &lines), Ok(Vec::new()));
-    assert_eq!(turn::walks(&turns, 2, &heroes, &lines), Ok(Vec::new()));
+    assert_eq!(
+        turn::walks(&turns, 1, (&heroes, &[]), &lines),
+        Ok(Vec::new())
+    );
+    assert_eq!(
+        turn::walks(&turns, 2, (&heroes, &[]), &lines),
+        Ok(Vec::new())
+    );
     // The last turn's walk runs to the end; refused: none or several heroes of its colour, none
     // selected.
     assert_eq!(
-        turn::walks(&turns[..1], 0, &heroes, &lines).unwrap()[0]
+        turn::walks(&turns[..1], 0, (&heroes, &[]), &lines).unwrap()[0]
             .steps
             .len(),
         3
     );
-    assert!(turn::walks(&turns, 0, &heroes[..1], &lines).is_err());
+    assert!(turn::walks(&turns, 0, (&heroes[..1], &[]), &lines).is_err());
     let mut unselected = turns.clone();
     unselected[0].kingdom.selected = Selected::None;
-    assert!(turn::walks(&unselected, 0, &heroes, &lines).is_err());
+    assert!(turn::walks(&unselected, 0, (&heroes, &[]), &lines).is_err());
 }
 
 #[test]

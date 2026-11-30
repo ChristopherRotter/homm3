@@ -241,6 +241,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(1, Sea::Board(1))],
                 ends: vec![taken(3)],
                 seen: Some(true),
+                defend: None,
             },
             Steps {
                 hero: 1,
@@ -250,6 +251,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(0, Sea::Land(boat))],
                 ends: vec![taken(1)],
                 seen: Some(true),
+                defend: None,
             },
         ]
     );

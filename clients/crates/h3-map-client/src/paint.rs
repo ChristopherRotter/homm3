@@ -295,7 +295,10 @@ pub fn for_sequence<'a>(
     // A walk's hero is the live part's selected one, its paths the ones the recording shows (the
     // record's walks with one). The mouse-over's facts (E24 M3 T6a1) select a hero too: the
     // cursor reads it.
-    let (hero, paths) = if walks || painter.live.hover.is_some() {
+    // A town selected with no walk to play (E24 M5 T6c: `seat-defend-town`'s, the harness's
+    // selection for its garrison's write) selects no hero.
+    let town_selected = !walks && matches!(painter.live.kingdom.selected, Selected::Town(_));
+    let (hero, paths) = if (walks || painter.live.hover.is_some()) && !town_selected {
         let live = &painter.live;
         let hero =
             sequence::selected_hero(live).map_err(|e| format!("{}: {e}", live_path.display()))?;
