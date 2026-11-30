@@ -1,6 +1,6 @@
 # E35 — In the Wake of Gods (WoG)
 
-Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a to T1d done 2026-11-30; oracle ERA 2.304, WOG-Q3) · Lane: **wog** (code
+Status: **refined** 2026-11-30 (WOG-Q1), increment 1 in progress (T1a to T1e done 2026-11-30; oracle ERA 2.304, WOG-Q3; the ADR draft reviewed, WOG-Q4) · Lane: **wog** (code
 `WOG`, opened at this refinement) · Builds on: the `sod` pack and every lane's rules; E12 (map
 objects) for WoG's objects; **E18** (the extension shape for HotA and WoG, HTA-Q1): this epic's
 survey writes WoG's requirements for it, as E34's writes HotA's, and the building rests on it
@@ -94,7 +94,7 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
    (§3, §4.4), not built; its 17 options of its own are not built. Observation runs in a copy of
    the installation with the mod list cut to WoG, WoG Scripts and Era Erm Framework (decision 6).
    ERA's fixes of WoG's own bugs are therefore simply the oracle's behaviour (no flag; agent's
-   reading, to confirm at T1e).
+   reading, to confirm at T1e). *T1e: replaced by decision 13 (flags).*
 9. **ERA's fixes of SoD's own bugs are an ERA profile** (the user's own answer, over "fixed
    whenever WoG is on", keeping SoD's profiles, and a flag per fix): a named profile that, when
    chosen, sets each SoD bug ERA fixes to fixed, through the base game's quirk flags (new flags
@@ -113,17 +113,27 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
     first. The 18 interface-only options go to the clients' queues; exploits are always fixed;
     interface, crashes, ERM and ERA's platform stay out (§4.3).
 
-**Agent proposals** (to confirm at T1e; change freely until then):
+**Decisions at T1e** (the user, 2026-11-30, WOG-Q4; the review of the ADR draft
+`docs/lanes/wog/adr-drafts/wog-extension.md` and the survey's §5):
 
-- A `wog` pack depending on `sod`; the WoGify options as Tier-2 parameters in a closed registry
-  (one flag or value per option, recorded in the replay header like the quirk flags), never
-  free-form switches read by name.
-- Commanders and stack experience are new state on heroes and stacks: they touch `h3-contracts`
-  and the battle's per-stack data (a hot path), so they get the bench gate from the first build.
-- The vision's non-goal "Fan-made extensions (WoG, HotA)" (`docs/01-vision.md`) is amended for
-  WoG, in T1e's shared change, as E14 amended it for the generator (and E34 may for HotA).
-- The pack and options model follows E18's shape once E18 is refined; T1e's draft proposes WoG's
-  side of it rather than a WoG-only mechanism.
+12. **Two ERA profiles** (the user's own answer, refining decision 9): **`era-base`** fixes the SoD
+    bugs ERA fixes and keeps the bugs ERA 2.304 has (SoD's, WoG's, its own); **`era-fixed`** also
+    fixes ERA's and WoG's own bugs as they are found. Both in `base` beside `faithful` and
+    `strict-fixed` (the session's placement: any pack set).
+13. **ERA's fixes of WoG's own bugs get flags** (over the oracle without a flag, recommended), in a
+    WoG ledger (`WOG-QUIRK-<n>`): `faithful` replays 3.58f's bug, both ERA profiles have ERA's fix,
+    `strict-fixed` fixes it; exploits fixed in every profile. Replaces decision 8's last sentence.
+14. **The switches' mechanism is E18's** (the user leans to the edition's default with a choice
+    at setup) and the user's model is **the packs' precedence**: when two packs change the same
+    game aspect, the last applied wins; the user ranks WoG and HotA; a higher pack's variant
+    behind a toggle that is off in the profile yields to the lower pack's (then SoD's). Handed to
+    E18 (survey §5.1 W4, W16) and the hota lane's inbox.
+15. **The split** (recommended): the wog lane builds `packs/wog/`, WoG's harvest (a `wog` module
+    of `h3-harvest`) and a pure crate `h3-wog` (ranks, merging, gains, the Commander's model,
+    WoGification; the shared layer like `h3-heroes`, never used by the battle); the owning lanes
+    build their rules from their inboxes; the shared parts (registries, seam fields) are E18's.
+    The session's proposals of the refinement (the pack, options as a closed registry, the new
+    state with the bench gate, the vision's amendment, E18's shape) are in the ADR draft.
 
 ## Scope
 
@@ -165,14 +175,11 @@ AI on WoG (a later AI epic, after the pack set exists).
   and ERA's fixes, each with its lanes, draws, difference between the builds, size and class
   (survey §4); the checkpoint answered decisions 1 and 3 and the order (decisions 8 to 11,
   WOG-Q3). Record: `E35-log.md`, `## T1d`.
-- **T1e The ADR draft** in `docs/lanes/wog/adr-drafts/`: the `wog` pack and its options
-  registry, their place in the ruleset hashes and the replay header, Commanders and stack
-  experience as state (contracts, the battle's hot path), the seams with each lane and who
-  builds what, the import of a WoG map (its ERM dropped, decision 2), ERM's exclusion, the
-  vision's amendment, the ERA profile (decision 9), the switches that take ERA's or HotA's
-  variant of a SoD rule (decision 10). WoG's requirements for E18 (what an extension adds and
-  changes) are handed over at this checkpoint, beside E34's for HotA. **Stop for the user's
-  review.**
+- **T1e The ADR draft** — done 2026-11-30: `docs/lanes/wog/adr-drafts/wog-extension.md` (the pack,
+  options, switches by the packs' precedence, two ERA profiles, WoG's flags, the state, who builds
+  what, maps, ERM, randomness, sources, the vision), WoG's requirements for E18 with the switches
+  and the profiles' flags (survey §5); reviewed (decisions 12 to 15, WOG-Q4); ADR-0009 amendment 4
+  and the vision in `shared/e35-t1e`. Record: `E35-log.md`, `## T1e`.
 - **T1f The cut** of increments 2 onwards, each with its owner, rules, ledger entries and exit.
 
 **Increment 1's exit:** both builds catalogued with hashes (or 3.58f's absence recorded with the

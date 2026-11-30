@@ -2,8 +2,8 @@
 
 - Status: Proposed (E35 T1e, 2026-11-30); accepted within E18's shape (E35 exit criterion 2)
 - Date: 2026-11-30
-- Deciders: the user (E35 decisions 1 to 11, WOG-Q1 to WOG-Q3; the review of this draft), the wog
-  lane's T1e session
+- Deciders: the user (E35 decisions 1 to 15, WOG-Q1 to WOG-Q4: the review of this draft), the
+  wog lane's T1e session
 
 <!-- Longer than the 80-line aim: it covers the scope the epic gives T1e (pack, options, hashes,
      state, seams, import, ERM, sources, vision, profile, switches). E18's requirements and the
@@ -15,8 +15,9 @@ E35 builds In the Wake of Gods truthful to **ERA 2.304 + WoG 3.9.20** as install
 core of 17 features (three XL: stack experience, Commanders, the new creatures) and 233 WoGify
 option numbers (208 WoG rules, 88 on by default), ERA's fixes of SoD's bugs and ERA's changes to
 SoD rules (survey §4). The user decided: the scripts ported natively, no ERM (decision 2); ERA's
-SoD fixes an ERA profile not tied to `wog` (decision 9); ERA's rule changes optional switches that
-take ERA's or HotA's variant (decision 10); the core, then every option (decision 11). E18 (the
+SoD fixes in ERA profiles (decisions 9, 12); flags for the WoG bugs ERA fixed (decision 13); ERA's
+rule changes optional switches that take ERA's or HotA's variant, resolved by the packs'
+precedence (decisions 10, 14); the core, then every option (decision 11). E18 (the
 extension shape for HotA and WoG) is not refined: this draft states WoG's side and what it needs
 from E18; where E18 decides otherwise, E18 wins and this draft is amended.
 
@@ -31,33 +32,43 @@ from E18; where E18 decides otherwise, E18 wins and this draft is amended.
 2. **WoG's options are game options**: a closed, typed registry (on/off, one of n, a bounded
    integer), each option with our key (`option.wog.<name>`, WoG's number beside), its declaring
    pack, its default (the dialog's single-player "On") and its dependencies (51 needs 3, 231
-   needs 900, …). **One set per game**, chosen at the game's setup by its creator (WoG keeps one
-   array per game; a map's ERM cannot set them, point 9). An unknown option, one of a pack not
+   needs 900, …). **One set per game**, chosen at the game's setup by its creator, from the
+   pack's defaults or a profile's values as E18 places the toggles (WoG keeps one array per game;
+   a map's ERM cannot set them, point 9). An unknown option, one of a pack not
    enabled, a value out of range or a broken dependency is a setup error. The 18 interface-only
    options are client settings, not options; cheats and ERM's switches are not built.
-3. **Rule switches** (decision 10): a closed registry of SoD rules another edition changes; each
-   switch has variants named by their source (`sod`, `hota`, `era`; `wog` where a WoG option
-   changes the same rule, as options 7 and 8 do the map dwellings), default `sod`. An edition's
-   pack sets its switches' default (`hota` → `hota`: the edition follows the packs, E11
-   decision 4); the game's setup may choose any variant in any game (the user's "plug either
-   in"). A switch acts in code (the rule reads the value) or in data (an override gated by the
-   variant, as ADR-0007's content flags). Where a variant fixes a SoD quirk (HotA's luck without
-   a hero, Q-0003), the flag is read under `sod` only; each switch names the flags it subsumes.
+3. **Rule switches** (decisions 10, 14; **E18 settles the mechanism**): a closed registry of game
+   aspects (SoD rules) that an extension changes, each with variants named by their source
+   (`sod`, `hota`, `era`, `wog`; survey §5.2). **The packs' precedence decides** (the user's
+   model): when two enabled packs change the same aspect, the one applied last wins; the user
+   ranks the packs that do not depend on each other (WoG above or below HotA); a pack's variant
+   behind a toggle that is off in the game's profile yields to the next lower pack's, and
+   finally to SoD's. ERA's variants are the `wog` pack's, each behind its toggle (the optional
+   switches); WoG's options 7 and 8 are that pack's toggles for the map dwellings' aspect. A
+   variant acts in code (the rule reads the resolved value) or in data (an override gated by it,
+   as ADR-0007's content flags). Where a variant fixes a SoD quirk (HotA's luck without a hero,
+   Q-0003), the flag is read under `sod` only; each switch names the flags it subsumes.
 4. **Options and switches are ruleset values**: compiled into the core ruleset as dense values,
    read by rules at the decision point by handle, never by name; covered by the ruleset hash,
    encoded so that a ruleset without options and with every switch on `sod` keeps its hash;
-   recorded by key and value in the replay header and the server's game manifest, keeping the
-   base game's recorded replays valid.
-5. **The ERA profile `base:era`** (decision 9), beside `faithful` and `strict-fixed`, in any game
-   with or without `wog`: `faithful`'s flags with each SoD bug ERA 2.304 fixes turned off. Every
-   ledger entry gains an `era` default (unknown: SoD's, until read). Where ERA fixes a SoD bug no
-   ledger holds, the owning lane adds a flag (`faithful` on, `strict-fixed` off, `era` off) and
-   builds SoD's behaviour behind it; a flag bundling several slips (BAT-QUIRK-25) is split where
-   ERA fixes only some. Exploits stay fixed in every profile. `era` sets flags only; `wog` sets
-   none. **The oracle's configuration** for observation: `base` to `wog`, `base:era`, ERA's
-   switches on `era`, the options as chosen.
-6. **ERA's fixes of WoG's own bugs are the oracle's behaviour**: no flag; 3.58f's bugs are not
-   built (decision 8's reading).
+   recorded by key and value (with the packs' ranking) in the replay header and the server's
+   game manifest, keeping the base game's recorded replays valid.
+5. **Two ERA profiles** (decisions 9, 12), beside `faithful` and `strict-fixed`, in `base` (any
+   pack set): **`era-base`**, ERA 2.304 as it plays: each SoD bug ERA fixes off (fixed), the
+   bugs it keeps (SoD's, WoG's, its own) on; **`era-fixed`**, `era-base` with ERA's and WoG's own
+   bugs (point 6) also off. Every ledger entry gains both defaults (unknown: as `faithful`, until
+   read). Where ERA fixes a SoD bug no ledger holds, the owning lane adds a flag (`faithful` on,
+   `strict-fixed` and both ERA profiles off) and builds SoD's behaviour behind it; a flag bundling
+   several slips (BAT-QUIRK-25) is split where ERA fixes only some. Exploits stay fixed in every
+   profile. The profiles set flags (and, if E18 puts them there, the toggles of point 3); `wog`
+   sets none. **The oracle's configuration** for observation: `base` to `wog`, `base:era-base`,
+   ERA's toggles on, the options as chosen.
+6. **WoG's own bugs get flags** (decision 13, replacing decision 8's "no flag"), in a WoG ledger
+   (`docs/rules/quirks-wog.md`, `WOG-QUIRK-<n>`): a bug of 3.58f that ERA fixed is on in
+   `faithful` (3.58f's behaviour, read from 3.58f's code and ERA's changelog) and off in both ERA
+   profiles; a bug ERA 2.304 still has (WoG's or ERA's, found while building) is on in
+   `faithful` and `era-base`, off in `era-fixed`; all are off in `strict-fixed`. Exploits are
+   fixed in every profile. The rest of 3.58f's differences stay unbuilt (decision 8).
 7. **WoG's state.**
    - *Stack experience:* an experience count per army stack, in the seam's `ArmyStack`
      (`h3-contracts`) and every army of the adventure and town state. WoG's code derives ranks,
@@ -90,7 +101,8 @@ from E18; where E18 decides otherwise, E18 wins and this draft is amended.
    | WoG's art and screens, the interface options | client, map-client | `clients/` |
    | ERA's new flags | each owning lane | its ledger |
 
-   The wog lane keeps the epic, the survey and the order (T1f cuts each lane's inbox items).
+   The split is the user's (decision 15). The wog lane keeps the epic, the survey, the WoG ledger
+   and the order (T1f cuts each lane's inbox items).
 9. **WoG maps.** `h3_map` reads format 0x33 (its layout read at the import's build); the map's ERM
    is dropped with a warning (decision 2); such a map needs `wog`. WoGification (option 5, page 3)
    is a stage after the import and before the game is built, drawing from the setup stream.
@@ -108,25 +120,29 @@ from E18; where E18 decides otherwise, E18 wins and this draft is amended.
 
 ## Consequences
 
-- Shared changes before WoG's building: the registries and the `era` column (amending ADR-0006's
-  Tier 2 and ADR-0007's profiles), the seam's fields (ADR-0013, ADR-0018 point 5's trap), the
+- Shared changes before WoG's building: the registries, the packs' ranking and the two ERA
+  columns (amending ADR-0006's Tier 2 and load order, ADR-0007's profiles), the seam's fields (ADR-0013, ADR-0018 point 5's trap), the
   replay header, `lanes.toml` (`packs/wog/`, `h3-wog`, the harvest module), `arch.toml` (`h3-wog`,
   a forbidden edge from `h3-battle`), ADR-0009 amendment 4, the vision.
 - Every lane gets WoG work in its inbox; a WoG rule is tested with and without `wog` and under each
   option it depends on; a switch under each variant. Rule ids stay per context (`BAT-`, `ADV-`, …).
 - About 210 options in one registry: its home must let the wog lane add one without a shared
   pull request each (E18's call, survey §5).
-- The ledgers gain a column; ERA's new flags put SoD bugs into `faithful` that the engine does not
-  yet reproduce, found while building the `era` profile.
+- The ledgers gain two columns; ERA's new flags put SoD bugs into `faithful` that the engine does
+  not yet reproduce, found while building the ERA profiles. WoG's flags make 3.58f's bugs work to
+  read and build (decision 13), one per bug ERA fixed.
 
 ## Alternatives considered
 
 - Options as quirk flags: booleans only, and fixes mixed with features. Options read by name at
   run time: the hot path and typos. An ERM interpreter: decision 2.
 - A boolean per extension for each switch: HotA and ERA collide on the same rule (decision 10).
-  Switches set by the packs only: no choice for ERA's (decision 10's "optional").
-- The profile as `wog:era`: tied to `wog` (decision 9). Fixing ERA's SoD fixes whenever `wog` is
-  on: the user's answer chose the profile.
+  A free choice of any variant at setup (the session's first proposal): the user prefers the
+  packs' precedence with toggles (decision 14), E18 to settle.
+- One ERA profile: ERA's own bugs, once found, need a choice (decision 12). The profiles in
+  `wog`: unusable without it. Fixing ERA's SoD fixes whenever `wog` is on: the user chose
+  profiles. ERA's fixes of WoG's bugs without flags (decision 8's first reading): no way to
+  replay 3.58f's bug (decision 13).
 - Experience in a side table outside the armies: every army operation must keep it in step.
 - All of WoG in its own crates with hooks into every context: a plugin system ADR-0006 does not
   have. All of WoG by the owning lanes (HotA's way): WoG's own model (ranks, Commanders,

@@ -1143,8 +1143,8 @@ What the extension shape (E18) must allow for WoG, handed over at T1e beside Hot
 | W1 | Counts as parameters: creature ids to 197 (0 to 196; ERA caps ERM's at 196), **creature levels 1 to 8**, artifacts (+7, 10 Commander artifacts, Slava's Ring), banks, object classes, hero specialty kinds (+2) | §4.1 | (1) |
 | W2 | New tier-3 primitives without a fork: the new creatures' abilities (a Ghost's kills rise, the full moon, gifts, summoned guards), the ranks' abilities, the Commanders' abilities, the new artifacts' effects | §4.1 | (2) |
 | W3 | **Game options:** a closed, typed registry (on/off, one of n, a bounded integer: 5 has 4 choices, 229 has 8) with defaults by the declaring pack and dependencies; one set per game, chosen at setup, in the ruleset hash, the replay header and the manifest; about 210 options, so the wog lane adds one without a shared pull request each | §4.2, §1.6 | – |
-| W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension; the edition's pack sets the default, the setup may choose; code or data (a gated override) | §4.3, decision 10 | inbox note |
-| W5 | **A third profile** (`era`): each ledger entry an `era` default; a switch's variant may subsume a quirk flag (read under `sod` only) | §4.3, decision 9 | – |
+| W4 | **Rule switches** with a value per variant (`sod`, `hota`, `era`, `wog`), not a boolean per extension, **resolved by the packs' precedence** (decision 14, the user's model): of two enabled packs that change the same aspect the one applied last wins; a variant behind a toggle that is off in the game's profile yields to the next lower pack's, then to SoD's; code or data (a gated override) | §4.3, decisions 10, 14 | inbox note |
+| W5 | **Two more profiles** (`era-base`, `era-fixed`, decisions 12, 13): each ledger entry two more defaults; an extension's own ledger (`WOG-QUIRK-<n>`) read by every profile; a switch's variant may subsume a quirk flag (read under `sod` only); profiles that may also set toggles (W4) | §4.3, decisions 9, 12, 13 | – |
 | W6 | New per-stack state through the seam: experience per army stack, kept by every army operation (merge, split, exchange, recruit, upgrade, battle losses) | §4.1 stack experience | – |
 | W7 | A second battle participant per side beside the hero: the Commander, a stack of its own origin with derived facts, its fate in the outcome | §4.1 Commanders | – |
 | W8 | A stage between a map's import and the game's build that replaces map objects by draws (WoGification), with the map's own choices (option 5) | §4.1 WoGification | – |
@@ -1155,7 +1155,7 @@ What the extension shape (E18) must allow for WoG, handed over at T1e beside Hot
 | W13 | The map format 0x33 read with its scripts dropped; no scripting needed (ERM out, decision 2) | §4.1 | (6), (7) |
 | W14 | Rule hooks for changed SoD formulas (the options of §4.2 that change SoD's rules, ERA's rules) | §4.2, §4.3 | (3) |
 | W15 | Off costs nothing: no hot-path field or branch that slows a game without `wog`, and its state and ruleset hashes unchanged; on, the bench gate | exit criterion 4 | – |
-| W16 | Which extensions may be enabled together: WoG needs only `sod`; it takes HotA's variants through the switches, not through `hota` (ERA refuses HotA's maps) | §4.3 | – |
+| W16 | **`wog` and `hota` in one game, ranked by the user** (decision 14): the load order of packs that do not depend on each other is the setup's choice, recorded with the game, not the pack id's tie-break (ADR-0006, E02 amendment); WoG needs only `sod` beneath it (ERA itself refuses HotA's maps) | §4.3 | – |
 | W17 | The clients read an extension's archives at run time from the user's installation (`hmm35wog.pac`, `wog.snd`, `wog.vid`); interface options are their settings | §1.4 | (HT-67) |
 
 ### 5.2 The switches (decision 10)
@@ -1183,12 +1183,14 @@ ERA and HotA differ in part (luck's four parts).
 
 The SoD column's rule ids that are not yet named are looked up when the switch is built.
 
-### 5.3 The ERA profile (decision 9)
+### 5.3 The ERA profiles (decisions 9, 12, 13)
 
-`base:era` = `faithful` with each flag below off. From §4.3's first three groups against the
-ledgers; each confirmed (ERA's fix read against the entry) when its lane builds the profile.
+`base:era-base` = `faithful` with each flag below off and the WoG ledger's flags for 3.58f's bugs
+that ERA fixed off; `base:era-fixed` = `era-base` with the WoG ledger's flags for the bugs ERA
+2.304 still has off too. From §4.3's first three groups against the ledgers; each confirmed (ERA's
+fix read against the entry) when its lane builds the profiles.
 
-| Ledger entry | Flag | ERA | In `era` |
+| Ledger entry | Flag | ERA | In both ERA profiles |
 |---|---|---|---|
 | BAT-QUIRK-5 | `quirk.battle.sacrifice_tests_as_resurrection` | Sacrifice no longer refused by Resurrection's test | off |
 | BAT-QUIRK-13 | `quirk.battle.periodic_first_stack` | the Enchanters test every stack | off |
@@ -1202,10 +1204,21 @@ ledgers; each confirmed (ERA's fix read against the entry) when its lane builds 
 | BAT-QUIRK-8, -17, -20, -22; AI-QUIRK-2, -4; ADV-QUIRK-56 | none (fixed in every profile) | fixed too | – |
 
 **New flags** (ERA fixes a SoD bug no ledger holds; the owning lane checks whether the engine
-reproduces it, adds a `faithful`-on flag if it should, `era` off): the Ballista's and the Dread
+reproduces it, adds a `faithful`-on flag if it should, off in both ERA profiles): the Ballista's and the Dread
 Knight's double damage, the damage against a low Defense (Q-0005's staging), a counter-strike's
 active side, a two-hex creature's step back, Berserk's saved extra round, clones in the battle's
 results and Vampirism on a clone (battle); stale maximum movement points and route lengths, the
 Stables in the days' count, a University's visit, the Refugee Camp's Pikemen, Uland's Advanced
 Wisdom (a `content` flag) (adventure); the Subterranean Gate between terrains (rmg); Necromancy in
 the computer's virtual battles, the computer's Water Walk, Fly and a cursed Town Portal (ai).
+
+**WoG's flags** (decision 13; the WoG ledger, opened when its first entry is built): §4.3's fourth
+group, each a 3.58f bug ERA fixed (on in `faithful` only): the Commanders' war machines in banks
+and at walled towns, the Inferno Commander, the Commander's double melee attack, Slava's Ring on a
+Commander, the Brute's gold, stack experience's rank, overflow, merging, out-of-battle gains and the
+computer's losses on upgrades, purchases and exchanges, the 8th level's and specialists' upgrades,
+the Werewolf's, Hell Steed's, Sorceress' and Dracolich's attacks and flags, the Ghosts' and
+Messengers' fire immunity, the War Zealot's double shot; plus the AfterWoG patches `skeleton
+transformer fix` and `ai sod radius`. Each is classified at its build (an exploit is fixed in every
+profile, no flag) and read from 3.58f's code (§3.3's function match) with ERA's changelog. ERA's own
+bugs join as they are found (on in `faithful` and `era-base`).

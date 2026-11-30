@@ -219,3 +219,52 @@ requirements.
 script pair line by line, its functions, `ERM-Help.chm`, the wiki) is its build's. A source for
 later: ERA's changelog links the plugins' sources (`daemon1995/h3era_plugins`), not read
 (decision 7 applies; its licence to note when read).
+
+## T1e — the ADR draft, WoG's requirements for E18, the review (2026-11-30, increment 1)
+
+**Scope, as refined** (from the epic): the ADR draft in `docs/lanes/wog/adr-drafts/` (the `wog`
+pack and its options registry, their place in the ruleset hashes and the replay header, Commanders
+and stack experience as state, the seams with each lane and who builds what, the import of a WoG
+map, ERM's exclusion, the vision's amendment, the ERA profile, the switches that take ERA's or
+HotA's variant); WoG's requirements for E18 beside E34's. Stop for the user's review.
+
+**Done** in a cloud sandbox with the user present; docs only, no original data staged.
+
+- **Read:** ADR-0006, -0007, -0009; the packs' profiles (`base:faithful`, `base:strict-fixed`;
+  `Ruleset::compile`'s `pack:name` key, unlisted flags off); `GameRuleset`, `GameSetup`, the
+  adventure replay header, `h3-contracts`' `ArmyStack` and `BattleOutcome`, `arch.toml`'s
+  `h3-heroes` (shared layer, the battle's forbidden edge); E11's decision 4 (the edition follows
+  the packs); E34's survey §3 and §6 (HotA's requirements (1) to (7)); the ledgers' entries §4.3
+  names (classes, flags, defaults); the catalog's rules behind the switches (BAT-LCK-001, -002,
+  BAT-FLE-001, HER-BAT-006, GAM-SET-001, TWN-SET-003, ADV-HFT-001, BAT-MAG-044, TWN-GRO-001).
+- **Wrote:** the draft `wog-extension.md` (13 points); the survey's §5: W1 to W17 (WoG's
+  requirements, cross-referenced to HotA's), 13 switches with their SoD, ERA and HotA variants and
+  rule ids, the ERA profiles' flags (five off, four to compare, BAT-QUIRK-25's bundle split, seven
+  already fixed everywhere, about 20 new flags by lane) and WoG's flags.
+
+**Findings for the build:** profiles are flag lists in `base` (`base:<name>`), so a profile placed
+in `wog` could not be chosen without it; `original_ai_slips` bundles every slip of the original
+computer (BAT-Q55) while ERA fixes two, so the ERA profiles need it split; Q-0003 (no luck
+without a hero) is subsumed by HotA's luck variant; the town's dwelling index (TWN-GRO-001: 7
+levels and their upgrades) does not hold WoG's 8th level or HotA's second upgrade; the starting
+army's chances are already data (GAM-SET-001), so its switch can be a gated override.
+
+**The review** (WOG-Q4, one `AskUserQuestion` round of four after the draft was sent):
+
+1. Where the ERA profile lives (`base:era` recommended): the user's own answer, **two profiles**,
+   `era-base` (SoD's quirks ERA fixes) and `era-fixed` (also ERA's own issues, as found) —
+   decision 12; the session kept them in `base`.
+2. Who sets a switch (the edition's default, any variant at setup, recommended): the user's own
+   answer, **E18 settles it**, leaning to the recommendation, with **the packs' precedence**
+   (the last applied wins, the user ranks WoG and HotA, a toggle that is off yields to the lower
+   pack) — decision 14.
+3. Who builds: **the split with `h3-wog`** (recommended) — decision 15.
+4. ERA's fixes of WoG's bugs: **flags** (over the oracle without a flag, recommended), so a
+   profile can replay 3.58f's bug — decision 13. The session's reading of the answer "Flags, era
+   on": both ERA profiles have ERA's fix (flag off), `faithful` the bug (flag on); to correct at
+   T1f if meant otherwise.
+
+The draft and §5 were revised to the answers; the hota lane's inbox got the switch table and
+decision 14. **Shared:** `shared/e35-t1e` (ADR-0009 amendment 4, decision 7; the vision's
+non-goal). **Not done, as scoped:** the draft stays Proposed until E18's shape (exit criterion 2);
+no registry, flag or ledger written; `lanes.toml` and `arch.toml` change when increment 2 is cut.
