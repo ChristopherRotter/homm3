@@ -98,9 +98,12 @@ fn three_setup(rules: &GameRuleset) -> GameSetup {
     setup
 }
 
-/// The game of [`three_setup`].
+/// The game of [`three_setup`], made endless (E10 decision 26): no check defeats a player but
+/// these tests' own defeats.
 fn three(rules: &GameRuleset) -> GameState {
-    GameState::new(rules, &three_setup(rules), 11).unwrap()
+    GameState::new(rules, &three_setup(rules), 11)
+        .unwrap()
+        .endless()
 }
 
 /// `player` defeated at the game's day, with its steps: their events.

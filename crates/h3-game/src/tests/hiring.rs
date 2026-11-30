@@ -162,7 +162,9 @@ fn an_ally_s_dwelling_opens_a_read_only_dialog_closed_alone() {
     setup.players[1].team = 0;
     setup.heroes[0].army = HeroArmy::Custom(vec![imp(1, 9)]);
     setup.map.objects = vec![hut];
-    let mut state = GameState::new(&rules, &setup, 7).unwrap();
+    let mut state = GameState::new(&rules, &setup, 7)
+        .unwrap()
+        .endless_if_one_team();
     let events = open(&mut state, &rules);
     assert_eq!(
         events[1..],

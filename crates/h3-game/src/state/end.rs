@@ -21,12 +21,19 @@
 //!   by GAM-END-005: it plays to one team, which then wins by conquest (GAM-END-004 without its
 //!   human). The flag is the build's, so the hand-over's cleared `human` flags (GAM-END-008, T6)
 //!   still end a game built with humans once none is left.
-//! - **A game built with one team** (one player alone, or every player allied) never ends by
-//!   conquest (GAM-END-004): the original's verdict, no enemy at all, would end it at its first
-//!   check; no shipped map starts so (survey `E10-teams.md` §1), and the engine's single-seat and
-//!   all-allied games (the env's, the tests') play on until no human is left (GAM-END-005). The
-//!   teams are fixed for the game (GAM-TEM-001), so the players' teams tell it at every check.
 //! - **Nobody left** (every player defeated in one check) ends any game: no human left, no winner.
+//!
+//! A game built with one team (one player alone, or every player allied) ends at its first check
+//! by conquest, as the original's verdict (E10 decision 27, the user against a worker's call that
+//! let it play on): no shipped map starts so (survey `E10-teams.md` §1).
+//!
+//! **The fixtures' switch** (E10 decision 26, the user): a game made [`GameState::endless`] runs
+//! every check and keeps every player's days (`LastTownLost`, the count-down, `DaysLeft`) but
+//! defeats nobody and gives no verdict, so it never ends. Not the original's: the E08 fixture maps,
+//! made before the end, start players without a town or with nothing, and their golden replays,
+//! benchmarks and property plans play long games on them (`h3 adventure run --endless`, the replay
+//! header's `endless`). A hosted game, the shipped maps' and every game built otherwise end by the
+//! rules.
 
 use alloc::vec::Vec;
 
@@ -92,6 +99,8 @@ impl GameState {
             }
             let days = self.players[index].days_without_town;
             match (self.has_hero(player), days) {
+                // E10 decision 26: the fixtures' switch defeats nobody.
+                (false, _) | (true, Some(0)) if self.endless => {}
                 // rule: GAM-END-001
                 (false, _) => self.defeat(rules, player, DefeatReason::NoHeroNoTown, sink),
                 // rule: GAM-END-002
@@ -103,9 +112,27 @@ impl GameState {
                 (true, Some(_)) => {}
             }
         }
+        if self.endless {
+            return;
+        }
         if let Some(result) = self.verdict() {
             self.end(result, sink);
         }
+    }
+
+    /// The fixtures' switch (E10 decision 26; the module's doc): the game runs every check and
+    /// keeps the days, but defeats nobody and never ends. Called on a game just built, before its
+    /// first command (`h3 adventure run --endless`, the fixtures' replays, benchmarks and plans);
+    /// never by a host of a real game. Hashed (game state hash v43).
+    #[must_use]
+    pub fn endless(mut self) -> Self {
+        self.endless = true;
+        self
+    }
+
+    /// Whether the game was made [`Self::endless`] (E10 decision 26).
+    pub const fn is_endless(&self) -> bool {
+        self.endless
     }
 
     /// Whether a battle decision is open: no check runs then (the module's agent's call).
@@ -165,19 +192,17 @@ impl GameState {
     }
 
     /// The verdict (GAM-END-004, -005; design note §12), with `left` the players not defeated:
-    /// one team left with a human among it, a conquest, that team the winner; no human left, the
-    /// end, the winner the one team left if one. A game built with no human ends when one team is
-    /// left, by conquest, or when nobody is; a game built with one team never by conquest (the
-    /// module's agent's calls).
+    /// one team left with a human among it, a conquest, that team the winner (a game built with
+    /// one team at its first check, E10 decision 27); no human left, the end, the winner the one
+    /// team left if one. A game built with no human ends when one team is left, by conquest, or
+    /// when nobody is (the module's agent's calls).
     // rule: GAM-END-004, GAM-END-005
     fn verdict(&self) -> Option<GameResult> {
         let left = || self.players.iter().filter(|p| p.defeated.is_none());
         let first = left().next().map(|p| p.team);
         let team = first.filter(|&team| left().all(|p| p.team == team));
         let human = left().any(|p| p.human);
-        let contested = (self.players.iter()).any(|p| Some(p.team) != self.team(PlayerId::new(0)));
         if let Some(team) = team
-            && contested
             && (human || !self.human_at_build)
         {
             return Some(GameResult {
@@ -273,5 +298,19 @@ impl GameState {
         sink: &mut S,
     ) {
         defeat::steps(self, rules, player, sink);
+    }
+}
+
+#[cfg(test)]
+impl GameState {
+    /// The game made [`Self::endless`] when every player is on one team (the allies' tests: such
+    /// a game ends by conquest at its first check, E10 decision 27), else as it is.
+    pub(crate) fn endless_if_one_team(self) -> Self {
+        let first = self.players.first().map(|p| p.team);
+        if self.players.iter().all(|p| Some(p.team) == first) {
+            self.endless()
+        } else {
+            self
+        }
     }
 }

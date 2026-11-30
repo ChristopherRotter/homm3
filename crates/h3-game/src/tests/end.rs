@@ -598,14 +598,21 @@ fn the_verdict_ends_by_conquest_or_for_want_of_a_human() {
             why: EndReason::Conquest,
         })
     );
-    // Built with one team: blue out, red plays on alone; red out, nobody left.
+    // Built with one team: its first check is a conquest, blue out in it (E10 decision 27).
     let mut allied = super::setup();
     allied.players[1].team = 0;
     allied.heroes.truncate(1);
     let mut state = GameState::new(&rules, &allied, 7).unwrap();
-    check(&mut state, &rules);
+    let events = check(&mut state, &rules);
     assert_eq!(state.defeated(BLUE), defeat(1, DefeatReason::NoHeroNoTown));
-    assert_eq!(state.result(), None);
+    let won = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    assert_eq!(events.last(), Some(&GameEvent::GameOver { result: won }));
+    assert_eq!(state.result(), Some(won));
+    // Nobody left: no human left, no winner.
+    let mut state = GameState::new(&rules, &allied, 7).unwrap();
     state.set_days_without_town(RED, Some(0));
     assert_eq!(
         ends(&check(&mut state, &rules)),
@@ -615,9 +622,40 @@ fn the_verdict_ends_by_conquest_or_for_want_of_a_human() {
                 why: DefeatReason::DaysOut,
             },
             GameEvent::TurnEnded { player: RED },
+            GameEvent::PlayerDefeated {
+                player: BLUE,
+                why: DefeatReason::NoHeroNoTown,
+            },
             GameEvent::GameOver { result: over },
         ]
     );
+}
+
+/// E10 decision 26, the fixtures' switch: a game made endless runs every check and keeps the
+/// days (`LastTownLost`, the count-down), but defeats nobody (no hero and no town, the days out)
+/// and gives no verdict, so it never ends; the switch is in the state's hash.
+// covers: GAM-END-006
+#[test]
+fn an_endless_game_keeps_the_days_but_defeats_nobody_and_never_ends() {
+    let rules = rules();
+    let mut allied = super::setup();
+    allied.players[1].team = 0;
+    allied.heroes.truncate(1);
+    let plain = GameState::new(&rules, &allied, 7).unwrap();
+    let mut state = plain.clone().endless();
+    assert!(state.is_endless() && !plain.is_endless());
+    assert_ne!(state.state_hash(), plain.state_hash());
+    assert_eq!(
+        check(&mut state, &rules),
+        [GameEvent::LastTownLost { player: RED }]
+    );
+    assert_eq!(state.days_without_town(RED), Some(7));
+    state.set_days_without_town(RED, Some(0));
+    assert!(check(&mut state, &rules).is_empty());
+    assert_eq!((state.defeated(RED), state.defeated(BLUE)), (None, None));
+    assert_eq!(state.result(), None);
+    end_turn(&mut state, &rules, RED);
+    assert!(state.is_acting(BLUE));
 }
 
 /// GAM-END-007: the check that ends the game drops every open decision (the chart's offer the

@@ -406,6 +406,9 @@ pub struct GameState {
     /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
     /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
     human_at_build: bool,
+    /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
+    /// or ends the game.
+    endless: bool,
 }
 
 impl GameState {
@@ -538,6 +541,7 @@ impl GameState {
             adventure,
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
+            endless: false,
         };
         // rule: TWN-GLD-005
         // E09 T48a: the main towns' heroes learn their guilds' spells (TD-10), drawing nothing.
@@ -2005,9 +2009,11 @@ impl CanonicalHash for GameState {
             }
             player.rng.hash_into(h);
         }
-        // v43 (E10 T4): the game's result and whether a player was human at the build.
+        // v43 (E10 T4): the game's result, whether a player was human at the build and the
+        // fixtures' switch (E10 decision 26).
         hash_option(self.result.as_ref(), h);
         h.write_bool(self.human_at_build);
+        h.write_bool(self.endless);
         self.treasuries.hash_into(h);
         let decisions = self.decisions.as_deref().unwrap_or_default();
         h.write_len(decisions.len());
