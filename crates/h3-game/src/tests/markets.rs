@@ -485,6 +485,7 @@ fn a_black_markets_stock_is_never_redrawn_by_a_new_month() {
     while state.day() < 29 {
         told.clear();
         for player in [RED, BLUE] {
+            keep_days(&mut state);
             told.extend(play(&mut state, &rules, player, GameCommand::EndTurn).unwrap());
         }
     }

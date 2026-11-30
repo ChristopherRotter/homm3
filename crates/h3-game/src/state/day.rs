@@ -309,7 +309,9 @@ impl GameState {
     /// increment 9's design note §14, decision 204), by their messages in the map's order; none
     /// before its turn starts today (its group after the running one) and for a player of no
     /// group. Derived from the day and the setup, so a client shows day 1's, which fire inside the
-    /// build. The player's own (`docs/06-security.md`).
+    /// build. The player's own (`docs/06-security.md`). Since E10 T4 none for a defeated player
+    /// (GAM-END-003: its turn starts no more) and none once the game is over (GAM-END-007: a
+    /// turn start's check that ends it fires no event).
     pub fn events_today(&self, player: PlayerId) -> Vec<u16> {
         let started = self
             .groups
@@ -319,6 +321,9 @@ impl GameState {
         let (Some(state), true) = (self.players.get(player.index()), started) else {
             return Vec::new();
         };
+        if state.defeated.is_some() || self.is_over() {
+            return Vec::new();
+        }
         self.events()
             .iter()
             .filter(|e| e.fires(player, state.human, self.day))

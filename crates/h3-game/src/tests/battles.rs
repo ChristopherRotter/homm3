@@ -32,7 +32,9 @@ fn attack() -> GameCommand {
     })
 }
 
-/// [`setup`] with a third player (green, without heroes) and blue's tile on the coast.
+/// [`setup`] with a third player (green) and blue's tile on the coast; since E10 T4 each player
+/// with a [`bystander`] (green's its only hero), so that the battle's loser and green stay in the
+/// game (GAM-END-001).
 fn three_players() -> GameSetup {
     let mut setup = setup();
     setup.players.push(PlayerSetup {
@@ -42,6 +44,11 @@ fn three_players() -> GameSetup {
         start: Default::default(),
     });
     setup.map.tiles[10].coast = true;
+    setup.heroes.extend([
+        bystander(RED, Pos::new(3, 0, 0)),
+        bystander(BLUE, Pos::new(0, 3, 0)),
+        bystander(GREEN, Pos::new(3, 1, 0)),
+    ]);
     setup
 }
 
@@ -335,7 +342,7 @@ fn the_system_plays_a_players_side_as_its_own_commands() {
         .unwrap();
         let mut by_system = game.clone();
         let events = system::system(&mut by_system, &rules, for_side(owner, *battle_command));
-        assert_eq!(events, Ok(told));
+        assert_eq!(events, Ok(undated(told)));
         assert_eq!(by_system, own);
     }
     // Refused for the side not to act, a player without a battle, a stranger, the battle's own
@@ -408,6 +415,8 @@ fn a_battle_played_to_its_end_applies_its_outcome() {
         let before = game.clone();
         assert!(game.shares_pool(&before));
         let (events, outcome) = play_out(&mut game, &rules);
+        // E10 T4: but the days without a town the check after it tells (`undated`).
+        let events = undated(events);
         let winner = outcome.result.winner().unwrap();
         let heroes = [RED_HERO, BLUE_HERO];
         let (won, lost) = (heroes[winner.index()], heroes[winner.opponent().index()]);
@@ -452,12 +461,13 @@ fn a_battle_played_to_its_end_applies_its_outcome() {
                     result: outcome.result,
                     seen_by: both,
                 },
+                // E10 T4: green's bystander sees the tile too.
                 GameEvent::Adventure(AdventureEvent {
                     kind: AdventureEventKind::HeroRemoved {
                         hero: lost,
                         pos: lost_at,
                     },
-                    seen_by: both,
+                    seen_by: both.with(GREEN),
                 }),
                 GameEvent::HeroChanged {
                     player: [RED, BLUE][winner.index()],
@@ -472,9 +482,10 @@ fn a_battle_played_to_its_end_applies_its_outcome() {
             experience(&before, won) + killed + 500
         );
         assert_eq!(experience(&game, lost), experience(&before, lost));
-        // The treasuries did not change; the store keeps both heroes' details.
+        // The treasuries did not change; the store keeps both heroes' details (and since E10 T4
+        // the three bystanders').
         assert_eq!(game.treasury(RED), before.treasury(RED));
-        assert_eq!(game.heroes().len(), 2);
+        assert_eq!(game.heroes().len(), 5);
     }
 }
 
@@ -609,6 +620,8 @@ fn a_surrender_pays_the_winners_owner_and_a_retreat_leaves_the_map() {
         &mut events,
     )
     .unwrap();
+    // E10 T4: but the days without a town the check after it tells (`undated`).
+    let events = undated(events);
     let price = game
         .battle(RED)
         .unwrap()

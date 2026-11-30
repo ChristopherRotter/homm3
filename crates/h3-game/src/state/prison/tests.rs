@@ -68,7 +68,15 @@ fn visit(state: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent> {
 fn game_events(events: &[GameEvent]) -> Vec<&GameEvent> {
     events
         .iter()
-        .filter(|e| !matches!(e, GameEvent::Adventure(_)))
+        .filter(|e| {
+            // E10 T4: nor the days without a town (`crate::tests::undated`).
+            !matches!(
+                e,
+                GameEvent::Adventure(_)
+                    | GameEvent::LastTownLost { .. }
+                    | GameEvent::DaysLeft { .. }
+            )
+        })
         .collect()
 }
 
