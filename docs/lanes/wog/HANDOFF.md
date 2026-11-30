@@ -5,7 +5,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E35** (WoG's content): increment 1 in progress. **T1a and T1b done** 2026-11-30 (the survey's §1 ERA 2.304 and §2 the sources and WoG 3.58f, `docs/rules/surveys/E35-wog.md`; hashes in `E35-wog-era-2.304-files.tsv`, `E35-wog-3.58f-files.tsv`; records `E35-log.md`). **Next: T1c**, the diff (3.58f against ERA: tables, scripts, code; the sources read for facts only, decision 7); it needs no user input.
-- **Open pull requests:** `wog/e35-t1b` (T1b, docs only). Watch it until it merges.
+- **Open pull requests:** **#1248** (`wog/e35-t1b`, T1b, docs only). Watch it until it merges.
 - **Owns** (`lanes.toml`): E35's epic, surveys and experiments, this folder (ADR drafts in `adr-drafts/`). WoG's code and packs are built after the base game's epics and E18, split between this lane and the owning lanes by T1e's ADR draft (decision 4).
 - **Versions:** none yet.
 - **Ids:** questions `WOG-Q<n>` (next 3), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 1), decisions next 8.
