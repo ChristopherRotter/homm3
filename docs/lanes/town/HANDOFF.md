@@ -26,7 +26,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   window's answers half of a listing (`E09-log.md`, T60c). Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13` (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss
   condition), `-17` (increment 8), `-18` (E13).
-- **Open pull requests:** T60c's (`town/e09-t60c`, `cross-lane`); watch it until it merges
+- **Open pull requests:** T60c's **#1259** (`town/e09-t60c`, `cross-lane`); watch it until it merges
   (T60b's #1242 merged 2026-11-30).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
@@ -59,7 +59,7 @@ green `master` standing for it); 7 files staged. The user chose T60c whole (deci
 map with its eight tests, the replays recorded from scripts, the goldens to 138 (`h3-cli`'s
 replays, `h3-protocol`'s and `h3-server`'s suites pass), the workload `legal-trades-36` (99 996 769
 Ir, master's engine code). §117's Bone Dragon read against TWN-TRF-001 (it becomes a Skeleton).
-No engine code changed; no sub-agents.
+No engine code changed; no sub-agents. PR **#1259**.
 
 ### 2026-11-30 — T60b: the plans meet every service (`cross-lane`)
 
