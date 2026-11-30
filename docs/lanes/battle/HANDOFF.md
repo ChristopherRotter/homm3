@@ -14,8 +14,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the guess, left as a sketch. `POLICY_VERSION` 20.
 - **Open pull requests (watch until merged):** [#1247](https://github.com/ChristopherRotter/homm3/pull/1247) (`battle/e26-closure`, `cross-lane`: the
   AI lane's bots reports, BACKLOG, README, ADR-0027), [#1249](https://github.com/ChristopherRotter/homm3/pull/1249) (`battle/invariant-hp`: a Cure that
-  gives back Poison's hit points names the stack), this branch (`battle/inbox-2026-11-30`, stacked
-  on #1247: the inbox filed, this HANDOFF; merge `master` into it once #1247 is merged).
+  gives back Poison's hit points names the stack), [#1250](https://github.com/ChristopherRotter/homm3/pull/1250) (`battle/inbox-2026-11-30`, stacked
+  on #1247, labelled `cross-lane` for it: the inbox filed, this HANDOFF; merge `master` into it once #1247 is merged).
 - E05, `h3-sim` and `h3-ffi` are the AI lane's (AI-Q1), `h3-heroes` the adventure lane's.
 - **Open:** BAT-Q28 (rows 1, 3, 5, 6, 11, 12), BAT-Q32, BAT-Q35, BAT-Q58, BAT-Q65 (the user's
   design choice), BAT-Q66 (an experiment row first), BAT-STUB-1, BAT-STUB-19, Q43. The readings
