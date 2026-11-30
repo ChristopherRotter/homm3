@@ -34,8 +34,6 @@ struct World {
     shared: bool,
     /// RMG-QUIRK-7's flag.
     both_sides: bool,
-    /// RMG-QUIRK-8's flag.
-    on_water: bool,
     /// RMG-QUIRK-27's flag.
     unset: bool,
 }
@@ -72,7 +70,6 @@ impl World {
             repeated: true,
             shared: true,
             both_sides: true,
-            on_water: true,
             unset: false,
         }
     }
@@ -102,7 +99,6 @@ impl World {
             underground_wide_walled: true,
             monolith_channels_shared: self.shared,
             border_guard_both_sides: self.both_sides,
-            shipyard_guard_tent_on_water: self.on_water,
             keymaster_colour_unset: self.unset,
         };
         let mut log = Log::default();
@@ -1305,13 +1301,14 @@ fn the_rings_and_marks_pend_the_guards_colour() {
 
 // covers: RMG-CON-015, RMG-CON-019
 /// A flagged shipyard: three Border Guards of colour 0 from its entrance's column less 1 on the
-/// row below its anchor. RMG-QUIRK-8 on: the tent sought in the far zone generator's zone as
-/// passed, here water, where a land object finds no room: none placed, the monster below the
-/// entrance as without the flag. Off, that zone being water: the tent in the shipyard's own
-/// zone, no monster.
+/// row below its anchor, their tent sought in the far zone generator's zone as the original
+/// passes it (0x541FA1; RMG-QUIRK-8 retired, E14 decision 18). Its box holding only the sea, a
+/// land object finds no room: none placed, the monster below the entrance as without the flag.
+/// With land of zone 1 in it (column 0, rows 3 and 4): the tent at (0, 3), the only site whose
+/// cell below is of its zone, the guards placed, no monster.
 #[test]
-fn a_shipyards_border_guards_take_their_tent_by_the_flag() {
-    for on_water in [true, false] {
+fn a_shipyards_border_guards_take_their_tent_in_the_far_zone() {
+    for room in [false, true] {
         let mut cells = drawn(&[&SHORE]);
         sea(
             &mut cells,
@@ -1320,32 +1317,24 @@ fn a_shipyards_border_guards_take_their_tent_by_the_flag() {
         for at in [[2, 0], [3, 0], [2, 1]] {
             cross(&mut cells, at, 11, 4, 1);
         }
+        if room {
+            for y in [3, 4] {
+                let c = cells.get_mut(0, y, 0).unwrap();
+                c.zone = (c.zone & 0xFF00_FFFF) | 1 << 16;
+            }
+        }
         let mut world = World::new(2, vec![row(0, 1, 3_000, false, true)], cells);
         world.gens[0].bounds = [2, 0, 8, 3];
-        world.gens[1].bounds = [0, 0, 2, 3];
-        world.gens[1].terrain = i32::from(WATER);
+        world.gens[1].bounds = [0, 0, 2, 5];
         let mut lines = vec![shipyard()];
         lines.extend(keys());
         world.objects = with(2, &lines);
-        world.on_water = on_water;
         let ((made, out), draws) = world.run(0, |c| (yard(c), core::mem::take(&mut c.out)));
         assert_eq!(made, [true, false]);
         let sites: Vec<u32> = draws.iter().map(|d| d.0).collect();
         let [x, y, _] = world.objects.placed()[0].position;
-        if on_water {
-            assert_eq!(
-                sites,
-                [
-                    SITE_SHIPYARD_PROTOTYPE,
-                    SITE_SHIPYARD_SITE,
-                    SITE_GUARD_CREATURE,
-                    crate::guards::SITE_GUARD_COUNT_PLUS,
-                    crate::guards::SITE_GUARD_COUNT_MINUS
-                ]
-            );
-            assert_eq!(out.monsters.len(), 1);
-            assert_eq!(world.objects.keymaster(), Some(0));
-        } else {
+        if room {
+            assert_eq!(anchors(&world, 10), [[0, 3, 0]]);
             assert_eq!(
                 sites,
                 [
@@ -1360,9 +1349,21 @@ fn a_shipyards_border_guards_take_their_tent_by_the_flag() {
                 anchors(&world, 9),
                 [[x - 2, below, 0], [x - 1, below, 0], [x, below, 0]]
             );
-            let [u, v, _] = anchors(&world, 10)[0];
-            assert_eq!(world.cells.get(u, v, 0).unwrap().zone_index(), 0);
             assert_eq!(world.objects.keymaster(), Some(1));
+        } else {
+            assert_eq!(
+                sites,
+                [
+                    SITE_SHIPYARD_PROTOTYPE,
+                    SITE_SHIPYARD_SITE,
+                    SITE_GUARD_CREATURE,
+                    crate::guards::SITE_GUARD_COUNT_PLUS,
+                    crate::guards::SITE_GUARD_COUNT_MINUS
+                ]
+            );
+            assert_eq!(out.monsters.len(), 1);
+            assert!(anchors(&world, 9).is_empty());
+            assert_eq!(world.objects.keymaster(), Some(0));
         }
         assert_eq!(world.objects.take_fault(), None);
     }

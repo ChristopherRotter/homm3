@@ -164,7 +164,6 @@ fn an_islet_is_painted_and_its_land_made_obstacles() {
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     let mut log = Log::default();
@@ -226,7 +225,6 @@ fn islets_of(
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     let mut log = Log::default();

@@ -718,7 +718,7 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
         if row.wide {
             0
         } else {
-            guard_value(row.value, self.input.guards.strength)
+guard_value(row.value, self.input.guards.strength)
         }
     }
 
@@ -819,15 +819,10 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
         let mut value = self.value(row);
         let ex = entrance[0];
         if row.border_guard {
-            // RMG-QUIRK-8: the far zone generator as the original passes it (0x541FA1); a
-            // flagged connection's is a template zone, never water.
-            let tent = if self.input.shipyard_guard_tent_on_water || h.terrain != i32::from(WATER) {
-                f
-            } else {
-                k
-            };
+            // The tent in the far zone generator's zone as the original passes it (0x541FA1); a
+            // flagged connection's is a template zone, never water (RMG-QUIRK-8 retired).
             if self
-                .border_guard([ex.wrapping_sub(1), below, z], 3, tent)
+                .border_guard([ex.wrapping_sub(1), below, z], 3, f)
                 .is_some()
             {
                 value = 0;

@@ -12,9 +12,11 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    RMG_COSMETIC, RMG_FILL_START_ON_BORDER, RMG_LEAST_TOWN_SKIPPED, RMG_PARTITION_UNITS,
-    RMG_ROE_MONSTER_TOWN_BYTE, RMG_TERRAIN_TOWNS_COUNT, RMG_UNOWNED_START_SEVENTH,
-    RMG_ZONE_MEMORY_MODEL, Ruleset,
+    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_FILL_START_ON_BORDER,
+    RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
+    RMG_PARTITION_UNITS, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
+    RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_UNDERGROUND_WIDE_WALLED,
+    RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL, Ruleset,
 };
 use h3_kernel::rng::CrtRand;
 
@@ -474,28 +476,13 @@ pub fn generate<T: Trace>(
                 creatures: &creatures,
                 format: run.format,
                 strength: run.monsters.strength(),
-                // stub: RMG-STUB-2 — RMG-QUIRK-10's flag (`quirk.rmg.roe_guard_walk`) registered
-                // at T4d2; every profile as faithful until then.
-                roe_guard_walk: true,
+                roe_guard_walk: quirks.is_enabled(RMG_ROE_GUARD_WALK),
             },
-            // stub: RMG-STUB-2 — RMG-QUIRK-19's flag (`quirk.rmg.shipyard_sites_repeated`)
-            // registered at T4d2; every profile as faithful until then.
-            shipyard_sites_repeated: true,
-            // stub: RMG-STUB-2 — RMG-QUIRK-9's flag (`quirk.rmg.underground_wide_walled`)
-            // registered at T4d2; every profile as faithful until then.
-            underground_wide_walled: true,
-            // stub: RMG-STUB-2 — RMG-QUIRK-26's flag (`quirk.rmg.monolith_channels_shared`)
-            // registered at T4d2; every profile as faithful until then.
-            monolith_channels_shared: true,
-            // stub: RMG-STUB-2 — RMG-QUIRK-7's flag (`quirk.rmg.border_guard_both_sides`)
-            // registered at T4d2 by worker 2; every profile as faithful until then.
-            border_guard_both_sides: true,
-            // stub: RMG-STUB-2 — RMG-QUIRK-8's flag (`quirk.rmg.shipyard_guard_tent_on_water`)
-            // registered at T4d2 by worker 2; every profile as faithful until then.
-            shipyard_guard_tent_on_water: true,
-            // stub: RMG-STUB-2 — RMG-QUIRK-27's flag (`quirk.rmg.keymaster_colour_unset`)
-            // registered at T4d2 by worker 2; every profile as faithful until then.
-            keymaster_colour_unset: true,
+            shipyard_sites_repeated: quirks.is_enabled(RMG_SHIPYARD_SITES_REPEATED),
+            underground_wide_walled: quirks.is_enabled(RMG_UNDERGROUND_WIDE_WALLED),
+            monolith_channels_shared: quirks.is_enabled(RMG_MONOLITH_CHANNELS_SHARED),
+            border_guard_both_sides: quirks.is_enabled(RMG_BORDER_GUARD_BOTH_SIDES),
+            keymaster_colour_unset: quirks.is_enabled(RMG_KEYMASTER_COLOUR_UNSET),
         },
         &mut cells,
     )?;

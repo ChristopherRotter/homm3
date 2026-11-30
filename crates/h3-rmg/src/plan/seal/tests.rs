@@ -95,7 +95,6 @@ fn seal_of(cells: &mut Cells, tables: &GeneratorTables) -> (Result<(), PaintFaul
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     let mut log = Log::default();

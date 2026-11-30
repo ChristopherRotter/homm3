@@ -306,7 +306,6 @@ fn join_of(cells: &mut Cells, gens: &[ZoneGenerator], objects: &Objects) -> Resu
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     join(&mut Stream::new(0, &mut Log::default()), &mut input, cells)

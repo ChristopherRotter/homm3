@@ -437,7 +437,6 @@ fn walls_by(cells: &mut Cells, zones: usize, connections: &[KeptConnection], und
             underground_wide_walled: underground,
             monolith_channels_shared: true,
             border_guard_both_sides: true,
-            shipyard_guard_tent_on_water: true,
             keymaster_colour_unset: true,
         },
         cells,
@@ -521,7 +520,6 @@ fn a_zone_byte_past_the_generators_is_left_unwalled() {
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     let mut log = Log::default();
@@ -593,7 +591,6 @@ fn the_connections_object_fault_ends_the_plan() {
         underground_wide_walled: true,
         monolith_channels_shared: true,
         border_guard_both_sides: true,
-        shipyard_guard_tent_on_water: true,
         keymaster_colour_unset: true,
     };
     let mut log = Log::default();

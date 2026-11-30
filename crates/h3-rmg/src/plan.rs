@@ -80,10 +80,6 @@ pub(crate) struct PlanInput<'a> {
     /// Guard (Q's, the second level's gate, the second monolith's) is tried after the first was
     /// placed too (on), or only when it was not (off).
     pub border_guard_both_sides: bool,
-    /// `quirk.rmg.shipyard_guard_tent_on_water` (RMG-QUIRK-8): a shipyard's Border Guards take
-    /// their tent in the far zone generator's zone as the original passes it (on), or, that zone
-    /// being water, in the shipyard's own land zone (off).
-    pub shipyard_guard_tent_on_water: bool,
     /// `quirk.rmg.keymaster_colour_unset` (RMG-QUIRK-27): the Keymaster colour +0xF5C as the
     /// original leaves it, no colour, so no Border Guard is placed (on), or 0 at the start (off).
     pub keymaster_colour_unset: bool,
