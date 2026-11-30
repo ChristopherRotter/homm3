@@ -75,6 +75,18 @@ fixes count as WoG, is settled by increment 1's survey, not assumed.
    into `original-data/wog/` (gitignored); nothing original is committed (ADR-0009). WoG's
    harvested gameplay data and names go into a `wog` pack (Q13's rule).
 
+**Decision at T1b** (the user, 2026-11-30, WOG-Q2):
+
+7. **WoG's and ERA's sources are read for facts only**, as `Heroes3.exe` is (ADR-0009
+   amendment 3): the released WoG source (`GrayFace/wog`, 3.59 alpha), ERA's engine
+   (`ethernidee/era`, `vfs`, `b2`), the ERM scripts and the ERA package
+   (`ERA-Projects/era-project-eng`, MIT, "Copyright (c) 2023 ERA-Projects", binaries only) are
+   read for insight; what is committed is findings in our own words and numbers, with addresses,
+   file and function names as pointers; no code of theirs is copied, translated or ported. The
+   two source repositories carry no licence; the package's MIT notice is not taken to cover the
+   WoG team's, Berserker's or 3DO's work bundled in it. T1e's ADR draft carries the rule into
+   ADR-0009. Decision 1 stands: 3.58f is sourced (the user provides its installer).
+
 **Agent proposals** (to confirm at T1e; change freely until then):
 
 - A `wog` pack depending on `sod`; the WoGify options as Tier-2 parameters in a closed registry
@@ -118,7 +130,8 @@ AI on WoG (a later AI epic, after the pack set exists).
   copied into `original-data/wog/3.58f/`; whether it runs on the user's machine (or under Wine)
   is recorded: it decides whether experiments can be played in it. The released WoG source:
   where it is, which licence; stop and ask before reading it (licence doubt, AGENTS.md).
-  **Stop for the user.**
+  **Stop for the user.** *In progress (2026-11-30):* the sources found and their licences in the
+  survey's §2.1, the rule decided (decision 7); the 3.58f installer is the user's to provide.
 - **T1c The diff.** Text tables field by field (3.58f against ERA, each against SoD); the
   scripts script by script (same, changed, new, removed; ERA's `ScriptsToEra260` conversions
   noted); the code: where WoG's code lives in each build (patched executable, DLLs, plugins),

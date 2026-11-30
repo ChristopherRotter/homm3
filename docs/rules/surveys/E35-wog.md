@@ -45,6 +45,12 @@ number of the WoGify dialog (`zsetup01.txt`'s ERM column), as the scripts read i
 | `Mods/list.txt` | 222 | `14f96ccac0a07deb66a160d42ac9ee42b1fbc28d94e699cce79432c3bd57e732` |
 | `ERA_Project.ini` | 405 | `cc18266d75688dcfd2852942958dc46cc5354a5a3c9efd9870ea5b681026d9df` |
 
+**The build is a public git tag.** The installation's own updater points to GitHub
+`ERA-Projects/era-project-eng` (`ERA_Project.ini`'s `[GitHub]`), and that repository's tag
+**`2.304`** (commit `233993be3eea4646b5c9f351e74f0bb51101adf6`, the head of `main` on
+2026-11-30) holds `ERA_Project.ini`, `era.dll`, `h3era.exe` and `Mods/WoG/Data/hmm35wog.pac`
+byte for byte as installed (checked at T1b): the oracle candidate can be fetched again from it.
+
 **The SoD base is Complete's.** All 291 files of the GOG Complete installation are in the WoG
 installation byte for byte (`Heroes3.exe` `aac39e8c…`, the four LODs, `VIDEO.VID`, the maps),
 except `SMACKW32.DLL`, which ERA replaced by its own `smackw32.dll` (138 752 bytes). The
@@ -404,3 +410,24 @@ non-goal.
 - **Observation** needs a copy of the installation with the mod list cut to WoG (§1.3).
 - **For the rmg lane, later** (no action now): WoG's `Rmg.txt` (+310 objects), `Rand_trn.txt`
   (rescored) and the 19 HD templates in `Mods/WoG/_HD3_Data/Templates`.
+
+## 2 Sourcing (T1b)
+
+### 2.1 The sources and their licences (2026-11-30)
+
+The rule for all of them (decision 7, WOG-Q2): **read for facts only**, as `Heroes3.exe` under
+ADR-0009 amendment 3; findings in our own words and numbers, with file, function and address
+names as pointers; no code copied, translated or ported.
+
+| Source | What it is | Licence as found | Use |
+|---|---|---|---|
+| [`ERA-Projects/era-project-eng`](https://github.com/ERA-Projects/era-project-eng) | ERA's packaged build, 306 commits, tags per release; tag `2.304` = the user's installation (§1.1). Compiled `h3era.exe`, DLLs, the mods, data, tools; **no source code**. Author and coordinator daemon_n | MIT, "Copyright (c) 2023 ERA-Projects": not taken to cover the bundled work of the WoG team, Berserker, Baratorch (HD Mod) or 3DO | the oracle candidate; data and scripts read; gameplay data harvested later under Q13's rule (decision 6) |
+| [`ethernidee/era`](https://github.com/ethernidee/era) (with `ethernidee/vfs`, `ethernidee/b2`; ported to modern Delphi in `ethernidee/era-modern`) | ERA's engine, `era.dll`, in Delphi: ERM, the mod loader, the LOD manager ("based on … WoG Sources by ZVS" in `Lodman.pas`'s header), the game's records (`Heroes.pas`); by Alexander Shostak (Berserker, EtherniDee); about 950 commits | **none** (no licence file, no statement) | read for facts (T1c, T1d): where ERA changes WoG |
+| [`GrayFace/wog`](https://github.com/GrayFace/wog) | WoG **3.59 alpha** in C++ (`T1`, `Lua`, `Data`, `Mods`, `Build`; 138 commits, last pushed 2018-05-18): the WoG source as released and continued by GrayFace (sergroj); needs a clean 3.58 install to run; its executable `WogT1.exe` | **none** | read for facts: WoG's own code (the receivers in `erm.cpp`, the hooks), as a guide to 3.58f's and `h3era.exe`'s WoG sections |
+| WoG 3.58f (October 2004) | the last classic release: an installer onto an existing SoD or Complete installation ("a full WoG package (3.58f)", all patches from 3.51 included, per [maps4heroes](https://maps4heroes.com/heroes3/in_the_wake_of_gods.php); also listed on ModDB) | WoG's own terms, unknown here | catalogued at T1b as ERA was at T1a, once the user installs it |
+| `Help/wog features.html`, `ERM-Help.chm`, ERA's manual (§1.8) | documentation | as the package | read as sources (labelled) |
+
+**Status:** the user provides the 3.58f installer (WOG-Q2). It goes into a new folder holding a
+copy of the Complete installation (decision 6: never into an existing one), which is then
+connected to the session; its catalogue follows §1's method into `original-data/wog/3.58f/`.
+Whether it runs on the user's machine or under Wine is recorded then.
