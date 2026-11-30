@@ -368,6 +368,23 @@ impl HeroPool {
         }
     }
 
+    /// `player`'s two tavern offers freed at its defeat (GAM-END-003; E10 T4, E10's design note
+    /// §11; survey `E10-teams.md` §3 step 8, `player_defeated` 0x4F11A0 at the player's +0x28 and
+    /// +0x2C): each slot's type free (its record and away record kept: a hero its owner's retreat
+    /// or surrender returned goes to the pool so, the original's step 1), the slots empty and
+    /// their returning marks cleared. Nothing for a player not of the game.
+    // rule: GAM-END-003
+    pub(super) fn free_offers(&mut self, player: PlayerId) {
+        let Some(tavern) = self.players.get_mut(player.index()) else {
+            return;
+        };
+        let slots = core::mem::take(&mut tavern.slots);
+        tavern.returning = [false; 2];
+        for id in slots.into_iter().flatten() {
+            self.set(id, HeroStatus::Free);
+        }
+    }
+
     /// Whether a slot holds a hero whose returning mark is clear ([`Self::release`] frees it).
     pub(super) fn releases(&self) -> bool {
         let held = |t: &PlayerTavern| {

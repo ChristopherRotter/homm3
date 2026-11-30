@@ -14,6 +14,7 @@ mod calendar;
 mod casts;
 mod day;
 mod decisions;
+mod defeat;
 mod dwellings;
 mod events;
 mod exchanges;

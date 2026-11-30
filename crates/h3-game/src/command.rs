@@ -262,8 +262,8 @@ pub enum MarketAnswer {
     },
     /// Gives `amount` of `resource` to the player `to`, 1 : 1, ally or enemy (screen `Transfer`,
     /// ADV-MKT-004): paid by the actor (`ResourcePaid`), gained by `to` (`ResourceGained`, to it
-    /// alone, saturating). Refused for a recipient that is the actor or no player of the game
-    /// (`Recipient`; until E10's elimination every player is still in it), then an amount of 0 or
+    /// alone, saturating). Refused for a recipient that is the actor, no player of the game or a
+    /// defeated one (`Recipient`; GAM-END-003, since E10 T4), then an amount of 0 or
     /// above the treasury's (`Amount`).
     Transfer {
         /// The resource.
