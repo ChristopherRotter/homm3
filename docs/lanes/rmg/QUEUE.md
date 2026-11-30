@@ -4,9 +4,13 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 2 and 3 closed, increment 4 refined 2026-11-27, decision 11; T4a to T4c done 2026-11-27; T4d cut, decision 15; T4d1 done 2026-11-28, T4d2 2026-11-30). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`). Each task's scope in full: the epic's "Increment 4's tasks".
+Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 2 to 4 closed, increment 5 refined 2026-11-30, decision 19). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`). Each task's scope in full: the epic's "Increment 5's tasks"; each needs the oracle's set staged from the PC.
 
-- **T4e — step 7, the junctions.** Scope: RMG-OBS-001, -002; RMG-QUIRK-1's form (decision 11); the increment's exit (a) to (e), then increment 4's checkpoint with the user. Depends on: T4d2 (done). Also, found in T4b: step 1 gives no town choice for a start position of 8 or more, where the original reads past the colours (RMG-QUIRK-4's class: type it). Status: `ready`.
+- **T5a — the pile ring, read.** Scope: exit (e), code reading only: `rmg_pile_outline_trace` 0x535EE0 and `rmg_pile_bounds_compute` 0x535DF0 into survey §2.4; TRS-003 to -008 rewritten where they move. Status: `ready`.
+- **T5b — steps 8 and 9, the mines.** Scope: RMG-MIN-001 to -006, RMG-CON-022 (step 9's joining again with the carves' pending Border Guards); the ledger's deferred cost-1 cell carved again (decision 19). Depends on: T5a. Status: `ready`.
+- **T5c — the object generators.** Scope: RMG-OBJ-001 to -008, their constants harvested into `packs/sod/rmg.toml` (likely `cross-lane`: ask first, as T4d2's harvest), RMG-QUIRK-18. Depends on: T5b. Status: `ready`.
+- **T5d — step 10's piles.** Scope: RMG-TRS-001 to -008, -012; RMG-QUIRK-3's density filter, -15, -20. Depends on: T5c. Status: `ready`.
+- **T5e — step 10's hooks and the increment's exit.** Scope: RMG-TRS-009 to -011 (the Keymaster's Tents, none in `faithful`; the seer huts; the near zones); RMG-QUIRK-1's form (decision 19); the exit (a) to (e), then increment 5's checkpoint with the user. Depends on: T5d. Status: `ready`.
 
 ## Inbox
 
