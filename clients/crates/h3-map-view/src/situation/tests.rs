@@ -1045,17 +1045,45 @@ fn the_status_windows_writes() {
     let hero = ", skills = [120, -5, 0, -1], morale = 3, luck = -3, army = [[1, 2], [3, 4]]";
     let hero_selected = "select = { hero = [1, 1] }";
     assert!(build(hero, "", hero_selected).is_ok());
-    let town = ", silo = true, garrison = [[1, 99999]], garrison_hero = [1, 1]";
+    let town = ", silo = true, garrison = [[1, 65535], [-1, 0], [139, 5]], garrison_hero = [1, 1]";
     let town_selected = "select = { town = [20, 20] }";
     let (built, _) = build("", town, town_selected).unwrap();
-    // The silo among the castle's chosen buildings (Fort, Citadel, Castle: bits 3 to 5).
-    assert!(built.objects.iter().any(|o| matches!(
-        o,
-        MapObject::Town(t) if t.buildings == TownBuildings::Custom {
-            built: [0b11_1000, 0b10, 0, 0, 0, 0],
-            forbidden: [0; 6],
-        }
-    )));
+    // The silo among the castle's chosen buildings (Fort, Citadel, Castle: bits 3 to 5); since
+    // E24 M5 T6c (design §5.34) the garrison in the map too, by slot, the empty one left empty
+    // and the creatures the original's numbers (AB's Peasants 139); Blue's town none.
+    let garrisons: Vec<_> = built
+        .objects
+        .iter()
+        .filter_map(|o| match o {
+            MapObject::Town(t) => Some((t.buildings, t.garrison)),
+            _ => None,
+        })
+        .collect();
+    let mut army = [None; ARMY_SLOTS];
+    army[..3].copy_from_slice(&[Some((1, 65_535)), None, Some((139, 5))]);
+    assert_eq!(
+        garrisons,
+        [
+            (
+                TownBuildings::Custom {
+                    built: [0b11_1000, 0b10, 0, 0, 0, 0],
+                    forbidden: [0; 6],
+                },
+                Some(army)
+            ),
+            (TownBuildings::Standard { fort: true }, None),
+        ]
+    );
+    // A slot the map cannot hold: a count of 0 or past 65 535, a creature past it or below -1,
+    // an empty slot with a count.
+    for slot in ["[1, 0]", "[1, 65536]", "[65536, 1]", "[-2, 0]", "[-1, 1]"] {
+        assert_eq!(
+            build("", &format!(", garrison = [{slot}]"), town_selected).map(|_| ()),
+            Err(format!(
+                "town at [20, 20]: a garrison's slot {slot} the map cannot hold"
+            )),
+        );
+    }
     for (hero, town, select, error) in [
         (hero, "", "", "a write into the lists without a selection"),
         (

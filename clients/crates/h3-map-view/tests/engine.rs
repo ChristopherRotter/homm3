@@ -819,6 +819,54 @@ fn a_hero_off_its_file_tile_shows_its_type_s_portrait() {
     assert_eq!(row[..3], [0, 0, 8]);
 }
 
+/// Red's town with a garrison the situation gives (E24 M5 T6c, design §5.34: a siege's
+/// defenders), selected.
+const GARRISONED: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [{ at = [12, 12], class = 5 }, { at = [33, 33], owner = 1, class = 6 }]
+towns = [{ at = [16, 8], faction = 0, owner = 0, buildings = "fort", garrison = [[139, 5], [-1, 0], [0, 50]] }]
+select = { town = [16, 8] }
+view = [0, 0, 0]
+"#;
+
+/// A situation's town garrison in the engine's game (E24 M5 T6c, design §5.34): the writer puts
+/// it in the map (the original's numbers, as the harness writes them into the original's
+/// memory), the import gives its creatures their handles (AB's Peasants, 139: not the handle
+/// 139) by slot, and the town's status window shows them by the original's numbers again.
+#[test]
+fn a_situation_s_town_garrison_in_the_engine_s_game() {
+    let g = game_on(map_file(GARRISONED));
+    let stacks: Vec<(u8, u16, u32)> = g.observation.towns[0]
+        .garrison
+        .army
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|s| (s.slot, s.creature, s.count))
+        .collect();
+    assert_eq!(
+        stacks,
+        [
+            (0, handle("ab:peasant"), 5),
+            (2, handle("base:pikeman"), 50)
+        ]
+    );
+    assert_ne!(handle("ab:peasant"), 139);
+    let start = start(&g, &g.observation).unwrap();
+    let town = &start.table["chosen"]["towns"].as_array().unwrap()[0];
+    let army: Vec<Vec<i64>> = town["status"]["army"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(numbers)
+        .collect();
+    assert_eq!(
+        army[..4],
+        [vec![139, 5], vec![-1, 0], vec![0, 50], vec![-1, 0]]
+    );
+}
+
 #[test]
 fn what_differs_in_the_panels() {
     let g = panels_game(None);

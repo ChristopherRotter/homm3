@@ -2,8 +2,8 @@
 # clients/map/to-record.toml `seat-human-town`): Red and Blue humans, no computer. Red's hero on
 # (12, 14) with 10 Wraiths walks into the entrance (12, 12) of Blue's town anchored on
 # (14, 12) (a click on the entrance shows the route, a second walks it: two steps): a Fort, no
-# hero in it, its garrison 2 Skeletons (written by the harness into the original's memory: the
-# writer gives the map's town none, so the engine's map lacks it). The plan (`{ attack =
+# hero in it, its garrison 2 Skeletons (written by the harness into the original's memory, and
+# since E24 M5 T6c by the writer into the map too: the engine's game has them). The plan (`{ attack =
 # "Skeleton", by = "attacker", then = "attack" }`) plays both sides: the Catapult (Fiona has no
 # Ballistics) shoots the walls at each round's start, its own draws; the Wraiths (speed 7,
 # flying) fly to hex 93 (the one hex nearest the Skeletons on 100 within their reach, clear of the
