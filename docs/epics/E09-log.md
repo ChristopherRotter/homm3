@@ -7287,4 +7287,12 @@ weekly advisory failure of `master` (RUSTSEC-2026-0620, `curve25519-dalek` 5.0.0
   of `master`'s, met once the custom sets stood no Tavern; left out after a `TownBuilt` as the
   towns' views), `check_town_university` and `check_decisions`' `UniversityOpened` (a garrison
   hero, off the map, is a student too: `hero_anywhere`). No engine change.
+- **The stack** (the scoped verify's coverage step): the hygiene property overflowed its test
+  thread's 2 MiB in the instrumented build, the plans' value tree one layer deeper inline.
+  Measured with `RUST_MIN_STACK` on the debug build: `master` needs 1.75 to 1.875 MiB, the
+  layer inline more than 2, boxed (`spell_plan().boxed()`) 1.5 to 1.625 (the town lane's
+  `TRAPS.md`).
+- **Mutations** (each caught by the cover test within a second): a town's University opened for
+  a hero neither its visitor nor its garrison hero; a transformation adding one to a hero's stack;
+  a town's boat built over an empty boat on its spot.
 - **Versions:** none moved. Ids: decisions next 232.

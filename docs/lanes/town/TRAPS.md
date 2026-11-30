@@ -249,6 +249,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   hygiene's `vary` keeps for every town (`harbour`, as a Shipyard's offsets). A visited town's
   tiles meet the objects the plans lay out around the heroes: about one service town of eleven is
   laid out in `plan()`'s maps, so the cover test clears those layers (two of five then).
+- **The hygiene property's arguments are near a debug test thread's stack** (E09 T60b, the
+  coverage gate): proptest builds a strategy's value tree inline, and the hygiene property's
+  (`hygienic()` over the plan layers, `unseen()`, five more) needed 1.75 to 1.875 MiB of the
+  2 MiB in a debug build on `master`; one more inline layer (`service_plan()`) overflowed it in
+  the instrumented build. A new layer over the plans boxes the one below (`spell_plan().boxed()`:
+  1.5 to 1.625 MiB since); measure with `RUST_MIN_STACK` on the debug test.
 - **A draw added to `plan()` shifts every deterministic cover test's cases** (E09 T40b): the
   cover tests draw their cases from one runner in sequence, so a value appended to `plan()`
   changes every case after the first. Map Taverns drawn there failed three cover tests, then

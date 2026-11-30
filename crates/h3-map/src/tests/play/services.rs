@@ -150,7 +150,9 @@ fn served(mut plan: Plan, drawn: Vec<Drawn>) -> Plan {
 /// [`spell_plan`]'s plans with service towns (E09 T60b; [`services`], [`served`]). The properties
 /// of `play.rs` and `view.rs` draw these; the cover tests [`plan`]'s (the trades' precedent).
 pub(in crate::tests) fn service_plan() -> impl Strategy<Value = Plan> {
-    (spell_plan(), services()).prop_map(|(plan, drawn)| served(plan, drawn))
+    // Boxed: the hygiene property's arguments' value tree, one layer deeper, overflowed a debug
+    // test thread's stack (2 MiB) inline.
+    (spell_plan().boxed(), services()).prop_map(|(plan, drawn)| served(plan, drawn))
 }
 
 /// What the plans' games did at the towns' services (E09 T60b): the towns laid out, the boats
