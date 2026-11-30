@@ -61,6 +61,10 @@ pub struct Constants {
     pub rock_pictures: Vec<(u8, [bool; 2])>,
     /// The object settings by class (`object_settings_init` 0x41B500; E14 T4b).
     pub object_settings: Vec<h3_formats::exe::ObjectSettingsData>,
+    /// The connections' guard tables by monster strength 0 to 5 (0x6823F0, 0x682408, 0x682420,
+    /// 0x682438: the low and high thresholds, the low and high factors; E14 T4d2).
+    pub guard_tables:
+        [[i32; h3_formats::exe::RMG_GUARD_STRENGTHS]; h3_formats::exe::RMG_GUARD_TABLES],
 }
 
 /// A picture's `.msk` as `msk_load` 0x514610 keeps it for a template: the width and height in
@@ -215,6 +219,20 @@ fn settings_lines(c: &Constants) -> String {
     )
 }
 
+/// The connections' guard tables' lines, each named with its address.
+fn guard_lines(c: &Constants) -> String {
+    let [low, high, factor_low, factor_high] = c
+        .guard_tables
+        .map(|t| t.iter().map(i32::to_string).collect::<Vec<_>>().join(", "));
+    format!(
+        "# The connections' guard value tables by monster strength 0 to 5 (RMG-CON-018; E14 T4d2): \
+         the low\n# and high thresholds (rmg_guard_threshold_low 0x6823F0, rmg_guard_threshold_high \
+         0x682408) and\n# their factors (rmg_guard_factor_low 0x682420, rmg_guard_factor_high \
+         0x682438).\nguard_threshold_low = [{low}]\nguard_threshold_high = [{high}]\n\
+         guard_factor_low = [{factor_low}]\nguard_factor_high = [{factor_high}]\n"
+    )
+}
+
 /// SoD's pack's `[generator]`: the constants as mark strings by hero id and pairs in order.
 fn generator_section(c: &Constants) -> String {
     let marks = |k: usize| -> String {
@@ -248,7 +266,7 @@ fn generator_section(c: &Constants) -> String {
          (rmg_town_native_terrain 0x6408C8; E14 T3c).\n[generator]\nheroes_roe = \"{}\"\n\
          heroes_expansions = \"{}\"\nheroes_campaign = \"{}\"\nmap_limits = [{}]\n\
          zone_limits = [{}]\nlayout_cos = [{}]\nlayout_sin = [{}]\nterrain_towns = [{}]\n\
-         native_terrains = [{}]\n{}{}",
+         native_terrains = [{}]\n{}{}{}",
         marks(0),
         marks(1),
         marks(2),
@@ -260,6 +278,7 @@ fn generator_section(c: &Constants) -> String {
         list(&c.native_terrains),
         picture_lines(c),
         settings_lines(c),
+        guard_lines(c),
     )
 }
 

@@ -64,6 +64,8 @@ fn shores() -> Cells {
         sea: false,
         class: 0,
         subclass: 0,
+        page: 0,
+        terrains: 0,
     };
     cells.place(0, &entrance, [0, 2, 0]).unwrap();
     pend(&mut cells, 3, 1, 0);
@@ -92,6 +94,8 @@ fn seal_of(cells: &mut Cells, tables: &GeneratorTables) -> (Result<(), PaintFaul
         shipyard_sites_repeated: true,
         underground_wide_walled: true,
         monolith_channels_shared: true,
+        border_guard_both_sides: true,
+        keymaster_colour_unset: true,
     };
     let mut log = Log::default();
     let sealed = seal(&mut Stream::new(6, &mut log), &input, cells);

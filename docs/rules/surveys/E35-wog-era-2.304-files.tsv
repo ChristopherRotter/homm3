@@ -1,0 +1,563 @@
+# E35 T1a (2026-11-30): every file copied from the user's D:\Heroes3\HoMM 3 WoG (ERA 2.304 + WoG 3.9.20)
+# into original-data/wog/era-2.304/ (gitignored), paths relative to the installation. Hashes and sizes only;
+# nothing original is committed (ADR-0009). Survey: E35-wog.md section 1. Columns: SHA-256, bytes, path.
+8e3d4a11d5bfd02d094c126a35cb562b1b437bab18b81f298cfe2c671dbb8080	268761	CHANGELOG.md
+8924d4d610313adaf083f4ca3c7c0a2e232f6ee9b37f793beb0a42bd31e215af	13486	DebugMaps/Angel.dbgmap
+cb069b1860f779be31cb11729dbb4edd84b377bad048ef2f649b6ad7ddec0c68	19087	DebugMaps/Buttons.dbgmap
+d54ca67e42d12ab7a09e45b34693ecb8c3c75c34403db3ced4226b0c1f7e39c6	429462	DebugMaps/Era.dbgmap
+a52f708103bed171ebb4d447fe1b9d06d170e067ba2412173d414f4f6976ac4a	96641	DebugMaps/Eramap.dbgmap
+1bc212f898a03f5edf85e2d670e838a8cf15c03b3ada8a103107c6d653e54518	51654	DebugMaps/Erm_hooker.dbgmap
+35d79f1b6288931ac4e84fca39667a0e5e52ba03b1f32a23fba1fc6636062c7b	12734	DebugMaps/Fast upgrade stacks in town.dbgmap
+5e88a0a50587e64f097fa4540a631f250af828f9ca2c59e17e4ab25c5ba513ed	536354	DebugMaps/H3era.dbgmap
+492dcbd4098680d342e5bc7353cda4fbde52e8f9f616caf458d66652e1f96aa2	412929	DebugMaps/H3wmapedpatch.dbgmap
+c93b4d54f02894e8ab12f4eccb809706f37944a64b36b024979aa959abc8406a	22277	DebugMaps/Quest dialog.dbgmap
+fe52ac9b2bf997dbd864aa7338f4d38e57ca865aac440555d476eba641105559	89505	DebugMaps/Vfs.dbgmap
+cc18266d75688dcfd2852942958dc46cc5354a5a3c9efd9870ea5b681026d9df	405	ERA_Project.ini
+59f1fbd711966eee351a4a4fd9428b0b07c798a26b71cbda08e87eedb8e921ac	71680	EULA/EULA UBISOFT CAN English--Jan09.doc
+8716208856cb958e907df093c343dc91dd468e32b38424d1d312ad2aa4548cbd	73728	EULA/EULA UBISOFT CAN French--Jan09.doc
+4987164327a136f5951c02476d7ccc83bbed3301e03efd4638815935b6580b51	63366	EULA/EULA UBISOFT CS--Jan09.doc
+e50c8ede326925d8b15f775153664650a2f45d9768f6171f2f8a8b0e380020f7	72704	EULA/EULA UBISOFT Chinese--Jan09.doc
+a98a759c5386e17295320ba39f7ab00ea8277930806cafe04e4639c04fd7988c	85504	EULA/EULA UBISOFT DEN--Jan09.doc
+4cae12aa4e655d0bc66905f64e14045b8ed07e0e7e2013b4127eb93589308351	73728	EULA/EULA UBISOFT Export teritories--Jan09.doc
+33a470e68e940b5a32e558e4028e048efcead2af532ff1b91ed89636c056214e	75776	EULA/EULA UBISOFT Finish--Jan09.doc
+d3643b07c4959b2862b564c5672b4c1dce1bdec53464183a16393b5687654ff2	97280	EULA/EULA UBISOFT France + Canada (FR)--Jan09.doc
+0350d1050d4eb48ccd16e7162a4af2cf4057760fa60d6632f687ae8597c67f96	76288	EULA/EULA UBISOFT France--Jan09.doc
+110b126bd021da541cf3e3a699ab619b5f7c4a17227da1d8f48fe1fbe196e463	69623	EULA/EULA UBISOFT GER--Jan09.doc
+7c0439175c832d265fe7c602b796c8fc1198efcf2f025bb61d6b905f05d0a95e	75656	EULA/EULA UBISOFT HU--Jan09.doc
+ae165c269163345bc992991ea8fd6184b540b7b9842df9d41dc1de3b5ea6a5d9	72442	EULA/EULA UBISOFT IT--Jan09.doc
+4d4799e81552e374defbbe64d02cba11448f9b60b67018e31703e189638118d1	80384	EULA/EULA UBISOFT NLD--Jan09.doc
+6db7c10c8e48563f619ead8837caa218161844fb19ea4f263a94fcf802edceaf	78336	EULA/EULA UBISOFT Norwegian--Jan09.doc
+959937ec09c38e1c24b0b023e650340861210bfb51d3b71d0e5de2307ec1b1e7	86714	EULA/EULA UBISOFT PL--Jan09.doc
+ef505511ac98b705885bee668797944969453ba7d9e44aeaeb9f362b70ca72e1	179205	EULA/EULA UBISOFT RU--Jan09.doc
+38cf38051597fab4f682b1e91ea233cc3822307f4ae08ce123e5181786e147b4	60656	EULA/EULA UBISOFT SPA--Jan09.doc
+69f7414b6eebda7d1ab17df7a355068fa7fdd523157103df65b2806886c61936	84992	EULA/EULA UBISOFT SWE--Jan09.doc
+d9eb28c054f8c878c8944180d7a036aecf8cf2725f6a5a987fb68b7a009dc7f2	72192	EULA/EULA UBISOFT UK--Jan09.doc
+55879325a3148d7d794151e38fe7746c7bc1b8a3ea76edf6a547ff53d38024ae	73216	EULA/EULA UBISOFT US--Jan09.doc
+042d4d5ac476ce0e503fb58cab8e42b607d8c3c320903800fd88788c54a32560	5526	Help/DEP_tutorial.html
+f5bd5f0f4b6ce9bd810c219fe2dabc52a94ef3321399b39d65cff86d4a7d3a65	2916760	Help/ERM-Help.chm
+32d561eee603cac13ab642dde762f9f3bf0379732c01553d2a92f6db9cc1597d	81997	Help/Era manual/era ii changelog.txt
+17245f6debdd23f314bb5cccc678b99e6607ce1d45df422fee8964c52385fb5d	14075	Help/Era manual/era ii.html
+30353c0c34d9c69ed2408e13ac731fde2e307c3e1312d2dd7a608555ea65a5ea	214150	Help/Era manual/era iii changelog.txt
+55194cc912d7e5955ed6b15c9792c49c526e5350e067f8cbee5d1ec27ce66d7d	19567	Help/Era manual/html/builtin_changes.html
+c99f48ef1abc0d4f7aab80af612d2ff42618d57a54441a228c705a4becead467	10235	Help/Era manual/html/credits.html
+e1cf184057edeb777b567a578f7178951b3197f41f3595d3a5e410576e88e1c1	12318	Help/Era manual/html/css.css
+63c2d29831fc2e0b4ef3464a2d6ae5cda43d10838ea57e5b37b0bb0ad2902fa5	17784	Help/Era manual/html/era_sdk.html
+4c35cddb284153c0caa7e76a2dbd2c01ef108780cdbc5d5ca4c80f3fbcd06bb5	97	Help/Era manual/html/erm.css
+500870ca501fb990458ac9a51ec0a38e0d950cf5e33e2cc3ce3ee2879e91374c	12480	Help/Era manual/html/erm.js
+4598637e6b1f418e8a89d15ebd8c315050c3003de9ea8f0b104ed6936d81b3db	751	Help/Era manual/html/erm8.css
+9c52a0beaba206f9f1051c84682695a486db62b13b258459f0d33da79ad5ef16	9986	Help/Era manual/html/license.html
+7d2923bfcd93dc89196ed78993da2a91d3d5d61ec6974ab70f954bbbe40b743c	14139	Help/Era manual/html/main.html
+5da3e0d7004f4df7ac8c16b23ff753010ff29eeeba54dbd77eaeda051a0899fc	38665	Help/Era manual/html/new_commands.html
+a93bd01b2bcc84895f6aa6c36a88f3b16ee94cbb87e633f00972193d6322c818	28718	Help/Era manual/html/new_events.html
+7fce4c9177c112b87af5f1019ab31d9f0d4914ba834c41f747f4d536d0f32663	21774	Help/Era manual/html/plugins_and_patches.html
+34a970734e5d6e78ebe97869ff280518bfa2cb00a4ca1987ef99739c267aee4c	9946	Help/Era manual/html/scriptwriter_notes.html
+3b551cab8ac841f544f3b62b63f50c671f6236ab7107549f5c00c3a2b0be1389	14565	Help/Era manual/html/soft.html
+3681ca41512c178ec010b3d4e433d4cf3dd226eb61b5cc0fbbc03e6e6b6aafc8	43419	Help/Era manual/html/standard_colors.html
+2fc37f695e16808d598315771fc75904c13c00a31e7a51681a30ac58c77be923	1726	Help/Era manual/index.html
+64d74fa52133603a18150c9c6abefdd217ef5c8e5605affc45b4fed840779f24	18776783	Help/FizMiG v.2.6s.pdf
+ca9a0f18e7ae046bfdb3db8f4235ec0a8e8415809f924eda529f127e30efbd43	38201	Help/Screens/alt-codes-tutorial_3.png
+cda490bedaaa53800358e3101bace1e5a91401e6739e846d2d0083db770b7d95	655134	Help/Screens/era_main_menu.png
+6858bac995102b6100d2f8a746ecf4d6f935e351ec800928076e40ac94698cab	387755	Help/Screens/era_rmg_settings.png
+2c546a8106ad63542b2f247f422302181ae2fee2f197b6fed9d8b5ee457de0f9	886447	Help/Screens/era_trainer_dlg.png
+caaad1b2030d045b334dc428fd76feffad270600e94a7cd494db6ea200b05609	1010	Help/Screens/player interface palette.png
+6cf945203337ac5a21984cfa183a1337f0f4b60ac8e9977e2f275a906d6c4b64	172498	Help/dep-tutorial-content/images/image1.png
+3e95905c2e87c41f5b8a03e7d9a3b5932f91482afa5c90a2661a1fa28d9163ac	163622	Help/dep-tutorial-content/images/image2.png
+60b81831e650a4b00854f8d4d13ae6ce717667eea69fe9bf413868d26d416a86	16476	Help/dep-tutorial-content/images/image3.png
+9dffec69b5d15f0a9f78502adb7d52c179c7d9db8ce0d193276d09e1ec3a84e0	14806	Help/dep-tutorial-content/images/image4.png
+e68b7218d2826f6dfe5e1e561977d4692745f33fb7368a011b1ed37862fdcd75	283203	Help/dep-tutorial-content/images/image5.png
+02ffe89b6b2f9f34b70aa573eb916614507bbab7e2f630f7ba2b5c5f9f8a2eb2	151707	Help/dep-tutorial-content/images/image6.png
+5c9d1dd0967df2bbc40c2cbf318e702fa9297fd17f7b18c11c8ab0e62cc75800	282850	Help/dep-tutorial-content/images/image7.png
+476dc1c4bc617369dd12a06f639b8807c9f71fc64785db1cda19c8b0ca2e8391	10077	Help/dep-tutorial-content/images/image8.png
+fd5001974b1e1c935587721f982b70c05c977cf6b0dea0d813de35c5f9320b30	185103	Help/dep-tutorial-content/images/image9.png
+bfff916f6beeea819e18a0a3d8b3875de456073346d2babbc484468ab98ef223	20581	Help/dep-tutorial-content/locales/en/tutorial.html
+16475aaa378c119e9498f4c397465ace52912034ef9b4c9b93fc61d99a4eea09	13030	Help/dep-tutorial-content/locales/ru/tutorial.html
+f31a55233b04adac013d6aa785f0cf0f8cc5c482d0ba9b2b5c5809db3b9e3dc5	25409	Help/dep-tutorial-content/scripts/main.js
+3ddd15ccf202879c23d7867033a91b0aeb6570acd92149eb4b0ac2e7231ea161	906	Help/dep-tutorial-content/styles/main.css
+561702e2d43e8e22ad62cb19c737ce1b058edc2f39dc38d38394afccbb701c86	648196	Help/wog features.html
+daead6474b64e3354155e5d1ca7aad774d633f0a073ac0d383e364625850b513	1090	LICENSE
+0e27c8267c4c4054b805e53d93b5ece7b97971555d75f3b01c8da2c4850c378b	77129	Mods/Era Erm Framework/Data/s/lib/9999 era - consts.erm
+b1ca326f69b2972ef1e3be1bfdf48cd830e7a9714f21b1d3bea2905106b541ef	6418	Mods/Era Erm Framework/Data/s/lib/9999 era - key codes.erm
+9cecab0bf658ad807b27cb9f783c220183dde8f580adb61e72044d6692de530f	114009	Mods/Era Erm Framework/Data/s/lib/9999 era - stdlib.erm
+bc86f8f4390703a8ca8d8a387e376167db7d06aaeffb9bd565890f7fe0f28a95	3356	Mods/Era Erm Framework/Data/s/lib_end/-9999 era - stdlib.erm
+6b34b1a3f4c6635d87a822717b179c78d0b73f630fa2fb251c968de3ef9a811b	19	Mods/Era Erm Framework/description.txt
+9a09414fa27b345f4167ee90ac3b1e016a5f013de7848c248aff7fcf4a11b22b	128	Mods/Era Erm Framework/description_chn.txt
+6b34b1a3f4c6635d87a822717b179c78d0b73f630fa2fb251c968de3ef9a811b	19	Mods/Era Erm Framework/description_rus.txt
+8190ad0e5cebc89b744b36f9483a0e2f523551e6c69917a8526cfb70d7410a87	4286	Mods/Era Erm Framework/icon.ico
+f08fceef2450d1c5be14cf3bb2218fb82c159f74616adacd2be3a1507655cffa	656	Mods/Era Erm Framework/mod.json
+04b5d45493ac788c62face6c75069fd1458294fe0b36b10f139cfc1a1969dae8	3220	Mods/WoG Fix Lite/Data/MapEdPatch/objects.txt
+5d6460f521ed054e1e151d9e4516401f83227192114104597fd5649e72d2a47a	2030	Mods/WoG Fix Lite/Data/WF_Advanced.pac
+fade73e58ceea03873fddc916c2241a76cdbeee7b00fe700bdfe553e5a443e38	26639	Mods/WoG Fix Lite/Data/WF_Archer_Bonus.pac
+e9fdfe20ba96812b514a680642663b44c6e08e1d52e0210cf7713156d519466c	384639	Mods/WoG Fix Lite/Data/WF_Archer_Fixes.pac
+dc36d9de4e2f9a0ba8714bfa8f69141d7137a9e3f9b1f05b26bcaf0e159499be	801572	Mods/WoG Fix Lite/Data/WF_Archer_Removal.pac
+f2128163bb9e27c34f12c198a0c5a13528ab5ec20edc1e439ad9904fa12caebe	269690	Mods/WoG Fix Lite/Data/WF_Archer_Supplement.pac
+2ca7c0b9b3b309db15cab0e8f81ac46012bf458e8a39b93804bb8f7a0f07cc93	9379371	Mods/WoG Fix Lite/Data/WF_Objects.pac
+a189f18f4fbf3419a1f7c3402b0e5fe814a8bb8bd14516a1e345b248f364c0a0	1177904	Mods/WoG Fix Lite/Data/WF_Towns.pac
+20f7b348753584dc0b9b66f227223f7fa0d28b2f084b7cb3b4c9ef1b67eae036	15894409	Mods/WoG Fix Lite/Data/WF_creatures.pac
+c01c14bd94640dbd6f5fecb59456a32ae8d6e35ee702b0aaca584852feecfa48	1047418	Mods/WoG Fix Lite/Data/WoG FiX.pac
+856da718368a3dc3f3a479ee040f19ccdc7411a7472a7e322047b73fc8dff1ef	9579582	Mods/WoG Fix Lite/Data/WogGraphicFix.zip
+6a608b8211a34be896a587b1649f3b9a25e6e5a6c9d708c1b7dd4cc0a634dcd3	2545	Mods/WoG Fix Lite/Data/objects/wogfixlite_objects.txt
+dc3a8d1ae8519c03b60b8beb4caf44e5bb2a9dd0e67864c00ff092d06ccb9cdf	71299	Mods/WoG Fix Lite/Data/wog_fix_lite.zip
+53811fa429867ec3d2f38f230a7d1d5f454fe985523d0e51ba0fa193f26de822	30056	Mods/WoG Fix Lite/Data/zvs/cmp.res/11_001.bmp
+fc38891ac561e401fb164f941206d08a0fbba30c773d2b1c8fbdbed5c18a6792	30056	Mods/WoG Fix Lite/Data/zvs/cmp.res/11_002.bmp
+1bbd29b0ecb55dd3bfeae6aee2b45175fac0e5d978f1891f952a093ee7ff3fd4	30056	Mods/WoG Fix Lite/Data/zvs/cmp.res/11_011.bmp
+e8101d935a5322e1d0b2854d1f8134d4509890606eea22f390d6a78b6424d304	30056	Mods/WoG Fix Lite/Data/zvs/cmp.res/11_015.bmp
+4bdda87e48f4dcbea9a246a1c760b5223e45edcb086b21ed2d29b58f2abbbb36	208931	Mods/WoG Fix Lite/Icon.ico
+7d0d8c49c1e15b186875b211d0e5dbc3b9f1756dcff495db7e829d3e7a2b0b01	2712	Mods/WoG Fix Lite/Lang/wogfixlite_RMG_CustomizeObjectProperties.json
+2ab016ddd0a5b7d66938a7029ebbf1ef4b1a4ffcff4838a9d5c22681aed8dbf1	760	Mods/WoG Fix Lite/mod.json
+de902887b3089f70c56a6ddd644f4a409d7c9455b3aa01f03eb05dfa4482d86d	439	Mods/WoG Fix Lite/readme.txt
+1d16de7d78b6497bc7a0963a346f5275a2d348abe91e3582b18376d370e93c28	358	Mods/WoG Fix Lite/readmecn.txt
+18fdf9c761dccf16a5d3b8713e525c9cf8d2348bee01ed87077e2297744d6855	514	Mods/WoG Fix Lite/readmeru.txt
+f90ec02e92b5ad63154562e891558345233f45395e952b9f9e126edccf8c969b	79173	Mods/WoG Scripts/Data/s/1 wog - cheat menu.erm
+520d1f16976a7a6da03399fa01e72b24bda58ac9f9c60651fe8de7cd58e0efa9	13883	Mods/WoG Scripts/Data/s/1 wog - cheat menu.ert
+99ccefd7d4e61b55a7ce4f3bff53bd33ea0318e20010c85936d5c236ac159800	4463	Mods/WoG Scripts/Data/s/10 wog - new battlefields.erm
+dee35ac705f72f9dabd74b4063b6a2145f27e3778918af347395435ccf48d817	20122	Mods/WoG Scripts/Data/s/11 wog - neutral town.erm
+b20d99d2a83029603f971b114e048dc57bc2d3b09977f19d0696c323fb12ddee	1125	Mods/WoG Scripts/Data/s/11 wog - neutral town.ert
+ab051eccf40d758b3ef11d3390f84ce02626219fa50f94516ff74d054b9bc840	13550	Mods/WoG Scripts/Data/s/12 wog - commander witch huts.erm
+c4625309040f1b9fe57dc1c7e7f72e5b6174efc6a808cc3707844f13abf2a323	1672	Mods/WoG Scripts/Data/s/13 wog - monolith costs.erm
+6d0761637e3105a5fe2d89213574ec547266579f65db54dd0b945945eb6e9013	1515	Mods/WoG Scripts/Data/s/131 wog - towns start without forts.erm
+fb9336e7b8ce36251dc27a3238121b6410f58f58b73aa1d53392139f4bb4ecbb	1101	Mods/WoG Scripts/Data/s/132 wog - treasure chests more gold.erm
+e081bb76342f4a7d55e0d2124635ef1a45e1847c942d18d657fc34dc5c8ebe7b	2200	Mods/WoG Scripts/Data/s/133 wog - dwellings have upgraded creatures.erm
+bf6cefb25dcddf49ef8a108797d4598650b74466c6eec179113f9202b24047c3	55566	Mods/WoG Scripts/Data/s/14 wog - tobyn's scripts.erm
+a6a80e023996f16edd0e61d33fae0b582e22e3369f1cfce1f43de9912c2927c5	4786	Mods/WoG Scripts/Data/s/14 wog - tobyn's scripts.ert
+a0ad12e9f33ed38e8ab61b9437fe6b271879d9972961e2233538aed1238ce5b9	1263	Mods/WoG Scripts/Data/s/145 wog - no cartographers.erm
+3be4ff8d8d95d8b6fcfd2e5e2b275f9cd6236dde18832f13b8e0dd607a6db121	2715	Mods/WoG Scripts/Data/s/169 wog - towns may be renamed.erm
+2d34df15c931ad7d0c791caf6f1a246497f000d7e34ddc619374e73bfa99ec57	3126	Mods/WoG Scripts/Data/s/17 wog - protection from the elements.erm
+530fe082027a4c7f71fb7ed3847f97717ccff49410a7f3fe49aaa754d3d97645	1069	Mods/WoG Scripts/Data/s/174 wog - universal creature upgrades.erm
+d6d43962a0988b77559ceafa0bd08220e3c4f8b348e943f049de1ee1e40d1e43	7239	Mods/WoG Scripts/Data/s/18 wog - forgotten shrine.erm
+c424adf3b6e1704c1816993da18e1f3b20293f6ad006da976d75dfb10d02a57a	1328	Mods/WoG Scripts/Data/s/18 wog - forgotten shrine.ert
+789cba261de48fc7ea6c8ac65abe6bd78744aa8a1fd8c757e589f5830a92925f	1720	Mods/WoG Scripts/Data/s/186 wog - choose commander class.erm
+6dc79a4c0bfa3cb66903e176d3f31873928f2881f803002a25101d78bdc58978	1462	Mods/WoG Scripts/Data/s/187 wog - heroes may be renamed.erm
+74ecf9a8afb3135734cc01c10bcc86ae0f50b3eed676d0ad1f6c8d66a122e2d6	11001	Mods/WoG Scripts/Data/s/19 wog - piercing shot.erm
+6abaeef4154b4ba612ca5c38a8a37bce1b19227bdd1bf1b889ffffd224e3d3bd	11010	Mods/WoG Scripts/Data/s/192 wog - transfer owner.erm
+bc606497d26f7e5dccfe0e5fd307f96e9521994172c94f97180d83c8b16ceae3	1285	Mods/WoG Scripts/Data/s/2 wog - commander sanctuary.erm
+7cad0d1b0db0859d5e15aa5a4e64ca01644d462e5974f179d6f7cf4cbb3e91cc	965	Mods/WoG Scripts/Data/s/2 wog - commander sanctuary.ert
+1be0685e820732abd060bf8c60b730e749e1e9304fa09216162ba44517b24a5e	29491	Mods/WoG Scripts/Data/s/20 wog - espionage.erm
+e2eb0ee20785eae57a4bc7587a35e6c2307bc15f02ad62838d68d3d96a2f0207	7064	Mods/WoG Scripts/Data/s/20 wog - espionage.ert
+ed5574692c5d88b52f6bd5eb1ef822531f2ca46c044d1e13f58b08bfa38eef1f	36804	Mods/WoG Scripts/Data/s/21 wog - neutral units.erm
+9b9da684faba8fcaa507394b0a73a0941a35272f8b613aca8f9be7db3a148c51	489	Mods/WoG Scripts/Data/s/21 wog - neutral units.ert
+20fb8b50f018589e68b30bf6e1d08a3bad07383831df7fbd7ca3c09905f1f4d4	12862	Mods/WoG Scripts/Data/s/22 wog - metamorphs.erm
+1ad47e05db4fe3245b788bde558ccb4b70cd037166ecb4ca0c7a116c3975b8f2	14673	Mods/WoG Scripts/Data/s/23 wog - enhanced war machines 2.erm
+5afcdfe288b07f9dcf7df785d304ace919e141638b6f7a000ca61b2784462da5	644	Mods/WoG Scripts/Data/s/23 wog - enhanced war machines 2.ert
+5aa9b7134850333faed4bb3603e39585cd116bc4ca53c6583c8b225099ee24d7	33789	Mods/WoG Scripts/Data/s/24 wog - enhanced war machines 1.erm
+22b523a080001fcb014e876b4ff765b207db7e30057abbe194cd3fb165a159b0	3193	Mods/WoG Scripts/Data/s/24 wog - enhanced war machines 1.ert
+7c488aa2f49cd4728aa221b2c66a985220a5cfd55e6bedebe7b74af39f0f8896	5207	Mods/WoG Scripts/Data/s/240 wog - warlord banner quick options.erm
+9fd7a30387769f783f5fa090183891ac3485a298eed5b3cd4e20e77a72a9a9e8	2168	Mods/WoG Scripts/Data/s/244 wog - hero list reordering.erm
+aafce884bafe1deee708da8e6385fe020b462f9ef430cacc3b3c43933c810fc4	909	Mods/WoG Scripts/Data/s/245 wog - creatures level 7th only gain half experience.erm
+d1ef949f415e8887ea97ad7634164d617edaad811a0710b53a32a35a5582bd8c	3320	Mods/WoG Scripts/Data/s/25 wog - dungeon of the dragonmaster.erm
+809274db1fa786cff0eadf608cb4575c0e22e4d468b6b7d723702727ff3b7165	538	Mods/WoG Scripts/Data/s/250 wog - life without towns.erm
+0e86c06be242445efeba1d853cd38da3e7deceb018e0d9cf08e147e2a2e3f6cd	2119	Mods/WoG Scripts/Data/s/251 wog - no free neutral joining.erm
+82b39fb32f7c0c0803cc35fd59a11ffafd3763318987b0426d8acbe2f650374a	2869	Mods/WoG Scripts/Data/s/26 wog - mirror of the home-way.erm
+dedc4b725eef5011e16dad20b5937862a7056304989ce00d90e27328336f9baf	20131	Mods/WoG Scripts/Data/s/27 wog - enhanced commanders.erm
+0aaf518fe9fab69522372a3384714173db39967f3d8be0bd4b3ae3f38f6d1090	49063	Mods/WoG Scripts/Data/s/28 wog - enhanced monsters.erm
+e052fd290652af6133ecd51b36ec30737758b3cd18179ff4ab84bad7b3c0847d	9961	Mods/WoG Scripts/Data/s/28 wog - enhanced monsters.ert
+f2922e6132ba9d72aed445490e2c35d84ed085e5fd66b03392ec05c895ca919d	19152	Mods/WoG Scripts/Data/s/29 wog - henchmen.erm
+5493def458141fe2509d8f20b95a3d8a99fecf79b7e1d80d5332b97c13324fbe	1567	Mods/WoG Scripts/Data/s/29 wog - henchmen.ert
+d148365f63ce30cc6196ad78518ad84804e815e857573cf55bc83b4cae2ece9f	33322	Mods/WoG Scripts/Data/s/3 wog - secondary skill text.erm
+324ad8d1bd618ff58914e730830bf813e3a119dc3653f53b2d2df800589243a2	46071	Mods/WoG Scripts/Data/s/3 wog - secondary skill text.ert
+782e7196e4b8389ede049e7d5a8ff683e535dba97be694b69c8c0d1a93df88a6	44316	Mods/WoG Scripts/Data/s/30 wog - enhanced secondary skills.erm
+132eb3fb343f29ee01e4c923210a7c0c4f3fbe4e0c4c8f6ad3176c8b56fcc6b5	4028	Mods/WoG Scripts/Data/s/30 wog - enhanced secondary skills.ert
+ea6a2e127bbdf9416566dcc51f13a23ebedc31b867e6af0dbbc279da2b0cbf57	11302	Mods/WoG Scripts/Data/s/31 wog - creature relationships.erm
+f5aff807efd24727225a6a8e8a9f49265cf28a45b1216ad2bd1e216fd69f6afe	954	Mods/WoG Scripts/Data/s/31 wog - creature relationships.ert
+9f75191158134394abd27b504e2e1e41eafda92c07620f81babd83b53a1e71a3	3039	Mods/WoG Scripts/Data/s/32 wog - berserker flies.erm
+7524dcf8f9f32201a675a1b700aab682837549baee1183f3f424bb12ce16b935	28799	Mods/WoG Scripts/Data/s/33 wog - castle upgrading.erm
+cee4372634b66bf7091427760b282169fdf452d9484b3944d4f9c1350617c984	34424	Mods/WoG Scripts/Data/s/34 wog - emerald tower.erm
+63c31170e82b63d66ce7d18a149f7f2b7bdb990dba0be7763211739b9bb6d980	8250	Mods/WoG Scripts/Data/s/34 wog - emerald tower.ert
+39feb62ee98e21359610d969527b3b4a71e883801db171ae9ac48dad3748eab8	4417	Mods/WoG Scripts/Data/s/35 wog - obelisk runes.erm
+6c2a8ec807b493a2dac2f108b8f3debfde260ca772c9d1443675cb0f62a06832	27765	Mods/WoG Scripts/Data/s/36 wog - garrisons.erm
+cfc968ad6dbd78a850da58872b54eeb290818131ab3da3b603b38154acf0dc79	1636	Mods/WoG Scripts/Data/s/37 wog - battle extender.erm
+27c4089cf86e3e6b0c5afa6fc440b82f6f05ca57f5f23e5adcb231e2c758d16e	750	Mods/WoG Scripts/Data/s/38 wog - first money.erm
+6119ac69eca80498b0090523ceecb4cddcdd610f660e00c09d881df40bb8504f	18561	Mods/WoG Scripts/Data/s/39 wog - hero specialization boost.erm
+00474a5d930bfb35ef110cee52a89072842e6a0fdd02bc738cc8ee109acdfaea	7109	Mods/WoG Scripts/Data/s/4 wog - summon elementals.erm
+7f11453f40cdc95047f344c955195929725ba617ccb420788a29818806722e7b	10448	Mods/WoG Scripts/Data/s/40 wog - karmic battles.erm
+1b6df25c8004f8d5f1a3b48673e1b2dabaf241cd64fc095474065b2ee125383a	31098	Mods/WoG Scripts/Data/s/41 wog - rebalanced factions.erm
+c7835df89d1bbb1cc00fd7073ecdfa4adf956d8f9b9ad485bde5aacfd91c463d	17040	Mods/WoG Scripts/Data/s/41 wog - rebalanced factions.ert
+4f03a484a5b64367917bfb671ce314b5a2ed23269afdfa4bca2997bd94b4cb0b	32568	Mods/WoG Scripts/Data/s/42 wog - mithril enhancements.erm
+013f51b594d5e82f820a0dcb81da05e5ff110aa43d46360b306b44b36a6a8e21	11702	Mods/WoG Scripts/Data/s/42 wog - mithril enhancements.ert
+a4889a0be6ee51451851457c080ce99ffc21283b9bfc8e67f0f25e3220c2ead3	10701	Mods/WoG Scripts/Data/s/43 wog - mysticism skill enhancement.erm
+3db3037dc938a7e7aaadb1b5a58ebb51941313fc88fd9ff4050fbb4a1817a9c8	13830	Mods/WoG Scripts/Data/s/44 wog - cards of prophecy.erm
+c5c1c948f81db0fb836cd57c24b869578deaa97efdd534690d67f3a00fb0c335	2122	Mods/WoG Scripts/Data/s/44 wog - cards of prophecy.ert
+9b9612a8edeee55d59601ad3d55918850a7c9640ad03b3f6948a55af58d4d8b5	15745	Mods/WoG Scripts/Data/s/45 wog - living scrolls.erm
+b6ffcb125018148a926fd3196a7f7cc50ae43f122fdb8f9840f7d6d58fa7ec64	15808	Mods/WoG Scripts/Data/s/46 wog - summoning stones.erm
+6ad3c9ea15ce65c00c38ed2f9c860522739e08f8b2055a048a80eaae8f219c51	2762	Mods/WoG Scripts/Data/s/46 wog - summoning stones.ert
+1cad22aead1b7e0008a3594c01e7e22241daef8b1990786eaf8eb9e4d5d881eb	13257	Mods/WoG Scripts/Data/s/47 wog - treasure chest 2.erm
+353c4d31645da71f56aed27b1b7da82a83a8a01b462677abb166626f3fbf0169	2100	Mods/WoG Scripts/Data/s/47 wog - treasure chest 2.ert
+519d4f10d911cf164dd70127dc4d5b9101f79965bb93e7e9917f67e002a06928	77047	Mods/WoG Scripts/Data/s/48 wog - adventure cave.erm
+07a37a8d50c52303c125b17aef10c64f5e8374a539cbcab52164d5bf7cf32e23	46407	Mods/WoG Scripts/Data/s/48 wog - adventure cave.ert
+062b29dc0e285e9432841f53be17cfa57d675edc37b707560ef381a3bea84545	8654	Mods/WoG Scripts/Data/s/49 wog - chest.erm
+4e680b8853615d9a84f2d91ca56e831e58d9541b328f3d26334b9b1938b6b843	1302	Mods/WoG Scripts/Data/s/49 wog - chest.ert
+4875e5ecc21b5267414c73f3950ef39f33992545fb8ef5516cebc2b39741ca7e	54614	Mods/WoG Scripts/Data/s/5 wog - enhanced war machines 3.erm
+96d5d2626f50c9e71edff2ae120a63441e179909dc87ccd83c69e3d322c509ac	15989	Mods/WoG Scripts/Data/s/50 wog - school of wizardry.erm
+a049d0dff9dd16f9908ed0d329dd992489c6c356dd42f5a9a0d4556c5298c5c8	9134	Mods/WoG Scripts/Data/s/50 wog - school of wizardry.ert
+76b782007542be399132af2c972863b1cf4ef4d54a6ae3af905c148073d67506	3940	Mods/WoG Scripts/Data/s/51 wog - spell book.erm
+e162f159ed38157e4622fc81a92463cc027efd0087643791dad5188265976a3c	1585	Mods/WoG Scripts/Data/s/51 wog - spell book.ert
+c25800ae5cbc62a8b4d1690cbd3f733bab1ea420bcd3af615a0dfd42a3576ff0	74801	Mods/WoG Scripts/Data/s/52 wog - artificer.erm
+5c965ca95b40a106e60ab46f691f24cf1c3ee9029f3d2a99233a4f97bd4b0ebe	7249	Mods/WoG Scripts/Data/s/52 wog - artificer.ert
+36c2a79420f99f7dc4d4c99ecdcc566b3afcb9c53c233d737d6ebe5015bbbff8	64814	Mods/WoG Scripts/Data/s/53 wog - map options.erm
+191e852da9a3f4065917c92a4aee1d645480608ba3c6f53957b75e0c64641759	2217	Mods/WoG Scripts/Data/s/53 wog - map options.ert
+ca1f012eb423274cab11bc91194bce63ebb3af8c77ad177ed25edc2d5b2fdf8e	3813	Mods/WoG Scripts/Data/s/54 wog - enhanced dwelling hint text.erm
+c7a6bcc53ddbdec219ad147b0d53b898454acaa05bb6e74aad02b726fec34f80	31844	Mods/WoG Scripts/Data/s/55 wog - sorcery skill enhancement.erm
+0837e1d6221e6518b2e640368eaae02c8e4335c1d954435e89bf9b997303d248	7874	Mods/WoG Scripts/Data/s/55 wog - sorcery skill enhancement.ert
+aea0bbb1f68a98679005f79ea90c5a979eacd564b68a21fbf7c1facb55acba28	22679	Mods/WoG Scripts/Data/s/57 wog - freelancers guild.erm
+7ae23e1b1e49cab28cb0d23b83b402907cd9ee8eb335dbf5adc7e13fa01570ba	5879	Mods/WoG Scripts/Data/s/57 wog - freelancers guild.ert
+0ea6ae0550c61c6e79fc7a6d836a588fbdf3192e450eb4b7b1b98ca517413cad	25886	Mods/WoG Scripts/Data/s/58 wog - week of monsters.erm
+403c903beda35690ec140ad7c51a11046d41e72a4c373277d22a43e22118cfbb	2391	Mods/WoG Scripts/Data/s/59 wog - masters of life.erm
+07861e4086028e224049c748372e16340525680e9ddbc6ed4a8c3683368912bf	3982	Mods/WoG Scripts/Data/s/6 wog - random hero.erm
+83b87619433b198754276cfca6a286b615791d3a078e6fe3d80e81860ba6f916	3547	Mods/WoG Scripts/Data/s/60 wog - alms house.erm
+073911435b96088f4dd2562b69f9a95b3240a97bd7fae0a6536ecc6f8f60146c	1819	Mods/WoG Scripts/Data/s/60 wog - alms house.ert
+aa3bb15e4095876cd6dd43d97f9ba6060d7097d642024a1fa4da02d637e72ffe	10316	Mods/WoG Scripts/Data/s/61 wog - potion fountains.erm
+6fa0a60419c9e0f4de7300a281438d8b7fcbd5e5a96039c1755b88e5fafdb91a	3537	Mods/WoG Scripts/Data/s/61 wog - potion fountains.ert
+678e0b6935797e513c77fdd11583dc4f19aaa33de17add1dc33b2117bd980222	10903	Mods/WoG Scripts/Data/s/62 wog - battle academy.erm
+9bd7c253c9a74c22d88dfe427c6637963beec49904c14a45c543d887ca0fc781	5395	Mods/WoG Scripts/Data/s/62 wog - battle academy.ert
+b33f8b5bcd300ebb51378663c7f05bdd9e0aa1396622c8705fed269699194d41	6954	Mods/WoG Scripts/Data/s/63 wog - mysterious creature dwelling.erm
+5ef78139fd4d8cf0ac4a40bbf332101f6339869d065c235106d9a2629f181200	659	Mods/WoG Scripts/Data/s/63 wog - mysterious creature dwelling.ert
+be9f0f6c2627f42f5c879852cfbd19672c4249b1afc07a53e6e4e7bf0577ccc3	15226	Mods/WoG Scripts/Data/s/64 wog - altar of transformation.erm
+dc5493863d95dc8d61d528e645683a06fa81731b3ff14fbfea105b7cc1dac325	3367	Mods/WoG Scripts/Data/s/64 wog - altar of transformation.ert
+6ce49bd8935b56589167225347a19ac128065bc609c776388ee664f77b24e83e	16509	Mods/WoG Scripts/Data/s/65 wog - tavern gambling game.erm
+07b36c8e66342b62f914d0aa7520b7379f3cef879e2a511f0be640039761bfb4	4111	Mods/WoG Scripts/Data/s/65 wog - tavern gambling game.ert
+65c2ff1268b789889c3a717867a21918451b0c5ece4a67ef61eac86507c2a635	22731	Mods/WoG Scripts/Data/s/66 wog - living skull.erm
+e5af1d990b65b868b0a64ef80bbd931ae360f6d97f31430367e06cc3de2e851b	6313	Mods/WoG Scripts/Data/s/66 wog - living skull.ert
+14d6673f3518801d62719677c0cab392e94beedbe2385044a7454df1aef30b86	12198	Mods/WoG Scripts/Data/s/67 wog - palace of dreams.erm
+bf41861ecc651a18ee14b69f6de3be181b1c03bcaccd1eb2acd2906177aa6fc5	2311	Mods/WoG Scripts/Data/s/67 wog - palace of dreams.ert
+c00ea6150056bc31ced57b5f0e9ddbaf341970a52b4cc404f1b18f7b45377ad9	4575	Mods/WoG Scripts/Data/s/68 wog - magic mushrooms.erm
+9165f47f4721efd81988408096dc01d556055e1c2a92b2a4a2aa5ccfd705cab1	2908	Mods/WoG Scripts/Data/s/68 wog - magic mushrooms.ert
+6363fcf20ff1ad52803adac89449b09c2c31a1404a4870b61234ce9779e3c156	8022	Mods/WoG Scripts/Data/s/69 wog - market of time.erm
+ce82e1219adbf9848aa8067626cd5d74db6650deed176d0baecf342b20395db4	22356	Mods/WoG Scripts/Data/s/7 wog - enhanced artifacts.erm
+c06396972e9c2056425fb564bc0cf888f456ad302da1d89b233cd177a1cadcff	7373	Mods/WoG Scripts/Data/s/70 wog - junk merchant.erm
+21dd0f75f98f6e10face8e0c6ca75eeb4fa0ee8a8ddfcb6a2b45d4bb45dad231	11578	Mods/WoG Scripts/Data/s/70 wog - junk merchant.ert
+2d86f374ad45107f8b1fff195c3661d266e0b93f7484773b758de88896a3fc84	26996	Mods/WoG Scripts/Data/s/71 wog - fishing well.erm
+00774bfa8115cbdde77755e4ae32e4ee1bc4d0b5ba2bd0725fd4568394707fc0	9248	Mods/WoG Scripts/Data/s/71 wog - fishing well.ert
+7fd13af4ab926d8ad44c85f3990777ab813d9933b5e7026cd10ec68011ef39cc	12409	Mods/WoG Scripts/Data/s/72 wog - hourglass of asmodeus.erm
+e6db83c183c339bfb07465884787069de610c8c643e784cdbb61c25454d5f031	2067	Mods/WoG Scripts/Data/s/72 wog - hourglass of asmodeus.ert
+80bb961e89991b73f17b705240166b5af32babb977d5e7fc40413763e22d2f27	10365	Mods/WoG Scripts/Data/s/73 wog - bank.erm
+6153ca91de1dfec574c0eec935b295bfff00ac6653e515b206827ed49026a0ff	5363	Mods/WoG Scripts/Data/s/74 wog - arcane tower.erm
+a7666441372d6ad9593a0afc9085a14b12b91b676cf625e6046bf17f992da95f	1493	Mods/WoG Scripts/Data/s/74 wog - arcane tower.ert
+f0e1be815eddc8450e86e49806667a9ba29e8c62231dc670000a16f8cff60d45	1035	Mods/WoG Scripts/Data/s/742 wog - creatures without wog abilities.erm
+1f5f3beb18f5a15dd22ddb48456df331444bb036942c93aecbaa39be1d95e1e2	21536	Mods/WoG Scripts/Data/s/75 wog - secondary skills boost.erm
+77b2f800a626fbf55205dbbfd306d5de69881485d15d76158bf4a0c2edfbaf6e	2771	Mods/WoG Scripts/Data/s/75 wog - secondary skills boost.ert
+a4e7694e39e74ad0dc3207c4c758619e0209a4098a1398aa46049a8ff643b112	28051	Mods/WoG Scripts/Data/s/76 wog - artifact boost.erm
+2e2198fea6ee4e49ec1b057af3cbc52153887fcc37e8c3684aad9086167f8a87	5754	Mods/WoG Scripts/Data/s/76 wog - artifact boost.ert
+94db153050a700920454bc4e3a16eeae4e74d8c7b2aa85299abaa51633256c63	36250	Mods/WoG Scripts/Data/s/77 wog - map rules.erm
+a86e8e993c2ae07414094969f4d74bd5a1f7e6b67997f88debebcf01f5db3d57	83098	Mods/WoG Scripts/Data/s/78 wog - wogify.erm
+95b849af276a00b6a1b02597d5d7c1e0aeb8bbc69feef86f45aec048bc73fb36	14227	Mods/WoG Scripts/Data/s/8 wog - death chamber.erm
+c2506c84e84a9720885c363c21b771435e8d78eb486a90819fe458377e185596	6802	Mods/WoG Scripts/Data/s/9 wog - custom alliances.erm
+118647f9311dc818a5e81518ff97aa30dfdf317ea95626e5a0694fbd3b487c2e	1275	Mods/WoG Scripts/Data/s/9 wog - custom alliances.ert
+046a31bbe21878c17e2273f94c0008afd65ba48d3d7fca7d83b7c800fe6b8933	5709	Mods/WoG Scripts/Data/s/9000 wog - consts.erm
+e5d38d2fd1ce92a73e34a61890e2dda1483a8e800913f22017cbeaec7ec2ac4c	66789	Mods/WoG Scripts/Data/s/9000 wog - stdlib.erm
+bf7fe8affe11dd051173356c7402d1f23dec5539d0523bd160abe3d75528e79d	3160	Mods/WoG Scripts/Data/s/pic/anchor.jpg
+23ce7960ae601d167cb54994d2e6287ef3483b0e4a8e0db21377b3fc7ad988c3	3316	Mods/WoG Scripts/Data/s/pic/bobbing.jpg
+f4ab7412a82e1e360aa2256bcf723b409619b52ce0ad6afc2af14151d1ba0d5c	7445	Mods/WoG Scripts/Data/s/pic/boot.jpg
+0876818cb4d5de9051e56f9367fca997aad4277d1bf2c0ae5317e7c46ab097e6	7344	Mods/WoG Scripts/Data/s/pic/chest.jpg
+31923da76b540ee2d4990c1cc0f994067920ffccb2043954194c8e415e80b311	3293	Mods/WoG Scripts/Data/s/pic/dunking.jpg
+3c730e4b683af967d39b2af91efd6787dbb1dc947f8131490792767a98dcec32	6489	Mods/WoG Scripts/Data/s/pic/echoes.jpg
+e06c02aa9ac1d3f4a6da5f88f5cac955ed15c0d997ed4d8b492bed1f47638307	7545	Mods/WoG Scripts/Data/s/pic/eel.jpg
+dc40c2ecdb07991692665f2a9031874f917c57f4fe9990c7f850998060b83e37	8146	Mods/WoG Scripts/Data/s/pic/f_shrine.jpg
+ae8a1d094f5f91b3b805adb9a10231741fe1a8f06ec0504b535fc48d9e613b8d	4381	Mods/WoG Scripts/Data/s/pic/fish.jpg
+8bae71250172386e8d3e3f602c8ead81ffce47c120d5ed74f4914e07d14314c0	3141	Mods/WoG Scripts/Data/s/pic/fishing.jpg
+8f53fac4ce033ee847be6968fba40c6d639ab7e74ba58ab2f1074731ed54164d	5577	Mods/WoG Scripts/Data/s/pic/gnome.jpg
+d1b1edd9c05c9cd73a26dc0e61661d783558599381e2440cf5f21aefe05b9aa6	5381	Mods/WoG Scripts/Data/s/pic/hole.jpg
+1438b301bff77f663f37110aafead97ccbd99d89c4163537422b4bd24b370449	5304	Mods/WoG Scripts/Data/s/pic/hotday.jpg
+0272b5c300c75b2595abe4b56164a17a5a7e44df2fb3db271b4420b1c931eccf	2859	Mods/WoG Scripts/Data/s/pic/lambchop.jpg
+5713fe5e8a67feb4bed9da9453b30a8cbd12619839aa7a8f06901c7e4fe827b5	6826	Mods/WoG Scripts/Data/s/pic/mermaid.jpg
+933c8e31441deb58ebf16a8c43514734efe0fc0410db4c1b379dc955a8e76003	7531	Mods/WoG Scripts/Data/s/pic/mossy.jpg
+fdf66034a4f193c6bb2ce6779f1fb10b468c64cae5dba4a1f3afcf3cae206a0d	3016	Mods/WoG Scripts/Data/s/pic/mud.jpg
+46e95fd0ddccb417a5f1c49e144777c33dba0701de7c9ac23fa444e9bfb2a219	3358	Mods/WoG Scripts/Data/s/pic/sandwich.jpg
+2b4e7bc4318220d3659b4bac6db3b5aa8ccb8410368e63f9b74e348b8ce744de	8439	Mods/WoG Scripts/Data/s/pic/script14.jpg
+5b4543105aa37f1365841bb3463787e6a11170657a8bfd3664b8702735588a1a	2602	Mods/WoG Scripts/Data/s/pic/storm.jpg
+0e0359ff05a97b5ce86d7cfeac3e92b6899c3d93e31e462738311925e9e8ced2	2026	Mods/WoG Scripts/Data/s/pic/sword.jpg
+0d1364419212541624162c60fe23bccf5e4c7d3e094d20703b1cf44e2ecc9bea	4472	Mods/WoG Scripts/Data/s/pic/tales1.jpg
+0441ae36becd787ef4e5075e0be87d4593d9df97dfa2b2b398d99de59c3da59d	4774	Mods/WoG Scripts/Data/s/pic/tales2.jpg
+b78dddaa800ff2a206239681bd5d69d56ad193d043b7686a271ed19181465719	4357	Mods/WoG Scripts/Data/s/pic/tales3.jpg
+6a43c42420ee17b95cc09820c0a1aef4acb0cd822923447d208f29cdb9b1cbd3	2210	Mods/WoG Scripts/Data/s/pic/trout.jpg
+07499a0dcb7f2ca73cdbbbc3343af0e9a9147b7ba80bc2f3ec1563431e134845	7554	Mods/WoG Scripts/Data/s/pic/worms.jpg
+4f12da929114b8483cdfa624a2cffca407e81fbdb9c21a36b2d623d0173e1881	12335	Mods/WoG Scripts/Data/wog scripts.pac
+a89214fc6c5c851a215b139064a6935b908953be8db12df0c3461d6b249505d3	12635661	Mods/WoG Scripts/Data/wog scripts.zip
+d403bb000067117ff68a5f638e9bbe3fa15bf5d9961a05c956edd63a10baf2d6	177825	Mods/WoG Scripts/Lang/wog scripts.json
+4616cc152f69355689cd9c3da0fb62c592155bc7815d9538e0b3015a40e54076	2524	Mods/WoG Scripts/Lang/wog_scripts_rmg.json
+a1ba58f8ebf24f668cf189ed0b767d2f01f76d0cf42aa979cec615242d568fa5	579	Mods/WoG Scripts/description.txt
+552ce1b9a7de8b20a30c04e73e2c402fcfae97ccde540bc8e346b37e78e1b98e	603	Mods/WoG Scripts/description_chn.txt
+923a9bae3bfcd56ee94e6ce0b0c1c3af5ceeb501167d5b5bde81c49d175e6e3e	650	Mods/WoG Scripts/description_rus.txt
+d5d1e869a1453fcc7ae43be02f465004bd4a60c691f9ad5965d5821b981d7336	1119	Mods/WoG Scripts/mod.json
+944e21ed2dcb441976c6f5f1eda4ef9c1f79cb6193adb13efe79c6465b74c638	2238	Mods/WoG Scripts/wog.ico
+d87f473b4d4fad190b974ed67972837cc89a0efb867826e66c7f48be1bbd4461	117	Mods/WoG/Data/Buttons/example button.btn
+e8c40c2f7e45d7e33b0e93f74f31cf12ba7b9b1c8448df6d94eb7bee49c9c9cb	240	Mods/WoG/Data/MapEdPatch/chests.txt
+80884b7e08979900223fbb62473f81df8643e1ff208454bc1cf2e3f7e42b4415	390	Mods/WoG/Data/MapEdPatch/defaultwtmenu.txt
+56c9aa7c44079307cda0b5cdf0f0aa460eac739c14670254355aec737bd03c05	326	Mods/WoG/Data/MapEdPatch/monsters.txt
+1ba82cde6a33259e4c68cb8d845078a72c9dd434e1663230e378ffccdafe6423	622	Mods/WoG/Data/MapEdPatch/newobj.txt
+0223bc31fadaf107137d836f429d4fc713ba43402d9510086ce367849023ba9d	222	Mods/WoG/Data/MapEdPatch/objects.txt
+e6b893c082fb9243b546658f920c1a4e9d2e3f09a978956e90e240f1c7d21c6a	367	Mods/WoG/Data/MapEdPatch/options.ini
+28f276b8160ebe8acc78420643fa1021ce89c9615aa73f85bbc3ce7297628973	75	Mods/WoG/Data/MapEdPatch/rundll.txt
+ce92f63401ba16d6a11fb0183d3de510f9981702fb6461365b60c3de91b0a70a	843	Mods/WoG/Data/MapEdPatch/wtmenu.txt
+ef2220c6f71b85630e8317d9804e7974494e145b35d7c76f1e00a58e176f055b	1878	Mods/WoG/Data/Redirections/Missing/era.json
+dc208e48fedde66d52fef4da5bc765315d29bc6441639138876e3bc5224b653e	2327	Mods/WoG/Data/Scripts/_core_.sys.lua
+46c118c98fbd4c6570a4b99929f7aa407e354476db6c9489f02ebc144d58eff2	11510	Mods/WoG/Data/Scripts/lib/bitser.lua
+b7c3c5229db3afb26a107c2ea86ff8763e5d3fb773869b20b59296e007ce4b8b	11468	Mods/WoG/Data/Scripts/lib/era/era.lua
+e63d1443cf9203063cc9e6dfac2551c8220feebfa6909b172b3a86a5392fd07f	5389	Mods/WoG/Data/Scripts/lib/era/erm.lua
+b22a1ae785a0f3fdf590e60612af87008eba8f1a3abf02953c64a4d2cedaf7ef	5668	Mods/WoG/Data/Scripts/lib/era/mem.lua
+eef43fc36f8fde3a043fec614f7c8390954f7b87d5fc4846b0725eb82aafb0c3	10090	Mods/WoG/Data/Scripts/lib/inspect.lua
+a85d849821ce48f37d0fdb82044cbb561b7a4c72dc5c848ae6234d9aa14642ba	1364788	Mods/WoG/Data/campaigns_data.pac
+47a1b2031f61cffdf3a0e6ef91b1f7c55197078f051f63f6fe0d9cee51d9e2ad	447191	Mods/WoG/Data/era_InterfaceAssets.pac
+5f4f0b602a0841c729cead908f6b1fb756a38cdf68bd815d5164abe5590a8a93	23122056	Mods/WoG/Data/hmm35wog.pac
+fcfbbd89f3ddb4cb65653b68051000779c18b31628a74b7b1ae1669789015c04	48	Mods/WoG/Data/noMenuSmk.vid
+072447e2f701fb22895aa0b1b3c9e175c182f81d8042b3f8237a517328ef2186	2134	Mods/WoG/Data/objects/wog_HotaCreatureBanks.txt
+d655ff154251402c479f04545172d523d9cd6124a9a8711cd58dbb6832339e46	1424	Mods/WoG/Data/objects/wog_HotaObjects.txt
+4620f0ba245a3a3eb80de80936c053519523e65d27499d785101c35828ddddae	1829	Mods/WoG/Data/objects/wog_objs.txt
+cfa9ec57f5816db6fa2f9edd7c9b1dd8a01d8eddf6ff1b8ec601cc8bb9f9841c	5130	Mods/WoG/Data/p/ww1_b.pcx
+ad197a959f101a139a8a464df0a75b7c03dd37a742d9fa003eb169ee428a9af4	2547	Mods/WoG/Data/p/ww1_s.pcx
+1679d5c378ef0f02e50b5b4412bef1078f76ce34490435606bd35605bcc1ceee	521238	Mods/WoG/Data/wog.snd
+4f00ac3a1799d79db5101a7280b76f9d401a9013b154b4fa12925f9ec0058b54	11028832	Mods/WoG/Data/wog.vid
+67746b49f9fd31d94e010139972d85b20709ff5e64979bd06b30d06e343de9d9	183549	Mods/WoG/Data/wog_HotaCreatureBanks.pac
+cfd7af217094f986940ae47310c1956fb011d17f4b2294d0583d58ddcf855b81	55524	Mods/WoG/Data/wog_HotaObjects.pac
+419d1a8a6a461b1bc188359d22372f90010ec57acaa5880fb76bb0aa48e88add	121059	Mods/WoG/Data/wog_lang.zip
+b558dc50fd9b884b197fc6df419fb30ebb2a51d4ed38dbcaccbba5fed79598ff	4612233	Mods/WoG/Data/wog_main_menu_localization.zip
+45f369737babcad7fb645b257eede3cbe3da0171bc2ee1f383e428ff9471cf89	3843154	Mods/WoG/Data/wog_objects.snd
+83e1f8246d7b8e3dae30d8dc258ab2d1dd72773bb91e3231e038691782550af4	1293959	Mods/WoG/Data/wog_png_data.zip
+f50c25aa4696c00b64a67b39e4966121f855b30b681b9e5abd8ae987f3e05600	66870	Mods/WoG/Data/zvs/Lib1.res/bg1.bmp
+2874e3d719bbbed94e26d49870c7cfdcf2c0b587ad8f70e9328b5aa75f5aeb00	25705	Mods/WoG/Data/zvs/Lib1.res/emerald.gif
+cb7241443c60d20f04efe1caf099923e938323a66647dbd041d327227cf5c49d	1846	Mods/WoG/Data/zvs/Lib1.res/icocol1.bmp
+39badf4f55e688f6c75668a4a3849545e6a945331724db67c4aed96d43553ae3	2134	Mods/WoG/Data/zvs/Lib1.res/no1.bmp
+99c7eafc72585b192605ce209af6556ae19c978380a3c1760a2b1c64f43cabac	4662	Mods/WoG/Data/zvs/Lib1.res/radiobuttons.bmp
+a4ef7ce02566b452f50fa52aae3e9d4d1912e159e079ff0e39f943c78d99adfe	2214	Mods/WoG/Data/zvs/Lib1.res/scroller.bmp
+da1271b2b37eddf5a7de8c10d6066f7c5828c0db139e6f3125564123e6a2270e	3446	Mods/WoG/Data/zvs/Lib1.res/snd1.wav
+28b6deae45bc1d07ca24d3652e01d4adcbcf7e1ed515e1706884b50312628f5b	1886	Mods/WoG/Data/zvs/Lib1.res/txtres.txt
+146ee04eb1db494fa3c37c15d08f51495a69fb27ed1b87affd3d8d5971140ba8	14794	Mods/WoG/Data/zvs/Lib1.res/wogoption.bmp
+2f5b492fdc53da236908e30e178a2b7a5be4af97986342362fe08598baed572f	11070	Mods/WoG/Data/zvs/Lib1.res/wogoption2.bmp
+d7673adec865cf54c4a2d487265619d5804855b046c95349fd1da90bbea99fb8	10334	Mods/WoG/Data/zvs/Lib1.res/zvslib1.ini
+f5c218304ed6ad5906177f17dfa444b95208e5e28f6f5eeb1ce184dadc20e3e7	4578022	Mods/WoG/Data/zvs/resres.zip
+d3cb79f70723717f9b27b7504151817161b19781af0b8110273723c544047eab	349943	Mods/WoG/DebugMaps/Assembly_MainPlugin.dbgmap
+46453d3b56a92d17f2a2fd5a245f1f06f1e90c96c385373a3f919b54d6957b4c	70627	Mods/WoG/DebugMaps/Combat_BattleReplay.dbgmap
+eb08800818051d44a68f37643a2456fd64846a01942183026b4e950a06d8bbf1	91773	Mods/WoG/DebugMaps/ERA_DwellingsExtender.dbgmap
+05ab7732cb3120ef1a1aa61f3515e98cf8c5282a0a8235efbe7b5d84fe289923	92678	Mods/WoG/DebugMaps/ERA_JsonOverrides.dbgmap
+63cd33eea7b252206e0d863d18765b9d1439ac6fe8b6e316ed84ee26c65d02bb	113968	Mods/WoG/DebugMaps/ERA_LocaleManager.dbgmap
+2c15baa5444b7bd96a68c1e42df1767041f455f7be51aadc6bfc00e74b1267d1	227060	Mods/WoG/DebugMaps/ERA_RuntimeServices.dbgmap
+3c355bbf84775f36613160afa181d63e1c9e08869473c88f018c55af1f6e19a1	144645	Mods/WoG/DebugMaps/ERA_SystemOptionsExtension.dbgmap
+03a7ec034d50cfb591feeb8d856cb1e1b9080e35b5d077b86a446e5a66aa5d5f	152690	Mods/WoG/DebugMaps/EraEditor_ObjectsExtender.dbgmap
+e4be759aab1dbae9d6768ec1e609374c77027dc37370bc27f3ed7d1027dd6b70	100103	Mods/WoG/DebugMaps/Interface_EnhancedCreatureInformation.dbgmap
+6cf1ce7df284765310894e0f53d98219656fc47649aa2d4e95504f15a87d15aa	171382	Mods/WoG/DebugMaps/Interface_MainMenuAPI.dbgmap
+9a06e84091863f222ac362d9fa3be9d4aac89b55b06b0cbeb83c7c25949a0cc1	82640	Mods/WoG/DebugMaps/Objects_CommonHotaObjectsPack.dbgmap
+139d455aefadc3342395dc4a3e783a3ee423582297111c158ea5224bc96ac16b	94336	Mods/WoG/DebugMaps/Objects_CreatureBanksExtender.dbgmap
+be6c3bd4f07823f49443ddd8c4ff9f0194f34b379abc2244f982a26d6c0053ea	140619	Mods/WoG/DebugMaps/Objects_WoGObjectsExtender.dbgmap
+5f5b311037f4b052e38d2998bc73d59c9a0ed04a7f5adb0d5d5de0267fee5aa8	234242	Mods/WoG/DebugMaps/RMG_CustomizeObjectProperties.dbgmap
+81f2e29778f2e76d225e96ed7794223eb5665bfbe0fa638b7e80d356ef630ac1	71372	Mods/WoG/DebugMaps/XXL.dbgmap
+8b4ff7d8dad135901974a5d81b157e46735be099bef072f668108f7b5000f56e	98870	Mods/WoG/DebugMaps/game bug fixes extended.dbgmap
+c4bef44e29bcb397e2fb31f5c6de910c060428cfd5afc9747f49f99fc931d916	127398	Mods/WoG/DebugMaps/wog native dialogs.dbgmap
+256b1fdabeaaf9cb6d8e8f0d9f2b78b5169badc850684216e81a55a36004bb73	235520	Mods/WoG/EraEditor/EraEditor_ObjectsExtender.dll
+ae4eb3263d505b46d47bb7976be9ded73d5be6f8dc440f028ac837e242c23d6f	979456	Mods/WoG/EraEditor/h3wmapedpatch.dll
+ad54f95b4de7056f2a56f2729b8778b26ec2bc1a3064cfec98b4cb428c89549d	21	Mods/WoG/EraPlugins/AfterWoG/ai sod radius.bin
+b6ca31f4546bad816072b8c8e221f29a81e8ca7ca7c2b872419702e446e0e245	18	Mods/WoG/EraPlugins/AfterWoG/always summon ship.bin.off
+7da8a63a9e30ddcd68344cda0acf819d4ddda1a243510550944705eff1e9f612	13	Mods/WoG/EraPlugins/AfterWoG/disable dracolich block.bin.off
+959f01ec6d866649aae2eb0bb04deeca635f48bcec73156c1805c1b1e9282d3a	54	Mods/WoG/EraPlugins/AfterWoG/dismiss last stack.bin.off
+a68e86336becec54af8c86d490a7f203ca6f0a404203f39fb9de6d2355f4ad94	472	Mods/WoG/EraPlugins/AfterWoG/display primary skills over 99.bin.off
+74da10c45ad1e0786505a416197eab1a59aeb18a9360af87492062466f35dc31	17	Mods/WoG/EraPlugins/AfterWoG/dl buttons fix.bin
+a8cd5f6277e2f17f53ee1f4ce3f13effadbfb019c64343617068b87daf346e4d	17	Mods/WoG/EraPlugins/AfterWoG/enable next hero button.bin
+3633673be162a6c473df80d7edb0d2b83788fdd93f5461a4906077db023ab859	14	Mods/WoG/EraPlugins/AfterWoG/enable town info.bin
+c13f87ef2af03e08e664246427e0546f2ce1dfcbc1884ff61d7a98b8b01cb27b	15	Mods/WoG/EraPlugins/AfterWoG/fix erm ca b2 command.bin
+441f4033d2467645790aaa235c9c18c3900f6dd4dd22e9c89ac2190b5b3b8182	42	Mods/WoG/EraPlugins/AfterWoG/fix erm check syntax.bin
+0727cfa38a39c6d1e43a0086bbf551a54aa11065b53dee08d4d80c8b4d314399	13	Mods/WoG/EraPlugins/AfterWoG/fix erm ss a command.bin
+533b4da92bfa217023cbb9ec48033b7947762487065cd5aeb4015aa0ee6f59cd	15	Mods/WoG/EraPlugins/AfterWoG/fix erm tr r roads.bin
+64f01800ca3659bdf1fc7864e868095ee323194248931b81d13b45135b9fc88e	31	Mods/WoG/EraPlugins/AfterWoG/fix towers damage.bin
+aa7990e68a3e5d078cae8d8b9ca37fb61931c75a6f9b982cd693feccb9680de6	40	Mods/WoG/EraPlugins/AfterWoG/inferno gates teleports to any town.bin.off
+657b28d899be6fd7cad53c3845513eae528829c1aac35cb655948a79ebe4151f	24	Mods/WoG/EraPlugins/AfterWoG/mp3 44khz patch.bin
+0bef37842bf1f6e80bb71ee266f2dd8a065d4465e82edf7a2c009baf5e0b2f63	13	Mods/WoG/EraPlugins/AfterWoG/no erm he f redraw.bin
+cb9164d2c1a97c4f255f11471da853670bbfce90fef647815d6859b3c92a9cbe	17	Mods/WoG/EraPlugins/AfterWoG/no erm ow r redraw.bin
+4ac42ba300eb7de5e67de5464c3247bc9e96b57f93a6e62e2defd4d6be09cfd0	16	Mods/WoG/EraPlugins/AfterWoG/no erm scripts turning off.bin
+904a2e1ba51b29ea7055937b67e308848e58db4204728552eed4fe881ebd9da9	13	Mods/WoG/EraPlugins/AfterWoG/no gifts from allies.bin.off
+2266de8ae2b6c82a363a22a1c4f729d3827a482384457ee6d6d350283e610879	54	Mods/WoG/EraPlugins/AfterWoG/no hota maps.bin
+b3c602c4e8b2a772ce2e42af9db0b0768515c9b2585811c1f5c64465f27b70bd	18	Mods/WoG/EraPlugins/AfterWoG/no load game confirmation.bin.off
+016e8159c8c3ad777d7d9ac271e444d2e50e217fb5e253576a42fb1ee67137af	22	Mods/WoG/EraPlugins/AfterWoG/no memory and hdd checks.bin
+24faadcdb8c71625bbd32d82653c612cad9480c1716f27467af95d3a158cb7f2	17	Mods/WoG/EraPlugins/AfterWoG/no multiplayer notes.bin
+e1362f916f21476261462ee8df55e16cecd85805afb35dca2e03ddb93597e9c2	15	Mods/WoG/EraPlugins/AfterWoG/no real time trigger.bin.off
+813718e631d5f65ac928e96f05aaaab2d931589270f82c987c4c1b8c989ea6e6	76	Mods/WoG/EraPlugins/AfterWoG/no secondary skills limit.bin.off
+2507be7d6fe2f6b2f46056ff4f6654ffb2b006a769775f3c4cc8e7dff2e87d8b	119	Mods/WoG/EraPlugins/AfterWoG/one slot combo arts.bin.off
+630cb751ff072dc99fc5109d08f360029187a0b08c368db0d53ff77b3a816c0b	15	Mods/WoG/EraPlugins/AfterWoG/quick battle no retreat question.off
+e28cbbde231620398492e2d82293471d4ce6acd69840ef299bff9f51212b9abd	15	Mods/WoG/EraPlugins/AfterWoG/remove black screens.bin
+da102a187b1705d46c5fb5721939b92425a302fb116050ede014328e6b34a5ba	13	Mods/WoG/EraPlugins/AfterWoG/restore advmap quick stats panel switching.bin
+e72a63b6e418a074e11676569dc4cae67a48855ffe4499256c7d9f7a8f964969	58	Mods/WoG/EraPlugins/AfterWoG/skeleton transformer fix.bin
+8dc7f845d2a4dc653358b9a7240fdeac2fc5f642369a93fa18df5c8edf786fe2	85	Mods/WoG/EraPlugins/AfterWoG/transfer last stack.bin.off
+d2a7711a4b357c8ec1cc53a0dd32df8e6a7ffc77042e4d369cd2ec3aa38358a9	24	Mods/WoG/EraPlugins/AfterWoG/view mage guild without spellbook.bin
+1ff5b8d83fa4f7ab7215deabf9cffcba9702ef724be6bf2647bd1bb73c09a983	324	Mods/WoG/EraPlugins/AfterWoG/zvslib.bin
+d78e4a615259ccf18c9f6f1a0d8051fe479ccfacb1bb29e96e6b83eb027cdeef	394752	Mods/WoG/EraPlugins/Assembly_MainPlugin.era
+b773d58c8b43ad012cf0f4bb41d4a463e3a73d9682586d2b76a650284c7e0f4f	93184	Mods/WoG/EraPlugins/Combat_BattleReplay.era
+438551181d7a4c7ac382e40e618246ca763f3ab5a4fb7e56a494ce2059ef45c1	142336	Mods/WoG/EraPlugins/ERA_DwellingsExtender.era
+c383db303df43f6b7617341fb2a8b219bc7b18e92eca1c69ab50222e193b304e	177664	Mods/WoG/EraPlugins/ERA_JsonOverrides.era
+bbb325cfd9175f341a42339f5f095ed187766b4a0e89a2bec131b9675d2fb026	182784	Mods/WoG/EraPlugins/ERA_LocaleManager.era
+241f7dbf2cef1beef74e119d704ca25ea8bb01d0b287f774d7c7b2083de5e167	354304	Mods/WoG/EraPlugins/ERA_RuntimeServices.era
+d42cb36616094d82a168791d0700a59f51aa312b659add0b911539372b3e8493	244224	Mods/WoG/EraPlugins/ERA_SystemOptionsExtension.era
+0ed8965de07feafe2e57702e3988749e2a495bcdbd791c233ad641198a160368	94720	Mods/WoG/EraPlugins/Extended Object Limits.era
+97bec47fe857db04cc05ace370af8ac7141785d7843ebaeaec0dc2e6592aa3de	163840	Mods/WoG/EraPlugins/Interface_EnhancedCreatureInformation.era
+f24a18e6d8e4be9bff547f5cf5a0cc3442c6e75e66b4da42d2bfb7f8607378de	303104	Mods/WoG/EraPlugins/Interface_MainMenuAPI.era
+d8595e8ffcc72a16c96eefbb07c2f57e7d705ec58016699769a3cacbb7540385	118272	Mods/WoG/EraPlugins/Objects_CommonHotaObjectsPack.era
+851db6039258ce987eaa361650ced069d377332a6ed1e5e9b528abd4d71737d0	165376	Mods/WoG/EraPlugins/Objects_CreatureBanksExtender.era
+6e77e3c609d7923f954d6427681295f819ad10d5ecdf27b61959ac81c1eaa28a	111104	Mods/WoG/EraPlugins/Objects_WoGObjectsExtender.era
+8d50963f175b8d110733fd9842e85aef84234b46d7f01f6b4f0b69fd207b9c34	455680	Mods/WoG/EraPlugins/RMG_CustomizeObjectProperties.era
+db4f1bfa95509ccb8ede993e1611479cddd4949d751d326479e1d343862efd84	100352	Mods/WoG/EraPlugins/XXL.era
+e30f4b85a7ed7020ed69c6d702cd02df4ea84861e69a20ca78917f2b895e26a1	52224	Mods/WoG/EraPlugins/all war machines in blacksmith.dll.off
+ba49825d3fc9ed4d979fb680f6b5ef9a421a78b9f5950d577084a79bdedf4998	43008	Mods/WoG/EraPlugins/artefact merchant fix.dll
+0660d0d481e72a9ed9b0581b3d780bcb686968d89dccd040e59039ef5ff691ce	24064	Mods/WoG/EraPlugins/buttons.era
+fe64e7d28a33407cbb011b9b24b5446a83fae573d86b163323c0cec0fc568284	41984	Mods/WoG/EraPlugins/credits_unlink.dll
+768ac3c89b9be5b46b647ceca199e35fef2ffcf4fccf7ab97564a3162ed89ea9	123392	Mods/WoG/EraPlugins/erm_hooker.era
+561d55143b50899057f2ac78c194959ec542a916b7ccb909cf6fcb132e7fa599	155648	Mods/WoG/EraPlugins/game bug fixes extended.dll
+fa9194ae01d494f10b27d5fffe77b41365ecdeaee3672aa48cc29fa1fcac05e5	88064	Mods/WoG/EraPlugins/pandora's api.era
+c41148ae9e70996d73845f5d5bc66582e5f2f303d547827c2b917adf2277a197	69632	Mods/WoG/EraPlugins/quest dialog.era
+a37457c8791c33664bf657e6cbb67add5b37d620e0bedad683b3ee8c093b33a2	47616	Mods/WoG/EraPlugins/receiver pa.era
+836857b25bbf83f4dad20ae07196565b2315a6659c4a87ea4229939666315fa5	47616	Mods/WoG/EraPlugins/receiver qu.era
+01ab6704e44a3734bae0953273fe8103232d375e30800d1a03951c3cac4f65d9	280064	Mods/WoG/EraPlugins/wog native dialogs.era
+7959d55c17e915fd8326bd2a1e9bd2161468519cda1791904f71b0db2094995d	56832	Mods/WoG/EraPlugins/wog patcherizer.era
+351ecd894e1f81334e25ad0a4755e291a56ca48d988996e704efaa7d9206f9f0	164068	Mods/WoG/Maps/HC1 - Warlords of the Wasteland.h3c
+0ce65c86053d90a00d048fcad441aaf4ef88fe3889580601b6e3b77e87b76496	214602	Mods/WoG/Maps/HC2 - Conquest of the Underworld.h3c
+45add3726be4bc429f13025554322f2086fd969989e9aec524c58704ebb60f18	169233	Mods/WoG/Maps/HC3 - Masters of the Elements.h3c
+c69b5022ed0f9bd463766eb3a0b45379a699c1ecdb0113339c49876ee33f396d	178241	Mods/WoG/Maps/HC4 - Clash of the Dragons.h3c
+77734be8ca1b1f054ed5a4bbd8dad1b539f4c085afb5749899c34c41b5dc5026	71304	Mods/WoG/Maps/HC5 - The World Tree.h3c
+fc20e8d06e7f7c4a998565d5d195c33e83afb74a695977770d94dad55d5e9310	73491	Mods/WoG/Maps/HC6 - The Fiery Moon.h3c
+e831fc7d0be42f9ae168ee6fa3916306e4cf2e8304586ad2f6403f2e71f35468	113702	Mods/WoG/Maps/HC7 - Revolt of the Beastmasters.h3c
+c45cfd66d40bab03e7300833e09030d618b49f7dda56ad82bfc3b912cc12f7c8	101814	Mods/WoG/Maps/HC8 - The Sword of Frost.h3c
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/1/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/2/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/3/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/4/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/5/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/6/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/7/Data/s/HC1.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC1 - Warlords of the Wasteland/8/Data/s/HC1.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/1/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/2/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/3/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/4/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/5/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/6/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/7/Data/s/HC2.erm
+abc2aa60d59030a8d6e4f28b07abf48e99755d4427d980d254d1e2c23771665d	69	Mods/WoG/Maps/Resources/HC2 - Conquest of the Underworld/8/Data/s/HC2.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/1/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/2/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/3/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/4/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/5/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/6/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/7/Data/s/HC3.erm
+ee038bbc821086669b868e83d006d2ec2c0a50341daf8f1c5c616398041fbfc6	69	Mods/WoG/Maps/Resources/HC3 - Masters of the Elements/8/Data/s/HC3.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/1/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/2/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/3/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/4/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/5/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/6/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/7/Data/s/HC4.erm
+7697c945373562efe399ac4e4d2efe3f8710fef828c91420d9e8e1519c15de7e	69	Mods/WoG/Maps/Resources/HC4 - Clash of the Dragons/8/Data/s/HC4.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC5 - The World Tree/1/Data/s/HC5.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC5 - The World Tree/2/Data/s/HC5.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC5 - The World Tree/3/Data/s/HC5.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC5 - The World Tree/4/Data/s/HC5.erm
+2ce52a45942770f81edc1dd615c2f5e5fae6e032d608c5578a8ac00de6ef8d63	69	Mods/WoG/Maps/Resources/HC5 - The World Tree/5/Data/s/HC5.erm
+54645648d997f854e5e8360973f2ff4b873a1bf67b45b7ce5f27022ffbd4123a	67	Mods/WoG/Maps/Resources/HC6 - The Fiery Moon/1/Data/s/HC6.erm
+54645648d997f854e5e8360973f2ff4b873a1bf67b45b7ce5f27022ffbd4123a	67	Mods/WoG/Maps/Resources/HC6 - The Fiery Moon/2/Data/s/HC6.erm
+54645648d997f854e5e8360973f2ff4b873a1bf67b45b7ce5f27022ffbd4123a	67	Mods/WoG/Maps/Resources/HC6 - The Fiery Moon/3/Data/s/HC6.erm
+54645648d997f854e5e8360973f2ff4b873a1bf67b45b7ce5f27022ffbd4123a	67	Mods/WoG/Maps/Resources/HC6 - The Fiery Moon/4/Data/s/HC6.erm
+54645648d997f854e5e8360973f2ff4b873a1bf67b45b7ce5f27022ffbd4123a	67	Mods/WoG/Maps/Resources/HC6 - The Fiery Moon/5/Data/s/HC6.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/1/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/2/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/3/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/4/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/5/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/6/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/7/Data/s/HC7.erm
+5827a42bc2b08cf194794bb8502b55a21d66ef099f71c811d9d68acc40a12090	69	Mods/WoG/Maps/Resources/HC7 - Revolt of the Beastmasters/8/Data/s/HC7.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/1/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/2/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/3/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/4/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/5/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/6/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/7/Data/s/HC8.erm
+86da8a87b696447b37ffc253064e31ee97266ea9824a55b006a9d2671d48ff8b	69	Mods/WoG/Maps/Resources/HC8 - The Sword of Frost/8/Data/s/HC8.erm
+58e2c5892049f46596fe961865f9f1bfa9881bfb9be80ae7af7c27f9bb42081c	10060	Mods/WoG/Maps/zutorial.tut
+7ac0f6d5aa06790bd28bd08a90f8261c993bbe42bdab3f1ab9c2b752ac0f3a81	24111	Mods/WoG/_HD3_Data/Templates/13th region/rmg.txt
+25610868d03d224d215b8fb0c0fbfbdfd694c9b3521ff88e2c82c4d659f0e400	9310	Mods/WoG/_HD3_Data/Templates/8XM8/Rmg.txt
+84a6f3b51d100443be9e2b6f1c9a025e4dd7c516401d29738ee079d65f90771f	9299	Mods/WoG/_HD3_Data/Templates/8XM8a/Rmg.txt
+f0885de58b8558740ca70d87b781f8aa2ff1fbb58ba12d0e68b7fdfef166ec74	3093	Mods/WoG/_HD3_Data/Templates/Battle Arena/RMG.TXT
+34c77e30a6862c6dc68c6762dda3cb29bbfc1ed1c121907a58951a2e7c7d32b0	6301	Mods/WoG/_HD3_Data/Templates/Blood Star/rmg.txt
+3639cdacf95234f53f2c90bbbb90a37490f5bb8c2469afec9a6bd25af3abcfd5	5717	Mods/WoG/_HD3_Data/Templates/Great Sands/Rmg.txt
+90dfe22dcfa3e1ea05b1ec70d73a517dcc6dd646397c16be4e911e5adff8a83b	14533	Mods/WoG/_HD3_Data/Templates/Magic of Decateron/rmg.txt
+c4ffa1f83bffaa171c9f28b976d30f2e4e08f14f332bc57b4e67feadd87a5e87	5379	Mods/WoG/_HD3_Data/Templates/Pentagram/Rmg.txt
+90dfe22dcfa3e1ea05b1ec70d73a517dcc6dd646397c16be4e911e5adff8a83b	14533	Mods/WoG/_HD3_Data/Templates/Penteract/rmg.txt
+c3c2cc6adabd8e8eb0d38b1da622c725745769c7be9114483336c8fe6c9cf025	5366	Mods/WoG/_HD3_Data/Templates/Tesseract/Rmg.txt
+0d98935fb8561d93566136ba3f592ae10437a84fb23584e86cc3aad772f599f9	7503	Mods/WoG/_HD3_Data/Templates/XXL 6XM10/rmg.txt
+c964f3cd0849c3df2d8bcf72cb64f973c9dde9a192af26e9c04748722c0aaeda	7500	Mods/WoG/_HD3_Data/Templates/XXL 6XM10a/rmg.txt
+37fcb350d3352b1bfa716b1f115322b8425259925504ee2c0ab2671a90dfc59a	6909	Mods/WoG/_HD3_Data/Templates/XXL 8MM6/rmg.txt
+96c0f341175d8b3f26635658763ad83f8c852c6b7cb6c16632e6fd290e10827b	6798	Mods/WoG/_HD3_Data/Templates/XXL 8MM6a/rmg.txt
+ee923caaa5d717bf8e9a36fca76df67b4c6aee28e770e108368a3a08b65dd2f5	9951	Mods/WoG/_HD3_Data/Templates/XXL 8XM12/rmg.txt
+fc2ad1b401e923746556b73ee530ca99bd64bad6331c9a22f885294ee177f88e	9303	Mods/WoG/_HD3_Data/Templates/XXL 8XM8/rmg.txt
+17d5c5ac28d9bacf8eb93d2bb1a96e9511685196dee1bec03a9a64b0c2a7fcd4	5863	Mods/WoG/_HD3_Data/Templates/XXL Big Ring/RMG.TXT
+13de5531eea9bb41281d03da8382b079c6c2b1c6d45a2bd32e5291ea8a8e50ea	5314	Mods/WoG/_HD3_Data/Templates/XXL Tesseract/rmg.txt
+29fb7cd46c29214db2df227c675b5c7c5667b3947a7c5083dba5aabe7e289369	5281	Mods/WoG/_HD3_Data/Templates/XXL Unholy Tesseract/rmg.txt
+6f674825016952915a1230f3d401d4dc197e2b670dffc45c8cf612fdc97102f6	44544	Mods/WoG/angel.dll
+8994d91129e39c0f0513b448bd00ba6ee67c10ee99d787a6e1faa413aaf82507	917	Mods/WoG/description.txt
+3047fc60a692d518c259b29bb0ed5c5e8e955a13628d2b5391f2a3413be9e8db	844	Mods/WoG/description_chn.txt
+e0b886e9603a2f28fb68b0035af431687782c1c54ea05cafd50b3b8b414aa9d8	494	Mods/WoG/description_rus.txt
+4bf4c37fa031a2caf05ce39cb9d9052307757d70a134e72fe54e939728bea374	16777	Mods/WoG/lang/RMG_CustomizeObjectProperties_DlgText.json
+b288bb81d87c8071c08861e6e087b3f4ccbfeb376fec1ce3cb06c6cccaa09515	1129	Mods/WoG/lang/XXL.json
+5b104a9b05149b16a2a18268252a7a5643e0a7487f74f9e4500c6e5f111f65a0	687	Mods/WoG/lang/assembly_main.json
+5515fc17fb0b62632089ddedf1216372f7a4c1a5a4d64339e5104e2670cf857c	13229	Mods/WoG/lang/cn/RMG_CustomizeObjectProperties_DlgText.json
+901d1c47aa8ed6364087fb51bb82328989b83aa8c3e8f95b3755eece9fc17625	2365	Mods/WoG/lang/cn/RMG_CustomizeObjectProperties_ObjectText.json
+e1d35c7d37e6539c129389f03e034f67daf5f546361f65b67e351d26818bff14	1476	Mods/WoG/lang/cn/era.json
+3caaa94efcb93d872c89ed1c88789432785232bb733e3175fb11c57b8a08135d	680	Mods/WoG/lang/cn/era_language_dlg.json
+00b6226bfd66eacba71843c1effdfd3fa13b9dab8863f0b7ca973ec0624ac3fa	72311	Mods/WoG/lang/en/WoG_Artifacts_Original.json
+1f5bc8bdee21a37226bed83a29154098b8f8b4ae082dfec009d61675957c7cc9	47824	Mods/WoG/lang/en/WoG_Creatures_Original.json
+1b214bc84dbf037bd15b491cc7e14ea636e1c94c2b69e934006cd31b3b6d1f99	11330	Mods/WoG/lang/en/WoG_Objects_Original.json
+fef9d2b75675d383039b95f723f9d1a9b4efd2c5b90c46e26ec6b57bcf154aff	128	Mods/WoG/lang/era config.json
+37d8b559f4d43f4d9ad51e48d03ec83201e184dafbf0528f4b057eab4f66d8aa	1613	Mods/WoG/lang/era.json
+3ab91cb672c1a862e3794c86eded348537b14dcd221628d8fca48e461d82034c	4134	Mods/WoG/lang/era_language_dlg.json
+852585b35bb2e9c73ac60e7aa585f72af98b1d2b55d4075258aa98fd5bc2a20c	2632	Mods/WoG/lang/era_notifications.json
+2b3f8b746c206d045ec96d2532e574effdbd8ad7158a974411e9c08578e3f6df	16030	Mods/WoG/lang/era_system_options_dlg.json
+e65ee20ded3c63e24afb27ef59fdd6288f5e344d76a5da027b323d0aa5162256	1805	Mods/WoG/lang/es/era.json
+a7cd462cc408782379c08a292c75d978954b1425cd71b3d2858194c95b837723	817	Mods/WoG/lang/es/era_language_dlg.json
+36969f10453b3f3b0593377dd5f466aa9aedf1588bbc227dc64022c3692720cd	2148	Mods/WoG/lang/interface_enhanced_creature_information.json
+4e06d0871fe3954e52d67c38c9aee27c78431c4532ea946de2b5c832f38d3e02	2151	Mods/WoG/lang/interface_spells_description.json
+f1994ef8b862192422d94cc8ed7f28293581376dda5851770ebc8d770838ca88	15910	Mods/WoG/lang/ko/RMG_CustomizeObjectProperties_DlgText.json
+4719be1c19c646e27eb61e396d8851f8be3c42a9c37db383ad46909aa5cb3b8c	2523	Mods/WoG/lang/ko/RMG_CustomizeObjectProperties_ObjectText.json
+afbb366b7cfe4064a4d6eee8dbbff8975b26402f705460762683234972d91c23	63	Mods/WoG/lang/ko/era.json
+170d5d32a9d7e9e504fa7d441f6baf2a056cb8161636c64c394915dcc59171de	797	Mods/WoG/lang/ko/era_language_dlg.json
+6b3c099fc5a4c3182e01adba24cb88710bd78e81b7d2069ab235b9a8d9c8ad59	12293	Mods/WoG/lang/main menu.json
+d2038f898c388693ce2db171e3f958849e2eee97a48b9898a8d5a9f6e14bf945	252	Mods/WoG/lang/map_selection.json
+c25a0a00572bbf20d07b466bdabbc1cd42bf54456039a6b5eeb26e7ab8b731a8	67	Mods/WoG/lang/pl/era.json
+53e08f4618cd7cba75f0c4a4e9a74951850d24877ab67fa6ff1ef03341fcccf8	2990	Mods/WoG/lang/pl/era_language_dlg.json
+f5057d8e8fdf98ce6eea83d3d5b0a2df35a5e8364b25ecb405c0052e749eabb3	24127	Mods/WoG/lang/ru/RMG_CustomizeObjectProperties_DlgText.json
+9920dfcc8a7fcd8cab4594405e167dc8f0c122c2acd4c25abbf783cf41ecb50d	12235	Mods/WoG/lang/ru/RMG_CustomizeObjectProperties_ObjectText.json
+e6de56e53c9e2dc311bc45f63633eb85813648fa58e7468b6b84021357a90bc2	108928	Mods/WoG/lang/ru/WoG_Artifacts_Original.json
+4745bf3bff0f59b5cae3bf64b49eb4c6c777b1723c5fe67b4d50c6cc94eef0b0	59918	Mods/WoG/lang/ru/WoG_Creatures_Original.json
+187f270fecda89c2e6161478356439ec96d2654687571d88ea4a34a39d9d9324	15538	Mods/WoG/lang/ru/WoG_Objects_Original.json
+4bcf0f6d7df7beb5b4f7975eb8c95687763f971055669157a848cbdc3e1bd8e1	1719	Mods/WoG/lang/ru/XXL.json
+129f2c0a356444b7f449cee2ca929a88cd3d6fe41f0f49219fd873a8407a1c23	197	Mods/WoG/lang/ru/assembly_main.json
+4540e62e1c806cf4c29e62e43b2c6a128014443e81db3d5d3cf9ea187bfdcef6	2467	Mods/WoG/lang/ru/era.json
+f71b24f98222b5fc30e4740e9e2d75975bd911159b202e65047b17921cbd19ef	333	Mods/WoG/lang/ru/era_api.json
+e001c17d7682f133ce0da1bd14efc83c15fc127a13d20e5081bfc68f618b66cf	4335	Mods/WoG/lang/ru/era_language_dlg.json
+2b1f097a27f1d58083ce85cc6f73f71d9d77d03bb62fce7198390d4aece9eb81	4124	Mods/WoG/lang/ru/era_notifications.json
+a7e3cc8d199d8258d1a536cf9ed683974fba7867ec550bb964e32ed65d7773b2	24485	Mods/WoG/lang/ru/era_system_options_dlg.json
+2de68a88a54789c555a214d937236f6ca778c3afd15a7be2d3ac71e8426da6c0	3178	Mods/WoG/lang/ru/interface_enhanced_creature_information.json
+576a472f299c25b05a7b563cefeb69142b5edad5ed76510ed91fdeb151506a97	3052	Mods/WoG/lang/ru/interface_spells_description.json
+3d5a746d6a24572e21b330721c60cc96a46a32d849ac66b2d3e6f390f86c800a	321	Mods/WoG/lang/ru/map_selection.json
+f1ab421a54bbf78ff06ffb4f6900dd729eb4d9acba3128868a9e54234e94371f	3233	Mods/WoG/lang/ru/wnd rus.json
+4f98099dd02694e066a2f3b6639717e6dc5019a42fa6d33f3f94beb376b82d85	40390	Mods/WoG/lang/ru/wog options rus.json
+2c1eb5959c85b950857258ecea0c22cd94d375011b239808290f52ddf0480fa7	23441	Mods/WoG/lang/uk/RMG_CustomizeObjectProperties_DlgText.json
+e129ef8565c5d74d251181e5bf642b062c079842a568ec272f9a9925572d3594	3148	Mods/WoG/lang/uk/RMG_CustomizeObjectProperties_ObjectText.json
+c7caedb89fd91b8b2a33585eedd07eb616a60def9072e234ca366c3852229bad	75	Mods/WoG/lang/uk/era.json
+f85bb8eee5bdf0bf36a8768e4fb920831ce44970f0446adb3a03036a67f26864	4001	Mods/WoG/lang/uk/era_language_dlg.json
+c7a9592de215674394d774d0176e62f27b4de3e29560f6ce7f348940d7b22582	2488	Mods/WoG/lang/wnd.json
+581fa0b3b81e285578635cd05234e96a325a7e4f48167eaefd3c66a0b144360c	27444	Mods/WoG/lang/wog options.json
+9f8059891a58db28bcaefad73e780daffb4565af9d980f38f75328826ec50f0d	62004	Mods/WoG/lang/wog_CreatureBanks.json
+d1755a2a49df6b1879089a055c51320fa975e6140bb9712bbf1ce34db62ac973	20156	Mods/WoG/lang/wog_RMG_CustomizeObjectProperties.json
+d6f0dde25843cdf0d09dc79dbb36499833bb774306c1d103cf6d61460093adf9	133357	Mods/WoG/logo.png
+f2aa562e9da8f777b676f1fd2cea5ce302fbb9cf561143372ee9b3f66cb5a730	1192	Mods/WoG/mod.json
+944e21ed2dcb441976c6f5f1eda4ef9c1f79cb6193adb13efe79c6465b74c638	2238	Mods/WoG/wog.ico
+9eee1557ed33382fe6fdca4b3701617dbe72f9be1e39fd6c250e8533b4924fe9	2932224	Mods/WoG/zvslib1.dll
+14f96ccac0a07deb66a160d42ac9ee42b1fbc28d94e699cce79432c3bd57e732	222	Mods/list.txt
+26b40a92132afcb2a816c60855242b4d17677be733656d08ec5ef3d8831d7e34	7269	README.md
+ced15e83ddab9b4edf8039cf337341b5810609fbe1f84f3bc1d8ec7d118ea451	781824	era.dll
+07445e2d3b198d38c3ab0ad4ad0a523781f650f5e500e6dc4d3ec81c1a29b3a9	85504	era_camp.dll
+1764543b89888b773a5f314549baab77007e3609f6577686ba1499e68a91730b	226816	eramap.dll
+ca47b6406fb064aecacfd4620c3a0de190a4a37d97a313d66e1f9aaf95a9d594	3801088	h3era HD.exe
+451e208cb2985bca75330f0e3c52f89f9219c0c3701bc6e1f354217890c36181	3801088	h3era.exe
+3840ce9fe680f114b643610961f2ab5a19a1d485949a11ea16a8e074c4e9c4dc	248731	kubazip.dll
+182c15b55c35cce215da938fecb2c8bbfc9daf10d2d46031daca03fcc9a9fcf0	305675	libspng.dll
+dc695cb137c9ca9d4fb2373b71ac4fc1de6dab41d8805906904bc941b6137a8b	754688	lua51.dll
+918569df2bfa57235e419b64b5e230482f4e66b1f5dbfacc1e251dd39a7d1735	228352	luajit.exe
+357a05216ceac4324b92a4d223ce0f0c9706e287b4bf63da5db22eb5cf288b20	497152	patcher_x86.dll
+c54a548ceec45623d593af5bc905a6e9cf737bbbe811fb404bd88cb40ab50a25	175616	vfs.dll

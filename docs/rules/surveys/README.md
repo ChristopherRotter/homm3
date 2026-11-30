@@ -76,6 +76,14 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 |---|---|
 | [E23-battle-ai.md](E23-battle-ai.md) | the original's battle AI for E23's seam: the reading in one place (`installation.md` §7.34 to §7.46: two decisions per activation, the shooter, the walker, the creature casts, the difficulty's branches, the draws), the wiki and VCMI compared, 18 planned batch rows (4a the neutral side, 4b a computer hero's), the original's slips in its own estimates, the ADR draft's questions |
 
+## E35 (E35 T1a, 2026-11-30; wog lane)
+
+| File | Contents |
+|---|---|
+| [E35-wog.md](E35-wog.md) | increment 1: §1 the installed ERA 2.304 build (T1a): identity and hashes (`h3era.exe` is WoG's `H3WOG.EXE` on SoD 3.2's code), what ERA added and what was copied, the mods' order, the archives, the 14 changed and 26 new text tables with their columns, the WoGify dialog's 216 options and the 92 scripts' option numbers, the plugins and binary patches, what is not WoG, leads; §2 the sources and their licences (decision 7), WoG 3.58f's package, its installation, `h3wog.exe` (the same patched 3.2 base as `h3era.exe`, WoG's own section rebuilt), its 38 tables and 78 scripts against SoD's and ERA's, why it is not installed (T1b); §3 and §4 by T1c and T1d |
+| [E35-wog-era-2.304-files.tsv](E35-wog-era-2.304-files.tsv) | the SHA-256 and size of every file copied from the installation (560) |
+| [E35-wog-3.58f-files.tsv](E35-wog-3.58f-files.tsv) | the SHA-256 and size of WoG 3.58f's package (14 files) and of the 283 non-asset files inside its parts |
+
 This index is a common path (`lanes.toml`): each lane adds its epics' sections.
 
 ## Disputes: input for experiment batch 1

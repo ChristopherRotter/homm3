@@ -6,7 +6,8 @@
 //! 0x531CF0: `rmg_map_footprint_blocked` 0x5318B0, `rmg_prototype_outline` 0x532C80,
 //! `rmg_map_outline_clear` 0x531170). Steps 4 on test a place with [`Objects::can_place`] and
 //! place there through [`Objects::add`] (the generator's slot 1), checking [`Objects::take_fault`]
-//! once at their end.
+//! once at their end. The Keymaster colours (+0xF5C, +0x1100) live here too: step 6's Border
+//! Guards hand them out ([`Objects::keymaster`]), step 10's tents read them.
 //!
 //! An object template's masks use [`ObjectTemplate`]'s bits: bit `k` is the cell `k % 8` columns
 //! left of and `k / 8` rows above the anchor, the original's bit 47 − `k`.
@@ -14,6 +15,7 @@
 use alloc::vec::Vec;
 
 use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES};
+use crate::generate::{Stream, Trace};
 use crate::painter::{ROCK, WATER};
 use crate::part::{OBJECT_TYPES, ObjectSettings, ObjectTemplate};
 use crate::settings::MapFormat;
@@ -26,6 +28,15 @@ pub const NO_ENTRANCE: [i32; 2] = [8, 6];
 
 /// The monsters' class (54), whose prototypes are sorted by subtype.
 pub(crate) const MONSTERS: usize = 54;
+
+/// The Keymaster's Tents' class group (10, the generator's +0xD4): one Keymaster colour per
+/// prototype in +0x1100.
+pub(crate) const TENTS: usize = 10;
+
+/// The call site of `rmg_prototype_draw`'s choice (`rmg_prototype_choice_draw`): `rand() %` the
+/// candidate prototypes (unsigned), per call that finds one (step 6: a carve crossing a pending
+/// Border Guard, `rmg_path_carve`).
+pub const SITE_PROTOTYPE_CHOICE: u32 = 0x0054_6154;
 
 /// `rmg_neighbours` 0x69CDC0 (`rmg_neighbours_init` 0x530DA0): E, SE, S, SW, W, NW, N, NE, y
 /// down; the odd ones diagonal.
@@ -86,6 +97,23 @@ pub enum ObjectFault {
     /// Step 6's gate prototype drawn `mod 0` (`rmg_connection_by_gate` 0x5421C3): no prototype
     /// of class 103 (RMG-QUIRK-3); no gates, the connection not made that way.
     NoGate,
+    /// `rmg_prototype_draw` 0x546040 finding no prototype where its caller uses the null
+    /// unchecked (`rmg_path_carve` 0x540954: a pending Border Guard whose colour has no Border
+    /// Guard prototype for dirt, as after `rmg_border_guard_place`'s colour 0 without its guard;
+    /// RMG-QUIRK-4): nothing placed, the cell's mark cleared.
+    NoPrototype,
+    /// A Keymaster colour (a placed tent's subtype) past the generator's +0x1100 bytes, one per
+    /// Keymaster's Tent prototype (`rmg_border_guard_place` 0x540F68 writes past them,
+    /// RMG-QUIRK-4; never from the colours handed out from 0): nothing marked.
+    Keymaster,
+    /// `rmg_zone_paths_connect` 0x5405D0 run again by `rmg_monolith_border_guard` 0x542B00
+    /// meeting zone generator `zone` without an empty cell of its zone before any had one
+    /// (RMG-QUIRK-5's case, which the first joining passed): the original seeds it from the
+    /// stack's bytes; the joining stops there.
+    NoEmptyCell {
+        /// The zone generator's index.
+        zone: usize,
+    },
 }
 
 /// An object template as the generator's copy (`rmg_object_template`, 0x4C bytes) holds what the
@@ -116,6 +144,12 @@ pub struct Shape {
     pub class: u32,
     /// +0x20, the subclass (the subtype).
     pub subclass: u32,
+    /// +0x24, the editor's group (the page): 4 and 5 stand on any land for
+    /// [`draw_prototype`].
+    pub page: u8,
+    /// +0x18, the fourth column's terrains ([`ObjectTemplate::terrains`]: the character `k` is
+    /// the original's bit 8 − `k`, terrain 8 − `k`).
+    pub terrains: u16,
 }
 
 impl Shape {
@@ -144,6 +178,8 @@ impl Shape {
             sea: template.group == 0 && template.terrains & 1 != 0,
             class: template.class,
             subclass: template.subclass,
+            page: template.group,
+            terrains: template.terrains,
         }
     }
 
@@ -199,7 +235,8 @@ pub struct PlaceZone {
 }
 
 /// The generator's objects: its prototypes (+0x34, by class group), its placed objects (+0xEC4,
-/// in placing order), the counts by type (+0x1110) and each zone generator's (+0x44).
+/// in placing order), the counts by type (+0x1110) and each zone generator's (+0x44); the next
+/// Keymaster colour (+0xF5C) and the colours handed out (+0x1100).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Objects {
     prototypes: Vec<Prototype>,
@@ -209,6 +246,8 @@ pub struct Objects {
     count_by_type: Vec<i32>,
     zone_counts: Vec<Vec<i32>>,
     serial: i32,
+    keymaster: Option<u32>,
+    keymasters: Vec<bool>,
     fault: Option<ObjectFault>,
 }
 
@@ -218,8 +257,11 @@ impl Objects {
     /// AB below 222, SoD below 232; before SoD classes 43 to 45 only subclasses 0 to 2), a
     /// prototype appended to its class group's vector (the class's object settings +8); then the
     /// monsters' vector (54) sorted by subclass with the original's exchange sort. Nothing placed,
-    /// every count 0, `zones` zone generators.
-    // rule: RMG-OBJ-009
+    /// every count 0, `zones` zone generators. As `rmg_object_generators_create` 0x5391E7 to
+    /// 0x539282 then makes them, +0x1100 holds one cleared byte per Keymaster's Tent prototype
+    /// (class group 10); the next colour +0xF5C is 0 (RMG-QUIRK-27's fix: the original never
+    /// writes it, [`Objects::unset_keymaster`]).
+    // rule: RMG-OBJ-009, RMG-CON-019
     pub fn new(
         templates: &[ObjectTemplate],
         settings: &[ObjectSettings],
@@ -260,8 +302,11 @@ impl Objects {
             count_by_type: alloc::vec![0; OBJECT_TYPES],
             zone_counts: alloc::vec![alloc::vec![0; OBJECT_TYPES]; zones],
             serial: 1,
+            keymaster: Some(0),
+            keymasters: Vec::new(),
             fault: None,
         };
+        objects.keymasters = alloc::vec![false; objects.groups[TENTS].len()];
         let mut monsters = core::mem::take(&mut objects.groups[MONSTERS]);
         exchange_sort(&mut monsters, |p| {
             objects.prototypes[p].shape.subclass.cast_signed()
@@ -342,6 +387,38 @@ impl Objects {
         let serial = self.serial;
         self.serial = serial.wrapping_add(1);
         serial
+    }
+
+    /// The generator's +0xF5C, the Keymaster colour the next Border Guard takes (step 6's
+    /// `rmg_border_guard_place`; step 10 offers a tent only of it): none while unset
+    /// (RMG-QUIRK-27), past the colours once every tent's is handed out.
+    pub fn keymaster(&self) -> Option<u32> {
+        self.keymaster
+    }
+
+    /// The generator's +0x1100: per Keymaster's Tent prototype (by its index in class group
+    /// 10), whether its colour (the index) is handed out.
+    pub fn keymasters(&self) -> &[bool] {
+        &self.keymasters
+    }
+
+    /// RMG-QUIRK-27 (`quirk.rmg.keymaster_colour_unset`, faithful): +0xF5C as the original
+    /// leaves it, the stack's word, which no tent's subtype equals: no colour.
+    pub(crate) fn unset_keymaster(&mut self) {
+        self.keymaster = None;
+    }
+
+    /// A Border Guard of `colour` placed (`rmg_border_guard_place` 0x540F5F to 0x540FA9): the
+    /// colour marked in +0x1100 (unchecked: past its bytes a fault, [`ObjectFault::Keymaster`]),
+    /// then +0xF5C set to 0 and moved to the first colour not marked (their count when all are).
+    // rule: RMG-CON-019
+    pub(crate) fn keymaster_placed(&mut self, colour: u32) {
+        match self.keymasters.get_mut(colour as usize) {
+            Some(marked) => *marked = true,
+            None => self.fail(ObjectFault::Keymaster),
+        }
+        let next = self.keymasters.iter().position(|&m| !m);
+        self.keymaster = Some(next.unwrap_or(self.keymasters.len()) as u32);
     }
 
     /// An object created from `prototype` (the object generators' create methods): its use
@@ -480,6 +557,39 @@ impl Objects {
         }
         Ok(zone.water == (cell.land() == u32::from(WATER)))
     }
+}
+
+/// `rmg_prototype_draw` 0x546040 for `terrain` (0 to 9, a cell's land): the prototypes of class
+/// group `class` in its vector's order whose template's subclass is `subclass` and whose page
+/// (+0x24) is 4 or 5 with a terrain other than water, or else whose +0x18 holds the terrain
+/// (none for rock, past the 9 characters; the original throws `std::bitset`'s range error past
+/// 9, which no caller passes); one `rand() %` them (0x546154, unsigned), none without a
+/// candidate (no draw).
+// rule: RMG-CON-011
+pub(crate) fn draw_prototype<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    objects: &Objects,
+    terrain: u32,
+    class: usize,
+    subclass: u32,
+) -> Option<usize> {
+    let fits = |shape: &Shape| {
+        if matches!(shape.page, 4 | 5) {
+            terrain != u32::from(WATER)
+        } else {
+            8u32.checked_sub(terrain)
+                .is_some_and(|k| shape.terrains >> k & 1 != 0)
+        }
+    };
+    let candidates: Vec<usize> = objects
+        .with_subclass(class, subclass)
+        .filter(|&p| fits(&objects.prototypes[p].shape))
+        .collect();
+    if candidates.is_empty() {
+        return None;
+    }
+    // `rand()` is at most 0x7FFF: an unsigned division.
+    Some(candidates[stream.draw(SITE_PROTOTYPE_CHOICE) as usize % candidates.len()])
 }
 
 /// The original's exchange sort (`rmg_objects_read` 0x536321 to 0x536386): for each place from

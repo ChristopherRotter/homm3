@@ -19,6 +19,7 @@
 # user, 2026-10-24, Q58). The town lane builds E09 in parallel with the adventure lane (the user,
 # 2026-10-31, TWN-Q1). The rmg lane ports the original's random map generator, E14 (the user,
 # 2026-11-21, RMG-Q1). The hota lane surveys HotA's content, E34 (the user, 2026-11-30, HTA-Q1).
+# The wog lane surveys WoG's content, E35 (the user, 2026-11-30, WOG-Q1).
 # The epics E15 and E18–E20 have no lane yet: their files get a pattern
 # here when they start.
 
@@ -125,6 +126,7 @@ paths = [
     "docs/lanes/town/QUEUE.md",
     "docs/lanes/rmg/QUEUE.md",
     "docs/lanes/hota/QUEUE.md",
+    "docs/lanes/wog/QUEUE.md",
 ]
 
 [[lane]]
@@ -293,6 +295,20 @@ paths = [
     "experiments/results/E34*",
     "docs/epics/E34*",
     "docs/lanes/hota/",
+]
+
+# WoG's content (E35; the user, 2026-11-30, WOG-Q1): the epic, its survey (the catalogue of the WoG
+# builds), experiments and ADR draft. WoG's code and packs are built after the base game and E18,
+# split by the ADR draft (E35 decision 4); paths join when increment 2 is cut.
+[[lane]]
+name = "wog"
+code = "WOG"
+paths = [
+    "docs/rules/surveys/E35*",
+    "experiments/specs/E35*",
+    "experiments/results/E35*",
+    "docs/epics/E35*",
+    "docs/lanes/wog/",
 ]
 
 [[lane]]
