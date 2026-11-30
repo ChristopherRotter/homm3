@@ -6,7 +6,7 @@ You are one of many agents working on this over time. No single session finishes
 
 ## Start-of-session checklist
 
-1. Know your lane (`battle`, `adventure`, `town`, `rmg`, `hota`, `ai`, `server`, `client`, `map-client`, or `shared` for a change to shared paths): the task, the branch (`<lane>/<task>`) or the user says which.
+1. Know your lane (`battle`, `adventure`, `town`, `rmg`, `hota`, `wog`, `ai`, `server`, `client`, `map-client`, or `shared` for a change to shared paths): the task, the branch (`<lane>/<task>`) or the user says which.
 2. Read, in this order and nothing more until the task needs it: `docs/HANDOFF.md`, `docs/lanes/<lane>/HANDOFF.md` (state, next step, last sessions) and your task (the lane's `QUEUE.md` entry, or the epic task the user names). Before editing code of an area, read that area's group in `docs/lanes/<lane>/TRAPS.md`.
 3. Read the "Open" section of `docs/OPEN-QUESTIONS.md`; answered entries are in the lane's `QUESTIONS-ANSWERED.md` (`docs/adr/answered-questions.md` for `Q<n>`): grep an id when a doc points to it.
 4. Read your lane's reading list (below): the open part of the epic file (closed increments and milestones are in `<epic>-archive.md`; the log `<epic>-log.md` only where a task builds on an earlier one) and, from the ADR index (`docs/adr/README.md`, "Read when"), only the ADRs your task touches. ADRs are binding; do not silently deviate.
@@ -60,6 +60,7 @@ Several agents work in parallel, **one agent at a time per lane** (`docs/08-work
 | town | `docs/03-domain.md`, the E09 epic file, ADR-0015 to -0017, ADR-0023, ADR-0028 | `docs/02-architecture.md`, ADR-0003/0004/0005/0006, `docs/04-rules-and-sources.md`, `docs/formats/h3m.md`, `docs/exe/README.md` (code reading), the adventure lane's `TRAPS.md` for the adventure crates it touches |
 | rmg | the E14 epic file, ADR-0029, `docs/exe/README.md` (the generator is read from the executable), ADR-0003 (numbers, determinism) | `docs/formats/h3m.md`, `docs/02-architecture.md`, ADR-0005/0006, `docs/04-rules-and-sources.md`, the quirks ledger, the adventure lane's `TRAPS.md` for `h3_map`'s writer and reader |
 | hota | the E34 epic file, `docs/exe/README.md` (`HotA.dll` is read as the executable is), ADR-0006, ADR-0009 | `docs/formats/installation.md`, `docs/formats/h3m.md`, `docs/04-rules-and-sources.md`, E29's epic (HD's features that depend on HotA, its decision 7), `clients/capture/README.md` (the harness) |
+| wog | the E35 epic file, ADR-0006, ADR-0009; E18's epic once refined | `docs/exe/README.md` (code reading), `docs/formats/installation.md` (archives), `docs/04-rules-and-sources.md`, the quirks ledger (ERA's fixes), E34's epic (the shared extension shape) |
 | ai | `docs/07-simulation-and-ai.md`, the current epic file (the lane HANDOFF names it), ADR-0026; ADR-0030 while E31 runs | ADR-0025 (the env), ADR-0011, ADR-0014 point 9, ADR-0003 (determinism), `docs/06-security.md` (projections), ADR-0023 point 7, `h3-sim`'s encodings |
 | server | `docs/06-security.md`, ADR-0004, ADR-0008, ADR-0018 | ADR-0011 (encodings), `docs/02-architecture.md`, `h3-sim`'s action and observation encodings |
 | client | `clients/README.md`, ADR-0009, ADR-0020, the asset notes in the lane HANDOFF | `docs/formats/installation.md` (archives), `docs/02-architecture.md` |
