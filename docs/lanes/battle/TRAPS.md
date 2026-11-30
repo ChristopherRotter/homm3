@@ -40,6 +40,8 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - Golden replays and `benches/battle/` change with behaviour, the synthetic pack, an encoding or the toolchain: regenerate deliberately, the reason in the commit.
 - `observe_as` runs at every step of the AI lane's batch env (`h3-sim`'s `env.rs`): a per-stack computation there cost `ai/batch-random-*` +4 % (CLT-Q40's unclamped values); derive such values where the state changes (`morale::materialize`) and copy them. Measure the AI batch workloads too when `observe` changes.
 - A field added to `Stack` costs Ir wherever stacks are walked (cold per-stack data goes beside them: `BattleState.raised`, `.created`); code in `movement::reachable_within` or `casters::ready` swings inlining. Before re-baselining, measure `master` in a worktree (own target dir) and compare per-function callgrind profiles. `random-rollouts-full` was at +1.34 % on `master` (2026-10-19).
+- **Performance:** `random-rollouts-full` was re-baselined in E04b T11b at +3.3 % Ir per step without a per-function profile (candidates: a `may_affect` more per spell without a target in `castable_spells`, the automatic Ballista's reach, dead stacks' kept effects), and stands at +1.34 % on `master` (2026-10-19). Its Ir swung by 7 to 12 % with the inlining of `Field::neighbor` three times in E04a: a precomputed neighbour table in `Field` if it swings again.
+- `BattleSetup::creature_bank` (E08 T122, T124a) has no key in the scenario files and battle replays: add one, with the replay format's bump, when a scenario first needs it.
 
 **Process**
 - Edit the long docs (`installation.md`, the catalog) by targeted replacements, never by rewriting from memory.

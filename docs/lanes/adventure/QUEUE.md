@@ -24,6 +24,18 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, the AI lane's
+  note of 2026-11-24 (with you: the trigger), survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
+  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
+  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
+  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
+  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
+  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
+  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
+  know at that point (that it is attacked, anything of the attacker) is the fair actor's
+  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
+- 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
+  the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
 - 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
   **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
   new field `open` (the start tile read as no entrance for the whole search, as the original's
