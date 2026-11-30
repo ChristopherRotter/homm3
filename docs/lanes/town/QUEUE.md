@@ -52,6 +52,22 @@ increment 6 closed, increment 7 refined.
   battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
   T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
 
+- 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
+  consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
+  moved**): an ally's town at a visit. (1) `town/command.rs`: **`access`** (`Access::Own`,
+  `Access::Visit(hero)`; `ally_visitor`): another player's town is an ally's visit when its owner
+  is the actor's ally and its visitor the actor's hero, else `NotOwner`; used by `market::open`,
+  `university`, `transform`, `smith`, `boat` and their listing in `offer.rs`/`services.rs` (after
+  the actor's own towns'); building, hiring, recruiting, rows, garrison, spell book and tavern
+  untouched. (2) The window at an ally's visit only where the Artifact Merchants or the
+  Freelancer's Guild stand (the Marketplace's click tests the owner, 0x5D388A: alone `NoMarket`),
+  the visitor its hero, the actor's count; the Transformer the visitor's army alone (the ally's
+  garrison `NotOwner`), the University's student the visitor (the garrison hero `NotTownHero`);
+  the boat the actor's. (3) `view.rs`: `Seer::view` gives the buildings to an ally's visiting
+  player; **`town::Visits`** around `apply` tells a visit's start and end. (4) Decision 24: an
+  ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
+  TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
+  `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
   teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:
