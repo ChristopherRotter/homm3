@@ -9,7 +9,7 @@
 use std::vec::Vec;
 
 use h3_battle::{
-    BattleState, Command, LegalCommands, NoopSink, Status, apply, legal_commands, observe, validate,
+    BattleState, Command, LegalCommands, NoopSink, apply, legal_commands, observe, validate,
 };
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{
@@ -156,15 +156,13 @@ fn without_another_hero_the_fair_actor_is_the_original() {
 }
 
 /// What [`the_fair_choice_is_legal_and_reads_nothing_hidden_in_random_battles`] compared: the
-/// decisions (each checked for a fallback and made twice) and the fallbacks known (BAT-STUB-18),
-/// those without another hero (the original's), the twin battles compared while the side's
+/// decisions (each checked for a fallback and made twice), those without another hero (the original's), the twin battles compared while the side's
 /// observations of them agreed (with another stream; of another setup, `with_hero` of them with
 /// another hero, the all-seeing command differing there `differed` times) and the twins of
 /// another setup dropped when they parted.
 #[derive(Debug, Default)]
 struct Tally {
     decisions: u32,
-    fallbacks: u32,
     original: u32,
     streams: u32,
     twins: u32,
@@ -287,17 +285,6 @@ fn game(r: &BattleRuleset, rng: &mut Rng) -> (BattleSetup, [BattleSetup; 2]) {
     (setup, twins)
 }
 
-/// Whether `command` is the active stack's shot at itself, a hypnotized shooter's: the computer
-/// takes every stack of the other side as a target, whoever controls it, which the engine refuses
-/// (BAT-STUB-18, the shooter's BAT-STUB-10).
-fn shoots_itself(state: &BattleState, command: Command) -> bool {
-    let active = state.active();
-    matches!(command, Command::Shoot { target, .. } if Some(target) == active)
-        && active
-            .and_then(|id| state.stack(id))
-            .is_some_and(|s| s.spells.status.contains(Status::HYPNOTIZED))
-}
-
 /// Asserts that the fair command for `side` on `twin`, which `side` observes as the battle, from
 /// `seat` is `fair` and leaves the stream at `after`, as on the battle.
 fn fair_on_twin(
@@ -316,8 +303,8 @@ fn fair_on_twin(
 /// `the_choice_is_legal_and_the_same_for_the_same_stream`): random battles ([`game`]) of both
 /// sides at every difficulty, with and without heroes, on the field or at the town. At every
 /// step the original's choice on the side to act's world is a command the engine accepts on the
-/// battle (no fallback but the one known, the all-seeing computer's too: BAT-STUB-18, which gives
-/// Defend) and is the fair command; the same state and stream give the same fair command and
+/// battle (no fallback: a hypnotized shooter leaves itself out since E26's checkpoint, as the
+/// walker does) and is the fair command; the same state and stream give the same fair command and
 /// stream; without another hero both are the original's ([`choose`]). Twins that
 /// differ only in what the side may not know give the same fair command and leave the stream
 /// the same: the battle with another stream at every step, and the twin battle of [`game`]
@@ -351,19 +338,13 @@ fn the_fair_choice_is_legal_and_reads_nothing_hidden_in_random_battles() {
                 .unwrap();
             let mut again = seat.clone();
             let proposed = unchecked(&world, &r, side, &mut again);
-            let refused = validate(&state, &r, side, proposed).is_err();
-            // stub: BAT-STUB-18
-            // The one fallback known, the all-seeing computer's too: a hypnotized shooter's shot
-            // at itself.
             assert!(
-                !refused || shoots_itself(&state, proposed),
+                validate(&state, &r, side, proposed).is_ok(),
                 "game {game_no}: the fair {proposed:?} is refused"
             );
-            tally.fallbacks += u32::from(refused);
             let mut after = seat.clone();
             let fair = choose_fair(&state, &r, side, &mut after);
-            let expected = if refused { Command::Defend } else { proposed };
-            assert_eq!(fair, expected, "game {game_no}");
+            assert_eq!(fair, proposed, "game {game_no}");
             assert_eq!(after, again, "game {game_no}");
             let mut parts = seat.clone();
             assert_eq!(

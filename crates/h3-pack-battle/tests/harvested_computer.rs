@@ -6,15 +6,15 @@
 //! accepts at every step (no fallback fires), and the same state and stream give the same
 //! command. Most steps play it; the others play a random legal command or a hero's cast, so the
 //! games reach effects and stand-ins (`h3_battle_ai`'s stubs) the policy alone would not. The
-//! fair system actor's property on the same battles (E26 T3, BAT-AI-025: no fallback but
-//! BAT-STUB-18, twins that differ in what the side may not know, the other side's hidden pits
+//! fair system actor's property on the same battles (E26 T3, BAT-AI-025: no fallback,
+//! twins that differ in what the side may not know, the other side's hidden pits
 //! among it). The Cyclops's wall shot (E23 T2b, BAT-AI-004) at a town's walls, below.
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use h3_battle::{
-    BattleState, CastTargets, Command, LegalCommands, NoopSink, SpellObstacle, Status, apply,
+    BattleState, CastTargets, Command, LegalCommands, NoopSink, SpellObstacle, apply,
     cast_targets, castable_spells, computer, legal_commands, observe, second_targets, validate,
 };
 use h3_content::{
@@ -294,8 +294,7 @@ fn the_computers_choice_is_legal_in_random_battles_of_the_harvested_creatures() 
 }
 
 /// What [`the_fair_choice_reads_nothing_hidden_on_the_harvested_packs`] compared: the decisions
-/// (each checked for a fallback and made twice) and the fallbacks known (BAT-STUB-18), those where
-/// the side may know everything (the original's); the worlds of the battle with the other hero as
+/// (each checked for a fallback and made twice), those where the side may know everything (the original's); the worlds of the battle with the other hero as
 /// it is (another stream, the other side's hidden pits placed again), `pits` of them with such a
 /// pit, the all-seeing command differing there `pit_differed` times; the twins of another setup
 /// compared while the side's observations agreed, `with_hero` of them with another hero, the
@@ -304,7 +303,6 @@ fn the_computers_choice_is_legal_in_random_battles_of_the_harvested_creatures() 
 #[derive(Debug, Default)]
 struct Fair {
     decisions: u32,
-    fallbacks: u32,
     original: u32,
     worlds: u32,
     pits: u32,
@@ -395,17 +393,6 @@ fn pit_or_cast(
     cast(state, r, side, rng)
 }
 
-/// Whether `command` is the active stack's shot at itself, a hypnotized shooter's: the computer
-/// takes every stack of the other side as a target, whoever controls it, which the engine refuses
-/// (BAT-STUB-18).
-fn shoots_itself(state: &BattleState, command: Command) -> bool {
-    let active = state.active();
-    matches!(command, Command::Shoot { target, .. } if Some(target) == active)
-        && active
-            .and_then(|id| state.stack(id))
-            .is_some_and(|s| s.spells.status.contains(Status::HYPNOTIZED))
-}
-
 /// Asserts that the fair command for `side` on `twin`, which `side` observes as the battle, from
 /// `seat` is `fair` and leaves the stream at `after`, as on the battle.
 fn fair_on_twin(
@@ -428,7 +415,7 @@ fn fair_on_twin(
 /// battles of the SoD creatures ([`random_setup`]: the field, the special battlefields, sieges of
 /// every faction), both profiles, every difficulty, with random heroes and retreat facts. At every
 /// step the original's choice on the side to act's world is a command the engine accepts on the
-/// battle (no fallback; the one known, BAT-STUB-18, gives Defend) and is the fair command, made
+/// battle (no fallback) and is the fair command, made
 /// twice from the same stream; where the side may know everything (no other hero, no hidden pit
 /// of the other side) both are the original's. Twins that differ only in what the side may not
 /// know give the same fair command and leave the stream the same: at every step the battle's
@@ -478,18 +465,14 @@ fn the_fair_choice_reads_nothing_hidden_on_the_harvested_packs() {
                     .unwrap();
                 let mut again = seat.clone();
                 let proposed = h3_battle_ai::unchecked(&world, &sod, side, &mut again);
-                let refused = validate(&state, &sod, side, proposed).is_err();
-                // stub: BAT-STUB-18
                 assert!(
-                    !refused || shoots_itself(&state, proposed),
+                    validate(&state, &sod, side, proposed).is_ok(),
                     "{}: the fair {proposed:?} is refused",
                     at(game)
                 );
-                fair.fallbacks += u32::from(refused);
                 let mut after = seat.clone();
                 let command = h3_battle_ai::choose_fair(&state, &sod, side, &mut after);
-                let expected = if refused { Command::Defend } else { proposed };
-                assert_eq!(command, expected, "{}", at(game));
+                assert_eq!(command, proposed, "{}", at(game));
                 assert_eq!(after, again, "{}", at(game));
                 fair.decisions += 1;
                 let unseen = hidden(&state, other);

@@ -1115,3 +1115,29 @@ fn the_artillery_level_grows_a_ballistas_worth() {
     assert_eq!(worth_at(Some(2)), expected(X87::int(2).times(d(3, 2))));
     assert_eq!(worth_at(Some(3)), expected(X87::int(2).times(X87::int(2))));
 }
+
+// covers: BAT-AI-002, BAT-AI-003, BAT-MAG-026
+#[test]
+fn a_hypnotized_shooter_never_shoots_itself() {
+    // The defender's shooter hypnotized by the attacker fights the defender's side, its own
+    // record among it: it leaves itself out (BAT-Q58, the walker's cut; the user at E26's
+    // checkpoint) and shoots its side's other stack, a plain and an area shooter alike.
+    let r = rules();
+    for key in ["archer", "magog"] {
+        let mut s = fresh(
+            &r,
+            &setup(&r, &[(0, "archer", 1)], &[(0, key, 1), (1, "archer", 1)]),
+        );
+        let st = &mut s.stacks.as_mut_slice()[1];
+        st.spells.status = st.spells.status.with(Status::HYPNOTIZED, true);
+        let shot = |s: &BattleState| crate::computer::valued_shot(s, &r, StackId(1), |_, _| None).0;
+        assert!(
+            matches!(shot(&s), crate::aim::Shot::Stack { target: StackId(2), .. }),
+            "{key}: {:?}",
+            shot(&s)
+        );
+        // Itself the only stack of the side it fights left: no target, the original's Defend.
+        s.stacks.as_mut_slice()[2].count = 0;
+        assert_eq!(shot(&s), crate::aim::Shot::Nothing, "{key}");
+    }
+}
