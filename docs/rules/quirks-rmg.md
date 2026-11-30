@@ -94,17 +94,16 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Regression test: when step 6 is ported
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
-### RMG-QUIRK-8 — A shipyard's Border Guards seek their tent in the water zone
-- Class: fix-optional (the user, 2026-11-24, T1c2)
-- Context / rules affected: step 6, a water connection with the border-guard flag (three guards before the shipyard's entrance); `rmg_border_guard_place` 0x540D60; survey §2.3
-- Original behavior: the guards' Keymaster's Tents are placed in the water zone; what a tent on water does was not read, and a guard that cannot be placed falls back to the monster.
-- Intended/expected behavior: the tent in the land zone across the connection.
-- Impact: gameplay-altering
-- Sources: code reading (survey §2.3)
-- Flag: `quirk.rmg.shipyard_guard_tent_on_water`
-- Defaults: faithful = on, fixed = off
-- Regression test: when step 6 is ported
-- Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
+### RMG-QUIRK-8 — A shipyard's Border Guards seek their tent in the water zone (retired: not a quirk)
+- Class: none: considered, not a quirk (retired by the user, 2026-11-30, E14 decision 18; before: fix-optional, the user, 2026-11-24, T1c2)
+- Context / rules affected: step 6, a shipyard connection with the border-guard flag (three guards before the shipyard's entrance); `rmg_connection_by_shipyard` 0x541AD0 (the tent's zone generator pushed at 0x541FA1), `rmg_border_guard_place` 0x540D60; survey §2.3
+- Original behavior (read again, E14 T4d2): the tent goes to the connection's far zone generator, a template zone: a flagged connection is a template connection (step 2's water connections carry no flag), and `rmg.txt`'s zone terrain columns are "Match to town" and Dirt to Lava, no water, so no template zone is water. T1c2's "water zone" was a misreading; the tent never goes to one.
+- Intended/expected behavior: as the original (the tent in the land zone across the connection).
+- Impact: none (unreachable under any template)
+- Sources: code reading (survey §2.3, E14 T1c2; read again E14 T4d2)
+- Flag: none (never registered; the name `quirk.rmg.shipyard_guard_tent_on_water` unused)
+- Regression test: `h3-rmg`'s `a_shipyards_border_guards_take_their_tent_by_the_flag` until E14 T4d2's worker 2 drops its off half; the tent's zone then by the shipyard's Border Guard tests
+- Decided by / date: the user, 2026-11-24 (T1c2); retired: the user, 2026-11-30 (E14 decision 18)
 
 ### RMG-QUIRK-9 — Underground zones walled along wide connections
 - Class: fix-optional (the user, 2026-11-24, T1c2)
