@@ -830,3 +830,52 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   carve's pending guard; the Keymaster colours +0xF5C and +0x1100 to thread.
 - **Gates:** `h3-rmg` 100 % lines and regions; `h3-pack-rmg`'s tests 127 s in a debug build (one
   pass over the corpus 25 s, `xl2-8p-t4-islands` 55 % of it), 577 s under the local coverage.
+
+## T4d2 — step 6's Border Guards, the six flags, the guard tables (2026-11-30, increment 4)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (68 files, 58 SHA-256 against
+  `sync/staged-sums-2026-11-25.txt`, all equal); the VM restarted once (the setup's baseline lost:
+  CI's green `master` stands for it); the session's server stopped once (worker 2 resumed from its
+  transcript). Branch `shared/e14-t4d2`, `cross-lane` (decision 16).
+- **Why the tents find no room** (the queue's first question): they don't lack room. The generator
+  is `rmg_generate_and_write` 0x54BF60's stack object (0x14E0 bytes, ebp − 0x14EC); neither
+  `rmg_generator_create` 0x537B10, `rmg_generator_base_init` 0x536070 nor the caller (the eight
+  towns into +0xF24, the human flags into +0xED8) writes the Keymaster colour +0xF5C, whose only
+  writes follow a placed tent. `rmg_border_guard_place` 0x540D60 seeks the tent prototype of that
+  subtype, finds none and returns −1 at 0x540DBF (no object, mark or draw); step 10's
+  `rmg_keymaster_generator_value` 0x534FA0 values a tent only while +0xF5C is its colour. Agreeing:
+  T4d1's seven flagged oracle maps (no draw at 0x542A8F), the census (no tent nor Border Guard in
+  any corpus map), the Heroes wiki's "Random Map" (players never see either). T4d1's "no room"
+  reading corrected (ORACLE.md, the map's summary). **The user** (decision 17): RMG-QUIRK-27
+  fix-optional (`faithful` no colour, `fixed` colours from 0); T4d2 kept whole, worker sub-agents.
+  The monoliths' Border Guard still runs the joining again before its colour test: the one
+  behaviour `faithful` reaches (no corpus case has a flagged monolith connection).
+- **Worker 1** (`h3-rmg`, lane paths; RMG-CON-019): `border_guard` (the colour in `Objects`,
+  `keymaster()` and the marks +0x1100 by tent prototype; a found tent without a guard prototype of
+  its colour returns colour 0 with nothing placed, as read), the ring (only the 3×3's cells without
+  an object marked, then the guard's cell back unmarked and kept free), the gates' two cells (when
+  without an object, inline 0x542603 to 0x5427EE), the monoliths' guard (the joining again first;
+  the five cells marked whatever they hold, unchecked), the carve's pending guard
+  (`rmg_prototype_draw` 0x546154 over dirt, page 9, the colour: guards of the colour on page 4 or
+  5 or allowing dirt). RMG-QUIRK-7's off half also for the monoliths (the same crossed keys).
+  **RMG-QUIRK-8 read again:** a shipyard's tent goes to the connection's far zone generator, a
+  template zone, never water (`rmg.txt` has no water zone terrain; step 2's water connections carry
+  no flag): **the user retired it** (decision 18), no flag.
+- **Worker 2** (`cross-lane`): the six flags at registry positions 62 to 67
+  (`quirk.rmg.border_guard_both_sides`, `underground_wide_walled`, `roe_guard_walk`,
+  `shipyard_sites_repeated`, `monolith_channels_shared`, `keymaster_colour_unset`; on in
+  `faithful`, off in `strict-fixed`), RMG-STUB-2 closed; the guard tables (0x6823F0, 0x682408,
+  0x682420, 0x682438) harvested into SoD's `[generator]` (`h3_formats::exe::rmg_data`,
+  `GuardTables`, a table without six values refused), RMG-STUB-3 closed, `RMG_RULESET_HASH_VERSION`
+  6. `faithful`'s core hash `0x810a2c4eb5a0373f` → `0x2f61a695365759ba`: 123 adventure replays
+  re-recorded (only `ruleset_hash` moved; the 7 `strict-fixed` unchanged), `h3-server`'s
+  `record.rs`, both bot reports regenerated (their `engine` lines: `core`, and `adventure`, stale
+  on `master` at `9fc40eb6455ae78a`, now `8fd1f08c87914e35`). Inbox notes to the adventure, ai and
+  server lanes.
+- **Result:** step 6's draws and cells still equal the phase oracle on 25 of 25 (`m1-2p-ready`'s
+  flagged connections unguarded by Border Guards in `faithful`, as the original); the placed guard,
+  RMG-QUIRK-7's halves and RMG-QUIRK-27's off half by `h3-rmg`'s unit tests (129).
+- **Gates:** the scoped verify `--with-original-data`: every gate but `check-lane` (a cross-lane
+  branch; `--cross-lane` passes), coverage 100 % (506 s), original-data 1 804 s; `cargo check
+  --workspace --all-targets`; the tests of `h3-content`, `h3-formats`, `h3-harvest`, `h3-pack-rmg`,
+  `h3-server`, the adventure replays (release). `h3-pack-rmg`'s tests about 150 s in a debug build.

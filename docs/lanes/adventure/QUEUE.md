@@ -24,6 +24,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
 - 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
   **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
   new field `open` (the start tile read as no entrance for the whole search, as the original's

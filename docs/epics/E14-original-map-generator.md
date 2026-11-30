@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 3 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; `E14-archive.md`); increments 4 to 7 cut,
-increment 4 refined (T4a to T4e, T4d cut into T4d1 and T4d2, decision 15; T4a to T4d1 done); T4d2 in progress (decision 17) · Lane: **rmg** (opened
+increment 4 refined (T4a to T4e, T4d cut into T4d1 and T4d2, decision 15; T4a to T4d2 done, decisions 17, 18); next T4e · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -205,4 +205,8 @@ its checkpoint) and increment 3's (T3a to T3e, its checkpoint): `E14-archive.md`
 - T4d1 (2026-11-28, decision 15): step 6's connections but the Border Guards (RMG-CON-013 to
   -018, -020, -021); the corpus's 25th case (`m1-2p-ready`, Ready or Not); step 6's draws and
   cells equal, 25 of 25; log `## T4d1`.
+- T4d2 (2026-11-30, decisions 17, 18): step 6's Border Guards (RMG-CON-019); the Keymaster
+  colour never initialised (RMG-QUIRK-27: no Border Guard nor tent in `faithful`); RMG-QUIRK-8
+  retired; six flags (62 to 67) and the guard tables harvested (`cross-lane`); step 6 still equal,
+  25 of 25; log `## T4d2`.
 
