@@ -70,10 +70,10 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E10](docs/epics/E10-game-orchestration.md) | Game orchestration: teams, the game's end, special victory and loss conditions, the score, the starting bonus and handicap | adventure | `░░░░░░░░░░` planned | refined; next in the adventure lane (increment 1's survey queued; its increments sketched) |
 | [E31](docs/epics/E31-original-computer-player.md) | The original's computer player: the adventure AI read from the executable, faithful then fair | ai | `█░░░░░░░░░` 1/7 I | I1 closed (the reading of 255 functions, the survey, the ADR draft: a module of `h3-game` for now); I2 (the module and the frame) next |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after all of E10 and E31 |
+| [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
 
 Not started yet (sketches in the backlog): map-object long tail (E12), the custom map generator (E30), web portal (E21), packaging and hosting
-(E22), ranked play in the native client (E28), the HD mod's content (E29, refined), graphics options (E32), HD's
-simultaneous turns and tournament features (E33), HotA's content (E34), campaigns (E20), save import (E19).
+(E22), ranked play in the native client (E28), graphics options (E32), HD's simultaneous turns and tournament features (E33), HotA's content (E34), campaigns (E20), save import (E19).
 
 ## Quick start
 
