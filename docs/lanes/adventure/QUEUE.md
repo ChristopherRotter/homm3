@@ -24,6 +24,19 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
+  the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
+  each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player
+  has not explored (a flight longer than the hero's sight, a place of the computer's fog test) is
+  refused by ADV-MOV-008, so the walk takes it as a step it cannot pay (`AI-STUB-24`); (b) **new**:
+  the engine tests a flyer's guard at each move's end (ADV-MON-006), and a computer's walk ends a
+  move at each place, where the original's flyer meets a guard only at its walk's last step or its
+  destination (`after_step_guard_check` 0x480090 at 0x480122..0x4801F2; `AI-STUB-24`); (c) row 4,
+  the Dimension Door: the walk casts the human's, which takes 300 points (200 at Expert,
+  ADV-SPL-007), where `ai_walk_dimension_door` 0x430AB0 relocates for none (`AI-STUB-25`). Also
+  for your information: the computer's visit costs one movement point (`hero_visit_here` 0x4ACCA0)
+  where the engine's costs none; the policy keeps that point itself (CPU-WLK-011), so nothing is
+  needed unless a rule of yours reads a hero's points left after a visit.
 - 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
   **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
   new field `open` (the start tile read as no entrance for the whole search, as the original's

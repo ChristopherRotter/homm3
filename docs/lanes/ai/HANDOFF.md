@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1226 (`ai/e31-t2i`, T2i, `cross-lane`). Merged: #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f),
+- **Open pull requests:** the T2j pull request (`ai/e31-t2j`; see the newest session). Merged: #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f),
   #1197 (T2e), #1192 (`master`'s build after #1190), #1190 (T2d), #1184 (T2c), #1177 (T2b),
   #1172 (T2a), #1163 (the shared module PR); #1195 (the same fix) closed. **Pending for the lane's next `shared/` pull request:** the
   `benches/README.md` row of T2a's workload; ADR-0030's note that the simulated combat (AI-Q34)
@@ -40,11 +40,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   query is the ai lane's `h3_adventure::search` (AI-Q41).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v32 (CLT-Q40), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 1 and memory
-  encoding v5 (`MEMORY_ENCODING_VERSION`, E31 T2i: the heroes' kept plans) (`docs/08-work-process.md`,
-  "Versions"). Next ids: AI-Q43, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-24;
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 2 and memory
+  encoding v6 (`MEMORY_ENCODING_VERSION`, E31 T2j: the walk, the selection and its kept danger map) (`docs/08-work-process.md`,
+  "Versions"). Next ids: AI-Q44, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-26;
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-012, CPU-ARM-006, CPU-TWN-006,
-  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009; the survey's §5.5 #80.
+  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012; the survey's §5.5 #80.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -71,9 +71,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (`h3_adventure::search`, `cross-lane`, CPU-PTH-001 to -007; survey §1.11), the threat fold on it
   (AI-STUB-11 lifted). **T2i** done whole (AI-Q41): the planning (`computer/plan.rs` and
   `plan/`, CPU-PLN-001 to -008; the memory's kept plans, v5; `SearchStart::open`, `cross-lane`,
-  AI-Q42; every `expect(dead_code)` lifted); each hero still done after planning.
-  `computer-turns-towns-36` re-baselined at T2i0 and T2i (the searches; about 25.8 M Ir a turn).
-  **Next: T2j**, the walk (`QUEUE.md`).
+  AI-Q42; every `expect(dead_code)` lifted). **T2j** done whole (AI-Q43): the walk
+  (`computer/walk.rs` and `walk/`, CPU-WLK-001 to -011; memory v6, policy v2; AI-STUB-24, -25 the
+  adventure lane's gaps). `computer-turns-towns-36` re-baselined at T2i0, T2i and T2j (about 89 M Ir,
+  about 8 ms a turn: inside the 50 ms). **Next: T2k**, trace T-A's harness and days 1 to 3
+  (`QUEUE.md`; Wine and the capture harness), closing increment 2.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -83,13 +85,13 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
-### 2026-11-30 — E31 T2j: the walk (in progress)
+### 2026-11-30 — E31 T2j: the walk
 
-- A cloud clone on `ai/e31-t2j`; `Heroes3.exe`, the four LODs, `maps.tar` and `extracted.tar`
-  staged at the start. The user kept T2j whole (AI-Q43). The VM restarted in the setup's baseline
-  (every gate before coverage passed; `deny`'s advisories fail on `master` too, RUSTSEC-2026-0620,
-  #1234). Done: the deciding readings and a fixed brief (`target/t2j/brief.md`, not committed);
-  §5.5 #34 blind-confirmed. Next: one worker builds on the brief; then the bench and the 50 ms gate.
+- A cloud clone; the PC's data staged at the start. Whole (AI-Q43): the main session read the
+  deciding sites and wrote a fixed brief; a fresh reader blind-confirmed §5.5's #34; one worker built
+  it (`computer/walk.rs`, CPU-WLK-001 to -011, memory v6, policy v2, AI-STUB-24 and -25); the VM
+  restarted three times, the worker resumed from its transcript. `computer-turns-towns-36`
+  re-baselined +245 % (about 8 ms a turn, no tuning); the adventure lane's inbox told the gaps.
 
 ### 2026-11-28 — E31 T2i: the planning
 
