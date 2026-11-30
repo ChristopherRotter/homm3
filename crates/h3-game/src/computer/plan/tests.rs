@@ -50,7 +50,7 @@ fn stream() -> Rng {
 }
 
 /// A danger map of `state`'s size, every tile `value`.
-fn flat(state: &GameState, value: i32) -> Danger {
+pub(in crate::computer) fn flat(state: &GameState, value: i32) -> Danger {
     let map = state.adventure().map();
     let tiles = usize::from(map.levels()) * usize::from(map.width()) * usize::from(map.height());
     Danger {
@@ -272,7 +272,14 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
 /// A core with the jumps' spells (`t:summon`, `t:gate` as Fly, `t:walk` as Water Walk, `t:door`
 /// as Dimension Door, all of air), Air Magic (`t:air`, 1 to 3), Angel Wings and the Boots of
 /// Levitation (`t:wings`, `t:boots`, ring positions) and the Magic Plains (air at Expert).
-fn jump_rules(boats: u16) -> GameRuleset {
+pub(in crate::computer) fn jump_rules(boats: u16) -> GameRuleset {
+    jump_rules_with(boats, [50, 50, 75, 100])
+}
+
+/// [`jump_rules`] with the jumps' effect column `effect` (the Door's casts a day by mastery), and
+/// since E31 T2j a Magic Well (`t:well`), a Magic Spring (`t:spring`) and an entered well not
+/// visited from above (`t:cave`).
+pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (k, level, cost) in [
         ("t:summon", 1, [8, 7, 7, 7]),
@@ -287,7 +294,7 @@ fn jump_rules(boats: u16) -> GameRuleset {
             schools: vec![key("t:air")],
             cost,
             power: 0,
-            effect: [50, 50, 75, 100],
+            effect,
             granted_by_name_only: false,
         });
     }
@@ -325,11 +332,26 @@ fn jump_rules(boats: u16) -> GameRuleset {
         effect,
     })
     .into();
+    adventure.params.as_mut().unwrap().max_map_size = core::num::NonZeroU16::new(12).unwrap();
     adventure.params.as_mut().unwrap().spells = Some(SpellParams {
         door_points: [300, 300, 300, 200],
         target_range: [9, 8],
         boats_most: core::num::NonZeroU16::new(boats).unwrap(),
     });
+    for (k, kind, from_above) in [
+        ("t:well", ObjectKindDef::MagicWell, true),
+        ("t:spring", ObjectKindDef::MagicSpring, true),
+        ("t:cave", ObjectKindDef::MagicWell, false),
+    ] {
+        adventure.object_types.push(ObjectTypeDef {
+            key: key(k),
+            name: "Well".into(),
+            visit: Visit::Enter,
+            from_above,
+            kind_mark: false,
+            kind,
+        });
+    }
     adventure.object_types.push(ObjectTypeDef {
         key: key("t:plains_ground"),
         name: "Ground".into(),
@@ -380,12 +402,12 @@ fn jumps_of(
 }
 
 /// The spell `k` of `rules`.
-fn spell(rules: &GameRuleset, k: &str) -> h3_content::SpellId {
+pub(in crate::computer) fn spell(rules: &GameRuleset, k: &str) -> h3_content::SpellId {
     rules.core().spell_by_key(k).unwrap()
 }
 
 /// An artifact instance of `k`.
-fn worn(rules: &GameRuleset, k: &str) -> Option<ArtifactInstance> {
+pub(in crate::computer) fn worn(rules: &GameRuleset, k: &str) -> Option<ArtifactInstance> {
     Some(ArtifactInstance {
         artifact: rules.core().artifact_by_key(k).unwrap(),
         spell: None,

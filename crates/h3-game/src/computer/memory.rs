@@ -209,8 +209,11 @@ impl Turn {
     }
 
     /// Takes `less` more points from `hero` (CPU-WLK-011): 1 for a visit (`hero_visit_here`
-    /// 0x4ACCA0), [`ZEROED`] for the points set to 0.
+    /// 0x4ACCA0), [`ZEROED`] for the points set to 0; none for 0.
     pub(super) fn spend(&mut self, hero: HeroId, less: u32) {
+        if less == 0 {
+            return;
+        }
         match self.spent.binary_search_by_key(&hero, |&(h, _)| h) {
             Ok(at) => self.spent[at].1 = self.spent[at].1.saturating_add(less),
             Err(at) => self.spent.insert(at, (hero, less)),

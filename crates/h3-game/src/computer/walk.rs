@@ -529,9 +529,7 @@ impl Walk {
             return;
         }
         let built = path::build(search.as_ref(), hero.pos, self.destination.pos);
-        if built.empty() {
-            ctx.zero(hero.id);
-        }
+        ctx.turn.spend(hero.id, ZEROED * u32::from(built.empty()));
         built.cut(hero.id, (&mut self.destination, ctx.plans));
         self.path = built.path;
         self.next = 0;

@@ -23,7 +23,7 @@ mod field;
 mod reach;
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 use alloc::vec::Vec;
 
