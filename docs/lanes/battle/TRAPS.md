@@ -33,6 +33,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - Defend spoils exact damage expectations: skip turns with `activate`. `BattleState::new` drops the first activation's events (use `start`).
 - `legal_commands` lists no casts: a property over legal commands adds `cast_targets` × `second_targets`. `properties.rs` plays at every `Place`.
 - Tests patch the synthetic pack by text (`Texts`): each patch asserts it matched.
+- A new battle `Command` or `CommandError` variant also goes into `h3-protocol`'s test lists (`tests/mapping.rs`: `engine_commands`, `ENGINE_ERRORS`; `tests/game_command.rs`: the rejections' count): the battle scope's coverage does not gate `h3-protocol`, CI's does (#1276).
 - A creature the test table lacks: `support::ruleset_with_creatures` adds a test's own, `CREATURES` stays. On the harvested packs a pit lies where Quicksand draws it: loop over seeds (`harvested_control_and_field.rs`).
 
 **Packs, replays, benchmarks**
@@ -47,6 +48,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 
 **Process**
 - Edit the long docs (`installation.md`, the catalog) by targeted replacements, never by rewriting from memory.
+- `--with-original-data` needs the four LODs (`H3bitmap`, `H3ab_bmp`, `H3sprite`, `H3ab_spr`), `Heroes3.exe`, `maps.tar` and `extracted.tar` staged: the harvest step fails without the sprite LODs (2026-12-01).
 - The user merges with merge commits or squashes: rebase a stacked branch with `git rebase --onto origin/master <old base head>`; fetch `master` again before a pull request that bumps a shared version.
 
 - **Procedures as skills:** for a speed or replay question use the skills `homm3-bench-regression` and `homm3-rerecord-replays`; measure right after the first build (`AGENTS.md`, "Measure before you polish").
