@@ -448,19 +448,24 @@ fn resources_go_on_the_row_below_by_coin_three_at_most() {
 // covers: RMG-MIN-003, RMG-MIN-005, RMG-MIN-006
 /// The rest of a mine reads the class's last template, not the drawn one's (survey §2.4's quirk
 /// candidate): a 1 × 1 wood mine with a 3-wide sulfur line last (its entrance 1 left of the
-/// anchor) keeps free, and guards, the cell below and left of its own entrance's, and draws a
-/// coin for each cell of the row below from x − 3 (5, none fitting); an object there: no guard.
+/// anchor) keeps free (unless a Border Guard is pending there), and guards, the cell below and
+/// left of its own entrance's, and draws a coin for each cell of the row below from x − 3 (5, none
+/// fitting); an object there: no guard.
 #[test]
 fn a_mine_reads_the_classs_last_template_for_the_drawn_ones() {
     let rows = ["......", "......", "...0..", "..00..", "......", "......"];
     let lines = [small(0), mine(3, ON_DIRT, 3, 1), resource(0, ON_DIRT)];
-    let mut w = World::new(&rows, mine_zone([1, 0, 0, 0, 0, 0, 0]), &lines);
-    w.run(1).unwrap();
-    assert_eq!(w.of(53), [(0, 0, [3, 2])]);
-    assert_ne!(w.tile_data(2, 3) & KEPT, 0);
-    assert_eq!(w.tile_data(3, 3) & KEPT, 0);
-    assert_eq!(w.at(SITE_MINE_RESOURCE_CELL).len(), 5);
-    assert!(w.of(79).is_empty());
+    for pending in [false, true] {
+        let mut w = World::new(&rows, mine_zone([1, 0, 0, 0, 0, 0, 0]), &lines);
+        // A pending Border Guard (+0x2C bit 0) keeps the cell's bits.
+        w.cells.get_mut(2, 3, 0).unwrap().pending_guard = u32::from(pending);
+        w.run(1).unwrap();
+        assert_eq!(w.of(53), [(0, 0, [3, 2])]);
+        assert_eq!(w.tile_data(2, 3) & KEPT != 0, !pending);
+        assert_eq!(w.tile_data(3, 3) & KEPT, 0);
+        assert_eq!(w.at(SITE_MINE_RESOURCE_CELL).len(), 5);
+        assert!(w.of(79).is_empty());
+    }
 
     let strong = Zone {
         strength: Strength::Strong,
