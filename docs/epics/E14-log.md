@@ -1081,3 +1081,55 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   from another zone) fix-optional, flags at T5e; RMG-QUIRK-20 retired; harmless, no flag: the
   ring's repeats in the guard's draw and in the outline test, the 0-dragon rewards, a pile
   totalling 0.
+
+## T5e — step 10's hooks, the flags, the re-hash (2026-12-01, increment 5)
+
+- **Branch** `shared/e14-t5e` (`cross-lane`, decisions 21, 22), stacked on T5d's `rmg/e14-t5d`
+  and rebased `--onto origin/master` once #1286 was squash-merged.
+- **Worker 6** (RMG-TRS-009 to -011): the quest artifact's seer hut (`rmg_seer_hut_place`: the
+  quest drawn 0x54B511; one key per zone generator in order, 0x54B366 one hop away, else 0x54B382,
+  the source and unreachable zones too; the pile's offset 0x5472F0 in the first zone by key that
+  takes it; junctions, water and keys above 2000 skipped; a pile committed in a hook runs its own
+  hooks depth first), the removal (`rmg_generator_remove_object`; `map.toml`'s summary corrected:
+  the distance reset on every cell the object was listed on), the Keymaster's Tents' guarded piles
+  in `strict-fixed` (unit-tested: success, no Border Guard prototype, a fill of 0, no near zone, a
+  tent on a cell of no zone). **25 of 25 equal the phase oracle to step 10**, draws and cells, at
+  the first run: 121 quest artifacts in 19 cases, 120 huts placed, one replaced (`xl1-6p-c2`, a
+  Shrine of 2 466 to 3 699); the huts blocked in `xl1-6p-c2` and `xl2-8p-t4-islands`. The seer
+  state (+0xF58, +0x10B4, +0x1024) moved into `Objects`; `quest_artifacts(core)`; `Treasured`'s
+  `seers` and `border_guards`. RMG-STUB-4 closed; `Trace::hook` and `HOOKED` removed. The
+  replacements' least v on the corpus 2 466; an ask admits a 0-count reward only at v 0 (a seer hut
+  whose creature reward is worth 1 999 to 2 001): none on the corpus. **RMG-QUIRK-1:** with the
+  model's own bytes steps 2 to 10 equal on 23 of 25 (`l1-4p-b`, `xl2-4p-seed0` from step 2); step
+  10 reads a water zone's +0x8 (creature rewards, dwellings, seer creature values) but no draw
+  depends on it (−1 to 8 give the same step 10 on 25 of 25: no prototype of types 6, 17 or 83 on
+  water); `the_oracle_models_own_bytes_give_steps_2_to_10_on_all_but_two`. Two candidates (a
+  removed quest artifact counted out under 5; a hut that blocks the huts and fails gets no
+  replacement).
+- **The user** (decision 23): both harmless, no flag.
+- **Worker 7** (the flags, the one re-hash): `quirk.rmg.pile_unguarded` 70 (RMG-QUIRK-15:
+  `strict-fixed` releases the pile, as one whose guard finds no cell), `quirk.rmg.pile_guard_shift`
+  71 (RMG-QUIRK-29: offsets (0, 0); a Keymaster's Border Guard too), `quirk.rmg.pile_way_in_other_zone`
+  72 (RMG-QUIRK-30: the way in in the pile's zone); both sides unit-tested; with the three off the
+  corpus equals to step 9 and differs at step 10 in 22 cases (one flag at a time: 1, 20, 11;
+  `the_corpus_with_the_piles_fixed_differs_from_step_10_on`, about 56 s in a debug build); the
+  property test runs the three fixed sides. `RMG_RULESET_HASH_VERSION` stays 7 (the part's hash
+  holds no flag). `faithful`'s core hash `0x7cb49b851afd2cea` → `0xcc3e7f05f5f9ac47`
+  (`strict-fixed`'s `0x0bd901a144728cc7` unchanged); 138 adventure replays re-recorded from their
+  commands (release), 131 changed on their `ruleset_hash` line only; `h3-server`'s `record.rs` pin;
+  both bot reports' `core` lines; T5c's inbox notes in the adventure, ai and server lanes replaced.
+- **Gates:** `check-lane --cross-lane`, `cargo check --workspace --all-targets`; the tests of
+  `h3-rmg` (218), `h3-content`, `h3-pack-rmg` (42), `h3-harvest`, `h3-server`, `h3-cli`;
+  `h3-harvest --check` and the `original_data` examples of `h3-harvest` and `h3-pack-rmg`; the
+  scoped verify: every step but `check-lane` (cross-lane), coverage 100 % (844 s locally). CI's
+  coverage job took 44 min on T5d's #1286 (the cap 60).
+
+## Increment 5's checkpoint (2026-12-01)
+
+- **Exit (a) to (e):** (a) the 27 rules (OBJ-001 to -008, MIN-001 to -006, CON-022, TRS-001 to
+  -012) in the catalog, each with a `covers:` test; (b) steps 8 to 10 equal the phase oracle on 25
+  of 25 (draws and cells); (c) RMG-QUIRK-3's density cases typed, -15, -18, -28, -29, -30 flagged
+  with both sides tested, -20 retired; (d) the property test over arbitrary settings, seeds and the
+  packs' tables runs steps 8 to 10 in both profiles; (e) the pile ring read (T5a).
+- **The user** (decision 24): increment 5 closed; RMG-QUIRK-1's form final (the model's own
+  bytes); RMG-QUIRK-15's fixed side the pile not placed; increment 6 refined in a later session.
