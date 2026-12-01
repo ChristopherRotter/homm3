@@ -40,6 +40,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): `h3-ffi`'s `scenario_env` and
+  `add_to_batch` compile a scenario with its ruleset setup (`ScenarioDef::ruleset_setup`: the
+  profile, the new `ranking` and `[scenario.options]`; `h3_pack_battle::compile_setup`, the
+  built-in packs without options files): the built-in packs declare no options, so a scenario
+  naming one is refused (`packs: …`); a scenario with a ranking or options shares no ruleset in a
+  batch and is not recorded in `rulesets`. `add_encounters` is unchanged (the original packs).
+  Tests: `a_scenario_compiles_with_its_ranking_and_options`, `a_ranked_scenario_shares_no_ruleset`.
+
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "ai": hard CT-99, CT-103, CT-104; soft CT-100 to
   CT-102, CT-105, CT-106, CT-108; port CT-107 (O1 accepted); §3 (lines and steps); L8, L9.
