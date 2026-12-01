@@ -575,6 +575,30 @@ fn the_record_lists_the_turn_s_events_and_changes_no_command_or_memory() {
             .iter()
             .any(|&(pos, rate)| pos == p(3, 0) && rate > 0)
     );
+    // Each scored candidate drew once (no kept destination yet), 1 to 25, in the list's order.
+    let tiles = |list: &[(Pos, u8)]| list.iter().map(|&(pos, _)| pos).collect::<Vec<_>>();
+    let scored: Vec<Pos> = search.scored.iter().map(|&(pos, _)| pos).collect();
+    assert_eq!(tiles(&search.draws), scored);
+    assert!(
+        search
+            .draws
+            .iter()
+            .all(|&(_, draw)| (1..=25).contains(&draw))
+    );
+    // The walk's replan keeps the pile: its score draws nothing.
+    let TraceEvent::Search(replan) = &events[4] else {
+        panic!("{events:?}")
+    };
+    let others: Vec<Pos> = replan
+        .scored
+        .iter()
+        .map(|&(pos, _)| pos)
+        .filter(|&pos| pos != p(3, 0))
+        .collect();
+    assert_eq!(
+        (tiles(&replan.draws), replan.scored.len()),
+        (others.clone(), others.len() + 1)
+    );
     let plan = search.plan.unwrap();
     assert_eq!((plan.destination, plan.must_go), (p(3, 0), false));
     let TraceEvent::WalkEnd(walked) = events[6] else {

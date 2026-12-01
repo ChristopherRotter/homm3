@@ -131,6 +131,11 @@ pub struct TraceSearch {
     /// `ai_candidate_score` 0x42F980 has it before its draw, the kept destination's as scaled, per
     /// 100 points of its cost above 100, at least 1 when positive).
     pub scored: Vec<(Pos, i32)>,
+    /// Each draw of the noise, in order (`random_between(1, 25)` at 0x42FBE9 as it returns it, 1
+    /// to 25: the factor less 75), with the tile of the candidate it scored; the kept destination
+    /// draws none. `h3 ai trace` hands them to the original (`H3AINOISE`, the capture harness's
+    /// `xdd.c` section 12), whose noise they then are.
+    pub draws: Vec<(Pos, u8)>,
     /// The hero's kept plan after the run.
     pub plan: Option<TracePlan>,
 }

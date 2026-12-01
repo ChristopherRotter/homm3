@@ -154,7 +154,7 @@ impl Planner<'_> {
         softened: &mut Vec<Pos>,
         rng: &mut Rng,
     ) -> i32 {
-        noised(self.unnoised(c, node, reads, softened), rng)
+        noised(self.unnoised(c, node, reads, softened), rng).0
     }
 
     /// The score (`score`, CPU-PLN-005) up to its draw: the kept destination's score, or another's
@@ -235,21 +235,25 @@ impl Unnoised {
 
 /// The score of `unnoised` (CPU-PLN-005): the kept destination's as it is; any other's with one
 /// draw r of 76 to 100 from `rng`: above 0, × r / 100 (32 bits) and at least 1; else × (100.0 /
-/// r) in double precision, truncated.
-pub(super) fn noised(unnoised: Unnoised, rng: &mut Rng) -> i32 {
+/// r) in double precision, truncated. With it the draw, when there was one, as
+/// `random_between(1, 25)` returns it (r less 75), for the record (E31 T2k).
+pub(super) fn noised(unnoised: Unnoised, rng: &mut Rng) -> (i32, Option<u8>) {
     let s = match unnoised {
-        Unnoised::Kept(s) => return s,
+        Unnoised::Kept(s) => return (s, None),
         Unnoised::Drawn(s) => s,
     };
-    let r = DRAW.2 + i32::try_from(rng.range_inclusive(DRAW.0, DRAW.1)).unwrap_or(0);
+    let drawn = rng.range_inclusive(DRAW.0, DRAW.1);
+    let r = DRAW.2 + i32::try_from(drawn).unwrap_or(0);
+    let draw = u8::try_from(drawn).ok();
     if s > 0 {
-        return (s.wrapping_mul(r) / 100).max(1);
+        return ((s.wrapping_mul(r) / 100).max(1), draw);
     }
-    SignedX87::int(100)
+    let s = SignedX87::int(100)
         .over(SignedX87::int(r.into()))
         .unwrap_or(SignedX87::ZERO)
         .times(SignedX87::int(s.into()))
-        .ftol()
+        .ftol();
+    (s, draw)
 }
 
 /// The 3 × 3 tiles around `pos` on its level, column by column from the left and each from the

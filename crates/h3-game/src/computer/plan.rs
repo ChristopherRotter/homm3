@@ -386,6 +386,7 @@ impl Planner<'_> {
             cheapest,
             softened: Vec::new(),
             scored: plans.1.on.then(Vec::new),
+            draws: plans.1.on.then(Vec::new),
         };
         let asked = (asking, kept);
         self.choose(
@@ -408,6 +409,7 @@ impl Planner<'_> {
         });
         plans.set(hero.id, plan);
         let scored = choice.scored.take().unwrap_or_default();
+        let draws = choice.draws.take().unwrap_or_default();
         plans.trace(|plans| {
             TraceEvent::Search(TraceSearch {
                 hero: hero.id,
@@ -423,6 +425,7 @@ impl Planner<'_> {
                 score: *score,
                 candidates: candidates.iter().filter_map(|c| c.pos).collect(),
                 scored,
+                draws,
                 plan: plans.get(hero.id).map(TracePlan::from),
             })
         });
@@ -492,12 +495,14 @@ impl Planner<'_> {
 /// The choice's running state (`ai_hero_destination` 0x42E0B0's locals): the best rate R
 /// (`ebp − 0x28`), the best node cost (`ebp − 0x18`) and the nodes whose danger the score
 /// softened in this run (written into the hero's search, 0x42FACF); with the record on (E31 T2k)
-/// each scored candidate's tile and rate before the noise.
+/// each scored candidate's tile and rate before the noise, and each draw of the noise with its
+/// candidate's tile.
 pub(super) struct Choice {
     pub(super) best: i32,
     pub(super) cheapest: i32,
     pub(super) softened: Vec<Pos>,
     pub(super) scored: Option<Vec<(Pos, i32)>>,
+    pub(super) draws: Option<Vec<(Pos, u8)>>,
 }
 
 /// A candidate's rate (0x42EA2F..0x42EA61): its score `s` per 100 points of its cost `cost`
@@ -548,13 +553,16 @@ impl Planner<'_> {
             let close = beside || (i32::from(node.cost) <= within && c.cost <= within);
             let reads = (search, field, asked);
             let unnoised: Unnoised = self.unnoised(&mut c, &node, reads, &mut choice.softened);
-            let s = noised(unnoised, rng);
+            let (s, drawn) = noised(unnoised, rng);
             let rate = rate_of(s, c.cost);
             let before = || rate_of(unnoised.value(), c.cost);
             choice
                 .scored
                 .iter_mut()
                 .for_each(|scored| scored.push((pos, before())));
+            if let (Some(draws), Some(draw)) = (choice.draws.as_mut(), drawn) {
+                draws.push((pos, draw));
+            }
             let near = close && self.near(&node, rate);
             if c.value == 0 && rate <= choice.best {
                 continue;

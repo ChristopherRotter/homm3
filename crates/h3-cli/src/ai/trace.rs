@@ -6,7 +6,8 @@
 //! chest's content; each hero's details; the objects; the treasuries), then one record per
 //! computer turn in the structure `clients/capture/h3trace.py` writes for the original: the start's
 //! records (the weights as `f64` bit patterns, exact), each hero's turn in order with its searches
-//! and walks (each walk's ends, its points before and after with the turn's overlay, the
+//! (each with its noise's draws, `draws`: [x, y, level, 1 to 25] in order, which `h3trace.py run
+//! --noise` hands to the original) and walks (each walk's ends, its points before and after with the turn's overlay, the
 //! treasury, experience and army before and after), the middle, the end state (the heroes, the
 //! treasury, the towns, the objects removed or owned). `h3trace.py diff` compares the two.
 
@@ -327,10 +328,15 @@ fn search_json(state: &GameState, search: &TraceSearch) -> String {
         .iter()
         .map(|&(pos, rate)| format!("[{},{},{},{rate}]", pos.x, pos.y, pos.level))
         .collect();
+    let draws: Vec<String> = search
+        .draws
+        .iter()
+        .map(|&(pos, draw)| format!("[{},{},{},{draw}]", pos.x, pos.y, pos.level))
+        .collect();
     format!(
         "{{\"event\":\"search\",\"hero\":{},\"replan\":{},\"budget\":{},\"short\":{},\
          \"chosen\":{},\"value\":{},\"cost\":{},\"near\":{},\"must_go\":{},\"rate\":{},\
-         \"score\":{},\"plan\":{},\"candidates\":[{}],\"scored\":[{}]}}",
+         \"score\":{},\"plan\":{},\"candidates\":[{}],\"scored\":[{}],\"draws\":[{}]}}",
         hero_type(state, search.hero),
         search.replan,
         search.budget,
@@ -345,6 +351,7 @@ fn search_json(state: &GameState, search: &TraceSearch) -> String {
         plan_json(search.plan),
         candidates.join(","),
         scored.join(","),
+        draws.join(","),
     )
 }
 
