@@ -4177,3 +4177,22 @@ situation and sequence the same. **Traps:** the level-up's hero; a sequence's st
 a hot seat's record start; a scripted computer; a battle's fade-in before its first activation;
 play's view; the water after a return; `frames --reuse`.
 
+### M5 T6d — Auto Combat in play (2026-12-01)
+
+Kept whole by the user at its start. One worker. No new reading (E17 design §7.22, §12.18,
+§12.19 are the original's Auto Combat). **Built** (design §5.36; `CLT-STUB-4` lifted, a
+`cross-lane` change in `h3-battle-client` with the user's consent of 2026-11-28): the seat's
+requests (`ToHost::Auto`, `ToHost::Answer`, `GameSeat::ask`; `Remote::takes_auto`, `auto`,
+`question`, `reply`), the battle over a host's seat taking the switch and handing each turn Auto
+Combat plays to the host as it starts (`Battle::auto_request`, once a turn, the hero's cast once a
+turn), the question's box from the host and its answer sent back; the host's computer for the
+human's side as of a human's (`h3_battle_ai::Decision::human`, all-seeing, the unowned side's
+stream: the cast, the retreat test and its question once a battle, the action; the answer's
+action, Retreat, offer, Surrender). A game's battle asks no question yet (`ADV-STUB-9`: the
+game's retreat facts the defaults). **Checked** under Xvfb: an attended `play` on
+`seq-battle-won`'s map, A on Red's first turn, the panel dimmed with Auto Combat selected, the
+battle won by the host's choices to the result window; play's record plays in the record
+player's window, 313 of 313 frames exact. **Tests:** h3-battle-client 216 (3 new: the seat's
+requests and question, the battle's hand-over until a press, the element's `--auto` presses),
+h3-map-client 55 (2 new: a battle won under Auto Combat, the question's Cancel and OK).
+`h3-map-view` unchanged. No question or stub id used (next **MCL-Q84**, **MCL-STUB-14**).

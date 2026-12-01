@@ -5988,3 +5988,61 @@ with its listed gaps and its original's frames compared (`-frames.txt`).
   moves, with the End Turn button under the hand-over cover (MCL-Q82); Auto Combat enabled in the
   original's defended battles, greyed in ours because a scripted computer is recorded as human
   (MCL-Q83); the battlefield's obstacles (MCL-Q49); the walk's reveal from its first step (MCL-Q39).
+
+### 5.36 Auto Combat in play (M5 T6d)
+
+Kept whole by the user at its start (2026-12-01). No new reading: the original's Auto Combat is
+E17's (`docs/epics/E17-design.md` §7.22 the switch, the panel and the stop, §12.18 the hero's
+cast under Combat Auto Spells, §12.19 the question and the offer), which the battle client builds
+for a battle fought in-process (`h3_battle_client::live::Live`); a hot seat's battle is that
+original's combat screen too (one human's side against a monster's, guards' or a neutral's;
+both sides human, the button disabled, 0x46BB40, §5.34).
+
+- **Who decides** (`CLT-STUB-4` lifted): the host, which holds the battle's state; the battle
+  client keeps its switches and stops as for a battle fought here (`h3_view::auto`: the switch
+  on a human's waiting turn, any key or press stopping it as the next turn starts, the panel
+  dimmed with the button selected, the stack's box, the hero's cast once a turn) and only carries
+  the requests. `h3-battle-client` (cross-lane, the user's consent of 2026-11-28): `Remote::
+  takes_auto` (a host's seat of one human; a server's seat and a seat over two humans not:
+  their button disabled as before), `Remote::auto` (`ToHost::Auto { seq, side, cast }`),
+  `question`, `reply` (`ToHost::Answer { seq, side, ok }`), `GameSeat::ask`; `Battle::
+  auto_request`: once the clock reaches a served turn's start, once a turn (`decided`), Auto
+  Combat playing it hands it to the host, the turn the seat's no longer (no command of its own,
+  the mouse's and the unattended presses' none), its hero's cast asked first once a turn
+  (`cast_asked`, Combat Auto Spells in the client's profile only on a turn it plays, CLT-Q62);
+  a turn it does not play waits for the human (`auto_on` false there: the press is that
+  turn's). The switch's own turn goes at once (`hand_over`). The question's box opens over the
+  seat's battle from `Remote::question` (`open_question`, the turn's own view for its text), its
+  answer sent back (`Battle::answer`).
+- **The host** (`h3_map_client::hot_seat`): `ToHost::Auto` asks the original's computer as of a
+  human's side (`h3_battle_ai::Decision::human`, as `Live`'s): the hero's cast first when asked
+  (none: the hero cast this round, cannot or decides not to), then the retreat test, whose yes
+  asks the human the question while the battle may (`Fight::may_ask`, the original's
+  +0x1402F, once a battle), else the stack's action; played as the player's battle command with
+  the seat's number (`auto_played`). `ToHost::Answer`: the question's Cancel clears `may_ask`
+  and plays the action; its OK the computer's leaving (`Decision::leaving`: the Retreat, or the
+  offer asked in turn); the offer's OK the Surrender, its Cancel the Retreat.
+- **A game's battle asks no question yet:** `h3_game` builds every battle with the default retreat
+  facts (`ADV-STUB-9`, the adventure lane's: no hero worth keeping, no tavern), so the
+  computer's retreat test never says yes for a game's side; the host's question and the seat's
+  box are built and tested with the yes put in by hand, and come in play with that stub's lift.
+- *Provisional* (agent decisions): the computer seeing the whole battle (`Sight::AllSeeing`, the
+  original's, as the unowned side's since T6a; the battle client's window defaults to the fair
+  sight) and drawing from the unowned side's stream (`StreamId::AGENT`); a choice the engine
+  refuses replaced by the player's first legal battle command it takes (none expected: the
+  choices are checked); the action's events taken at the battle's next pass after the host
+  played it (the seat's turns' rule since E17 M5 T6b1), so the turn's waiting outline may show
+  for that pass (at most `SERVE_MS`, 10 ms) where the original's computer acts in the same
+  millisecond; the battle behind the question's box idles at its end as a served turn does,
+  where `Live` holds it (`Growing::hold`); a stop pressed in the millisecond a turn starts,
+  after the pass handed that turn over, comes a turn later.
+- **Checked** under Xvfb (`play` on `seq-battle-won`'s map, both humans, attended: Red's cover's
+  OK, a key's step north onto the 15 Peasants, A held 0.3 s on Red's first turn and nothing
+  more): the panel dimmed with Auto Combat selected, the host's computer playing Red's Archers to
+  the victory (676 battle frames, the result window, its OK), no refusal; play's record of it
+  plays to its end in the record player's window (`--check 60`: 313 of 313 frames read back
+  exact, the battle closed). Tests: the seat's requests and question (`h3-battle-client`'s
+  `game_seat` tests: the host's requests to the end with one question answered; the battle over a
+  host's seat handing its turns over until a press, the stop's turn then the human's; the
+  element's unattended `--auto` presses), the host's (`hot_seat`: a battle won under Auto Combat,
+  the record the seat's; the question's Cancel and OK with the host's yes put in by hand).

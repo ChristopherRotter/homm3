@@ -31,8 +31,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   lifted), the map's side of a player's defeat (`AfterBattle::Beaten`, `Captured`), the record
   player's defended battle (`MCL-STUB-3` lifted; `timeline/defend.rs`), a situation's town
   garrison in the map, the harness's level-up hero; the six `seat-defend-*` and `seat-human-*`
-  in `sequences.toml`, their original's frames compared under Wine. **Next:** T6e (the guards'
-  fights) or T6d (Auto Combat, `cross-lane` in `h3-battle-client`), the user's pick. Open
+  in `sequences.toml`, their original's frames compared under Wine. **T6d done** 2026-12-01 (kept
+  whole, design §5.36): Auto Combat in play's battles, the host playing the human's side on the
+  seat's requests (`h3-battle-client`, `cross-lane`: `CLT-STUB-4` lifted; the question waits on
+  `ADV-STUB-9`). **Next:** T6e (the guards' fights), in this session. Open
   questions: MCL-Q29 to MCL-Q46, MCL-Q48, MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q83 (none
   blocks; MCL-Q83 asks the server's record to keep a scripted computer a computer). Stubs:
   `MCL-STUB-1` (a random artifact's picture), `-4` (no days without a town on a record, E10), `-5`
@@ -41,8 +43,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (an answer's battle's boxes, T6e), `-11` (the track's kept place at a battle's return,
   MCL-Q78), `-12` (a draw against a player's side), `-13` (play's battle against a computer's
   side, with `-5`). Next ids **MCL-Q84**, **MCL-STUB-14**.
-- **Open pull requests** (2026-12-01): T6c's **#1266** (`map-client/e24-m5-t6c`, label
-  `cross-lane`; T6b's #1233 and the lockfiles' #1234 merged): check it first. The review branches
+- **Open pull requests** (2026-12-01): T6d's **#PRNUM** (`map-client/e24-m5-t6d`, label
+  `cross-lane`; T6c's #1266 merged): check it first. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review` are not for merging. Merged branches are the
   user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -68,6 +70,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-01, E24 M5 T6d** (kept whole by the user; one worker under the runner, after T6c's
+  #1266 merged): Auto Combat in play (design §5.36), the seat's requests in `h3-battle-client`
+  and the host's computer in `hot_seat`; checked under Xvfb (an attended `play`, A on Red's
+  first turn) and in the record player. No new id. PR #PRNUM. T6e follows in this session.
+
 - **2026-11-30 to 12-01, E24 M5 T6c** (kept whole by the user; one runner, six workers in turn,
   about twelve hours; 58 originals staged at the start). Built the defended and the two humans'
   battles (design §5.35); Wine set up mid-task at the user's request for the six sequences'
@@ -84,11 +91,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   garrison; the harness keeps each battle's result and planned turns' screens; MCL-Q79, MCL-Q80;
   two traps. PR #1233. The PC up only at the start (58 originals, sums checked); the session's
   server and the VM restarted twice (a worker resumed from its transcript; a run lost).
-
-- **2026-11-28, E24 M5 T6a** (T6 cut in four by the user at its start, MCL-Q75 (b), the client
-  lane's parts this lane's; one runner, a reading sub-agent and three workers in turn): the host's
-  battle seat, the window's hosting, the music and loops at the return (the log's three parts);
-  T6e cut out at the end (the guards' questions were T4c's notices). The PC up at the start (58
-  originals, sums checked; `shell-videos.vid`, the saves, the SoD tables, the manuals); the VM
-  restarted once (the baseline lost: CI's green `master` stood in); `master` merged after E09
-  T59b1 (#1224, clean).
