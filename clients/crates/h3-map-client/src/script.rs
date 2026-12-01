@@ -149,54 +149,89 @@ pub struct Played {
 /// The script's `lines` played in turn through `hot` (the module's rules); what they played.
 ///
 /// # Errors
-/// A line of a player who is not a human of the game, or whose turn does not run; a walk to a
-/// tile its hero does not reach today; a battle's line while none is held, or another line while
-/// one is; the host's errors ([`HotSeat::play`]', [`HotSeat::end_turn`]', [`HotSeat::serve`]'); a
-/// battle that waits past [`PASSES`] host passes.
+/// [`Run::step`]'s.
 pub fn play(hot: &mut HotSeat<'_>, lines: &[Line]) -> Result<Played, String> {
-    let mut played = Played::default();
-    played
-        .lines
-        .push(format!("start: {}", crate::play::in_turn(hot)));
-    let mut seat = None;
+    let mut run = Run::start(hot);
     for line in lines {
-        let k = line.number;
-        let player = line.step.player();
+        run.step(hot, line)?;
+    }
+    Ok(run.finish(hot, lines.len()))
+}
+
+/// A script played line by line (E24 M5 T7a): what it played so far and the battle's seat while
+/// the host holds one, from one line to the next.
+#[derive(Debug, Default)]
+pub struct Run {
+    played: Played,
+    seat: Option<GameSeat>,
+}
+
+impl Run {
+    /// A run on `hot`'s game as it stands: its start's line.
+    #[must_use]
+    pub fn start(hot: &HotSeat<'_>) -> Self {
+        let mut run = Self::default();
+        run.played
+            .lines
+            .push(format!("start: {}", crate::play::in_turn(hot)));
+        run
+    }
+
+    /// What the run played so far.
+    #[must_use]
+    pub const fn played(&self) -> &Played {
+        &self.played
+    }
+
+    /// The `line` played through `hot` (the module's rules); its report's lines added.
+    ///
+    /// # Errors
+    /// A line of a player who is not a human of the game, or whose turn does not run; a walk to
+    /// a tile its hero does not reach today; a battle's line while none is held, or another line
+    /// while one is; the host's errors ([`HotSeat::play`]', [`HotSeat::end_turn`]',
+    /// [`HotSeat::serve`]'); a battle that waits past [`PASSES`] host passes.
+    pub fn step(&mut self, hot: &mut HotSeat<'_>, line: &Line) -> Result<(), String> {
+        let (k, player) = (line.number, line.step.player());
         let colour = hot
             .seat(player)
             .filter(|s| s.human)
             .map(|s| s.colour)
             .ok_or_else(|| format!("line {k}: player {} is no human", player.index()))?;
         let at = |what: String| format!("line {k} (colour {colour}): {what}");
-        let outcome = match (&line.step, seat.as_mut()) {
-            (Step::Auto(_), Some(seat)) => auto(hot, seat, player, &mut played),
+        let played = &mut self.played;
+        let outcome = match (&line.step, self.seat.as_mut()) {
+            (Step::Auto(_), Some(seat)) => auto(hot, seat, player, played),
             (Step::Command(_, EngineCommand::Battle(command)), Some(seat)) => {
                 let command = h3_protocol::map::command(*command);
-                fought(hot, seat, player, command, &mut played)
+                fought(hot, seat, player, command, played)
             }
             (_, Some(_)) => Err("a battle is held: only its battle lines play".into()),
             (Step::Auto(_) | Step::Command(_, EngineCommand::Battle(_)), None) => {
                 Err("no battle is held".into())
             }
-            (step, None) => adventure(hot, player, step, &mut played),
+            (step, None) => adventure(hot, player, step, played),
         }
         .map_err(&at)?;
-        played.lines.push(at(outcome));
-        held(hot, &mut seat, &mut played)?;
+        self.played.lines.push(at(outcome));
+        held(hot, &mut self.seat, &mut self.played)
     }
-    let day = hot
-        .turn()
-        .and_then(|p| hot.seat(p))
-        .and_then(|s| s.view.as_ref())
-        .map_or(0, |v| v.day);
-    played.lines.push(format!(
-        "{} lines: {} commands accepted, {} refused, {} battles; day {day}",
-        lines.len(),
-        played.accepted,
-        played.refused,
-        played.battles
-    ));
-    Ok(played)
+
+    /// What the run played, its last line the counts after `lines` lines and the day of the
+    /// human whose turn runs.
+    #[must_use]
+    pub fn finish(mut self, hot: &HotSeat<'_>, lines: usize) -> Played {
+        let day = hot
+            .turn()
+            .and_then(|p| hot.seat(p))
+            .and_then(|s| s.view.as_ref())
+            .map_or(0, |v| v.day);
+        let played = &mut self.played;
+        played.lines.push(format!(
+            "{lines} lines: {} commands accepted, {} refused, {} battles; day {day}",
+            played.accepted, played.refused, played.battles
+        ));
+        self.played
+    }
 }
 
 /// A line outside a battle: the player's End Turn, its walk to a tile or its other command, the

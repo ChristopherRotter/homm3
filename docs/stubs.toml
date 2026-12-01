@@ -245,6 +245,13 @@ epic   = "E16"
 # reason = "A record's guards' question declined (a mine's, a dwelling's, a bank's, a guarded pile's or artifact's; E24 M5 T6e3, design section 5.37) is not shown by the record player, as before T6e: a record holds no offer (its `OfferOpened` names no kind), and the record player asks a guards' question by the object's class only where its OK began the battle (a dwelling's guards from the battle's first snapshot); play asks every one from the engine's offer. Lifted with the record telling the offer's kind (the engine's `OfferOpened`, the adventure and server lanes') or the declined ones asked by class (a dwelling's guards then still the offer's)"
 # epic   = "E24"
 
+# MCL-STUB-16, a comment for the same reason; its marker `// stub: MCL-STUB-16` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-16"
+# where  = "clients/crates/h3-map-client/src/records.rs::play"
+# reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Lifted with the record player taking a defended battle from the viewer's record as play shows it, or another answer then"
+# epic   = "E24"
+
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-11"

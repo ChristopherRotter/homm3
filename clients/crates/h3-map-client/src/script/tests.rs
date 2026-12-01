@@ -235,3 +235,30 @@ fn a_battle_s_line_of_the_side_that_does_not_act_stops_the_script() {
         "line 2 (colour 1): Auto Combat is not the player's in this battle"
     );
 }
+
+#[test]
+fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
+    // E24 M5 T7a's game (`clients/map/games/judgement-day.txt`, design §5.38) on the shipped map,
+    // where the installation's copy is (ADR-0009; skipped without it, as on CI): the script's
+    // report, its replay verified, each human's record read by the record player's reader.
+    let map = crate::files::default_install().join("Maps/Judgement Day.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, UNLIMITED), &rules).unwrap();
+    let script = crate::files::default_map().join("games/judgement-day.txt");
+    let text = std::fs::read_to_string(script).unwrap();
+    let (hot, played) = run(&game, &rules, &text).unwrap();
+    assert_eq!(
+        played.lines.last().unwrap(),
+        "103 lines: 118 commands accepted, 1 refused, 2 battles; day 8"
+    );
+    assert_eq!(verified(&hot, &game, &rules), (138, 8));
+    let bytes = std::fs::read(&map).unwrap();
+    for k in 0..2 {
+        let text = hot.record(PlayerId::new(k)).unwrap();
+        let loaded = h3_map_view::engine::load(&text, &bytes, &rules).unwrap();
+        assert_eq!(loaded.first().unwrap().viewer, k);
+    }
+}
