@@ -60,10 +60,15 @@ fn end_turn(state: &mut GameState, rules: &GameRuleset, player: PlayerId) -> Vec
     play(state, rules, Actor::Player(player), GameCommand::EndTurn).unwrap()
 }
 
-/// The check run directly, its events.
+/// The check run directly, its events, the end told last as `apply` tells it.
 fn check(state: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent> {
     let mut events = Vec::new();
+    let over = state.is_over();
     state.check_end(rules, &mut events);
+    // `apply` tells the end last (E10 decision 31).
+    if let (false, Some(result)) = (over, state.result()) {
+        events.push(GameEvent::GameOver { result });
+    }
     events
 }
 
