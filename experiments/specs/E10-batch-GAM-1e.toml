@@ -1,0 +1,105 @@
+# Experiment batch GAM-1, part e (E10 T5a; design note docs/epics/E10-design.md §19 row GAM-1-8,
+# survey docs/rules/surveys/E10-teams.md §6.1): the siege of an ally's visitor. Blue's hero visits
+# its ally Red's town (with a garrison); Tan's hero, the computer's, steps onto the gate. SoD on Easy,
+# hot seat (Red and Blue human, one team; Tan the computer, alone). Parts: a to e
+# (`E10-batch-GAM-1a.toml` …). Build: docs/experiments/README.md. Predictions are for the agent
+# who evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§6.1, read on the human's path: the computer's own branches,
+# `ai_town_visit` 0x5253D0, were not read); VCMI's is VCMI 1.7.5 as §6.1 summarises it.
+#
+# | row     | settles     | the reading                                   | otherwise               |
+# | GAM-1-8 | §7's siege  | a siege; Red's garrison merged into Blue's    | VCMI: the merge, the    |
+# |         | (TWN-SIE-   | hero's army; the defending side Red's (Red's  | defending side Blue's   |
+# |         | 001)        | colour, Red plays it)                         | (the hero's owner)      |
+#
+# **The map** (36 x 36, grass). `teams = [["red", "blue"]]`; Tan alone. Red's Castle RT (entrance
+# (12, 14); garrison ten Pikemen in slot 0, five Archers in slot 2); Red's hero GAM-1-8r far off at
+# (30, 4). Blue's GAM-1-8 (one Griffin) at (12, 17) walks onto RT's entrance on Blue's day 1 and
+# stays there. Tan's GAM-1-8t (ten Archangels) at (15, 18), one day's walk from the gate; Tan's
+# Castle TT (entrance (28, 32)) far south. Nothing else for the computer to take.
+
+[map]
+name = "E10 batch GAM-1e"
+description = "Engine-generated experiment map (E10, batch GAM-1, part e): the computer besieges an ally's visitor. Hot seat, Red and Blue human and allied, Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "blue"]]
+instructions = [
+    "Copy `E10-batch-GAM-1e.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "A battle Red's or Blue's side fights during the computer's turn: auto combat. Every message box is noted and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-1e.toml`, E10 T5a): a town's owner, visitor and garrison, a hero's army, a battle's sides at its opening (each side's owner and human flags: the battle manager +0x54A8, +0x54A4, +0x54A6) and stacks by army slot, the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.town]]  # RT: Red's, with a garrison
+entrance = [12, 14]
+faction = "castle"
+owner = "red"
+garrison = [["Pikeman", 10], ["Archer", 5]]
+
+[[map.town]]  # TT: Tan's, far south
+entrance = [28, 32]
+faction = "castle"
+owner = "tan"
+
+# --- GAM-1-8: the siege of an ally's visitor ---------------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-8"
+title = "The computer besieges an ally's visitor: whose side defends, whose army (§6.1, TWN-SIE-001)"
+questions = ["GAM-1-8", "TWN-SIE-001", "TWN-VIS-002"]
+procedure = [
+    "Red's turn, day 1: note RT's garrison and the teams; End Turn.",
+    "Blue's turn, day 1: GAM-1-8 at (12, 17) walks onto RT's entrance (12, 14) (its ally's town: the town screen; close it). Note RT's visitor and garrison and GAM-1-8's army. End Turn.",
+    "Tan's turn (the computer's): if GAM-1-8t steps onto RT's gate, the battle shows; the defending side is played by auto combat. Note the battle's sides at its opening (whose colour, who plays each), the defending side's stacks by army slot, the outcome, every box, and then RT's owner, visitor and garrison and GAM-1-8's army. If no battle comes, note where GAM-1-8t went and end the turns until it does (at most three days).",
+]
+record = [
+    { field = "before: RT's garrison; the teams" },
+    { field = "Blue's visit: the town screen; RT's visitor and garrison; GAM-1-8's army" },
+    { field = "Tan's turn: the battle's day; GAM-1-8t's tile before it" },
+    { field = "the battle's opening: the sides (owner, human, here)" },
+    { field = "the battle's opening: the defending side's stacks by army slot" },
+    { field = "the battle: the stacks at the start and the end; the winner" },
+    { field = "after it: the boxes; RT's owner, visitor and garrison; GAM-1-8's army; GAM-1-8 on the map" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§6.1, on the human's path): Blue's hero is not of Tan's team and stands on a
+  town's gate: the town's visit, not a field battle; Red's town is not of the current player's
+  team and has a garrison: **a siege**; with a visitor and no garrison hero **RT's garrison merges
+  into GAM-1-8's army** (`garrison_merge` 0x44B820: ten Pikemen and five Archers beside the
+  Griffin); the siege's **defending owner is the town's owner, Red**: the side's player Red, its
+  human flags Red's (**Red plays it**, here: auto combat), in Red's colour. After it the hero's
+  facts stay Blue's (a level-up Blue's; its loss Blue's); an attacker's win makes RT Tan's.
+- **VCMI** (§6.1): the same merge, but the defending army is the hero itself: **the side Blue's**
+  (the hero's owner). The wiki says nothing.
+- **The computer's path** (`ai_town_visit`) was not read: a field battle against GAM-1-8, or a
+  side of Blue's, would show that branch differs (then the row asks for that read).
+"""
+[encounter.hero]
+type = "Adela"
+specialty = "spell Bless"
+owner = "blue"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Griffin", 1]]
+[[encounter.also]]
+type = "Orrin"
+specialty = "skill Archery"
+name = "GAM-1-8r"
+owner = "red"
+at = [30, 4]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "GAM-1-8t"
+owner = "tan"
+at = [15, 18]
+primary = [5, 5, 1, 1]
+army = [["Archangel", 10]]

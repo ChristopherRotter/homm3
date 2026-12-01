@@ -953,7 +953,7 @@ class Mem:
         `human`, read): a computer player's turn is the one whose current player this is not."""
         return bool(self.read(self.game() + PLAYERS + PLAYER_SIZE * colour + 0xE2, 1)[0])
 
-    def standing(self, colour):
+    def player_standing(self, colour):
         """A player's standing (E10 T5a, batch GAM-1; structs.toml `player_record`, survey
         E10-teams.md §2): the heroes on the map (i8 +0x1), the towns (i8 +0x3E), the days without
         a town (i8 +0x3D: -1 with a town), out of the game (game +0x1F636 + colour) and the human

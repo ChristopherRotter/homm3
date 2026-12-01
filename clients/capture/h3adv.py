@@ -235,28 +235,43 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     dismiss(game)
 
 
-def end_turn(game, mem, events=None):
+def end_turn(game, mem, events=None, battle=None):
     """Ends the current player's turn (key e) and passes the dialogs up to the next human's map;
     returns the new current player. With `events` (E08 T79b) the messages of the new turn's start
     are recorded there (dismiss); since E10 T5a (batch GAM-1) also those of the turn's end and of
     a computer's turn, before its OK (`end_messages`, `end_message_pictures`: GENRLTXT 7 at a
-    player's first End Turn without a town)."""
+    player's first End Turn without a town), and a battle a computer's hero opens against a human
+    side (batch GAM-1e's siege) is played as `battle` says (fight; its record in
+    events["battles"], a battle without a plan stops the batch)."""
 
-    def ok(found):
+    def ok(pix):
+        """Plays a battle on the screen or clicks a box's OK (its record kept); whether it
+        acted."""
+        if in_battle(game, pix):
+            if battle is None or events is None:
+                raise RuntimeError("a battle in a computer's turn the step does not plan "
+                                   "(`battle`)")
+            events.setdefault("battles", []).append(fight(game, mem, battle))
+            return True
+        found = find_button(game, "ok", pix)
+        if not found:
+            return False
         if events is not None and mem.dialog():
             events.setdefault("end_messages", []).append(message_record(mem))
             events.setdefault("end_message_pictures", []).append(pictures_text(mem))
         click_button(game, "ok", found[0])
+        return True
 
-    player = mem.current_player()
+    # E10 T5a (batch GAM-1a): with one human left, End Turn comes back to it on the next day (the
+    # computer's turn played inside, its colour never current): the date's change ends the wait.
+    player, today = mem.current_player(), absolute_day(mem)
     game.key("e", 0.5)
     end = time.monotonic() + 60
-    while mem.current_player() == player:
+    while mem.current_player() == player and absolute_day(mem) == today:
         if time.monotonic() > end:
             raise TimeoutError("the turn did not end")
-        found = find_button(game, "ok")
-        if found:
-            ok(found)
+        if ok(game.pixels()):
+            end = time.monotonic() + 60
         time.sleep(0.02)
     # E08 T90 (batch E10a's Tan): a computer player's turn is played by the game, which can take
     # less than a poll of 0.2 s; the harness polls every 0.02 s, notes each computer colour it
@@ -276,9 +291,7 @@ def end_turn(game, mem, events=None):
             passed, began = current, time.monotonic()
             if events is not None:
                 events.setdefault("ai_turns", []).append({"player": passed})
-        found = find_button(game, "ok")
-        if found:
-            ok(found)
+        ok(game.pixels())
         time.sleep(0.02)
     dismiss(game, mem=mem, events=events)
     return mem.current_player()
@@ -3756,6 +3769,10 @@ def tavern_value(mem, what, obs):
                          for k, t in enumerate(offers))
     if m := re.match(r"offer:([a-z]+):([01])(?::(.+))?$", what):
         t = mem.player(COLOURS.index(m.group(1)))["offers"][int(m.group(2))]
+        if t >= 0 and m.group(3) == "pool":
+            # E10 T5a (batch GAM-1b's GAM-1-3): the offered type's pool state (a defeated
+            # player's offers freed, survey E10-teams.md §3 step 8).
+            return pool_state_text(mem.pool()[t])
         return "empty" if t < 0 else hero_value(mem, mem.hero(t), m.group(3) or "offer")
     if m := re.match(r"heroes:(" + "|".join(COLOURS) + r")$", what):
         # The player's heroes on the map (player +0x1, the list: a garrison hero is off it).
@@ -4116,9 +4133,9 @@ def teams_text(mem):
 
 
 def player_text(mem, colour, part=None):
-    """A player's standing (E10 T5a, batch GAM-1; h3mem.standing): `heroes 1; towns 0; days 7;
+    """A player's standing (E10 T5a, batch GAM-1; h3mem.player_standing): `heroes 1; towns 0; days 7;
     out 0; human 1`, or one part's number."""
-    got = mem.standing(colour)
+    got = mem.player_standing(colour)
     if part:
         return str(got[part])
     return "; ".join(f"{k} {got[k]}" for k in ("heroes", "towns", "days", "out", "human"))
@@ -6113,7 +6130,19 @@ def batch(recipe_path, map_path=None, out=None):
                 # E08 T79b: the new turn's messages (`messages`, `message_pictures`) and every
                 # player's resources after it, for the step's `record` and `note`.
                 obs = {"end_turn": True, "messages": [], "message_pictures": []}
-                obs["player"] = end_turn(game, mem, obs)
+                # E10 T5a (batch GAM-1d's GAM-1-7): `only_if = { current = "<colour>" }` ends the
+                # turn only while that colour plays (a player eliminated in its own turn: the
+                # turn passed at once, or End Turn alone left); else its fields read `not played`.
+                only = step.get("only_if")
+                if only is not None and (not isinstance(only, dict) or set(only) != {"current"}):
+                    raise ValueError(f"an end-turn step's `only_if = {only!r}`: "
+                                     "{ current = \"<colour>\" }")
+                if only and mem.current_player() != COLOURS.index(only["current"]):
+                    obs["skipped"] = (f"not played: {COLOURS[mem.current_player()]} plays, "
+                                      f"not {only['current']}")
+                    obs["player"] = mem.current_player()
+                else:
+                    obs["player"] = end_turn(game, mem, obs, step.get("battle"))
                 # E08 T110 (batch E12b): `to_day = <n>` ends turns until the recipe's first
                 # player's turn of the game's day n (from 1; month, week and day: 28 a month);
                 # the messages of every turn passed kept.

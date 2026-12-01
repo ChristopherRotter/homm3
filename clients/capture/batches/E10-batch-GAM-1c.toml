@@ -1,0 +1,112 @@
+# E10 batch GAM-1, part c, played by the capture harness (E10 T5a; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-1c.toml as steps, on Easy, hot seat, Red and Blue human and allied
+# (Tan the computer's), the starting bonus Gold. Day 1, Red: GAM-1-4's popup, meeting, ally's
+# town, walk east and Town Portal; End Turn. Blue: GAM-1-5 takes Tan's town, then beats Tan's last
+# hero: the game ends (settle's `ended`, E10 T5a), the last step.
+#
+# The reads: `explored_in:x0,y0..x1,y1:blue` (E08 T139a), `popup` (E08 T90: a step's right click,
+# the window's texts as records), the exchange's `shown:left army` / `shown:right army` (E08 T47a),
+# the hall's `build:button` (E09 T14b), `cast` (E08 T139a), `player:<colour>`, `game:ended` and
+# `ended` (E10 T5a).
+
+spec = "experiments/specs/E10-batch-GAM-1c.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- day 1, Red: GAM-1-4 ---------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+record = { "before: the teams; GAM-1-4 (army, artifacts, spells); GAM-1-4b (army, artifacts); the east box explored by Blue" = ["text:teams: ", "teams", "text:GAM-1-4: ", "hero:slots", "text:worn: ", "hero:artifacts", "text:spells: ", "hero:spells", "text:GAM-1-4b: ", "hero[GAM-1-4b]:slots", "text:worn: ", "hero[GAM-1-4b]:artifacts", "text:Blue explored: ", "explored_in:21,12..32,22:blue"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+popup = [9, 18]
+record = { "GAM-1-4b's popup for Red: its lines" = "popup" }
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+walk = [9, 18]
+expect = { battle = false }
+[[step.actions]]
+click = ["left army:1", "right army:1"]
+record = { "the meeting (1): the Angel into GAM-1-4b's empty slot 1: both armies shown" = ["text:left: ", "shown:left army", "text:right: ", "shown:right army"] }
+[[step.actions]]
+click = ["left worn:3", "right worn:3"]
+record = { "the meeting (2): the axe given: both heroes' worn artifacts" = ["text:GAM-1-4: ", "hero[GAM-1-4]:artifacts", "text:GAM-1-4b: ", "hero[GAM-1-4b]:artifacts"] }
+[[step.actions]]
+click = ["right army:0", "left army:2"]
+record = { "the meeting (3): GAM-1-4b's Archangels clicked, then GAM-1-4's empty slot: both armies shown" = ["text:left: ", "shown:left army", "text:right: ", "shown:right army", "text:selected: ", "bar:selected"] }
+[[step.actions]]
+click = ["left army:0", "right army:0"]
+record = { "the meeting (4): the merge onto GAM-1-4b's Archangels: both armies shown" = ["text:left: ", "shown:left army", "text:right: ", "shown:right army", "text:selected: ", "bar:selected"] }
+[step.record]
+"after the meeting: both heroes' armies and artifacts" = ["text:GAM-1-4: ", "hero[GAM-1-4]:slots", "text:worn: ", "hero[GAM-1-4]:artifacts", "text:GAM-1-4b: ", "hero[GAM-1-4b]:slots", "text:worn: ", "hero[GAM-1-4b]:artifacts", "text:screens: ", "screens"]
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+walk = [12, 14]
+expect = { battle = false }
+[[step.actions]]
+hall = true
+[[step.actions]]
+slot = 5
+record = { "BT: the town screen; the Tavern's Build button; BT's buildings; GAM-1-4's spells before and after" = ["text:Build: ", "build:button"] }
+[[step.actions]]
+click = ["build"]
+[step.record]
+"+BT: the town screen; the Tavern's Build button; BT's buildings; GAM-1-4's spells before and after" = ["text:town screen: ", "town_screen", "text:built: ", "town:12,14:built", "text:spells before: ", "before:hero:spells", "text:after: ", "hero:spells", "text:messages: ", "messages"]
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+walk = [12, 16]
+expect = { battle = false }
+note = { "GAM-1-4 off BT's gate: its tile; BT's visitor" = ["hero:tile", "town:12,14:visitor"] }
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+walk = [26, 17]
+near = true
+expect = { battle = false }
+record = { "the walk east: the east box explored by Blue after it" = ["text:Blue: ", "explored_in:21,12..32,22:blue", "text:Red: ", "explored_in:21,12..32,22:red", "text:GAM-1-4 on: ", "hero:tile"] }
+
+[[step]]
+encounter = "GAM-1-4"
+hero = "GAM-1-4"
+cast = "Town Portal"
+record = { "Town Portal: what opened; the messages; GAM-1-4's tile and spell points after it" = ["cast", "text:listed: ", "cast:listed", "text:dialog: ", "cast:dialog", "text:messages: ", "messages", "text:tile: ", "hero:tile", "text:spell points: ", "hero:spell_points", "text:unknown screens: ", "unknown_screens"] }
+
+[[step]]
+encounter = "GAM-1-4"
+end_turn = true
+record = { "Red's End Turn: the boxes" = ["end_messages", "text:pictures: ", "end_message_pictures", "text:Blue's start: ", "messages"] }
+
+# --- day 1, Blue: GAM-1-5 ----------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-5"
+hero = "GAM-1-5"
+record = { "before: the players' records (Red; Blue; Tan)" = ["text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:current: ", "current"] }
+
+[[step]]
+encounter = "GAM-1-5"
+hero = "GAM-1-5"
+walk = [28, 30]
+expect = { battle = false }
+record = { "TT taken: the boxes; TT's owner; Tan's record" = ["messages", "text:town screen: ", "town_screen", "text:TT: ", "town:28,30:owner", "text:tan: ", "player:tan"] }
+
+[[step]]
+encounter = "GAM-1-5"
+hero = "GAM-1-5"
+walk = [32, 31]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the stacks at the start and the end; the winner" = ["stacks:start", "text:end: ", "stacks:end", "text:winner: ", "winner"], "after the battle: the boxes in order (records, pictures); Tan's record; the scenario's end and result; the screen" = ["order", "text:messages: ", "messages", "text:pictures: ", "message_pictures", "text:tan: ", "player:tan", "text:the end: ", "game:ended", "text:the step: ", "ended"] }

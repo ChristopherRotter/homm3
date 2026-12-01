@@ -165,10 +165,10 @@ procedure = [
     "Blue's turn, day 1 (after GAM-1-2's capture). Open B (8, 33) from the town list, its Tavern: note Blue's two offers; mark every free hero type of the pool reserved but GAM-1-3t's (the harness's narrowed pool, batch TWN-4b's); hire the left offer (2 500 gold). Note Blue's two offers again and the record of the one drawn in the hired one's place.",
 ]
 record = [
-    { field = "before: Tan's record and offers; the five objects (owner, guards, army)" },
+    { field = "before: Tan's record and offers (their pool states; the pool); the five objects (owner, guards, army)" },
     { field = "the battle: the stacks at the start and the end; the winner" },
     { field = "after the battle: the boxes in order (records, pictures)" },
-    { field = "after the battle: Tan's record and offers; out of the game" },
+    { field = "after the battle: Tan's record and offers (their pool states; the pool); out of the game" },
     { field = "after the battle: the five objects (owner, guards, army)" },
     { field = "after the battle: GAM-1-3t's record (owner, army, artifacts); its pool state; GAM-1-3's artifacts" },
     { field = "Blue's day 1, B's Tavern: Blue's offers before; after the hire: Blue's offers; the offer drawn (its record)" },
@@ -181,7 +181,9 @@ predictions = """
   `player_defeated`: Tan out of the game; **the Shipyard, the sawmill, the Lighthouse, the
   Guardhouse and the garrison all neutral** (their records' owner -1; the Shipyard's tile word's
   low byte 0xFF), the mine's guards as they were (none: the format holds none), **the garrison's
-  five Pikemen kept**; Tan's two tavern offers freed (+0x28, +0x2C -1, their types free). The game
+  five Pikemen kept**; Tan's two tavern offers' types, reserved for it, **freed in the pool**
+  (+0x4DF18 -1; step 8: its slots +0x28, +0x2C are not cleared, the pool's counts gain two free
+  types). The game
   goes on (Red and Blue on two teams). GAM-1-3t left the game in the battle (`hero_leave_game` from
   the loss): its type free, its army **one Pikeman** (its type's first starting stack), its
   **Centaur's Axe kept** (Red's hero had no room: GAM-BAT-004). Blue's hire refills the slot at
