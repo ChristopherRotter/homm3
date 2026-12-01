@@ -31,7 +31,48 @@ dwelling (id 37 + level) stands.
 
 ## 0. Findings in short
 
-(written last)
+- **The buildings a hero visits once** (§2): one function, `town_visit_buildings` 0x5BD8E0, gives the
+  Wall of Knowledge (Tower 23) +1 Knowledge, the Order of Fire (Inferno **23**, not 22) +1 Spell
+  Power, the Academy of Battle Scholars (Dungeon 23) 1 000 experience **raised by Learning**, the Hall
+  of Valhalla (Stronghold 23) +1 Attack and the Cage of Warlords (Fortress 17) +1 Defence, once per
+  hero and town (a mark per town index on the hero, cleared only when a hero record is built or
+  reset: **a re-hired hero keeps it**; none before the building stands). No owner, team or cap test:
+  the +1 is an unbounded byte (ADV-QUIRK-13's class).
+- **Who and when** (§2.3, **TD-32**): the garrison hero then the visitor **at every opening of the
+  town screen** (an ally's too), at a build (a town event's too), the hired hero, the Castle Gate's;
+  nothing at a siege's capture or a Town Portal's arrival until the screen next opens. VCMI: the
+  entering hero at its entry, Town Portal included.
+- **The Stables** (§3): the map's flag and +400 (MOVEMENT.TXT), at once and on land to the week's end,
+  no Cavalier upgrade. **The Treasury** (§4.1): trunc(gold / 10) per Treasury on the week's first day,
+  before the income, outside the handicap and the computer's bonus (**TD-33**, not modelled yet).
+  **The Mystic Pond** (§4.2): 1 to 4 of one rare resource drawn for every Pond town on the week's
+  first day (neutral too) and **paid to the owner automatically**, on after the Fountain.
+- **The Lighthouse** (§5, **T-30**): every Castle Lighthouse on the map, whoever owns it, adds 500 to
+  **every** hero's sea points; the wiki calls it a bug, VCMI gives it to the owner's heroes.
+- **The Lookout Tower** (§6.1): a Tower's sight radius 20 (else 5), at the build, a capture, the new
+  game. **The Cover of Darkness** (§6.2, **TD-34**, **TD-35**): on each new day from day 2 (never day
+  1, never at the build), radius 20.5, every player outside the owner's team (a neutral town's: every
+  player), then one re-reveal of every player's objects with team vision.
+- **The Necromancy Amplifier** (§7, **TD-36**): +0.10 per Necropolis of the hero's owner with it, the
+  Soul Prison +0.20, unbounded before the cap 1.0, only with the skill (the Cloak alone 0.30).
+- **The upgrade** (§8): the creature dialog, from the town screen **or the Kingdom Overview with no
+  visit**; the town faction's base creature of a level whose upgraded dwelling stands; the whole
+  stack for max(0, Δ) × count of each resource, paid by the current player (an ally's visitor pays
+  for its own); a type-6 specialty's upgrade replaces the town's in the town screen. The price wraps
+  in 32 bits (**T-31**). The computer's visit (§11) upgrades the visitor's stacks by the same price,
+  computed inline: the answer to E31's question.
+- **The Thieves' Guild's tie** (§9): the first strictly greater in the player's hero list, confirmed.
+- **T-29** (§10): the original gives no battle for an owner's step onto another team's hero on its
+  own town's gate and opens the town screen, from which the owner can strip that hero (an exploit;
+  no shipped map). The engine's siege today merges the owner's garrison into the enemy's army; VCMI
+  makes it a field battle.
+- **The census** (§1): the twelve buildings stand at the start in 26 towns (22 neutral); no hero
+  starts in a town with a building visited once or the Stables, no map has a garrison hero, no hero
+  starts on water; 13 owned towns on 7 maps can upgrade on day 1.
+- **The second look** (a fresh sub-agent, ten claims: the five gains and their tests, the Academy's
+  arithmetic, the callers and the marks' writers, the Treasury, the Pond, the Lighthouse, the Cover,
+  the Necromancy towns, the upgrade's reach and price, T-29's step and services): nine confirmed, one
+  in part (the hero constructors also clear the marks, §2.2).
 
 ## 1. The census (the 160 maps of the installation; a throwaway example, not committed)
 
@@ -171,8 +212,9 @@ faction byte (+0x4) and a building's bit in the **standing** set (+0x150/+0x154 
 `crt_ftol(hero_learning(hero) × 1000.0f)` (0x5BDBF9 to 0x5BDC04; the f32 constant 0x63E4F0, shared
 with the Learning Stone `visit_learning_stone` 0x4A638F): **Learning applies**, 1 000 without it,
 1 050, 1 100, 1 150 at Basic, Advanced, Expert (`hero_learning` 0x4E4840 read whole: 1 + the
-skill's f32 0.05, 0.10, 0.15; the table's values sit just above, so no truncation loss; a Learning
-specialist would lose 1 at many levels, but no SoD hero has that specialty). Given by
+skill's f32 0.05, 0.10, 0.15, each a hair above the decimal; a Learning specialist's product is stored as f32 at 0x4E4896 and loses 1 at many levels, 1 054 for 1 055 at
+level 2, but no SoD hero has that specialty). `hero_learning` returns 1 + the f32 value in st(0)
+with no store (0x4E4899 to 0x4E48A5), so 1 050.0000007 truncates to 1 050 at any x87 precision. Given by
 `hero_gain_experience` 0x4E33B0 with (points, levels 1, tell 1): added to +0x51 (32-bit); above the
 scenario's level limit the experience becomes the cap (the excess lost); the levels at once through
 `hero_level_up` 0x4DA720 (a human's dialogs inside the town screen, the computer's choice). The
@@ -187,11 +229,13 @@ mark is still set.
 - **One mark a town**, shared by the five buildings (no town has two of them, so in SoD per town is
   per building); the Mana Vortex and the Stables do not use it. It is tested and written only in the
   branch that found the building standing: **a visit before the building stands leaves no mark**.
-- **Cleared only at a game's start** (`game_reset` 0x4BF1A0 → `hero_reset` 0x4D8720, 0x4D8826 to
-  0x4D8836; also a campaign scenario's hero placement through 0x487020). Every writer and reader
-  found (`grep` of `+ 0x121]` and `+ 0x125]`): `town_visit_buildings`, `ai_town_building_value`
-  (test), `hero_reset`, the save's `hero_write` 0x4D80C0 (0x4D8581) and `hero_read` 0x4D7A20
-  (0x4D7F6A to 0x4D7FEB), and whole-record copies (a hero's copy, not a clear). **Not** cleared by
+- **Cleared only when a hero record is built or reset** (`game_reset` 0x4BF1A0 → `hero_reset`
+  0x4D8720, 0x4D8826 to 0x4D8836; a campaign scenario's hero placement through 0x487020; the hero
+  constructors 0x4D85F0 and 0x48AE30, the second look's finding). Every writer and reader found
+  (`grep` of `+ 0x121]` and `+ 0x125]`): `town_visit_buildings`, `ai_town_building_value` (test),
+  `hero_reset`, the constructors, the save's `hero_write` 0x4D80C0 (0x4D8581) and `hero_read`
+  0x4D7A20 (0x4D7F6A to 0x4D7FEB), and whole-record copies that carry the marks unchanged (0x406480,
+  0x4603A0, 0x460850, `adventure_battle` 0x4ADBD7 and 0x4ADF80). **Not** cleared by
   `hero_leave_game` 0x4D9EC0 (dismissal, defeat, retreat, surrender), the tavern's hire
   (`town_tavern_hire` 0x5C12E0) or a capture (`town_change_owner` 0x4C61E0): **a re-hired hero keeps
   its marks**; a hero carried into the next campaign scenario starts with none
