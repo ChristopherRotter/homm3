@@ -936,3 +936,62 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   self-connection (a template data quirk); deferred — bit 27 lost on water of no zone beside a wall
   (increment 6), the cost-1 cell carved again (T5b, step 9), the enclosed free pockets (increment
   7's census). Docs only.
+
+## T5a — the pile ring, read (2026-12-01, increment 5)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (64 files: the 58 of
+  `sync/staged-sums-2026-11-25.txt`, all equal, SoD's three tables, Complete's two generated maps,
+  the sums file); the PC's repo folder two commits behind GitHub. The user chose T5a, T5b and T5c
+  for the session, with worker sub-agents, T5c's harvest `cross-lane`. The VM restarted twice (the
+  setup's baseline lost in its tests; CI's green `master` stands for it). One oracle run,
+  `corpus --phases`: 25 of 25 as `phases.txt` (one case again after a display error), the whole
+  logs kept in `clients/out/rmg/` for the workers. Branch `rmg/e14-t5ab` (T5a and T5b), the lane's
+  paths and the ai lane's inbox.
+- **Worker 1** (code reading only, beside worker 2): `rmg_pile_bounds_compute` 0x535DF0 and
+  `rmg_pile_outline_trace` 0x535EE0 whole, and the ring's users (`rmg_pile_guard_place`,
+  `rmg_pile_site_fits`, `rmg_pile_fits_at`, `rmg_pile_build`, `rmg_pile_object_add`). A pile cell
+  is free with +0x28 bit 22 clear, bits 25 and 27 set and no rock (the pile's own map only); the
+  walk, run once while +0x38 is empty, starts above the first non-free cell (rows), turns right,
+  straight, left, back over the orthogonal steps of `rmg_neighbours`, enters free or off-map cells
+  and stops back at the start: clockwise round the 8-connected group of that cell, a cell in a
+  one-cell notch listed up to 4 times; enclosed pockets and other groups are not listed (a
+  simulation of 250 000 groups: no endless loop, no miss). The ring lies in cells 0 to 15 (bodies
+  in 3 to 12, the guard's marks 1 to 14); every template's blocked cells are one 8-connected group
+  in both `objects.txt`. **`rmg_map_outline_clear` refuses nothing the ring needs** (never empty
+  there; an all-open ring passes). TRS-003 (the anchors), -006 (the guard drawn from the ring's
+  marked cells, repeats included; the ring traced again; bit 23), -007 (the way in a bit-23 ring
+  cell open on the map, OBJ-011's arc test) rewritten; -004, -005, -008 unchanged. Three quirk
+  candidates into the ledger's open table (the repeats weigh the guard's draw; the repeats can
+  refuse an offset; the way in has no zone test); faults of other data under RMG-QUIRK-3 and -4.
+  `map.toml` (six summaries, 0x54D330), `structs.toml` (+0x38).
+
+## T5b — steps 8 and 9, the mines (2026-12-01, increment 5)
+
+- **Worker 2, step 8** (`mines.rs`, RMG-MIN-001 to -006): `rmg_mines_place` 0x545F60,
+  `rmg_zone_mines_by_density` 0x545E60, `rmg_mine_place` 0x545990, `rmg_mine_site_place` 0x545580;
+  the mine, its guard and resources created inline as the original does (none of T5c's generator
+  machinery; `Shape::on_terrain`, `Objects::outline_of`). The guard values 1500, 7000, 3500 are the
+  code's immediates and stay code constants (a harvest is `h3-harvest`'s, T5c). Read: no page 4/5
+  exception in the mine's terrain test; a failed first try near the town ends that resource; the
+  object distance at the anchor; a nearer town distance resets the running bests; 0x5166E0
+  `bitset10_test`. **Quirk candidate:** `rmg_mine_place` keeps reading the last mine prototype's
+  template (SoD's 3-wide sulfur mine): every case reaches it (with the drawn mine's own width every
+  case diverged at its first mine wider than 3). The corpus places 830 mines, 424 guards, 1 167
+  resources; step 8's draws and cells equal on 25 of 25.
+- **Worker 3, step 9** (RMG-CON-022): the towns counted by zone generator (`TownCounts`, +0xF60
+  and +0xF64; read only by step 10's creature, dwelling and seer hut values 0x534310, 0x5347F0,
+  0x534AF0; the dumps hold no count, step 10's oracle checks them first), then step 6's joining
+  again (`plan::rejoin`; `join` takes the zone generators and objects, step 6 unchanged). Draws
+  (none) and cells equal on 25 of 25 to step 9. **The cost-1 cell** (decision 19's deferred item)
+  measured: every carve's walk ends at a cost-1 cell beside the joined region, which the new flood
+  leaves at 1; reached in every case and in step 6's joining too (242 of 1 341 carves; step 9 489
+  of 1 507); a second carve walks that one cell: no cell, object or draw changes, only costs and
+  back-links (519 cells left at cost 1 after step 9, which step 14 resets). A fix in step 9 alone:
+  the same draws, 18 cells in 4 cases; in every joining: the stream diverges in 6 cases. **Quirk
+  candidate:** a zone of town type −1 adds its count to the total twice and to no type (29
+  template zones; 4 corpus cases), gameplay-altering for step 10's values. The 0x542B00 re-join and
+  step 9 across pending Border Guards: unit and property tests only (no corpus case).
+- **Gates:** `h3-rmg` at 100 %; the corpus tests 129.5 s before, 138.4 s after (debug). The scoped
+  verify passed every step; its `original-data` step was stopped at `h3-sim`'s example after 59
+  minutes (the computer player on 160 maps since E31 T2j: the ai lane's inbox, `TRAPS.md`), the
+  lane's own `original_data` check run directly: passed.

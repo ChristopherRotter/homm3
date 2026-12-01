@@ -17,6 +17,8 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | client | `clients/` (own Cargo workspace): the battle client (E17, closed), then the game shell (E27) | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
 | map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/` | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md) |
 
+**E18** (the extension shape, shared work, refined 2026-12-01, Q60): `docs/epics/E18-extensions.md`; next T1, the counts audit, in a `shared/` session.
+
 Shared (own PR, merged first): `h3-kernel`, `h3-contracts`, the core `h3-content`, `h3-pack` (R01), workspace and gate files (`Cargo.toml`, `arch.toml`, `lanes.toml`, `xtask`, CI), ADRs, process docs, `BACKLOG.md`, this file. Common: `OPEN-QUESTIONS.md`, `docs/stubs.toml` (a block per lane), both `Cargo.lock`s, `docs/exe/map.toml`, `structs.toml` (a line per entry), the client foundation and harness, each lane's `QUEUE.md` inbox.
 
 - **GitHub and CI:** `ChristopherRotter/homm3`, public since 2026-10-26 (Actions run free): CI's full verify is the record, agents run only the scoped verify (with `--with-original-data` when staged; user, `05-testing.md` "CI"). `ci.yml` runs `check-lane` and the full verify for pull requests and `master` (once per code, not for docs only), weekly `cargo deny check advisories`. Changes reach `master` by pull request only, **opened when its branch is ready to merge**; each push to an open one runs CI: merge `master` into it after `master`'s latest run finished. **Public** (Q59, `adr/answered-questions.md`): its "after the switch" docs are done; the repository settings it lists are the user's, and this line points there until they are done.

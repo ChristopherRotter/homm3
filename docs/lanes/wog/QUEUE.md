@@ -15,4 +15,13 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
-(empty)
+- *(2026-12-01, shared, E18's refinement, Q60)* **E18 is refined** (`docs/epics/E18-extensions.md`):
+  the ADR (ADR-0031) and the shared core (the packs' ranking, game options, switches) are built
+  now on synthetic packs; toggles are game options at setup; editions and extensions share one
+  switch mechanism.
+  **Toggles are game options, not profile values** (decision 2): amend the ADR draft's points
+  3 and 5 (profiles set no toggles) and E35 decision 14's note; WoG's features are **absent** on
+  HotA's content at first, authored data later in increment 14 (decision 1, W19); options are
+  declared in pack data (`options.toml`, an agent default for ADR-0031's checkpoint). The draft's
+  shared points (3, 4, the registries of 8) fold into ADR-0031 (E18 T2). Amend the epic and the
+  draft at the lane's next session; T2a and T2f need nothing of E18's.
