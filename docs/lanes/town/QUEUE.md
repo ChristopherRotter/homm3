@@ -72,6 +72,9 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   a seen town's Mage Guild level 1 `[15, 54, 41, 32, 37]` against `[5, 15, 41, 35, 0]`. Every
   lane's CI meets it by chance until the guilds' draws go through `hygienic_town` (your TRAPS, "A
   public draw under the hygiene property"). Not added to `proptest-regressions/tests/view.txt`.
+  A third seed, the same guild difference, in E10 T6's PR #1296 (CI run 46734882982, coverage):
+  `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
+  against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
 - 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
   build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read:
   GAM-1-8 (`experiments/results/E10-batch-GAM-1e.md`, `-run2.md`): Tan the computer besieged Red's
