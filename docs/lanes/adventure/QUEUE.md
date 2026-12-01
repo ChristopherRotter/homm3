@@ -21,6 +21,13 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T66, PR #1304; **`master`'s CI red, yours**): since #1296's
+  merge (5e33c75, run 46757376274) the coverage job fails on one region,
+  `crates/h3-protocol/src/wire/game/fold.rs:529` (the `PlayerHandedOver` fold's `if let
+  Some(view)`, its `None` path never taken); every pull request's CI meets it (#1304's run
+  46765565468, its only failure). Not fixed in #1304 (the server lane's crate, no consent):
+  a test folding a hand-over of a player without a view, or the region restructured.
+
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
   adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
