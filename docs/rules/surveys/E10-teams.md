@@ -380,6 +380,9 @@ the player's (the original's list read in §6).
 - **A-57** (§4.1): the first turn's start runs no check: a colour that starts without a town is
   warned at the first End Turn, not at the start (Knee Deep in the Dead, Pirates!, Adventures of
   Jared Haret). Harmless; the same seven turns.
+- **A-58** (§10.1, batch GAM-1 row 7, E10 T5): a human defeated in its own turn keeps its map until
+  its End Turn (still the current player); the engine passes the turn at once (decision 19).
+  Harmless; the clients' rule, `ADV-QUIRK-62` (E10 decision 30).
 
 **Open points** (not this increment's): the network's remote turn (0x691209) and its messages;
 the cheats' win and loss; the conditions' tests (increment 2: `victory_resources_test`,
@@ -399,6 +402,30 @@ on maps written by `h3-experiment` (its `teams` field since E08 T89a); each row 
 | GAM-1-4 | Red and Blue allied humans, Tan computer: Red's step beside Blue's hero, the exchange; a step into Blue's town; Blue's hero's popup for Red; Red's walk; Red's Town Portal at Expert | the meeting: a stack into Blue's empty slot, a merge and a take refused, an artifact given; Blue's town's screen, its guild's spells learned, Build refused; the popup exact; Blue's explored tiles grown by Red's walk; Blue's town listed | §6, D-82 |
 | GAM-1-5 | as GAM-1-4, Tan's last hero and town taken by Blue | GENRLTXT 6 for Tan, then GENRLTXT 660 for the viewing human, the won screen | §4.2's team verdict |
 | GAM-1-6 | Red and Blue humans on two teams, Tan computer; both humans eliminated in turn | the game goes on after the first, ends lost (the lost screen) once the second is out, Tan still playing | D-84 |
+
+### 10.1 The outcome (E10 T5b, 2026-12-01)
+
+Run on the capture harness (Complete 4.0 `Heroes3.exe` under Wine, without HD; hot seat, Easy, Red
+and Blue human, Tan the computer), five maps written by `h3-experiment` (parts a to e, specs
+`experiments/specs/E10-batch-GAM-1{a..e}.toml`, recipes `clients/capture/batches/`), two runs each:
+`experiments/results/E10-batch-GAM-1{a..e}.md` (run 1, E10 T5a) and `…-run2.md` (run 2, T5b). The
+runs differ only in their draws (the week's name, the tavern's offers, the guild's spells, the
+computer's walk, a random artifact of Tan's hero); every reading below is the same in both.
+
+| Row | Part | Verdict | What the original did | Rules (T6 marks them `verified`) |
+|---|---|---|---|---|
+| GAM-1-1 | a | as read | GENRLTXT 7 at Red's first End Turn (A-55; none at the first turn's start, A-57); ArrayTxt 128 at Red's day-2 to day-6 starts with 6 to 2, 129 on day 7; Red out at its day-7 End Turn (days 0), GENRLTXT 9 with Red's crest at Blue's day-7 start (A-56), its hero gone; the game goes on | GAM-END-002, -003, -006; ADV-QUIRK-59 to -61 |
+| GAM-1-2 | b | as read | no box at either capture; Red's days 7, 6, 5 on days 2 to 4, cleared by the neutral town on day 4; no box on day 5; 7 again at Red's day-6 start | GAM-END-002; ADV-QUIRK-59 |
+| GAM-1-3 | b | as read, one detail | GENRLTXT 6 with Tan's crest after the battle; the sawmill, Lighthouse, Guardhouse, garrison (its 5 Pikemen kept) and Shipyard neutral; Tan's hero offered in Blue's tavern with one Pikeman and its artifacts. **Detail:** Tan's two offered heroes are freed in the pool, but its offer slots (+0x28, +0x2C) are not cleared; the engine empties them (`TavernOffered` with none, told to the defeated player alone): no other player reads a defeated player's slots, so nothing differs in play; no change | GAM-END-001, -003, -006; ADV-OWN-004 |
+| GAM-1-4 | c | as read | teams Red and Blue 0, Tan 1; a stack into Blue's empty slot, the take and the merge refused, the axe given; Blue's town's screen, its guild's spells learned, Build greyed; Blue's popup for Red with the exact count (3); Blue's explored tiles grown by Red's walk; Red's Town Portal lists one town, Blue's (E09 increment 8's, not built) | GAM-TEM-001 to -004; the town lane's TWN-VEW-004 and the guild's teaching of an ally |
+| GAM-1-5 | c | as read | GENRLTXT 6 for Tan, then GENRLTXT 660, the result 1 (won), the won screen | GAM-END-001, -004 |
+| GAM-1-6 | d | as read (D-84) | GENRLTXT 96 to Blue, the end with the result 0 (lost), the lost screen, Tan still playing | GAM-END-005 |
+| GAM-1-7 | d | **against the engine** (A-58) | GENRLTXT 96; the turn does **not** pass at once: Red's map stays (current Red) until its End Turn, then Blue's start (GENRLTXT 14, ArrayTxt 128) — the design note's alternative; the engine (E10 decision 19, T4) ends a player defeated in its turn at once. The user (decision 30): the engine as built, the original's flow the clients' rule, `ADV-QUIRK-62` | GAM-END-001, -003 |
+| GAM-1-8 | e | as read (T3c1) | Tan besieged on its day-1 turn in both runs; the defending side Red's (human, it played it), Blue's Griffin in slot 0, the garrison merged into slots 1 and 2. Also: GENRLTXT 48 (a town under attack) before the battle; Blue, without a town, eliminated by its hero's loss | the town lane's TWN-SIE-001, -002; GAM-END-001 |
+
+The harness learned for the batch (`clients/capture/README.md`): a player's standing
+(`player:<colour>`), `current`, `game:ended`, an offer's pool state, the boxes before the next
+human's turn, a computer's turn's battle, the ArrayTxt boxes by name, Town Portal's list read.
 
 ## 11. The interfaces' sketch (for T1b)
 

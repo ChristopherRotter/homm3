@@ -425,6 +425,9 @@ TOWN_RECRUITS, TOWN_PORTAL_CREATURE, TOWN_PORTAL_COUNT, TOWN_DWELLINGS = 0x16, 0
 # by their teams (+0x1F879) against the shown player's (0x69778C).
 STATUS_ASKED, STATUS_END, STATUS_NONE, STATUS_DATE_DEF = 0x398, 0x39C, 8, 2001
 OUT_OF_GAME, TEAMS, SHOWN_PLAYER, HALL_BITS = 0x1F636, 0x1F879, 0x69778C, (13, 12, 11)
+# E10 T5a (batch GAM-1; E27 design §5, docs/exe/map.toml 0x4EF840): the scenario's end flag and
+# its result (0 lost, 1 won), each read as a byte.
+SCENARIO_ENDED, SCENARIO_RESULT = 0x6972B8, 0x699510
 # The status window of a resource found (kind 6; E24 M4 T2a1, design §5.3): the manager's +0x3A0
 # the resource, +0x3A4 the amount, +0x3A8 the text (the game's string: its characters' pointer
 # at +0x4, its length at +0x8), as status_resource_set 0x416060 writes them for a pile's visit.
@@ -593,6 +596,13 @@ COMBAT_DIALOG, LOG_ENTRIES, LOG_FRESH, LOG_FIRST, LOG_TIME, LOG_PANEL, PANEL_LOG
 # (`parent`, `hint`), observed in the running game (the item's dialog lists it).
 HOVERED_ITEM, ITEM_DIALOG, ITEM_HINT = 0x6AAC68, 0x4, 0x20
 # Stack fields (structs.toml, battle_stack): name -> offset (all i32).
+# E31 T2k (the computer's trace): the hero's destination (i32 +0x35, +0x39, the level a word at
+# +0x3D), the points beyond it (u16 +0x41), the must-go (u8 +0x43), the patrol (+0x44 to +0x46),
+# the threat (u8 +0x11D) and the experience weight (f32 +0x109); the computer's records
+# (ai_player_records 0x692950, 0x98 bytes a colour; structs.toml "ai_player_record").
+AI_DESTINATION, AI_BEYOND, AI_MUST_GO, AI_PATROL, AI_THREAT, AI_EXPERIENCE = (
+    0x35, 0x41, 0x43, 0x44, 0x11D, 0x109)
+AI_RECORDS, AI_RECORD_SIZE = 0x692950, 0x98
 FIELDS = {
     "draw_layer": 0x8,
     "creature": 0x34,
@@ -950,62 +960,36 @@ class Mem:
         `human`, read): a computer player's turn is the one whose current player this is not."""
         return bool(self.read(self.game() + PLAYERS + PLAYER_SIZE * colour + 0xE2, 1)[0])
 
+    def player_standing(self, colour):
+        """A player's standing (E10 T5a, batch GAM-1; structs.toml `player_record`, survey
+        E10-teams.md §2): the heroes on the map (i8 +0x1), the towns (i8 +0x3E), the days without
+        a town (i8 +0x3D: -1 with a town), out of the game (game +0x1F636 + colour) and the human
+        flag (+0xE2)."""
+        raw = self.read(self.game() + PLAYERS + PLAYER_SIZE * colour, PLAYER_SIZE)
+        return {"heroes": struct.unpack_from("<b", raw, 0x1)[0],
+                "towns": struct.unpack_from("<b", raw, 0x3E)[0],
+                "days": struct.unpack_from("<b", raw, 0x3D)[0],
+                "out": self.read(self.game() + OUT_OF_GAME + colour, 1)[0],
+                "human": raw[0xE2]}
+
+    def scenario_end(self):
+        """Whether the scenario ended (E10 T5a; `scenario_ended` 0x6972B8) and its result
+        (`scenario_result` 0x699510: 0 lost, 1 won; E27 design §5)."""
+        return bool(self.read(SCENARIO_ENDED, 1)[0]), self.read(SCENARIO_RESULT, 1)[0]
+
     def hero(self, index):
-        raw = self.read(self.game() + HEROES + HERO_SIZE * index, HERO_SIZE)
-        x, y, level = struct.unpack_from("<3h", raw, 0)
-        types = struct.unpack_from("<7i", raw, ARMY)
-        counts = struct.unpack_from("<7i", raw, ARMY + 28)
-        levels, slots = raw[SECONDARY:SECONDARY + 28], raw[SLOTS:SLOTS + 28]
-        pairs = struct.unpack_from(f"<{2 * WORN_SLOTS}i", raw, WORN)
-        worn = pairs[::2]
-        packed = struct.unpack_from(f"<{2 * BACKPACK_SLOTS}i", raw, BACKPACK)[::2]
-        return {
-            "index": index,
-            "name": raw[0x23:0x30].split(b"\0")[0].decode("latin-1"),
-            "owner": struct.unpack_from("<b", raw, 0x22)[0],
-            "tile": [x, y, level],
-            "day_points": struct.unpack_from("<i", raw, 0x49)[0],
-            "points": struct.unpack_from("<i", raw, 0x4D)[0],
-            "experience": struct.unpack_from("<I", raw, EXPERIENCE)[0],
-            "hero_level": struct.unpack_from("<H", raw, HERO_LEVEL)[0],
-            "army": [[t, c] for t, c in zip(types, counts) if t >= 0],
-            "skills": {SKILLS[i]: v for i, v in enumerate(levels) if v},
-            # E08 T32b1: the skills in the hero's list (by slot), the seed and offer counters, the
-            # artifacts (worn: {slot name: id}; the backpack's ids in its order).
-            "skill_order": [[SKILLS[i], levels[i]]
-                            for i in sorted((i for i in range(28) if levels[i]),
-                                            key=lambda i: (slots[i], i))],
-            "seed": raw[SEED],
-            "wisdom_offer": raw[WISDOM_OFFER],
-            "school_offer": struct.unpack_from("<h", raw, SCHOOL_OFFER)[0],
-            "worn": {ARTIFACT_SLOTS[s]: a for s, a in enumerate(worn) if a >= 0},
-            "backpack": [a for a in packed if a >= 0],
-            "backpack_count": raw[BACKPACK_COUNT],
-            "primary": list(struct.unpack_from("<4b", raw, PRIMARY)),
-            # E08 T47a (batch E6): the seven army slots as they stand ([creature, count], the
-            # count signed: a 16-bit wrap shows as -25 536; an empty slot [-1, 0]), the worn
-            # artifacts by position number (0-18), the flags and the learned spells' ids.
-            "slots": [[t, c] for t, c in zip(types, counts)],
-            "positions": {s: a for s, a in enumerate(worn) if a >= 0},
-            "flags": raw[FLAGS],
-            "spells": [s for s in range(SPELL_COUNT) if raw[LEARNED_SPELLS + s]],
-            # E08 T57 (batch E7): the spell points, the status flags, the morale and luck bonuses.
-            "spell_points": struct.unpack_from("<h", raw, SPELL_POINTS)[0],
-            "status": struct.unpack_from("<I", raw, STATUS)[0],
-            "morale_bonus": struct.unpack_from("<b", raw, MORALE_BONUS)[0],
-            "luck_bonus": struct.unpack_from("<b", raw, LUCK_BONUS)[0],
-            # E09 T34 (batch TWN-4): the type and the class.
-            "type": struct.unpack_from("<i", raw, HERO_TYPE)[0],
-            "class": struct.unpack_from("<i", raw, HERO_CLASS)[0],
-            # E08 T139a (batch E15): the facing (u8 +0x47), the adventure spells' day marks and
-            # the worn Spell Scrolls' spells (artifact 1: the slot's second word).
-            "facing": raw[HERO_FACING],
-            "scrolls": {ARTIFACT_SLOTS[s]: pairs[2 * s + 1] for s in range(WORN_SLOTS)
-                        if pairs[2 * s] == 1},
-            "doors": struct.unpack_from("<b", raw, DOORS_CAST)[0],
-            "fly": struct.unpack_from("<i", raw, FLY_LEVEL)[0],
-            "water_walk": struct.unpack_from("<i", raw, WATER_WALK_LEVEL)[0],
-        }
+        """The hero `index`'s record decoded (`decode_hero`; E31 T2k: a raw record of xdd.dll's
+        H3AI log decodes the same way, without the game)."""
+        return decode_hero(self.read(self.game() + HEROES + HERO_SIZE * index, HERO_SIZE), index)
+
+    def ai_record(self, colour):
+        """E31 T2k: the computer's record of `colour` (ai_player_records + 0x98 x colour,
+        `decode_ai_record`)."""
+        return decode_ai_record(self.read(AI_RECORDS + AI_RECORD_SIZE * colour, AI_RECORD_SIZE))
+
+    def player_record(self, colour):
+        """E31 T2k: the raw player record of `colour` (0x168 bytes, `decode_player`)."""
+        return self.read(self.game() + PLAYERS + PLAYER_SIZE * colour, PLAYER_SIZE)
 
     def pool(self):
         """E09 T34 (batch TWN-4): the hero pool's states by type (game +0x4DF18, i8: -1 free, a
@@ -2853,6 +2837,113 @@ class Mem:
                 texts.append(text)
             item = struct.unpack_from("<I", raw, NEXT_ITEM)[0]
         return "\n".join(texts)
+
+
+def decode_hero(raw, index):
+    """A hero's record (`HERO_SIZE` bytes `raw`, the hero `index`) as a dict (`Mem.hero`; E31 T2k:
+    the H3AI log's raw records too); since E31 T2k also the computer's fields (structs.toml
+    "hero"): the destination (`destination`: [x, y, level], i32 +0x35 and +0x39, the level a word
+    at +0x3D; x -1 none), the points beyond it (`beyond`, u16 +0x41), the must-go (`must_go`, u8
+    +0x43), the patrol (`patrol`: u8 +0x44, +0x45, i8 +0x46), the done mark (`asleep`, u8 +0x11C),
+    the threat (`threat`, u8 +0x11D) and the experience weight (`ai_experience`, the f32 +0x109's
+    bit pattern)."""
+    x, y, level = struct.unpack_from("<3h", raw, 0)
+    types = struct.unpack_from("<7i", raw, ARMY)
+    counts = struct.unpack_from("<7i", raw, ARMY + 28)
+    levels, slots = raw[SECONDARY:SECONDARY + 28], raw[SLOTS:SLOTS + 28]
+    pairs = struct.unpack_from(f"<{2 * WORN_SLOTS}i", raw, WORN)
+    worn = pairs[::2]
+    packed = struct.unpack_from(f"<{2 * BACKPACK_SLOTS}i", raw, BACKPACK)[::2]
+    return {
+        "index": index,
+        "name": raw[0x23:0x30].split(b"\0")[0].decode("latin-1"),
+        "owner": struct.unpack_from("<b", raw, 0x22)[0],
+        "tile": [x, y, level],
+        "day_points": struct.unpack_from("<i", raw, 0x49)[0],
+        "points": struct.unpack_from("<i", raw, 0x4D)[0],
+        "experience": struct.unpack_from("<I", raw, EXPERIENCE)[0],
+        "hero_level": struct.unpack_from("<H", raw, HERO_LEVEL)[0],
+        "army": [[t, c] for t, c in zip(types, counts) if t >= 0],
+        "skills": {SKILLS[i]: v for i, v in enumerate(levels) if v},
+        # E08 T32b1: the skills in the hero's list (by slot), the seed and offer counters, the
+        # artifacts (worn: {slot name: id}; the backpack's ids in its order).
+        "skill_order": [[SKILLS[i], levels[i]]
+                        for i in sorted((i for i in range(28) if levels[i]),
+                                        key=lambda i: (slots[i], i))],
+        "seed": raw[SEED],
+        "wisdom_offer": raw[WISDOM_OFFER],
+        "school_offer": struct.unpack_from("<h", raw, SCHOOL_OFFER)[0],
+        "worn": {ARTIFACT_SLOTS[s]: a for s, a in enumerate(worn) if a >= 0},
+        "backpack": [a for a in packed if a >= 0],
+        "backpack_count": raw[BACKPACK_COUNT],
+        "primary": list(struct.unpack_from("<4b", raw, PRIMARY)),
+        # E08 T47a (batch E6): the seven army slots as they stand ([creature, count], the
+        # count signed: a 16-bit wrap shows as -25 536; an empty slot [-1, 0]), the worn
+        # artifacts by position number (0-18), the flags and the learned spells' ids.
+        "slots": [[t, c] for t, c in zip(types, counts)],
+        "positions": {s: a for s, a in enumerate(worn) if a >= 0},
+        "flags": raw[FLAGS],
+        "spells": [s for s in range(SPELL_COUNT) if raw[LEARNED_SPELLS + s]],
+        # E08 T57 (batch E7): the spell points, the status flags, the morale and luck bonuses.
+        "spell_points": struct.unpack_from("<h", raw, SPELL_POINTS)[0],
+        "status": struct.unpack_from("<I", raw, STATUS)[0],
+        "morale_bonus": struct.unpack_from("<b", raw, MORALE_BONUS)[0],
+        "luck_bonus": struct.unpack_from("<b", raw, LUCK_BONUS)[0],
+        # E09 T34 (batch TWN-4): the type and the class.
+        "type": struct.unpack_from("<i", raw, HERO_TYPE)[0],
+        "class": struct.unpack_from("<i", raw, HERO_CLASS)[0],
+        # E08 T139a (batch E15): the facing (u8 +0x47), the adventure spells' day marks and
+        # the worn Spell Scrolls' spells (artifact 1: the slot's second word).
+        "facing": raw[HERO_FACING],
+        "scrolls": {ARTIFACT_SLOTS[s]: pairs[2 * s + 1] for s in range(WORN_SLOTS)
+                    if pairs[2 * s] == 1},
+        "doors": struct.unpack_from("<b", raw, DOORS_CAST)[0],
+        "fly": struct.unpack_from("<i", raw, FLY_LEVEL)[0],
+        "water_walk": struct.unpack_from("<i", raw, WATER_WALK_LEVEL)[0],
+        "destination": [struct.unpack_from("<i", raw, AI_DESTINATION)[0],
+                        struct.unpack_from("<i", raw, AI_DESTINATION + 4)[0],
+                        struct.unpack_from("<h", raw, AI_DESTINATION + 8)[0]],
+        "beyond": struct.unpack_from("<H", raw, AI_BEYOND)[0],
+        "must_go": raw[AI_MUST_GO],
+        "patrol": [raw[AI_PATROL], raw[AI_PATROL + 1],
+                   struct.unpack_from("<b", raw, AI_PATROL + 2)[0]],
+        "asleep": raw[HERO_ASLEEP],
+        "threat": raw[AI_THREAT],
+        "ai_experience": struct.unpack_from("<I", raw, AI_EXPERIENCE)[0],
+    }
+
+
+def decode_ai_record(raw):
+    """E31 T2k: a computer's record (`ai_player_record`, 0x98 bytes; structs.toml, survey
+    E31-computer-player.md §1.6) as a dict: colour (i16 +0x0), eyes (i32 +0x4), reserve (i32[7]
+    +0x8), means (i32[7] +0x24), demand (i32[7] +0x40) and the resource weights (f64[7] +0x60,
+    `weights` as floats and `weight_bits` as their bit patterns), wood to gold."""
+    return {"colour": struct.unpack_from("<h", raw, 0)[0],
+            "eyes": struct.unpack_from("<i", raw, 0x4)[0],
+            "reserve": list(struct.unpack_from("<7i", raw, 0x8)),
+            "means": list(struct.unpack_from("<7i", raw, 0x24)),
+            "demand": list(struct.unpack_from("<7i", raw, 0x40)),
+            "weights": list(struct.unpack_from("<7d", raw, 0x60)),
+            "weight_bits": list(struct.unpack_from("<7Q", raw, 0x60))}
+
+
+def decode_player(raw, colour):
+    """E31 T2k: a player's record (0x168 bytes `raw`) as `Mem.player` reads it, and the
+    computer's fields: the weights (f64[7] +0x128, bit patterns), the mean weight (i32 +0x160)
+    and the artifacts' mean (the f32 +0x164's bit pattern)."""
+    count = struct.unpack_from("<b", raw, 0x1)[0]
+    towns = struct.unpack_from("<b", raw, PLAYER_TOWNS)[0]
+    return {
+        "colour": colour,
+        "selected": struct.unpack_from("<i", raw, 0x4)[0],
+        "heroes": list(struct.unpack_from(f"<{max(count, 0)}i", raw, 0x8)),
+        "towns": list(struct.unpack_from(f"<{max(towns, 0)}b", raw, PLAYER_TOWN_LIST)),
+        "resources": dict(zip(RESOURCES, struct.unpack_from("<7i", raw, 0x9C))),
+        "income": dict(zip(RESOURCES, struct.unpack_from("<7i", raw, PLAYER_INCOME))),
+        "weight_bits": list(struct.unpack_from("<7Q", raw, 0x128)),
+        "mean": struct.unpack_from("<i", raw, 0x160)[0],
+        "artifacts": struct.unpack_from("<I", raw, 0x164)[0],
+    }
 
 
 def signed(word, low, bits):

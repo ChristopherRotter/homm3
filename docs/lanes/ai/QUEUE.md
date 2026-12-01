@@ -17,33 +17,19 @@ increment 10** (the user at T45, 2026-11-23, AI-Q23): increment 11, expert itera
 resumes (the epic file); its tasks are cut then.
 
 **E31** (`docs/epics/E31-original-computer-player.md`, AI-Q22; refined 2026-11-21): in progress
-(since T45, AI-Q23); **increment 1 closed 2026-11-24** (AI-Q31; its tasks T1a1 to T1b in
-`QUEUE-ARCHIVE.md`, their records in `E31-log.md`).
+(since T45, AI-Q23); **increment 1 closed 2026-11-24** (AI-Q31), **increment 2 closed
+2026-12-01** (T2k, AI-Q44, AI-Q45); their tasks in `QUEUE-ARCHIVE.md`, their records in
+`E31-log.md`.
 
-- **E31 increment 2** (refined 2026-11-25, AI-Q32; the epic file's "Increment 2's tasks", its
-  record `E31-log.md` T2): the `shared/` pull request #1163 merged first (the module's paths,
-  `SignedX87`, ADR-0030). Then, one session each, the leaves first: T2a the frame (done
-  2026-11-25), T2b the simulated combat's sides and melee (done 2026-11-25), T2c the casts,
-  Necromancy and the fight estimate (done 2026-11-25; the simulated combat now
-  `h3_battle::estimate`, AI-Q34), T2d the start's values (done 2026-11-26, not cut, AI-Q35),
-  T2e the spells' and skills' values (done 2026-11-26, not cut, AI-Q36; the spell values in
-  `h3_battle::estimate`'s `caster.rs`), T2f the artifacts (done 2026-11-26, not cut, AI-Q37; the
-  equipped value moved to increment 3), T2g the army and town values (done 2026-11-27, not cut,
-  AI-Q38), T2h the object value (done 2026-11-27, not cut, AI-Q39; `tile_index` public,
-  AI-Q40), T2i0 the computer's search (inserted and done 2026-11-27, whole, AI-Q41:
-  `h3_adventure::search`, `cross-lane`), T2i the planning (done 2026-11-28, whole,
-  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), T2j the walk with the exit's property
-  tests and the gated benchmark (done 2026-11-30, whole, AI-Q43), **T2k** trace T-A's harness and
-  days 1 to 3 (next). Each with its
-  `CPU-` ids, tests, coverage 100 %, stubs by epic.
-  - **T2k — trace T-A** (next; `E31-design.md` §1, the epic file's table; exit criterion (2):
-    every walk of days 1 to 3 equal). What T2j leaves it: heroes walk (`computer::walk`, CPU-WLK-001
-    to -011); where the engine cannot do the original's move (`AI-STUB-24`: a stretch onto a tile
-    not explored is taken as a step the hero cannot pay; a flyer meets a guard at each move's end,
-    the original only at its walk's last step) and where the Door costs the human's points
-    (`AI-STUB-25`), a trace diff is that stub's, not a slip. The policy's own writes of a hero's points are the turn's overlay (CPU-WLK-011): the
-    original's hero shows one point less after each visit than the engine's state. The release
-    `original_data` run of `h3-sim` now takes about 19 minutes (about 4 before T2j).
+- **E31: increment 2's checkpoint and increment 3's refinement** (next; with the user). The
+  checkpoint: increment 2 as closed (`E31-archive.md`), its stubs (`docs/stubs.toml`: AI-STUB-3,
+  -4, -12, -24 to -26), the slips ported as read waiting for AI-QUIRK-1 (increment 4). Then cut
+  increment 3, the towns (the epic file: the middle, the town visit, the artifact exchange, the
+  defence recruits, the join without room; exit: trace T-C's days 1 to 7). It needs the
+  original's building ids (0 to 43) on the town pack's buildings (AI-STUB-26: the Grail's building
+  in the demand; the build choice keys on the ids): a seam with the town lane (`cross-lane`, the
+  user's consent). Trace T-A's harness carries over (`clients/capture/README.md`, "The computer's
+  trace (E31 T2k)"); T-C's map can no longer keep the middle idle.
 
 ## Inbox
 
@@ -53,6 +39,15 @@ resumes (the epic file); its tasks are cut then.
   human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
   turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
   replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): E09 increment 7 is designed (`docs/epics/E09-design.md` Part I). For the env
+  (`cross-lane` at T70): 14 `TOWN_UPGRADE` entries (a town's two rows by seven slots, the town's
+  target), the action encoding v27; the observation where its kin are: the Pond's week line, a
+  hero's town marks (E08's object marks), the towns' sea points. **The fog can lose tiles** from
+  T69 (the Cover of Darkness, decision 247; a new event `TilesHidden`): E31's vision and memory
+  assumed it only grows. AI-STUB-19's buildings and marks are built by T67 (the marks are E08's
+  object marks of the town's object, decision 246), AI-STUB-17's Amplifier by T69
+  (`h3_heroes::necromancy`'s towns input, decision 249).
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
   your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
   one with heroes and no town after seven of its own turns; conquest, no human left; every command

@@ -25,6 +25,13 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
   `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
   from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
   `NoHumanLeft`). Your matches have wildcard arms; no line changed.
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
 - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
   design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In

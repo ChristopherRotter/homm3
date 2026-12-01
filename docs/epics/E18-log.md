@@ -23,7 +23,7 @@ The full record of each done task (the epic file keeps one line per task).
 - **Inboxes:** at T6 (the user, 2026-12-01: as the epic plans), each lane's section of §2 with §3
   and its L points; the survey's §6 lists the rows per lane.
 
-## T2 — The ADR draft (2026-12-01, `shared/e18-t1-t2`; in progress)
+## T2 — The ADR draft (2026-12-01, `shared/e18-t1-t2`, `shared/e18-design`)
 
 - `docs/adr/0031-extensions.md`, Proposed: eleven points (what an extension adds and changes; the
   ranking; overrides by independent packs field by field; switches with variants, toggles,
@@ -31,4 +31,33 @@ The full record of each done task (the epic file keeps one line per task).
   ruleset values with today's hash kept; counts as parameters with the town's lines and steps and
   the ports' rule; new state through the seams; number-to-key tables per edition and format; always
   compiled in; the combination). The wog draft's points 3, 4 and the registries of point 8 and
-  E11's T4 fold into it. **Waiting for the user's checkpoint (Q61).**
+  E11's T4 fold into it.
+- **Checkpoint Q61 (the user, 2026-12-01):** all as recommended: the ADR accepted, the agent
+  defaults confirmed, O1 to O4 accepted; T3 and T4 in parallel by sub-agents, then T5; T4 may
+  touch `h3-sim`'s replay headers and `h3-files` (`cross-lane`). ADR-0031 is Accepted; ADR-0006
+  and ADR-0007 are amended at T6.
+- **Design note** `docs/epics/E18-design.md`, written before T3 and T4 so that they do not
+  collide: the setup's input (`RulesetSetup`), the load order with a ranking (a ranked pack waits
+  for the packs ranked before it; the empty ranking is today's order), the overlaps, the hash
+  (the ranking through the packs' load order; options and switches as trailing sections only
+  when present), `options.toml`, the switches' data and resolution by name, and who touches what.
+
+## T3 — The packs' ranking (2026-12-01, `shared/e18-t3`, PR #1280)
+
+- **Done** (a worker sub-agent, the design note §1 to §4): `h3-content/src/setup.rs`
+  (`RulesetSetup::new(profile).with_ranking(ids)`), `Ruleset::compile_setup` and
+  `compile_setup_with`; `compile` and `compile_with` delegate with no ranking, so every order and
+  hash stays. `load_order`: a ranked pack is ready once every pack ranked before it is loaded,
+  the smallest ready id first; errors `UnknownRankedPack`, `PackRankedTwice`,
+  `RankingContradictsDependencies` (a dead end is the dependencies' cycle when they alone have
+  one). `overlap.rs`: `Ruleset::overlaps()`, one row per (key, field, kind) set by override in
+  two or more enabled packs, packs in load order; a definition is no overlap, a gated override
+  that does not apply sets nothing; field names are the pack format's
+  (`abilities_outside_battle`).
+- **Tests** (`setup::tests`): `ext-a`/`ext-b` fixtures on the hero tests' base; the empty ranking
+  equals `compile`; the two rankings swap the winner field by field for a creature, a hero, a
+  class and a slot; a whole-order ranking reproduces it; the three errors and their messages;
+  all 326 rankings of five packs respect the dependencies or are refused.
+- **Notes:** a pack ranked alone orders nothing (unranked packs keep the order by id), as §2
+  says. `packs/README.md` ("ties broken by pack id") is still true; the ranking's sentence goes
+  to the battle lane's inbox at T6 (`packs/` is theirs).

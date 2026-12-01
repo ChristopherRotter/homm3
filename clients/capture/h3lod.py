@@ -143,8 +143,9 @@ def matches(name, text):
 # Since E08 T68b RANDSIGN.TXT (batch E8b's E8-9: an Ocean Bottle without a text shows the default
 # text of its column mod 25, sign_default_texts 0x696C74; plain texts, no conversions). Since E08
 # T79a MINEEVNT.TXT (batch E9a: a mine's flag message, by the record's resource; the first run
-# named it GENRLTXT:4, its picture's caption `%d/day`).
-TABLES = ("ADVEVENT.TXT", "GENRLTXT.TXT", "RANDSIGN.TXT", "MINEEVNT.TXT")
+# named it GENRLTXT:4, its picture's caption `%d/day`). Since E10 T5a ARRAYTXT.TXT, last (a tie
+# keeps the earlier tables'): batch GAM-1's days' boxes at a turn's start (ArrayTxt 128, 129).
+TABLES = ("ADVEVENT.TXT", "GENRLTXT.TXT", "RANDSIGN.TXT", "MINEEVNT.TXT", "ARRAYTXT.TXT")
 
 
 def literal(name, record):

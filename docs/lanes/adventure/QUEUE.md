@@ -4,25 +4,41 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 27, the next 28; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 29, the next 30; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T5 — batch GAM-1** (round 5; design note `E10-design.md` §19; decision 18)
+**E10 T6 — the hand-over, the env's terminal, the end's replays** (round 6; design note `E10-design.md`
+§14, §16, §17; decisions 15, 28, 30; **in progress** on `adventure/e10-t6`, 2026-12-01)
 
-- **T5a** (`adventure/e10-t5a`; `h3-experiment`'s writer, `cross-lane` if a field is needed, the
-  battle lane's consent asked): the batch's maps, an allied hot seat with the eight rows' layouts
-  (§19: rows GAM-1-1 to -6 as survey §10, -7 a human losing its last hero in its own turn, -8 the
-  siege of an ally's visitor), colours started without a town or a hero where the rows need them;
-  the recipes for the capture harness.
-- **T5b** (needs the user's PC and the original): the run on the harness, two runs a row, scored
-  against the readings (survey §2 to §4, §6.1); a verdict against a reading moves its rule in T6.
-- **Inputs:** the design note §19, the survey §10; `docs/experiments/README.md`; the adventure
-  lane's `TRAPS.md` (an experiment's map and template from one compile, explored tiles).
-- **Depends on:** T4 merged. **Then:** T6 (the hand-over, the env's terminal with the env no longer
-  endless, the end's replays on the three shipped maps without a starting town, batch GAM-1's
-  outcome), T7 (the audit).
+- **T6a**: `SystemCommand::HandOver` (GAM-END-008), protocol v93 (`cross-lane`), the replay word
+  `hand-over` and adventure replay format v33.
+- **T6b**: the env's terminal (`h3-sim`, `cross-lane`; the env no longer endless but for the
+  fixtures' workloads), the end's golden replays on the three shipped maps without a starting town
+  (checked against batch GAM-1's row 1: survey `E10-teams.md` §10.1), an allied, a conquest and a
+  no-human replay, §17's properties, a game played to its end baselined; batch GAM-1's rules marked
+  `verified` (T5's outcome: GAM-TEM-001 to -004, GAM-END-001 to -006, ADV-OWN-004).
+- **Then:** T7 (the audit against the ten exit criteria; the ADR amendments as built, `shared/`;
+  increment 1 closed; increment 2's survey queued).
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
+  planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
+  designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey
+  `docs/rules/surveys/E09-hero-buildings.md`). Planned `cross-lane` changes in your crates, each
+  task telling this inbox at its start, merged in order with yours: **T67** a town's buildings
+  visited once mark the hero with E08's once-per-hero object mark of the town's object
+  (`Visits::mark`, decision 246), the town's Stables set the map Stables' week mark and points
+  (`visit_stables` without its upgrade), the visit's +1 through `HeroChange::GainPrimary`
+  (ADV-QUIRK-13's bounded gain, its context widened) and the Academy's experience through
+  `learning_experience`; T-29's fallback in `AdventureState::town_visitor` and `besieges` (another
+  team's hero on an own town's entrance is no visitor, a step onto it a field battle,
+  GAM-BAT-004; decision 240) and the import's refusal of such maps (`h3_map::import`'s
+  `Unsupported`, TWN-SET-010); **T68** the towns' sea points per player in the adventure state,
+  added by `sea_day_points` (the adventure state hash v32; T-30's flag); **T69** the fog may lose
+  tiles (the Cover of Darkness, decision 247: the teams' explored grids cleared in a disc, a new
+  event `TilesHidden`, ADV-OWN-002's re-reveal for every player with the heroes' scouting radius;
+  ADR-0016 amended), the town reveal at a build, `h3_heroes::necromancy` taking the towns' basis
+  points (decision 249). The ADR drafts `docs/lanes/town/adr-drafts/*-increment-7.md`.
 - 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
   decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
   docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`

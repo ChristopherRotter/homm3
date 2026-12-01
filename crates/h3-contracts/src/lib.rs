@@ -189,6 +189,15 @@ pub struct BattleSetup {
     /// monster's, a neutral town's) or not known (a viewer takes red for the attacker, blue for
     /// the defender). Public.
     pub colours: [Option<u8>; 2],
+    /// The sides asked at their automatic war machine's turn whether to leave the battle
+    /// (indexed by [`BattleSide::index`]; BAT-Q65 (b), ADR-0013 point 7): a marked side with a
+    /// hero decides at its automatic Ballista's turn between leaving (Retreat, Surrender where
+    /// allowed) and letting the machine act (`Automatic`), as the original's computer asks its
+    /// retreat test there and a human its question (GENRLTXT 414). The caller marks the sides
+    /// whose controller answers: the original's computer, a human whose client copies the
+    /// question. Unmarked (the default; the RL environment's), the machine acts at once as
+    /// before. Public.
+    pub leave_question: [bool; 2],
 }
 
 /// What a side's hero would lose by a retreat and whether it could be hired again, as the
