@@ -381,6 +381,17 @@ TOWN_GUILD_SPELLS, TOWN_GUILD_COUNTS = 0x44, 0xBC
 # E09 T44 (batch TWN-5): the guild level (i8 +0x14, 0 none) and the Mana Vortex's week flag (u8
 # +0x33; structs.toml "town": town_setup_spells, town_visit_buildings).
 TOWN_GUILD_LEVEL, TOWN_WEEK_FLAG = 0x14, 0x33
+# E09 T64 (batch TWN-7; survey E09-hero-buildings.md §2.2, §4.2; structs.toml "hero", "town"): a
+# hero's marks of the towns (std::bitset<48> at +0x121: u32 for towns 0 to 31, u32 +0x125 for 32
+# to 47; a bit by the town's index, town +0x0), a town's index (i8 +0x0) and its Mystic Pond's
+# draw of the week (u8 +0x34 the amount, 0 none; i32 +0x38 the resource, -1 none).
+VISITED_TOWNS, TOWN_NUMBER, TOWN_POND_AMOUNT, TOWN_POND_RESOURCE = 0x121, 0x0, 0x34, 0x38
+# E09 T64 (batch TWN-7's TWN-7-3, TWN-7-6): the movement table as load_movement_table 0x4D7240
+# filled it from MOVEMENT.TXT (map.toml): the land points by the slowest speed 0 to 20 (i32[21]
+# 0x698A98), the sea points by Navigation's level (i32[4] 0x698AEC) and the bonuses (i32 each).
+MOVEMENT_LAND, MOVEMENT_SEA = 0x698A98, 0x698AEC
+MOVEMENT_BONUSES = (("gloves", 0x698AFC), ("boots", 0x698B00), ("necklace", 0x698B04),
+                    ("wings", 0x698B08), ("stables", 0x698A94), ("lighthouse", 0x698B0C))
 ADVENTURE_DIALOG, HERO_TOP, TOWN_TOP = 0x44, 0x64, 0x68
 QUEST_VECTORS = ((0x1FBD4, 19), (0x1FBE4, 5))
 # The lists' contents (E24 M3 T4a; design §4.5 of E24): a hero's portrait (u8 +0x34, an index into
@@ -1311,6 +1322,28 @@ class Mem:
         words = struct.unpack(f"<{count}H", self.read(self.u32(TILE_VISION_POINTER), 2 * count))
         bits = "".join("1" if w >> colour & 1 else "0" for w in words)
         return [bits[i:i + side] for i in range(0, count, side)]
+
+    def explored_disc(self, x, y, r, z=0, colour=None):
+        """E09 T64 (batch TWN-7's TWN-7-7): of the tiles of the disc around (x, y) on level z
+        (disc_tiles: hide_disk 0x49D3D0's and reveal_disk 0x49D160's, √(dx² + dy²) ≤ r + 0.5)
+        that lie on the map, how many a player (default the current one) has explored: (explored,
+        tiles)."""
+        side = self.i32(self.game() + MAP_SIDE)
+        if not (0 <= x < side and 0 <= y < side and 0 <= z < self.levels()):
+            raise ValueError(f"tile {(x, y, z)} is outside the map")
+        colour = self.current_player() if colour is None else colour
+        rows = self.explored_rows(colour)[z * side:(z + 1) * side]
+        tiles = disc_tiles(x, y, r, side)
+        return sum(rows[ty][tx] == "1" for tx, ty in tiles), len(tiles)
+
+    def movement_table(self):
+        """E09 T64 (batch TWN-7): the movement table as MOVEMENT.TXT filled it at the start
+        (load_movement_table 0x4D7240): {"land": the 21 points by the slowest speed, "sea": the
+        four by Navigation's level, and each bonus of MOVEMENT_BONUSES by name}."""
+        table = {"land": list(struct.unpack("<21i", self.read(MOVEMENT_LAND, 84))),
+                 "sea": list(struct.unpack("<4i", self.read(MOVEMENT_SEA, 16)))}
+        table.update({name: self.i32(at) for name, at in MOVEMENT_BONUSES})
+        return table
 
     def date(self):
         """(month, week, day of the week), each from 1 (E17 H2)."""
@@ -2890,7 +2923,27 @@ def decode_hero(raw, index):
         "asleep": raw[HERO_ASLEEP],
         "threat": raw[AI_THREAT],
         "ai_experience": struct.unpack_from("<I", raw, AI_EXPERIENCE)[0],
+        # E09 T64 (batch TWN-7): the towns the hero holds the mark of (+0x121, bitset<48>), by
+        # the town's index ascending.
+        "visited_towns": bits48(raw, VISITED_TOWNS),
     }
+
+
+def disc_tiles(x, y, r, side):
+    """E09 T64: the tiles (tx, ty) of a side × side level within √(dx² + dy²) ≤ r + 0.5 of (x, y),
+    as hide_disk 0x49D3D0 and reveal_disk 0x49D160 take them (survey E09-hero-buildings.md §6:
+    dx² + dy² ≤ r² + r in integers, 420 for 20), row by row."""
+    return [(tx, ty) for ty in range(max(0, y - r), min(side, y + r + 1))
+            for tx in range(max(0, x - r), min(side, x + r + 1))
+            if (tx - x) ** 2 + (ty - y) ** 2 <= r * r + r]
+
+
+def bits48(raw, at):
+    """E09 T64: the bits set of a std::bitset<48> at `at` (two u32, the second's low 16 bits for
+    32 to 47), ascending."""
+    low, high = struct.unpack_from("<2I", raw, at)
+    word = low | (high & 0xFFFF) << 32
+    return [b for b in range(48) if word >> b & 1]
 
 
 def decode_ai_record(raw):
@@ -2965,7 +3018,8 @@ def town_fields(index, at, raw):
     computer-only team's on Easy or Normal; survey E09-construction §3); since E09 T23 (batch
     TWN-3) recruits (i16[14] +0x16, the available creatures by the faction's index), portal
     ([creature, count]: i32 +0x3C, -1 none; i16 +0x40) and dwellings (i32[14] +0x118, the external
-    dwellings' counts by index)."""
+    dwellings' counts by index); since E09 T64 (batch TWN-7) number (i8 +0x0, the index a hero's
+    mark is by) and pond ([amount, resource]: u8 +0x34, i32 +0x38)."""
     types = struct.unpack_from("<7i", raw, TOWN_ARMY)
     counts = struct.unpack_from("<7i", raw, TOWN_ARMY + 28)
     built = struct.unpack_from("<Q", raw, TOWN_STANDING)[0]
@@ -2997,7 +3051,12 @@ def town_fields(index, at, raw):
                             for level in range(5)],
             "guild_counts": list(raw[TOWN_GUILD_COUNTS:TOWN_GUILD_COUNTS + 5]),
             "guild_level": struct.unpack_from("<b", raw, TOWN_GUILD_LEVEL)[0],
-            "week_flag": raw[TOWN_WEEK_FLAG]}
+            "week_flag": raw[TOWN_WEEK_FLAG],
+            # E09 T64 (batch TWN-7): the index a hero's mark is by (i8 +0x0) and the Mystic
+            # Pond's draw of the week ([amount u8 +0x34, resource i32 +0x38]; 0 and -1 none).
+            "number": struct.unpack_from("<b", raw, TOWN_NUMBER)[0],
+            "pond": [raw[TOWN_POND_AMOUNT],
+                     struct.unpack_from("<i", raw, TOWN_POND_RESOURCE)[0]]}
 
 
 def adventure_state(mem):

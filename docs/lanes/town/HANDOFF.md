@@ -40,6 +40,17 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-01 — T64 and T65: batch TWN-7, then the drafts applied (in progress)
+
+Baseline 0f4495b (#1278 merged; the setup's baseline lost to a VM restart, run again). 57 files
+staged from the PC before it went offline (sizes as the PC's, the executable's SHA-256 as
+recorded). Decision 255: T64 then T65 in one session, T64 whole, `cross-lane` consented in
+`h3-experiment` and `docs/experiments/README.md`, sub-agents two at a time. **Done:** the
+harness's reads (marks, the Pond, a disc's explored tiles, the movement table, the messages'
+numbers, the creature dialog's Upgrade; `test_h3adv.py`) and the five specs 7a to 7e with their
+templates (no spec feature needed), on `town/e09-t64`. **Next:** the recipes and the runs (one
+sub-agent), the scoring, then T65.
+
 ### 2026-12-01 — T62 and T63: increment 7's survey and design
 
 Baseline defa5b8 (#1267 merged; CI green; the setup's light gates only). 58 files staged from the
@@ -60,12 +71,3 @@ decisions 233–236). The twelve criteria hold; TWN-VEW-005 (planned, never ente
 its markers; two notes (no env rollout builds a town boat, the AI lane told; the plans' cover
 test counts no war machine, T63's cut). Increment 6 archived, the inbox passed, the README's
 row in #1263. One read-only sub-agent (criteria 10–12).
-
-### 2026-11-30 — T60c: the town trades map, its replays, its workload (`cross-lane`)
-
-Baseline ac4c42b (#1242 merged that evening; the setup's baseline lost to a VM restart, CI's
-green `master` standing for it); 7 files staged. The user chose T60c whole (decision 232). The
-map with its eight tests, the replays recorded from scripts, the goldens to 138 (`h3-cli`'s
-replays, `h3-protocol`'s and `h3-server`'s suites pass), the workload `legal-trades-36` (99 996 769
-Ir, master's engine code). §117's Bone Dragon read against TWN-TRF-001 (it becomes a Skeleton).
-No engine code changed; no sub-agents. PR **#1259**.

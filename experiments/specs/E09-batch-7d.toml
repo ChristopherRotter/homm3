@@ -1,0 +1,200 @@
+# Experiment batch TWN-7, part d (E09 T64; design note §136, survey
+# docs/rules/surveys/E09-hero-buildings.md §14 rows TWN-7-7 and TWN-7-8): the Necropolis's Cover
+# of Darkness standing at the start (its first day, its disc, the tiles a team keeps: TD-34,
+# TD-35) and the Necromancy Amplifiers for a hero without the skill wearing the Cloak of the Undead
+# King and for a hero with Basic Necromancy (TD-36); in SoD on Easy, hot seat, from Red's day 1 to
+# Red's day 2. Parts a, b, c and e: `E09-batch-7a.toml`, `-7b.toml`, `-7c.toml`, `-7e.toml`.
+# Build: docs/experiments/README.md. Predictions are for the agent who evaluates the results; the
+# template never shows them. "The reading" is the survey's code reading of Heroes3.exe; VCMI's is
+# VCMI 1.7.5 as the survey summarises it (§12).
+#
+# | row       | settles           | the reading                          | otherwise                   |
+# | TWN-7-7   | TD-34, TD-35      | day 1 nothing hidden (also in Blue's | VCMI: hidden from day 1, and |
+# |           | (§6.2)            | turn); day 2 the disc (dx² + dy² ≤   | each player keeps only its  |
+# |           |                   | 420 from N's entrance) hidden but    | own objects' tiles; the     |
+# |           |                   | round Red's and Tan's mines for      | wiki: hidden at Blue's turn |
+# |           |                   | both; X1 (20, 4) hidden, X2 (20, 5)  | start                       |
+# |           |                   | kept                                 |                             |
+# | TWN-7-8   | TD-36 (§7)        | the Cloak without the skill: 0.30,   | VCMI: 0.40 (the Amplifier   |
+# |           |                   | the Amplifier ignored                | added)                      |
+# | TWN-7-8b  | §7                | Basic + two Amplifiers: 0.30         | one counted: 0.20           |
+#
+# Tan stands for the row's Green: the format's third player is Tan, the computer's (the map lets
+# no human play it); Red and Tan are one team (`teams`), Blue plays alone.
+#
+# **The map** (72 x 72, grass): Blue owns N (30, 30), a Necropolis with the Cover of Darkness and
+# the Necromancy Amplifier, and N2 (30, 64), a Necropolis with the Amplifier. Red owns RN (66, 8),
+# a Necropolis with the Amplifier, and the alchemist's lab M_R (`at` (40, 36), entered at (39, 36))
+# inside N's disc. Tan owns TT (66, 66), a Castle with nothing (its computer may build a Tavern and
+# hire on day 1: from that corner no hero reaches N's disc or sees into it by day 2), and the
+# sulfur dune M_T (`at` (22, 38), entered at (21, 38)) inside N's disc. The tiles read: X1 (50, 34) and X2 (50, 35) (N's
+# entrance + (20, 4) and + (20, 5)), MR1 (39, 38) beside M_R, MT1 (21, 40) beside M_T. TWN-7-7
+# starts at (52, 36), outside the disc, so that Red (and its team) has explored X1 and X2 at the
+# start, and leaves on day 1. Every other object is outside the disc; every garrison empty; no
+# main town.
+
+[map]
+name = "E09 batch TWN-7d"
+description = "Engine-generated experiment map (E09, batch TWN-7, part d): the Cover of Darkness standing at the start, its disc and the tiles a team keeps; Necromancy with the Cloak and no skill, and with two Amplifiers. Hot seat, Red and Blue human, Tan the computer's and Red's ally, difficulty Easy; follow the results template."
+size = 72
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "tan"]]
+instructions = [
+    "Copy `E09-batch-7d.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold; Tan is the computer's (the map lets no human play it) and Red's ally. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E09-batch-7d.toml`, E09 T64): whether a player has explored a tile (its bit in the tile's vision word), how many tiles of a disc it has explored, the players' teams and towns, a hero's skills, worn artifacts and army, a battle's killed creatures by stack and the creatures raised, the messages. Played by hand the explored tiles show on the map (each player's own view).",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+# --- the towns ------------------------------------------------------------------------------------
+
+[[map.town]]  # N: Blue's, the Cover of Darkness and the Amplifier
+entrance = [30, 30]
+faction = "necropolis"
+owner = "blue"
+buildings = ["cover of darkness", "necromancy amplifier"]
+garrison = []
+
+[[map.town]]  # N2: Blue's, the Amplifier
+entrance = [30, 64]
+faction = "necropolis"
+owner = "blue"
+buildings = ["necromancy amplifier"]
+garrison = []
+
+[[map.town]]  # RN: Red's, the Amplifier
+entrance = [66, 8]
+faction = "necropolis"
+owner = "red"
+buildings = ["necromancy amplifier"]
+garrison = []
+
+[[map.town]]  # TT: Tan's, in the far corner (a hero its computer may hire stays outside N's disc)
+entrance = [66, 66]
+faction = "castle"
+owner = "tan"
+buildings = []
+garrison = []
+
+# --- the mines inside N's disc --------------------------------------------------------------------
+
+[[map.ownable]]  # M_R: Red's alchemist's lab, entered at (39, 36)
+picture = "AVMalch0"
+at = [40, 36]
+owner = "red"
+
+[[map.ownable]]  # M_T: Tan's sulfur dune, entered at (21, 38)
+picture = "AVMsulf0"
+at = [22, 38]
+owner = "tan"
+
+# --- TWN-7-7: the Cover ---------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-7"
+title = "Blue's Cover of Darkness standing at the start (TD-34, TD-35): the tiles Red and its ally Tan keep on days 1 and 2"
+questions = ["TD-34", "TD-35", "TWN-COV-001", "ADV-FOG-002"]
+procedure = [
+    "Red's turn, day 1, before any hero moves. Note the teams; for Red and for Tan whether each has explored X1 (50, 34), X2 (50, 35), MR1 (39, 38) and MT1 (21, 40), and how many tiles each has explored of the disc round N's entrance (30, 30) of radius 20 (√(dx² + dy²) ≤ 20.5).",
+    "TWN-7-7 (52, 36) walks east to (64, 36). Note the same for Red.",
+    "(TWN-7-8's battle follows; Red ends the turn.) Blue's turn, day 1: note the same for Red and Tan, and Blue's count of the disc. (TWN-7-8b's battle follows; Blue ends the turn; Tan plays.)",
+    "Red's turn, day 2, before any hero moves: note the same for Red and Tan, and Blue's count of the disc.",
+]
+record = [
+    { field = "day 1, Red's turn at the start: the teams; Red: X1, X2, MR1, MT1, the disc's count; Tan: the same" },
+    { field = "day 1 after TWN-7-7's walk: Red: X1, X2, MR1, MT1, the disc's count" },
+    { field = "day 1, Blue's turn: Red: X1, X2, MR1, MT1, the disc's count; Tan: the same; Blue's count" },
+    { field = "day 2, Red's turn: Red: X1, X2, MR1, MT1, the disc's count; Tan: the same; Blue's count" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§6.2: `cover_of_darkness_hide` runs in `new_day` only, never for day 1, at
+  radius 20 from the town, dx² + dy² ≤ 420, keeping the owner's team's bits; then one
+  `reveal_owned` for every player with team vision round its heroes, towns, mines, dwellings,
+  garrisons and Shipyards; a mine's radius 3): day 1, at Red's start, after the walk and in Blue's
+  turn, **all four tiles explored for Red and for Tan**, the counts unchanged. Day 2: **X1 not
+  explored** (inside: 416), **X2 explored** (outside: 425), **MR1 and MT1 explored for both Red and
+  Tan** (Tan keeps the tiles round Red's lab, Red those round Tan's dune); each count falls to the
+  two mines' discs (37 tiles each at radius 3: 74, as no other object of Red's team is inside);
+  Blue's count unchanged.
+- **Otherwise:** VCMI (TD-34, TD-35): hidden from day 1 (X1 not explored already at Red's start),
+  and each player re-revealed round its own objects only: day 2 Tan without MR1, Red without MT1
+  (counts 37 each). The wiki (TD-34): at the owner's turn start, so X1 hidden in Blue's day-1
+  turn. A disc measured from the town's anchor (entrance + 2 columns) would hide X2 too (349).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [52, 36]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+# --- TWN-7-8: the Cloak without the skill ---------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-8"
+title = "A hero without Necromancy wearing the Cloak of the Undead King, its owner with a Necromancy Amplifier (TD-36): the creatures raised after a battle"
+questions = ["TD-36", "TWN-NEC-001", "HER-NEC-001", "GAM-BAT-006"]
+procedure = [
+    "Red's turn, day 1, after TWN-7-7's walk. Note TWN-7-8's secondary skills (none), worn artifacts (the Cloak of the Undead King on the shoulders), army and experience; Red's towns (RN (66, 8), a Necropolis with the Amplifier).",
+    "TWN-7-8 (60, 50) attacks the 100 Gnolls east of it (61, 50) with auto combat and wins. Note the battle's result, the Gnolls killed per enemy stack, the creatures raised (the message and TWN-7-8's army after) and its experience.",
+]
+record = [
+    { field = "before: TWN-7-8's skills, worn artifacts, army, experience; Red's towns" },
+    { field = "after the battle: the result; the Gnolls killed per stack; the creatures raised; TWN-7-8's army and experience; the messages" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§7: without the skill `hero_necromancy_power` takes the Cloak's 0.30 alone, no
+  Amplifier or Soul Prison; `battle_end` raises per killed stack trunc(min(hp, 6) × k × 0.30 / 6),
+  the Gnoll's 6 hit points: trunc(0.3 k); the Cloak's creature without the skill the Skeleton):
+  **30 Skeletons** for the 100 Gnolls killed in one stack (in stacks of k_i: Σ trunc(0.3 k_i), 24
+  to 30), experience 600.
+- **VCMI** (§12, TD-36): the Cloak with the Amplifier, **0.40: 40** (Σ trunc(0.4 k_i)).
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+at = [60, 50]
+primary = [1, 1, 1, 1]
+army = [["Archangel", 10]]
+artifacts = { shoulders = "Cloak of the Undead King" }
+[encounter.opponent]
+monster = "Gnoll"
+count = 100
+
+# --- TWN-7-8b: two Amplifiers ----------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-8b"
+title = "A hero with Basic Necromancy, its owner with two Necromancy Amplifiers (§7): the creatures raised after a battle"
+questions = ["TWN-NEC-001", "HER-NEC-001", "GAM-BAT-006"]
+procedure = [
+    "Blue's turn, day 1, after TWN-7-7's read. Note TWN-7-8b's secondary skills (Basic Necromancy), worn artifacts (none), army and experience; Blue's towns (N and N2, each a Necropolis with the Amplifier).",
+    "TWN-7-8b (10, 64) attacks the 100 Gnolls east of it (11, 64) with auto combat and wins. Note the battle's result, the Gnolls killed per enemy stack, the creatures raised and TWN-7-8b's army and experience.",
+]
+record = [
+    { field = "before: TWN-7-8b's skills, worn artifacts, army, experience; Blue's towns" },
+    { field = "after the battle: the result; the Gnolls killed per stack; the creatures raised; TWN-7-8b's army and experience; the messages" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§7: Basic 0.10, then +0.10 for each Necropolis of the owner with the Amplifier,
+  summed, no limit): **0.30: 30 Skeletons** (Σ trunc(0.3 k_i)), experience 600.
+- **Otherwise:** one Amplifier counted, 0.20: 20; none, 0.10: 10. VCMI (§12) and the wiki agree
+  with the reading.
+"""
+[encounter.hero]
+type = "Septienna"
+specialty = "spell Death Ripple"
+owner = "blue"
+at = [10, 64]
+primary = [1, 1, 1, 1]
+skills = [["Necromancy", 1]]
+army = [["Bone Dragon", 10]]
+[encounter.opponent]
+monster = "Gnoll"
+count = 100

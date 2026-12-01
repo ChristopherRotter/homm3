@@ -80,7 +80,10 @@ hero:water_walk, hero:scrolls, hero:name, hero:byte:<offset>, path_order, explor
 (the README's "Casts on the adventure map"). Since E08 T139a (batch E15c): a recipe's `boats` (the
 boats by name), the steps `save = "<name>"` and `load = "<name>"` (a save from play and its load
 in one batch), and the observations boat:<name>[:<part>], boats, boats:beside, saved and loaded
-(the README's "Casts on the adventure map").
+(the README's "Casts on the adventure map"). Since E09 T64 (batch TWN-7): the creature dialog's
+`upgrade` and the observations hero:visited_towns, town:x,y:pond, town:x,y:index,
+explored_disc:x,y,r, movement_table, message_numbers and creature:upgrade (the README's reads
+table).
 
 Library use: to_hot_seat, dismiss, end_turn, select, centre, hover, walk, observe,
 open_hero_screen, equip; since E08 T47a screen_kind, click_item, right_click, run_actions,
@@ -2246,7 +2249,8 @@ SCREEN_ITEMS = {
                  "close": 30720},
     "army": {"upper": 115, "lower": 140, "split": 154, "ok": 30722},
     "garrison": {"upper": 115, "lower": 140, "split": 154, "ok": 30722},
-    "creature": {"dismiss": 30723, "ok": 30722},
+    # E09 T64: the upgrade 300 (0x12C, creature_dialog_upgrade_button 0x5F6AE0; a town's only).
+    "creature": {"dismiss": 30723, "ok": 30722, "upgrade": 300},
     "split": {"ok": 30722, "cancel": 30721},
     "message": {"ok": 30722, "yes": 30725, "no": 30726, "left": 30729, "right": 30730},
     "battle": {"start": 30722},
@@ -2386,6 +2390,28 @@ SCREEN_ITEMS["university_buy"] = {"buy": UNIVERSITY_BUY, "cancel": 125}
 PSKILL_FRAMES = (*h3mem.PRIMARY_SKILLS, "experience", "spell points")
 
 
+class MessageRecord(str):
+    """E09 T64 (batch TWN-7): a message's record (message_record's text) that also keeps the
+    numbers the message's text showed (`numbers`, as strings in their order: ADR-0009 keeps
+    numbers, never the original's words), for `message_numbers`."""
+
+    def __new__(cls, record, text):
+        made = super().__new__(cls, record)
+        made.numbers = tuple(re.findall(r"\d+", text))
+        return made
+
+
+def numbers_text(messages):
+    """E09 T64: messages with the numbers each showed (`GENRLTXT:584 (1150), GENRLTXT:678 (no
+    numbers)`; a record kept without them `(not kept)`), `none` for none."""
+    def one(m):
+        numbers = getattr(m, "numbers", None)
+        if numbers is None:
+            return f"{m} (not kept)"
+        return f"{m} ({', '.join(numbers) or 'no numbers'})"
+    return ", ".join(map(one, messages)) or "none"
+
+
 def message_record(mem):
     """The record a message box's text was written from (h3lod.identify: `ADVEVENT:86`, since E08
     T68b also `RANDSIGN:24`, a sign's or Ocean Bottle's default text), or first, since E08 T68b,
@@ -2393,8 +2419,14 @@ def message_record(mem):
     E8b's E8-9: the map's own text, never the original's, ADR-0009; identify would name a text
     with " the " in it GENRLTXT:16, `%s the %s`); `?` for neither. Since E08 T79b also a text
     of the batch's spec (OWN_TEXTS: its timed events' and events' messages, batch E9b's E9-11),
-    which the game keeps in records the harness does not read."""
+    which the game keeps in records the harness does not read. Since E09 T64 a MessageRecord, the
+    text's numbers kept with it."""
     text = mem.dialog_text()
+    return MessageRecord(message_name(mem, text), text)
+
+
+def message_name(mem, text):
+    """message_record's record of a message's `text`."""
     lines = [" ".join(line.split()) for line in [text, *text.split("\n")]]
     for has_text, own in mem.messages():
         if has_text and " ".join(own.split()) in lines:
@@ -3708,7 +3740,27 @@ def hero_value(mem, hero, field):
                 f"{hero['day_points']}; spell points {hero['spell_points']}; artifacts worn "
                 f"{worn}, backpack {len(hero['backpack'])}"
                 + ("; returning" if hero["status"] & h3mem.RETURNING_BIT else ""))
+    # E09 T64 (batch TWN-7; survey E09-hero-buildings.md §2.2): the towns the hero holds the mark
+    # of (+0x121, bitset<48> by the town's index +0x0), each with its entrance (`town 0 (7, 7),
+    # town 3 (20, 61, 1)`; `town 5 (no such town)`; `none`).
+    if field == "visited_towns":
+        return visited_text(mem, hero["visited_towns"])
     raise ValueError(f"unknown hero detail `{field}`")
+
+
+def visited_text(mem, marks):
+    """E09 T64: a hero's marks of the towns (h3mem.decode_hero's `visited_towns`) by index and the
+    entrance of the town of that index (town +0x0, h3mem.towns), `none` for none."""
+    if not marks:
+        return "none"
+    entrances = {t["number"]: t["place"] for t in mem.towns()}
+
+    def named(index):
+        if index not in entrances:
+            return f"town {index} (no such town)"
+        x, y, z = entrances[index]
+        return f"town {index} ({x}, {y}" + (f", {z})" if z else ")")
+    return ", ".join(map(named, marks))
 
 
 POOL_STATES = {-1: "free", h3mem.POOL_RESERVED: "reserved", h3mem.POOL_PRISONER: "a prisoner's"}
@@ -4656,7 +4708,23 @@ def town_text(mem, x, y, z, part):
         return "; ".join(level_text(level) for level in range(5))
     if part in ("guild_level", "week_flag"):
         return str(town[part])
+    # E09 T64 (batch TWN-7's TWN-7-5; survey E09-hero-buildings.md §4.2): the Mystic Pond's draw
+    # of the week (+0x34 the amount, +0x38 the resource: `3 sulfur`, `none` for 0 and -1, else
+    # both raw: `amount 0, resource 3`) and the town's index (+0x0, the bit of a hero's mark).
+    if part == "pond":
+        return pond_text(*town["pond"])
+    if part == "index":
+        return str(town["number"])
     return slot_text(mem, *town["army"][int(part.split(":")[1])])
+
+
+def pond_text(amount, resource):
+    """E09 T64: a town's Mystic Pond fields as `town:x,y:pond` gives them."""
+    if amount == 0 and resource == -1:
+        return "none"
+    if amount > 0 and 0 <= resource < len(h3mem.RESOURCES):
+        return f"{amount} {h3mem.RESOURCES[resource]}"
+    return f"amount {amount}, resource {resource}"
 
 
 def towns_text(mem, what):
@@ -4826,7 +4894,26 @@ LIVE_READS = ("explored", "word", "object", "monster", "aggression", "never_flee
               "bank",  # E08 T120
               "explored_in",  # E08 T139a
               "market", "black_market",  # E08 T129a
-              "altar", "hill_fort")  # E08 T129b
+              "altar", "hill_fort",  # E08 T129b
+              "explored_disc", "movement_table")  # E09 T64
+
+
+def explored_colour(name, after, what):
+    """The player an `explored` read is for: the colour named, else the step's hero's owner."""
+    if name is not None and name not in COLOURS:
+        raise ValueError(f"unknown colour `{name}`")
+    colour = COLOURS.index(name) if name else after["hero"]["owner"]
+    if colour < 0:
+        raise ValueError(f"`{what}`: the step's hero is off the map; name the player")
+    return colour
+
+
+def movement_text(table):
+    """E09 T64: the movement table (h3mem.Mem.movement_table) in one line: `land 1000, …, 2000;
+    sea 1500, 2250, 3000, 3750; gloves 300, boots 600, necklace 1000, wings 600, stables 400,
+    lighthouse 500`."""
+    return (f"land {', '.join(map(str, table['land']))}; sea {', '.join(map(str, table['sea']))}; "
+            + ", ".join(f"{name} {table[name]}" for name, _ in h3mem.MOVEMENT_BONUSES))
 
 
 def observations(what):
@@ -4934,6 +5021,8 @@ def value(obs, what, mem):
         return mem.difficulty()
     if what == "map_kind":
         return mem.map_kind()  # E08 T57: RoE, AB or SoD (game +0x1F698)
+    if what == "movement_table":
+        return movement_text(mem.movement_table())  # E09 T64: MOVEMENT.TXT as loaded
     # E08 T139a (batch E15c): a `save` step's file and messages, a `load` step's file and whether
     # the loaded boats' records are the save's.
     if what == "saved":
@@ -4975,6 +5064,10 @@ def value(obs, what, mem):
         return str(dialog[part])
     if what == "messages":
         return ", ".join(obs.get("messages", [])) or "none"
+    if what == "message_numbers":
+        # E09 T64 (batch TWN-7's TWN-7-2, TWN-7-5): each message's record with the numbers its
+        # text showed (MessageRecord), the record alone kept in `messages`.
+        return numbers_text(obs.get("messages", []))
     # E08 T57: the step's level-up dialogs in one line (`level 2: Wisdom or Logistics, took left
     # (Wisdom)`), a player's treasury (`30 wood, …, 30900 gold`) and how many of the game's
     # Universities offer a skill (`offering:Necromancy`: `2 of 30`).
@@ -5219,14 +5312,17 @@ def value(obs, what, mem):
         rest = (m.group(5) or "") + (m.group(6) or "")
         return " ".join(f"{x},{y}" for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
                         if value(obs, f"explored:{x},{y}{rest}", mem) == "yes") or "none"
+    # E09 T64 (batch TWN-7's TWN-7-7; survey E09-hero-buildings.md §6): of a disc's tiles on the
+    # map (√(dx² + dy²) ≤ r + 0.5, the Cover of Darkness's and a town's sight's; h3mem.disc_tiles)
+    # how many the player has explored (`1313 of 1313` for 20 whole), the player as below.
+    if m := re.match(r"explored_disc:(\d+),(\d+),(\d+)(?:,(\d))?(?::([a-z]+))?$", what):
+        x, y, r, z = (int(g or 0) for g in m.groups()[:4])
+        got, tiles = mem.explored_disc(x, y, r, z, explored_colour(m.group(5), after, what))
+        return f"{got} of {tiles}"
     # E08 T37a (batch E5's E5-9, E5-10, E5-11): whether a player has explored a tile, its bit in
     # the tile's vision word; the player the step's hero's owner unless named.
     if m := re.match(r"explored:(\d+),(\d+)(?:,(\d))?(?::([a-z]+))?$", what):
-        if m.group(4) is not None and m.group(4) not in COLOURS:
-            raise ValueError(f"unknown colour `{m.group(4)}`")
-        colour = COLOURS.index(m.group(4)) if m.group(4) else after["hero"]["owner"]
-        if colour < 0:
-            raise ValueError(f"`{what}`: the step's hero is off the map; name the player")
+        colour = explored_colour(m.group(4), after, what)
         return yes[mem.explored(int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), colour)]
     # E08 T68a (batch E8a): the boats' records (boat_value), what the view draws on a hero's
     # tile, the last battle's opening (terrain, special field, ship flag, the obstacles' hexes),
@@ -5505,7 +5601,7 @@ def value(obs, what, mem):
     # owned towns' garrisons (towns_text).
     if m := re.match(r"town:(\d+),(\d+)(?:,(\d))?:(owner|visitor|built|every|mark|garrison|"
                      r"slot:[0-6]|counts|count:\d+|portal|garrison_hero|dwellings|guild_spells|guild|"
-                     r"guild_level|week_flag|standing|standing:.+|spot|"
+                     r"guild_level|week_flag|standing|standing:.+|spot|pond|index|"
                      r"(?:visitor|garrison_hero):.+)$", what):
         return town_text(mem, int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), m.group(4))
     if what in ("towns:every_vs_built", "towns:owned_garrisons"):
@@ -5514,6 +5610,14 @@ def value(obs, what, mem):
     # screen an action left (`screen`: town, hall, build, …).
     if re.match(r"hall:slot:\d+$", what) or what in ("build:button", "build:text"):
         return hall_text(obs, what, mem)
+    # E09 T64 (batch TWN-7's TWN-7-9; survey E09-hero-buildings.md §8): the creature dialog's
+    # Upgrade, live (`enabled (state 0x6)`, `disabled (state 0xe)`: bit 0x8 short of a resource,
+    # survey §8.3; `no button` without a town's upgrade; `no creature dialog`).
+    if what == "creature:upgrade":
+        if screen_kind(mem) != "creature":
+            return "no creature dialog"
+        state = item_state(mem, SCREEN_ITEMS["creature"]["upgrade"])
+        return "no button" if state is None else f"{button_text(state)} (state {state:#x})"
     if what == "screen":
         return obs.get("screen") or "none"
     if what == "town_screen_closed":
