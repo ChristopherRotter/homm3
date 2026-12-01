@@ -163,7 +163,7 @@ pub(crate) fn generator(zone: usize) -> ZoneGenerator {
     }
 }
 
-pub(super) fn connection(a: usize, b: usize, wide: bool) -> KeptConnection {
+pub(crate) fn connection(a: usize, b: usize, wide: bool) -> KeptConnection {
     KeptConnection {
         zones: [a, b],
         row: Connection {

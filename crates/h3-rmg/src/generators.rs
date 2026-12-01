@@ -11,14 +11,10 @@ use h3_content::Ruleset;
 
 use crate::generate::{Stream, Trace};
 use crate::guards::GuardCreature;
-use crate::objects::{ObjectFault, Objects, TENTS, draw_prototype};
+use crate::objects::{ObjectFault, Objects, SEER_HUTS, TENTS, draw_prototype};
 use crate::part::{GeneratorKind, ObjectGenerator, ObjectGeneratorTables};
 use crate::settings::MapFormat;
 use crate::towns::TownCounts;
-
-/// The seer huts' class group (83, the generator's +0x564): one set of seer hut generators per
-/// prototype.
-pub(crate) const SEER_HUTS: usize = 83;
 
 /// The class of a seer hut's quest artifact (65, `rmg_seer_creature_create` 0x534C00), drawn for
 /// dirt (terrain 0) and subtype 0.
@@ -184,9 +180,11 @@ pub struct ValueInput<'a> {
     pub town_type: i32,
     /// The towns counted (+0xF60, +0xF64).
     pub towns: &'a TownCounts,
-    /// The generator's +0xF58: the seer hut prototype whose generators are valued now.
+    /// The generator's +0xF58: the seer hut prototype whose generators are valued now
+    /// ([`Objects::seer_prototype`]).
     pub seer_prototype: i32,
-    /// +0x10B4: the seer huts blocked (fewer than 20 treasure artifacts left).
+    /// +0x10B4: the seer huts blocked (fewer than 20 treasure artifacts left;
+    /// [`Objects::seers_blocked`]).
     pub seers_blocked: bool,
     /// +0xF5C: the Keymaster colour ([`Objects::keymaster`]; none unset, RMG-QUIRK-27).
     pub keymaster: Option<u32>,
