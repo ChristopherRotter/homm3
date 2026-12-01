@@ -1,0 +1,121 @@
+# Experiment batch GAM-1, part d (E10 T5a; design note docs/epics/E10-design.md §19 row GAM-1-7,
+# survey docs/rules/surveys/E10-teams.md §10 row GAM-1-6): two humans on two teams eliminated in
+# turn, each in its own turn by the loss of its last hero, while the computer plays on. SoD on Easy,
+# hot seat (Red and Blue human, no team; Tan the computer). Parts: a to e (`E10-batch-GAM-1a.toml`
+# …). Build: docs/experiments/README.md. Predictions are for the agent who evaluates the results;
+# the template never shows them. "The reading" is the survey's code reading of Heroes3.exe (§2,
+# §4); VCMI's is VCMI 1.7.5 as the survey summarises it (§8).
+#
+# | row     | settles     | the reading                                   | otherwise               |
+# | GAM-1-7 | §11's turn  | GENRLTXT 96, then the turn passes to Blue at  | End Turn alone offered  |
+# |         |             | once (or End Turn alone is offered)           | (the design's other)    |
+# | GAM-1-6 | D-84        | the game goes on after Red; ends lost (the    | VCMI (D-84): plays on   |
+# |         |             | lost screen) once Blue is out, Tan playing    | while any player is in  |
+#
+# **The map** (36 x 36, grass; no team). Neither human holds a town. Red's GAM-1-7 (one Peasant)
+# at (8, 10), Tan's GAM-1-7t (twenty Archangels) east of it at (9, 10); Blue's GAM-1-6 (one
+# Peasant) at (20, 10), Tan's GAM-1-6t (twenty Archangels) east of it at (21, 10); Tan's Castle TT
+# (entrance (28, 30)) keeps Tan in the game. Everything happens on day 1 before Tan's first turn.
+
+[map]
+name = "E10 batch GAM-1d"
+description = "Engine-generated experiment map (E10, batch GAM-1, part d): two humans eliminated in turn, the computer playing on. Hot seat, Red and Blue human, Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-1d.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Each battle by auto combat (the human's side loses). Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-1d.toml`, E10 T5a): a player's record (game +0x20AD0 + 0x168 x colour: the heroes +0x1, the days without a town +0x3D, the towns +0x3E, the human flag +0xE2), the players out of the game (game +0x1F636), the current player, the scenario's end (0x6972B8) and result (0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.town]]  # TT: Tan's, far off
+entrance = [28, 30]
+faction = "castle"
+owner = "tan"
+
+# --- GAM-1-7: Red eliminated in its own turn -------------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-7"
+title = "A human without a town loses its last hero attacking the computer's in its own turn: the box, then whose turn (§11's turn)"
+questions = ["GAM-1-7", "GAM-END-001", "GAM-END-006"]
+procedure = [
+    "Red's turn, day 1. Note the players' records and the current player.",
+    "GAM-1-7 (one Peasant) steps east onto Tan's GAM-1-7t at (9, 10): auto combat; Red loses. Note every box after the battle in order (text, picture), then what the game shows: Blue's turn at once, or Red's map with only End Turn left (then press it and note the boxes).",
+    "Note the players' records, the current player and the date once Blue plays.",
+]
+record = [
+    { field = "before: the players' records (Red; Blue; Tan); the current player" },
+    { field = "the battle: the stacks at the start and the end; the winner" },
+    { field = "after the battle: the boxes in order (records, pictures); the current player then" },
+    { field = "Red's map left open: End Turn pressed (its boxes), or not played" },
+    { field = "Blue's turn: the players' records (Red; Blue; Tan); the current player; the date; the scenario's end" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§2, §4.1, §4.2): the battle's check finds Red with no hero and no town:
+  **defeated, GENRLTXT 96** for Red (the viewing player; no picture); the verdict: Blue and Tan
+  remain enemies, a human (Blue) remains: **the game goes on**. The design note's two outcomes:
+  **the turn passes to Blue at once** (the hot seat's turn box for Blue), or Red's map stays with
+  End Turn alone. The same check finds Blue holding a hero and no town: its +0x3D set to 7
+  silently (not Blue's turn), so **Blue's turn start shows ArrayTxt 128 with 7** (§2, not the
+  row's reading).
+- **Otherwise:** no source but the design note's alternative; VCMI's turn order is its own.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [8, 10]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+[encounter.opponent.hero]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "GAM-1-7t"
+owner = "tan"
+primary = [5, 5, 1, 1]
+army = [["Archangel", 20]]
+
+# --- GAM-1-6: the second human out: no human left ---------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-6"
+title = "No human left: Blue, the last human, loses its last hero in its turn while the computer plays on (D-84)"
+questions = ["GAM-1-6", "D-84", "GAM-END-005"]
+procedure = [
+    "Blue's turn, day 1 (after GAM-1-7). GAM-1-6 (one Peasant) steps east onto Tan's GAM-1-6t at (21, 10): auto combat; Blue loses.",
+    "Note every box after the battle in order (text, picture), the players' records, whether the scenario ended (its result) and the screen that follows.",
+]
+record = [
+    { field = "the battle: the stacks at the start and the end; the winner" },
+    { field = "after the battle: the boxes in order (records, pictures)" },
+    { field = "after the battle: the players' records (Red; Blue; Tan); the scenario's end and result; the screen" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§4.2, D-84): the battle's check: Blue defeated (**GENRLTXT 96**, Blue the
+  viewing player); no colour a human plays is left: **the end with result 0** (lost; no box beyond
+  the elimination's), **the lost screen**, while Tan (a computer, its town and two heroes) is still
+  in the game. The game went on after Red's elimination (GAM-1-7: Blue's turn came).
+- **VCMI** (D-84): its server plays on while any player is in the game and stops when the last
+  client leaves (a single game the same, by the client).
+"""
+[encounter.hero]
+type = "Adela"
+specialty = "spell Bless"
+owner = "blue"
+at = [20, 10]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+[encounter.opponent.hero]
+type = "Caitlin"
+specialty = "resource gold"
+name = "GAM-1-6t"
+owner = "tan"
+primary = [5, 5, 1, 1]
+army = [["Archangel", 20]]

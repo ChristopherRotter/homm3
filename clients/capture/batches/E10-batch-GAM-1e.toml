@@ -1,0 +1,50 @@
+# E10 batch GAM-1, part e, played by the capture harness (E10 T5a; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-1e.toml as steps, on Easy, hot seat, Red and Blue human and allied
+# (Tan the computer's), the starting bonus Gold. Day 1: Red ends its turn; Blue's GAM-1-8 enters
+# Red's town RT and stays on its gate; Blue's End Turn passes to Tan, whose GAM-1-8t should besiege
+# RT: the battle a computer's turn opens is played by the end-turn step's `battle` (auto combat for
+# the human side; E10 T5a's end_turn), its opening read (`opening:sides`: each side's owner and
+# human flags; `opening:stacks:defender`).
+#
+# The reads: `town:x,y:<part>` (E09 T3b; `standing` the hero on the entrance by the heroes'
+# tiles: the visitor field reads -1 while its hero is selected), `hero[<name>]:<detail>`,
+# `opening:sides` (E08 T79a), an end-turn step's `end_messages` and `ai_turns` (E10 T5a, E08 T90).
+
+spec = "experiments/specs/E10-batch-GAM-1e.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-1-8"
+hero = "GAM-1-8r"
+record = { "before: RT's garrison; the teams" = ["text:garrison: ", "town:12,14:garrison", "text:teams: ", "teams", "text:tan: ", "player:tan"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-1-8"
+end_turn = true
+note = { "Red's End Turn: the boxes" = "end_messages", "Blue's start: the boxes" = "messages" }
+
+[[step]]
+encounter = "GAM-1-8"
+hero = "GAM-1-8"
+walk = [12, 14]
+expect = { battle = false }
+record = { "Blue's visit: the town screen; RT's visitor and garrison; GAM-1-8's army" = ["text:town screen: ", "town_screen", "text:standing: ", "town:12,14:standing", "text:garrison: ", "town:12,14:garrison", "text:GAM-1-8: ", "hero:slots", "text:messages: ", "messages"] }
+
+[[step]]
+encounter = "GAM-1-8"
+hero = "GAM-1-8"
+record = { "Tan's turn: the battle's day; GAM-1-8t's tile before it" = ["text:before: ", "hero[GAM-1-8t]:tile", "text:RT's visitor (GAM-1-8 selected): ", "town:12,14:standing"] }
+
+[[step]]
+encounter = "GAM-1-8"
+end_turn = true
+battle = "auto"
+[step.record]
+"+Tan's turn: the battle's day; GAM-1-8t's tile before it" = ["text:a battle: ", "battle", "text:now: ", "date", "text:GAM-1-8t on: ", "hero[GAM-1-8t]:tile", "text:computer turns: ", "ai_turns"]
+"the battle's opening: the sides (owner, human, here)" = "opening:sides"
+"the battle's opening: the defending side's stacks by army slot" = ["opening:stacks:defender", "text:attacker: ", "opening:stacks:attacker"]
+"the battle: the stacks at the start and the end; the winner" = ["stacks:start", "text:end: ", "stacks:end", "text:winner: ", "winner"]
+"after it: the boxes; RT's owner, visitor and garrison; GAM-1-8's army; GAM-1-8 on the map" = ["end_messages", "text:Red's start: ", "messages", "text:RT: ", "town:12,14:owner", "text:standing: ", "town:12,14:standing", "text:garrison: ", "town:12,14:garrison", "text:GAM-1-8: ", "hero[GAM-1-8]:slots", "text:on the map: ", "hero[GAM-1-8]:on_map"]

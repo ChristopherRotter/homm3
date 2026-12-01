@@ -4,13 +4,17 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-/// A game's choices for its ruleset beside the enabled packs: the profile and the packs' ranking
-/// (ADR-0031 point 2). Built with [`RulesetSetup::new`] and the `with_` methods, so a new choice
-/// breaks no caller; compiled by [`crate::Ruleset::compile_setup`].
+use crate::options::OptionValue;
+
+/// A game's choices for its ruleset beside the enabled packs: the profile, the packs' ranking
+/// (ADR-0031 point 2) and the game options (point 5). Built with [`RulesetSetup::new`] and the
+/// `with_` methods, so a new choice breaks no caller; compiled by
+/// [`crate::Ruleset::compile_setup`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RulesetSetup {
     profile: String,
     ranking: Vec<String>,
+    options: Vec<(String, OptionValue)>,
 }
 
 impl RulesetSetup {
@@ -20,6 +24,7 @@ impl RulesetSetup {
         Self {
             profile: profile.into(),
             ranking: Vec::new(),
+            options: Vec::new(),
         }
     }
 
@@ -34,6 +39,19 @@ impl RulesetSetup {
         self
     }
 
+    /// The setup with the game options `pairs` (`option.<pack>.<name>` and the value), replacing
+    /// any earlier ones; the options it leaves out keep their defaults. The compile refuses an
+    /// unknown key, an option of a pack not enabled, a value of the wrong kind or out of range,
+    /// a key given twice and a broken requirement (E18 design §5).
+    #[must_use]
+    pub fn with_options(
+        mut self,
+        pairs: impl IntoIterator<Item = (impl Into<String>, OptionValue)>,
+    ) -> Self {
+        self.options = pairs.into_iter().map(|(k, v)| (k.into(), v)).collect();
+        self
+    }
+
     /// The profile key.
     pub fn profile(&self) -> &str {
         &self.profile
@@ -42,6 +60,11 @@ impl RulesetSetup {
     /// The packs' ranking (pack ids, the later applied last).
     pub fn ranking(&self) -> &[String] {
         &self.ranking
+    }
+
+    /// The chosen game options, as given.
+    pub fn options(&self) -> &[(String, OptionValue)] {
+        &self.options
     }
 }
 
