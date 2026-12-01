@@ -34,6 +34,24 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
   survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
   wire (the server lane's projection after yours). No deadline; blocks nothing.
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
+  planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
+  designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey
+  `docs/rules/surveys/E09-hero-buildings.md`). Planned `cross-lane` changes in your crates, each
+  task telling this inbox at its start, merged in order with yours: **T67** a town's buildings
+  visited once mark the hero with E08's once-per-hero object mark of the town's object
+  (`Visits::mark`, decision 246), the town's Stables set the map Stables' week mark and points
+  (`visit_stables` without its upgrade), the visit's +1 through `HeroChange::GainPrimary`
+  (ADV-QUIRK-13's bounded gain, its context widened) and the Academy's experience through
+  `learning_experience`; T-29's fallback in `AdventureState::town_visitor` and `besieges` (another
+  team's hero on an own town's entrance is no visitor, a step onto it a field battle,
+  GAM-BAT-004; decision 240) and the import's refusal of such maps (`h3_map::import`'s
+  `Unsupported`, TWN-SET-010); **T68** the towns' sea points per player in the adventure state,
+  added by `sea_day_points` (the adventure state hash v32; T-30's flag); **T69** the fog may lose
+  tiles (the Cover of Darkness, decision 247: the teams' explored grids cleared in a disc, a new
+  event `TilesHidden`, ADV-OWN-002's re-reveal for every player with the heroes' scouting radius;
+  ADR-0016 amended), the town reveal at a build, `h3_heroes::necromancy` taking the towns' basis
+  points (decision 249). The ADR drafts `docs/lanes/town/adr-drafts/*-increment-7.md`.
 - 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
   decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
   docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`

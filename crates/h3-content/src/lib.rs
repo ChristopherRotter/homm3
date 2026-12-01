@@ -28,9 +28,11 @@ mod error;
 mod flags;
 mod heroes;
 mod key;
+mod overlap;
 mod pack;
 mod quirks;
 mod ruleset;
+mod setup;
 
 pub use ability::{
     CompiledCreatureAbility, CreatureAbility, CreatureAbilityDef, MAX_CREATURE_ABILITIES,
@@ -52,6 +54,7 @@ pub use heroes::{
     SpellId, SpellSchool, StartingStack,
 };
 pub use key::{ContentKey, KeyError};
+pub use overlap::Overlap;
 pub use pack::{
     ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureDef, CreatureInfoDef,
     CreatureOverride, CreaturePatch, FactionDef, HeroClassDef, HeroClassOverride, HeroClassPatch,
@@ -86,3 +89,4 @@ pub use ruleset::{
     RULESET_HASH_VERSION, ResourceId, ResourceInfo, Ruleset, TerrainId, TerrainInfo,
     override_applies,
 };
+pub use setup::RulesetSetup;
