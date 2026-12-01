@@ -133,10 +133,6 @@ pub struct AdventureEnv {
     state: GameState,
     steps: u32,
     max_days: u32,
-    /// The fixtures' switch ([`Self::endless`]): every game of the env, a reset's too, endless.
-    endless: bool,
-    /// The players defeated so far ([`StepResult::defeated`] tells each step's new ones).
-    defeated: Players,
 }
 
 impl AdventureEnv {
@@ -162,8 +158,6 @@ impl AdventureEnv {
             state,
             steps: 0,
             max_days,
-            endless: false,
-            defeated: Players::NONE,
         })
     }
 
@@ -174,7 +168,6 @@ impl AdventureEnv {
     /// step. Never an agent's game of a real map (a shipped map's or a hosted one's).
     #[must_use]
     pub fn endless(mut self) -> Self {
-        self.endless = true;
         self.state = self.state.endless();
         self
     }
@@ -206,10 +199,10 @@ impl AdventureEnv {
         if setup.difficulty != difficulty {
             Arc::make_mut(&mut setup).difficulty = difficulty;
         }
-        self.state = build(&self.rules, &setup, seed, self.endless)?;
+        // The fixtures' switch is the state's own (`GameState::is_endless`), kept by a reset.
+        self.state = build(&self.rules, &setup, seed, self.state.is_endless())?;
         self.setup = setup;
         self.steps = 0;
-        self.defeated = Players::NONE;
         Ok(())
     }
 
@@ -445,6 +438,9 @@ impl AdventureEnv {
         if self.is_done() {
             return Err(StepError::EpisodeOver);
         }
+        // E10 T6b: the players defeated before the step, to tell its new defeats (the env keeps
+        // no field of its own: a fork's copy stays as it was, measured on `fork-*`).
+        let before = Players::defeated(&self.state);
         apply(
             &mut self.state,
             &self.rules,
@@ -455,9 +451,7 @@ impl AdventureEnv {
         .map_err(StepError::Rejected)?;
         self.steps = self.steps.saturating_add(1);
         let result = self.state.result();
-        let defeated = Players::defeated(&self.state);
-        let new = Players(defeated.0 & !self.defeated.0);
-        self.defeated = defeated;
+        let new = Players(Players::defeated(&self.state).0 & !before.0);
         let truncated = result.is_none() && self.past_limit();
         Ok(StepResult {
             done: result.is_some() || truncated,
