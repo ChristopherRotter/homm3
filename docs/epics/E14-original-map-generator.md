@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 4 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; `E14-archive.md`);
-increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5c done); next T5d · Lane: **rmg** (opened
+increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5c done); T5d in progress (decision 21) · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -132,6 +132,11 @@ objects' values and the guards' strengths read from the original rather than gue
    measures their reach: the creature rewards of 0 Azure or Crystal Dragons and T5a's three ring
    candidates (asked with recommendations, not yet answered). T5a to T5c in one session with
    worker sub-agents; T5c's harvest `cross-lane`.
+21. **T5d then T5e, the flags at T5e** (the user, 2026-12-01): T5d and T5e in one session with
+   worker sub-agents (the building workers one at a time). RMG-QUIRK-15's and -20's flags, and any
+   T5d's measurements add, are registered at T5e in increment 5's one re-hash: T5d ports
+   `faithful`'s behaviour (the lane's branch `rmg/e14-t5d`), T5e the flags, their `strict-fixed`
+   behaviour and the re-hash.
 
 **Agent decisions** (change freely):
 

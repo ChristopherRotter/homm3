@@ -15,6 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
+### 2026-12-01 (2) — T5d step 10's piles, then T5e (`rmg/e14-t5d`) — in progress
+
+A new chat; staged the oracle's set from the PC (67 files, 58 sums checked) and ERA's `CHANGELOG.md`; the VM restarted once (the baseline lost: CI's `master` stands for it). The user chose T5d then T5e with workers, the flags at T5e (decision 21). One oracle run (whole logs in `clients/out/rmg/`). **In progress:** T5d's workers W1 (the object choice), W2 (the pile), W3 (guard, placing, commit), W4 (the bands, the corpus to step 10), W5 (the four candidates measured).
+
 ### 2026-12-01 — T5a the pile ring; T5b steps 8 and 9; T5c the object generators (`rmg/e14-t5ab`, #1268; `shared/e14-t5c`, `cross-lane`)
 
 A new chat; staged the oracle's set from the PC (64 files, 58 sums checked); the VM restarted twice (the baseline lost: CI's green `master` stands for it). The user chose T5a to T5c with worker sub-agents. One oracle run (25 of 25, whole logs for the workers). Worker 1 read the pile ring (beside worker 2; docs only); worker 2 ported step 8 (the mines), worker 3 step 9 (the towns' count, the joining again) and measured the cost-1 cell: draws and cells equal on 25 of 25 to step 9. Worker 4 ported T5c (126 generators harvested from the executable, RMG-QUIRK-18's flag); the user classified the candidates one by one (decision 20: RMG-QUIRK-28 fix-optional; two harmless; the 0-dragon rewards and T5a's three to T5d); worker 5 added RMG-QUIRK-28's flag and did the one re-hash (131 replays, the pin, the bot reports). #1268 merged. The verify's `original-data` step now runs over an hour (`h3-sim`'s example: the ai lane's inbox, `TRAPS.md`). Full record: the log's `## T5a`, `## T5b`, `## T5c`.
@@ -22,7 +26,3 @@ A new chat; staged the oracle's set from the PC (64 files, 58 sums checked); the
 ### 2026-11-30 — T4e step 7, the junctions; increment 4's checkpoint (`rmg/e14-t4e`)
 
 A new chat; staged the oracle's set from the PC (67 files, 58 sums checked); #1239 had merged; the setup's baseline stopped in coverage (disk; CI's green `master` stands for it). Step 7 read and ported (`junctions.rs`, RMG-OBS-001, -002): equal to the phase oracle on the 7 junction cases at the first run, no oracle run needed. Step 7's faults typed; a treasure or junction zone's colour towns past position 7 refused (RMG-QUIRK-4). RMG-QUIRK-1's model through step 7: 23 of 25, no water town type read yet. **Checkpoint** (decision 19): increment 4 closed, increment 5 cut T5a to T5e, RMG-QUIRK-1 until step 10, RMG-QUIRK-25's fix kept, the eight open candidates one by one (five harmless, three deferred). Full record: the log's `## T4e`, `## Increment 4's checkpoint`.
-
-### 2026-11-30 — T4d2 the Border Guards, whole (`shared/e14-t4d2`, `cross-lane`)
-
-A new chat; staged the oracle's set from the PC (68 files, 58 sums checked); the VM restarted once (the baseline lost: CI's green `master` stands for it); the session's server stopped once (worker 2 resumed). **Why the tents find no room:** they don't lack it: the Keymaster colour +0xF5C is never initialised (the generator is a stack object), no tent matches, nothing is placed or drawn; step 10 never offers a tent either. The user: RMG-QUIRK-27 fix-optional, T4d2 whole with workers (decision 17); RMG-QUIRK-8 retired after worker 1's reading (decision 18). Two workers: the Border Guards (`h3-rmg`); the six flags (62 to 67), the guard tables harvested, the core hash re-pinned (123 replays, `record.rs`, the bot reports). Step 6 still equal on 25 of 25. Full record: the log's `## T4d2`.
