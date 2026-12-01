@@ -40,6 +40,7 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "ai": hard CT-99, CT-103, CT-104; soft CT-100 to
   CT-102, CT-105, CT-106, CT-108; port CT-107 (O1 accepted); §3 (lines and steps); L8, L9.

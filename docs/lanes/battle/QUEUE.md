@@ -12,6 +12,7 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T5e; **for your review with the ai lane**): since #1288 merged, `master`'s CI (a39bc45, run 46696750138) fails the ai lane's `h3-sim` test `the_env_plays_the_town_map_to_its_end_of_days` (`Played { undefended: 0, … won: 0, lost: 3 }`): #1288's battle fixes changed the played games' outcomes; the ai lane's inbox has it.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61; ADR-0006 and ADR-0007 amended).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "battle": hard CT-4 to CT-7; soft CT-8 to CT-15, CT-22,
   CT-23, CT-26, CT-29, CT-32; ports CT-16 to CT-21, CT-24, CT-25, CT-27, CT-28, CT-30, CT-31 (O1
