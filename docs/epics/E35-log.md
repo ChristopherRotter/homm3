@@ -272,3 +272,58 @@ and per-creature tables lacking HotA's content) and the draft's points 1 and 3, 
 (`docs/lanes/wog/QUEUE-ARCHIVE.md`). **Shared:** `shared/e35-t1e` (ADR-0009 amendment 4, decision 7; the vision's
 non-goal). **Not done, as scoped:** the draft stays Proposed until E18's shape (exit criterion 2);
 no registry, flag or ledger written; `lanes.toml` and `arch.toml` change when increment 2 is cut.
+
+## T1f — the cut of increments 2 onwards, the checkpoint (2026-12-01, increment 1)
+
+**Scope, as refined** (from the epic): the cut of increments 2 onwards, each with its owner, rules,
+ledger entries and exit; a checkpoint with the user. Its inputs: the ADR draft's point 8 (who
+builds what), the survey's §4.5 (the order) and §5 (E18's requirements, the switches, the
+profiles' flags).
+
+**Done** in a cloud sandbox with the user present; docs only, no original data staged. Start:
+#1261 and #1262 merged, the scoped verify passing, CI green on `master`.
+
+- **Read:** the epic, the ADR draft, the survey's §4.1, §4.2 (parsed: 191 table rows and page 5's
+  42 bans), §4.3, §4.5 and §5; E34's M2 and M3 to M7 (the model for a refined increment and a
+  sketch); `lanes.toml`, `arch.toml`'s layers, the catalog's contexts (`xtask/src/rules.rs`).
+- **The placement of the 233 options** (each once): the core increments 3 to 8 take 33 (3: 7, 8;
+  4: 900, 229, 231, 245, 742; 5: 3, 6, 66, 76, 186, 253; 6: 0, 9; 7: 1, 2, 4, 10, 902; 8: 5, 137
+  to 143, 165, 195, 196, 242, 252): the core switches and the options that only parametrize a core
+  feature. Options I takes the 68 other rule options on by default (adventure 43, battle 16, town
+  1, the setup 8: page 4's switch 101 and the seven bans on by default), options II the 112 others
+  (page 4's 22 rules and page 5's other bans as one batch each); the 18 interface options go to the
+  clients (12); 184 and 903 are out. The survey's lanes split the options I by their first lane;
+  the hero skills (35, 103, 217) and the enhanced skills' hero-level parts sit in `h3-heroes`
+  (the adventure lane's).
+- **Wrote:** the epic's "How the building is cut" (what holds for every increment: E18 first, the
+  tests with and without `wog`, the rules' homes with a new catalog `wog.toml` for `h3-wog`, the
+  WoG ledger, the wire, the inboxes), increment 2 refined (T2a the paths and the readers, T2b the
+  frame, T2c WoG's content, T2d SoD's content changed, T2e the options, T2f the harness under
+  ERA), increments 3 to 14 cut (needs, owners, options, rules, ledger entries, exit); increment 1
+  and the refinement's first look moved to `E35-archive.md`; the survey's §5.3 notes the inbox
+  notes.
+
+**Findings for the build:** a new rule context `wog` needs `xtask/src/rules.rs` and the catalog's
+README (shared, T2a); `packs/` is the battle lane's but a pack's own folder can move to its lane
+(`packs/hota/` at E34's T2a); `h3-heroes` is the adventure lane's, so the hero-level parts of WoG's
+skill options are that lane's; VCMI implements Commanders and stack experience, a second source to
+compare (`04-rules-and-sources.md` §2); the Sphinx's riddles are flavour text, not harvested (Q13),
+so increment 8 decides how an answer is checked; T2a's readers and T2f's harness need nothing of
+E18's shape.
+
+**The checkpoint** (WOG-Q5, one `AskUserQuestion` round of four after the cut was sent):
+
+1. ERA's layer: **right after the pack** (recommended), over after the core and last — decision
+   16.
+2. The lanes' items: **per increment, the SoD bugs ERA fixes now** (recommended), over nothing now
+   and everything now marked blocked — decision 17. The notes went to the battle, adventure, rmg
+   and ai inboxes (survey §5.3's "New flags": 7, 5, 1 and 3 items).
+3. "Flags, era on": **confirmed as T1e read it** (recommended), over ERA's fix in every profile
+   — decision 18.
+4. The later layers (multi-select): **all three** — the computer player (11), the generator (13),
+   WoG with HotA (14) — decision 19.
+
+**Shared:** `shared/e35-t1f` (the README's and BACKLOG's E35 rows: increment 1 closed, 2 refined,
+3 to 14 cut; `lanes.toml`'s comment: the paths join at T2a). **Not done, as scoped:** no code, no
+pack, no inbox item for increments 2 onwards (decision 17); the ADR draft stays Proposed until
+E18's shape.

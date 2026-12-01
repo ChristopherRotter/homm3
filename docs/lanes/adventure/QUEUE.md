@@ -27,6 +27,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
+  `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
+  University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
+  `content` flag). ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first groups,
+  §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's behaviour for
+  each; where `faithful` should keep it, add a flag (on in `faithful`, off in `strict-fixed`; E35's
+  increment 3 adds the two ERA profiles' columns, both off), else record the engine's behaviour in
+  the ledger; an ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug
+  fixes extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only,
+  E35 decision 7). No deadline; before E35's increment 3.
 - 2026-11-30 (the battle lane, PR #1247's CI; **yours: a failing property case on `master`**):
   `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants` failed in CI's coverage job by
   chance: two event lists that should agree differ (`src/tests/play.rs:13989`; they part after
