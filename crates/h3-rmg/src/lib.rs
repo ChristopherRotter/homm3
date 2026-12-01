@@ -60,6 +60,7 @@ mod junctions;
 mod layout;
 mod mines;
 mod objects;
+mod obstacles;
 mod painter;
 mod part;
 mod partition;
@@ -102,6 +103,7 @@ pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
 };
+pub use obstacles::SITE_OBSTACLE_WEIGHT;
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

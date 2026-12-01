@@ -178,6 +178,12 @@ impl Cells {
         self.index(x, y, z).map_or(&[], |i| &self.objects[i])
     }
 
+    /// The objects on the cell of index `i` in the map's order ([`Cells::index`]), for a loop that
+    /// holds the index.
+    pub(crate) fn objects_of(&self, i: usize) -> &[u32] {
+        &self.objects[i]
+    }
+
     /// `rmg_map_place_object` 0x531EA0 for object `object` (its index among the placed objects)
     /// of `shape` at (x, y, z): per footprint cell (x − c, y − r), rows r and columns c from 0,
     /// those on the map (the level unchecked), the masks' bit 8r + c ([`Shape::cell`]): an

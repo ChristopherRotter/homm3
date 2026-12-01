@@ -1693,20 +1693,25 @@ make 649 to 12 085 level-1 cells rock; after it no kept-free cell or object cell
 level by level, row by row, every water cell's 3 × 3 clamped to the map, each cell of it whose land
 is neither water nor rock gets +0x28 bit 21. No draw.
 
-**Step 13, obstacles.** n = the cells with bit 26; per such cell (level, row, column order) that is
-passable and not rock, `rmg_obstacle_fill_from`; then every cell neither kept free nor rock, passable
-and without a pending guard is made free. A fill: a stack of cells from the given one; per cell popped,
-per type of `rmg_obstacle_types` in order, per prototype of it with a `rand_trn.txt` row (§2.1) whose
-modifier for the cell's land is above −5000 (types 165 and on refused in RoE; the test for 222 and on
-below SoD refuses none), per position of its footprint over the cell with a blocking cell there:
+**Step 13, obstacles.** n = the cells with bit 26 (none: the step does nothing, not even its last
+pass); per cell (level, row, column order) that has bit 26, is passable and is not rock when its turn
+comes, `rmg_obstacle_fill_from`; then every cell neither kept free nor rock, passable and without a
+pending guard is made kept free (bit 27 set, 26 cleared). A fill: a stack of cells from the given one
+(its bit 26 kept); per cell popped (the last pushed) that is passable and not rock, per type of
+`rmg_obstacle_types` in order, per prototype of it with a `rand_trn.txt` row (§2.1) whose modifier
+for the cell's land is above −5000 (the format's tests, types 222 and on below SoD and 165 and on in
+RoE, refuse none: `rmg_objects_read` filed none; T6b), per position of its footprint over the cell
+with a blocking cell there (rows outer, columns inner; the anchor on the map or not):
 `rmg_obstacle_score`, kept when positive. The score: −5000 when a blocking cell of its visible mask
 (+0x3C) lies on a land its template does not allow or on a kept-free cell; else the sum of its row's
 modifiers for the lands under those cells (returned when below −1000; −1 when none is positive); plus,
 per object on a blocked cell under or beside a blocking cell, its row's Adjacent value for that
 object's row (the Overlap value is never read, T6a below); −5000 when their depths compare both ways,
-the two interleaving (their prototypes' depth grids, `rmg_prototype_depth_grid`). One candidate drawn by weight `rand() %` the scores' sum; a plain object
-placed through slot 1; the cells of bit 26 in its footprint widened by one lose the bit and are pushed.
-Progress 276300 / n per cell (a cell popped counts again).
+the two interleaving (their prototypes' depth grids, `rmg_prototype_depth_grid`). One candidate drawn by weight `rand() %` the scores' sum (32-bit); a plain object
+placed through slot 1; the cells of bit 26, passable and not rock in its footprint widened by one
+(clamped to the map) lose the bit (a pending guard's keeps it) and are pushed, row by row.
+Progress 276300 / n per cell (a cell popped counts again). Ported in T6b (`h3-rmg`'s `obstacles.rs`):
+the corpus's step 13 equals the phase oracle's in all 25 cases.
 
 **The depth grid (T6a; RMG-OBS-006).** `rmg_prototype_depth_grid` 0x532E40 (read whole) fills a
 prototype's i32 grid at +0x24, depth[c][r] at +0x24 + 4 × (6c + r), once (+0xE4 set first). With t
@@ -1744,8 +1749,8 @@ rock: per object o of its list in order, with flag 2 the depths compared, o's at
 cell (o.x − X, o.y − Y) against ours: o's greater (signed) sets o's +0x15, else +0x14 (equal
 included), and +0x17; flag 1 sets +0x16; flag 4 would set +0x18 but never survives pass 1; o is
 listed the first time one of them is set; once o has both +0x14 and +0x15 the rest of that cell's list
-is skipped. Then per listed object in order: +0x18 its row's Overlap value (never reached), else +0x16
-the Adjacent value for o's row (nothing when o has no row); both +0x14 and +0x15: the score **set** to
+is skipped. Then per listed object in order: +0x18 its row's Overlap value (never reached; o without a
+row: the score set to −5000), else +0x16 the Adjacent value for o's row (nothing when o has no row); both +0x14 and +0x15: the score **set** to
 −5000 (later objects still add); the bytes cleared. So the depths are compared only where a visible
 passable cell of the candidate lies over another object's blocked cell, and a blocking cell over
 another object's blocked cell counts Adjacent. For the port: a score of 0 or less is never kept, and
