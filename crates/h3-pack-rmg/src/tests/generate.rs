@@ -714,14 +714,21 @@ proptest! {
             }
             let resources = objects.iter().filter(|o| o.class == 79).count();
             prop_assert!(resources <= 3 * map.mined.mines.len());
-            // The towns counted: one per zone generator with a town by its town type, one of
-            // type -1 twice in all; step 9 places no object in `faithful` (RMG-QUIRK-27).
-            let towned: Vec<i32> = map.zones.iter().filter(|g| g.town.is_some()).map(|g| g.town_type).collect();
+            // The towns counted (RMG-QUIRK-28): in `faithful` one per zone generator with a town
+            // by its town type, one of type -1 twice in all; in `strict-fixed` each town placed
+            // once in all and once by its object's subclass. Step 9 places no object in
+            // `faithful` (RMG-QUIRK-27).
+            let towned: Vec<i32> = if fixed {
+                placed.towns.iter().map(|t| objects[t.object].subclass as i32).collect()
+            } else {
+                map.zones.iter().filter(|g| g.town.is_some()).map(|g| g.town_type).collect()
+            };
             let counts = map.town_counts;
             for (t, &n) in counts.by_type.iter().enumerate() {
                 prop_assert_eq!(n as usize, towned.iter().filter(|&&k| k == t as i32).count());
             }
             let none = towned.iter().filter(|&&k| k == -1).count();
+            prop_assert!(!fixed || none == 0);
             prop_assert_eq!(counts.all as usize, towned.len() + none);
             // The object generators (E14 T5c): every creature reward of a count of 0 or more (0:
             // a creature worth more than its level's budget, the Azure and Crystal Dragons);

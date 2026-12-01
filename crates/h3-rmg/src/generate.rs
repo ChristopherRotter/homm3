@@ -17,8 +17,8 @@ use h3_content::{
     RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_FILL_START_ON_BORDER,
     RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
     RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
-    RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_UNDERGROUND_WIDE_WALLED,
-    RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL, Ruleset,
+    RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_TOWN_COUNT_BY_ZONE,
+    RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL, Ruleset,
 };
 use h3_kernel::rng::CrtRand;
 
@@ -576,7 +576,12 @@ pub fn generate<T: Trace>(
                 objects: objects.placed(),
             },
         );
-        let town_counts = counted(&zones);
+        let town_counts = counted(
+            &zones,
+            &placed.towns,
+            objects.placed(),
+            quirks.is_enabled(RMG_TOWN_COUNT_BY_ZONE),
+        );
         rejoin(&mut stream, &zones, &mut objects, &mut cells).map(|()| (mined, town_counts))
     });
     // stub: RMG-STUB-1

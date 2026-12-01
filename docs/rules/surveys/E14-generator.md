@@ -1737,7 +1737,9 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   `l2-2p-c4-islands` have 18 such zone generators each (all 42 = 6 + 2 × 18), `l1-4p-c` 4,
   `m1-2p-ready` 1. Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards
   divide by +0xF60, so their town-type share is smaller there. The counts are not in the dump:
-  step 10's oracle checks them.
+  step 10's oracle checks them. Now RMG-QUIRK-28 (fix-optional, `quirk.rmg.town_count_by_zone`;
+  fixed: each placed town once in all and once by its object's subclass; the user, 2026-12-01,
+  E14 decision 20).
 
 **Not read:** the increments of `rmg_prototype_depth_grid`'s values (only that they order two
 obstacles); what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
