@@ -5609,14 +5609,13 @@ impl Loop {
         ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
     }
 
-    /// Whether, live, a find's fight is battle `battle` (E24 M5 T6a): its switch hands it over,
+    /// Whether a find's fight is battle `battle` (E24 M5 T6a, live; since E24 M5 T6e3 a record's
+    /// too, design §5.37: a monster's zone entered, an event's guards): its switch hands it over,
     /// not the walk's end that began it.
     fn fights_here(&self, battle: u32) -> bool {
-        self.host.is_some()
-            && self
-                .finds
-                .iter()
-                .any(|f| f.fight.as_ref().is_some_and(|f| f.battle == battle))
+        self.finds
+            .iter()
+            .any(|f| f.fight.as_ref().is_some_and(|f| f.battle == battle))
     }
 
     /// A battle's start at `t` (E24 M5 T1a, design §5.22): `adventure_hero_stop` with 0, 1
@@ -7363,9 +7362,9 @@ impl Loop {
         // One of the engine's walks ends whole (E24 M4 T4a2): a step it does not take is off the
         // record (a walk a message ended).
         if let (Some(moves), Some((m, k))) = (&self.moves, self.walking.take()) {
-            // The battle the walk began handed over at its end (E24 M4 T5b1, design §5.20); live
-            // not one a find's switch hands over where the walk stopped (E24 M5 T6a: a monster's
-            // zone entered, [`Loop::tell_found`]).
+            // The battle the walk began handed over at its end (E24 M4 T5b1, design §5.20); not
+            // one a find's switch hands over where the walk stopped (E24 M5 T6a live, T6e3 a
+            // record's: a monster's zone entered, an event's guards, [`Loop::tell_found`]).
             if let Some(n) = moves
                 .get(m)
                 .and_then(|w| w.battle)

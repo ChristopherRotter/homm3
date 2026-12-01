@@ -1785,6 +1785,36 @@ pub(crate) mod tests {
             let Some(Told::Fight { winner: 0, .. }) = visits::answer_fight(visit, 0) else {
                 panic!("{name}: {:?}", visits::answer_fight(visit, 0));
             };
+            // The record player's (E24 M5 T6e3, design §5.37): the record alone tells play's
+            // question answered by its OK (a dwelling's guards by the battle's first snapshot), a
+            // mine's its own (`Told::Guarded`), the battle the OK's.
+            let record = visits::lay(
+                &played.visits,
+                None,
+                |v| {
+                    Some(Placed {
+                        at: v.at,
+                        object: 0,
+                        class,
+                        word: None,
+                        beside: false,
+                    })
+                },
+                &tables.map.finds,
+                |_| String::new(),
+            );
+            match (name, record.first().map(|l| &l.told)) {
+                ("mine", Some(Told::Guarded { winner: 0, .. })) => {}
+                (
+                    _,
+                    Some(Told::Ask {
+                        ask,
+                        answered: Answered::Yes,
+                        ..
+                    }),
+                ) => assert_eq!(ask, told, "{name}"),
+                (_, other) => panic!("{name}: {other:?}"),
+            }
         }
     }
 
@@ -1924,6 +1954,52 @@ pub(crate) mod tests {
             assert!(spoils.as_ref().is_some_and(rest), "{name}: {spoils:?}");
             let won = crate::paint::answer_fight(&visit, 0, (0, class[0])).unwrap();
             assert_eq!((won.winner, won.after), (0, AfterBattle::Boxes), "{name}");
+            // The record player's the same (E24 M5 T6e3, design §5.37): its question answered by
+            // its OK (a mine's its own), the rest the same spoils.
+            let record = visits::lay(
+                std::slice::from_ref(&visit),
+                None,
+                |v| {
+                    Some(Placed {
+                        at: v.at,
+                        object: 0,
+                        class,
+                        word: None,
+                        beside: false,
+                    })
+                },
+                &tables.map.finds,
+                |_| String::new(),
+            );
+            let told = record.first().map(|l| &l.told);
+            match (name, told) {
+                ("mine", Some(Told::Guarded { winner: 0, .. })) => {}
+                (
+                    "pandora",
+                    Some(Told::Ask {
+                        ask: Ask::OpenBox { rewards, .. },
+                        answered: Answered::Yes,
+                        ..
+                    }),
+                ) => assert_eq!((rewards.resources[6], rewards.experience), (1500, 0)),
+                (
+                    "pile" | "artifact",
+                    Some(Told::Ask {
+                        ask: Ask::Text(text),
+                        answered: Answered::Yes,
+                        ..
+                    }),
+                ) => assert!(text.is_empty(), "{name}: the map's, the client's"),
+                (
+                    "dwelling" | "bank",
+                    Some(Told::Ask {
+                        ask: Ask::Guarded { .. } | Ask::Bank { .. },
+                        answered: Answered::Yes,
+                        ..
+                    }),
+                ) => {}
+                _ => panic!("{name}: {told:?}"),
+            }
             match name {
                 // The flag raised after the battle, in Red's colour.
                 "mine" | "dwelling" => assert_eq!(visit.flag, Some(0), "{name}"),
@@ -2035,6 +2111,33 @@ pub(crate) mod tests {
             matches!(
                 laid.first().map(|l| &l.told),
                 Some(Told::Fight { winner: 0, .. })
+            ),
+            "{laid:?}"
+        );
+        // The record player's the same, on its tile (E24 M5 T6e3, design §5.37: by the switch).
+        let laid = visits::lay(
+            std::slice::from_ref(&visit),
+            None,
+            |v| {
+                Some(Placed {
+                    at: v.at,
+                    object: 0,
+                    class: [26, 0],
+                    word: None,
+                    beside: false,
+                })
+            },
+            &tables.map.finds,
+            |_| String::new(),
+        );
+        assert!(
+            matches!(
+                laid.first(),
+                Some(visits::Laid {
+                    told: Told::Fight { winner: 0, .. },
+                    blocks: false,
+                    ..
+                })
             ),
             "{laid:?}"
         );

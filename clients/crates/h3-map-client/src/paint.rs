@@ -774,7 +774,7 @@ fn as_recorded(answer: &mut Answer, events: &[GameEvent], hover: &Hover) {
 /// its offer, the walk stopped there) where the engine's walk ended, on the decision's object
 /// (by its anchor, [`anchor_of`]); since E24 M5 T6a (design §5.33, *provisional*) a battle the
 /// walk began on the way the same, on the object of the battle's tile (the defender's: a savage
-/// monster whose zone the walk entered).
+/// monster whose zone the walk entered), and since E24 M5 T6e3 (design §5.37) a record's too.
 fn placed(
     hover: &Hover,
     visit: &engine::Visit,
@@ -809,7 +809,9 @@ fn placed(
             beside,
         });
     }
-    let decided = open?.iter().find(|(w, _)| *w == visit.walk);
+    // A record's battle begun where the walk stopped (E24 M5 T6e3, design §5.37: a monster's zone
+    // entered) on the fought object, as play's.
+    let decided = open.and_then(|open| open.iter().find(|(w, _)| *w == visit.walk));
     let fought = visit.battle.as_ref().and_then(|b| b.tile);
     let tile = match decided {
         Some((_, decision)) => tile_of(anchor_of(decision)?)?,
@@ -2260,12 +2262,13 @@ impl<'a> Painter<'a> {
                         Some(_) => AfterBattle::of_fight(false, lost),
                         None => AfterBattle::of_fight(taken && !event, lost),
                     };
-                    // Live (E24 M5 T6a, design §5.33): the monster the fight's own, and told
-                    // where the walk stopped (its zone entered) its attack's frame from its own
-                    // tile, plus 1 with the hero left of it.
-                    let object = (open.is_some() && defender.is_none() && !event).then_some(o);
+                    // Live (E24 M5 T6a, design §5.33; a record's since E24 M5 T6e3, design
+                    // §5.37): the monster the fight's own, and told where the walk stopped (its
+                    // zone entered) its attack's frame from its own tile, plus 1 with the hero
+                    // left of it.
+                    let object = (defender.is_none() && !event).then_some(o);
                     let attacker = match (blocks, raw.objects.get(o)) {
-                        (false, Some(monster)) if open.is_some() => {
+                        (false, Some(monster)) => {
                             let subclass = usize::try_from(monster.template)
                                 .ok()
                                 .and_then(|t| raw.templates.get(t))
@@ -2302,7 +2305,10 @@ impl<'a> Painter<'a> {
                     resource,
                     experience,
                 } => {
-                    let mut question = self.question(&Ask::Mine, o)?;
+                    // Another player's mine's guards (ADVEVENT 187, E24 M5 T6e3): its flag the
+                    // view's, as play's.
+                    let ask = engine::visits::owned(Ask::Mine, owner);
+                    let mut question = self.question(&ask, o)?;
                     question.no = None;
                     question.second = None;
                     let boxes = if winner == 0 {
@@ -2385,6 +2391,7 @@ impl<'a> Painter<'a> {
                     // Live, an answer the record gives that the client does not build (the Tree
                     // of Knowledge's, the Pyramid's, a monster's offer declined): what the
                     // record's answer gives the panels (E24 M5 T4b).
+                    let visit = visits.iter().find(|v| v.walk == walk);
                     if open.is_some() {
                         let reply = match answered {
                             engine::visits::Answered::Yes => Some(&mut question.yes),
@@ -2392,7 +2399,6 @@ impl<'a> Painter<'a> {
                             engine::visits::Answered::No => Some(&mut question.no),
                             engine::visits::Answered::Open => None,
                         };
-                        let visit = visits.iter().find(|v| v.walk == walk);
                         if let Some(reply @ None) = reply {
                             *reply = Some(Answer {
                                 gain: visit.map(engine::visits::answered_gain).unwrap_or_default(),
@@ -2409,24 +2415,26 @@ impl<'a> Painter<'a> {
                                 as_recorded(kept, events, hover);
                             }
                         }
-                        // The battle the record's answer began (E24 M5 T6a, design §5.33): at
-                        // its box's close the battle's switch, its result once hosted.
-                        if let Some(fight) = visit.and_then(|v| answer_fight(v, 0, (o, class))) {
-                            for kept in [&mut question.yes, &mut question.second, &mut question.no]
-                                .into_iter()
-                                .flatten()
-                            {
-                                kept.fight = Some(fight.clone());
-                            }
-                        }
-                        // Its guards beaten (E24 M5 T6e2, design §5.37): the OK's rest after
-                        // the battle, its flag raised there, not before the question.
-                        if let (Some(v), Some(yes)) = (visit, &mut question.yes)
-                            && let Some(spoils) = engine::visits::spoils(v, [class, subclass])
+                    }
+                    // The battle the record's answer began (E24 M5 T6a, design §5.33; the record
+                    // player's since E24 M5 T6e3, design §5.37): at its box's close the battle's
+                    // switch, its result once hosted (the record's in the record player).
+                    if let Some(fight) = visit.and_then(|v| answer_fight(v, 0, (o, class))) {
+                        for kept in [&mut question.yes, &mut question.second, &mut question.no]
+                            .into_iter()
+                            .flatten()
                         {
-                            self.spoiled(yes, &spoils, (o, v.flag))?;
-                            spoiled = true;
+                            kept.fight = Some(fight.clone());
                         }
+                    }
+                    // Its guards beaten (E24 M5 T6e2, design §5.37; the record player's since
+                    // T6e3): the OK's rest after the battle, its flag raised there, not before
+                    // the question.
+                    if let (Some(v), Some(yes)) = (visit, &mut question.yes)
+                        && let Some(spoils) = engine::visits::spoils(v, [class, subclass])
+                    {
+                        self.spoiled(yes, &spoils, (o, v.flag))?;
+                        spoiled = true;
                     }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
                     // `visit_pandora_box` 0x4A0C50; the map's, read at run time, R2-4).

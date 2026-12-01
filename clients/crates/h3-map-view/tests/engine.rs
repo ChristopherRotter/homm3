@@ -3424,14 +3424,24 @@ fn what_a_record_s_box_tells() {
         }
     );
     assert_eq!(hero, "Rion");
-    // Its guards fought: nothing (ADVEVENT 16, the battle, then its rewards: not built).
+    // Its guards fought (E24 M5 T6e3, design §5.37): its question accepted, its rewards the
+    // battle's rest's (none: the battle not ended here), the battle the client's.
     let mut guarded = visit;
     guarded.battle = Some(engine::Battled {
         started: 2,
         ended: Vec::new(),
         tile: None,
+        guards: None,
     });
-    assert_eq!(visits::told(&guarded, [6, 0], "Rion"), None);
+    let Some(Told::Ask {
+        ask: Ask::OpenBox { rewards, .. },
+        answered: Answered::Yes,
+        ..
+    }) = visits::told(&guarded, [6, 0], "Rion")
+    else {
+        panic!("{:?}", visits::told(&guarded, [6, 0], "Rion"));
+    };
+    assert_eq!(rewards, Rewards::default());
 }
 
 /// A record's visits laid out (E24 M4 T6, the reviewers' R2-1, R2-6 and R2-8): one find a visit,
@@ -3569,6 +3579,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             started: 4,
             ended: vec![won.clone()],
             tile: None,
+            guards: None,
         });
     }
     visits[1].levels = vec![0, 1];
@@ -3577,7 +3588,8 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
         6 => Some(placed(v, 2, [6, 0], false)),
         7 => Some(placed(v, 3, [4, 0], false)),
         8 => Some(placed(v, 4, [53, 0], false)),
-        9 => Some(placed(v, 5, [54, 139], false)),
+        // A monster fought from beside (the engine's walk stops one short of it: E24 M5 T6e3).
+        9 => Some(placed(v, 5, [54, 139], true)),
         10 => Some(placed(v, 6, [5, 0], false)),
         11 => Some(placed(v, 7, [96, 0], false)),
         _ => None,
@@ -4509,6 +4521,7 @@ fn a_visit_s_battle_in_a_record() {
             started: 51,
             ended: vec![ended, removed, flagged],
             tile: Some(h3_map::model::Pos { x: 11, y: 10, z: 0 }),
+            guards: None,
         })
     );
     assert_eq!(visit.flag, Some(0));
@@ -4563,6 +4576,7 @@ fn what_a_record_s_battles_tell() {
             started: 4,
             ended,
             tile: None,
+            guards: None,
         }),
     };
     let fight =
@@ -5423,6 +5437,7 @@ fn a_live_visit_s_guards_question() {
             started: 4,
             ended: Vec::new(),
             tile: Some(at),
+            guards: None,
         }),
     );
     let [
@@ -5453,6 +5468,256 @@ fn a_live_visit_s_guards_question() {
             captured: None,
         })
     );
+}
+
+#[test]
+fn a_record_s_guards_question_as_play_s() {
+    // E24 M5 T6e3 (design §5.37): a record holds no offer, so its guards' question accepted and
+    // fought is play's by the object's class: a creature bank's, Dragon Utopia's, a search
+    // kind's, a dwelling's guards (the battle's first snapshot's, the first count of its count's
+    // word), every other object's (no text: the client gives the map's); its OK the battle's.
+    // Not one: a mine's (its own), Pandora's Box's (its rewards'), a monster's, a declined answer,
+    // an answer that began no battle. An event's guards' battle a fight on its tile.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Laid, Told};
+    use h3_map_view::live::Stack;
+    use h3_protocol::wire::game::{Answer, Consent, GameEvent, Pos as WirePos};
+    use h3_protocol::wire::{Outcome, Side};
+    let anchor = WirePos {
+        x: 5,
+        y: 4,
+        level: 0,
+    };
+    let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
+    let started = GameEvent::BattleStarted {
+        heroes: [Some(0), None],
+        tile: anchor,
+    };
+    let won = GameEvent::BattleEnded {
+        heroes: [Some(0), None],
+        result: Outcome::Victory {
+            side: Side::Attacker,
+        },
+    };
+    let answer = |consent| Answer::Offer { consent };
+    let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, guards| engine::Visit {
+        at,
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events: Vec::new(),
+        answers,
+        revealed: Vec::new(),
+        battle: Some(engine::Battled {
+            started: 4,
+            ended: vec![won.clone()],
+            tile: Some(at),
+            guards,
+        }),
+    };
+    let fought = visit(
+        vec![(answer(Consent::Accept), vec![started.clone()])],
+        Some((139, 12)),
+    );
+    let told = |v: &engine::Visit, class| visits::told(v, [class, 9], "Rion");
+    let yes = |ask| {
+        Some(Told::Ask {
+            ask,
+            answered: Answered::Yes,
+            flag: None,
+        })
+    };
+    assert_eq!(
+        told(&fought, 16),
+        yes(Ask::Bank {
+            kind: 9,
+            looted: false
+        })
+    );
+    assert_eq!(told(&fought, 25), yes(Ask::Utopia));
+    for class in [24, 84, 85] {
+        assert_eq!(told(&fought, class), yes(Ask::Search(class)));
+    }
+    for class in [79, 5, 93] {
+        assert_eq!(told(&fought, class), yes(Ask::Text(String::new())));
+    }
+    let dwelling = |several| Ask::Guarded {
+        dwelling: 9,
+        guards: Stack {
+            creature: 139,
+            count: 10,
+        },
+        several,
+    };
+    assert_eq!(told(&fought, 17), yes(dwelling(false)));
+    assert_eq!(told(&fought, 20), yes(dwelling(true)));
+    // A few (fewer than five): the first word's count, 1.
+    let few = visit(
+        vec![(answer(Consent::Accept), vec![started.clone()])],
+        Some((139, 3)),
+    );
+    assert!(matches!(
+        told(&few, 17),
+        Some(Told::Ask {
+            ask: Ask::Guarded {
+                guards: Stack { count: 1, .. },
+                ..
+            },
+            ..
+        })
+    ));
+    // Without the battle's snapshot a dwelling's tells nothing of it.
+    let unseen = visit(vec![(answer(Consent::Accept), vec![started.clone()])], None);
+    assert_eq!(told(&unseen, 17), None);
+    // A mine's its own; Pandora's Box's its rewards'; a monster's a fight.
+    assert!(matches!(
+        told(&fought, 53),
+        Some(Told::Guarded { winner: 0, .. })
+    ));
+    assert!(matches!(
+        told(&fought, 6),
+        Some(Told::Ask {
+            ask: Ask::OpenBox { .. },
+            answered: Answered::Yes,
+            ..
+        })
+    ));
+    assert!(matches!(
+        told(&fought, 54),
+        Some(Told::Fight { winner: 0, .. })
+    ));
+    // Declined, or an OK that began no battle: no guards' question.
+    let declined = visit(vec![(answer(Consent::Decline), Vec::new())], None);
+    assert_eq!(told(&declined, 16), None);
+    let calm = visit(vec![(answer(Consent::Accept), Vec::new())], Some((139, 12)));
+    assert_eq!(told(&calm, 16), None);
+    // An event's guards: a fight, on its tile (not from beside), as play's.
+    let event = visit(Vec::new(), None);
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let tables = tables::load(&[tables::parse(&text).unwrap()], "base").unwrap();
+    let laid = visits::lay(
+        &[event],
+        None,
+        |v| Some(placed(v, 3, [26, 0], false)),
+        &tables.map.finds,
+        |_| String::new(),
+    );
+    let [
+        Laid {
+            told: Told::Fight { winner: 0, .. },
+            blocks: false,
+            ..
+        },
+    ] = &laid[..]
+    else {
+        panic!("the event's fight: {laid:?}");
+    };
+}
+
+/// A Monastery whose guards the engine draws, north of Red's hero (E24 M5 T6e3).
+const MONASTERY: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[3, 50], [3, 50], [3, 50]] },
+    { at = [32, 32], owner = 1 },
+]
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVGmonk0.def"
+at = [5, 4]
+"#;
+
+#[test]
+fn a_record_s_dwelling_guards_by_its_battle() {
+    // E24 M5 T6e3 (design §5.37): a record's dwelling's guards' question accepted; the battle's
+    // first snapshot (the engine's) gives its guards, the defender's first stack's creature by the
+    // original's number (8: Monks, the Monastery's) and its whole count, which the record player
+    // asks as play's ADVEVENT 422.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
+    use h3_protocol::wire::game::{AdventureCommand, Answer, Consent, GameCommand, Pos as WirePos};
+    let monastery = "AVGmonk0.def 001111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 011111111 17 35 0 0";
+    let mut lines = templates();
+    lines.push(ObjectTemplate::from_objects_txt(monastery).unwrap());
+    let (map, extras) = Situation::parse(MONASTERY)
+        .unwrap()
+        .build(&BTreeMap::new(), &lines)
+        .unwrap();
+    let g = game_on(writer::gzip(&writer::write_with(&map, &extras).unwrap()));
+    let rules = rules();
+    let raw = h3_map::read(&g.bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let options = GameOptions {
+        game: 3,
+        checkpoint_every: 0,
+        record_bytes: usize::MAX,
+        clock: Clock::UNLIMITED,
+        commands: CommandBounds::NONE,
+        spectators: Spectators::NONE,
+    };
+    let mut out = Vec::new();
+    let mut session = GameSession::start_endless(
+        rules,
+        &setup,
+        7,
+        g.header.manifest.clone(),
+        options,
+        &mut out,
+    )
+    .unwrap();
+    let red = PlayerId::new(0);
+    let hero = (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id;
+    let path = vec![WirePos {
+        x: 5,
+        y: 4,
+        level: 0,
+    }];
+    let walk = GameCommand::Adventure {
+        command: AdventureCommand::MoveHero { hero, path },
+    };
+    session.play(red, 1, walk, &mut out).unwrap();
+    let accept = GameCommand::Answer {
+        answer: Answer::Offer {
+            consent: Consent::Accept,
+        },
+    };
+    session.play(red, 2, accept, &mut out).unwrap();
+    let record = session.record(red).unwrap();
+    let loaded = engine::load(&record, &g.bytes, rules).unwrap();
+    let played = engine::played(&loaded, &g.art, rules).unwrap();
+    let visit = &played.visits[0];
+    let Some((8, count)) = visit.battle.as_ref().and_then(|b| b.guards) else {
+        panic!("the Monks: {:?}", visit.battle);
+    };
+    assert!(count > 0);
+    let Some(Told::Ask {
+        ask:
+            Ask::Guarded {
+                dwelling: 35,
+                guards,
+                several: false,
+            },
+        answered: Answered::Yes,
+        ..
+    }) = visits::told(visit, [17, 35], "")
+    else {
+        panic!("{:?}", visits::told(visit, [17, 35], ""));
+    };
+    assert_eq!(guards.creature, 8);
+    assert!(guards.count >= 1 && u32::try_from(guards.count).unwrap() <= count);
 }
 
 #[test]
@@ -5899,6 +6164,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             started: 4,
             ended,
             tile: Some(at),
+            guards: None,
         }),
     };
     let text = std::fs::read_to_string(
@@ -5933,15 +6199,19 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         assert_eq!((told, *blocks), (&fight(-1, false, false), beside));
     }
     assert!(lay(&open, None, true).is_empty());
-    // Ended: its result, live and a record's alike (a record's from beside).
+    // Ended: its result, live and a record's alike, from beside or where the walk stopped (a
+    // record's as play's since E24 M5 T6e3, design §5.37: a monster's zone entered).
     let ended = visit(vec![won.clone(), removed.clone()], Vec::new());
     let [Laid { told, .. }] = &lay(&ended, Some(&[]), false)[..] else {
         panic!("its fight");
     };
     assert_eq!(told, &fight(0, true, false));
-    let [Laid { blocks: true, .. }] = &lay(&ended, None, false)[..] else {
-        panic!("a record's fight from beside");
-    };
+    for beside in [true, false] {
+        let [Laid { told, blocks, .. }] = &lay(&ended, None, beside)[..] else {
+            panic!("a record's fight");
+        };
+        assert_eq!((told, *blocks), (&fight(0, true, false), beside));
+    }
     // A battle an answer began is its answer's, not the walk's.
     let decline = Answer::Offer {
         consent: Consent::Decline,
@@ -5959,6 +6229,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             started: 4,
             ended: vec![removed.clone()],
             tile: Some(at),
+            guards: None,
         }),
         ..answered.clone()
     };
@@ -6070,6 +6341,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             started: 4,
             ended,
             tile: Some(at),
+            guards: None,
         }),
     };
     let text = std::fs::read_to_string(
@@ -6238,6 +6510,7 @@ fn what_a_won_guards_battle_leaves() {
             started: 4,
             ended,
             tile: Some(at),
+            guards: None,
         }),
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);

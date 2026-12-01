@@ -261,11 +261,67 @@ pub enum Answered {
 ///
 /// Since E24 M4 T6 (*provisional*) a visit that takes an object off the map (an event's aside) and
 /// tells nothing else takes it alone ([`Told::Taken`]), so that the map does not keep it.
+///
+/// Since E24 M5 T6e3 (design §5.37) a record's guards' question accepted and fought is play's
+/// ([`guards_asked`]), and an event's guards' battle a fight as a monster's.
 #[must_use]
 pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
-    shown(visit, class, hero)
+    guards_asked(visit, class)
+        .or_else(|| shown(visit, class, hero))
         .or_else(|| visit.flag.map(|flag| Told::Flagged { flag }))
         .or_else(|| (class[0] != EVENT && removes(&visit.events)).then_some(Told::Taken))
+}
+
+/// A record's guards' question whose OK began the visit's battle (E24 M5 T6e3, design §5.37,
+/// *provisional*): play's question ([`opened`]) by the object's class, since a record holds no
+/// offer (its `OfferOpened` names none): a creature bank's ([`Ask::Bank`]), Dragon Utopia's, a
+/// search kind's, a dwelling's guards' ([`Ask::Guarded`]: the battle's first snapshot's, its
+/// count the first of its count's word, [`super::Battled::guards`]) and every other object's
+/// ([`Ask::Text`] with no text: the client gives the map's), answered by its OK, the object's
+/// flag the record's. None for another answer, a battle no answer began, or a mine's (its own,
+/// [`Told::Guarded`]), Pandora's Box's (its rewards', [`asked`]), a monster's, a hero's, a
+/// town's or an event's.
+fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
+    let (
+        Answer::Offer {
+            consent: Consent::Accept,
+        },
+        began,
+    ) = visit.answers.first()?
+    else {
+        return None;
+    };
+    let battle = visit.battle.as_ref().filter(|_| {
+        began
+            .iter()
+            .any(|e| matches!(e, GameEvent::BattleStarted { .. }))
+    })?;
+    let ask = match class {
+        MINE | PANDORA | MONSTER | HERO | TOWN | EVENT => return None,
+        BANK => Ask::Bank {
+            kind: subclass,
+            looted: false,
+        },
+        UTOPIA => Ask::Utopia,
+        DERELICT_SHIP | CRYPT | SHIPWRECK => Ask::Search(class),
+        DWELLING | DWELLINGS => {
+            let (creature, count) = battle.guards?;
+            Ask::Guarded {
+                dwelling: subclass,
+                guards: Stack {
+                    creature,
+                    count: i32::try_from(super::hover::counted(count)).unwrap_or(i32::MAX),
+                },
+                several: class == DWELLINGS,
+            }
+        }
+        _ => Ask::Text(String::new()),
+    };
+    Some(Told::Ask {
+        ask,
+        answered: Answered::Yes,
+        flag: visit.flag,
+    })
 }
 
 /// The question a live visit of an object of `class` and subclass asks while the host holds
@@ -548,8 +604,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         })
     };
     // A wandering monster's battle begun by the step (E24 M4 T5b2), once it ended; since E24 M5
-    // T6c another player's hero's or town's.
-    if matches!(class, MONSTER | HERO | TOWN)
+    // T6c another player's hero's or town's; since E24 M5 T6e3 an event's guards' (design §5.37).
+    if matches!(class, MONSTER | HERO | TOWN | EVENT)
         && let Some(battle) = &visit.battle
         && let Some(GameEvent::BattleEnded { .. }) = battle.ended.first()
     {
@@ -734,10 +790,8 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
             (Ask::Arena(raised), answered)
         }
         (PANDORA, Answer::Offer { consent }) => {
-            // Its guards fought (not built: ADVEVENT 16, the battle, then its rewards).
-            if visit.battle.is_some() {
-                return None;
-            }
+            // Its guards fought (E24 M5 T6e3, design §5.37): its OK the battle (the client's),
+            // its rewards the battle's rest's.
             let rewards = rewards(visit);
             let answered = match consent {
                 Consent::Accept => Answered::Yes,
@@ -1074,8 +1128,9 @@ fn laid(
     }
     let blocks = match &told {
         // Live, a fight from beside where the engine's walk stops one short of the tile; told
-        // where the walk stopped, not (E24 M5 T6a: a monster's zone entered).
-        Told::Fight { .. } if open.is_some() => beside,
+        // where the walk stopped, not (E24 M5 T6a: a monster's zone entered). Since E24 M5 T6e3
+        // (design §5.37) a record's monster's and event's as play's (an event's on its tile).
+        Told::Fight { .. } if open.is_some() || matches!(class[0], MONSTER | EVENT) => beside,
         Told::Fight { .. } | Told::Taken => true,
         Told::Guarded { .. } | Told::Flagged { .. } | Told::Levels { .. } | Told::Notice(_) => {
             false
@@ -1134,8 +1189,8 @@ fn laid_live(
 /// timeline's `Loop::add_battle`); none for another visit (an answer's battle is its answer's).
 /// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same. Since E24 M5 T6e2
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
-/// question asked) the same, ended or not: live alone (the record player's is T6e3's); its rewards
-/// after it not told, as an unguarded event's.
+/// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
+/// its rewards after it not told, as an unguarded event's.
 // stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;

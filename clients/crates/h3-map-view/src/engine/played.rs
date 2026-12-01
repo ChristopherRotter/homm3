@@ -58,7 +58,7 @@ use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat, GameCommand, GameEvent, GameObservation, Month,
     Pos as WirePos, PrimarySkill, SystemCommand, Week,
 };
-use h3_protocol::wire::{ServerMessage, WireU64};
+use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
 use super::visits::winner;
@@ -353,6 +353,11 @@ pub struct Battled {
     /// The tile it is fought at (its `BattleStarted`'s: the defender's, E24 M5 T6a: a guarding
     /// monster's whose zone the walk entered); none off the map.
     pub tile: Option<Pos>,
+    /// The defender's first stack's creature (by the original's number) and the defender's whole
+    /// count, as the battle's first snapshot shows them (E24 M5 T6e3, design §5.37,
+    /// *provisional*: a dwelling's guards' question in a record, whose `OfferOpened` names no
+    /// guards); none without a snapshot.
+    pub guards: Option<(u16, u32)>,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -712,6 +717,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                                     started: *n,
                                     ended: Vec::new(),
                                     tile: tile(at.x, at.y, at.level),
+                                    guards: None,
                                 });
                                 fighting = Some(visits.len() - 1);
                             }
@@ -841,6 +847,18 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                 observation: snapshot,
                 ..
             } => observation = snapshot.clone(),
+            // A visit's battle's first snapshot (E24 M5 T6e3, design §5.37): its guards.
+            ServerMessage::Snapshot {
+                observation: battle,
+                ..
+            } => {
+                if let Some(b) = fighting
+                    .and_then(|k| visits.get_mut(k))
+                    .and_then(|v| v.battle.as_mut())
+                {
+                    b.guards = b.guards.or_else(|| guards(battle, &loaded.creatures));
+                }
+            }
             _ => {}
         }
     }
@@ -1342,6 +1360,16 @@ fn close(
     });
     ends.push(walk.end);
     walkers.push(walk.hero);
+}
+
+/// The guards a battle's `snapshot` shows (E24 M5 T6e3, [`Battled::guards`]): the defender's
+/// first stack by its slot, its creature numbered by `creatures`, and every defender's stack
+/// counted (as the engine's offer of a dwelling's guards names them); none without a defender.
+fn guards(snapshot: &Observation, creatures: &Creatures) -> Option<(u16, u32)> {
+    let defenders = || snapshot.stacks.iter().filter(|s| s.side == Side::Defender);
+    let first = defenders().min_by_key(|s| s.slot)?;
+    let count = defenders().map(|s| s.count).sum();
+    Some((creatures.number(first.creature), count))
 }
 
 /// Kind 5's value the record gives none for (MCL-Q43): 1 000, the panel's own part.

@@ -270,6 +270,16 @@ pub(super) fn first_count(word: u8) -> i64 {
         .map_or(1, |i| SIZES.get(i).map_or(i64::MAX, |&s| i64::from(s)))
 }
 
+/// The first count of the size word a count of `count` reads as (E24 M5 T6e3: a record's
+/// dwelling's guards' question, as [`first_count`] gives play's from the offer's word).
+pub(super) fn counted(count: u32) -> i64 {
+    SIZES
+        .iter()
+        .rev()
+        .find(|&&s| s <= count)
+        .map_or(1, |&s| i64::from(s))
+}
+
 /// Whether a garrison as the viewer's level shows it holds an army: a stack at level 1 and up,
 /// or by slot for its owner's team; at level 0 the view tells nothing (MCL-Q37: none written).
 fn holds(garrison: &Garrison) -> bool {
