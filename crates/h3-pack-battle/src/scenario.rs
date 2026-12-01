@@ -82,6 +82,10 @@ struct ScenarioHeader {
     /// Each side's player colour, 0 red to 7 pink, for viewers (CLT-Q6; default not known).
     attacker_colour: Option<u8>,
     defender_colour: Option<u8>,
+    /// The sides asked at their automatic Ballista's turn whether to leave the battle
+    /// (`"attacker"`, `"defender"`; BAT-WAR-009; default none).
+    #[serde(default)]
+    leave_question: Vec<String>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -1319,6 +1323,7 @@ pub struct ScenarioDef {
     pub(crate) attacker_ground: Option<ContentKey>,
     pub(crate) background: Option<u8>,
     pub(crate) colours: [Option<u8>; 2],
+    pub(crate) leave_question: [bool; 2],
     /// Whether obstacles are generated for the terrain and the battlefield when the battle starts
     /// (the caller does it, with its seed; BAT-GEO-004). Excludes explicit obstacles.
     pub random_obstacles: bool,
@@ -1452,8 +1457,7 @@ impl ScenarioDef {
             attacker_ground: self.attacker_ground.clone(),
             background: self.background,
             colours: self.colours,
-            // The scenario and replay keys follow with the battle's rule (BAT-Q65 (b)).
-            leave_question: [false; 2],
+            leave_question: self.leave_question,
         })
     }
 }
@@ -1520,6 +1524,7 @@ pub fn parse_scenario(text: &str) -> Result<ScenarioDef, BattlePackError> {
             .transpose()?,
         background: file.scenario.background,
         colours: [file.scenario.attacker_colour, file.scenario.defender_colour],
+        leave_question: parse_sides(&file.scenario.leave_question)?,
         random_obstacles: file.scenario.random_obstacles,
     })
 }

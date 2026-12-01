@@ -82,6 +82,15 @@ BAT-QUIRK-9). The user retired both. How a flag is retired:
 4. No version changes (adding a flag changes none either); the ruleset hashes of the profiles
    that had the flag on change, so replays recorded in them are recorded again.
 
+## Amendment — E18: profiles stay about bugs (2026-12-01, ADR-0031, Q60, Q61)
+
+- A profile sets **quirk flags only**: never a game option, never a switch's toggle (Q60
+  decision 2); features an edition or extension changes are switches and options (ADR-0031
+  points 4 and 5).
+- **A switch's variant may subsume flags:** a variant names the flags it makes meaningless; under
+  it they read as off through the owning part's `SwitchValues::effective_quirks` (HotA's luck
+  without a hero, Q-0003). The profile's bits themselves, and their hash, stay as chosen.
+
 ## Revision history
 
 - 2026-09-30: Accepted.
@@ -91,3 +100,4 @@ BAT-QUIRK-9). The user retired both. How a flag is retired:
 - 2026-10-12: Amended by E04b T11b (retiring a flag; BAT-Q29, BAT-Q30).
 - 2026-10-20: Point 4's scope gains the hero class override (E08 T26b; decided with ADR-0013
   point 12 at ADV-Q16).
+- 2026-12-01: Amended by E18 (profiles set flags only; a switch's variant subsumes flags; ADR-0031).

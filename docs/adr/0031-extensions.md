@@ -7,8 +7,9 @@
 
 <!-- Longer than the 80-line aim: the epic's scope names eleven points. Working detail: the
      counts audit's rows in the survey `docs/rules/surveys/E18-extensions.md`; the pack syntax of
-     options and switch variants and the hash encoding in E18's design note
-     (`docs/epics/E18-design.md`). -->
+     options and switch rows in `h3-pack`'s docs (`parse_options`, the module doc), the switches'
+     and the hash sections' working detail in `h3-content` (`switches.rs`, `options.rs`,
+     `Ruleset::hash_into`); E18's log. -->
 
 ## Context
 

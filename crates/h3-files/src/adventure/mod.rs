@@ -97,7 +97,7 @@
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
 //! endless = true                      # the fixtures' switch (format 32); absent: false
-//! packs = [["base", "1.0.0"], ["ab", "1.0.0"], ["sod", "1.0.0"]]
+//! packs = [["base", "1.0.0"], ["ab", "1.0.0"], ["sod", "1.0.0"]]  # in load order: the ranking
 //! profile = "base:faithful"
 //! ruleset_hash = "0x…"                # the core ruleset's content hash
 //! adventure_ruleset_hash = "0x…"      # the adventure part's
@@ -109,6 +109,10 @@
 //! game_state_hash_version = 3
 //! adventure_state_hash_version = 5
 //! checkpoint_every = 25
+//!
+//! [replay.options]                    # the game options that differ from their defaults, by
+//! "option.wog.commanders" = true      #   key (E18 T4; omitted when none, no format bump): a
+//! "option.wog.bank_guard" = 150       #   bool, an integer or a choice's name, as the kind
 //!
 //! [map]                               # how the replay names its map (ADV-Q2)
 //! path = "fixtures/maps/e08-duel-36.h3m"  # relative, resolved against the tool's root
@@ -129,12 +133,17 @@
 
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use h3_adventure::{AdventureCommand, ObjectTypeId, Pos};
-use h3_content::{CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, SpellId};
+use h3_adventure::{AdventureCommand, AdventureRuleset, ObjectTypeId, Pos};
+use h3_content::{
+    ContentPack, CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, Ruleset,
+    RulesetSetup, SpellId,
+};
+use h3_content_battle::BattleRuleset;
 use h3_contracts::{BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     ALTAR_SLOTS, Actor, AltarAnswer, AltarPlaces, Answer, ArenaChoice, ArmyCommand, ArmyRef,
@@ -143,10 +152,17 @@ use h3_game::{
     SchoolChoice, SkillOffer, SystemCommand, TavernAnswer, TownArmy, TownCommand, TownHeroChange,
     UniversityAnswer,
 };
+use h3_pack::PackError;
+use h3_pack_adventure::AdventurePackError;
+use h3_pack_battle::BattlePackError;
+use h3_pack_towns::TownPackError;
 use h3_sim::adventure::replay::{
     MapRef, PlayerChoices, RecordError, Replay, ReplayError, ReplayHeader, map_content_hash,
 };
+use h3_towns::TownRuleset;
 use serde::{Deserialize, Serialize};
+
+use crate::OptionEntry;
 
 /// Errors of the adventure's files.
 #[derive(Debug)]
@@ -192,15 +208,32 @@ fn read_text(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).map_err(|e| AdventureFileError::Io(path.to_path_buf(), e))
 }
 
-/// Loads `<packs_dir>/<id>/core.toml` and, where they exist, `<id>/adventure.toml`,
-/// `<id>/battle.toml` and `<id>/towns.toml` for each id and compiles them with `profile` into the
-/// game's rules (the battle part since E08 T19a, the town part since E09 T5a2). Ids come from
-/// replay files, so they must be valid pack ids (no paths).
+/// Loads `<packs_dir>/<id>/core.toml` and, where they exist, `<id>/options.toml`,
+/// `<id>/adventure.toml`, `<id>/battle.toml` and `<id>/towns.toml` for each id and compiles them
+/// with `profile` (no ranking, every option at its default) into the game's rules (the battle part
+/// since E08 T19a, the town part since E09 T5a2): [`load_rules_setup`] with
+/// `RulesetSetup::new(profile)`. Ids come from replay files, so they must be valid pack ids (no
+/// paths).
 ///
 /// # Errors
 ///
 /// An invalid id, an unreadable file, or the packs' compile error.
 pub fn load_rules(packs_dir: &Path, ids: &[String], profile: &str) -> Result<GameRuleset> {
+    load_rules_setup(packs_dir, ids, &RulesetSetup::new(profile))
+}
+
+/// Like [`load_rules`] with a game's ruleset `setup` (E18 T4): the core compiled once from the
+/// packs' core and options files with the setup's profile, ranking and options, then the
+/// adventure, battle and town parts on it.
+///
+/// # Errors
+///
+/// An invalid id, an unreadable file, or the packs' compile error.
+pub fn load_rules_setup(
+    packs_dir: &Path,
+    ids: &[String],
+    setup: &RulesetSetup,
+) -> Result<GameRuleset> {
     let mut texts = Vec::new();
     for id in ids {
         h3_content::ContentKey::new(id, "pack")
@@ -214,35 +247,79 @@ pub fn load_rules(packs_dir: &Path, ids: &[String], profile: &str) -> Result<Gam
                 Ok(String::new())
             }
         };
-        texts.push((
-            read_text(&dir.join("core.toml"))?,
-            [
-                optional("adventure.toml")?,
-                optional("battle.toml")?,
-                optional("towns.toml")?,
-            ],
-        ));
+        texts.push(PackTexts {
+            core: read_text(&dir.join("core.toml"))?,
+            options: optional("options.toml")?,
+            adventure: optional("adventure.toml")?,
+            battle: optional("battle.toml")?,
+            towns: optional("towns.toml")?,
+        });
     }
-    // A context's `(core.toml, <context>.toml)` texts, in load order.
-    let part = |i: usize| -> Vec<(&str, &str)> {
-        texts
-            .iter()
-            .map(|(core, parts)| (core.as_str(), parts[i].as_str()))
-            .collect()
-    };
     let pack_error = |e: String| AdventureFileError::Pack(packs_dir.to_path_buf(), e);
-    let (core, adventure) =
-        h3_pack_adventure::compile(&part(0), profile).map_err(|e| pack_error(e.to_string()))?;
-    let battle =
-        h3_pack_battle::compile(&part(1), profile).map_err(|e| pack_error(e.to_string()))?;
-    let towns = h3_pack_towns::compile(&part(2), profile).map_err(|e| pack_error(e.to_string()))?;
-    GameRuleset::new(
-        Arc::new(core),
-        Arc::new(adventure),
-        Arc::new(battle),
-        Arc::new(towns),
-    )
-    .map_err(|e| pack_error(e.to_string()))
+    let (core_packs, core, adventure) =
+        adventure_part(&texts, setup).map_err(|e| pack_error(e.to_string()))?;
+    let core = Arc::new(core);
+    let battle = battle_part(&core, &core_packs, &texts).map_err(|e| pack_error(e.to_string()))?;
+    let towns = town_part(&core, &core_packs, &texts).map_err(|e| pack_error(e.to_string()))?;
+    GameRuleset::new(core, Arc::new(adventure), Arc::new(battle), Arc::new(towns))
+        .map_err(|e| pack_error(e.to_string()))
+}
+
+/// A pack's files as text (`""` for a missing optional one).
+struct PackTexts {
+    core: String,
+    options: String,
+    adventure: String,
+    battle: String,
+    towns: String,
+}
+
+/// The core packs, the core ruleset compiled once with `setup`, and the adventure part on it
+/// (what `h3_pack_adventure::compile` does with a profile alone).
+fn adventure_part(
+    texts: &[PackTexts],
+    setup: &RulesetSetup,
+) -> std::result::Result<(Vec<ContentPack>, Ruleset, AdventureRuleset), AdventurePackError> {
+    let core_packs = texts
+        .iter()
+        .map(|t| crate::core_pack(&t.core, &t.options))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let core = Ruleset::compile_setup(&core_packs, setup).map_err(PackError::from)?;
+    let packs = core_packs
+        .iter()
+        .zip(texts)
+        .map(|(c, t)| h3_pack_adventure::parse_adventure(&c.manifest, &t.adventure))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let part = AdventureRuleset::compile(&core, &packs)?;
+    Ok((core_packs, core, part))
+}
+
+/// The battle part on `core` (what `h3_pack_battle::compile` does on a core of its own).
+fn battle_part(
+    core: &Arc<Ruleset>,
+    core_packs: &[ContentPack],
+    texts: &[PackTexts],
+) -> std::result::Result<BattleRuleset, BattlePackError> {
+    let packs = core_packs
+        .iter()
+        .zip(texts)
+        .map(|(c, t)| h3_pack_battle::parse_battle(&c.manifest, &t.battle))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(BattleRuleset::compile(Arc::clone(core), &packs)?)
+}
+
+/// The town part on `core` (what `h3_pack_towns::compile` does on a core of its own).
+fn town_part(
+    core: &Ruleset,
+    core_packs: &[ContentPack],
+    texts: &[PackTexts],
+) -> std::result::Result<TownRuleset, TownPackError> {
+    let packs = core_packs
+        .iter()
+        .zip(texts)
+        .map(|(c, t)| h3_pack_towns::parse_towns(&c.manifest, &t.towns))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(TownRuleset::compile(core, &packs)?)
 }
 
 /// Checks that a map path from the command line or a replay file is relative and stays below the
@@ -1010,6 +1087,10 @@ struct Meta {
     endless: bool,
     packs: Vec<[String; 2]>,
     profile: String,
+    /// The game options that differ from their defaults, by key (E18 T4); written only when
+    /// there are some, absent: none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    options: BTreeMap<String, OptionEntry>,
     ruleset_hash: String,
     adventure_ruleset_hash: String,
     /// Since format v9 (E09 T5a2); an older file has none: read as 0, it is refused by its
@@ -1127,6 +1208,7 @@ pub fn replay_to_toml(replay: &Replay) -> Result<String> {
                 .map(|(id, v)| [id.clone(), v.clone()])
                 .collect(),
             profile: h.profile.clone(),
+            options: crate::option_entries(&h.options),
             ruleset_hash: hex64(h.ruleset_hash),
             adventure_ruleset_hash: hex64(h.adventure_ruleset_hash),
             town_ruleset_hash: Some(hex64(h.town_ruleset_hash)),
@@ -1180,6 +1262,7 @@ pub fn parse_replay(text: &str) -> Result<Replay> {
             engine_version: m.engine,
             packs: m.packs.into_iter().map(|[id, v]| (id, v)).collect(),
             profile: m.profile,
+            options: crate::option_values(&m.options),
             ruleset_hash: parse_hex64(&m.ruleset_hash)?,
             adventure_ruleset_hash: parse_hex64(&m.adventure_ruleset_hash)?,
             town_ruleset_hash: m.town_ruleset_hash.as_deref().map_or(Ok(0), parse_hex64)?,
@@ -1235,8 +1318,9 @@ pub struct Verified {
     pub final_hash: u64,
 }
 
-/// Loads a replay file, its packs from `packs_dir` and its map below `root`, and verifies it at
-/// the replay's difficulty.
+/// Loads a replay file, its packs from `packs_dir` with the setup its header records (its load
+/// order as the ranking, its options; E18 T4) and its map below `root`, and verifies it at the
+/// replay's difficulty.
 ///
 /// # Errors
 ///
@@ -1249,7 +1333,11 @@ pub fn verify_file(path: &Path, packs_dir: &Path, root: &Path) -> Result<Verifie
         .iter()
         .map(|(id, _)| id.clone())
         .collect();
-    let rules = load_rules(packs_dir, &ids, &replay.header.profile)?;
+    // The header's load order as the ranking reproduces it, with its options (E18 T4).
+    let setup = RulesetSetup::new(replay.header.profile.as_str())
+        .with_ranking(&ids)
+        .with_options(replay.header.options.iter().cloned());
+    let rules = load_rules_setup(packs_dir, &ids, &setup)?;
     // The header first: a replay of other rules is refused before its map is read.
     replay
         .header

@@ -67,13 +67,13 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 **Context.** The computer's walker (0x421680) values every record of the other side as a candidate (`installation.md` §7.52); a hypnotized walker, controlled by the side that hypnotized it, sits among those records and tests none against itself. One whose strikes meet no retaliation (a Harpy) finds its strike on itself worth taking and plans a move and attack on its own position, which the engine refuses (`NotAnEnemy`); E23 T4b2's property over random battles found it. **Built (the user, 2026-10-21):** the walker leaves itself out and takes its best other candidate (BAT-STUB-10, ADR-0027 point 3). The shooter's side (0x41EB80's loop over the side its controller fights, found by E26 T3's property: a hypnotized Lich's area shot aimed at its own hex) is cut alike (the user, E26's checkpoint, 2026-11-30; BAT-STUB-18 closed). **Open:** what the original does with that move and attack (after the walk, its old position may hold no stack: perhaps a plain move), and with the shot at itself. **Options:** (a) keep the port's choice; (b) once a batch row shows the original's outcome, model it where the engine can (a move to the plan's hex). **Recommendation:** (a) until the AI batches (T7) play a row: a computer's hypnotized Harpy next to its owner's stacks, and a hypnotized shooter (an Archer) with its owner's other stacks dead. Not staged in batches 4a to 4c (E23 T7, 2026-10-23): it needs a computer hero that hypnotizes the Harpies first (Tan's hero, batch 4b's set-up, with Hypnotize as its best cast). **Blocked:** nothing.
 
-#### BAT-Q65 — The automatic war machines' turns handed to their side (CLT-Q63 (a); the battle lane's inbox, 2026-11-15)
-
-**Context.** The original runs the computer's action `ai_battle_action` 0x477EE0 for every stack that acts on its own (the battle loop 0x4744CF; `stack_automatic` 0x474BF0: the Ballista without its hero's Artillery or without a hero, the First Aid Tent without First Aid, the Catapult and an arrow tower by their own cases, and every stack under Auto Combat). Its first step is the retreat test (BAT-AI-024, 0x41E570): a computer side retreats or surrenders there; a human side is asked GENRLTXT 414 while +0x1402F is set (its Cancel clears it: the machine acts and the question is not asked again this battle; its OK goes on to the surrender question). The engine plays these turns itself (`turn::begins` → `war::act`, BAT-WAR-002/003, BAT-SIE-011, BAT-SIE-020), so no controller is asked: a computer side misses a retreat the original takes at that turn, and a human is never asked. The user chose to copy it (CLT-Q63 (a), 2026-11-10). It needs a new decision point at those turns, which no controller has today. The arrow towers' path through 0x477EE0 is not read. **Options.** (a) **Every side** with a hero that may retreat gets the decision at each automatic war machine's turn: the machine is the active stack; legal are `Retreat`, `Surrender` where allowed, and a new `Command::Automatic` (the machine acts as now). The computer runs its retreat test there, else `Automatic`. A human client asks the question. The RL env's agents get one decision more per such turn (most battles with a Ballista and no Artillery). (b) **As (a), but only for the sides the setup marks** (`BattleSetup`, per side, default off): the server marks the seats the original's computer plays and the human seats whose client copies the question; the game marks its battles' computer and human sides; the RL env leaves them off, so its action space and speed stay as they are. The human's Cancel ("ask no more") is a per-side bit in the state. (c) **The engine asks the computer's test itself** for a side whose player is not human (`BattleSetup.human`): no new command, but the battle crate runs a controller's decision (ADR-0027 keeps the computer in `h3-battle-ai`), and the human question still needs (a) or (b). **Costs of (a) and (b):** a `Command` variant and the setup's flag on the wire (`cross-lane`, a protocol version); the battle state hash (v56) and the golden replays' hashes; the computer's choice at those turns (`POLICY_VERSION`, the AI lane's bots reports); the replay and scenario format (the flag); the client's question. (b) costs the setup flag in every builder of `BattleSetup` (the game's, the server's, the scenario files'). **Recommendation:** (b), with the arrow towers' path through 0x477EE0 read first (one task), then built in one `cross-lane` branch. The client keeps CLT-Q63 (a) until then. **Blocked:** the user's choice.
-
 #### BAT-Q66 — The Angelic Alliance worn by another hero of the side's player (CLT-Q40's request; the battle lane's inbox, 2026-11-15)
 
 **Context.** The original's side setup sets each side's flag +0x54B2 from `player_hero_wears_artifact` 0x4BACB0 with artifact 129: whether **any** hero of the side's player wears the Angelic Alliance, on the map or in one of its towns; `stack_morale` 0x43E000 reads the flag of the stack's controller's side (0x4697F2). So a player's army joins the good and neutral alignments in every battle once one of its heroes wears it, a heroless town garrison of that player included (`installation.md` §7.32, "The Angelic Alliance's join", read 2026-11-15). VCMI 1.7.5 gives `NONEVIL_ALIGNMENT_MIX` to the wearer alone (`config/artifacts.json`: no propagator, so the wearer's army), and the wiki's alignment page says it allows "a hero" who has it to mix good and neutral creatures. The engine follows VCMI and the wiki (BAT-HER-007: the battle's hero's alignment groups, derived in `h3-heroes`). Gameplay impact: real, wherever a player has the Alliance on one hero and fights with another, or defends a town without a hero. **Options.** (a) Keep the engine (VCMI, the wiki); record the reading as a quirk candidate. (b) The original's: a per-side input "the side's player has a hero who wears it" in the battle's setup (`BattleSetup` or the side's hero effects), derived by the game for every battle of a player (`cross-lane`: `h3-heroes`/`h3-game`, the adventure lane's; the wire). (c) An experiment first: a batch row in the original (a player's two heroes, the Alliance on the one who does not fight; the fighting hero's mixed Castle, Rampart and Tower army; the stats dialog's morale, and the same with a heroless garrison), then (a) or (b) by its result. **Recommendation:** (c), the engine unchanged meanwhile: by `docs/04-rules-and-sources.md` §2 a reading alone does not overturn the wiki and VCMI. **Blocked:** nothing.
+
+#### BAT-Q77 — A computer side's arrow towers under a hero with Artillery (the reading for BAT-Q65, 2026-11-30)
+
+**Context.** The original's `stack_automatic` 0x474BF0 serves the arrow tower (149) by the Ballista's case: with the controlling hero's Artillery it gives the player's test, which a computer side passes, so a computer side's towers always shoot on their own: `turret_automatic_shot` 0x465F20 with `ai_turret_target` 0x41E190's target (BAT-SIE-020), in the battle loop's handler before the computer's action, without a retreat test (`installation.md` §7.68). The engine hands the towers to a side whose hero has Artillery (BAT-SIE-016, as the Ballista), whatever its player; `h3-battle-ai` then asks its retreat test (with its draws) and its shooter (0x41F060, BAT-WAR-008's target) at each tower's turn. Gameplay impact: a computer hero with Artillery defending a Citadel or Castle: its towers' targets and its retreat timing (up to three tests more a round). The wiki and VCMI say nothing of the computer's towers with Artillery. **Options.** (a) The policy answers a computer side's commanded turret as the original: the automatic turret's shot (`aim::turret_target`, BAT-SIE-020) without the retreat test (an `h3-battle-ai` change, `POLICY_VERSION` 21, the AI lane's bot reports); (b) keep the policy's shooter; (c) an experiment row first (a computer hero with Artillery defending a Castle against a human: which stack the towers shoot). **Recommendation:** (a): a code reading of the same routine the engine already ports for the unmarked towers, with no other source against it; (c) if the user wants a row before. **Blocked:** nothing.
 
 ### Adventure lane (`ADV-Q<n>`)
 
@@ -405,6 +405,15 @@ lane's wire); (b) the viewer reads it from the map file (impossible: the draw is
 leave the gap. **Recommended (a)**; the adventure lane's inbox told. Meanwhile the subclass's
 record, *provisional*. Blocks nothing.
 
+*Added at E24 M5 T6e3 (2026-12-01, play under Xvfb):* the meanwhile's box shows record 7's text
+("an Abandoned Gold Mine … 1000 gold per day") over a wood picture: its picture type is the
+resource, 7, which `message_box_picture` 0x4F4EB0 gives as `resour82.def`'s frame 7 (MCL-Q56);
+the DEF holds 7 frames, and the DEF item's draw falls back to frame 0 (0x456940), as the
+original's would. The original never passes 7 there (the load's draw: `battle-mine`'s record 4
+and its crystal), so (a) removes it. Options meanwhile: (i) keep (as built); (ii) the gold picture
+and its income, as record 7's text names (a guess at a resource; `battle-mine`'s two MINEEVNT
+frames change, to be recorded again under Wine). **Recommended (i)** until (a).
+
 #### MCL-Q49 — A record's battle on the map is not laid out as the original's (E24 M4 T5b2, a recording)
 
 The battle the engine plays for a wandering monster or a mine's guards starts with the original's
@@ -482,7 +491,9 @@ text (`OfferKind::OpenBox {}` carries none). Play shows none of them but Pandora
 map file (`paint::pandora_text`, *provisional*). Options: (a) the event or the offer carries its
 text, projected for its viewer (an unfired text stays hidden); (b) a table of the map's texts
 sent once at the start; (c) the client reads the map file. **Recommended (a)**; the adventure and
-server lanes' inboxes told. Blocks nothing.
+server lanes' inboxes told. Blocks nothing. Since E24 M5 T6e1 a guarded pile's, scroll's and
+artifact's question in play is the map's text read from the file too (`paint::guards_ask`,
+*provisional*, as Pandora's).
 
 #### MCL-Q63 — A monster's offer names no count (E24 M5 T4c, the facts audit)
 
@@ -724,6 +735,32 @@ adventure CLI's) record that keeps a scripted player a computer, asked of that l
 sequences' frames again; (b) keep it a listed difference until E31's computers take their turns
 (MCL-STUB-5) and play's defended battle is recorded from a real computer. **Recommended (a)** (small,
 additive, and the comparison is then exact). Blocks nothing.
+
+#### MCL-Q84 — A guarded artifact's question names no guards (E24 M5 T6e1, play)
+
+A guarded artifact without a text of its own asks GENRLTXT 421 ("… guarded by %s %s …"), the size
+word and the name of its guards' first stack (`visit_guarded_artifact` 0x49F070; the engine asks it
+always, ADV-PIK-007), but its offer (`OfferKind::Fight {}`) names neither, where a dwelling's guards'
+offer (`Guarded { creature, count_word }`) does. Play's question takes the map file's first stack
+meanwhile (`paint::guards_ask`, *provisional*), which is wrong after a battle the guards survived
+(their survivors stay, ADV-PIK-007). Options: (a) the offer's view carries the guards' first stack
+as `Guarded` does (creature and count word; for a pile and a mine too, one shape for every guards'
+question); (b) the map file's stack (built). **Recommended (a)**; the adventure lane's inbox told.
+Blocks nothing.
+
+#### MCL-Q85 — A bank's win names its strongest guard (E24 M5 T6e2, play)
+
+A creature bank's, Dragon Utopia's or a search kind's win tells ADVEVENT 34 ("Having defeated the
+%s, you discover %s.", `bank_battle_reward` 0x4ABDC0, the banks' survey §6) with the name of the
+guard of the highest AI value (creature +0x40; singular when the guards counted one) and the reward
+listed; play has the reward from the record's events, but nothing the view holds names the guards
+beaten (no rules table in play: the creatures' AI values are one), and the list's four helpers are
+not read (built as the hints' lists: ", ", GENRLTXT 142, a quest's "%d %s"). Options: (a) the
+engine's event of the bank's reward (or the battle's end) names the strongest guard and whether
+they counted one; (b) the client names them by the battle's first defending stack; (c) the word
+for creatures (GENRLTXT 44), built meanwhile (`finds::bank_won`, *provisional*). **Recommended (a)**,
+and the list helpers read at the record player's recording of a bank (T6e3 or later); the adventure
+lane's inbox told. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

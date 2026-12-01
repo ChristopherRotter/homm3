@@ -17,7 +17,7 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | client | `clients/` (own Cargo workspace): the battle client (E17, closed), then the game shell (E27) | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
 | map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/` | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md) |
 
-**E18** (the extension shape, shared work, refined 2026-12-01, Q60): `docs/epics/E18-extensions.md`; T1 done (survey `docs/rules/surveys/E18-extensions.md`); T2 done, ADR-0031 accepted (Q61); the design note `docs/epics/E18-design.md`; T3 (`shared/e18-t3`) and T4 (`shared/e18-t4`, `cross-lane`) in parallel, then T5.
+**E18** (the extension shape, shared) is **done** (2026-12-01): ADR-0031 accepted (Q61), ADR-0006 and ADR-0007 amended; `h3-content` has the setup's ranking (`RulesetSetup`), game options (`options.toml`) and switches (`[[switch]]`, per-context registries); the follow-ups (the counts' fixes, the parts' registries, the profile-only compiles, the protocol) are in the lanes' inboxes.
 
 Shared (own PR, merged first): `h3-kernel`, `h3-contracts`, the core `h3-content`, `h3-pack` (R01), workspace and gate files (`Cargo.toml`, `arch.toml`, `lanes.toml`, `xtask`, CI), ADRs, process docs, `BACKLOG.md`, this file. Common: `OPEN-QUESTIONS.md`, `docs/stubs.toml` (a block per lane), both `Cargo.lock`s, `docs/exe/map.toml`, `structs.toml` (a line per entry), the client foundation and harness, each lane's `QUEUE.md` inbox.
 

@@ -23,17 +23,37 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   A hosted game is untouched (it was never endless).
 - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane` with the user's consent,
   E10 decision 28; **in your paths, for your review; yours: the policy of a seat that leaves**): the
-  host's hand-over (GAM-END-008). **Protocol v93** (`h3-protocol`): `SystemCommand::HandOver {
+  host's hand-over (GAM-END-008). **Protocol v94** (`h3-protocol`; v93 at T6a, renumbered by T6b's
+  merge of `master`, whose BAT-Q65 (b) had taken v93): `SystemCommand::HandOver {
   player }` (the system actor's alone: clears a human player's `human` flag, then the end's check,
   so the last human handed over ends the game, `GameOver` with `NoHumanLeft`; refused `GameOver`,
   `WaitingForLevelUp` for another player's hold, `Defeated`, `UnknownPlayer`, `NotHuman`), the
   rejection `GameReject::NotHuman { player }`, the public event `PlayerHandedOver { player }`
   (folded into `Player::human`); the mapping tests. The golden count 138 to 139
-  (`towns-handover-s1`: two hand-overs, the game ended): `game_fold`, `game_session` (which now
-  admits the host's own commands, never in `system_legal`, and counts 139 restores),
+  (`towns-handover-s1`: two hand-overs, the game ended; 140 with T6b's `teams-conquest-s1`):
+  `game_fold`, `game_session` (which now admits the host's own commands, never in `system_legal`,
+  and counts the restores),
   `h3-server`'s `tests::record`. **For you:** when a seat that leaves (a resign, a dropped
   connection) is handed over and how the host plays the colour after it (its turns ended by the
   clock until E31) is yours (E10 design note §14, §16); nothing in `h3-server` calls it yet.
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "server": hard CT-109; soft CT-110 to CT-118; §3 (the
+  wire addresses a dwelling by line and step, O2). Fixed with your current work (Q60 decision 4).
+  (b) **The protocol's part of ADR-0031 point 6:** a game's setup carries the packs' **ranking**
+  and the **game options**; the manifest and the lobby (`h3-protocol`) record the ranking (as the
+  packs' load order) and only the options that differ from their defaults; the server validates
+  a setup through `Ruleset::compile_setup` (its `CompileError`s refuse it). `h3-server` compiles
+  with a profile only: `record.rs:77` (a replay: use `h3-files`' `ReplayDoc::setup()`),
+  `game.rs:288` and `whole.rs:116` (new games).
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **in your paths, mapped; for your review, and yours to mark seats later**):
+  **protocol v93**: the command `Automatic { ask_no_more }`, the rejections `AutomaticOnly` and
+  `NotAutomatic`, `SideView::leave_question` (BAT-WAR-009: a side its `BattleSetup.leave_question`
+  marks decides at its automatic Ballista's turn between leaving and `Automatic`). The server's
+  setups leave it off. Mark a seat played by the original's computer (`whole.rs`'s `Computer`
+  answers through `h3_battle_ai`, BAT-AI-027) or a human's whose client asks the question (the
+  client lane's CLT-Q63 (a)) when you choose; an unmarked seat plays as before.
+
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): E09 increment 7's protocol additions (`docs/epics/E09-design.md` Part I §133, §134),
   `cross-lane` at their tasks: `TownCommand::Upgrade { town, army, slot, target }` and its errors

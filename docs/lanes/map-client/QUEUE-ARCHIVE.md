@@ -4,6 +4,35 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-01 (this lane, E24 M5 T6e done in three parts, cut by the user at its start: the
+  log's "M5 T6e1" to "M5 T6e3", design §5.37: the guards' fights in play and in the record
+  player, MCL-Q84, MCL-Q85, MCL-Q48 added to, `MCL-STUB-7` narrowed, `MCL-STUB-9`, `-10` lifted,
+  `MCL-STUB-14`, `-15`): the task as it stood, verbatim.
+
+  ### E24 M5 T6e — the guards' fights in play
+
+  - **Scope:** the guards' questions T4c left notices (`MCL-STUB-7`'s fights: a mine's, a
+    dwelling's, a bank's, a guarded pile's question asked in play, Part A's questions in
+    `visits::opened`, an OK that fights in `wire_answer`), their battles hosted as T6a's, each
+    object's boxes and flag after the battle (Pandora's Box's rewards, `MCL-STUB-10`); an event's
+    guards told as a find (`MCL-STUB-9`); the record player's walks' and answers' battles by the
+    switch as play's (design §5.33: `battle_start` fades every shown battle; §5.20's plain cut was
+    no reading).
+  - **Acceptance:** each kind played in a hot-seat game under Xvfb, `--check` exact; the record
+    player's battles as recorded (`drawn`); the scoped verify.
+  - **The cut** (the user's confirmation at its start, 2026-12-01; on `map-client/e24-m5-t6e`,
+    stacked on T6d's branch, one worker a part, one pull request after T6e3): **T6e1** the guards'
+    questions asked in play (`MCL-STUB-7`'s fights: a mine's, a dwelling's, a bank's, a guarded
+    pile's, in `visits::opened`), an OK that fights in `wire_answer`, their battles hosted as T6a's
+    (**done** 2026-12-01: design §5.37, the log's "M5 T6e1"); **T6e2** each object's boxes and flag
+    after the battle (Pandora's Box's rewards, `MCL-STUB-10`), an event's guards told as a find
+    (`MCL-STUB-9`) (**done** 2026-12-01: design §5.37, the log's "M5 T6e2"); **T6e3** the record player's walks' and answers' battles by the switch as
+    play's, the sequences `drawn` as recorded, each kind played in a hot-seat game under Xvfb with
+    `--check` exact (T6e1's change at a battle's close not as the headless loop's fixed at T6e2:
+    design §5.37), the scoped verify, T6e's pull request.
+  - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
+    were T4c's notices). **Status:** in progress (T6e1, T6e2 done; T6e3 next).
+
 - 2026-12-01 (this lane, E24 M5 T6c done, kept whole by the user: the log's "M5 T6c", design
   §5.35: the defended and the two humans' battles built, the six sequences in `sequences.toml`,
   MCL-Q81 to Q83, `CLT-STUB-5` and `MCL-STUB-3` lifted, `MCL-STUB-12`, `-13`): the task as it

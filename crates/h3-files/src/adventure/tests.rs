@@ -837,3 +837,142 @@ fn the_endless_switch_round_trips_through_the_file() {
     assert!(!text.contains("endless"), "{text}");
     assert_eq!(parse_replay(&text).unwrap(), plain);
 }
+
+/// The original packs (their core and part files) and an independent pack `zeta` with game
+/// options in a temporary folder (E18 T4).
+fn option_packs(name: &str) -> crate::TempDir {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = crate::TempDir::new(name);
+    for id in ["base", "ab", "sod"] {
+        for file in ["core.toml", "adventure.toml", "battle.toml", "towns.toml"] {
+            let text = std::fs::read_to_string(root.join("packs").join(id).join(file)).unwrap();
+            dir.write(&format!("{id}/{file}"), &text);
+        }
+    }
+    dir.write("zeta/core.toml", "[pack]\nid = \"zeta\"\nversion = \"1\"\n");
+    dir.write(
+        "zeta/options.toml",
+        "[[option]]\nname = \"fast\"\nkind = \"bool\"\ndefault = false\n\n\
+         [[option]]\nname = \"level\"\nkind = \"int\"\nmin = 1\nmax = 5\ndefault = 1\n",
+    );
+    dir
+}
+
+/// E18 T4: a game's ranking and options compile once into its rules, its replay file records
+/// the options (typed, by key) and its load order, and verifying the file gives both back.
+#[test]
+fn options_and_the_ranking_round_trip_through_the_adventure_file() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = option_packs("adventure-options");
+    let ids = ["base", "ab", "sod", "zeta"].map(String::from);
+    let setup = RulesetSetup::new("base:faithful")
+        .with_ranking(["zeta", "base"])
+        .with_options([
+            ("option.zeta.fast", h3_content::OptionValue::Bool(true)),
+            ("option.zeta.level", h3_content::OptionValue::Int(3)),
+        ]);
+    let rules = load_rules_setup(&dir.0, &ids, &setup).unwrap();
+    let order: Vec<&str> = rules
+        .core()
+        .packs()
+        .iter()
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert_eq!(order, ["zeta", "base", "ab", "sod"]);
+    let (map, import) = load_map(&root, "fixtures/maps/e09-towns-36.h3m", &rules).unwrap();
+    let commands = vec![(Actor::Player(PlayerId::new(0)), GameCommand::EndTurn)];
+    let replay = Replay::record_commands(&rules, (&import, map), 3, commands, 0).unwrap();
+    let text = replay_to_toml(&replay).unwrap();
+    assert!(
+        text.contains("[replay.options]\n\"option.zeta.fast\" = true\n\"option.zeta.level\" = 3\n"),
+        "{text}"
+    );
+    assert_eq!(parse_replay(&text).unwrap(), replay);
+    let file = dir.write("replay.toml", &text);
+    let verified = verify_file(&file, &dir.0, &root).unwrap();
+    assert_eq!(verified.final_hash, replay.final_hash);
+    // The same packs without a setup: the order by id, the options at their defaults, no table.
+    let plain = load_rules(&dir.0, &ids, "base:faithful").unwrap();
+    assert_eq!(plain.core().packs().last().unwrap().0, "zeta");
+    assert!(plain.core().options_differing().is_empty());
+    assert_ne!(plain.core().content_hash(), rules.core().content_hash());
+    let (map, import) = load_map(&root, "fixtures/maps/e09-towns-36.h3m", &plain).unwrap();
+    let commands = vec![(Actor::Player(PlayerId::new(0)), GameCommand::EndTurn)];
+    let replay = Replay::record_commands(&plain, (&import, map), 3, commands, 0).unwrap();
+    assert!(!replay_to_toml(&replay).unwrap().contains("options"));
+}
+
+/// E18 T4: each part of the rules loader reports its error.
+#[test]
+fn the_rules_loader_reports_each_parts_error() {
+    let dir = option_packs("adventure-errors");
+    let ids = ["base", "ab", "sod", "zeta"].map(String::from);
+    let load = |profile: &str| load_rules(&dir.0, &ids, profile).map(|_| ()).unwrap_err();
+    assert!(load("base:nope").to_string().contains("unknown profile"));
+    for (file, part) in [("battle.toml", "battle"), ("towns.toml", "towns")] {
+        let written = dir.write(&format!("zeta/{file}"), "x = 1\n");
+        let err = load("base:faithful");
+        assert!(
+            matches!(&err, AdventureFileError::Pack(_, e) if e.contains("syntax")),
+            "{part}: {err}"
+        );
+        std::fs::remove_file(written).unwrap();
+    }
+    // Each step of the compile, on the synthetic pack (it has no adventure parameters).
+    let texts = |core: &str, options: &str, part: &str| {
+        vec![PackTexts {
+            core: core.to_owned(),
+            options: options.to_owned(),
+            adventure: part.to_owned(),
+            battle: part.to_owned(),
+            towns: part.to_owned(),
+        }]
+    };
+    let core = h3_pack::SYNTHETIC_CORE;
+    let setup = RulesetSetup::new("synthetic:faithful");
+    let adventure =
+        |t: &[PackTexts], s: &RulesetSetup| adventure_part(t, s).map(|_| ()).unwrap_err();
+    assert!(matches!(
+        adventure(&texts(core, "x", ""), &setup),
+        AdventurePackError::Core(_)
+    ));
+    assert!(matches!(
+        adventure(&texts(core, "", ""), &RulesetSetup::new("synthetic:nope")),
+        AdventurePackError::Core(_)
+    ));
+    assert!(matches!(
+        adventure(&texts(core, "", "x = 1"), &setup),
+        AdventurePackError::Syntax(_)
+    ));
+    assert!(matches!(
+        adventure(&texts(core, "", ""), &setup),
+        AdventurePackError::Compile(_)
+    ));
+    let packs = vec![h3_pack::parse_pack(core).unwrap()];
+    let ruleset = Arc::new(Ruleset::compile_setup(&packs, &setup).unwrap());
+    assert!(matches!(
+        battle_part(&ruleset, &packs, &texts(core, "", "x = 1")),
+        Err(BattlePackError::Syntax(_))
+    ));
+    assert!(matches!(
+        battle_part(&ruleset, &packs, &texts(core, "", "")),
+        Err(BattlePackError::Battle(_))
+    ));
+    assert!(matches!(
+        town_part(&ruleset, &packs, &texts(core, "", "x = 1")),
+        Err(TownPackError::Syntax(_))
+    ));
+    // A town without the town parameters.
+    let town = h3_pack_towns::SYNTHETIC_TOWNS
+        .split("[[town]]")
+        .nth(1)
+        .unwrap();
+    assert!(matches!(
+        town_part(
+            &ruleset,
+            &packs,
+            &texts(core, "", &format!("[[town]]{town}"))
+        ),
+        Err(TownPackError::Compile(_))
+    ));
+}

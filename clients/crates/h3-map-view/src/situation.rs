@@ -436,6 +436,7 @@ pub struct ObjectSpec {
     /// and their message's text (T2b1): the game asks it before their battle; an empty one makes
     /// a pile's guards fight at once and an artifact's question the game's own. Since E24 M5 T6b
     /// a garrison's (33, 219) army, without a text, the garrison its `owner`'s (design §5.34).
+    /// Since E24 M5 T6e2 an event's and Pandora's Box's (with its `rewards`; design §5.37).
     #[serde(default)]
     pub guards: Option<GuardsSpec>,
 }
@@ -516,6 +517,12 @@ impl ObjectSpec {
                 .map(|g| g.text.clone())
                 .unwrap_or_default()
         };
+        let guarded = || {
+            guards.map(|army| Message {
+                text: text(),
+                guards: Some(army),
+            })
+        };
         match (
             &self.amount,
             &self.spell,
@@ -591,18 +598,20 @@ impl ObjectSpec {
                 }
                 reward(RewardBody::WitchHut(Some(mask)))
             }
-            (None, None, None, Some(r), None) if class == EVENT_OBJECT && guards.is_none() => {
+            // Since E24 M5 T6e2 (design §5.37) an event's and Pandora's Box's guards too, in
+            // their message.
+            (None, None, None, Some(r), None) if class == EVENT_OBJECT => {
                 reward(RewardBody::Event(Event {
-                    message: None,
+                    message: guarded(),
                     rewards: r.writer(),
                     players: 0xFF,
                     computer: false,
                     removed_after_visit: true,
                 }))
             }
-            (None, None, None, Some(r), None) if class == PANDORA_OBJECT && guards.is_none() => {
+            (None, None, None, Some(r), None) if class == PANDORA_OBJECT => {
                 reward(RewardBody::Pandora {
-                    message: None,
+                    message: guarded(),
                     rewards: r.writer(),
                 })
             }

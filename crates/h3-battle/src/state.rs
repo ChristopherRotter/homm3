@@ -89,7 +89,7 @@ const MAX_BACKGROUND: u8 = 2;
 const MAX_COLOUR: u8 = 7;
 
 /// Version of the battle-state hash encoding ([`BattleState::state_hash`]). Bump on any change.
-pub const BATTLE_STATE_HASH_VERSION: u32 = 56;
+pub const BATTLE_STATE_HASH_VERSION: u32 = 57;
 
 /// Index of a stack in its battle (attacker stacks first, in slot order, then defender stacks, then
 /// the stacks created in the battle in the order they appear, BAT-MAG-037).
@@ -1087,6 +1087,12 @@ pub struct BattleState {
     pub(crate) background: Option<u8>,
     /// See `background`.
     pub(crate) colours: [Option<u8>; 2],
+    /// Each side still asked at its automatic Ballista's turn whether to leave the battle
+    /// (`BattleSetup.leave_question`; BAT-WAR-009, BAT-Q65 (b)): set from the setup, cleared
+    /// for the rest of the battle by the side's `Automatic { ask_no_more: true }` (the
+    /// original's question's Cancel, +0x1402F). Indexed by [`BattleSide::index`]; public and
+    /// observed.
+    pub(crate) leave_question: [bool; 2],
     /// Each side's hero's morale and luck effects with their sources, in the setup's order
     /// (`hero::morale_and_luck`; CLT-Q40): for viewers only, public and observed; the rules read
     /// the modifiers set up from them. Indexed by [`BattleSide::index`], empty without a hero.
@@ -1358,6 +1364,7 @@ impl BattleState {
             attacker_ground,
             background: setup.background,
             colours: setup.colours,
+            leave_question: setup.leave_question,
             morale_and_luck: setup.heroes.each_ref().map(|hero| {
                 hero.iter()
                     .flat_map(hero::morale_and_luck)
@@ -1615,6 +1622,21 @@ impl BattleState {
             .map(Stack::controller)
     }
 
+    /// Whether the active stack's turn is an automatic Ballista's turn handed to its side
+    /// (BAT-WAR-009, BAT-Q65 (b)): the side may only leave the battle (Retreat, Surrender where
+    /// allowed) or let the machine act as it would on its own (`Command::Automatic`).
+    pub fn automatic_turn(&self) -> bool {
+        self.active_stack()
+            .is_some_and(|(_, s)| crate::war::handed(self, &s))
+    }
+
+    /// Each side still asked at its automatic Ballista's turn whether to leave the battle
+    /// (`BattleSetup.leave_question`, cleared by the side's `Automatic { ask_no_more: true }`;
+    /// BAT-WAR-009), indexed by [`BattleSide::index`] (public).
+    pub const fn leave_question(&self) -> [bool; 2] {
+        self.leave_question
+    }
+
     /// The side the speed tie-break counts as activated last (BAT-TRN-001; the original's
     /// +0x132B8): the side of the last stack that took a turn, but the defender after the
     /// attacker's Catapult (BAT-SIE-011).
@@ -1831,6 +1853,8 @@ impl CanonicalHash for BattleState {
         self.attacker_ground.hash_into(h);
         self.background.hash_into(h);
         self.colours.iter().for_each(|c| c.hash_into(h));
+        // State hash v57 (BAT-Q65 (b)): the sides still asked at their automatic Ballista's turn.
+        self.leave_question.iter().for_each(|&b| h.write_bool(b));
         // State hash v55 (CLT-Q40): the heroes' morale and luck effects with their sources.
         for effects in &self.morale_and_luck {
             h.write_len(effects.len());

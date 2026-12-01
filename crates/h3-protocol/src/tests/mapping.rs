@@ -66,6 +66,7 @@ fn engine_commands() -> Vec<h3_battle::Command> {
             target: CastTarget::None,
         },
         C::ShootWall { part: 3 },
+        C::Automatic { ask_no_more: true },
     ]
 }
 
@@ -278,7 +279,7 @@ fn engine_events() -> Vec<K> {
     ]
 }
 
-pub(super) const ENGINE_ERRORS: [CommandError; 31] = {
+pub(super) const ENGINE_ERRORS: [CommandError; 33] = {
     use CommandError as E;
     [
         E::BattleOver,
@@ -312,6 +313,8 @@ pub(super) const ENGINE_ERRORS: [CommandError; 31] = {
         E::SpellLevelBarred,
         E::CannotShootWalls,
         E::NoSuchPart,
+        E::AutomaticOnly,
+        E::NotAutomatic,
     ]
 };
 

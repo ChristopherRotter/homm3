@@ -1406,6 +1406,11 @@ fn a_tampered_replay_is_refused_with_its_reason() {
             (|r| r.header.format_version += 1) as fn(&mut replay::Replay),
         ),
         ("packs", |r| r.header.packs.pop().map_or((), drop)),
+        ("options", |r| {
+            r.header
+                .options
+                .push(("option.base.x".into(), h3_content::OptionValue::Int(1)))
+        }),
         ("ruleset_hash", |r| r.header.ruleset_hash ^= 1),
         ("adventure_ruleset_hash", |r| {
             r.header.adventure_ruleset_hash ^= 1

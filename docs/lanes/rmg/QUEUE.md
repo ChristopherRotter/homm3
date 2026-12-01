@@ -4,13 +4,19 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 2 to 4 closed, increment 5 refined 2026-11-30, decision 19; T5a to T5c done 2026-12-01). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`). Each task's scope in full: the epic's "Increment 5's tasks"; each needs the oracle's set staged from the PC.
+Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 2 to 4 closed, increment 5 refined 2026-11-30, decision 19; T5a to T5d done 2026-12-01). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`). Each task's scope in full: the epic's "Increment 5's tasks"; each needs the oracle's set staged from the PC.
 
-- **T5d — step 10's piles.** Scope: RMG-TRS-001 to -008, -012; RMG-QUIRK-3's density filter, -15, -20; T5a's three ring candidates and T5c's 0-dragon rewards (the ledger's open table) measured on the corpus for the user's classification; the towns' counts (RMG-QUIRK-28, unconfirmed) first checked against the oracle where step 10's values read them; step 10 owns +0xF58 and +0x10B4 and passes `ValueInput`'s `town_type` from the zone generator's +0x8 (T5c). Depends on: T5c (done). Status: `ready`.
-- **T5e — step 10's hooks and the increment's exit.** Scope: RMG-TRS-009 to -011 (the Keymaster's Tents, none in `faithful`; the seer huts; the near zones); RMG-QUIRK-1's form (decision 19); the exit (a) to (e), then increment 5's checkpoint with the user. Depends on: T5d. Status: `ready`.
+- **T5e — step 10's hooks and the increment's exit.** Scope: RMG-TRS-009 to -011 (the Keymaster's Tents, none in `faithful`; the seer huts; the near zones); RMG-QUIRK-1's form (decision 19); the exit (a) to (e), then increment 5's checkpoint with the user. Also (decisions 21, 22): RMG-QUIRK-15's, -29's and -30's flags (`strict-fixed` sides tested) in increment 5's one re-hash (`cross-lane`, as T5c: the replays, the pin, the bot reports); the 0-dragon rewards checked against the replacements' least v; the 19 hook cases' `HOOKED` rows become whole equality. Depends on: T5d (done). Status: `ready`.
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "rmg": hard CT-88, CT-89; soft CT-90, CT-95, CT-97;
+  ports CT-86, CT-87, CT-91 to CT-94, CT-96, CT-98 (O1 accepted: the ported generator keeps SoD's
+  tables, keyed by content key, and refuses content it has no row for; HotA's generator is a port
+  of its own, HT-62). Fixed with your current work (Q60 decision 4).
+  (b) `h3-pack-rmg`'s compile takes a profile only; the rmg part's `SwitchRegistry` (context
+  `rmg`) comes with its first switch.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: a SoD generator bug ERA fixes, a check for
   `faithful`**): the Subterranean Gate placed between terrains. ERA 2.304 fixes each (survey
   `docs/rules/surveys/E35-wog.md` §4.3's first groups, §5.3 "New flags"); no ledger holds them.
