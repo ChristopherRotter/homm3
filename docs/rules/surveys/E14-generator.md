@@ -1764,6 +1764,7 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
 - `rmg_object_choose` draws a prototype for every candidate generator before the weighted choice (and
   before the density filter): the stream advances by the number of candidates, not of objects.
 - A treasure pile whose value calls for a guard but finds no monster in range is placed unguarded.
+  RMG-QUIRK-15, `quirk.rmg.pile_unguarded` (fixed: the pile not placed, released; E14 T5e).
 - Mines and treasures index the guard tables with the zone's strength plus the map's (− 3, clamped),
   connections (§2.3) with the map's alone; a zone of strength none (n) gets no mine or treasure guard.
 - Seer hut quests are treasure-class artifacts only, counted over 0-143 for every version; under 20
@@ -1783,6 +1784,7 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   the last treasure's entrance offsets (0x535405, a register the marks' loop left) and records that
   cell as the guard's entrance, which `rmg_pile_fits_at` keeps off the map's edge and away from
   other monsters; after a treasure whose entrance is not its anchor the freed cells are shifted.
+  Now `quirk.rmg.pile_guard_shift` (fixed: offsets (0, 0), the guard's own cell; E14 T5e).
 - *(T5a: harmless, accepted, decision 22.)* The pile ring lists a cell once per pass of the walk (a cell in a
   one-cell notch or gap twice, up to four times): `rmg_pile_guard_place`'s draw (0x5353B9) is
   `rand() %` the guard cells with their repeats, so such a cell weighs double (or more) and the
@@ -1793,7 +1795,8 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
 - *(T5a: RMG-QUIRK-30, fix-optional, decision 22.)* `rmg_pile_fits_at`'s way in (the ring cell beside the last entrance)
   does not test its map cell's zone, where `rmg_map_outline_clear` counts a cell of another zone
   closed: the way in may be a kept-free cell of a neighbouring zone (the only one when the zone's own
-  cells beside that entrance are closed).
+  cells beside that entrance are closed). Now `quirk.rmg.pile_way_in_other_zone` (fixed: the way
+  in's map cell of the pile's zone; E14 T5e).
 - *(T5b: harmless, accepted, decision 20.)* `rmg_mine_place` reads the entrance offsets and the width of the
   class's last mine prototype (its stale `[ebp-0x14]`), not the drawn mine's: the cell kept free and
   guarded below the entrance, and the resources' row (x − width to x + 1), follow that template. In

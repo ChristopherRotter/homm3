@@ -158,6 +158,9 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.keymaster_colour_unset",
     "quirk.rmg.neutral_town_value",
     "quirk.rmg.town_count_by_zone",
+    "quirk.rmg.pile_unguarded",
+    "quirk.rmg.pile_guard_shift",
+    "quirk.rmg.pile_way_in_other_zone",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -572,6 +575,26 @@ pub const RMG_NEUTRAL_TOWN_VALUE: QuirkFlag = QuirkFlag(68);
 /// town placed counts once in all and once by its own type. Read between steps 8 and 9 (E14 T5c).
 pub const RMG_TOWN_COUNT_BY_ZONE: QuirkFlag = QuirkFlag(69);
 
+/// RMG-QUIRK-15 (survey `E14-generator.md` §2.4; registered at E14 T5e, decisions 21 and 22): a
+/// treasure pile whose guard value calls for a guard (2000 or more) but finds no monster in range
+/// (`rmg_guard_monster_create` 0x540B20) is placed unguarded (`rmg_pile_build` 0x5466E0). Off:
+/// that pile is not placed (released, as one whose guard finds no cell). Read by step 10 (E14
+/// T5e).
+pub const RMG_PILE_UNGUARDED: QuirkFlag = QuirkFlag(70);
+
+/// RMG-QUIRK-29 (survey `E14-generator.md` §2.4; registered at E14 T5e, decisions 21 and 22): a
+/// pile's guard frees the cells round its cell less the last treasure's entrance offsets, and
+/// records that cell as its entrance (`rmg_pile_guard_place` 0x535405 reads a stale register).
+/// Off: offsets (0, 0), the cells freed round the guard's own cell, its own cell recorded. Read
+/// by step 10 (E14 T5e).
+pub const RMG_PILE_GUARD_SHIFT: QuirkFlag = QuirkFlag(71);
+
+/// RMG-QUIRK-30 (survey `E14-generator.md` §2.4; registered at E14 T5e, decisions 21 and 22): a
+/// pile's way in (`rmg_pile_fits_at` 0x546C70) is not tested for its zone, so it may open into a
+/// neighbouring zone. Off: the way in's map cell must be of the zone the pile is placed in. Read
+/// by step 10 (E14 T5e).
+pub const RMG_PILE_WAY_IN_OTHER_ZONE: QuirkFlag = QuirkFlag(72);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -614,7 +637,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 70);
+        assert_eq!(REGISTRY.len(), 73);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -642,6 +665,9 @@ mod tests {
                 "quirk.rmg.keymaster_colour_unset",
                 "quirk.rmg.neutral_town_value",
                 "quirk.rmg.town_count_by_zone",
+                "quirk.rmg.pile_unguarded",
+                "quirk.rmg.pile_guard_shift",
+                "quirk.rmg.pile_way_in_other_zone",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -670,6 +696,9 @@ mod tests {
                 RMG_KEYMASTER_COLOUR_UNSET,
                 RMG_NEUTRAL_TOWN_VALUE,
                 RMG_TOWN_COUNT_BY_ZONE,
+                RMG_PILE_UNGUARDED,
+                RMG_PILE_GUARD_SHIFT,
+                RMG_PILE_WAY_IN_OTHER_ZONE,
             ]
             .map(Some)
         );
@@ -873,7 +902,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 70);
+        assert_eq!(REGISTRY.len(), 73);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -887,7 +916,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..70).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..73).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

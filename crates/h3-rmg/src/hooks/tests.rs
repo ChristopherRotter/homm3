@@ -181,6 +181,9 @@ impl World {
                     values: &crate::guards::tests::TABLES,
                     roe_guard_walk: true,
                 },
+                pile_unguarded: true,
+                pile_guard_shift: true,
+                pile_way_in_other_zone: true,
             },
             quests: &self.quests,
         };

@@ -17,10 +17,11 @@
 //! (`Treasuring::committed`, [`crate::hooks`]): each places a pile of its own in a near zone,
 //! committed in turn, so the hooks chain depth first as the original's calls nest.
 //!
-//! Where the quirks act (decisions 21 and 22: `faithful` ported, the flags added by a later task):
-//! RMG-QUIRK-15 in [`Pile::build`] (a guard value without a monster: unguarded), RMG-QUIRK-29 in
-//! [`Pile::guard`] (the freed cells round the guard's cell less the last treasure's offsets),
-//! RMG-QUIRK-30 in [`Pile::fits_at`] (the way in's zone not tested). Considered, not quirks
+//! Where the quirks act (decisions 21 and 22; their flags in [`PileInput`], E14 T5e): RMG-QUIRK-15
+//! in [`Pile::build`] (a guard value without a monster: unguarded; off, the pile not placed),
+//! RMG-QUIRK-29 in [`Pile::guard`] (the freed cells round the guard's cell less the last
+//! treasure's offsets; off, round its own cell), RMG-QUIRK-30 in [`Pile::fits_at`] (the way in's
+//! zone not tested; off, the pile's zone). Considered, not quirks
 //! (decision 22): the ring's repeats weighing the guard's draw ([`Pile::guard`]) and walked by
 //! `rmg_map_outline_clear` ([`Pile::fits_at`]), the offsets' ends ([`Pile::place_in_zone`],
 //! RMG-QUIRK-20 retired).
@@ -256,19 +257,18 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
     /// and its hooks run ([`Treasuring::committed`]), true.
     // rule: RMG-TRS-001
     fn pile(&mut self, zone: &PileZone<'_>, pile: &mut Pile, band: Band, spacing: i32) -> bool {
-        if !pile.build(
-            self.stream,
-            &self.input.pile,
-            zone,
-            band,
-            self.objects,
-            self.banned,
-        ) {
+        let input = self.input.pile;
+        if !pile.build(self.stream, &input, zone, band, self.objects, self.banned) {
             return false;
         }
-        let Some(placement) =
-            pile.place_in_zone(self.stream, self.cells, self.objects, zone, spacing)
-        else {
+        let Some(placement) = pile.place_in_zone(
+            self.stream,
+            self.cells,
+            self.objects,
+            zone,
+            spacing,
+            input.pile_way_in_other_zone,
+        ) else {
             pile.release(self.objects, self.banned);
             return false;
         };
@@ -307,13 +307,22 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
 }
 
 /// What a pile's build reads besides its zone generator: its fill's choices and its guard's
-/// monsters.
+/// monsters; what its guard and its placing read: the three flags of the piles' quirks.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct PileInput<'a> {
     /// What every choice reads ([`crate::choose::choose`]).
     pub choose: ChooseInput<'a>,
     /// What the guard monster reads (the guard tables, the map's strength +0x10BC).
     pub guards: GuardInput<'a>,
+    /// RMG-QUIRK-15 (`quirk.rmg.pile_unguarded`): a guard value without a monster leaves the pile
+    /// unguarded; off, the pile is not placed ([`Pile::build`]).
+    pub pile_unguarded: bool,
+    /// RMG-QUIRK-29 (`quirk.rmg.pile_guard_shift`): the guard's freed cells round its cell less
+    /// the last treasure's entrance offsets; off, round its own cell ([`Pile::guard`]).
+    pub pile_guard_shift: bool,
+    /// RMG-QUIRK-30 (`quirk.rmg.pile_way_in_other_zone`): the way in's zone not tested; off, it
+    /// must be the zone the pile is placed in ([`Pile::fits_at`]).
+    pub pile_way_in_other_zone: bool,
 }
 
 /// The zone generator a pile is built for and placed in (`rmg_pile_build`'s and
@@ -405,10 +414,10 @@ impl Pile {
     /// total ([`guard_value`] at MIN-005's index: zone strength + the map's (+0x10BC) − 3,
     /// clamped to 0..5); when not 0 (so 2000 or more) a guard monster
     /// (`rmg_guard_monster_create`, [`create`], for the zone generator's town type +0x4): none
-    /// leaves the pile unguarded (RMG-QUIRK-15); one that [`Pile::guard`] cannot place is deleted
-    /// after the pile is released ([`Pile::release`]): false. Last the ring traced
-    /// ([`Pile::trace`]; an unguarded pile's only, a guard's is traced already) and marked
-    /// ([`Pile::mark_ring`]). True.
+    /// leaves the pile unguarded (RMG-QUIRK-15, `pile_unguarded` on; off, the pile released
+    /// ([`Pile::release`]): false); one that [`Pile::guard`] cannot place is deleted after the
+    /// pile is released: false. Last the ring traced ([`Pile::trace`]; an unguarded pile's only,
+    /// a guard's is traced already) and marked ([`Pile::mark_ring`]). True.
     // rule: RMG-TRS-002, RMG-TRS-006
     pub(crate) fn build<T: Trace>(
         &mut self,
@@ -437,20 +446,33 @@ impl Pile {
                 .clamp(0, GUARD_STRENGTHS as i32 - 1);
             let value = guard_value(total, index, guards.values);
             if value > 0 {
-                // RMG-QUIRK-15 (`faithful`): no monster fits the value, the pile stays unguarded
-                // (its flag's `strict-fixed` branch comes here, decision 22).
-                if let Some(monster) = create(
+                let monster = create(
                     stream,
                     guards,
                     objects,
                     value,
                     zone.zone,
                     zone.generator.town_type,
-                ) && !self.guard(stream, objects, Item::Guard(monster))
-                {
-                    self.release(objects, banned);
-                    objects.deleted(monster.prototype);
-                    return false;
+                );
+                match monster {
+                    Some(monster)
+                        if !self.guard(
+                            stream,
+                            objects,
+                            Item::Guard(monster),
+                            input.pile_guard_shift,
+                        ) =>
+                    {
+                        self.release(objects, banned);
+                        objects.deleted(monster.prototype);
+                        return false;
+                    }
+                    // RMG-QUIRK-15: no monster fits the value; on, the pile stays unguarded.
+                    None if !input.pile_unguarded => {
+                        self.release(objects, banned);
+                        return false;
+                    }
+                    _ => {}
                 }
             }
         }
@@ -470,12 +492,13 @@ impl Pile {
     /// **its order and repeats kept**; none: false, no draw. Else `rand() %` them (0x5353B9,
     /// unsigned) and the guard placed there ([`Pile::place`], listed last). Then round e, that
     /// cell **less the last treasure's template's entrance offsets** (+0x2C, +0x30: the marks'
-    /// loop's template register, never set to the guard's): per neighbour of e in order (E to
-    /// NE) that is passable and not rock (for a Border Guard (9) without bit 26 too): bit 26
-    /// cleared and 27 set, and beyond it (the same way when orthogonal, the way and its two
-    /// neighbours when diagonal) a cell on the pile, passable, not rock, without bits 26 and 27
-    /// gets bit 27. The pile's guard (+0x48 to +0x50) is e; the ring emptied, the box computed
-    /// and the ring traced again ([`Pile::retrace`]). True.
+    /// loop's template register, never set to the guard's; RMG-QUIRK-29, `shift` on; off, the
+    /// offsets (0, 0): e the guard's own cell): per neighbour of e in order (E to NE) that is
+    /// passable and not rock (for a Border Guard (9) without bit 26 too): bit 26 cleared and 27
+    /// set, and beyond it (the same way when orthogonal, the way and its two neighbours when
+    /// diagonal) a cell on the pile, passable, not rock, without bits 26 and 27 gets bit 27. The
+    /// pile's guard (+0x48 to +0x50) is e; the ring emptied, the box computed and the ring traced
+    /// again ([`Pile::retrace`]). True.
     ///
     /// The pile's cells hold +0x2C bit 0 clear (`rmg_map_cell_reset`; nothing on a pile sets it):
     /// the original's tests of it are not ported. Its cells are indexed unchecked (the marks, their
@@ -487,6 +510,7 @@ impl Pile {
         stream: &mut Stream<'_, T>,
         objects: &mut Objects,
         guard: Item,
+        shift: bool,
     ) -> bool {
         self.trace();
         for i in 0..self.objects.len() {
@@ -525,9 +549,9 @@ impl Pile {
         // as often, so it weighs as often in this draw and the modulus counts the repeats.
         // `rand()` is at most 0x7FFF: an unsigned division.
         let [x, y] = self.ring[stream.draw(SITE_PILE_GUARD_CELL) as usize % self.ring.len()];
-        // RMG-QUIRK-29 (`faithful`): the marks' loop left the last treasure's template in the
-        // register (0x535405).
-        let offsets = self.objects.last().map_or([0, 0], |o| {
+        // RMG-QUIRK-29, `shift` on: the marks' loop left the last treasure's template in the
+        // register (0x535405); off, the guard's own cell.
+        let offsets = self.objects.last().filter(|_| shift).map_or([0, 0], |o| {
             objects.prototypes()[o.prototype()].shape.entrance
         });
         let class = objects.prototypes()[prototype].shape.class;
@@ -599,11 +623,12 @@ impl Pile {
     /// neighbour of the last object's entrance (its own template's offsets; all eight from E when
     /// its type's object settings +1 is set, else SE, S, SW) that on the pile is free and on the
     /// ring (bit 23) and whose map cell (offset added) is on the map, water exactly when the zone
-    /// is, passable, not rock, no entrance and kept free (bit 27), **its zone not tested**; none:
-    /// false. Then `rmg_map_outline_clear` over the ring ([`outline_clear`]: the offset as the
-    /// position, kept flag set, object flag set only when every object's type has settings +2 and
-    /// the pile is unguarded). Last no cell of the pile's box without bit 27 over a map entrance
-    /// (cells past the map's width or height skipped).
+    /// is, passable, not rock, no entrance and kept free (bit 27), **its zone not tested**
+    /// (RMG-QUIRK-30, `other_zone` on; off, its zone byte `zone`'s id too); none: false. Then
+    /// `rmg_map_outline_clear` over the ring ([`outline_clear`]: the offset as the position, kept
+    /// flag set, object flag set only when every object's type has settings +2 and the pile is
+    /// unguarded). Last no cell of the pile's box without bit 27 over a map entrance (cells past
+    /// the map's width or height skipped).
     ///
     /// The original indexes the way in's pile cells, the box's and the map cells left of or above
     /// the map unchecked, and reads a pile without objects past its vector: faults
@@ -617,8 +642,9 @@ impl Pile {
         objects: &mut Objects,
         at: [i32; 3],
         zone: PlaceZone,
+        other_zone: bool,
     ) -> bool {
-        match self.test_at(cells, objects, at, zone) {
+        match self.test_at(cells, objects, at, zone, other_zone) {
             Ok(fits) => fits,
             Err(fault) => {
                 objects.fail(fault);
@@ -633,6 +659,7 @@ impl Pile {
         objects: &Objects,
         [x, y, z]: [i32; 3],
         zone: PlaceZone,
+        other_zone: bool,
     ) -> Result<bool, ObjectFault> {
         let prototypes = objects.prototypes();
         for o in &self.objects {
@@ -687,13 +714,14 @@ impl Pile {
             let Some(m) = cells.get(u.wrapping_add(x), v.wrapping_add(y), z) else {
                 continue;
             };
-            // RMG-QUIRK-30 (`faithful`): the map cell's zone is not tested, so the way in may open
-            // into a neighbouring zone.
+            // RMG-QUIRK-30, `other_zone` on: the map cell's zone is not tested, so the way in may
+            // open into a neighbouring zone.
             if (m.land() == u32::from(WATER)) == zone.water
                 && m.tile_data & FREE != 0
                 && m.land() != u32::from(ROCK)
                 && m.tile_data & ENTRANCE == 0
                 && m.tile_data & KEPT != 0
+                && (other_zone || m.zone_index() == zone.id)
             {
                 way_in = true;
                 break;
@@ -737,7 +765,8 @@ impl Pile {
     /// plus its greatest + 1, halved, signed, plus the offset; on the zone generator's level)
     /// must be of the zone (its signed zone byte the zone's id) with an object distance (+0x20
     /// bits 0-15, unsigned) at least the greatest so far (from `spacing`) and the pile fit there
-    /// ([`Pile::fits_at`]); a greater distance empties the list and becomes the greatest. None
+    /// ([`Pile::fits_at`], `other_zone` its RMG-QUIRK-30 flag); a greater distance empties the
+    /// list and becomes the greatest. None
     /// kept: none, no draw. Else `rand() %` them (0x5472F0, unsigned) and the pile committed
     /// there ([`Pile::commit`]).
     ///
@@ -753,6 +782,7 @@ impl Pile {
         objects: &mut Objects,
         zone: &PileZone<'_>,
         spacing: i32,
+        other_zone: bool,
     ) -> Option<Placement> {
         if self.ring.is_empty() {
             objects.fail(ObjectFault::EmptyOutline);
@@ -782,7 +812,7 @@ impl Pile {
                 let distance = c.zone & 0xFFFF;
                 if c.zone_index() != place.id
                     || distance < farthest
-                    || !self.fits_at(cells, objects, [x, y, z], place)
+                    || !self.fits_at(cells, objects, [x, y, z], place, other_zone)
                 {
                     continue;
                 }

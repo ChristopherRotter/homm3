@@ -3,8 +3,9 @@
 //! frees round the last treasure's offsets, a Border Guard's, a refused guard; the fit at an
 //! offset (footprints, the guard's 3 × 3, the way in, the ring, the box) and its faults; the
 //! farthest offsets, their ties and their range in the zone's box; the commit's objects, marks and
-//! hooks; the build's guard, unguarded (RMG-QUIRK-15) and refused. The corpus's piles against the
-//! phase oracle are `h3-pack-rmg`'s (step 10).
+//! hooks; the build's guard, unguarded (RMG-QUIRK-15) and refused. The piles' quirks both ways
+//! (RMG-QUIRK-15, -29, -30: `faithful`'s side and `strict-fixed`'s, E14 T5e). The corpus's piles
+//! against the phase oracle are `h3-pack-rmg`'s (step 10).
 
 use alloc::string::String;
 use alloc::vec;
@@ -127,10 +128,23 @@ fn pile_of(o: &mut Objects, items: &[(usize, [i32; 2])]) -> Pile {
     pile
 }
 
-/// [`Pile::guard`] with `m`, seeded with `seed`: whether it guarded and the draws.
+/// [`Pile::guard`] with `m`, seeded with `seed`, RMG-QUIRK-29 on: whether it guarded and the
+/// draws.
 fn guard(pile: &mut Pile, o: &mut Objects, m: NewMonster, seed: u32) -> (bool, Vec<(u32, u32)>) {
+    shifted(pile, o, m, seed, true)
+}
+
+/// [`Pile::guard`] with `m`, seeded with `seed`, RMG-QUIRK-29 `shift`: whether it guarded and the
+/// draws.
+fn shifted(
+    pile: &mut Pile,
+    o: &mut Objects,
+    m: NewMonster,
+    seed: u32,
+    shift: bool,
+) -> (bool, Vec<(u32, u32)>) {
     let mut log = Log::default();
-    let guarded = pile.guard(&mut Stream::new(seed, &mut log), o, Item::Guard(m));
+    let guarded = pile.guard(&mut Stream::new(seed, &mut log), o, Item::Guard(m), shift);
     (guarded, log.draws)
 }
 
@@ -269,7 +283,8 @@ fn the_rings_repeats_weigh_the_guards_draw() {
 }
 
 // covers: RMG-TRS-006
-/// The cells the guard frees are round its cell less the last treasure's entrance offsets: after
+/// RMG-QUIRK-29 on (`faithful`): the cells the guard frees are round its cell less the last
+/// treasure's entrance offsets: after
 /// a 2 × 1 pickup entered at its left cell (offsets (1, 0)), the guard on c records and frees
 /// round c − (1, 0): a mark beside c but not beside that stays.
 #[test]
@@ -289,6 +304,37 @@ fn the_guard_frees_round_the_last_treasures_offsets() {
             let t = |x, y| pile.cells.get(x, y, 0).unwrap().tile_data;
             assert_ne!(t(9, 7) & OBSTACLES, 0);
             assert_eq!(t(6, 8) & (OBSTACLES | KEPT), KEPT);
+        }
+    }
+    assert!(seen);
+}
+
+// covers: RMG-TRS-006
+/// RMG-QUIRK-29 off (`strict-fixed`): after the same 2 × 1 pickup the guard on c records c itself
+/// and frees round it, the draws unchanged: on c = (8, 7) its marked neighbours (9, 7) and (7, 7)
+/// freed, which round c − (1, 0) stay marked.
+#[test]
+fn the_guard_frees_round_its_own_cell_with_the_fix() {
+    let fits = [[8, 7], [9, 7], [7, 8], [7, 7]];
+    let mut seen = false;
+    for seed in 1..10 {
+        let mut o = objects();
+        let mut on = pile_of(&mut o, &[(WIDE, [9, 8])]);
+        let mut off = on.clone();
+        let (_, draws_on) = guard(&mut on, &mut o.clone(), monster(MON), seed);
+        let (guarded, draws) = shifted(&mut off, &mut o, monster(MON), seed, false);
+        assert!(guarded);
+        assert_eq!(draws, draws_on);
+        let c = fits[draws[0].1 as usize % fits.len()];
+        assert_eq!(off.objects[1].position, [c[0], c[1], 0]);
+        assert_eq!(off.guard, Some(c));
+        if c == [8, 7] {
+            seen = true;
+            let t = |pile: &Pile, x, y| pile.cells.get(x, y, 0).unwrap().tile_data & OBSTACLES;
+            for [x, y] in [[9, 7], [7, 7]] {
+                assert_eq!(t(&off, x, y), 0);
+                assert_ne!(t(&on, x, y), 0);
+            }
         }
     }
     assert!(seen);
@@ -352,12 +398,12 @@ fn a_pile_fits_where_its_footprints_way_in_and_ring_allow() {
     let mut o = objects();
     let pile = ringed(&mut o);
     let cells = grass(16);
-    assert!(pile.fits_at(&cells, &mut o, [0, 0, 0], LAND));
-    assert!(pile.fits_at(&cells, &mut o, [7, -8, 0], LAND));
-    assert!(!pile.fits_at(&cells, &mut o, [0, 0, 0], PlaceZone { id: 1, ..LAND }));
+    assert!(pile.fits_at(&cells, &mut o, [0, 0, 0], LAND, true));
+    assert!(pile.fits_at(&cells, &mut o, [7, -8, 0], LAND, true));
+    assert!(!pile.fits_at(&cells, &mut o, [0, 0, 0], PlaceZone { id: 1, ..LAND }, true));
     let mut c = grass(16);
     at(&mut c, 8, 8).tile_data |= OBSTACLES;
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     // No way in: the eight map cells round the entrance each refused once.
     let mut c = grass(16);
     let refuse: [fn(&mut Cell); 5] = [
@@ -370,9 +416,9 @@ fn a_pile_fits_where_its_footprints_way_in_and_ring_allow() {
     for (k, [dx, dy]) in NEIGHBOURS.into_iter().enumerate() {
         refuse[k % 5](at(&mut c, 8 + dx, 8 + dy));
     }
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
-    // The way in's zone is not tested (the T5a candidate): a building's (SE, S, SW) only way in
-    // of zone 1, the ring's open arc the rest. A water zone's needs water.
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
+    // The way in's zone is not tested (RMG-QUIRK-30 on): a building's (SE, S, SW) only way in of
+    // zone 1, the ring's open arc the rest. A water zone's needs water.
     let mut building = pile_of(&mut o, &[(BUILD, [8, 8])]);
     building.trace();
     building.mark_ring(&mut o);
@@ -380,17 +426,38 @@ fn a_pile_fits_where_its_footprints_way_in_and_ring_allow() {
     at(&mut c, 8, 9).mark(1, true);
     at(&mut c, 9, 9).tile_data &= !KEPT;
     at(&mut c, 7, 9).tile_data &= !KEPT;
-    assert!(building.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(building.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     let water = PlaceZone {
         water: true,
         ..LAND
     };
-    assert!(!building.fits_at(&c, &mut o, [0, 0, 0], water));
+    assert!(!building.fits_at(&c, &mut o, [0, 0, 0], water, true));
     // Two closed stretches of the ring: two arcs.
     let mut c = grass(16);
     at(&mut c, 7, 7).tile_data &= !FREE;
     at(&mut c, 9, 9).tile_data &= !FREE;
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
+    assert_eq!(o.take_fault(), None);
+}
+
+// covers: RMG-TRS-007
+/// RMG-QUIRK-30 off (`strict-fixed`): the way in's map cell must be of the zone. A building's way
+/// in below it (S) of zone 1: with SE and SW kept free the pile still fits through them; without,
+/// it fits only with the flag on (the way in opening into zone 1).
+#[test]
+fn a_piles_way_in_keeps_to_its_zone_with_the_fix() {
+    let mut o = objects();
+    let mut building = pile_of(&mut o, &[(BUILD, [8, 8])]);
+    building.trace();
+    building.mark_ring(&mut o);
+    let mut c = grass(16);
+    assert!(building.fits_at(&c, &mut o, [0, 0, 0], LAND, false));
+    at(&mut c, 8, 9).mark(1, true);
+    assert!(building.fits_at(&c, &mut o, [0, 0, 0], LAND, false));
+    at(&mut c, 9, 9).tile_data &= !KEPT;
+    at(&mut c, 7, 9).tile_data &= !KEPT;
+    assert!(building.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
+    assert!(!building.fits_at(&c, &mut o, [0, 0, 0], LAND, false));
     assert_eq!(o.take_fault(), None);
 }
 
@@ -404,16 +471,16 @@ fn a_ring_entrance_refuses_unless_every_object_is_removable() {
     let mut c = grass(16);
     at(&mut c, 7, 7).tile_data |= ENTRANCE;
     let pile = ringed(&mut o);
-    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     let mut guarded = pile.clone();
     guarded.guard = Some([3, 3]);
-    assert!(!guarded.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!guarded.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     let mut pile = pile_of(&mut o, &[(BUILD, [8, 8])]);
     pile.trace();
     pile.mark_ring(&mut o);
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     at(&mut c, 7, 7).tile_data &= !ENTRANCE;
-    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
 }
 
 // covers: RMG-TRS-007
@@ -436,7 +503,7 @@ fn a_guards_entrance_keeps_off_the_edge_and_other_monsters() {
         ([0, 6, 0], true),
     ] {
         assert_eq!(
-            pile.fits_at(&cells, &mut o, offset, LAND),
+            pile.fits_at(&cells, &mut o, offset, LAND, true),
             fits,
             "{offset:?}"
         );
@@ -444,9 +511,9 @@ fn a_guards_entrance_keeps_off_the_edge_and_other_monsters() {
     pile.guard = Some([8, 5]);
     let mut c = grass(16);
     o.add(&mut c, BUILD, [7, 4, 0]);
-    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     o.add(&mut c, MON, [9, 6, 0]);
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     assert_eq!(o.take_fault(), None);
 }
 
@@ -460,11 +527,11 @@ fn the_box_refuses_a_cell_not_kept_over_an_entrance() {
     at(&mut pile.cells, 9, 9).tile_data &= !KEPT;
     pile.bounds = [8, 8, 10, 10];
     let mut c = grass(16);
-    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
-    assert!(pile.fits_at(&c, &mut o, [7, 0, 0], LAND));
-    assert!(pile.fits_at(&c, &mut o, [0, 7, 0], LAND));
+    assert!(pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
+    assert!(pile.fits_at(&c, &mut o, [7, 0, 0], LAND, true));
+    assert!(pile.fits_at(&c, &mut o, [0, 7, 0], LAND, true));
     at(&mut c, 9, 9).tile_data |= ENTRANCE;
-    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND));
+    assert!(!pile.fits_at(&c, &mut o, [0, 0, 0], LAND, true));
     assert_eq!(o.take_fault(), None);
 }
 
@@ -478,7 +545,7 @@ fn a_fits_faults_are_refused() {
     let mut o = objects();
     let cells = grass(16);
     let refused = |pile: &Pile, cells: &Cells, o: &mut Objects, at, fault| {
-        assert!(!pile.fits_at(cells, o, at, LAND));
+        assert!(!pile.fits_at(cells, o, at, LAND, true));
         assert_eq!(o.take_fault(), Some(fault));
     };
     let mut empty = Pile::new();
@@ -534,7 +601,14 @@ fn place(
         generator: zg,
         zone: &z,
     };
-    let placed = pile.place_in_zone(&mut Stream::new(seed, &mut log), cells, o, &zone, spacing);
+    let placed = pile.place_in_zone(
+        &mut Stream::new(seed, &mut log),
+        cells,
+        o,
+        &zone,
+        spacing,
+        true,
+    );
     (placed, log.draws)
 }
 
@@ -783,6 +857,8 @@ struct Build {
     creatures: Vec<GuardCreature>,
     zone: Zone,
     zg: ZoneGenerator,
+    /// The piles' quirks off (`strict-fixed`: RMG-QUIRK-15, -29, -30).
+    fixed: bool,
 }
 
 impl Build {
@@ -810,14 +886,17 @@ impl Build {
                 ..zone(0)
             },
             zg: zone_generator([0, 0, 16, 16]),
+            fixed: false,
         }
     }
 
-    /// What a build reads of its generators `gens` and creatures, with the limits `lim`.
+    /// What a build reads of its generators `gens` and creatures, with the limits `lim`, the
+    /// piles' quirks off when `fixed`.
     fn input<'a>(
         gens: &'a ObjectGenerators,
         creatures: &'a [GuardCreature],
         lim: &'a TypeLimits,
+        fixed: bool,
     ) -> PileInput<'a> {
         PileInput {
             choose: reads(gens, lim),
@@ -828,6 +907,9 @@ impl Build {
                 values: &crate::guards::tests::TABLES,
                 roe_guard_walk: true,
             },
+            pile_unguarded: !fixed,
+            pile_guard_shift: !fixed,
+            pile_way_in_other_zone: !fixed,
         }
     }
 
@@ -835,7 +917,7 @@ impl Build {
     /// with 1: whether built and the draws.
     fn run(&mut self, pile: &mut Pile, low: i32, high: i32) -> (bool, Vec<(u32, u32)>) {
         let lim = limits();
-        let input = Self::input(&self.gens, &self.creatures, &lim);
+        let input = Self::input(&self.gens, &self.creatures, &lim, self.fixed);
         let zone = PileZone {
             index: 0,
             generator: &self.zg,
@@ -915,6 +997,39 @@ fn a_pile_without_a_fitting_monster_stays_unguarded() {
 }
 
 // covers: RMG-TRS-006, RMG-TRS-012
+/// RMG-QUIRK-15 off (`strict-fixed`): the same pile without a fitting monster is released as one
+/// whose guard finds no cell: false, the same draws, the pile cleared, every use count back to 0.
+/// With a fitting monster the build guards it as with the flag on.
+#[test]
+fn a_pile_without_a_fitting_monster_is_released_with_the_fix() {
+    let mut b = Build::new(PICK, 1_000, Strength::Average);
+    b.creatures.clear();
+    b.fixed = true;
+    let mut pile = Pile::new();
+    let (built, draws) = b.run(&mut pile, 3_000, 3_000);
+    assert!(!built);
+    assert_eq!(sites(&draws), [P, W, P, W, C, P, W, C]);
+    assert_eq!(
+        pile,
+        Pile {
+            bounds: pile.bounds,
+            ..Pile::new()
+        }
+    );
+    let used: Vec<i32> = b.o.prototypes().iter().map(|p| p.used).collect();
+    assert_eq!(used, [0; 5]);
+    let mut b = Build::new(PICK, 1_000, Strength::Average);
+    b.fixed = true;
+    let (built, draws) = b.run(&mut pile, 3_000, 3_000);
+    assert!(built);
+    assert_eq!(
+        sites(&draws),
+        [P, W, P, W, C, P, W, C, G, PLUS, MINUS, CELL]
+    );
+    assert!(matches!(pile.objects[3].item, Item::Guard(_)));
+}
+
+// covers: RMG-TRS-006, RMG-TRS-012
 /// A guard monster that finds no cell: the pile's objects released and deleted, the pile
 /// cleared, the monster deleted: false, every use count back to 0.
 #[test]
@@ -966,7 +1081,7 @@ fn step(
         zones: &zones,
         connections: &[],
         gens: &gens,
-        pile: Build::input(&b.gens, &b.creatures, &lim),
+        pile: Build::input(&b.gens, &b.creatures, &lim, b.fixed),
         quests: &[],
     };
     let mut log = Log::default();

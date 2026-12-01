@@ -354,7 +354,8 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
             self.objects,
             self.banned,
         );
-        if total == 0 || !pile.guard(self.stream, self.objects, Item::BorderGuard(guard)) {
+        let shift = self.input.pile.pile_guard_shift;
+        if total == 0 || !pile.guard(self.stream, self.objects, Item::BorderGuard(guard), shift) {
             self.objects.deleted(guard);
         } else {
             pile.compute_box();
@@ -406,6 +407,7 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
                 self.objects,
                 &input.zone(g),
                 NEAR_SPACING,
+                input.pile.pile_way_in_other_zone,
             ) {
                 self.committed(placement);
                 return true;

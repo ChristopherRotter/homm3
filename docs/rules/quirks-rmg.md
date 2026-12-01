@@ -184,9 +184,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: the strongest monster in range below the value, or the pile not placed.
 - Impact: gameplay-altering (valuable treasure unguarded)
 - Sources: code reading (survey §2.4)
-- Flag: `quirk.rmg.pile_unguarded`
-- Defaults: faithful = on, fixed = off
-- Regression test: the `faithful` side since E14 T5d (`h3-rmg`'s `a_pile_without_a_fitting_monster_stays_unguarded`; the point `Pile::build` in `treasures.rs`); the flag and its other side at T5e
+- Flag: `quirk.rmg.pile_unguarded` (registry position 70, E14 T5e)
+- Defaults: faithful = on, fixed = off: the pile not placed (the second of the two intended behaviours: no monster is invented, no draw added): released as one whose guard finds no cell (its objects released and deleted, `Pile::release`; RMG-TRS-012), the build refused, the band's next try follows. Measured alone (E14 T5e, the corpus): step 10 changes in 1 case of 25 (`m1-2p-ready`), steps 1 to 9 never.
+- Regression test: `h3-rmg`'s `a_pile_without_a_fitting_monster_stays_unguarded` (on, since E14 T5d) and `a_pile_without_a_fitting_monster_is_released_with_the_fix` (off: refused with the same draws, every use count back to 0; a fitting monster still guards); the point `Pile::build` in `treasures.rs`; through the profiles, `h3-pack-rmg`'s `arbitrary_settings_never_panic` (`strict-fixed`) and `the_corpus_with_the_piles_fixed_differs_from_step_10_on` (the three flags off: the oracle's draws and dumps through step 9 in all 25, step 10 changed in 22; E14 T5e)
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-16 — Generated Witch Huts' 16-bit skill mask
@@ -361,9 +361,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: the cells freed round the guard's own cell (offsets (0, 0)), its own cell stored as its entrance.
 - Impact: gameplay-altering (guarded treasure reachable without the fight, as RMG-QUIRK-15, far more often)
 - Sources: code reading (survey §2.4, E14 T5d); the corpus's draws equal the phase oracle's with it as read
-- Flag: `quirk.rmg.pile_guard_shift` (registered at T5e, E14 decision 21)
-- Defaults: faithful = on, fixed = off
-- Regression test: the `faithful` side since E14 T5d (the corpus to step 10, `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10`); the flag and its other side at T5e
+- Flag: `quirk.rmg.pile_guard_shift` (registry position 71, E14 T5e, decision 21)
+- Defaults: faithful = on, fixed = off: offsets (0, 0), the cells freed round the guard's own cell and that cell recorded as its entrance (the monsters' and Border Guards' templates have their entrance at their anchor, so this is also the guard's own template's offsets); a Keymaster's Tent's Border Guard alike (`Pile::guard` serves both). Measured alone (E14 T5e, the corpus): step 10 changes in 20 cases of 25, steps 1 to 9 never.
+- Regression test: on, `h3-rmg`'s `the_guard_frees_round_the_last_treasures_offsets` and the corpus to step 10 (`h3-pack-rmg`'s `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10`, since E14 T5d); off, `the_guard_frees_round_its_own_cell_with_the_fix` (the same draws, the guard's own cell recorded, its marked neighbours freed); through the profiles, `arbitrary_settings_never_panic` (`strict-fixed`) and `the_corpus_with_the_piles_fixed_differs_from_step_10_on` (the three flags off: the oracle's draws and dumps through step 9 in all 25, step 10 changed in 22; E14 T5e)
 - Decided by / date: the user, 2026-12-01 (E14 decision 22)
 
 ### RMG-QUIRK-30 — A pile's way in may lie in another zone
@@ -373,9 +373,9 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Intended/expected behavior: the way-in cell in the pile's zone (with the test, 5 / 25 placed piles go elsewhere, 3 / 13 are not placed).
 - Impact: gameplay-altering (minor: a zone's treasure budget reachable from its neighbour)
 - Sources: code reading (survey §2.4, E14 T5a)
-- Flag: `quirk.rmg.pile_way_in_other_zone` (registered at T5e, E14 decision 21)
-- Defaults: faithful = on, fixed = off
-- Regression test: the `faithful` side since E14 T5d (the corpus to step 10); the flag and its other side at T5e
+- Flag: `quirk.rmg.pile_way_in_other_zone` (registry position 72, E14 T5e, decision 21)
+- Defaults: faithful = on, fixed = off: the way in also needs its map cell's zone byte to be the id of the zone the pile is placed in (a band's zone, or a hook's near zone); the next neighbour is tried, none refuses the offset. Measured alone (E14 T5e, the corpus): step 10 changes in 11 cases of 25, steps 1 to 9 never.
+- Regression test: on, `h3-rmg`'s `a_pile_fits_where_its_footprints_way_in_and_ring_allow` and the corpus to step 10 (since E14 T5d); off, `a_piles_way_in_keeps_to_its_zone_with_the_fix` (a way in of zone 1 refused, one in the zone beside it taken); through the profiles, `arbitrary_settings_never_panic` (`strict-fixed`) and `the_corpus_with_the_piles_fixed_differs_from_step_10_on` (the three flags off: the oracle's draws and dumps through step 9 in all 25, step 10 changed in 22; E14 T5e)
 - Decided by / date: the user, 2026-12-01 (E14 decision 22)
 
 ## Considered, not quirks

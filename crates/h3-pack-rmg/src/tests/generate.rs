@@ -567,7 +567,8 @@ proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
     /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 10 over the
-    /// original tables without a panic (exit criterion (d)); a map's
+    /// original tables without a panic (exit criterion (d); `strict-fixed` with every flag off,
+    /// the piles' RMG-QUIRK-15, -29 and -30 among them since E14 T5e); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
     #[test]
@@ -1173,6 +1174,64 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10() {
     assert_eq!(junctions, 7);
     assert_eq!((quests, seers), (121, 120));
     assert_eq!(blocked, ["xl1-6p-c2", "xl2-8p-t4-islands"]);
+}
+
+// covers: RMG-TRS-006, RMG-TRS-007
+/// The piles' quirks fixed over the corpus (E14 T5e): `faithful` with RMG-QUIRK-15's, -29's and
+/// -30's flags off (`quirk.rmg.pile_unguarded`, `quirk.rmg.pile_guard_shift`,
+/// `quirk.rmg.pile_way_in_other_zone`) draws and dumps as the phase oracle through step 9 in every
+/// case and reaches step 10, whose draws differ in 22 of the 25 (equal in `s1-2p`, `s1-2p-dry`,
+/// `s2-2p`). Measured one flag at a time (T5e): RMG-QUIRK-15's off changes step 10 in 1 case
+/// (`m1-2p-ready`), -29's in 20, -30's in 11.
+#[test]
+fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
+    let mut base = h3_pack::BASE_CORE.to_string();
+    for flag in [
+        "quirk.rmg.pile_unguarded",
+        "quirk.rmg.pile_guard_shift",
+        "quirk.rmg.pile_way_in_other_zone",
+    ] {
+        let on = format!("\"{flag}\" = true");
+        assert_eq!(base.matches(&on).count(), 1, "{flag}");
+        base = base.replace(&on, &format!("\"{flag}\" = false"));
+    }
+    let packs = [
+        (base.as_str(), ""),
+        (h3_pack::AB_CORE, AB_RMG),
+        (h3_pack::SOD_CORE, SOD_RMG),
+    ];
+    let cores: Vec<&str> = packs.iter().map(|(core, _)| *core).collect();
+    let core = core(&cores, "base:faithful");
+    let part = compile(&packs, "base:faithful").unwrap();
+    let kept = kept_phases();
+    let memory = kept_zone_memory();
+    let mut equal = Vec::new();
+    for case in 0..CORPUS.len() {
+        let (id, s, seed, _) = corpus_settings(case);
+        let mut t = Phases {
+            memory: memory.get(id).cloned().unwrap_or_default(),
+            ..Phases::default()
+        };
+        generate(&core, &part, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let (phases, cells) = &kept[id];
+        // Step 7 only where the original called `rmg_junction_zone_paths`.
+        for phase in [
+            "setup", "template", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        ] {
+            if let Some(oracle) = phases.get(phase) {
+                assert_eq!(t.phases.get(phase), Some(oracle), "{id} {phase}");
+            }
+        }
+        for step in 0..10 {
+            if let Some(oracle) = cells.get(&step) {
+                assert_eq!(t.cells.get(&step), Some(oracle), "{id} cells {step}");
+            }
+        }
+        if t.phases.get("10") == phases.get("10") {
+            equal.push(id);
+        }
+    }
+    assert_eq!(equal, ["s1-2p", "s1-2p-dry", "s2-2p"]);
 }
 
 // covers: RMG-ZON-010, RMG-ZON-011, RMG-TRS-004
