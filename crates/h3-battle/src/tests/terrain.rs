@@ -182,6 +182,63 @@ fn an_anchor_may_lie_in_the_row_of_its_obstacles_height() {
 /// The original draws each usual type at most once in a battle (its sampler over the types is
 /// set up once, 0x4667F8) and goes on with the next type after one without a place (0x466858):
 /// one-hex types `a`, `b` and `c` and a `spire` too tall for the field.
+/// Whether no obstacle of `ps` blocks another's anchor and no two share one.
+fn anchors_kept_free(ps: &[h3_contracts::Obstacle]) -> bool {
+    let anchors: Vec<u8> = ps.iter().filter_map(|o| o.anchor).collect();
+    let distinct: BTreeSet<u8> = anchors.iter().copied().collect();
+    distinct.len() == anchors.len()
+        && ps.iter().all(|o| {
+            o.hexes
+                .iter()
+                .all(|h| o.anchor == Some(*h) || !distinct.contains(h))
+        })
+}
+
+// The original's placement wants none of the flags `0x3F` on an anchor or a blocked hex, and the
+// anchor bit `0x1` marks every usual obstacle's anchor, blocked or not (0x4660BD, 0x46612B,
+// 0x466A5D; installation.md §7.66): a later obstacle neither blocks an earlier one's anchor nor
+// anchors there.
+// covers: BAT-GEO-004
+#[test]
+fn a_later_obstacle_keeps_off_an_earlier_ones_anchor() {
+    // Types that leave their anchor free: each blocks the hex to its right, or that one and the
+    // one above it.
+    let right: &[(i8, i8)] = &[(1, 0)];
+    let up: &[(i8, i8)] = &[(1, 0), (1, -1)];
+    let free = void_with(&[
+        ("r1", 2, 1, right),
+        ("r2", 2, 1, right),
+        ("r3", 2, 1, right),
+        ("r4", 2, 1, right),
+        ("u1", 2, 2, up),
+        ("u2", 2, 2, up),
+        ("u3", 2, 2, up),
+        ("u4", 2, 2, up),
+    ]);
+    let plain = ruleset();
+    for (r, name) in [(&free, "void"), (&plain, "plain")] {
+        for seed in 0..200u64 {
+            let ps = pieces(r, name, seed);
+            assert!(anchors_kept_free(&ps), "{name} {seed}: {ps:?}");
+        }
+    }
+    // An obstacle that blocks its own anchor is no other's: the check holds it apart.
+    let own = |hexes: std::vec::Vec<u8>, anchor| h3_contracts::Obstacle {
+        hexes,
+        anchor: Some(anchor),
+        kind: None,
+    };
+    assert!(anchors_kept_free(&[own(std::vec![20, 21], 20)]));
+    assert!(!anchors_kept_free(&[
+        own(std::vec![21], 20),
+        own(std::vec![20], 19)
+    ]));
+    assert!(!anchors_kept_free(&[
+        own(std::vec![21], 20),
+        own(std::vec![22], 20)
+    ]));
+}
+
 // covers: BAT-GEO-004
 #[test]
 fn usual_types_are_drawn_once_each_and_one_without_a_place_is_passed_over() {

@@ -6366,8 +6366,9 @@ blocks an earlier one's anchor, nor anchors there**; an absolute obstacle sets o
 (0x4668A0) and no anchor. 32 of the base pack's 61 usual types leave their anchor unblocked.
 `terrain::placement` tests only the blocked hexes, as VCMI 1.7.5 (`BattleInfo::setupBattle`
 inserts the blocked tiles alone, `lib/battle/BattleInfo.cpp` L252-L287); the wiki is silent.
-BAT-Q50 (1) chose the original's generator over VCMI's: fix candidate D-5. (§7.15's removal of a
-hex two obstacles share then concerns the engine's own draws only.) **Draw-exactness**, for
+BAT-Q50 (1) chose the original's generator over VCMI's: since 2026-12-01 (D-5) `placement` refuses
+an anchor or a blocked hex among the hexes blocked and the earlier usual obstacles' anchors. (§7.15's
+removal of a hex two obstacles share then concerns the engine's own draws only.) **Draw-exactness**, for
 ADV-QUIRK-5's "the layouts match the original's": the C runtime's `rand` seeded at 0x463A08 from
 the tile, then 0x466290's draws (random(5, 12), random(1, 100), the absolute sampler, the type
 sampler over 0 to 90 set up once, an anchor sampler over 18 to 168 per tried type, each through
