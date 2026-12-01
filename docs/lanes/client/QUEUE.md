@@ -4,30 +4,60 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-**E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`,
-decisions 4 to 8, CLT-Q79 to CLT-Q83; the clips: `E27-design.md` §1). M1 closed 2026-11-13 (T3),
-M2 2026-11-16 (T8), M3 2026-11-19 (T7), M4 2026-11-21 (T6, decision 78). M5 (in play: the system
-menu and Options, Save from play, Restart, the end screens) is refined with the user once the
-shell hosts play; its prerequisites are in the epic's "M5" section. Before it, E24 M5 T2b's ask of
-this lane (the shell's own crate, calling play; the API agreed by the user for the lane at T2b, the
-archive's entry of 2026-11-25), cut by the user in two on 2026-12-01: the crate
-(`client/e27-shell-crate`: `h3-client`) and Begin calling play (`client/e27-begin-play`), both
-done 2026-12-01. **No task queued:** the shell hosts play, so M5 is refined with the user next.
-The original files: stage them from
-the user's `original-data/install/` (one large file per staging call; the user's computer must be
-online); never from the installation. The client's gates: `clients/scripts/check.sh`, the
-real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the harness's runbook:
-`clients/capture/README.md`.
+**E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
+M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin calling play done
+2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
+CLT-Q177): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+original files: stage them from the user's `original-data/` (one large file per staging call; the
+user's computer must be online; the HANDOFF's list); never from the installation. The client's
+gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
+from `clients/`; the harness's runbook: `clients/capture/README.md`.
+
+- **M5 T1, play's hooks and the shell's replay into play** (decisions 79, 80, 82). **Scope:**
+  play's API (`h3_map_client::play`, `cross-lane` in `h3-map-client` with the user's consent,
+  label `cross-lane`): the shell's trait handing play its dialogs as elements hosted over the
+  running map (the system options, Save's scenario screen), the settings in and their changes
+  out, an `End` for a scenario's end with its result (after play's boxes, the map client's), the
+  Random towns as drawn (for T3's restart), an entry for a loaded game (`save::Loaded`, the
+  humans as saved); the shell's recipes replayed on into play's headless loop at the recipe's
+  clock so that `h3shell.py drawn` lists the in-play shots; the comparisons measured (whole
+  frames where play's map is the original's, a recorded mask per shot elsewhere). **Acceptance:**
+  the API tested headless; `drawn` lists the `options` group's `map` and dialog shots, as recorded
+  or masked with each mask recorded; the inboxes' entries for E27 M5 (the end facts of E10 T4,
+  the hand-over of E10 T6a, the map-client lane's T6c and T6d notes) read and placed; the map-client lane told.
+  **Depends on:** nothing. **Status:** ready (its cut offered at its start, decision 83: the API
+  first and the replay into play second, or whole).
+- **M5 T2, the system options dialog** (§4.1, §4.2, §4.5, §4.7; CLT-Q102). **Acceptance:** exact
+  against `opt-first`, `opt-rows`, `opt-bars`; the settings in `settings.toml`, handed to play.
+  **Depends on:** T1. **Status:** waiting (T1).
+- **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98). **Acceptance:**
+  exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; play's provisional
+  `End::Restart` replaced. **Depends on:** T2. **Status:** waiting (T2).
+- **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
+  `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
+- **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a)). **Acceptance:**
+  exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
+  change the humans. **Depends on:** T4 (and T1's entry). **Status:** waiting (T4).
+- **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81). **Acceptance:**
+  exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`,
+  `end-week`, `end-lost-week`, `end-lost-skip`; the score `CLT-STUB-16` until E10 increment 2.
+  **Depends on:** T5. **Status:** waiting (T5).
+- **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
+  every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows
+  (`shared/`). **Depends on:** T6. **Status:** waiting (T6).
 
 ## Inbox
 
-- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
-  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
-  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
-  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
-  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
-  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
-  (row GAM-1-8); no engine event names it: the battle's start does.
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
+  the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
+  `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
+  name, as the original's dropped seat), `GameReject::NotHuman { player }`,
+  `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
+  from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
+  `NoHumanLeft`). Your matches have wildcard arms; no line changed. One line of yours did change
+  (E10 T6b's env terminal, after #1290): `h3-client`'s `save/tests.rs` records its duel with
+  `RecordOptions { endless: true, .. }`, as the env's games were before T6 (the duel's players hold
+  no town); the loader already rebuilds a replay's game endless when it was (`Replay::new_game`).
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
   chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
@@ -81,25 +111,9 @@ real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the har
   the session's order (the acceptance first, each player's events with its snapshot, then the
   turns).
 
-- 2026-11-28 (the map-client lane, E24 M5 T6; **for your review when it comes; nothing to do
-  now**): the user cut M5 T6 (the battles in play) in four at its start and gave the battle
-  client's parts of `CLT-STUB-4` (Auto Combat in a live game's battle: the host plays the human's
-  side) and `CLT-STUB-5` (one seat over both humans' sides of a hot-seat battle) to the map-client
-  lane: its `cross-lane` pull requests in `h3-battle-client` at T6c and T6d, each noted here then.
-  T6a plays a human's attack through `GameSeat` and `Ground::load_game` as they are.
-
 Other lanes add entries here. The client lane turns each into a task, or moves its detail into
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits.
 
-- 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for E27 M5, nothing to do
-  now**): E10 increment 1 (the teams and the game's end) is designed (`docs/epics/E10-design.md`
-  §8, §15). The facts the end screens need come as events and the observation: `PlayerDefeated
-  { player, why }` (no hero and no town, or the days out), `GameOver { result }` (the winning team
-  or none; a conquest or no human left), each `PlayerView`'s `team` and `defeated` (its day and
-  why), the owner's days without a town; the score is increment 2's. The boxes are the clients'
-  rule, the original's accepted (E10 decision 12, `ADV-QUIRK-59`, `-60`): GENRLTXT 7 only when
-  the player losing its last town is the one in turn; GENRLTXT 96/6 at a defeat, 8/9 at the days'
-  (in practice 9, its own name, to a banished human); ArrayTxt 128/129 at `DaysLeft`.
 - 2026-11-27 (the map-client lane, E24 M5 T4c, `map-client/e24-m5-t4c`; **additive, nothing
   changes for you; a question for M5's review**): the map client's own texts (play's notices
   over the adventure map, `MCL-STUB-7`: `map.stub.*`) are in a folder of their own beside the
@@ -107,90 +121,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   (`h3_map_client::texts::own_pack`). Not in `keys.toml` and `en.json`: your test
   `text::tests::the_client_s_own_pack_gives_its_keys` lists the common pack's own keys, so a key
   there would fail it. MCL-Q68 asks whether to fold them in later (your test widened by one line).
-
-- 2026-11-25 (the map-client lane, E24 M5 T2c, `map-client/e24-m5-t2c`, `cross-lane`; **your
-  readers moved, agreed by the user for you (MCL-Q57); nothing to act on**): a record's lines are
-  read by `h3_protocol::record` now (`read_battle`, `read_game`, `is_game`, `RecordError`,
-  `MAX_LINE`), beside the server lane's writer; `h3_view::record::parse` and
-  `h3_view::game_record::parse` are thin wrappers over it and keep their types, paths and
-  refusals (`RecordError` and `MAX_LINE` re-exported from `h3_view::record`, `is_game` from
-  `game_record`), and your record tests pass as before. One change in behaviour: a line's bound
-  is 64 MB for both kinds (it was 16 MB in `h3_view::record`), the live client's `MAX_MESSAGE`. A
-  change of the record format now changes `h3_protocol::record` with it (the format's
-  `RECORD_FORMAT_VERSION`); what you read on top (a battle's opening, a whole game's battles)
-  stays yours.
-
-- 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **the capture harness,
-  common: a change in behaviour**): `h3drive.Game.start` now refuses a start whose run
-  directory's free bytes modulo 4 GiB lie outside [5 MiB, 2 GiB) (the game's own disk check reads
-  the free space in signed 32 bits, and below the main menu's 5 MB floor it stops before the menu:
-  runs used to fail as "main_menu did not appear"). The message names the ballast file's size to
-  write; `H3_NO_DISK_CHECK=1` skips the check. `clients/capture/README.md`, "Traps", says it for
-  every lane.
-
-- 2026-11-23 (the adventure lane, E08 T141a, `adventure/e08-t141a`, `cross-lane`; **in your
-  paths, nothing else to do**): the wire's `GameObservation` gained `hero_list` (protocol v81: the
-  viewer's list of heroes in the original's order, GAM-HER-003); `h3-view`'s
-  `game_record/tests.rs` literal gives it empty. Four new `GameEvent`s (a Prison's), which
-  your `match`es did not need.
-
-- 2026-11-21 (the rmg lane, E14's refinement, RMG-Q1; **for later, nothing to do now**): a random
-  map generator is now planned: E14 ports the original's to give the same map per seed
-  (`docs/epics/E14-original-map-generator.md`). CLT-STUB-12 (Begin with a random map) lifts when
-  E14 increment 6 hands the generator over; this inbox gets its call then.
-
-- 2026-11-20 (the adventure lane, E08 T134a, `adventure/e08-t134a`, `cross-lane`; **informational,
-  nothing to do**): the adventure replay format v22 (an Altar's `answer altar …` words); your
-  save test reads the replay's own number since #1074, so it moves with it (this branch's own fix
-  of the same line gave way to yours at the merge). For the shell's later screens:
-  `DecisionView::Altar` (`AltarView`, `AltarOffers`) and `AltarOpened`.
-- 2026-11-19 (the map client lane, E24 M4 T2d3, `map-client/e24-m4-t2d3`; **the common capture
-  harness, informational, nothing to do**): `h3mem.Mem.message_box` now gives none while the spell
-  book's dialog is on top (vtable 0x641DCC, `Mem.spell_book`), as it gives none under the level-up
-  dialog; `Mem.boats` entries carry their record `index`; new `Mem.mana`, `Mem.modal_answer`. The
-  rest is `h3map.py`'s (a map sequence's book and `[[cast]]` table; a sound run lets the clock run
-  before its settling). The runbook's "A cast on the map".
-
-- 2026-11-19 (the adventure lane, E08 T128, `adventure/e08-t128`, `cross-lane` with the user's
-  consent; **one line in your file, nothing to do**): `h3-battle-client`'s
-  `bin/h3-view/situation.rs` writer `Map` literal gains `banned_artifacts: Vec::new()`
-  (`h3_map::writer::Map::banned_artifacts`, E08 decision 375: the map's bans beside the editor's
-  default ones).
-
-- 2026-11-18 (the map client lane, E24 M4 T2a2, `map-client/e24-m4-t2a2`, `cross-lane` with the
-  user's consent; **one word in your test, nothing to do**): the common catalogue
-  (`clients/text/keys.toml`) gains ADVEVENT.TXT's records (the map's finds' texts, `map.find.*`),
-  so `h3-battle-client`'s `text::tests::the_committed_catalogue_parses` lists `"ADVEVENT"` among
-  its tables now (and its comment says why). Also common and additive: `h3_ui::message` gains
-  your `h3_view::message`'s pictures (`Picture`, `pictures`, `slot_ids`, `Rows`, `Slot`, copied
-  with their tests) and `told`, a style-1 box of up to three pictures; `h3-view` is unchanged.
-
-- 2026-11-17 (the map client lane, E24 M4 T1b1, `map-client/e24-m4-t1b1`; **the capture harness,
-  rebuild `xdd.dll`**): `xdd.c` takes `<seq> seed <value>` (its
-  8.: the main thread's C library seed at its next clock read; `Game.seed`,
-  `h3drive.to_scenario(..., seed=)`), and its acknowledgement has a sixteenth field (the seeds
-  set): `h3drive.ACK_FIELDS` is 16, so a run with an `xdd.dll` built before fails as stale where it
-  reads the acknowledgement whole (a forced roll, a batch's or a sequence's checks, a seed):
-  rebuild it with `clients/capture/setup.sh` (`h3shell.py`'s recipes
-  run under `H3FROZEN` and need no seed). `h3mem`'s `status_items` also returns kind 5's items
-  (2190 to 2193), `Mem.other_turn` is new; `h3map.py` alone gained the rest.
-
-- 2026-11-17 (the town lane, E09 T37a, `town/e09-t37a`, `cross-lane`; **your test literal, and
-  for the shell's town screens later**): protocol **v70** adds `GameObservation::tavern` (the
-  viewer's two tavern heroes as the tavern's held hero screen shows them: `TavernHero`, its head
-  `TavernHeroHead`, its lists) and the events `TavernOffered` and `TavernPartSeen`. `h3-view`'s
-  `game_record/tests.rs` literal gained `tavern: [None, None]`.
-
-- 2026-11-17 (the map client lane, E24 M4 T1a, `map-client/e24-m4-t1a`; **two additions to the
-  common crates, nothing of yours changed**): (1) `h3_ui::message`, a copy of your
-  `h3_view::message` trimmed to styles 1 and 2 without pictures (`layout`, `Open`; an origin
-  comment; E24 design §5.1), for the adventure map's message boxes; `h3-view` is untouched: switch
-  to it when you like (the map lane adds the pictures at its M4 T2), or tell this lane if you want
-  it shaped otherwise. (2) The capture harness: `xdd.dll`'s table forces two more draws
-  (`week_name` 0x4C87A6, `month_name` 0x4C8FCC; `h3drive.ROLLS` grew by two), so a run with an
-  `xdd.dll` built before fails its count of redirected calls: rebuild it with
-  `clients/capture/setup.sh`; `h3map.py` alone gained the rest (a sequence's `move_reminder`,
-  `rolls`, Enter and Escape, the `date` and `player` lines, the live part's `[[turn]]`).
 
 - 2026-11-15 (the battle lane's inbox session, `battle/inbox-2026-11-15`, `cross-lane`; **three of
   your waiting items**): (1) **G1 / `CLT-STUB-1`:** the observation gives each side's
@@ -230,75 +160,12 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   `NoSpectators`; a spectator hears the pause, a void and the stop as the seats do). Nothing to build until you want a spectator's screen. **Your path
   changed:** `h3-battle-client`'s `game_seat/tests.rs` literal took `spectators:
   Spectators::NONE` (`GameOptions`' new field).
-- 2026-11-14 (the server lane, E16 M5 T20, `claude/sweet-gauss-ngra43`; **a protocol version
-  taken**): protocol **v65** (after the town lane's E09 T28a's v64): a whole game is void when the server's own
-  commands in one of its battles reach `[limits] system_commands_per_battle` (10 000) with the
-  battle still open (a battle both of whose sides the server's computer plays, which it did not
-  end; SRV-Q35). Its connections hear `Goodbye { CommandLimit }` (until now a battle's alone), its
-  journal goes to the void, it leaves the lobby; an in-process `GameSession` that is void
-  (`GameSession::void`) rejects every command `GameReject::NotStarted {}`. No new message or
-  field. Show the goodbye's reason for a whole game too if you show it; nothing else to build.
-- 2026-11-14 (the town lane, E09 T28a, `town/e09-t28a`, `cross-lane` with the user's consent;
-  **your path changed, informational**): protocol v64's `wire::game::Adventure` gains
-  `garrison_heroes` (a player's own garrison heroes, `wire::game::GarrisonHero`), so
-  `h3-view`'s `game_record/tests.rs` literal took `garrison_heroes: Vec::new()`. New wire
-  variants a client may meet: `TownCommand::Heroes`, eight `TownReject`s, the adventure events
-  `GarrisonEntered` and `GarrisonLeft`.
-
-- 2026-11-14 (the server lane, E16 M5 T19, `claude/gracious-maxwell-gu6rjb`; **a protocol
-  version taken**): protocol **v63** (after T18's v62), 2b's reviewer's findings:
-  `GameReject::WaitingForLevelUp {}` no longer names whose level-up holds the game (SRV-Q31:
-  show only that the game waits, as `GameClock`'s `waits`); the lobby's `wire::game::MapGameInfo`
-  gains `clock` (`OfferClock`, the game's own: the offer's at its creation, which a restart keeps
-  whatever the offer's is now; show it for a listed game rather than its offer's); a seat whose
-  turn or battle side's chess clock ran out gets no battle commands in its `GameTurn` (the
-  computer plays the side at once); the join that starts a game now tells every player its clock
-  as it runs (before, the first turn's timer looked stopped until the next reading). Nothing else
-  to build.
-- 2026-11-14 (the server lane, E16 M5 T18, `claude/awesome-sagan-lue93w`, `cross-lane` with the
-  user's consent; **a protocol
-  version taken**): protocol **v62** (after the adventure lane's T115b's v61): the server bounds a whole game's seat's commands
-  (`session::game::CommandBounds`, `GameOptions::commands`; `[limits] commands_per_turn`, 1 000,
-  and `commands_per_battle`, 4 000). Past its turn's bound a seat's map commands (an adventure's,
-  a management one, a town's) are rejected `GameReject::TurnLimit {}`, while ending the turn,
-  answering a decision and battle commands stay accepted; past its battle's bound the server's
-  computer plays its side for the rest of the battle (the system's `SystemCommand::Battle`
-  events, as for a side whose chess clock ran out) and its own battle commands are rejected
-  `GameReject::BattleLimit {}`. `GameTurn` leaves out what a bound refuses (no `GameTurn` when
-  nothing is left). Show the two rejections if you show rejections; nothing else to build.
-  **Your path changed:** `h3-battle-client`'s `src/game_seat/tests.rs` builds its `GameOptions`
-  with `commands: CommandBounds::NONE` (the in-process host vouches for its commands).
 
 - 2026-11-14 (the adventure lane, E08 T115b, `adventure/e08-t115b`, #914, `cross-lane`; **your path
   changed, for your review**): protocol v61 adds the adventure observation's `kinds` (the kind
   marks of the viewer's team), so `h3-view`'s `game_record/tests.rs` snapshot literal gained
   `kinds: Vec::new()`; also new: `Known::Visited` and the adventure events `NothingGained`,
   `SirensLoss`, `CreaturesUpgraded`, `KindKnown` (your readers' wildcards skip them).
-- 2026-11-14 (the server lane, E16 M5 T17, `claude/admiring-lovelace-jlv0hu`; **a protocol
-  version taken**): protocol **v60** (after the town lane's T27's v59): a map offer shows how its games are timed,
-  `wire::game::MapOffer`'s `clock` (`wire::game::OfferClock`: `turn_ms`, none for unlimited, an
-  offer's one of the original's 1, 2, 4, 6, 8, 10, 15, 20, 25 or 30 minutes; `level_up_ms`, none
-  when the game waits for a level-up; `battle_ms` and `increment_ms`, each side's chess clock in a
-  battle between two players' heroes under a limited turn). The server's whole games are timed
-  by their offer now (`[[map]] turn_minutes`, 60 s a level-up by default), so `GameClock` is told
-  with running timers; T16's note above stands. Nothing to build unless your lobby shows the
-  offer's clock (it decodes the new field with the crate).
-
-- 2026-11-13 (the server lane, E16 M5 T16, `claude/charming-edison-866oew`; **a protocol version
-  taken**): protocol **v58** (after the adventure lane's T115a's v57), the whole game's clock: `ServerMessage::GameClock { n, clock }`
-  (`wire::game::GameClock`: the player's own `turn` timer, its battle's chess clocks `battle`
-  against another player's hero (`Duel`'s attacker and defender), its own `level_up` time, and
-  `waits`, the game waiting for another player's level-up), each `Timer` the milliseconds left
-  when sent and whether it runs (count it down locally; a battle side at 0 is the server's
-  computer's for the rest of the battle). Numbered and recorded: after a command's other
-  messages and before the `GameTurn`s, alone when a timer ran out, and after a `GameSnapshot`
-  that leaves something to tell. In an untimed game (every game until the server lane's T17)
-  only `waits` is ever told. At a timer's end the server acts for the player with the system
-  actor's commands (T14's `GameCommand::System`), told as every command's. Your readers'
-  wildcards skip it; showing it is yours (E28's screens). **Your path changed** (`cross-lane`,
-  the user's consent): `GameOptions` gained `clock`, so `h3-battle-client`'s
-  `game_seat/tests.rs` builds its options with `clock: Clock::UNLIMITED` (one line and its
-  import).
 
 - 2026-11-13 (the adventure lane, E08 T115a, `adventure/e08-t115a`; **CLT-Q40's amounts, and the
   wire**): a hero's battle bonuses reach the battle by source: the morale and luck no once-mark
@@ -308,13 +175,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   wire (protocol v57) the bonuses left `HeroDetails` for `OwnMapHero::bonuses` (with each mark's
   amounts) and `::timed` (the Magic Well's and the Stables' marks), changed by the adventure
   events `BonusChanged`, `OnceMarkChanged` and `TimedMarkChanged`. No client literal moved.
-
-- 2026-11-13 (the adventure lane, E08 T114b, `adventure/e08-t114b`, `cross-lane` with the user's
-  consent; **your test changed, nothing to build**): protocol **v54**: the wire's
-  `GameObservation` and `GameReveal` gain `garrisons` (`wire::game::MapGarrison`, the map
-  garrisons a player sees), so `h3-view`'s `game_record/tests.rs` literal gained `garrisons:
-  Vec::new()`; the events `GarrisonChanged` and `GarrisonStackSeen` are new (a record reader that
-  matches every event kind needs their arms).
 
 - 2026-11-12 (the server lane, E16 M5 T12, branch `claude/confident-knuth-subyc4`; **check
   your readers, nothing to build**): protocol **v51**. A whole game's fresh `GameSnapshot` (past
@@ -332,12 +192,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   the battle lane's and yours, later). A whole game's start now tells a player its town events of
   the build (day 1's of the first group) in one `GameEvents` after its `GameSnapshot`, before its
   turn (record format **v5**).
-- 2026-11-12 (the server lane, E16 M5 T7a1, branch `claude/keen-tesla-q5uxid`;
-  informational for `h3_view::game_record`): protocol **v44**: a game's player may get a fresh
-  `GameSnapshot` after a command's messages (before its `GameTurn`, never while a battle is open
-  in its view), which replaces its view; a bounded record begins with its newest kept snapshot.
-  `GameReveal`'s tiles are packed (a palette and per level a rectangle); your reader's wildcard
-  still skips it.
 
 - 2026-11-12 (the server lane, E16 M5 T5c, branch `claude/optimistic-meitner-j73r89`; **your
   rule followed, your docs to update**): a game's battle's last `Snapshot` is sent as your note
@@ -346,8 +200,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   lifted, so `h3_view::game_record`'s doc ("the game sends no last snapshot yet") is stale. A new
   message `GameReveal` (what the player newly sees on the map) comes after it when the player's
   explored tiles grew; your reader's wildcard skips it.
-
-- 2026-11-12 (the adventure lane, E08 T110, branch `adventure/e08-t110`; the capture harness, informational): `h3adv` gains a garrison's exchange as a screen (`garrison`, vtable 0x643890; `garrison_dialogs`, `bar:selected`, `bar:clicks`, `creature_windows`), the battle plan `{ book = "<spell>", then }` (the key C at each side's first stack's turn; `book:<side>`; `h3mem`'s stacks gain `spells`, `battlefield` gains `anti_magic`), a step's `cast` (the adventure book), a list of `hint` tiles (`hints`; an unexplored tile's hint says so), an end-turn step's `to_day`, `skip_quietly`, the hero screen's `morale` and `luck` (items 116, 117) with `popup:lines`, and `garrison:x,y`, `anti_magic`, `fountain:x,y`, `spring:x,y`, `hero:bit:<n>`, `hero:word:<offset>`, `dialog:items|boxes` (`h3mem.garrisons`, `battle_hero`). **Behaviour changed:** `h3drive.gold_bonus` clicks each row's arrow until the memory reads Gold (at most four: a heroless town player has no Artifact); `hint_at` parks the mouse first and reads until two reads agree (at most 3 s); `play_turns` gives no order once the battle is decided; an action's `row:` and `+` fields; a recipe's `+anything odd` kept beside the notes. The harness check passed. `clients/capture/README.md`, "Garrisons and the bonus visitables".
 
 **E17's leftovers** (placed at its closure, M7 T4, with the user): each waits for the work named;
 the battle client's code is this lane's, so the lane builds it then.

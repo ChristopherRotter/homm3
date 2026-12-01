@@ -13,9 +13,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   In the inbox: E18's counts rows (CT-66 to CT-85, with the current work), the hygiene seeds
   (`hygienic_town`), E10's sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`.
-- **Open pull requests:** T66's (`town/e09-t66`, `cross-lane`); watch it until it merges. The
-  adventure lane's #1296 (E10 T6) touches the same goldens: the second to merge patches the
-  town hash line (its inbox told).
+- **Open pull requests:** T66's (`town/e09-t66`, `cross-lane`; `master` merged after the
+  adventure lane's #1296, its five new goldens patched); watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -23,9 +22,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   merged in order with its pull requests.
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, v4: T47a2) and
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
-  0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash v43 and replay
-  format v32 since E10 T4, map import v30, adventure part v26, adventure state hash v31), the env's
-  action encoding (v26 by T59b2) and the protocol's (v92 since E10 T4) are bumped `cross-lane`.
+  0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash v43 since E10 T4, replay
+  format v33 since E10 T6, map import v30, adventure part v26, adventure state hash v31), the env's
+  action encoding (v26 by T59b2) and the protocol's (v94 since E10 T6) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans town state v5,
   adventure state v32, encoding v27 (design §135).
@@ -48,7 +47,7 @@ Baseline 92031b6 (#1294 merged; the setup's baseline passed fmt to test, then st
 build; CI's run on 92031b6 for the rest). Six files staged from the PC (the executable, the four
 LODs, the two tars). Decisions 256 (T66 whole, one PR) and 257 (the AI lane's original building
 ids folded in). Built: increment 7's eight roles, the Pond's parameters, `original_id`, the
-checks, part v11; the synthetic pack by hand, the three original packs harvested; the 138
+checks, part v11; the synthetic pack by hand, the three original packs harvested; the 143
 goldens' town hash line moved. TWN-HBL-001 `verified`. No sub-agents.
 
 ### 2026-12-01 — T64 and T65: batch TWN-7 run and scored, the drafts applied

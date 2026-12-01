@@ -127,9 +127,9 @@ pub struct BenchOptions {
     /// `manage`: how many times both heroes' listing is asked for (E08 T52).
     pub queries: u32,
     /// The fixtures' switch (E10 T4, decision 26; `--endless`): the games made endless, defeating
-    /// nobody and never ending, for the E08 fixture maps whose players start without a town. The
-    /// env's games are endless until E10 T6 gives the env its terminal, with the flag or without;
-    /// `build`'s games are made so after their count.
+    /// nobody and never ending, for the E08 fixture maps whose players start without a town (the
+    /// env's `AdventureEnv::endless`, E10 T6b; else a game ends by the rules); `build`'s games are
+    /// made so after their count.
     pub endless: bool,
 }
 
@@ -185,8 +185,9 @@ pub fn run(packs_dir: &Path, root: &Path, options: &BenchOptions) -> Result<Benc
     if options.workload == Workload::Build {
         return builds(&rules, &setup, options);
     }
-    let mut env = AdventureEnv::new(rules, Arc::new(setup), options.seed, options.days)
+    let env = AdventureEnv::new(rules, Arc::new(setup), options.seed, options.days)
         .map_err(super::AdventureCliError::Setup)?;
+    let mut env = if options.endless { env.endless() } else { env };
     let mut result = BenchResult {
         operations: 0,
         steps: 0,

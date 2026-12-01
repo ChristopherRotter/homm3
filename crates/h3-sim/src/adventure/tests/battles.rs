@@ -35,7 +35,9 @@ pub(super) fn battle_setup(rules: &GameRuleset, difficulty: u8) -> (Arc<GameSetu
 /// hero.
 fn battle_env() -> (AdventureEnv, u32) {
     let (setup, near) = battle_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0).unwrap();
+    let env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     (env, tile)
 }
@@ -209,7 +211,9 @@ proptest! {
 #[test]
 fn a_replay_records_a_battle_with_its_actors() {
     let (setup, near) = battle_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     let mut commands = Vec::new();
     let mut rng = Rng::for_stream(2, StreamId::AGENT);
@@ -241,7 +245,7 @@ fn a_replay_records_a_battle_with_its_actors() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
-        endless: true, // the env's game (endless until E10 T6)
+        endless: true, // the env's fixtures' switch (E10 decision 26)
         commands,
         checkpoint_every: 7,
         checkpoints: Vec::new(),
@@ -288,7 +292,9 @@ fn levelled() -> AdventureEnv {
     for hero in &mut setup.heroes {
         hero.details.experience = Some(990);
     }
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::new(setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::new(setup), 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     env.step(RED, Action::move_to(0, tile)).unwrap();
     let mut rng = Rng::for_stream(4, StreamId::AGENT);

@@ -303,6 +303,11 @@ fn the_command_errors_read_well() {
         "player 1 is defeated"
     );
     assert_eq!(GameCommandError::GameOver.to_string(), "the game is over");
+    // E10 T6a (GAM-END-008).
+    assert_eq!(
+        GameCommandError::NotHuman(BLUE).to_string(),
+        "player 1 is not human"
+    );
 }
 
 proptest! {

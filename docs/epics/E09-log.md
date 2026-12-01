@@ -7789,10 +7789,10 @@ original ids folded in** (decision 257, the AI lane's AI-Q46 offer).
   strictness, `the_original_hero_buildings` (each role on its building alone with its value, the
   Pond, every building's id unique, at most 43, the dwellings' 30 to 43 by level); `h3-harvest`'s
   town test (the roles, the Pond's lines and errors, every building's id).
-- **Replays:** the 138 golden adventure replays' `town_ruleset_hash` 0xc830faa47b612bfc to
+- **Replays:** the 143 golden adventure replays' `town_ruleset_hash` 0xc830faa47b612bfc to
   **0x6aa94436113460aa** (both profiles; 94 re-recorded from their commands with nothing else
-  moved, the 44 the re-recording cannot replay through their end patched alike; all 138 verified
-  by `h3 adventure verify`). Nothing else records the town part (the bot reports, the server's
+  moved, the 44 the re-recording cannot replay through their end patched alike, the five of
+  E10 T6's #1296 patched after `master`'s merge; all 143 verified by `h3 adventure verify`). Nothing else records the town part (the bot reports, the server's
   literal unchanged).
 - *Agent's calls* (decision 250's, change freely): `defense` (the code's spelling) over the
   design's `defence`; `visit_primary` an inline table; the visit roles one building a record

@@ -12,6 +12,7 @@ description = "5 random-vs-random games of 28 days on the trades map (E08 T135b2
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-trades-36.h3m",
     "--workload",

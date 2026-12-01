@@ -1,7 +1,8 @@
 //! The game's end in the state (E10 T4; increment 1's design note `E10-design.md` §8 to §13): the
 //! check at the original's moments (GAM-END-006), elimination and the seven days (GAM-END-001,
 //! -002), a defeated player (GAM-END-003, its steps in `end/defeat.rs`), the verdict
-//! (GAM-END-004, -005) and after the end (GAM-END-007).
+//! (GAM-END-004, -005), after the end (GAM-END-007) and the host's hand-over (GAM-END-008, E10
+//! T6a).
 //!
 //! The moments (design note §9): after every accepted command and system command but `EndTurn`
 //! ([`crate::apply`]), at each turn's end after `TurnEnded` and before the outgoing player's
@@ -19,7 +20,7 @@
 //!   and a held rest would run for a hero now in the pool.
 //! - **A game built with no human player** ([`GameState::new`] keeps whether one was) never ends
 //!   by GAM-END-005: it plays to one team, which then wins by conquest (GAM-END-004 without its
-//!   human). The flag is the build's, so the hand-over's cleared `human` flags (GAM-END-008, T6)
+//!   human). The flag is the build's, so the hand-over's cleared `human` flags (GAM-END-008)
 //!   still end a game built with humans once none is left.
 //! - **Nobody left** (every player defeated in one check) ends any game: no human left, no winner.
 //!
@@ -39,7 +40,7 @@ use h3_contracts::PlayerId;
 
 use super::GameState;
 use crate::GameRuleset;
-use crate::command::{GameEvent, Sink};
+use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::end::{Defeat, DefeatReason, EndReason, GameResult};
 
 mod defeat;
@@ -221,6 +222,34 @@ impl GameState {
         self.decisions = None;
         self.rests.clear();
         sink.emit(GameEvent::GameOver { result });
+    }
+
+    /// The host's hand-over of `player` (GAM-END-008; design note §14): its `human` flag
+    /// cleared, so that every reader of it takes the colour as a computer's from then (a battle
+    /// started later, BAT-MOR-004's human side; the verdict, GAM-END-005; its turn start's check,
+    /// its timed and town events), and [`GameEvent::PlayerHandedOver`] told to every player.
+    /// Its turn, its decisions and its pieces stay; [`crate::apply`] then checks the end, so the
+    /// last human handed over ends a game built with humans (`human_at_build` stays as built).
+    /// A defeated player is refused before (`system::run`).
+    ///
+    /// # Errors
+    ///
+    /// `UnknownPlayer` for a player not in the game, then `NotHuman` for one that is not human;
+    /// nothing changed.
+    // rule: GAM-END-008
+    pub(crate) fn hand_over<S: Sink>(
+        &mut self,
+        player: PlayerId,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
+        let state = (self.players.get_mut(player.index()))
+            .ok_or(GameCommandError::UnknownPlayer(player))?;
+        if !state.human {
+            return Err(GameCommandError::NotHuman(player));
+        }
+        state.human = false;
+        sink.emit(GameEvent::PlayerHandedOver { player });
+        Ok(())
     }
 
     /// The outgoing `player`'s count-down at its turn's end, after the turn end's check
