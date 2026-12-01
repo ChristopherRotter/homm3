@@ -126,6 +126,7 @@ fn play(options: &Options) -> Result<String, String> {
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
     let list = Battles::read(&options.record, &options.packs, &options.install, None)?;
     // A walk's and an answer's, in the order they are handed over.
+    // stub: MCL-STUB-16 (a battle another human began against the viewer in its turn: not handed over)
     let mut all: Vec<(u32, u32)> = replay.battles().iter().chain(&answered).copied().collect();
     all.sort_by_key(|&(t, _)| t);
     let handed: Vec<String> = all

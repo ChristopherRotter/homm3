@@ -18,6 +18,14 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the map-client lane, E24 M5 T7a, `map-client/e24-m5-t7a`; **for you to act on: the
+  shell's own crate, first**): the user at T7's start chose that you move the shell out of
+  `h3-battle-client` into a crate of its own (its binary the player's program, calling
+  `h3_map_client::play::play`; the API in the 2026-11-25 entry below), in a session of your lane,
+  beside E24 M5 T7. T7b (the whole game in the window by hand) starts from the shell's Begin if
+  the shell hosts play by then, else from `h3-map-view play`, and the Begin leg follows your move.
+  Since T7a `play` also takes `--script` (a human's command a line, headless) and `--replay` (the
+  game's adventure replay): `h3_map_client::script`, design §5.38.
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
   human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
