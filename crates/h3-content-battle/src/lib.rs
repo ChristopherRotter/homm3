@@ -58,9 +58,9 @@ pub use siege::{
     WallTarget,
 };
 pub use spell::{
-    EffectDuration, EffectEnd, HexStep, MASTERY_NAMES, MAX_AREA_RADIUS, MAX_CHAIN_TARGETS,
-    MAX_MASTERY, MAX_OBSTACLE_HEXES, MAX_SPELL_EFFECTS, ObstacleKind, ObstacleShape,
-    SPECIALIST_LEVELS, SpecialistBonus, SpellAi, SpellAiKind, SpellAiKinds, SpellArea, SpellChain,
-    SpellEffect, SpellMagic, SpellPolarity, SpellTarget, TargetConditions, TargetSide, TimedChange,
-    Usefulness,
+    EffectDuration, EffectEnd, HexStep, LevelValues, MASTERY_NAMES, MAX_AREA_RADIUS,
+    MAX_CHAIN_TARGETS, MAX_MASTERY, MAX_OBSTACLE_HEXES, MAX_SPECIALIST_LEVELS, MAX_SPELL_EFFECTS,
+    ObstacleKind, ObstacleShape, SpecialistBonus, SpellAi, SpellAiKind, SpellAiKinds, SpellArea,
+    SpellChain, SpellEffect, SpellMagic, SpellPolarity, SpellTarget, TargetConditions, TargetSide,
+    TimedChange, Usefulness,
 };

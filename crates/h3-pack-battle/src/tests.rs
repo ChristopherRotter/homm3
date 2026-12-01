@@ -2509,7 +2509,9 @@ fn hero_content_syntax() {
             },
             effects: vec![SpellEffect::Timed(TimedChange::Speed)],
             mass_from: Some(3),
-            specialist: Some(SpecialistBonus::CreatureLevel([3, 3, 2, 2, 1, 1, 0])),
+            specialist: Some(SpecialistBonus::CreatureLevel(
+                LevelValues::new(&[3, 3, 2, 2, 1, 1, 0]).unwrap()
+            )),
             ..SpellMagic::default()
         }
     );
@@ -3220,4 +3222,19 @@ fn a_scenario_carries_its_ranking_and_options() {
         ]
     );
     assert!(parse_scenario(&format!("{head}ranking = 3\n")).is_err());
+}
+
+/// E18's CT-7: a creature-level specialist table takes 1 to `MAX_SPECIALIST_LEVELS` values (an
+/// 8th level of its own), more or none is a syntax error.
+#[test]
+fn a_specialist_table_has_one_to_eight_levels() {
+    let table = "values = [3, 3, 2, 2, 1, 1, 0]";
+    let eight = SYNTHETIC_PACK.battle_replace(table, "values = [3, 3, 2, 2, 1, 1, 0, 9]");
+    assert!(compile(&[&eight], "synthetic:faithful").is_ok());
+    for bad in ["values = []", "values = [1, 1, 1, 1, 1, 1, 1, 1, 1]"] {
+        assert!(matches!(
+            parse_pack(&SYNTHETIC_PACK.battle_replace(table, bad)),
+            Err(BattlePackError::Syntax(_))
+        ));
+    }
 }

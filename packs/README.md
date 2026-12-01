@@ -400,7 +400,8 @@ effects = [{ kind = "timed", change = "speed" }]
 specialist = { kind = "creature_level", values = [3, 3, 2, 2, 1, 1, 0] }
                                    # v9: what a hero specialised in the spell adds to its value
                                    # by a rule of the spell's own: by the stack's creature level
-                                   # 1 to 7, `{ kind = "fixed", amount = 2 }` or `{ kind =
+                                   # from 1 (1 to 8 values, a higher level takes the last; E18's
+                                   # CT-7), `{ kind = "fixed", amount = 2 }` or `{ kind =
                                    # "total", value = 3 }` (the value becomes 3); without it the
                                    # hero's spell_specialty rate scales the value (BAT-MAG-020)
 

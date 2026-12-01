@@ -19,10 +19,10 @@ use h3_content_battle::{
     AbilityDef, AreaShot, AuraTarget, BallisticsRecord, BattleCompileError, BattleCreatureDef,
     BattleCreatureOverride, BattleCreaturePatch, BattlePack, BattleParamsDef, BattleRuleset,
     BattleSpellDef, BattlefieldDef, EffectDuration, EffectEnd, FactionChangeDef, HexStep,
-    MASTERY_NAMES, ObstacleDef, ObstacleKind, ObstacleShape, SPECIALIST_LEVELS, SiegeDef,
-    SiegeFieldDef, SpecialistBonus, SpellAi, SpellAiKind, SpellAiKinds, SpellArea, SpellChain,
-    SpellEffect, SpellMagic, SpellPolarity, SpellTarget, SurrenderDef, TargetConditions,
-    TargetSide, TimedChange, Usefulness, WallKind, WallTarget,
+    LevelValues, MASTERY_NAMES, ObstacleDef, ObstacleKind, ObstacleShape, SiegeDef, SiegeFieldDef,
+    SpecialistBonus, SpellAi, SpellAiKind, SpellAiKinds, SpellArea, SpellChain, SpellEffect,
+    SpellMagic, SpellPolarity, SpellTarget, SurrenderDef, TargetConditions, TargetSide,
+    TimedChange, Usefulness, WallKind, WallTarget,
 };
 use h3_contracts::BattleSetup;
 use h3_pack::{PackError, reference, references};
@@ -871,12 +871,13 @@ impl ObstacleShapeDto {
     }
 }
 
-/// `specialist = { kind = "creature_level", values = [3, 3, 2, 2, 1, 1, 0] }` (or `{ kind =
-/// "fixed", amount = 2 }`, `{ kind = "total", value = 3 }`; pack format v9, E04b T3c).
+/// `specialist = { kind = "creature_level", values = [3, 3, 2, 2, 1, 1, 0] }` (one value per
+/// creature level from 1, at most `MAX_SPECIALIST_LEVELS`; a higher level takes the last) (or
+/// `{ kind = "fixed", amount = 2 }`, `{ kind = "total", value = 3 }`; pack format v9, E04b T3c).
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum SpecialistDto {
-    CreatureLevel { values: [u8; SPECIALIST_LEVELS] },
+    CreatureLevel { values: Vec<u8> },
     Fixed { amount: u16 },
     Total { value: u16 },
 }
@@ -1069,11 +1070,21 @@ impl SpellDto {
                 })
                 .transpose()?
                 .unwrap_or_default(),
-            specialist: self.specialist.as_ref().map(|b| match *b {
-                SpecialistDto::CreatureLevel { values } => SpecialistBonus::CreatureLevel(values),
-                SpecialistDto::Fixed { amount } => SpecialistBonus::Fixed(amount),
-                SpecialistDto::Total { value } => SpecialistBonus::Total(value),
-            }),
+            specialist: self
+                .specialist
+                .as_ref()
+                .map(|b| match b {
+                    SpecialistDto::CreatureLevel { values } => LevelValues::new(values)
+                        .map(SpecialistBonus::CreatureLevel)
+                        .ok_or_else(|| {
+                            BattlePackError::Syntax(String::from(
+                                "a creature-level specialist needs 1 to 8 values",
+                            ))
+                        }),
+                    SpecialistDto::Fixed { amount } => Ok(SpecialistBonus::Fixed(*amount)),
+                    SpecialistDto::Total { value } => Ok(SpecialistBonus::Total(*value)),
+                })
+                .transpose()?,
             obstacle: self
                 .obstacle
                 .as_ref()
