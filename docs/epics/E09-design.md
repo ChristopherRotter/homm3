@@ -4260,3 +4260,328 @@ two one-shot commands together and the two `Garrison`-or-hero choices together; 
 - **Open:** an ally's town (E10's teams, `TWN-STUB-21`; TD-29's count is then the trader's); the
   computer player's trades (E10, E13; E31's §3.6 rows 5 and 7); network play (the transfer's
   message); RoE's tables and editions (E11).
+
+## Part I — increment 7: the buildings for heroes and the map, the creature upgrade
+
+Increment 7's note (decisions 197, 234), written by T63 (2026-12-01, in one session with T62:
+decision 238) from the survey `docs/rules/surveys/E09-hero-buildings.md` (§ numbers are the
+survey's unless they name this note) and the answers at `TWN-Q39` (decisions 239 to 245) and
+`TWN-Q40` (decisions 246 to 249), with T63's agent's calls (decision 250) as the checkpoint
+`TWN-Q41` settled them (decisions 251 to 254, each as recommended: the cut, the exit criteria, the
+env's 14 entries, the drafts and the calls). Its ADR amendments are the drafts in `docs/lanes/town/adr-drafts/`
+(`0028-`, `0017-`, `0016-`, `0015-` and `0013-increment-7.md`), accepted at `TWN-Q41` before
+anything is built, with the cut of §138 and the exit criteria of §139.
+
+### 121. Scope, sources and choices (T63)
+
+**Scope** (decisions 197, 234): the buildings a hero visits once (the Wall of Knowledge, the Order of
+Fire, the Academy of Battle Scholars, the Hall of Valhalla, the Cage of Warlords), the Castle's
+Stables and Lighthouse, the Rampart's Treasury and Mystic Pond, the Tower's Lookout Tower (its
+reveal at the build: the engine has its radius since increment 1, not its build's reveal), the
+Necropolis's Cover of Darkness and Necromancy Amplifier (with the Soul Prison's part, a Grail
+building some random towns start with, §1.2), the town's creature upgrade; the Thieves' Guild's tie
+(decision 236 (1)); T-29's refusal and fallback (decision 240); the views, the env, the protocol,
+the replays and batch TWN-7. **Not here:** the Castle Gate's and Town Portal's triggers (increment
+8, travel; the Castle Gate gives the destination's visitor the buildings visited once, §2.3); the
+Grail buildings' other effects (increment 8); a type-6 specialty's upgrade target (Gelu, Dracon:
+no pack gives the specialty, the heroes' lanes, `TWN-STUB-23`); the handicap and the computer's
+difficulty bonus on the Treasury and the Pond (TD-33, decision 244: E10, E13; `TWN-STUB-24`); the
+computer player's visits and upgrades (E31, §11); network play; RoE's tables (E11; the Conflux's
+elementals' upgrade, §8.2).
+
+**The user's choices** (`TWN-Q39`, `TWN-Q40`): TD-32 the original's triggers (decision 239); T-29
+such maps refused, VCMI's fix the fallback (240); T-30 `fix-optional` (241); TD-34 and TD-35 the
+Cover as the original (242); TD-36 the Cloak alone 0.30 (243); TD-33 the original's, for later
+(244); the survey's agent's calls each accepted (245); **the marks as E08's object marks** (246);
+**the Cover clearing the teams' explored tiles** (247); **the upgrade a one-shot town command**
+(248); **the Necromancy's towns part a derived input of the hero model's share** (249).
+
+**The agent's calls** (decision 250; change freely but where `TWN-Q41` decides):
+1. **One visit for the town's buildings.** `town::guild::visit` (the Mana Vortex, then the
+   learning) becomes `town::buildings::visit`: the original's `town_visit_buildings` in its branch
+   order for each hero (the garrison hero, then the visitor): the Mana Vortex, the Stables, the
+   building visited once; then the guild's learning as today. Its callers are the Vortex's
+   (§122): the visit's end, `TownCommand::Open`, a build (after the Vortex, as today), a town's
+   hire (the hired hero).
+2. **Roles, not factions.** Each effect is a building role of the town part (§122), so a pack's
+   building carries it whatever its faction; the original's faction tests are the base pack's
+   placement of the roles.
+3. **One value for the map's and the town's.** The town's Stables use the adventure part's
+   Stables' points and week mark, the town's Lighthouse the adventure part's Lighthouse's sea
+   points: the original reads one global for each (MOVEMENT.TXT, §3, §5).
+4. **The Lighthouse's towns part a derived per-player value** in the adventure state (§127), set by
+   the game when it can change (the new game, a build, a capture, a town's loss), read where the map's
+   Lighthouses are (`sea_day_points`): no read of the town store from the adventure.
+5. **The Pond in the town store** (the town state v5): its resource and amount, drawn and paid on a
+   week's first day, shown in the owner's town view.
+6. **The Cover's hide after the day's town work**, before the income (§129), its re-reveal
+   E08's `reveal_owned` (ADV-OWN-002; its garrisons and dwellings already there) for every player,
+   with the heroes' scouting radius where the start's reveal lacks it (T69 checks the kinds).
+7. **The upgrade's listing** offers each stack the actor may upgrade and afford, with the town's
+   target only until `TWN-STUB-23` is lifted.
+8. **T-29's fallback in the adventure's visitor**: `AdventureState::town_visitor` and `besieges`
+   take a hero on a town's entrance as its visitor only when it is of the town owner's team or the
+   town is neutral; another team's is met as any hero (GAM-BAT-004's field battle).
+
+### 122. The town part v11 (TWN-HBL-001)
+
+The part's building roles (`BuildingRoles`, `ruleset.rs`) and parameters (`TownParamsDef`) grow,
+the pack's keys flat on the building (`BuildingDto`), `TOWN_RULESET_HASH_VERSION` 10 → **11**:
+
+| Role (pack key) | Value | Base pack's buildings |
+|---|---|---|
+| `visit_primary` | the skill (`attack`, `defence`, `power`, `knowledge`) and the amount (1) | Wall of Knowledge (knowledge), Order of Fire (power), Hall of Valhalla (attack), Cage of Warlords (defence) |
+| `visit_experience` | the amount (1 000) | Academy of Battle Scholars |
+| `stables` | flag | the Castle's Stables |
+| `lighthouse` | flag | the Castle's Lighthouse |
+| `treasury` | the percent (10) | the Rampart's Treasury |
+| `pond` | flag | the Rampart's Mystic Pond |
+| `cover` | the radius (20) | the Necropolis's Cover of Darkness |
+| `necromancy` | the basis points (1 000; 2 000) | the Necromancy Amplifier; the Soul Prison |
+
+At most one visit role a building (`compile.rs`'s checks). The parameters: `pond` with its
+resources in draw order (mercury, sulfur, crystal, gems: the original's table 0x63E668) and its
+amount range (1 to 4). The Lookout's reveal (20) is increment 1's `reveal` and stays. A building's
+roles are read in the every-built set (the Pond and the Necromancy) or the built set (the
+Lighthouse, the Cover, the visit roles), as the original (§4.2, §5, §6, §7).
+
+### 123. The buildings visited once (TWN-ONC-001; decisions 239, 245 (1), (2), 246)
+
+- **The visit** (§121 call 1), for each hero in the order given: a building of the town with a
+  visit role standing (the built set) and the hero not marked for the town: the mark set
+  (`Visits::mark` with the town's object index, E08's once-per-hero marks, decision 246), then the
+  gain. No owner, team or day test (§2): an ally's visitor and an ally's garrison hero take it.
+- **The gain:** `visit_primary` through `HeroChange::GainPrimary` (bounded at the core's
+  `primary_max`: ADV-QUIRK-13's fix, §13.2); `visit_experience` as the Learning Stone's experience
+  (`learning_experience`, HER-EXP-001's truncation: 1 000, 1 050, 1 100, 1 150), then the
+  level-ups (`give_levels`), the scenario's level limit capping it with the mark set (§2.1).
+- **The triggers** (decision 239): the visit's end (`settle_outcome`), `TownCommand::Open`, a build
+  (`build_told`, after its learning and the Vortex: the original's `town_build_effects`), a town
+  event's build, a hire (the hired hero). Not a siege's end (it teaches alone, as today) nor a
+  turn's start: a capturing hero gains at the next opening or visit (§2.3). The Castle Gate's is
+  increment 8's.
+- **The mark** is kept through dismissal, defeat and re-hire (E08's marks have no removal; the
+  hero's id is kept by its tavern record), saved with the state; a campaign's carried hero (E12)
+  starts without it.
+- **Told:** the hero's changes (`HeroChanged`) and the levels as any gain to the hero's owner; the
+  mark as E08's (its visit view).
+
+### 124. The Stables (TWN-STB-001; decision 245 (3))
+
+In the visit (§121 call 1), before the building visited once: a building with the `stables` role
+standing and the hero without the week's Stables mark (`VisitMarks.timed` for
+`ObjectKind::Stables`, E08's): the mark set, today's points and the day's maximum raised by the
+adventure part's Stables' points (400), as `visit_stables` does without its Cavalier upgrade. The
+later days and the week's clearing are E08's (`week_land_points`, `drop_timed_marks`).
+
+### 125. The Treasury (TWN-TRS-001; decisions 244, 245 (4); `TWN-QUIRK-27`)
+
+In the day's income (`day_income`, `income.rs`) on a week's first day: for each town of a player
+with the `treasury` role in its every-built set, in town order, the player's gold income gains
+trunc(G × percent / 100), G the player's gold **before** the day's income (each Treasury the same
+G); in 64 bits, the treasury saturating (GAM-RES-001; T-32 fixed by construction). Owned towns only;
+an ally's Treasury nothing. Outside the handicap and the computer's bonus when they come (TD-33,
+`TWN-STUB-24`).
+
+### 126. The Mystic Pond (TWN-PND-001; decision 245 (5))
+
+- **The draw** on a week's first day after `Towns::start_week`, from the towns' stream, for every
+  town (neutral included) in town order with the `pond` role in its every-built set: the resource
+  (uniform over the parameter's four), then the amount (uniform 1 to 4); the town's two fields
+  (`Town::pond`, the town store, `TOWN_STATE_HASH_VERSION` 4 → **5**); every other town's cleared.
+- **The payment** in the same day's income, owned towns only: the amount of the resource.
+- **Shown** in the owner's town view (the week's line, none before the first draw), a capture's
+  new owner seeing the week's draw.
+- **The first week empty**; production on after a building superseding it (the every-built set).
+
+### 127. The Lighthouse (TWN-LHT-001; decisions 241, 245 (6); `TWN-QUIRK-24`)
+
+The adventure state keeps, per player, **the towns' sea points** (§121 call 4), set by the game
+at the new game, a build, a capture and a town's loss: `faithful` the adventure part's Lighthouse
+points times every town of the map with the `lighthouse` role built (every player alike: the
+original's, §5); `strict-fixed` times the player's own such towns (VCMI's). `sea_day_points` adds it
+after the owned map Lighthouses; it is read at a turn's start in a boat and at boarding, as theirs
+(E08), so a build changes no hero already at sea. The adventure state hash moves (v31 → **v32**).
+
+### 128. The Lookout Tower's reveal at the build (TWN-SGT-001)
+
+A build of a building with a `reveal` role reveals at once, for the owner's team, as the original's
+`town_build_effects` (§6.1): the engine's town reveal (`TownReveal`) of increment 1, now at the
+build too (E08's `reveal_owned` stays the new game's, `capture_town` the capture's). Told as the
+capture's reveal is.
+
+### 129. The Cover of Darkness (TWN-COV-001; decisions 242, 245 (7), 247)
+
+- **When:** on every new day (never day 1, which starts with no day change; T69 checks the engine's), after the
+  day's town work (`town::start_day`) and before the income.
+- **Which towns:** every town with the `cover` role built, whatever its owner.
+- **The hide** (decision 247; ADR-0016's point 5 already lets the fog lose tiles, no code has): on the town's level, the tiles with
+  dx² + dy² ≤ (radius + 0.5)² (420 for 20) leave the explored grid of every team but the owner's (of
+  every team for a neutral town).
+- **The re-reveal:** once after all the hides, every player's owned objects reveal around
+  themselves as the original's `reveal_owned` (§6.2): ADV-OWN-002's start's reveal, with the
+  heroes' scouting radius added (T69 checks the kinds against §6.2).
+- **Told:** each team the tiles it lost (a new adventure event, `TilesHidden`), the reveals as
+  E08's; the protocol's fold and the server's projection follow (ADR-0016's amendment, `docs/06-security.md`).
+
+### 130. The Necromancy's towns part (TWN-NEC-001; decisions 243, 245 (8), 249)
+
+`h3_heroes::necromancy` takes a derived input, **the towns' basis points**: h3-game sums the
+`necromancy` role of the every-built set of the hero's owner's towns (an ally's none), and the share
+adds it only when the hero has the Necromancy skill (the Cloak alone stays 0.30: TD-36), before the
+cap (10 000). Read at a battle's end (`state/battle.rs`) and by the computer's estimate
+(`computer/fight.rs`), both `cross-lane`.
+
+### 131. The upgrade (TWN-UPG-001; `TownCommand::Upgrade { town, army, slot, target }`; decisions 245 (9a, 9b), 248; `TWN-QUIRK-26`)
+
+The actor's turn checked by the caller; in order, each refusal changing nothing:
+1. the town in the store, else `UnknownTown`;
+2. the army (`TownArmy`): the garrison row (the garrison hero's army, else the town's own) of the
+   actor's own town, or the visitor row of a town of the actor's team (its own or an ally's host
+   town) whose visitor is the actor's, else `NotOwner`;
+3. the slot holds a stack, else `EmptySlot` (ADR-0028's existing error);
+4. its creature is the town faction's base creature of a level whose upgraded dwelling is in the
+   town's every-built set, and `target` that level's upgrade, else `NoUpgrade` (the specialty's
+   target: `TWN-STUB-23`);
+5. the price, per resource max(0, target's cost − creature's cost) × count in 64 bits (T-31 fixed by
+   construction, as the Hill Fort's `upgrade_price`), within the actor's treasury, else `CannotPay`.
+
+Then the price paid, the slot's creature replaced in place, its count kept (`StackChanged` to the
+army's owner, the treasury told). No visit and no movement point; nothing drawn.
+
+### 132. T-29 and the Thieves' Guild's tie (decisions 240, 236 (1), 245 (10); `TWN-QUIRK-25`)
+
+- **The refusal** (TWN-SET-010 amended): `h3_map::import` refuses a map that places a hero (not a
+  prisoner) on, or right of, the entrance of a town owned at the start by a player not of its team
+  (a new `Unsupported` reason; no shipped map, §1.7). A hero on a neutral town's entrance stays as
+  today (the original's and the engine's siege against it, no exploit).
+- **The fallback** (TWN-VIS-002 amended; §121 call 8): wherever the state arises (a crafted save, a
+  guard battle's aftermath), another team's hero on a player's own town's entrance is not its
+  visitor: no service, gain, learning or siege; a step onto it meets it as a hero (a field battle,
+  GAM-BAT-004); `siege::defending_side` loses its TWN-SET-010 case.
+- **The tie** (TWN-TAV-009 amended): the best hero row's first of equals in
+  `AdventureState::hero_list`'s order.
+
+### 133. The views and events (TWN-VEW-006)
+
+The owner's town view adds the Pond's week line (§126); the hero's view its marks as E08's visit
+marks are; `TilesHidden` per team (§129); the upgrade's and the gains' changes as the existing
+events. Every changed view told to its viewers; the fold gate passes with the new event mapped.
+
+### 134. The env, the protocol and the replays
+
+- **The env** (`h3-sim`, `cross-lane`, the AI lane's): `TOWN_UPGRADE` entries, one per row and slot
+  of a town (2 × 7 = 14, the town's target), the action encoding 26 → **27**; the observation adds
+  the Pond's line, the marks (a hero's towns visited) and the towns' sea points where the
+  adventure's observation has their kin. The visit's gains need no entry (they follow the visit,
+  the opening, the build and the hire).
+- **The protocol** (the server lane's paths `cross-lane`): the command, its errors, `TilesHidden`,
+  the Pond's view; the version the next at merge (92 → **93** after E10 T4's v92).
+- **The replays:** the upgrade's word (`town upgrade`), the format the next at merge (32 → **33** after E10 T4's v32); the replays
+  re-recorded where a Pond stands (its draws move the towns' stream) or a Cover, a Treasury or a
+  visit building changes a state (the goldens' fixtures checked at T68 to T71).
+
+### 135. The increment's ids, versions, quirks and stubs
+
+- **Rules:** TWN-HBL-001 (the part v11), TWN-ONC-001, TWN-STB-001, TWN-TRS-001, TWN-PND-001,
+  TWN-LHT-001, TWN-SGT-001, TWN-COV-001, TWN-NEC-001, TWN-UPG-001, TWN-VEW-006; amended TWN-SET-010,
+  TWN-VIS-002, TWN-SIE-001, TWN-TAV-009, the adventure's ADV-OWN-002 (the re-reveal) and its fog's
+  rule (the hide), the heroes' Necromancy rule (the towns' input), ADV-QUIRK-13's context (the
+  visit's +1).
+- **Quirks:** `TWN-QUIRK-24` (T-30, `fix-optional`, its flag once TWN-7-6 confirms), `-25` (T-29,
+  exploit-fix), `-26` (T-31, fixed by construction), `-27` (T-32, fixed by construction).
+- **Stubs:** `TWN-STUB-23` (a type-6 specialty's upgrade target, until a pack gives the specialty),
+  `TWN-STUB-24` (the Treasury and the Pond under the handicap and the difficulty's bonus, TD-33).
+- **Versions:** the town part v11, the town state hash v5, the adventure state hash v32, the game
+  state hash, the map import (the refusal) and the replay format the next at merge, the action
+  encoding v27, the protocol v93 (the next at merge); the quirk flags 56 (`shared/`).
+
+### 136. The gates and batch TWN-7
+
+Coverage on the new code; determinism with the re-recorded replays; the census (§1's counts kept
+as the original-data step's checks: the twelve buildings at the start, the upgradable stacks, no
+T-29 map); the plans' properties meeting the buildings and the upgrade (`h3-map`'s `play.rs`:
+service towns with them, a cover test counting gains, Pond draws, hides and upgrades, and the war
+machines T61's note asked for); the benchmarks at their baselines (the Cover's daily hide on a
+map-sized grid: measured, `homm3-bench-regression`). Batch TWN-7: the survey's nine rows (§14 but
+TWN-7-10), its specs `experiments/specs/E09-batch-7*.toml`.
+
+### 137. The order with the other lanes
+
+The adventure lane's open work (E10 T4, the game state hash v43) changes the same crates: every
+`cross-lane` number is the next at merge, the second to merge rebases and bumps again. The AI
+lane's env and the server lane's protocol are told at each task's start (their inboxes).
+
+### 138. The building tasks (the whole increment; accepted at `TWN-Q41`, decision 251)
+
+| Round | Tasks | Content |
+|---|---|---|
+| 2 | **T64** | Batch TWN-7 (§136): the specs and templates (heroes in a Tower, a Dungeon, a Stronghold; a Castle with the Stables and a boat; Ramparts with the Treasury and the Pond; Castles with Lighthouses of three owners; a Necropolis with the Cover at the start and allied objects in its disc; Necromancers and the Cloak; upgradable stacks with Gelu), the harness's reads (a hero's primary skills, experience and points, the sea points, the explored tiles, the raised counts, the treasury), the recipes, the runs, the scoring. Needs the original data and the client lane's harness. Cut at its start |
+| 3 | **T65** | `shared/` (`cross-lane`): the five drafts applied with T64's verdicts, the glossary (the marks, the visit, the towns' sea points, the hide), `docs/06-security.md`'s lines (a team's lost tiles), the flag of `TWN-QUIRK-24` once TWN-7-6 confirms it (the quirk flags 56) |
+| 4 | **T66** | The town part v11 (TWN-HBL-001; the harvest `cross-lane`): the roles and parameters, the packs |
+| 5 | **T67** | The visit (`cross-lane`): T67a the buildings visited once (TWN-ONC-001) and the Stables (TWN-STB-001) in `town::buildings::visit` at its triggers, E08's marks, the gains and levels; T67b T-29's refusal and fallback (TWN-SET-010, TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`) and the Thieves' tie (TWN-TAV-009) |
+| 6 | **T68** | The week's economy: the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`), the Pond (TWN-PND-001, the town state v5, the view), the Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the adventure's towns' sea points, `cross-lane`) |
+| 7 | **T69** | Vision and Necromancy (`cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover (TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection), the Necromancy's towns part (TWN-NEC-001) |
+| 8 | **T70** | The upgrade (TWN-UPG-001, `TWN-QUIRK-26`, `TWN-STUB-23`): the command, the listing, the env's 14 entries, the wire, the word |
+| 9 | **T71** + **T72** | T71: the map of the hero buildings and its scripted replays, the census, the properties, the benchmarks, `--with-original-data` (§136). T72: the audit against the exit criteria; increment 7 closed; increment 8 (travel and the Grail) refined |
+
+*Agent's calls:* batch TWN-7 before the `shared/` task (its verdicts go into the ADRs; row TWN-7-6
+gates the flag); the part first among the builds; the visit before the week's economy (the
+Stables' mark and the visit's order are its); T-29 and the tie beside the visit (they change the
+visitor and the rows, small); the Cover with the Lookout and the Necromancy (each a derived
+reveal or input, two `cross-lane` reads in one pull request); the upgrade last but the census (its
+env entries and word move the env and the replays once more).
+
+### 139. Increment 7's exit criteria (accepted at `TWN-Q41`, decision 252; the epic's list)
+
+1. The town part's roles and parameters compile from the packs (part v11; TWN-HBL-001): the twelve
+   buildings of the base pack carry their roles.
+2. A building visited once gives its gain once per hero and town, at the visit's end, the opening,
+   a build and a hire, to the garrison hero then the visitor, an ally's included; the mark kept
+   through dismissal and re-hire; the +1 bounded at 99; the Academy's experience raised by Learning,
+   its levels at once (TWN-ONC-001).
+3. The town's Stables give the map's week mark and its points at once, on land at each turn's start
+   to the week's end, no upgrade (TWN-STB-001).
+4. The Treasury adds trunc(G × 10 / 100) per Treasury town on a week's first day, G the gold before
+   the income, saturating (TWN-TRS-001; `TWN-QUIRK-27`).
+5. The Pond draws for every town with it on a week's first day from the towns' stream and pays the
+   owner that day, shown in the town's view, on after the Fountain, nothing in its first week
+   (TWN-PND-001).
+6. A Castle's Lighthouse adds the Lighthouse's sea points at a turn's start in a boat and at
+   boarding: every hero's in `faithful`, its owner's in `strict-fixed` (TWN-LHT-001;
+   `TWN-QUIRK-24`'s flag).
+7. The Lookout's 20 revealed at its build (TWN-SGT-001); a Cover hides its disc from every team but
+   its owner's (every team's for a neutral town) on each new day from day 2, then every player's
+   owned objects re-reveal; each team told what it lost (TWN-COV-001).
+8. The Necromancy share adds 10 % per Amplifier and 20 % per Soul Prison of the hero's owner's
+   towns, only with the skill (TWN-NEC-001).
+9. `Upgrade` turns a whole stack of an own town's row, or an ally's visitor's own in its host town,
+   into the town's upgrade for max(0, Δ) × count of each resource in 64 bits, refusals typed and
+   changing nothing (TWN-UPG-001; `TWN-QUIRK-26`; `TWN-STUB-23`).
+10. A map placing a hero on another team's town's entrance is refused; another team's hero on an
+    own town's entrance is no visitor and a step onto it is a field battle (TWN-SET-010,
+    TWN-VIS-002; `TWN-QUIRK-25`); the Thieves' Guild's tie in the hero list's order (TWN-TAV-009).
+11. The views: the Pond's line, the marks, the lost tiles told; the fold gate passes; the protocol
+    maps the command, its errors, the event and the views; the env plays the upgrade; the replays
+    record its word.
+12. Every new rule has its id, source and tests; `TWN-QUIRK-24` to `-27` recorded (one flag);
+    `TWN-STUB-23`, `-24` registered; the gates pass (coverage; determinism with the re-recorded
+    replays; the census; the properties; the benchmarks at their baselines); batch TWN-7 run and
+    scored, its consensus rows `verified`.
+
+### 140. Risks and open points
+
+- **Two lanes in the same crates:** the visit's marks, the Stables' mark, the towns' sea points, the
+  fog's hide, the visitor's rule and the Necromancy's input are the adventure lane's state and the
+  heroes'; T67 to T69 change them `cross-lane`, in merge order with the adventure lane's work (E10
+  T4).
+- **The fog loses tiles** in the code for the first time (decision 247; ADR-0016 allowed it): the client's fog, the server's
+  projection, the env's observation and the AI's memory (E31's vision) assumed it only grows; each
+  lane told at T65 and T69.
+- **The Pond's draws move the towns' stream** on every week's first day where a Pond stands (the
+  plans' and the census's towns; the goldens' fixtures checked): T68 re-records and re-seeds.
+- **The Cover's daily hide** on a map-sized grid per Cover town: measured at T69 (the bench).
+- **The specialty's target** waits for a pack to give the type-6 specialty (`TWN-STUB-23`); the
+  heroes' lanes told.
+- **Open:** the handicap and the difficulty's bonus (TD-33, E10, E13); the computer's visits and
+  upgrades (E31); travel's triggers (increment 8); network play.

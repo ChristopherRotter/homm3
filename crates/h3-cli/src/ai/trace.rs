@@ -1,0 +1,546 @@
+//! `h3 ai trace`: the engine's side of a computer player's trace (E31 T2k; `docs/epics/E31-design.md`
+//! §1, trace T-A): a map's game played to a day limit, the map's human seats only ending their
+//! turns (an open decision answered by `h3_game::default_answer`), each computer seat by
+//! `h3_game::computer::choose` with its memory and its seat stream (as `h3_sim::computer::play`),
+//! its record on (`Memory::record`). Prints JSON lines: a start record (the setup's draws: each
+//! chest's content; each hero's details; the objects; the treasuries), then one record per
+//! computer turn in the structure `clients/capture/h3trace.py` writes for the original: the start's
+//! records (the weights as `f64` bit patterns, exact), each hero's turn in order with its searches
+//! (each with its noise's draws, `draws`: [x, y, level, 1 to 25] in order, which `h3trace.py run
+//! --noise` hands to the original) and walks (each walk's ends, its points before and after with the turn's overlay, the
+//! treasury, experience and army before and after), the middle, the end state (the heroes, the
+//! treasury, the towns, the objects removed or owned). `h3trace.py diff` compares the two.
+
+use std::fmt::Write as _;
+use std::path::PathBuf;
+
+use h3_adventure::{HeroOnMap, Pos};
+use h3_contracts::{HeroId, PlayerId};
+use h3_game::computer::{
+    Memory, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart, choose,
+};
+use h3_game::{Actor, GameCommand, GameRuleset, GameState, NoopSink, apply, default_answer};
+use h3_kernel::arith::{SignedX87, X87};
+use h3_kernel::{Rng, StreamId};
+
+use super::census;
+
+/// What `h3 ai trace` plays.
+#[derive(Debug, Clone)]
+pub struct TraceOptions {
+    /// The map file.
+    pub map: PathBuf,
+    /// The day limit: the game is played to the end of this day.
+    pub days: u32,
+    /// The game's seed.
+    pub seed: u64,
+    /// The game's difficulty, 0 (Easy) to 4 (Impossible).
+    pub difficulty: u8,
+}
+
+/// Plays the game of `options` and returns its JSON lines.
+///
+/// # Errors
+///
+/// A map that cannot be read or imported, rules that do not compile, a game that stops or a
+/// battle (none is expected on a trace's map).
+pub fn run(options: &TraceOptions) -> Result<String, String> {
+    let rules = census::original_rules()?;
+    let bytes =
+        std::fs::read(&options.map).map_err(|e| format!("{}: {e}", options.map.display()))?;
+    let raw = h3_map::read(&bytes, &h3_map::Limits::default()).map_err(|e| format!("read: {e}"))?;
+    let mut setup = h3_map::import(&raw, &rules).map_err(|e| format!("import: {e}"))?;
+    setup.difficulty = options.difficulty;
+    let mut state =
+        GameState::new(&rules, &setup, options.seed).map_err(|e| format!("build: {e}"))?;
+    let players = u8::try_from(state.players()).unwrap_or(u8::MAX);
+    let mut memories = vec![Memory::new(); usize::from(players)];
+    for memory in &mut memories {
+        memory.record(true);
+    }
+    let mut streams: Vec<Rng> = (0..players)
+        .map(|index| Rng::for_stream(options.seed, StreamId::seat(index)))
+        .collect();
+    let mut out = String::new();
+    start_line(&mut out, &state, &rules, options);
+    let mut turn: Option<Turn> = None;
+    while state.day() <= options.days {
+        let battle = (0..players).any(|index| state.battle(PlayerId::new(index)).is_some());
+        if battle || state.unowned_battle().is_some() {
+            return Err(format!(
+                "day {}: a battle (none expected on a trace's map)",
+                state.day()
+            ));
+        }
+        let mut found = None;
+        for index in 0..players {
+            let player = PlayerId::new(index);
+            let computer = state.human(player) == Some(false);
+            let command = if computer {
+                let i = usize::from(index);
+                let command = choose(&state, &rules, player, &mut memories[i], &mut streams[i]);
+                for event in memories[i].take_record() {
+                    turn = record(turn, &mut out, &state, &rules, (player, event));
+                }
+                command
+            } else if state.has_decision(player) {
+                default_answer(&state, &rules, player).map(GameCommand::Answer)
+            } else {
+                state.is_acting(player).then_some(GameCommand::EndTurn)
+            };
+            if let Some(command) = command {
+                found = Some((player, command));
+                break;
+            }
+        }
+        let (player, command) = found.ok_or(format!("day {}: no player acts", state.day()))?;
+        apply(
+            &mut state,
+            &rules,
+            Actor::Player(player),
+            command.clone(),
+            &mut NoopSink,
+        )
+        .map_err(|e| format!("day {}: {command:?} refused: {e:?}", state.day()))?;
+    }
+    Ok(out)
+}
+
+/// A computer turn's record being written.
+struct Turn {
+    /// The JSON of its events so far.
+    events: Vec<String>,
+    /// The day and the start's JSON.
+    day: u32,
+    start: String,
+    /// The walk under way: the treasury, experience and army at its start.
+    walk: Option<(TraceHero, Vec<u32>, u32, String)>,
+}
+
+/// Adds `event` of `player` to the turn's record, written out at the turn's end.
+fn record(
+    turn: Option<Turn>,
+    out: &mut String,
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, event): (PlayerId, TraceEvent),
+) -> Option<Turn> {
+    let treasury = || {
+        state
+            .treasury(player)
+            .map_or_else(Vec::new, <[u32]>::to_vec)
+    };
+    match event {
+        TraceEvent::TurnStart(start) => Some(Turn {
+            events: Vec::new(),
+            day: start.day,
+            start: start_json(&start, state, player),
+            walk: None,
+        }),
+        TraceEvent::HeroTurn { hero, second } => turn.map(|mut t| {
+            t.events.push(format!(
+                "{{\"event\":\"hero\",\"pass\":{},\"hero\":{}}}",
+                if second { 2 } else { 1 },
+                hero_json(state, &hero)
+            ));
+            t
+        }),
+        TraceEvent::Search(search) => turn.map(|mut t| {
+            t.events.push(search_json(state, &search));
+            t
+        }),
+        TraceEvent::WalkStart(hero) => turn.map(|mut t| {
+            let details = state.hero(hero.hero);
+            let experience = details.map_or(0, |d| d.experience);
+            t.walk = Some((hero, treasury(), experience, army_json(state, hero.hero)));
+            t
+        }),
+        TraceEvent::WalkEnd(hero) => turn.map(|mut t| {
+            let (from, before, experience, army) =
+                t.walk
+                    .take()
+                    .unwrap_or((hero, Vec::new(), 0, String::from("[]")));
+            let after = state.hero(hero.hero).map_or(0, |d| d.experience);
+            t.events.push(format!(
+                "{{\"event\":\"walk\",\"hero\":{},\"from\":{},\"to\":{},\"points_before\":{},\
+                 \"points_after\":{},\"resources_before\":{},\"resources_after\":{},\
+                 \"experience_before\":{experience},\"experience_after\":{after},\
+                 \"army_before\":{army},\"army_after\":{},\"plan_after\":{}}}",
+                hero_type(state, hero.hero),
+                pos_json(from.at),
+                pos_json(hero.at),
+                from.points,
+                hero.points,
+                list_json(&before),
+                list_json(&treasury()),
+                army_json(state, hero.hero),
+                plan_json(hero.plan),
+            ));
+            t
+        }),
+        TraceEvent::Middle => turn.map(|mut t| {
+            t.events.push(format!(
+                "{{\"event\":\"middle\",\"resources\":{}}}",
+                list_json(&treasury())
+            ));
+            t
+        }),
+        TraceEvent::TurnEnd(heroes) => {
+            if let Some(t) = turn {
+                let heroes: Vec<String> = heroes.iter().map(|h| hero_json(state, h)).collect();
+                let _ = writeln!(
+                    out,
+                    "{{\"kind\":\"turn\",\"day\":{},\"player\":{},\"start\":{},\"events\":[{}],\
+                     \"end\":{{\"heroes\":[{}],\"resources\":{},\"towns\":{},\"objects\":{}}}}}",
+                    t.day,
+                    state.colour(player).unwrap_or(0),
+                    t.start,
+                    t.events.join(","),
+                    heroes.join(","),
+                    list_json(&treasury()),
+                    towns_json(state, player),
+                    objects_json(state, rules),
+                );
+            }
+            None
+        }
+    }
+}
+
+/// The start record: the game's players, every hero's details, the chests' contents, the
+/// objects and the treasuries.
+fn start_line(out: &mut String, state: &GameState, rules: &GameRuleset, options: &TraceOptions) {
+    let adventure = state.adventure();
+    let players: Vec<String> = (0..state.players())
+        .filter_map(|index| {
+            let player = PlayerId::new(u8::try_from(index).ok()?);
+            Some(format!(
+                "{{\"player\":{index},\"colour\":{},\"human\":{},\"resources\":{}}}",
+                state.colour(player)?,
+                state.human(player)?,
+                list_json(state.treasury(player)?),
+            ))
+        })
+        .collect();
+    let heroes: Vec<String> = adventure
+        .heroes()
+        .iter()
+        .map(|hero| details_json(state, hero))
+        .collect();
+    let _ = writeln!(
+        out,
+        "{{\"kind\":\"start\",\"seed\":{},\"difficulty\":{},\"day\":{},\"players\":[{}],\
+         \"heroes\":[{}],\"chests\":{},\"objects\":{}}}",
+        options.seed,
+        options.difficulty,
+        state.day(),
+        players.join(","),
+        heroes.join(","),
+        chests_json(state, rules),
+        objects_json(state, rules),
+    );
+}
+
+/// The hero type's index of `hero` (the original's hero index), -1 for none.
+fn hero_type(state: &GameState, hero: HeroId) -> i32 {
+    state
+        .hero(hero)
+        .map_or(-1, |details| i32::from(details.hero_type.raw()))
+}
+
+/// A hero's details: its type, owner, tile, points, primary skills, mana, experience, level,
+/// skills and army.
+fn details_json(state: &GameState, hero: &HeroOnMap) -> String {
+    let Some(details) = state.hero(hero.id) else {
+        return String::from("null");
+    };
+    let skills: Vec<String> = details
+        .skills
+        .iter()
+        .map(|(skill, level)| format!("[{},{level}]", skill.raw()))
+        .collect();
+    format!(
+        "{{\"hero\":{},\"id\":{},\"owner\":{},\"at\":{},\"points\":{},\"max_points\":{},\
+         \"primary\":{},\"mana\":{},\"experience\":{},\"level\":{},\"skills\":[{}],\"army\":{}}}",
+        details.hero_type.raw(),
+        hero.id.raw(),
+        state.colour(hero.owner).unwrap_or(0),
+        pos_json(hero.pos),
+        hero.movement,
+        hero.max_movement,
+        list_json(&details.primary),
+        details.mana,
+        details.experience,
+        details.level,
+        skills.join(","),
+        army_json(state, hero.id),
+    )
+}
+
+/// A hero at a point of the turn: its type, tile, points (the overlay applied), kept plan, army
+/// and experience.
+fn hero_json(state: &GameState, hero: &TraceHero) -> String {
+    format!(
+        "{{\"hero\":{},\"at\":{},\"points\":{},\"plan\":{},\"army\":{},\"experience\":{}}}",
+        hero_type(state, hero.hero),
+        pos_json(hero.at),
+        hero.points,
+        plan_json(hero.plan),
+        army_json(state, hero.hero),
+        state.hero(hero.hero).map_or(0, |d| d.experience),
+    )
+}
+
+/// The turn start's records.
+fn start_json(start: &TraceStart, state: &GameState, player: PlayerId) -> String {
+    let weights: Vec<String> = start
+        .weights
+        .iter()
+        .map(|&w| f64_bits(w).to_string())
+        .collect();
+    let experience: Vec<String> = start
+        .experience
+        .iter()
+        .map(|&(hero, bits)| format!("[{},{bits}]", hero_type(state, hero)))
+        .collect();
+    format!(
+        "{{\"flag\":{},\"eyes\":{},\"reserve\":{},\"means\":{},\"demand\":{},\"markets\":{},\
+         \"weight_bits\":[{}],\"mean\":{},\"artifacts\":{},\"experience\":[{}],\"resources\":{}}}",
+        start.flag,
+        start.eyes,
+        list_json(&start.reserve),
+        list_json(&start.means),
+        list_json(&start.demand),
+        start.markets,
+        weights.join(","),
+        start.mean,
+        start.artifacts,
+        experience.join(","),
+        list_json(state.treasury(player).unwrap_or(&[])),
+    )
+}
+
+/// One run of the destination.
+fn search_json(state: &GameState, search: &TraceSearch) -> String {
+    let candidates: Vec<String> = search.candidates.iter().map(|&pos| pos_json(pos)).collect();
+    let scored: Vec<String> = search
+        .scored
+        .iter()
+        .map(|&(pos, rate)| format!("[{},{},{},{rate}]", pos.x, pos.y, pos.level))
+        .collect();
+    let draws: Vec<String> = search
+        .draws
+        .iter()
+        .map(|&(pos, draw)| format!("[{},{},{},{draw}]", pos.x, pos.y, pos.level))
+        .collect();
+    format!(
+        "{{\"event\":\"search\",\"hero\":{},\"replan\":{},\"budget\":{},\"short\":{},\
+         \"chosen\":{},\"value\":{},\"cost\":{},\"near\":{},\"must_go\":{},\"rate\":{},\
+         \"score\":{},\"plan\":{},\"candidates\":[{}],\"scored\":[{}],\"draws\":[{}]}}",
+        hero_type(state, search.hero),
+        search.replan,
+        search.budget,
+        search.short,
+        search.chosen.map_or_else(|| String::from("null"), pos_json),
+        search.value,
+        search.cost,
+        search.near,
+        search.must_go,
+        search.rate,
+        search.score,
+        plan_json(search.plan),
+        candidates.join(","),
+        scored.join(","),
+        draws.join(","),
+    )
+}
+
+/// The chests' contents (ADV-PIK-005): each Treasure Chest's anchor with its gold, or its
+/// artifact's id.
+fn chests_json(state: &GameState, rules: &GameRuleset) -> String {
+    let adventure = state.adventure();
+    let chests: Vec<String> = adventure
+        .map()
+        .objects()
+        .iter()
+        .filter(|object| {
+            object
+                .object_type
+                .and_then(|ty| rules.adventure().object_type(ty))
+                .is_some_and(|ty| matches!(ty.kind, h3_adventure::ObjectKind::Chest(_)))
+        })
+        .map(|object| {
+            let artifact = object.resolved.artifact().map(|a| a.raw());
+            let gold = object.contents.first().map_or(0, |&(_, amount)| amount);
+            format!(
+                "{{\"anchor\":{},\"gold\":{gold},\"artifact\":{}}}",
+                pos_json(object.anchor),
+                artifact.map_or_else(|| String::from("null"), |a| a.to_string())
+            )
+        })
+        .collect();
+    format!("[{}]", chests.join(","))
+}
+
+/// Every object of the static map: its anchor, type's key, contents, whether it left the map
+/// and its owner's colour.
+fn objects_json(state: &GameState, rules: &GameRuleset) -> String {
+    let adventure = state.adventure();
+    let objects: Vec<String> = adventure
+        .map()
+        .objects()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, object)| {
+            let ty = rules.adventure().object_type(object.object_type?)?;
+            let contents: Vec<String> = object
+                .contents
+                .iter()
+                .map(|&(resource, amount)| format!("[{},{amount}]", resource.raw()))
+                .collect();
+            let owner = adventure.owner(index).and_then(|owner| state.colour(owner));
+            Some(format!(
+                "{{\"anchor\":{},\"type\":\"{}\",\"contents\":[{}],\"removed\":{},\"owner\":{}}}",
+                pos_json(object.anchor),
+                ty.key,
+                contents.join(","),
+                adventure.is_removed(index),
+                owner.map_or_else(|| String::from("null"), |c| c.to_string()),
+            ))
+        })
+        .collect();
+    format!("[{}]", objects.join(","))
+}
+
+/// `player`'s towns: the entrance, the garrison hero, the visitor and the garrison's army.
+fn towns_json(state: &GameState, player: PlayerId) -> String {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let towns: Vec<String> = (0..map.towns().len())
+        .filter_map(|index| {
+            let town = h3_contracts::TownId::new(u16::try_from(index).ok()?);
+            let object = map.town_object(town)?;
+            (adventure.owner(object) == Some(player)).then(|| {
+                let anchor = map.objects().get(object).map(|o| o.anchor);
+                let garrison: Vec<String> = adventure
+                    .town_garrison(object)
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|s| format!("[{},{}]", s.creature.raw(), s.count))
+                    .collect();
+                format!(
+                    "{{\"anchor\":{},\"garrison_hero\":{},\"visitor\":{},\"garrison\":[{}]}}",
+                    anchor.map_or_else(|| String::from("null"), pos_json),
+                    adventure
+                        .town_hero(town)
+                        .map_or(-1, |hero| hero_type(state, hero.id)),
+                    adventure
+                        .town_visitor(town)
+                        .map_or(-1, |hero| hero_type(state, hero)),
+                    garrison.join(","),
+                )
+            })
+        })
+        .collect();
+    format!("[{}]", towns.join(","))
+}
+
+/// A hero's army: `[creature, count]` by slot.
+fn army_json(state: &GameState, hero: HeroId) -> String {
+    let army = state
+        .adventure()
+        .hero(hero)
+        .map_or(&[][..], |h| &h.army[..]);
+    let stacks: Vec<String> = army
+        .iter()
+        .map(|s| format!("[{},{},{}]", s.slot, s.creature.raw(), s.count))
+        .collect();
+    format!("[{}]", stacks.join(","))
+}
+
+fn pos_json(pos: Pos) -> String {
+    format!("[{},{},{}]", pos.x, pos.y, pos.level)
+}
+
+fn plan_json(plan: Option<TracePlan>) -> String {
+    plan.map_or_else(
+        || String::from("null"),
+        |plan| {
+            format!(
+                "{{\"destination\":{},\"beyond\":{},\"must_go\":{}}}",
+                pos_json(plan.destination),
+                plan.beyond,
+                plan.must_go
+            )
+        },
+    )
+}
+
+fn list_json<T: ToString>(items: &[T]) -> String {
+    let items: Vec<String> = items.iter().map(ToString::to_string).collect();
+    format!("[{}]", items.join(","))
+}
+
+/// The IEEE 754 binary64 bit pattern of `x`, a value the engine rounded to double precision
+/// (`h3_kernel::arith::DOUBLE_BITS`), exact: its magnitude scaled by a power of 2 until 62 bits
+/// hold it, then normalised (no float arithmetic). `X87` holds no bit below 2^-64 (a value below
+/// 2^-11 is not exact there already; no weight is one), and a value below 2^-64 counts as 0.
+pub fn f64_bits(x: SignedX87) -> u64 {
+    let sign = u64::from(x.is_negative()) << 63;
+    let magnitude = x.magnitude();
+    // Find the scale k with the value × 2^k in [2^61, 2^62): exact, at most 53 significant bits.
+    let mut k: i32 = 0;
+    let mut v = magnitude;
+    let whole = v.trunc();
+    if whole == 0 {
+        for _ in 0..4 {
+            if v.trunc() != 0 {
+                break;
+            }
+            v = v.times(X87::int(1 << 16));
+            k += 16;
+        }
+        if v.trunc() == 0 {
+            return sign;
+        }
+    }
+    let bits = 64 - i32::try_from(v.trunc().leading_zeros()).unwrap_or(0);
+    let shift = 62 - bits;
+    let scaled = if shift >= 0 {
+        v.times(X87::int(1 << shift)).trunc()
+    } else {
+        v.trunc() >> (-shift)
+    };
+    k += shift;
+    // value = scaled × 2^-k, scaled in [2^61, 2^62): the top bit at 61.
+    let exponent = 61 - k;
+    let mantissa = scaled >> 9;
+    sign | (u64::try_from(exponent + 1023).unwrap_or(0) << 52) | (mantissa & ((1 << 52) - 1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_weight_s_bits_are_its_double_s() {
+        for value in [1.0_f64, 0.5, 1250.75, 0.001, 999_999.0, 0.1] {
+            let bits = value.to_bits();
+            // The value as an f32-free fraction: its binary64 mantissa and exponent.
+            let x = SignedX87::int(i64::try_from(bits & ((1 << 52) - 1) | (1 << 52)).unwrap())
+                .over(SignedX87::int(1 << 52))
+                .unwrap();
+            let exponent = i32::try_from((bits >> 52) & 0x7FF).unwrap() - 1023;
+            let x = (0..exponent.unsigned_abs()).fold(x, |x, _| {
+                if exponent >= 0 {
+                    x.times(SignedX87::int(2))
+                } else {
+                    x.over(SignedX87::int(2)).unwrap()
+                }
+            });
+            assert_eq!(f64_bits(x), bits, "{value}");
+            assert_eq!(f64_bits(x.negated()), bits | 1 << 63, "-{value}");
+        }
+        assert_eq!(f64_bits(SignedX87::ZERO), 0);
+    }
+}

@@ -80,6 +80,18 @@ pub enum CompileError {
     /// An override fixes a flag that is not a registered data quirk (`quirk.content.<name>`,
     /// ADR-0007, amendment E04b T8e).
     NotADataQuirk(String),
+    /// The setup's ranking names a pack that is not enabled (ADR-0031 point 2, E18 T3).
+    UnknownRankedPack(String),
+    /// The setup's ranking names a pack twice.
+    PackRankedTwice(String),
+    /// The setup's ranking puts a pack before one it depends on (directly or not). Reported only
+    /// when the dependencies alone have no cycle (that is [`CompileError::DependencyCycle`]).
+    RankingContradictsDependencies {
+        /// The pack ranked first.
+        pack: String,
+        /// A pack it depends on, ranked after it.
+        depends: String,
+    },
 }
 
 impl fmt::Display for CompileError {
@@ -124,6 +136,14 @@ impl fmt::Display for CompileError {
                     "an override fixes `{flag}`, which is no registered data quirk flag"
                 )
             }
+            Self::UnknownRankedPack(pack) => {
+                write!(f, "the ranking names `{pack}`, which is not enabled")
+            }
+            Self::PackRankedTwice(pack) => write!(f, "the ranking names `{pack}` twice"),
+            Self::RankingContradictsDependencies { pack, depends } => write!(
+                f,
+                "the ranking puts `{pack}` before `{depends}`, which `{pack}` depends on"
+            ),
         }
     }
 }

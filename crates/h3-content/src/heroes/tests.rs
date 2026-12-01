@@ -87,7 +87,7 @@ fn levels(effect: impl Fn(u16) -> HeroEffectDef) -> [Vec<HeroEffectDef>; 3] {
 
 /// A pack with every hero-content kind: two schools, a hero spell and a creature ability, two
 /// skills, a class and a hero, plus the creatures they refer to.
-fn pack() -> ContentPack {
+pub(crate) fn pack() -> ContentPack {
     let mut cart = creature("t:cart");
     cart.speed = 0;
     cart.info.flags = vec!["war_machine".into()];

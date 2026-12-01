@@ -20,8 +20,10 @@ use crate::heroes::{
     SkillId, Spell, SpellId, SpellSchool,
 };
 use crate::key::{ContentKey, is_valid_part};
+use crate::overlap::{FieldSetters, Overlap};
 use crate::pack::{ContentPack, CreaturePatch};
 use crate::quirks::{DATA_QUIRK_PREFIX, QuirkRegistry, Quirks, REGISTRY};
+use crate::setup::RulesetSetup;
 
 /// Engine limit for army slots per side (the original uses 7, a ruleset parameter). The battle
 /// context sizes its fixed-capacity state from this.
@@ -147,6 +149,7 @@ pub struct Ruleset {
     creature_keys: Vec<ContentKey>,
     creature_index: BTreeMap<String, CreatureTypeId>,
     hero: HeroContent,
+    overlaps: Vec<Overlap>,
     hash: u64,
 }
 
@@ -264,7 +267,7 @@ fn flags(names: &[String]) -> Result<CreatureFlags, CompileError> {
 impl Ruleset {
     /// Compiles the enabled `packs` (in any order) with the profile `profile` (a `pack:name`
     /// key), using the engine's quirk registry. Packs are loaded in dependency order (ADR-0006,
-    /// E02 amendment).
+    /// E02 amendment). The same as [`Ruleset::compile_setup`] with `RulesetSetup::new(profile)`.
     pub fn compile(packs: &[ContentPack], profile: &str) -> Result<Self, CompileError> {
         Self::compile_with(packs, profile, &REGISTRY)
     }
@@ -275,7 +278,27 @@ impl Ruleset {
         profile: &str,
         registry: &QuirkRegistry,
     ) -> Result<Self, CompileError> {
-        let (order, closures) = load_order(packs)?;
+        Self::compile_setup_with(packs, &RulesetSetup::new(profile), registry)
+    }
+
+    /// Compiles the enabled `packs` (in any order) with a game's `setup` (ADR-0031, E18): its
+    /// profile, and its ranking deciding the load order between packs that do not depend on
+    /// each other (see `load_order`). Uses the engine's quirk registry.
+    pub fn compile_setup(
+        packs: &[ContentPack],
+        setup: &RulesetSetup,
+    ) -> Result<Self, CompileError> {
+        Self::compile_setup_with(packs, setup, &REGISTRY)
+    }
+
+    /// Like [`Ruleset::compile_setup`] with an explicit quirk registry (used by tests).
+    pub fn compile_setup_with(
+        packs: &[ContentPack],
+        setup: &RulesetSetup,
+        registry: &QuirkRegistry,
+    ) -> Result<Self, CompileError> {
+        let profile = setup.profile();
+        let (order, closures) = load_order(packs, setup.ranking())?;
         let pack_ids: Vec<(String, String)> = order
             .iter()
             .map(|p| (p.manifest.id.clone(), p.manifest.version.clone()))
@@ -316,6 +339,7 @@ impl Ruleset {
         let mut creature_keys: Vec<ContentKey> = Vec::new();
         let mut creature_index = BTreeMap::new();
         let mut hero = HeroContent::default();
+        let mut setters = FieldSetters::default();
         for (pack, closure) in order.iter().zip(&closures) {
             let id = &pack.manifest.id;
             for def in &pack.resources {
@@ -436,6 +460,10 @@ impl Ruleset {
                     })
                     .transpose()?;
             }
+            // Every override of the pack is checked here, so its gate is a known data quirk.
+            setters.record(pack, |fixes| {
+                override_applies(fixes, registry, quirks) == Ok(true)
+            });
         }
         for (i, (info, key)) in creature_info.iter().zip(&creature_keys).enumerate() {
             validate_creature(i, key, info)?;
@@ -453,6 +481,7 @@ impl Ruleset {
             creature_keys,
             creature_index,
             hero,
+            overlaps: setters.overlaps(),
             hash: 0,
         };
         ruleset.hash = h3_kernel::hash::hash_of(&ruleset);
@@ -630,7 +659,8 @@ impl Ruleset {
         &self.profile
     }
 
-    /// Loaded packs as `(id, version)`, in load order.
+    /// Loaded packs as `(id, version)`, in load order (hashed in it). Their ids as a
+    /// [`RulesetSetup`]'s ranking reproduce the order (how a replay header's `packs` replays it).
     pub fn packs(&self) -> &[(String, String)] {
         &self.packs
     }
@@ -640,14 +670,26 @@ impl Ruleset {
     pub fn content_hash(&self) -> u64 {
         self.hash
     }
+
+    /// The combination's overlaps (ADR-0031 point 3): one row per (entity key, field) that the
+    /// applied overrides of two or more enabled packs set, the packs in load order, sorted by
+    /// (entity key, field, kind). Covers the core's overrides (creatures, hero types, hero
+    /// classes, artifact slots); not hashed.
+    pub fn overlaps(&self) -> &[Overlap] {
+        &self.overlaps
+    }
 }
 
-/// Validates the pack set and returns the load order with each pack's dependency closure
-/// (itself included). Order: dependencies first; among packs whose dependencies are loaded, the
-/// smallest id first (a unique tie-break, so the order is deterministic).
-fn load_order(
-    packs: &[ContentPack],
-) -> Result<(Vec<&ContentPack>, Vec<BTreeSet<String>>), CompileError> {
+/// Validates the pack set and the setup's `ranking` and returns the load order with each pack's
+/// dependency closure (itself included). Order (ADR-0006, ADR-0031 point 2): repeatedly the ready
+/// pack with the smallest id (a unique tie-break, so the order is deterministic), where a pack is
+/// ready once its dependencies are loaded and, if the ranking names it, once every pack ranked
+/// before it is loaded. So the empty ranking is the order by dependencies and id alone, ranked
+/// packs load in the ranking's order, and a ranking listing a whole load order reproduces it.
+fn load_order<'p>(
+    packs: &'p [ContentPack],
+    ranking: &[String],
+) -> Result<(Vec<&'p ContentPack>, Vec<BTreeSet<String>>), CompileError> {
     let mut by_id: BTreeMap<&str, &ContentPack> = BTreeMap::new();
     for pack in packs {
         let id = pack.manifest.id.as_str();
@@ -668,12 +710,38 @@ fn load_order(
             }
         }
     }
-    let mut order: Vec<&ContentPack> = Vec::with_capacity(packs.len());
-    let mut closures: Vec<BTreeSet<String>> = Vec::with_capacity(packs.len());
+    let mut rank: BTreeMap<&str, usize> = BTreeMap::new();
+    for (position, id) in ranking.iter().enumerate() {
+        if !by_id.contains_key(id.as_str()) {
+            return Err(CompileError::UnknownRankedPack(id.clone()));
+        }
+        if rank.insert(id.as_str(), position).is_some() {
+            return Err(CompileError::PackRankedTwice(id.clone()));
+        }
+    }
+    sort_packs(&by_id, &rank).or_else(|_| {
+        // A dead end is the dependencies' cycle if they alone have one, else the ranking's.
+        let (order, closures) =
+            sort_packs(&by_id, &BTreeMap::new()).map_err(CompileError::DependencyCycle)?;
+        Err(contradiction(ranking, &order, &closures))
+    })
+}
+
+/// The load order of `by_id` by its dependencies and `rank` (pack id to ranking position), with
+/// each pack's dependency closure; on a dead end (no pack ready) the smallest id not loaded.
+fn sort_packs<'p>(
+    by_id: &BTreeMap<&str, &'p ContentPack>,
+    rank: &BTreeMap<&str, usize>,
+) -> Result<(Vec<&'p ContentPack>, Vec<BTreeSet<String>>), String> {
+    let mut order: Vec<&ContentPack> = Vec::with_capacity(by_id.len());
+    let mut closures: Vec<BTreeSet<String>> = Vec::with_capacity(by_id.len());
     let mut done: BTreeMap<&str, usize> = BTreeMap::new();
+    // Ranked packs load in the ranking's order, so this many of them are loaded: the first ones.
+    let mut ranked = 0;
     while order.len() < by_id.len() {
         let next = by_id.iter().find(|(id, pack)| {
             !done.contains_key(*id)
+                && rank.get(*id).is_none_or(|&position| position == ranked)
                 && pack
                     .manifest
                     .depends
@@ -682,9 +750,7 @@ fn load_order(
         });
         let Some((&id, &pack)) = next else {
             let stuck = by_id.keys().find(|id| !done.contains_key(*id));
-            return Err(CompileError::DependencyCycle(String::from(
-                stuck.copied().unwrap_or_default(),
-            )));
+            return Err(String::from(stuck.copied().unwrap_or_default()));
         };
         let mut closure = BTreeSet::new();
         closure.insert(String::from(id));
@@ -698,11 +764,41 @@ fn load_order(
         for dep_closure in dep_closures {
             closure.extend(dep_closure.iter().cloned());
         }
+        ranked += usize::from(rank.contains_key(id));
         done.insert(id, order.len());
         order.push(pack);
         closures.push(closure);
     }
     Ok((order, closures))
+}
+
+/// The ranking's contradiction with the dependencies (`order` and `closures` are the load order
+/// without the ranking): the first ranked pack whose closure holds a pack ranked after it, and
+/// the first such pack. A ranking that dead-ends the load order while the dependencies have no
+/// cycle always has one: the next ranked pack waits on an unloaded dependency, and following
+/// unloaded dependencies ends at a pack that waits only for its rank.
+fn contradiction(
+    ranking: &[String],
+    order: &[&ContentPack],
+    closures: &[BTreeSet<String>],
+) -> CompileError {
+    let closure_of: BTreeMap<&str, &BTreeSet<String>> = order
+        .iter()
+        .map(|p| p.manifest.id.as_str())
+        .zip(closures)
+        .collect();
+    let (pack, depends) = ranking
+        .iter()
+        .enumerate()
+        .flat_map(|(i, pack)| ranking.iter().skip(i + 1).map(move |later| (pack, later)))
+        .find(|(pack, later)| {
+            closure_of
+                .get(pack.as_str())
+                .is_some_and(|closure| closure.contains(later.as_str()))
+        })
+        .map(|(pack, later)| (pack.clone(), later.clone()))
+        .unwrap_or_default();
+    CompileError::RankingContradictsDependencies { pack, depends }
 }
 
 fn insert_unique<T>(
