@@ -71,7 +71,7 @@ const SCREENS: [&[MarketScreen]; 4] = [
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the refusal.
-// rule: TWN-MKT-002, GAM-DEC-011
+// rule: TWN-MKT-002, GAM-DEC-011, TWN-VEW-005
 pub(crate) fn open<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,

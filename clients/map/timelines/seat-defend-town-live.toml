@@ -1,7 +1,7 @@
 # The original's live part at the sequence's 0 (h3map.py frames).
 view = [8, 6, 0]
-cycles = 34
-river_cycles = 34
+cycles = 30
+river_cycles = 30
 frames = 0
 viewer = 0
 anchors = [[12, 24, 0], [31, 30, 0], [5, 33, 0], [6, 20, 0], [30, 6, 0], [26, 31, 0]]

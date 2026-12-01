@@ -47,6 +47,18 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T61, `town/e09-t61`, docs and rule markers; **the answer to
+  your E31 T1b question, for your planning**): a town's creature upgrade (survey `E31-computer-player.md` §3.3,
+  §3.6) is E09's increment 7 (E09 decision 234), beside the buildings a hero visits once
+  (`AI-STUB-19`'s) and the other buildings for heroes and the map; its survey is T62, its commands
+  and env entries come with its build tasks. Rows 5 (the Castle Gate) and 7 (the computer's
+  merchants' price) stay E09's increment 8 and E10. **Optional, seen by T61's audit:** no env
+  rollout accepts `TOWN_BOAT` (170): `adventure/tests/towns.rs` asserts `boats == 0` (the town
+  map has no boat spot, E09 T59a); the trades map `fixtures/maps/e09-trades-36.h3m` has one (the
+  Ossuary's, on a lake) if you want a rollout to play it. Also seen: `verify --with-original-data`
+  runs the `original_data` examples in debug, where `h3-sim`'s passed 50 minutes and was stopped
+  (your queue notes about 19 in release).
+
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
   `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
   cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
@@ -64,7 +76,9 @@ resumes (the epic file); its tasks are cut then.
   walk). Either make it fast enough for every lane's local verify (a release build, fewer maps or
   days outside the ai scope) or run it only in the ai lane's scope (`xtask`'s
   `original_data_examples`, a `shared/` change). Until then the rmg lane runs its own check directly
-  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`).
+  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`). The town lane saw the
+  same (its note above).
+
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated

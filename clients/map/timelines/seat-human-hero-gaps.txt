@@ -1,0 +1,26 @@
+# The record's gaps from the original's timeline (E24 M5 T6c, design §5.34): `h3-map-view
+# sequences seat-human-hero --record` plays the sequence from its script's engine record and lists
+# its timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in
+# order; they must be these.
+# MCL-Q39 (c): a record gives a walk's points only after its last step (the attack's included),
+# so the points the original's first step left are not written.
+# MCL-Q81: the palettes' first step after the battle's return, 20 ms after the map is back in the
+# viewer (`battle-*`'s), came 30 ms after it here (the harness's battle runs on real time, its
+# pending step written back), and every step after it 10 ms later than ours.
+- 400 points 1530
+- 1240 cycles 4 4
++ 1230 cycles 4 4
+- 1440 cycles 5 5
++ 1430 cycles 5 5
++ 1630 cycles 6 6
+- 1640 cycles 6 6
++ 1830 cycles 7 7
+- 1840 cycles 7 7
+- 2040 cycles 8 8
++ 2030 cycles 8 8
+- 2240 cycles 9 9
++ 2230 cycles 9 9
+- 2440 cycles 10 10
++ 2430 cycles 10 10
+- 2640 cycles 11 11
++ 2630 cycles 11 11

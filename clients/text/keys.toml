@@ -977,6 +977,23 @@ id = "map.turn.hand-over"
 args = { player = "text" }
 original = [{ at = "GENRLTXT:14", printf = ["player"] }]
 
+# A computer's attack on a hot seat's human (E24 M5 T6c; docs/epics/E24-design.md §5.34): the
+# cover's box with the defender's owner's name and the defender's word (`adventure_battle`
+# 0x4AE21D; the word 0x4AE1C5 to 0x4AE1ED: a town's, a hero's, else a garrison's).
+[[key]]
+id = "map.turn.under-attack"
+args = { player = "text", kind = "text" }
+original = [{ at = "GENRLTXT:48", printf = ["player", "kind"] }]
+
+[[key]]
+id = "map.turn.attacked"
+contexts = ["town", "hero", "garrison"]
+original = [
+    { form = "town", at = "GENRLTXT:49" },
+    { form = "hero", at = "GENRLTXT:50" },
+    { form = "garrison", at = "GENRLTXT:430" },
+]
+
 # A timed turn's clock (E24 M5 T5 part five; docs/epics/E24-design.md §5.32): a warning's chat line
 # is the system's mark and the warning joined with nothing between (`chat_system_message` 0x553960,
 # "%s%s"); the warning by the time left (`turn_timer_poll` 0x557AF0): whole seconds (`count`), a

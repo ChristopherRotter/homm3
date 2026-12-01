@@ -112,9 +112,31 @@ pub const UNLIMITED: u8 = 10;
 #[serde(untagged)]
 pub enum BattlePlan {
     /// The plan of its battle, or of each.
-    One(String),
+    One(Plan),
     /// A plan per battle.
-    Each(Vec<String>),
+    Each(Vec<Plan>),
+}
+
+/// One battle's plan (`h3adv.fight`'s): a word (`"auto"`, `"retreat"`, `"attack"`), or since E24
+/// M5 T6c a table (`{ attack = "Skeleton", by = "attacker", then = "attack" }`: a battle of two
+/// humans, which Auto Combat does not play), its words or lists of words by key.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Plan {
+    /// A word.
+    Word(String),
+    /// A table.
+    Table(BTreeMap<String, PlanValue>),
+}
+
+/// A table plan's value (E24 M5 T6c): a word, or a list of words (`attack`'s creatures).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum PlanValue {
+    /// A word.
+    Word(String),
+    /// A list of words.
+    Words(Vec<String>),
 }
 
 /// One input: at a millisecond, exactly one of a key pressed or released, the pointer moved, a

@@ -101,7 +101,11 @@ pub fn dialog(
     let covered = live.covered;
     let started = covered.is_some_and(|c| c.started);
     let empty = Kingdom::default();
-    let listed = if covered.is_some() { &empty } else { kingdom };
+    let listed = if covered.is_some_and(|c| !c.lists) {
+        &empty
+    } else {
+        kingdom
+    };
     let hero = match kingdom.selected {
         Selected::Hero(i) => Some(kingdom.heroes.get(i).copied().unwrap_or_default()),
         Selected::None | Selected::Town(_) => None,
