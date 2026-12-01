@@ -47,8 +47,9 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
-- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E31, informational; nothing
-  breaks**): `h3_game::SystemCommand::HandOver { player }` (GAM-END-008, the host's alone) makes a
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane`; **in your paths, for
+  your review; for E31**): `adventure/tests/hiring.rs`'s format literal 32 to 33 (and its doc
+  line). `h3_game::SystemCommand::HandOver { player }` (GAM-END-008, the host's alone) makes a
   human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
   turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
   replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
