@@ -87,7 +87,10 @@ sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
   ArrayTxt 128, 129 at 1), `PlayerDefeated { player, why }` (public; GENRLTXT 9 for a days' defeat in
   practice, A-56, `ADV-QUIRK-60`), `GameOver { result }`, `ObjectFreed` (a defeated player's
   ownable made neutral), the observation's `days_without_town` (the viewer's). The fold keeps them
-  (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift.
+  (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift. **In your paths (`cross-lane`):**
+  `h3-map-view`'s `tests/engine.rs` `session_records` hosts its game by `GameSession::start_endless`
+  (the fixtures' switch, E10 decision 26: the map's players hold no town, so the game would end
+  after seven of their turns), one line.
 
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
