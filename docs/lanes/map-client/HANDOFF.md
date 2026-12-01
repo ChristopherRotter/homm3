@@ -43,7 +43,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (an answer's battle's boxes, T6e), `-11` (the track's kept place at a battle's return,
   MCL-Q78), `-12` (a draw against a player's side), `-13` (play's battle against a computer's
   side, with `-5`). Next ids **MCL-Q84**, **MCL-STUB-14**.
-- **Open pull requests** (2026-12-01): T6d's **#PRNUM** (`map-client/e24-m5-t6d`, label
+- **Open pull requests** (2026-12-01): T6d's **#1277** (`map-client/e24-m5-t6d`, label
   `cross-lane`; T6c's #1266 merged): check it first. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review` are not for merging. Merged branches are the
   user's to delete (the proxy refuses it).
@@ -73,7 +73,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 - **2026-12-01, E24 M5 T6d** (kept whole by the user; one worker under the runner, after T6c's
   #1266 merged): Auto Combat in play (design §5.36), the seat's requests in `h3-battle-client`
   and the host's computer in `hot_seat`; checked under Xvfb (an attended `play`, A on Red's
-  first turn) and in the record player. No new id. PR #PRNUM. T6e follows in this session.
+  first turn) and in the record player. No new id. PR #1277. T6e follows in this session.
 
 - **2026-11-30 to 12-01, E24 M5 T6c** (kept whole by the user; one runner, six workers in turn,
   about twelve hours; 58 originals staged at the start). Built the defended and the two humans'
