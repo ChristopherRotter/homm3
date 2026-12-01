@@ -7,7 +7,7 @@ during; the log is parsed into the same structure `h3 ai trace` prints for the e
 are compared.
 
   h3trace.py run [--map <h3m>] [--engine <jsonl>] [--days 3] [--out <dir>] [--seed <n>]
-                [--no-grail-cost]
+                [--no-grail-cost] [--noise <jsonl>]
                             the original's run: the map (default experiments/out/E31-trace-a.h3m,
                             compiled from experiments/specs/E31-trace-a.toml when missing) in hot
                             seat at Normal, the starting bonuses Gold; at Red's day 1 the start
@@ -19,12 +19,21 @@ are compared.
                             `--seed` (default 1; 0 none) seeds the game's generator before Begin
                             (h3drive's `seed`): two runs of one seed log the same turns;
                             `--no-grail-cost` (a diagnostic) zeroes the Grail building's cost,
-                            which only the original's demand counts (diff.md, day 1)
+                            which only the original's demand counts (diff.md, day 1);
+                            `--noise` an engine trace whose noise draws (its searches' `draws`,
+                            every day in order) the original's noise returns instead of its own
+                            (H3AINOISE, xdd.c section 12; <dir>/noise.txt), each logged forced,
+                            then real once they are used up; the start state keeps the 28 bytes
+                            at 0x6A8BB8 (superseded_buildings' first row: the Conflux's Grail
+                            building's cost as building_cost 0x5C1080 reads it) as seven i32
   h3trace.py parse <ai.log> [--out <trace.json>]
                             the H3AI log alone into the turns' records
   h3trace.py diff <original trace.json> <engine trace.jsonl> [--other <trace.json>]
                             [--out <diff.md>] [--notes <notes.json>]
                             the comparison, a table a day (diff.md, default target/e31-t2k/diff.md;
+                            per search its noise's draw count (`.draws`, the tiles one side alone
+                            scored named) and, when the original's draws were all forced, a
+                            noise-bound destination compared in full: equal (forced) or different;
                             `--other` a second original run, whose agreement is checked first;
                             `--notes` each different row's class and reading, {row: [class,
                             reading]}, default notes.json beside diff.md; `--diagnostic` a
@@ -38,6 +47,7 @@ import os
 import struct
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import h3adv
@@ -49,7 +59,10 @@ SPEC = ROOT / "experiments" / "specs" / "E31-trace-a.toml"
 TARGET = ROOT / "target" / "e31-t2k"
 HUMANS = ["Red", "Blue"]
 TAN = 2
-AI_HOOKS = 9  # xdd.c section 12's table
+AI_HOOKS = 10  # xdd.c section 12's table
+# superseded_buildings' first row, which building_cost 0x5C1080 reads as the Conflux's Grail
+# building's cost (past the last faction's rows of special_building_costs 0x6A82DC).
+SUPERSEDED_ROW = 0x6A8BB8
 # The hooked calls' sites (xdd.c section 12): ai_hero_turn's first pass (the second's 526194) and
 # ai_hero_destination's replan in the walk.
 FIRST_PASS, REPLAN = "525F9F", "430359"
@@ -217,7 +230,13 @@ def grail_cost_address(faction):
     return 0x6A82DC + 28 * (9 * faction + 26 - 17)
 
 
-def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False):
+def noise_values(engine):
+    """The engine trace's noise draws (its searches' `draws`), every computer turn in order."""
+    return [d[3] for line in read_lines(engine) if line.get("kind") == "turn"
+            for e in line["events"] if e["event"] == "search" for d in e.get("draws", [])]
+
+
+def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False, noise=None):
     out = Path(out or TARGET / "original" / "run1")
     out.mkdir(parents=True, exist_ok=True)
     map_path = Path(map_path)
@@ -231,6 +250,13 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
     engine_start = lines[0]
     game = Game(out)
     os.environ["H3AI"] = "1"
+    forced = None
+    if noise:
+        values = noise_values(noise)
+        queue = (out / "noise.txt").resolve()
+        queue.write_text("".join(f"{v}\n" for v in values))
+        os.environ["H3AINOISE"] = "Z:" + str(queue).replace("/", "\\")
+        forced = {"engine": str(noise), "values": len(values)}
     try:
         game.start(map_path)
         h3adv.to_hot_seat(game, HUMANS, "normal", gold=3, seed=seed)
@@ -243,6 +269,7 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
                                "(H3AI, xdd.c section 12): a stale xdd.dll? run setup.sh")
         before = read_state(mem)
         before["buildings_now"] = [buildings_now(mem, t) for t in before["towns"]]
+        before["superseded_row"] = list(struct.unpack("<7i", mem.read(SUPERSEDED_ROW, 28)))
         notes = sync(mem, engine_start)
         if no_grail_cost:
             # A diagnostic (E31 T2k's diff): the Grail building's cost, which the original's
@@ -263,13 +290,16 @@ def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False
     finally:
         game.stop()
         os.environ.pop("H3AI", None)
+        os.environ.pop("H3AINOISE", None)
     attach_objects(turns, states)
     trace = {"map": str(map_path), "seed": seed, "before_sync": before, "sync": notes,
-             "states": states, "turns": turns}
+             "states": states, "turns": turns, "noise": forced}
     (out / "trace.json").write_text(json.dumps(trace, indent=1))
     (out / "ai.log").write_text(log.read_text())
     print(f"{out / 'trace.json'}: {len(turns)} turns of Tan; the sync: "
-          + ("; ".join(notes) or "nothing to write"))
+          + ("; ".join(notes) or "nothing to write")
+          + f"; 0x{SUPERSEDED_ROW:X}: {before['superseded_row']}; draws "
+          + ", ".join(f"day {t['day']}: {draw_counts(t)}" for t in turns))
     return trace
 
 
@@ -323,7 +353,7 @@ def parse(text):
     """The H3AI log (xdd.c section 12) into the turns' records, in `h3 ai trace`'s structure:
     per computer turn its day, the start's records, the events (each hero's turn, its searches
     and walks, the town visits, the middle) and the end state."""
-    turns, turn, walks, player = [], None, {}, None
+    turns, turn, walks, player, draws = [], None, {}, None, []
     for line in text.splitlines():
         parts = line.split()
         if not parts:
@@ -363,12 +393,20 @@ def parse(text):
         elif event == "town":
             turn["events"].append({"event": "town", "hero": int(parts[2]),
                                    "town": int(parts[3])})
+        elif event == "noise":
+            # A draw of the noise (before its search's end): [x, y, level, value] as the
+            # engine's `draws`, and whether it was forced.
+            draws.append(([*h3mem.unpack(int(parts[4], 16)), int(parts[2])],
+                          parts[3] == "forced"))
         elif event == "search-end":
             hero, budget, rate, score = map(int, parts[2:6])
             found = candidate_of(unhex(parts[6]))
             turn["events"].append({"event": "search", "hero": hero, "replan": site == REPLAN,
                                    "budget": budget, "rate": rate, "score": score, **found,
-                                   "plan": plan_bytes(unhex(parts[7]))})
+                                   "plan": plan_bytes(unhex(parts[7])),
+                                   "draws": [d for d, _ in draws],
+                                   "forced": sum(f for _, f in draws)})
+            draws = []
         elif event in ("walk", "walk-end"):
             index = int(parts[2])
             hero = h3mem.decode_hero(unhex(parts[3]), index)
@@ -400,8 +438,20 @@ def parse(text):
             record = h3mem.decode_ai_record(unhex(parts[5]))
             turn["end"]["resources"] = resources_of(player)
             turn["end"]["ai"] = {k: record[k] for k in ("means", "demand", "weight_bits")}
-            turn = None
+            if draws:  # never: a draw is a search's
+                turn["stray_draws"] = [d for d, _ in draws]
+            turn, draws = None, []
     return turns
+
+
+def draw_counts(turn):
+    """A turn's noise draws: how many, and of the original's how many forced (or real)."""
+    searches = [e for e in turn["events"] if e["event"] == "search"]
+    n = sum(len(e.get("draws", [])) for e in searches)
+    if not any("forced" in e for e in searches):
+        return f"{n}"
+    forced = sum(e["forced"] for e in searches)
+    return f"{n} ({forced} forced, {n - forced} real)"
 
 
 # -- the diff ----------------------------------------------------------------------------------
@@ -475,10 +525,30 @@ class Table:
         self.rows.append((key, what, ours, theirs, result, note))
 
     def counts(self):
-        out = {"equal": 0, "noise-bound": 0, "different": 0}
+        out = {"equal": 0, "equal (forced)": 0, "noise-bound": 0, "different": 0}
         for row in self.rows:
             out[row[4]] = out.get(row[4], 0) + 1
         return out
+
+
+def forced_search(search):
+    """Whether the original's search drew its noise from the engine's draws alone."""
+    return bool(search.get("draws")) and search.get("forced") == len(search["draws"])
+
+
+def draws_cells(a, b):
+    """The two sides' noise draws of a search: their counts (the original's forced ones), the
+    tiles of the candidates only one side scored; and whether they are equal."""
+    tiles = lambda e: Counter(tuple(d[:3]) for d in e["draws"])
+    ta, tb = tiles(a), tiles(b)
+
+    def cell(e, only):
+        text = f"{len(e['draws'])} draws" + (f" ({e['forced']} forced)" if "forced" in e else "")
+        if only:
+            text += "; only here: " + ", ".join(
+                tile_text(t) + (f" x{n}" if n > 1 else "") for t, n in sorted(only.items()))
+        return text
+    return cell(a, ta - tb), cell(b, tb - ta), ta == tb
 
 
 def compare_turn(day, ours, theirs, notes):
@@ -522,7 +592,10 @@ def compare_turn(day, ours, theirs, notes):
                 t.add(key, f"  {kind} {j + 1}", a and search_text(a), b and search_text(b))
                 continue
             result, follows = None, ""
-            if a["chosen"] != b["chosen"] and noisy and (a["chosen"], b["chosen"]) == noisy[1:]:
+            if forced_search(a) and noise_bound(b):
+                # The original drew the engine's noise: the choice compares in full.
+                result = "equal (forced)" if a["chosen"] == b["chosen"] else "different"
+            elif a["chosen"] != b["chosen"] and noisy and (a["chosen"], b["chosen"]) == noisy[1:]:
                 # Each side kept its own destination of a noise-bound choice before (the kept
                 # destination's score × 1.5 + 20, CPU-PLN-005).
                 result, follows = "noise-bound", f" (kept: follows {noisy[0]})"
@@ -535,6 +608,10 @@ def compare_turn(day, ours, theirs, notes):
                   search_text(b) + f"; plan {plan_text(b['plan'])}"
                   + (" (noise-bound)" if noise_bound(b) else "") + follows,
                   result or ("equal" if a["chosen"] == b["chosen"] else "different"))
+            if a.get("draws") is not None and b.get("draws") is not None:
+                mine, theirs_, same = draws_cells(a, b)
+                t.add(f"{key}.draws", f"  {kind} {j + 1}: the noise's draws", mine, theirs_,
+                      "equal" if same else "different")
         wo, wt = [e for e in xs if e["event"] == "walk"], [e for e in ys if e["event"] == "walk"]
         for j in range(max(len(wo), len(wt))):
             a = wo[j] if j < len(wo) else None
@@ -608,7 +685,10 @@ def comparison(ours, theirs, notes, prefix=""):
         c = table.counts()
         summary.append((day, c))
         text += [f"### Day {day}", "",
-                 f"{c['equal']} equal, {c['noise-bound']} noise-bound, {c['different']} different.",
+                 f"{c['equal']} equal, {c['equal (forced)']} equal (forced), "
+                 f"{c['noise-bound']} noise-bound, {c['different']} different. The noise's "
+                 f"draws: the original {draw_counts(ours_turn)}, the engine "
+                 f"{draw_counts(theirs_turn)}.",
                  "", "| row | what | original | engine | result |", "|---|---|---|---|---|"]
         readings = []
         for key, what, a, b, result, note in table.rows:
@@ -639,9 +719,9 @@ def comparison(ours, theirs, notes, prefix=""):
 
 
 def counts_table(summary):
-    return (["| day | equal | noise-bound | different |", "|---|---|---|---|"]
-            + [f"| {d} | {c['equal']} | {c['noise-bound']} | {c['different']} |"
-               for d, c in summary] + [""])
+    return (["| day | equal | equal (forced) | noise-bound | different |", "|---|---|---|---|---|"]
+            + [f"| {d} | {c['equal']} | {c['equal (forced)']} | {c['noise-bound']} | "
+               f"{c['different']} |" for d, c in summary] + [""])
 
 
 def loaded(path):
@@ -672,6 +752,15 @@ def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
                  ""]
     text += ["**The setup's draws made equal** (at Red's day 1, before any computer turn): "
              + ("; ".join(ours.get("sync", [])) or "nothing to write") + ".", ""]
+    if ours.get("noise"):
+        text += [f"**The noise forced**: the original's draws at 0x42FBE9 returned the engine's "
+                 f"(`{ours['noise']['engine']}`, {ours['noise']['values']} values, every day in "
+                 "order; H3AINOISE), each logged forced, then real once used up.", ""]
+    row = ours.get("before_sync", {}).get("superseded_row")
+    if row:
+        text += [f"**0x{SUPERSEDED_ROW:X}** (superseded_buildings' first row: the Conflux's "
+                 f"Grail building's cost as building_cost 0x5C1080 reads it), seven i32: {row}.",
+                 ""]
     body, summary = comparison(ours, theirs, notes)
     text += ["## The comparison", ""] + counts_table(summary) + body
     totals = [summary]
@@ -686,8 +775,8 @@ def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
     Path(out).write_text("\n".join(text) + "\n")
     for summary in totals:
         print(f"{out}: " + "; ".join(
-            f"day {d}: {c['equal']} equal, {c['noise-bound']} noise-bound, "
-            f"{c['different']} different" for d, c in summary))
+            f"day {d}: {c['equal']} equal, {c['equal (forced)']} equal (forced), "
+            f"{c['noise-bound']} noise-bound, {c['different']} different" for d, c in summary))
 
 
 # -- the command line ---------------------------------------------------------------------------
@@ -702,9 +791,10 @@ def main(args):
     if args and args[0] == "run":
         flags = [a for a in args[1:] if a == "--no-grail-cost"]
         opts = options([a for a in args[1:] if a not in flags],
-                       {"--map", "--engine", "--days", "--out", "--seed"})
+                       {"--map", "--engine", "--days", "--out", "--seed", "--noise"})
         run(opts.get("--map", MAP), opts.get("--engine"), int(opts.get("--days", 3)),
-            opts.get("--out"), int(opts.get("--seed", 1)) or None, bool(flags))
+            opts.get("--out"), int(opts.get("--seed", 1)) or None, bool(flags),
+            opts.get("--noise"))
     elif len(args) >= 2 and args[0] == "parse":
         opts = options(args[2:], {"--out"})
         turns = parse(Path(args[1]).read_text())

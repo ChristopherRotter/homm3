@@ -24,7 +24,7 @@ adventure).
 | File | What it does |
 |---|---|
 | `setup.sh [copy]` | Installs 32-bit Wine, Xvfb, xdotool, xset, ImageMagick and mingw-w64; makes the run directory `original-data/wine/game` from the copy (default `original-data/install`), its `VIDEO.VID` the user's `original-data/battle-videos.vid` (the result window's clips, E17 M5 T4b2b) and `original-data/shell-videos.vid` (the shell's 13 clips, E27 M1 T2) joined into one archive (either alone when only it is staged; an empty archive without both, and it says which); builds `xdd.dll`, `binkprobe.exe`, `smackprobe.exe` and the stand-in Miles (`mss/MSS32.DLL`, E27 M2 T2); writes the game's settings (no intro, no grid, no sound, full screen, a hero's path shown before it walks, auto combat playing the creatures, the spell book's page turns without their videos) into the Wine prefix (`$WINEPREFIX`, default `~/.wine-h3`, in a directory the shell's user owns). |
-| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls (below, "The computer's trace (E31 T2k)"). |
+| `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 9 of its calls and its noise's draw, which `H3AINOISE` forces (below, "The computer's trace (E31 T2k)"). |
 | `smackprobe.c` | Our `smackprobe.exe` (E27 M2 T1): the game's `SMACKW32.DLL` run on a video archive's Smacker clips as a black box: every frame as the DLL leaves it in the buffer (8 bits, 5-5-5 or 5-6-5) and its palette, the sound it hands Miles (T2), every frame's `SmackToBufferRect` rectangles (T5a2; below, "The clips") and the frames' times with the sound on (T5b1: `wait`, below, "The clips' sound clock"). |
 | `vsound.h` | A stand-in DirectSound on a given clock (E27 M2 T5b1), included by `smackprobe.c` and (T5b2) `xdd.c`: below, "The clips' sound clock". |
 | `mss32.c`, `mss32.def`, `mss32.rc` | Our stand-in for Miles' `MSS32.DLL` (E27 M2 T2), built into the run directory's `mss/` (the game's own stays beside `Heroes3.exe`): the probes load it before a DLL asks for Miles, and it writes the sound the DLL hands Miles to files (below, "The clips' sound"); `MssMinimum`, `MssHold` and `MssLoads` for `binkprobe start` (E27 M2 T5b2). |
@@ -36,7 +36,7 @@ adventure).
 | `h3cap.py` | `diff` (our render against a capture, with masks) and `find` (the original's obstacles in a capture); `compare` and `boxes_at` for the frame check. |
 | `h3mem.py` | Reads the running game's state from its memory: the battle's clocks, idle steps, active stack and the mouse's highlight, each stack's group, frame, hex, offsets and draw layer, and each side's hero's group and frame and its flag's frame (M3 T3a), the magic animation drawn and the stacks under it (M3 T3b), the battle's outcome (H1); the adventure map's players, heroes (with their experience, level, army and skills: H1), view and path, the difficulty, a tile's monster, the topmost dialog's text (H1; below); since E08 T47a the topmost dialog's kind and its items' boxes, states and texts, a hero's army slot by slot, worn positions, flags and learned spells, the artifact held, the battle's tactics phase; since E08 T57 a map object's word on its entrance tile, the Universities' skills, a hero's spell points, morale and luck bonuses and status flags, a stack's army slot, a message box's pictures and captions, the game's version; since E08 T68a the battle's ship flag and the obstacles' hexes; since E08 T79a the mines' and Lighthouses' records, a tile's own word, each battle side's owner and controllers, auto combat's flag; since E09 T3b the towns' records (owner, faction, entrance, garrison and visiting heroes, army, the buildings standing and every built: `towns`, `town_record`, `town_at`); since E08 T90 the dwellings' records, the players' teams, the map objects' class and subclass, a tile's blocked and visitable bits, a Refugee Camp's words, the hire dialog (`dwellings`, `teams`, `objects`, `access`, `camp`, `recruit_dialog`), the status bar's text, a player's human flag; since E09 T54 the Artifact Merchants' stock and the town screen's town (`stock`, `screen_town`); since E31 T2k the raw records' decoders (`decode_hero`, `decode_player`, `decode_ai_record`: the H3AI log's records without the game) and the computer's fields of a hero (destination, points beyond, must-go, patrol, done mark, threat, experience weight), `Mem.ai_record`. |
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
-| `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md`. Below, "The computer's trace (E31 T2k)". |
+| `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full). Below, "The computer's trace (E31 T2k)". |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs). Below, "The map's stills" and "The map's sequences". |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
 | `hota-setup.sh` | HotA's instance (E34 M1 T1c): `setup.sh` for it, HotA's files over its run directory, the run copy's `DDRAW.dll` import renamed `xdd.dll`. Below, "HotA". |
@@ -1898,17 +1898,32 @@ python3 h3rmg.py templates                                                      
 *Provisional* (the ai lane; `docs/epics/E31-design.md` §1, trace T-A). The original's computer
 player plays a trace map's first days in hot seat while Red and Blue only end their turns
 (`h3adv.end_turn`); its turn runs without waiting for the clock when no human sees its heroes, so
-the memory cannot be polled during it. With `H3AI` set, `xdd.dll` (`xdd.c` section 12) puts 9 of
+the memory cannot be polled during it. With `H3AI` set, `xdd.dll` (`xdd.c` section 12) puts 10 of
 the turn's calls through a thunk on its own stack (each only where its bytes are the call the
 table names; the ack's nineteenth field counts them): `ai_player_turn` (0x408BD8),
 `ai_turn_start` (0x525F01), `ai_hero_turn`'s two passes (0x525F9F, 0x526194), `ai_turn_middle`
 (0x525FCA), `ai_town_visit` (0x526262), `ai_hero_destination`'s search and the walk's replan
-(0x526878, 0x430359) and `ai_hero_walk` (0x5269D0). Each logs a line into the clock folder's
+(0x526878, 0x430359), `ai_hero_walk` (0x5269D0) and the noise's draw (0x42FBE9, below). Each
+logs a line into the clock folder's
 `ai.log` (`<event> <site> <fields> <hex dumps>`; the format in `xdd.c`): the player's, the
 computer's (`ai_player_records` 0x692950 + 0x98 × colour) and the heroes' records raw, the
 returned `ai_candidate` and the hero's +0x35 to +0x43. `h3mem.decode_hero`, `decode_player` and
 `decode_ai_record` read the raw records as `Mem.hero` reads the live one (the hero's destination,
 points beyond, must-go, patrol, done mark, threat and experience weight too).
+
+**The noise forced** (part 2). `ai_candidate_score` 0x42F980 draws its noise from the game's
+generator (`random_between(1, 25)` + 75 at 0x42FBE9), so after the first noise-bound choice the
+two sides part. The hook at 0x42FBE9 logs each draw, `noise 42FBE9 <value> forced|real <tile>`
+(the value as `random_between` returns it; the candidate's packed tile, read through the
+caller's `ebp - 4`), before its search's `search-end`. With `H3AINOISE` naming a file (one value
+a line) the call returns the file's next value instead of calling `random_between` (the
+generator is not drawn from), logged `forced`; once the values are used up, and without
+`H3AINOISE`, the real draw, logged `real`. `run --noise <engine trace.jsonl>` writes the
+engine's draws (`h3 ai trace`'s searches' `draws`, every day in order) into `<out>/noise.txt`
+and passes it: if the port draws as many values in the same order, every destination must then
+be equal. The start state also keeps the 28 bytes at 0x6A8BB8 (`superseded_buildings`' first
+row, which `building_cost` 0x5C1080 reads as the Conflux's Grail building's cost) as seven i32
+(`before_sync.superseded_row`).
 
 `h3trace.py run` compiles the map when missing (`experiments/specs/E31-trace-a.toml`), runs `h3
 ai trace` for the engine's side unless `--engine` names its lines, starts the map in hot seat at
@@ -1924,14 +1939,17 @@ structure `h3 ai trace` prints. `diff` writes a table a day (`target/e31-t2k/dif
 start's records to the bit (the weights as f64 bit patterns on both sides), each hero's k-th
 turn of the day against the other side's, each search's destination (noise-bound: the engine's
 two best rates before the noise within 100/76, then only the original's destination among the
-engine's candidates), each walk's end, points and visit, the end state; each different row's
+engine's candidates; with the original's draws all forced, in full: `equal (forced)` or
+different), its draw count (`.draws`: a different count, or other tiles, means other candidates
+were scored; the tiles one side alone scored are named), each walk's end, points and visit, the
+end state; each different row's
 class and reading from `notes.json`, else the earlier root it follows. `--no-grail-cost` is a
 diagnostic: it zeroes the Grail building's cost in the original's table (T2k's first
 difference), so that a comparison goes past it. The traces are original output: `target/`, never
 git.
 
 ```
-python3 capture/h3trace.py run [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost]
+python3 capture/h3trace.py run [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost] [--noise ../target/e31-t2k/engine/trace.jsonl]
 python3 capture/h3trace.py parse <ai.log> [--out trace.json]
 python3 capture/h3trace.py diff ../target/e31-t2k/original/seed1a/trace.json ../target/e31-t2k/engine/trace.jsonl --other ../target/e31-t2k/original/seed1b/trace.json [--diagnostic <trace.json>] [--notes notes.json]
 cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-a.h3m --days 3 --out target/e31-t2k/engine/trace.jsonl   # from the repository's root

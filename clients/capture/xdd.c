@@ -175,7 +175,8 @@
       (0x408BD8), ai_turn_start's (0x525F01), ai_hero_turn's two (0x525F9F, the first pass;
       0x526194, the second), ai_turn_middle's (0x525FCA), ai_town_visit's (0x526262),
       ai_hero_destination's two (0x526878, the search; 0x430359, the walk's replan) and
-      ai_hero_walk's (0x5269D0). The computer's turn runs without waiting for the clock when no
+      ai_hero_walk's (0x5269D0), and the noise's draw (0x42FBE9, below). The computer's turn
+      runs without waiting for the clock when no
       human sees its heroes, so the memory cannot be polled during it: the hooks log it, one line
       an event, to <dir>\ai.log (dir H3AI's value when it is more than one character, else
       H3CLOCK's), appended, flushed at each turn's end: "<event> <site> <fields> <hex dumps>", the
@@ -195,8 +196,16 @@
       own stack, as 10.'s; the callees' conventions: ai_player_turn this in ecx and the colour on
       the stack, ai_turn_start and ai_turn_middle the computer's record in ecx, ai_hero_turn,
       ai_town_visit (the town in edx), ai_hero_destination (the budget in edx, the candidate the
-      first stack argument) and ai_hero_walk the hero in ecx. The ack's nineteenth field counts
-      the hooks placed (9 with H3AI). */
+      first stack argument) and ai_hero_walk the hero in ecx. The noise (part 2): the call at
+      0x42FBE9 in ai_candidate_score 0x42F980 (random_between 0x50B230, fastcall: ecx 1, edx 25,
+      the draw in eax; the candidate's address at the caller's ebp - 4, its first dword its packed
+      tile) logs "noise <site> <value> forced|real <tile>" after it (the value as random_between
+      returns it, 1 to 25; the tile packed, hex). With H3AINOISE naming a file (one value a line,
+      read at the first draw), the call returns the file's next value instead of calling
+      random_between (ai_noise_forced: the generator is not drawn from), logged "forced"; once
+      the file's values are used up, and without H3AINOISE, random_between's own, "real" (so a
+      run unforced counts its draws too). The ack's nineteenth field counts the hooks placed (10
+      with H3AI). */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1814,6 +1823,7 @@ enum ai_what {
     AI_TOWN,   /* ai_town_visit */
     AI_SEARCH, /* ai_hero_destination */
     AI_WALK,   /* ai_hero_walk */
+    AI_NOISE,  /* ai_candidate_score's random_between: the noise */
 };
 struct ai_hook {
     DWORD call;   /* the call instruction */
@@ -1830,6 +1840,7 @@ static const struct ai_hook ai_hooks[] = {
     {0x526878, 0x42E0B0u, AI_SEARCH}, /* ai_hero_search_and_walk: ai_hero_destination */
     {0x430359, 0x42E0B0u, AI_SEARCH}, /* ai_hero_walk's replan: ai_hero_destination, mode 5 */
     {0x5269D0, 0x42FEE0u, AI_WALK},   /* ai_hero_search_and_walk: ai_hero_walk */
+    {0x42FBE9, 0x50B230u, AI_NOISE},  /* ai_candidate_score: random_between(1, 25), the noise */
 };
 #define AI_HOOKS (sizeof ai_hooks / sizeof *ai_hooks)
 #define AI_GAME 0x6994E8u      /* the game's pointer */
@@ -1847,9 +1858,17 @@ static int ai_open_hook[AI_DEPTH];
 static DWORD ai_open_back[AI_DEPTH], ai_open_ecx[AI_DEPTH], ai_open_edx[AI_DEPTH];
 /* The first two stack arguments as they were at the call: a callee may reuse their slots. */
 static DWORD ai_open_args[AI_DEPTH][2];
+/* A noise draw's: whether it is forced, its candidate's packed tile. */
+static int ai_open_forced[AI_DEPTH];
+static DWORD ai_open_tile[AI_DEPTH];
 static int ai_depth;
+/* The noise forced (H3AINOISE): the file, its values, how many, the next one's index. */
+#define AI_NOISE_MAX (1 << 16)
+static char ai_noise_path[MAX_PATH];
+static int ai_noise_queue[AI_NOISE_MAX];
+static long ai_noise_count = -1, ai_noise_next;
 /* For the asm below (the computer's turn runs on the game's main thread). */
-DWORD ai_target, ai_back, ai_game_esp;
+DWORD ai_target, ai_back, ai_game_esp, ai_noise_value;
 #define AI_STACK (1 << 18)
 __attribute__((aligned(16))) BYTE ai_stack[AI_STACK];
 
@@ -1916,9 +1935,35 @@ static void ai_turn_end(long colour, DWORD eax)
     fflush(ai_log);
 }
 
+/* The noise's forced draw: random_between's place (fastcall, the value in eax). */
+void ai_noise_forced(void);
+__asm__(".text\n"
+        ".globl _ai_noise_forced\n"
+        "_ai_noise_forced:\n"
+        "    movl _ai_noise_value, %eax\n"
+        "    ret\n");
+
+/* H3AINOISE's values, read once (none without it). */
+static void ai_noise_load(void)
+{
+    FILE *f;
+    char line[32];
+    if (ai_noise_count >= 0)
+        return;
+    ai_noise_count = 0;
+    if (!ai_noise_path[0] || !(f = fopen(ai_noise_path, "r")))
+        return;
+    while (ai_noise_count < AI_NOISE_MAX && fgets(line, sizeof line, f))
+        if (line[0] >= '0' && line[0] <= '9')
+            ai_noise_queue[ai_noise_count++] = (int)strtol(line, NULL, 10);
+    fclose(f);
+}
+
 /* Before a hooked call (`back` its return address, `ecx`, `edx` and `args` its registers and
-   stack arguments): the event logged; returns the call's target. */
-__attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWORD *args)
+   stack arguments, `ebp` the caller's frame): the event logged; returns the call's target (for
+   a forced noise ai_noise_forced). */
+__attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWORD *args,
+                                           DWORD ebp)
 {
     size_t i;
     const struct ai_hook *h = NULL;
@@ -1966,6 +2011,20 @@ __attribute__((used)) DWORD __cdecl ai_pre(DWORD back, DWORD ecx, DWORD edx, DWO
         ai_hex((const BYTE *)ecx, 0x492);
         ai_hex(ai_player(((signed char *)ecx)[0x22]), 0x168);
         break;
+    case AI_NOISE: {
+        /* ai_candidate_score keeps its candidate's address at ebp - 4 (0x42F997). */
+        DWORD candidate = *(DWORD *)(ebp - 4);
+        int forced;
+        ai_noise_load();
+        forced = ai_noise_next < ai_noise_count;
+        if (forced)
+            ai_noise_value = (DWORD)ai_noise_queue[ai_noise_next++];
+        if (ai_depth > 0 && ai_open_hook[ai_depth - 1] == (int)(h - ai_hooks)) {
+            ai_open_forced[ai_depth - 1] = forced;
+            ai_open_tile[ai_depth - 1] = candidate ? *(DWORD *)candidate : 0xFFFFFFFFu;
+        }
+        return forced ? (DWORD)ai_noise_forced : h->target; /* logged after the call */
+    }
     default:
         return h->target; /* AI_START, AI_SEARCH: after the call only */
     }
@@ -2020,6 +2079,11 @@ __attribute__((used)) DWORD __cdecl ai_post(DWORD eax)
             ai_hex(ai_player(((signed char *)ecx)[0x22]), 0x168);
             fputc('\n', ai_log);
             break;
+        case AI_NOISE:
+            fprintf(ai_log, "noise %lX %ld %s %08lX\n", (unsigned long)h->call, (long)eax,
+                    ai_open_forced[ai_depth] ? "forced" : "real",
+                    (unsigned long)ai_open_tile[ai_depth]);
+            break;
         default:
             break; /* AI_TOWN: before the call only */
         }
@@ -2027,9 +2091,9 @@ __attribute__((used)) DWORD __cdecl ai_post(DWORD eax)
     return ai_open_back[ai_depth];
 }
 
-/* A hooked call: as 10.'s rmg_thunk_call, on the hooks' own stack, with edx handed to ai_pre
-   too (pushal: eax, ecx, edx, ebx, esp, ebp, esi, edi; after pushfl edx at 24(%esp), ecx at
-   28(%esp), eax at 32(%esp)). */
+/* A hooked call: as 10.'s rmg_thunk_call, on the hooks' own stack, with edx and ebp handed to
+   ai_pre too (pushal: eax, ecx, edx, ebx, esp, ebp, esi, edi; after pushfl ebp at 12(%esp), edx
+   at 24(%esp), ecx at 28(%esp), eax at 32(%esp)). */
 void ai_thunk_call(void);
 __asm__(".text\n"
         ".globl _ai_thunk_call\n"
@@ -2038,14 +2102,15 @@ __asm__(".text\n"
         "    movl $_ai_stack+262144, %esp\n"
         "    pushal\n"
         "    pushfl\n"
+        "    pushl 12(%esp)\n"
         "    movl _ai_game_esp, %eax\n"
         "    leal 4(%eax), %edx\n"
         "    pushl %edx\n"
-        "    pushl 28(%esp)\n"
-        "    pushl 36(%esp)\n"
+        "    pushl 32(%esp)\n"
+        "    pushl 40(%esp)\n"
         "    pushl (%eax)\n"
         "    call _ai_pre\n"
-        "    addl $16, %esp\n"
+        "    addl $20, %esp\n"
         "    movl %eax, _ai_target\n"
         "    popfl\n"
         "    popal\n"
@@ -2166,6 +2231,9 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
         DWORD m = GetEnvironmentVariableA("H3AI", named, sizeof named);
         if (m > 0 && m < sizeof named) {
             snprintf(ai_path, sizeof ai_path, "%s\\ai.log", m > 1 ? named : dir);
+            m = GetEnvironmentVariableA("H3AINOISE", named, sizeof named);
+            if (m > 0 && m < sizeof named)
+                snprintf(ai_noise_path, sizeof ai_noise_path, "%s", named);
             ai_hooked = ai_hook_all();
         }
     }

@@ -1,6 +1,7 @@
 """Checks of h3trace.py's log parser and diff (E31 T2k) on a log written as xdd.c section 12
 writes it, without the game: `python3 -m unittest test_h3trace` from clients/capture."""
 
+import json
 import struct
 import unittest
 
@@ -80,6 +81,40 @@ class ParseTest(unittest.TestCase):
         (turn,) = h3trace.parse(LOG)
         table = h3trace.compare_turn(1, turn, turn, {})
         self.assertEqual(table.counts()["different"], 0)
+
+    def test_the_noise_s_draws_belong_to_the_search_they_precede(self):
+        lines = LOG.split("\n")
+        at = next(i for i, l in enumerate(lines) if l.startswith("search-end"))
+        lines[at:at] = [f"noise 42FBE9 7 forced {(7 << 16) | 17:08X}",
+                        f"noise 42FBE9 21 real {(9 << 16) | 13:08X}"]
+        (turn,) = h3trace.parse("\n".join(lines))
+        search = turn["events"][1]
+        self.assertEqual((search["draws"], search["forced"]),
+                         ([[17, 7, 0, 7], [13, 9, 0, 21]], 1))
+        self.assertEqual(h3trace.draw_counts(turn), "2 (1 forced, 1 real)")
+
+    def test_a_forced_noise_bound_search_compares_in_full(self):
+        lines = LOG.split("\n")
+        at = next(i for i, l in enumerate(lines) if l.startswith("search-end"))
+        lines[at:at] = [f"noise 42FBE9 7 forced {(7 << 16) | 17:08X}",
+                        f"noise 42FBE9 21 forced {(9 << 16) | 13:08X}"]
+        (ours,) = h3trace.parse("\n".join(lines))
+        theirs = json.loads(json.dumps(ours))
+        search = theirs["events"][1]
+        del search["forced"]
+        search["scored"] = [[17, 7, 0, 1300], [13, 9, 0, 1000]]
+        rows = lambda t: {r[0]: r[4] for r in t.rows}
+        table = rows(h3trace.compare_turn(1, ours, theirs, {}))
+        self.assertEqual((table["d1.h7.1.s1"], table["d1.h7.1.s1.draws"]),
+                         ("equal (forced)", "equal"))
+        # The engine scored another candidate: the draws differ, and the forced choice.
+        search["draws"].append([4, 9, 0, 3])
+        search["chosen"] = [13, 9, 0]
+        table = h3trace.compare_turn(1, ours, theirs, {})
+        by_key = {r[0]: r for r in table.rows}
+        self.assertEqual(rows(table)["d1.h7.1.s1"], "different")
+        self.assertEqual(by_key["d1.h7.1.s1.draws"][3:5],
+                         ("3 draws; only here: (4, 9)", "different"))
 
     def test_a_search_is_noise_bound_within_100_over_76(self):
         self.assertTrue(h3trace.noise_bound({"scored": [[0, 0, 0, 1300], [1, 0, 0, 1000]]}))
