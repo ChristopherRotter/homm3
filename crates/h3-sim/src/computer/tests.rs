@@ -55,8 +55,10 @@ fn setup(map: usize, difficulty: u8) -> GameSetup {
     setup
 }
 
+/// The game of `setup`, made endless (E10 decision 26, the fixtures' switch): the E08 duel's
+/// players start without a town, and the plans play whole weeks on it.
 fn game(setup: &GameSetup, seed: u64) -> GameState {
-    GameState::new(&FAITHFUL, setup, seed).unwrap()
+    GameState::new(&FAITHFUL, setup, seed).unwrap().endless()
 }
 
 // covers: CPU-TRN-001, CPU-TRN-002, CPU-TRN-004

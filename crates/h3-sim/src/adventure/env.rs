@@ -47,6 +47,14 @@ impl fmt::Display for StepError {
 
 impl std::error::Error for StepError {}
 
+/// The env's game of `setup` with `seed`, made endless (`GameState::endless`, E10 decision 26:
+/// it defeats nobody and never ends). *Agent's call* (E10 T4): until E10 T6 gives the env its
+/// terminal (the step that reports the game's result), an env's game must not end, or its seats
+/// would have nothing to play with no episode over; T6 builds its games by the rules.
+fn build(rules: &GameRuleset, setup: &GameSetup, seed: u64) -> Result<GameState, GameSetupError> {
+    Ok(GameState::new(rules, setup, seed)?.endless())
+}
+
 /// A game on an adventure map as an RL environment, driven through `h3-game` as a player drives
 /// it: each step is one seat's command, validated against the state and the actor it is issued
 /// as (a player, the trusted identity of the agent; the system actor for the neutral seat, which
@@ -62,7 +70,8 @@ pub struct AdventureEnv {
 }
 
 impl AdventureEnv {
-    /// A new environment; the game starts with `seed` at the setup's difficulty. Episodes are
+    /// A new environment; the game starts with `seed` at the setup's difficulty, endless until E10
+    /// T6 gives the env its terminal (`GameState::endless`; so are a reset's). Episodes are
     /// truncated when day `max_days + 1` starts, after `max_days` whole days (0 = no limit).
     ///
     /// # Errors
@@ -74,7 +83,7 @@ impl AdventureEnv {
         seed: u64,
         max_days: u32,
     ) -> Result<Self, GameSetupError> {
-        let state = GameState::new(&rules, &setup, seed)?;
+        let state = build(&rules, &setup, seed)?;
         Ok(Self {
             rules,
             setup,
@@ -110,7 +119,7 @@ impl AdventureEnv {
         if setup.difficulty != difficulty {
             Arc::make_mut(&mut setup).difficulty = difficulty;
         }
-        self.state = GameState::new(&self.rules, &setup, seed)?;
+        self.state = build(&self.rules, &setup, seed)?;
         self.setup = setup;
         self.steps = 0;
         Ok(())

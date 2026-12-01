@@ -1,6 +1,6 @@
 //! The adventure side of the `h3` tool (E08 T9b; adventure-owned, `lanes.toml`): recording random
 //! and scripted games and verifying replays. The commands themselves are in [`cli`]. The files
-//! (the packs with their adventure files, the `.h3m` maps and the replay file format v8) are
+//! (the packs with their adventure files, the `.h3m` maps and the replay file format) are
 //! `h3_files::adventure`'s, re-exported here (moved there with the user's file crate,
 //! 2026-11-09).
 
@@ -45,7 +45,8 @@ pub struct RunOptions {
 }
 
 /// Plays a game of uniformly random legal agents on a map at the options' difficulty and returns
-/// the replay and its TOML.
+/// the replay and its TOML. The env's games are endless until E10 T6 gives the env its terminal
+/// (E10 decision 26), and so is the replay, with `--endless` or without.
 ///
 /// # Errors
 ///
@@ -74,6 +75,9 @@ pub struct ScriptOptions {
     pub seed: u64,
     /// Checkpoint interval (0 = none).
     pub checkpoint_every: u32,
+    /// The fixtures' switch (E10 T4, decision 26; `--endless`): the game made endless, defeating
+    /// nobody and never ending, as the replay records (the E08 fixture maps' golden replays).
+    pub endless: bool,
 }
 
 /// Reads a script (E08 T52): a replay file's commands (a path ending in `.toml`), or a text file
@@ -112,7 +116,12 @@ pub fn run_script(
     let rules = load_rules(packs_dir, &ids, &options.profile)?;
     let (map, mut setup) = load_map(root, &options.map, &rules)?;
     setup.difficulty = options.difficulty;
-    let replay = Replay::record_commands(
+    let record = if options.endless {
+        Replay::record_endless_commands
+    } else {
+        Replay::record_commands
+    };
+    let replay = record(
         &rules,
         (&setup, map),
         options.seed,
