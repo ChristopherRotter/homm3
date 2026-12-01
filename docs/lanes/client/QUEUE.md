@@ -24,7 +24,7 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   frames where play's map is the original's, a recorded mask per shot elsewhere). **Acceptance:**
   the API tested headless; `drawn` lists the `options` group's `map` and dialog shots, as recorded
   or masked with each mask recorded; the inboxes' entries for E27 M5 (the end facts of E10 T4,
-  the map-client lane's T6c and T6d notes) read and placed; the map-client lane told.
+  the hand-over of E10 T6a, the map-client lane's T6c and T6d notes) read and placed; the map-client lane told.
   **Depends on:** nothing. **Status:** ready (its cut offered at its start, decision 83: the API
   first and the replay into play second, or whole).
 - **M5 T2, the system options dialog** (§4.1, §4.2, §4.5, §4.7; CLT-Q102). **Acceptance:** exact
