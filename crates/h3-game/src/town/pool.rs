@@ -375,11 +375,10 @@ impl HeroPool {
     /// their returning marks cleared. Nothing for a player not of the game.
     // rule: GAM-END-003
     pub(super) fn free_offers(&mut self, player: PlayerId) {
-        let Some(tavern) = self.players.get_mut(player.index()) else {
-            return;
-        };
-        let slots = core::mem::take(&mut tavern.slots);
-        tavern.returning = [false; 2];
+        let slots = (self.players.get_mut(player.index())).map_or([None; 2], |tavern| {
+            tavern.returning = [false; 2];
+            core::mem::take(&mut tavern.slots)
+        });
         for id in slots.into_iter().flatten() {
             self.set(id, HeroStatus::Free);
         }

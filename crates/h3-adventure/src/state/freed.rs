@@ -11,6 +11,7 @@ use h3_content::Ruleset;
 use h3_contracts::PlayerId;
 
 use super::AdventureState;
+use super::economy::kind_at;
 use crate::command::{AdventureEvent, AdventureEventKind, Sink};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 
@@ -61,9 +62,11 @@ impl AdventureState {
             .enumerate()
             .filter(|&(_, (_, &owner))| owner == Some(player))
             .filter_map(|(place, (&index, _))| {
-                let ty = self.map.objects()[index].object_type?;
-                let step = step(&part.object_type(ty)?.kind)?;
-                Some((step, place, index, ty))
+                // An ownable always has a type of an owned kind (the map's ownables).
+                kind_at(part, &self.map, index)
+                    .and_then(step)
+                    .zip(self.map.objects()[index].object_type)
+                    .map(|(step, ty)| (step, place, index, ty))
             })
             .collect();
         // By step, then object order (an ownable's place is unique and in object order).

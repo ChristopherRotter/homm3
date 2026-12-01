@@ -49,10 +49,10 @@ pub(super) fn steps<S: Sink>(
             (player, hero),
             &mut AdventureSink(&mut *sink),
         );
-        // The list's heroes are the player's on the map.
-        if let Some(removed) = removed {
-            leave(state, rules, &removed, Leave::Gone);
-        }
+        // The list's heroes are the player's on the map: each is removed.
+        removed
+            .into_iter()
+            .for_each(|removed| leave(state, rules, &removed, Leave::Gone));
     }
     crate::town::tavern::free_offers(state, player, sink);
 }

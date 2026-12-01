@@ -35,8 +35,6 @@
 //! header's `endless`). A hosted game, the shipped maps' and every game built otherwise end by the
 //! rules.
 
-use alloc::vec::Vec;
-
 use h3_contracts::PlayerId;
 
 use super::GameState;
@@ -175,13 +173,8 @@ impl GameState {
         let index = player.index();
         self.players[index].defeated = Some(Defeat { day: self.day, why });
         sink.emit(GameEvent::PlayerDefeated { player, why });
-        let open = self.decisions.as_deref().unwrap_or_default();
-        if open.iter().any(|decision| decision.owned_by(player)) {
-            let kept: Vec<_> = (open.iter())
-                .filter(|decision| !decision.owned_by(player))
-                .cloned()
-                .collect();
-            self.decisions = (!kept.is_empty()).then(|| kept.into());
+        while let Some(at) = self.first(player) {
+            self.close(at);
         }
         self.rests.retain(|held| held.owner != player);
         defeat::steps(self, rules, player, sink);

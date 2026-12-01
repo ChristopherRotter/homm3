@@ -1437,10 +1437,11 @@ pub fn apply<S: Sink>(
     if checked {
         state.check_end(rules, sink);
         if state.turn_passes() {
-            told(state, rules, sink, |state, sink| {
+            // Infallible: its step returns `Ok`.
+            let _ = told(state, rules, sink, |state, sink| {
                 state.pass_turn(rules, sink);
                 Ok(())
-            })?;
+            });
         }
     }
     Ok(())

@@ -297,6 +297,12 @@ fn the_command_errors_read_well() {
         GameCommandError::NotYourTurn(BLUE).to_string(),
         "it is not player 1's turn"
     );
+    // E10 T4 (GAM-END-003, GAM-END-007).
+    assert_eq!(
+        GameCommandError::Defeated(BLUE).to_string(),
+        "player 1 is defeated"
+    );
+    assert_eq!(GameCommandError::GameOver.to_string(), "the game is over");
 }
 
 proptest! {

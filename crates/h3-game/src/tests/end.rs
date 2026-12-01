@@ -752,3 +752,60 @@ fn the_turn_order_passes_over_a_defeated_player() {
         ]
     );
 }
+
+/// GAM-END-006, GAM-END-007: in a group whose players act together, a turn-start check that ends
+/// the game (red's, a human's, finds blue's days out) starts no player after it.
+// covers: GAM-END-006, GAM-END-007
+#[test]
+fn a_turn_start_check_that_ends_the_game_starts_nobody_after_it() {
+    let rules = rules();
+    let mut state = GameState::new(&rules, &setup(), 7).unwrap();
+    state.set_schedule(&rules, vec![vec![RED, BLUE]]);
+    state.set_days_without_town(RED, Some(5));
+    state.set_days_without_town(BLUE, Some(1));
+    end_turn(&mut state, &rules, RED);
+    // Blue's turn end: its check finds 1, its count-down 0; day 2's start: red's check defeats it.
+    let events = end_turn(&mut state, &rules, BLUE);
+    assert_eq!(state.defeated(BLUE), defeat(2, DefeatReason::DaysOut));
+    let won = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    assert_eq!(state.result(), Some(won));
+    assert_eq!(events.last(), Some(&GameEvent::GameOver { result: won }));
+    assert!(!events.contains(&GameEvent::TurnStarted { player: BLUE }));
+    assert!(!state.is_acting(RED) && !state.is_acting(BLUE));
+}
+
+/// GAM-END-004, GAM-END-005: the result's and the defeat's encodings (the state's hash, the wire):
+/// each reason its tag, a result without a winner apart from one with.
+// covers: GAM-END-004, GAM-END-005
+#[test]
+fn the_end_s_encodings_tell_each_reason_and_winner_apart() {
+    use h3_kernel::hash::hash_of;
+    assert_eq!(
+        [EndReason::Conquest.tag(), EndReason::NoHumanLeft.tag()],
+        [0, 1]
+    );
+    assert_eq!(
+        [
+            DefeatReason::NoHeroNoTown.tag(),
+            DefeatReason::DaysOut.tag()
+        ],
+        [0, 1]
+    );
+    let none = GameResult {
+        winner: None,
+        why: EndReason::NoHumanLeft,
+    };
+    let team = GameResult {
+        winner: Some(0),
+        why: EndReason::NoHumanLeft,
+    };
+    assert_ne!(hash_of(&none), hash_of(&team));
+    let out = |why| Defeat { day: 3, why };
+    assert_ne!(
+        hash_of(&out(DefeatReason::NoHeroNoTown)),
+        hash_of(&out(DefeatReason::DaysOut))
+    );
+}
