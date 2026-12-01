@@ -2833,11 +2833,36 @@ pub(super) fn experienced(plan: &Plan, experience: Option<&[u32]>) -> RawMap {
 /// The map written, read back and imported, and a game started on it with `seed` at the map's
 /// difficulty (the header's rating, which the import leaves to the game: E08 T14b's tests take
 /// it as the game's).
+/// Since E10 T4 made [`endless_without_towns`] (E10 decision 26).
 pub(super) fn start_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
+    endless_without_towns(start_ending_on(m, rules, seed))
+}
+
+/// [`start_on`]'s game as built, ending by the rules whatever its players hold (E10 T4).
+pub(super) fn start_ending_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
     let m = parse(&encode(m), &Limits::default()).unwrap();
     let mut setup = import(&m, rules).unwrap();
     setup.difficulty = m.header.difficulty;
     GameState::new(rules, &setup, seed).unwrap()
+}
+
+/// `state`, a game just built, made [`GameState::endless`] when one of its players holds no town
+/// (E10 decision 26: the E08 fixture maps and the plans, made before the game's end, start
+/// players without a town or with nothing, whom a check defeats at the first command or after
+/// seven days of their own, GAM-END-001, -002, ending their games before their objects are met).
+/// A game whose every player holds a town (the E09 towns maps, some plans) plays to its end by
+/// the rules, which the plans' oracles follow.
+pub(super) fn endless_without_towns(state: GameState) -> GameState {
+    let adventure = state.adventure();
+    let holds = |player| {
+        (adventure.map().towns().iter()).any(|&index| adventure.owner(index) == Some(player))
+    };
+    let players = (0..state.players()).zip(0..=u8::MAX);
+    if players.map(|(_, raw)| PlayerId::new(raw)).all(holds) {
+        state
+    } else {
+        state.endless()
+    }
 }
 
 /// The random dwellings of the map `m` as the game built on it with `rules` resolved them (E08
@@ -8773,6 +8798,11 @@ fn check_conservation(
     command: &GameCommand,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a command whose check defeated a player or ended the game is the end's tests' (the
+    // defeated player's heroes leave the map, GAM-END-003; [`end_told`]).
+    if end_told(events) {
+        return Ok(());
+    }
     let battles = ended(events);
     if !battles.is_empty() {
         return check_battle_end(rules, (before, after), events, &battles);
@@ -13938,6 +13968,11 @@ fn check_isolation(
     actor: PlayerId,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a command whose check defeated a player or ended the game is the end's tests' (the
+    // defeated player's heroes leave the map, its ownables neutral, [`end_told`]).
+    if end_told(events) {
+        return Ok(());
+    }
     let fought: Vec<HeroId> = ended(events)
         .iter()
         .flat_map(|(heroes, _)| heroes.iter().flatten().copied())
@@ -14323,6 +14358,9 @@ proptest! {
                 .collect()
         };
         for k in 0..512u16 {
+            // E10 T4: a game whose every player holds a town ends by the rules ([`start`]): one
+            // over before a week has none to fork (GAM-END-007), and the case is not counted.
+            prop_assume!(!state.is_over(), "the game ended before a week");
             let step = if options(&state, rules).contains(&GameCommand::EndTurn) {
                 Step::EndTurn
             } else if battle_of(&state, actor(&state)).is_some() {

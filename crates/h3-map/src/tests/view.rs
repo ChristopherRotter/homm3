@@ -27,7 +27,7 @@ use super::play::{
     STRICT, Slots, Spot, Step, TELEPORTER_OBJECTS, TOWN_BLOCKED, TOWN_BUILDINGS, TOWN_ENTRANCE,
     TownPlan, WHIRLPOOL_OBJECT, add_town, all_objects, army, at_sea, experience, experienced,
     lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
-    slots, spell_steps, start_on, steps, teleporter_at, tile, town_boat_offsets,
+    slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile, town_boat_offsets,
 };
 use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack};
 
@@ -1779,11 +1779,6 @@ fn check_told(
                     | AdventureEventKind::ObjectMarked {
                         object_type,
                         anchor,
-                    }
-                    // E10 T4: an object a defeated player owned made neutral (GAM-END-003).
-                    | AdventureEventKind::ObjectFreed {
-                        object_type,
-                        anchor,
                     },
                 seen_by,
             }) => {
@@ -2094,12 +2089,6 @@ fn check_told(
             // E09 T18c: a town event, its owner's; no plan's town has one before E09 T19 (the
             // writer's events), what it gives and builds told around it as above.
             GameEvent::TownEventFired { player, .. } => prop_assert_eq!(player, viewer),
-            // E10 T4: the game's end, the days the viewer's alone, a defeat and the result public
-            // (folded by the wire's fold, `h3-protocol`).
-            GameEvent::LastTownLost { player } | GameEvent::DaysLeft { player, .. } => {
-                prop_assert_eq!(player, viewer);
-            }
-            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. } => {}
             // E09 T39b2: a Den of Thieves' Thieves' Guild, the visitor's owner's alone; a snapshot
             // no view holds. Since E09 T40b the plans lay out Dens (`taverns`): the comparison
             // ends when the viewer is shown one (below).
@@ -3543,8 +3532,16 @@ proptest! {
             |spot| !near(spot),
             |(x, y, z)| !explored(x.into(), y.into(), z) && (strict || !near((x, y, z))),
         );
+        // E10 decision 26: the other game is endless as the first is (and as `end` was, which
+        // chose what the viewer never sees): `vary` gives the towns the viewer never sees other
+        // owners, which [`start_on`] would read. Where the first ends by the rules, a player of
+        // the other left without a town is defeated or counts its days there alone: a defeat is
+        // public and ends the comparison (below).
         let mut a = start_on(&m, rules, seed);
-        let mut b = start_on(&other, rules, unseen.seed.unwrap_or(seed));
+        let mut b = start_ending_on(&other, rules, unseen.seed.unwrap_or(seed));
+        if a.is_endless() {
+            b = b.endless();
+        }
         // E08 T142b: with `ADV-QUIRK-15` on (`faithful`) a flight's reach and prices read the
         // tiles it has not explored (the original's leak, increment 15's design note §4), so the
         // comparison holds there only while none of the viewer's heroes flies; off, throughout

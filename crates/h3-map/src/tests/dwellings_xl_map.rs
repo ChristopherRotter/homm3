@@ -19,7 +19,7 @@ use super::economy_map::owned;
 use super::economy_xl_map::{
     CELL, HEROES, MONSTER_EVERY, Placing, SIDE, TYPES, interleave, ring, surface_share, wandering,
 };
-use super::play::{FAITHFUL, check_dwellings_week};
+use super::play::{FAITHFUL, check_dwellings_week, endless_without_towns};
 use super::sea_map::{hero, plain};
 use crate::model::RawMap;
 use crate::writer as w;
@@ -345,7 +345,7 @@ fn the_dwellings_xl_map_starts_weeks() {
     let (raw, _) = committed();
     let rules = &*FAITHFUL;
     let setup = import(&raw, rules).unwrap();
-    let mut state = GameState::new(rules, &setup, 1).unwrap();
+    let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
     let draws = |state: &GameState| -> Vec<_> {
         let adventure = state.adventure();
         let camps = adventure.map().camps().iter();
