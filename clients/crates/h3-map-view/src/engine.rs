@@ -614,7 +614,9 @@ pub(crate) fn sighted(
     let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
     let mut sighted = Sighted::default();
     for (entry, &index) in entries.iter().zip(kept) {
-        if !covers(entry, (now, stride), art) || covers(entry, (before, stride), art) {
+        let newly = covers(entry, (now, stride), art) && !covers(entry, (before, stride), art);
+        // A blocker or an event, never in the view, stays as the file has it.
+        if !newly || !takeable(entry) {
             continue;
         }
         let objects = &observation.adventure.objects;
@@ -623,8 +625,7 @@ pub(crate) fn sighted(
             .find(|o| is(entry, o, None))
             .or_else(|| objects.iter().find(|o| is(entry, o, Some(&shift))));
         match shown {
-            None if takeable(entry) => sighted.gone.push(index),
-            None => {}
+            None => sighted.gone.push(index),
             Some(object) => {
                 let colour = object
                     .owner
