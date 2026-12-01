@@ -1977,7 +1977,8 @@ bounded jobs: three fresh reviewers one after another, one fixer in the clone (n
   start's a recipe at a time): every recipe as recorded, 748 of 1 039 shots drawn, 740 exact, as
   at M4 T6 (`scn-sort`'s 8 the ties; the options', end's and the loads' play shots M5's); the
   real-asset gate passed; `cargo xtask verify --scope client --summary --with-original-data`: no
-  failing step (exit 2); `check.sh` as CI runs it (`H3_INSTALL` empty).
+  failing step (exit 2); `check.sh` as CI runs it (`H3_INSTALL` empty): every gate passed, the
+  coverage 100 % of lines and regions.
 - **The sandbox:** `sandbox-setup.sh` copied the engine's staged files only (the two bitmap LODs,
   the text tables): the battle client's staged-data tests failed on a missing `H3sprite.lod` until
   the staged `original-data/.` was copied in with `cp -rn`, as the lane HANDOFF's staging line
