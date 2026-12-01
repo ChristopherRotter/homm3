@@ -13,7 +13,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   In the inbox: E18's counts rows (CT-66 to CT-85, with the current work), the hygiene seeds
   (`hygienic_town`), E10's sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`.
-- **Open pull requests:** T66's (`town/e09-t66`, `cross-lane`; `master` merged after the
+- **Open pull requests:** T66's **#1304** (`town/e09-t66`, `cross-lane`; `master` merged after the
   adventure lane's #1296, its five new goldens patched); watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
