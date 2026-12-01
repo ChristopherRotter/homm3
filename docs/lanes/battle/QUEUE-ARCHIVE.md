@@ -4,6 +4,82 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-01 (the battle lane, #1292; the entry below moved verbatim from `QUEUE.md`):
+  **settled.** The user had the test disabled (AI-STUB-27): it rests on one rare seed meeting
+  every feature, none of the seeds 1 to 4 400 does since #1288; the ai lane restructures it (its
+  inbox).
+- 2026-12-01 (the rmg lane, E14 T5e; **for your review with the ai lane**): since #1288 merged, `master`'s CI (a39bc45, run 46696750138) fails the ai lane's `h3-sim` test `the_env_plays_the_town_map_to_its_end_of_days` (`Played { undefended: 0, … won: 0, lost: 3 }`): #1288's battle fixes changed the played games' outcomes; the ai lane's inbox has it.
+- 2026-12-01 (the battle lane's inbox, `battle/inbox-e18`, `cross-lane` (`h3-ffi`); the user
+  chose all of it, the counts' rows all now; the entries below moved verbatim from `QUEUE.md`):
+  **settled.** (a) **Built:** CT-4 to CT-6 and CT-10, the war machine kinds
+  (`h3_content_battle::machines`): a machine's role (shooting, ammo supply, first aid; a closed
+  set of behaviours) comes from its data, its kind is its place, its role's
+  (`war_machine_positions`) or a pack's `[[war_machine]]` row of its own beside it (pack format
+  v54), at most four kinds (16 army slots + 4 + the Catapult = 21 records, asserted); the battle
+  sets up, records (the Catapult, then by role: shooters, first aid, ammo supply) and slots (a
+  row's after the turrets', 23 for the first) by kind, the Ballista's rules by role (BAT-QUIRK-23,
+  Q-0004 on every shooting machine); the hero's controls stay by role (`MachineControl`:
+  Artillery, First Aid, Ballistics; the commands too), so a kind of an existing role needs no
+  field. SoD's rulesets have no rows: the battle part hash v8, slots and replays unchanged. L1
+  (HT-8, the hota lane's observation) is data either way: no row, the Cannon takes the
+  Ballista's place (one per side); a row, beside it. CT-7 (`LevelValues`: 1 to 8 values, hashed
+  without a length), CT-14 (the computer's `u64` stack masks and `u32` record bits asserted),
+  CT-15 (`MAX_SPELL_LEVEL`), CT-29 (a hashed LOD directory, `HotA.lod`'s key at offset 12,
+  refused; `H3sprite.lod` holds 0x7E0213 there and reads as plain), CT-32 (`h3 bench-computer
+  --packs-dir --packs --profile`). **Checked, loud or right as they are:** CT-8, CT-9 (compile
+  errors), CT-12 (an obstacle type's hexes a compile error, the removable count a setup error),
+  CT-13 (wall targets and turrets compile errors; the Ballistics records are the skill's
+  levels), CT-16 to CT-21, CT-24, CT-25, CT-27, CT-28 (the SoD harvest reads only a known build's
+  executable, `KNOWN_BUILDS`, and SoD's archives, its counts checked: O1 by construction; an
+  extension's tables are its own harvest module's, E34 T2a, E35 T2a), CT-22 (unmodelled kinds
+  reported), CT-26 (an unknown pack refused), CT-30, CT-31 (`h3-experiment` maps by name and
+  refuses an unknown one). **Kept for the extension's build:** CT-11 (`MAX_BACKGROUND`, a viewer's
+  picture index no rule reads: HotA's fields' picture counts widen it with E34's client
+  milestone), CT-23 (Interference's and Runes' rows: HotA's harvest module). §3 reaches the harvest
+  (CT-19) with the town lane's lines and steps (CT-66 on). (b) `packs/README.md`: "Enabling
+  packs" (the ranking), "Game options", "Switch variants", the scenario's `ranking` and
+  `[scenario.options]`. (c) `ScenarioDef.ranking`, `.options`, `ruleset_setup()`;
+  `h3-files::load_scenario` no longer strips them. (d) `h3_pack_battle::compile_setup` (texts
+  `[core, options, battle]`; `compile` is it without options files); `h3-ffi`'s `scenario_env`
+  and `add_to_batch` compile with the scenario's setup (a scenario with a ranking or options
+  shares no ruleset), `add_encounters` stays on the original packs; `bench-computer` as CT-32;
+  `h3-cli/src/adventure/` (the adventure lane's) plays the original packs, nothing to give, as
+  the adventure and ai lanes noted for theirs. (e) and the Q60 note: E11's T4 folded into
+  ADR-0031 point 4, its "Scope", decision 4 and exit criteria amended.
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61; ADR-0006 and ADR-0007 amended).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "battle": hard CT-4 to CT-7; soft CT-8 to CT-15, CT-22,
+  CT-23, CT-26, CT-29, CT-32; ports CT-16 to CT-21, CT-24, CT-25, CT-27, CT-28, CT-30, CT-31 (O1
+  accepted: a port keeps SoD's tables, keyed by content key, and refuses content it has no row
+  for); §3 for the harvest; L1 (the Cannon). Fixed with your current work (Q60 decision 4).
+  (b) **`packs/README.md`** (yours): the setup's ranking (the tie-break by pack id holds only for
+  unranked independent packs), `options.toml` and the `[[switch]]` rows of `core.toml`
+  (`h3_pack::parse_options` and `h3-pack`'s module doc, `h3-content`'s `switches.rs`).
+  (c) **Scenario files:** `ranking` and `options` in `[scenario]` are taken out by
+  `h3-files::load_scenario` before `h3_pack_battle::parse_scenario`, which refuses unknown fields:
+  move them into `ScenarioDef`, so `h3-ffi` and the clients read such files too.
+  (d) **Profile-only compiles** (no ranking, no options): `h3-pack-battle::compile` and its
+  callers in `h3-cli` (`main.rs:228`, `adventure/mod.rs:56`, `:116`, `adventure/bench.rs:182`) and
+  `h3-ffi` (`scenario.rs:39`, `:90`, `:139`, `:151`): pass a `RulesetSetup` where a game needs
+  them; `h3-harvest`'s SoD compiles are right as they are (O1).
+  (e) **E11:** its T4 is ADR-0031 point 4 (the editions are switches with the variants `base`,
+  `ab`, `sod`, provided by those packs without toggles): point E11's T4 line there; the battle
+  part's `SwitchRegistry` (context `battle`) comes with the first switch, its subsumed flags
+  through `SwitchValues::effective_quirks`.
+- 2026-12-01 (shared, E18's refinement, Q60; **yours, for E11**): E11's edition differences
+  (RoE, AB, SoD) become E18's **switches**, with variants `base`, `ab`, `sod` beside `hota` and
+  `era` (E18 decision 3). E11's T4 ADR draft folds into ADR-0031 (E18 T2); E11 builds its
+  differences as switches. Amend E11's epic (its T4 and "Scope") at its next session.
+- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3`, docs and two comments; **for your information; nothing to do**):
+  E31 T3c will add the original's building ids (0 to 43) to `h3-harvest`'s town writer
+  (`cross-lane`, the user's consent, AI-Q46): one harvested field per building in the packs'
+  `towns.toml`, which the town lane owns; the harvester's `--check` stays green with the packs
+  regenerated in the same pull request.
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): E09 T66 (`cross-lane`) adds the town part v11's building roles (`visit_primary`,
+  `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover`, `necromancy`) and the
+  Pond's parameters (`docs/epics/E09-design.md` Part I §122) to the packs' `towns.toml`, and to the
+  harvest where it writes them.
+
 - 2026-11-30 (the battle lane's inbox, `battle/inbox-2026-11-30`; the entry below moved verbatim
   from `QUEUE.md`, the last of the 2026-10-19 consolidation): **settled.** Eight of the nine
   sources reworded to the current readings (BAT-MAG-006's search order, 022, 032, 035, 048, 049,

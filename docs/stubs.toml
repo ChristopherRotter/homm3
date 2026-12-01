@@ -454,3 +454,9 @@ id     = "AI-STUB-26"
 where  = "crates/h3-game/src/computer/start.rs::buildable_now"
 reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5 #80, a slip): its resource demand (ai_resource_weights 0x428740) counts the Grail's building (26), which town_buildable_now 0x5C0F20 keeps while it is not built and not forbidden (its requirement mask is 0), at the cost building_cost 0x5C1080 reads past the faction's nine rows of special_building_costs 0x6A82DC: the next faction's building 17 (the Castle's the Rampart's Mystic Pond, 2 of each resource and 2 000 gold), the Conflux's superseded_buildings 0x6A8BB8's first row (1 ore, 3 crystal, 7 gold; both observed). The engine's demand leaves the Grail's building out: the town pack does not carry the original's building ids that the cost's row needs (the user, AI-Q45: stubbed); lifted in increment 3 (the towns), whose builds key on those ids"
 epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-27"
+where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
+reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
+epic   = "E09"
