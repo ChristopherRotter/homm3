@@ -1,5 +1,7 @@
 # E09 batch TWN-7c — results
 
+> Played by the capture harness on 2026-12-01 (`clients/capture/h3adv.py batch clients/capture/batches/E09-batch-7c.toml`): the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, difficulty Easy, the starting bonus gold, Show Route on; read from the game's memory. TWN-7-4's walk to R2 goes in legs along its column, each to a tile the last one's sight showed (a click on a tile not explored makes no path); the walk onto R2's entrance plans a battle (auto combat) because two earlier runs stopped there on a battle the recipe did not plan; in these runs none came (R2's garrison read empty).
+
 Map file: `E09-batch-7c.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
 **Stamp `f5878473`.** The map's description in the scenario list starts with "Stamp f5878473.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
@@ -25,12 +27,12 @@ Map file: `E09-batch-7c.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1: R1's buildings after the build; the Pond's draw; the click's message: 
-- day 7: the click's message; the Pond's draw: 
-- day 8: the Pond's draw; the Pond's click: the message: 
-- day 8: R1's buildings after the Fountain; the Fountain's click: the message: 
-- day 15: the Pond's draw; the Fountain's click: the message: 
-- anything odd: 
+- day 1: R1's buildings after the build; the Pond's draw; the click's message: built: 10, 17, 22, 23; the draw: none; the click: GENRLTXT:678 (no numbers); the draw after: none; gain: none
+- day 7: the click's message; the Pond's draw: the click: GENRLTXT:678 (no numbers); the draw: none
+- day 8: the Pond's draw; the Pond's click: the message: the draw: 3 sulfur; the click: GENRLTXT:679 (3); the draw after: 3 sulfur
+- day 8: R1's buildings after the Fountain; the Fountain's click: the message: built: 10, 21, 22, 23; the click: GENRLTXT:679 (2, 3)
+- day 15: the Pond's draw; the Fountain's click: the message: the draw: 2 sulfur; the click: GENRLTXT:679 (2, 2)
+- anything odd: day 7's start: the messages: GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers)
 
 ## TWN-7-4 — The Rampart's Treasury on the week's first day (§4.1): one Treasury on day 8, two on day 15 (TWN-TRS-001)
 
@@ -45,10 +47,10 @@ Map file: `E09-batch-7c.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1: Red's resources; R1's and R2's owners and buildings: 
-- day 7: Red's resources as written: 
-- day 8: Red's resources; the date: 
-- day 8: R2 taken: its owner and buildings: 
-- day 14: Red's resources as written: 
-- day 15: Red's resources; the date: 
-- anything odd: 
+- day 1: Red's resources; R1's and R2's owners and buildings: Red: 30 wood, 15 mercury, 30 ore, 15 sulfur, 15 crystal, 15 gems, 30600 gold; R1: red; built: 10, 22, 23; R2: neutral; built: 10, 22, 23
+- day 7: Red's resources as written: 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 0 gems, 12345 gold
+- day 8: Red's resources; the date: 10 wood, 0 mercury, 10 ore, 3 sulfur, 0 crystal, 0 gems, 14079 gold; date: month 1, week 2, day 1; income: 0 wood, 0 mercury, 0 ore, 3 sulfur, 0 crystal, 0 gems, 1734 gold; the turn's messages: GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:16 [other: 78 characters] (no numbers)
+- day 8: R2 taken: its owner and buildings: R2's garrison before: empty; battle: no; winner: no battle; defenders at the start: no battle; town screen: yes; messages: none; owner: red; built: 10, 22, 23; TWN-7-4 on the map: yes
+- day 14: Red's resources as written: 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 0 gems, 12345 gold
+- day 15: Red's resources; the date: 10 wood, 0 mercury, 10 ore, 2 sulfur, 0 crystal, 0 gems, 15813 gold; date: month 1, week 3, day 1; income: 0 wood, 0 mercury, 0 ore, 2 sulfur, 0 crystal, 0 gems, 3468 gold; the turn's messages: GENRLTXT:14 (no numbers), GENRLTXT:14 (no numbers), GENRLTXT:16 [names Devil] (5)
+- anything odd: the game's version; the difficulty: SoD; easy; day 8: the walk's legs to (25, 15) and (25, 11): points left: 760

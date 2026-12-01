@@ -715,6 +715,37 @@ into specs; each names what to set up and what to read.
 | TWN-7-9 | §8 | 2 Angels in a Castle with 43; the Kingdom Overview with no visit; Gelu visiting a Castle with 38; Blue's hero in Red's allied Castle; a visitor with one stack in the overview | 4 000 gold and 4 gems; the overview's upgrade; Sharpshooters in the screen, Marksmen in the overview; Blue pays; whether Dismiss empties the hero's army |
 | TWN-7-10 | T-29, §10 (only if not classified fixed) | a map with Blue's hero on Red's Stronghold's entrance | Red's step opens the screen, no battle; the Freelancer's Guild sells Blue's creatures for Red |
 
+### 14.1 The results (T64, 2026-12-01)
+
+Run by an agent on the capture harness (the same Complete 4.0 `Heroes3.exe` under Wine, without
+the HD mod; hot seat, Easy, the starting bonus gold), each part twice in new games: specs
+`experiments/specs/E09-batch-7a.toml` (rows 1 and 2; the exact set-up of row 1 by a harness write
+clearing the heroes' marks, hero +0x121), `-7b.toml` (rows 3 and 6, and row 1's order at a
+Stables), `-7c.toml` (rows 4 and 5), `-7d.toml` (rows 7 and 8; Red and Tan allied, Tan the
+computer, for the survey's Green), `-7e.toml` (row 9), recipes
+`clients/capture/batches/E09-batch-7a.toml` to `-7e.toml`, the filled templates
+`experiments/results/E09-batch-7a.md` to `-7e.md` and their `-run2.md`. Every row as the code
+reading, in both runs:
+
+| Row | Observed (both runs) | Verdict |
+|---|---|---|
+| TWN-7-1 | the Wall's build with a garrison hero and a visitor, both unmarked: two GENRLTXT 582, **the garrison hero's first**, each +1 Knowledge; the same at a screen's opening after the marks were cleared; the Stables at a visitor's entry on day 8: GENRLTXT 581 for the garrison hero first (+400 each); Valhalla's town taken by a siege: no message, no screen, the hero beside the town (not its visitor), +1 Attack (GENRLTXT 585) at its next visit; Town Portal into an own Tower: no gain at the arrival, +1 at the screen's opening | **TD-32 the original's** (decision 239: the garrison hero then the visitor; no gain at a capture or an arrival) |
+| TWN-7-2 | Expert Learning at the Academy: **3 150 experience** from 2 000 (level 3 kept), GENRLTXT 584 showing 1 150 (then 1 000), no picture; the Wall's build +1 to the visitor; a dismissed and re-hired hero: no message, its Knowledge and its mark kept | §2.1, §2.2 the reading |
+| TWN-7-3 | 460 points left at a Castle with the Stables: **860 at once**, the day's maximum 1 960 (the base 1 560 + 400); day 2 1 960; day 3 in a boat 3 000 (no Stables points at sea, the mark kept); day 4 1 960; day 8 1 560, the mark cleared | §3 the reading (`MOVEMENT.TXT`'s 400) |
+| TWN-7-4 | 12 345 gold written at day 7's end: day 8's income 1 734 gold (the hall's 500 + **1 234**); with the second Rampart taken, 12 345 at day 14's end: day 15's 3 468 (1 000 + **2 468**, not compounded) | §4.1 the reading |
+| TWN-7-5 | the Pond built on day 1: GENRLTXT 678 on days 1 and 7, no draw in week 1; day 8: a draw (3 sulfur; 3 gems in run 2), **paid in the day's income with no visit**, 679 with the amount; after the Fountain (21): 679; day 15: a new draw paid (2 sulfur; 3 mercury) | §4.2 the reading |
+| TWN-7-6 | Red's hero in a boat, Blue's Castle and two neutral Castles each with the Lighthouse: **3 000** sea points (1 500 + 3 × 500) on days 2 and 3 | **T-30 confirmed** (every town of the map counts, whatever its owner): `TWN-QUIRK-24`'s flag may be added (T65) |
+| TWN-7-7 | Blue's Necropolis with the Cover: nothing hidden on day 1 (Red's and Blue's turns); day 2: the disc hidden for Red and Tan alike (96 → 74 tiles explored), kept round Red's lab and Tan's dune for both; its centre **the entrance** (town +0x5: (50, 31) hidden, (51, 31) kept); Blue's own view unchanged | **TD-34, TD-35 the original's** (decision 242: from day 2, the team's vision) |
+| TWN-7-8 | a hero without Necromancy wearing the Cloak (from the map), its owner with an Amplifier: **30 Skeletons** from 100 Gnolls (0.30); a Necromancer with Basic Necromancy and two Amplifiers: 30 (0.10 + 2 × 0.10) | **TD-36 the original's** (decision 243: the Cloak alone 0.30); §7's formula (the row's "0.40" for the second hero was the row's slip: §7 gives 0.30) |
+| TWN-7-9 | 2 Angels in a Castle with 43: **4 000 gold and 4 gems**; from the Kingdom Overview with no visit: 10 Pikemen to Halberdiers for 150; Gelu: **Sharpshooters** in the town screen (3 000 for 10), **Marksmen** in the overview (250 for 5); Blue's hero in Red's allied Castle: **Blue pays**; the town screen's creature dialog has no Dismiss; the overview's Dismiss of a visitor's last stack leaves the hero on the map with **no army** | §8 the reading (decision 248's actor and `TWN-QUIRK-26`'s price); the last stack: the original's overview, a hero with no army, is the adventure lane's ADV-ARM-004 (never dismissed): fixed by construction, no command reaches it (quirk candidate **T-33**, the adventure lane told) |
+
+**Not predicted, nothing for the engine:** a town's visitor cannot be dismissed from the hero
+screen on its entrance (TD-22's `InTown`, confirmed again; the 7a template dismisses on the
+entrance, the recipe steps off first); the gain's message shows before the hero screen's value
+changes; walks onto tiles under the shroud go in legs; two early 7c runs met an unplanned battle at
+the neutral Rampart's entrance that the later four did not (its garrison read empty in all; the
+recipe plans an auto combat there).
+
 ## 15. Not read
 
 - **The town screen:** `town_screen_open` 0x5BE210 (taken to build the manager whose

@@ -7649,3 +7649,53 @@ E14 T5a's), `scripts/verify-once.sh engine --base origin/master -- --scope town 
 `check-rules`, `check-stubs`, `check-exe-map`, `check-lane --base origin/master`, `doc-drift`, and
 `scripts/exe.py check` and `cited` (9 202 cited addresses, none uncovered) ok. CI on the pull
 request is the record.
+
+### T64 — batch TWN-7: the specs, the harness's reads, the runs, the scoring (2026-12-01)
+
+Increment 7's second round (design §136, §138), kept whole at its start with T65 after it in the
+same session (the user, decision 255; `cross-lane` consented in `h3-experiment` and
+`docs/experiments/README.md`, in the end not needed). Branch `town/e09-t64`. Starting point:
+`master` at 4db455f (#1280; T62 and T63's #1278 merged at the session's start, the user's PC
+copy 72 commits behind). The user's computer was connected at the start: 57 files of
+`original-data/` staged (the four LODs, both executables, the five DLLs, both `.snd`,
+`H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`, `extracted.tar`, the 40 non-campaign MP3s),
+the sizes as the PC's, `Heroes3.exe`'s SHA-256 as recorded; the PC went offline soon after. The
+setup's baseline was lost to a VM restart and run again (`verify-once`'s full run). Sub-agents
+two at a time: the harness's reads and the specs side by side, then the recipes and the runs.
+
+- **The specs** `E09-batch-7a.toml` (stamp `3b6fdfe5`: rows 1, 2), `-7b.toml` (`d10a9af5`: rows 3,
+  6 and row 1's order at a Stables), `-7c.toml` (`f5878473`: rows 4, 5), `-7d.toml` (`50c72448`:
+  rows 7, 8; Red and Tan allied, Tan the computer, for the survey's Green), `-7e.toml` (`1fc886a0`:
+  row 9); their templates. Every set-up fit the spec format: `h3-experiment` unchanged.
+- **The harness** (common; `clients/capture/README.md`, the reads table "since E09 T64" and "The
+  town's upgrade and the Kingdom Overview"): a hero's marks of towns (`hero:visited_towns`, +0x121)
+  and their write (a step's `marks`, row 1's exact set-up), a town's index and Mystic Pond
+  (`town:x,y:pond`), a disc's explored tiles (`explored_disc`), the loaded movement table, each
+  message's numbers and the gains it brought (`message_numbers`, `message_gains`), the creature
+  dialog's Upgrade and Dismiss (`creature:upgrade`, `creature:dismiss`, `creature:offered`), the
+  town screen's stacks (`garrison:<n>`, `visitor:<n>`: items 101 to 107 and 126 to 132), the
+  Kingdom Overview (`screen = "kingdom"`, its towns page's rows from item 200 (k + 1));
+  `test_h3adv.py` (23 tests). Address map: `kingdom_overview_vtable` 0x640320.
+- **Run** twice each (the recipes `clients/capture/batches/E09-batch-7a.toml` to `-7e.toml`), the
+  filled templates in `experiments/results/` (`E09-batch-7a.md` to `-7e.md`, `-run2.md`). Wine's
+  install waited about an hour for Ubuntu's archive (502 to 504 through the proxy), then went
+  through with fewer connections at once.
+- **Scored** (survey `E09-hero-buildings.md` §14.1): every row as the code reading in both runs:
+  TD-32 the original's (the garrison hero then the visitor, no gain at a capture or an arrival),
+  the Academy's 1 150 shown in 584, the Stables' 400 (none at sea), the Treasury's 1 234 and 2 468
+  (not compounded), the Pond's week-2 payment with no visit, **T-30 confirmed** (3 000 sea points:
+  every owner's Lighthouses), the Cover from day 2 round the entrance with the team's vision
+  (TD-34, TD-35), the Cloak's 0.30 (TD-36), the upgrade's prices, the overview's upgrade with no
+  visit and the specialty's target in the screen only, Blue paying at Red's town. **The row's
+  slip:** TWN-7-8's "0.40" for a Basic Necromancer with two Amplifiers; §7's formula gives the
+  0.30 observed. **Seen, the adventure lane's:** the overview's Dismiss of a visitor's last stack
+  leaves a hero with no army, which ADV-ARM-004 never allows: quirk candidate T-33, fixed by
+  construction (the adventure lane's inbox). TD-22's `InTown` confirmed again (no dismissal on
+  the entrance; 7a's procedure dismisses there, the recipe steps off first). Two early 7c runs met
+  an unplanned battle at the neutral Rampart that the four recorded runs did not.
+- No version moved; no rule's status changed (increment 7's rules are written from T66 on). Ids:
+  decisions next 256; quirk candidates next T-34; experiment batch next TWN-8.
+
+**Verify:** the harness's unit tests (`test_h3adv` and the other `test_h3*`), `scripts/exe.py
+check`, the harness check batch (23 steps), `cargo test -p h3-experiment`, `cargo xtask
+check-docs`. CI on the pull request is the record.

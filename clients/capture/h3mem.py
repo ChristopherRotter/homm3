@@ -1465,6 +1465,14 @@ class Mem:
         record = self.game() + HEROES + HERO_SIZE * index
         self.write_bytes(record + PRIMARY, struct.pack("<4b", *skills))
 
+    def write_visited_towns(self, index, marks):
+        """E09 T64 (batch TWN-7's TWN-7-1): a hero's marks of the towns (bitset<48> +0x121, by
+        the town's index +0x0) set to exactly `marks` ([] clears them: the opening of a Tower
+        with the Wall standing for an unmarked garrison hero and visitor, which play cannot set
+        up)."""
+        at = self.game() + HEROES + HERO_SIZE * index + VISITED_TOWNS
+        self.write_bytes(at, with_bits48(self.read(at, 8), marks))
+
     def write_diplomacy(self, index, level):
         """A hero's Diplomacy level alone (E24 M4 T2b1: a situation's hero's `diplomacy`; u8
         +0xCD, no skill slot: what a monster's answer reads, monster_visit_decision 0x4A7740)."""
@@ -2944,6 +2952,16 @@ def bits48(raw, at):
     low, high = struct.unpack_from("<2I", raw, at)
     word = low | (high & 0xFFFF) << 32
     return [b for b in range(48) if word >> b & 1]
+
+
+def with_bits48(raw, marks):
+    """E09 T64: the eight bytes of a std::bitset<48> (`raw`, as bits48 reads them) with exactly
+    the bits `marks` (0 to 47) set; the second u32's high 16 bits (no bits) kept."""
+    if any(not 0 <= b < 48 for b in marks):
+        raise ValueError(f"a bitset<48>'s bits are 0 to 47, not {sorted(marks)}")
+    word = sum(1 << b for b in set(marks))
+    high = struct.unpack_from("<2I", raw, 0)[1] & 0xFFFF0000
+    return struct.pack("<2I", word & 0xFFFFFFFF, high | word >> 32)
 
 
 def decode_ai_record(raw):

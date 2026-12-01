@@ -23,6 +23,13 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T64, `town/e09-t64`; **for your quirks ledger, nothing to
+  build**): batch TWN-7's TWN-7-9 (survey `E09-hero-buildings.md` §14.1) saw the original's Kingdom
+  Overview dismiss a town visitor's **last stack**: the hero stays on the map with no army (the
+  hero screen and the town screen's creature dialog offer no such Dismiss). Your ADV-ARM-004 never
+  dismisses a hero's last stack, so the engine fixes it by construction; the town lane named it
+  quirk candidate T-33 and leaves its ledger entry, if you want one, to you (ADV-QUIRK).
+
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
   planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
   designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey

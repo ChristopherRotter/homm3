@@ -73,13 +73,15 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 252. **The exit criteria as written** (recommended): design note §139's twelve.
 253. **The env's 14 `TOWN_UPGRADE` entries** (recommended): one per row and slot of a town, the town's target; the action encoding v27. Not chosen: fewer, coarser entries.
 254. **The five drafts and T63's agent's calls accepted** (recommended): `docs/lanes/town/adr-drafts/{0028,0017,0016,0015,0013}-increment-7.md`, applied by T65 with T64's verdicts; decision 250's calls. Not chosen: the calls one by one.
+255. **T64 then T65 in one session, T64 whole** (the user at T64's start, `AskUserQuestion`; recommended): batch TWN-7's nine rows in one batch (specs grouped by set-up), then the `shared/` task with its verdicts; `cross-lane` consented in `h3-experiment` and `docs/experiments/README.md` (none was needed); sub-agents two at a time. Not chosen: T64 alone; T64 and T66 in parallel (T66 ahead of T65, against decision 251's order); T64a rows 1 to 5, T64b rows 6 to 9.
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
 - **T61** the audit of increment 6's exit criteria, its closure, this refinement. Done 2026-12-01 (decisions 233–237; `E09-log.md`).
 - **T62** the survey with its checkpoint (`TWN-Q39`; decisions 235, 236). Done 2026-12-01 (decisions 238–245; `E09-log.md`; survey `E09-hero-buildings.md`).
 - **T63** the ADR amendment drafts, the design note's Part I, the cut and the exit criteria (decision 235). Done 2026-12-01 (decisions 246–254; `E09-log.md`; design note Part I §121 to §140).
-- **T64** batch TWN-7 (nine rows). **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. **T66** the town part v11. **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T64** batch TWN-7 (nine rows). Done 2026-12-01 (decision 255; `E09-log.md`; survey `E09-hero-buildings.md` §14.1: every row as read, T-30 confirmed).
+- **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. **T66** the town part v11. **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

@@ -1,5 +1,7 @@
 # E09 batch TWN-7b — results
 
+> Played by the capture harness on 2026-12-01 (`clients/capture/h3adv.py batch clients/capture/batches/E09-batch-7b.toml`): the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, difficulty Easy, the starting bonus gold, Show Route on; read from the game's memory. The first start stopped on a lost click in the scenario list's starting bonuses (the harness's check) and was started again. A message's gains are counted from the step's start, so a walking hero's own cost shows in the first one (`message_gains`).
+
 Map file: `E09-batch-7b.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
 **Stamp `d10a9af5`.** The map's description in the scenario list starts with "Stamp d10a9af5.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
@@ -28,16 +30,16 @@ Map file: `E09-batch-7b.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1 before: TWN-7-3's points left; day's maximum; Stables mark; MOVEMENT.TXT's Stables: 
-- day 1 at C1: the messages; points left; day's maximum; Stables mark: 
-- day 1, C1 opened again: the messages; points left: 
-- day 2 (land): points left; day's maximum: 
-- day 2 after boarding: points left; day's maximum; in a boat: 
-- day 3 (in the boat): TWN-7-3's points left, day's maximum, Stables mark; TWN-7-6's points left and day's maximum: 
-- day 3 after landing: points left; day's maximum: 
-- day 4 (land): points left; day's maximum: 
-- day 8 (week 2): points left; day's maximum; Stables mark: 
-- anything odd: 
+- day 1 before: TWN-7-3's points left; day's maximum; Stables mark; MOVEMENT.TXT's Stables: points: 1560; maximum: 1560; mark: clear; MOVEMENT.TXT: land 1300, 1360, 1430, 1500, 1560, 1630, 1700, 1760, 1830, 1900, 1960, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000; sea 1500, 2250, 3000, 3750; gloves 300, boots 600, necklace 1000, wings 600, stables 400, lighthouse 500
+- day 1 at C1: the messages; points left; day's maximum; Stables mark: town screen: yes; messages: GENRLTXT:581 (no numbers); gains: GENRLTXT:581 (TWN-7-3 points 1560 to 860, TWN-7-3 day points 1560 to 1960); points: 860; maximum: 1960; mark: set
+- day 1, C1 opened again: the messages; points left: messages: none; gains: none; points: 860; maximum: 1960; mark: set
+- day 2 (land): points left; day's maximum: points: 1960; maximum: 1960; mark: set
+- day 2 after boarding: points left; day's maximum; in a boat: points: 0; maximum: 1960; in a boat: yes; tile: 26,10,0
+- day 3 (in the boat): TWN-7-3's points left, day's maximum, Stables mark; TWN-7-6's points left and day's maximum: TWN-7-3 points: 3000; maximum: 3000; mark: set; in a boat: yes; TWN-7-6 points: 3000; maximum: 3000; in a boat: yes
+- day 3 after landing: points left; day's maximum: points: 0; maximum: 3000; in a boat: no; tile: 25,10,0
+- day 4 (land): points left; day's maximum: points: 1960; maximum: 1960; mark: set
+- day 8 (week 2): points left; day's maximum; Stables mark: points: 1560; maximum: 1560; mark: clear; date: month 1, week 2, day 1
+- anything odd: the game's version; the difficulty: SoD; easy; day 2, at (25, 10) before boarding: points left: 1378
 
 ## TWN-7-6 — A Red hero's sea points with Blue's Castle Lighthouse and two neutral ones on the map (T-30, §5) (T-30, TWN-LHT-001, HER-ADV-009)
 
@@ -50,10 +52,10 @@ Map file: `E09-batch-7b.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1: the Lighthouses' towns and owners; MOVEMENT.TXT's Lighthouse; TWN-7-6's points left and day's maximum: 
-- day 1 after boarding: points left; day's maximum; in a boat: 
-- day 2 (in the boat): points left; day's maximum: 
-- day 3 (in the boat): points left; day's maximum: 
+- day 1: the Lighthouses' towns and owners; MOVEMENT.TXT's Lighthouse; TWN-7-6's points left and day's maximum: B (9, 30): blue; built: 10, 17; N1 (20, 30): neutral; built: 10, 17; N2 (31, 30): neutral; built: 10, 17; MOVEMENT.TXT: land 1300, 1360, 1430, 1500, 1560, 1630, 1700, 1760, 1830, 1900, 1960, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000; sea 1500, 2250, 3000, 3750; gloves 300, boots 600, necklace 1000, wings 600, stables 400, lighthouse 500; points: 1560; maximum: 1560
+- day 1 after boarding: points left; day's maximum; in a boat: points: 0; maximum: 1560; in a boat: yes; tile: 26,14,0
+- day 2 (in the boat): points left; day's maximum: points: 3000; maximum: 3000; in a boat: yes
+- day 3 (in the boat): points left; day's maximum: points: 3000; maximum: 3000; in a boat: yes
 - anything odd: 
 
 ## TWN-7-1e — A garrison hero and an entering visitor at the Stables in week 2 (TD-32): the gains at the town screen's opening and their order (TD-32, TWN-STB-001, TWN-ONC-001)
@@ -68,9 +70,9 @@ Map file: `E09-batch-7b.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- day 1 at C2: the messages; TWN-7-1e's points left, day's maximum, Stables mark: 
-- day 2: TWN-7-1e's points left and day's maximum: 
-- day 8 before: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks; C2's garrison hero and visitor: 
-- day 8, TWN-7-1f's entry: the messages in order, whose each: 
-- day 8 after: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks: 
+- day 1 at C2: the messages; TWN-7-1e's points left, day's maximum, Stables mark: town screen: yes; messages: GENRLTXT:581 (no numbers); gains: GENRLTXT:581 (TWN-7-1e points 1560 to 860, TWN-7-1e day points 1560 to 1960); points: 860; maximum: 1960; mark: set; C2's garrison hero after: TWN-7-1e
+- day 2: TWN-7-1e's points left and day's maximum: points: 1960; maximum: 1960; C2's garrison hero: TWN-7-1e
+- day 8 before: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks; C2's garrison hero and visitor: TWN-7-1e points: 1560; maximum: 1560; mark: clear; TWN-7-1f points: 1560; maximum: 1560; mark: clear; C2 garrison hero: TWN-7-1e; visitor: none
+- day 8, TWN-7-1f's entry: the messages in order, whose each: town screen: yes; messages: GENRLTXT:581 (TWN-7-1e points 1560 to 1960, TWN-7-1e day points 1560 to 1960, TWN-7-1f points 1560 to 160), GENRLTXT:581 (TWN-7-1f points 160 to 560, TWN-7-1f day points 1560 to 1960); order: message GENRLTXT:581; message GENRLTXT:581
+- day 8 after: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks: TWN-7-1e points: 1960; maximum: 1960; mark: set; TWN-7-1f points: 560; maximum: 1960; mark: set
 - anything odd: 

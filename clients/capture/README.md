@@ -43,7 +43,7 @@ adventure).
 | `h3rmg.py` | The random map generator's oracle (E14 T1b1, the rmg lane): a case's choices on the scenario screen's Random Map tab, its seed as the fixed date, Begin, the generated map kept and checked; `one`, `corpus`, `read`, `templates`; the phase oracle (T1b2: `--phases`, `phases`, the draws and the step dumps). Below, "The random map's oracle". |
 | `test_h3trace.py` | Checks of `h3trace.py`'s log parser and diff on a log written as `xdd.c` section 12 writes it (E31 T2k): `python3 -m unittest test_h3trace` from here. |
 | `test_h3rmg.py` | Checks of the phase oracle's readers (the log by phase, the dumps compared, the memory bits told apart) on files written as `xdd.c` section 10 writes them: `python3 -m unittest test_h3rmg` from here. |
-| `test_h3adv.py` | Checks of the reads batch TWN-7 added (E09 T64: a hero's marks of the towns, a town's index and Mystic Pond, a disc's explored tiles, the movement table, the messages' numbers, the creature dialog's Upgrade) on records and memory written there, without the game: `python3 -m unittest test_h3adv` from here. |
+| `test_h3adv.py` | Checks of the reads batch TWN-7 added (E09 T64: a hero's marks of the towns, a town's index and Mystic Pond, a disc's explored tiles, the movement table, the messages' numbers and gains, the creature dialog's buttons and offer, the question's pictures, the marks' write, the town screen's bars and the Kingdom Overview's stacks by name, a repeated field of a template) on records and memory written there, without the game: `python3 -m unittest test_h3adv` from here. |
 | `rmg/` | The oracle's corpus (`corpus.toml`: each case's choices and seed) and its kept digests (`kept.txt`, numbers and template names only; the maps never). |
 | `shell/` | The shell's recipes by group (`<group>.toml`), each group's probes (`<group>.screens.toml`) and kept digests (`kept/<group>.txt`, numbers only); the viewer's record (`drawn.txt`, E27 M2 T4). |
 | `h3lod.py` | The original's text tables, read from the run directory's LODs at run time (H1): which record a dialog's text was written from (`ADVEVENT:86`); never their text. |
@@ -634,7 +634,7 @@ the same way:
 | `hero:facing`, `hero:doors`, `hero:fly`, `hero:water_walk`, `hero:scrolls`, `hero:name`, `hero:byte:<offset>` | since E08 T139a: the facing (+0x47: 0 up, clockwise, 2 right), the day's Dimension Doors (i8 +0x10D), Fly's and Water Walk's levels today (i32 +0x112, +0x116: -1 not cast; structs.toml "hero"), the worn Spell Scrolls' spells (`misc 1: Dimension Door`), the record's name with its type (`Prisoner 1 (type 8)`), a signed byte of the record read live |
 | `path_order`, `explored_in:x0,y0..x1,y1[,level][:<colour>]`, `popups` | since E08 T139a: the path's marks in walking order (chained from the hero's tile by neighbours: `5,24 6,24 …`), the explored tiles of a box (`16,10 17,10`; `none`), a step's `popup = [[x, y], ...]` windows in order (`10,10: ?: [class 62 name]; …`) |
 | `boat:<name>`, `boat:<name>:<part>`, `boats`, `boats:beside`, `saved`, `loaded` | since E08 T139a (batch E15c): a recipe's boat by name (`boats`), one field of it, every record by name, those beside the step's hero; a `save` step's file and message, a `load` step's file and whether the boats' records are the save's: above, "Casts on the adventure map" |
-| `hero:visited_towns` (also `hero[<name>]:`, `town:x,y:visitor:`), `town:x,y[,level]:pond`, `town:x,y[,level]:index`, `explored_disc:x,y,r[,level][:<colour>]`, `movement_table`, `message_numbers`, `creature:upgrade` | since E09 T64 (batch TWN-7; survey `docs/rules/surveys/E09-hero-buildings.md` §2 to §8): the towns whose mark the hero holds (+0x121, `std::bitset<48>` by the town's index +0x0: `town 0 (7, 7), town 3 (20, 61, 1)`; `town 5 (no such town)`; `none`), the town's Mystic Pond draw of the week (+0x34 the amount, +0x38 the resource: `3 sulfur`, `none` for 0 and −1, else `amount 0, resource 3`) and its index (+0x0), of a disc's tiles on the map (√(dx² + dy²) ≤ r + 0.5: the Cover of Darkness's hide and a town's sight, `h3mem.disc_tiles`) how many the player (as `explored:`'s) has explored (`416 of 1313`: 1 313 tiles for 20 whole), MOVEMENT.TXT as the game loaded it (`load_movement_table` 0x4D7240: `land 1000, …; sea 1500, 2250, 3000, 3750; gloves 300, boots 600, necklace 1000, wings 600, stables 400, lighthouse 500`), each message closed with its OK with the numbers its text showed (`GENRLTXT:584 (1150), GENRLTXT:678 (no numbers)`; the numbers only, ADR-0009), the creature dialog's Upgrade read live (item 300; `enabled (state 0x6)`, `disabled (state 0xe)`: short of a resource, `no button` without a town's upgrade, `no creature dialog`); `click = ["upgrade"]` presses it (GENRLTXT 208 asked: `answer`). The Stables' mark is `hero:bit:1` (+0x105), the sea points a turn's start set `hero:day_points` with `hero:in_boat` |
+| `hero:visited_towns` (also `hero[<name>]:`, `town:x,y:visitor:`), `town:x,y[,level]:pond`, `town:x,y[,level]:index`, `explored_disc:x,y,r[,level][:<colour>]`, `movement_table`, `message_numbers`, `creature:upgrade` | since E09 T64 (batch TWN-7; survey `docs/rules/surveys/E09-hero-buildings.md` §2 to §8): the towns whose mark the hero holds (+0x121, `std::bitset<48>` by the town's index +0x0: `town 0 (7, 7), town 3 (20, 61, 1)`; `town 5 (no such town)`; `none`), the town's Mystic Pond draw of the week (+0x34 the amount, +0x38 the resource: `3 sulfur`, `none` for 0 and −1, else `amount 0, resource 3`) and its index (+0x0), of a disc's tiles on the map (√(dx² + dy²) ≤ r + 0.5: the Cover of Darkness's hide and a town's sight, `h3mem.disc_tiles`) how many the player (as `explored:`'s) has explored (`416 of 1313`: 1 313 tiles for 20 whole), MOVEMENT.TXT as the game loaded it (`load_movement_table` 0x4D7240: `land 1000, …; sea 1500, 2250, 3000, 3750; gloves 300, boots 600, necklace 1000, wings 600, stables 400, lighthouse 500`), each message closed with its OK with the numbers its text showed (`GENRLTXT:584 (1150), GENRLTXT:678 (no numbers)`; the numbers only, ADR-0009), the creature dialog's Upgrade read live (item 300; `enabled (state 0x6)`, `disabled (state 0xe)`: short of a resource, `no button` without a town's upgrade, `no creature dialog`); `click = ["upgrade"]` presses it (GENRLTXT 208 asked: `answer`). The Stables' mark is `hero:bit:1` (+0x105), the sea points a turn's start set `hero:day_points` with `hero:in_boat`; since E09 T64 also `message_gains`, `question_pictures`, `creature:dismiss`, `creature:offered`, `item:<id>`: below, "The town's upgrade and the Kingdom Overview" |
 
 `expect = { marks = <n>, path = "green", question = "join, flee", battle = true, dialogs = true }`
 notes a difference under the encounter's "anything odd" (`dialogs = true`: dialogs passed after
@@ -1271,6 +1271,38 @@ the offset from 0 to 1, as the hero screen's; below 2 000 gold buy reads 0x26 an
 nothing; a purchase or a cancel hides the box and the slots read again; the town's Shipyard
 shows the ship's build before it takes the price, so a `build` in its boat dialog waits for the
 treasury to change (at most 8 s, `BOAT_PAYMENT`) before the reads.
+
+**The town's upgrade and the Kingdom Overview** (E09 T64, batch TWN-7; survey
+`docs/rules/surveys/E09-hero-buildings.md` §2 to §8). Read live under Wine: the town screen's
+upper bar (the garrison's) holds its stacks' pictures 101 to 107 (their counts 108 to 114,
+selection frames 115 to 121), the lower (the visitor's) 126 to 132 (133 to 139, 140 to 146);
+`click = ["visitor:0", "visitor:0"]` (or `garrison:<n>`) clicks a stack twice, each click once the
+hover ran over it (the status line changed: the click acts in the mode the hover set), which
+opens its creature dialog (vtable 0x643C14); `shown:garrison`, `shown:visitor` the counts the bars
+show. The dialog's `upgrade` (300) and `dismiss` (30723); a creature dialog left open is closed by
+its OK. `screen = "kingdom"` (a step without a hero) opens the Kingdom Overview (vtable 0x640320,
+`kingdom_overview_proc` 0x521960 in its slot 9; the adventure dialog's item 3), plays the step's
+`actions` there and closes it (30720): `towns` (196) its towns page (`heroes` 195), whose row k (0
+to 3: the current player's town list in order) has its items from 200 (k + 1): the garrison's
+stacks + 5 to + 11 (counts + 12 to + 18), the visitor's portrait + 48 and stacks + 54 to + 60
+(counts + 61 to + 67); `garrison:<x>,<y>:<n>`, `visitor:<x>,<y>:<n>` a town's stack by its
+entrance (one left click: its creature dialog). The reads: `creature:dismiss` (as
+`creature:upgrade`; `no button`), `creature:offered` (the dialog's stack and the creature its
+Upgrade offers, +0x60, +0x64, +0x90 with the u8 +0x94: `2 Angels; offers Archangel`, `…; offers
+none`), `question_pictures` (each question an action answered with its pictures: `GENRLTXT:208: 4
+gems, 4000 gold`), `item:<id>` (the topmost dialog's item as a button: the hero screen's Dismiss
+`item:129`), `message_gains` (each message with what changed in the current player's heroes,
+every hero record it owns, the garrison's too: primary skills, points left and the day's points,
+since the step's start or the last message, a hero it newly owns as `new` with its primary skills;
+then `after: …`, a change after the last message: `GENRLTXT:582 (TWN-7-1b knowledge 1 to 2)`). A
+step's `marks = { "<hero>" = [<town index>, …] }` writes a hero's marks of the towns (+0x121)
+before the step ([] clears them: TWN-7-1's unmarked garrison hero and visitor). A template's field
+whose label an earlier field of its section has is filled by `<label>#<n>`, as a table's row. A
+tavern's Recruit is given 3 s to close the tavern dialog before the next action. Observed under
+Wine (batch TWN-7): the hero screen's Dismiss is disabled (state 0xe) for a hero on a town's
+entrance; a click on a tile not explored makes no path (a walk into the shroud goes in legs); after
+a won siege the hero stands on the tile it attacked from, not the entrance, and is not the
+town's visitor; the player's list of heroes (+0x8) leaves the garrison heroes out.
 
 **A new screen** (another recipe): get there by hand once with `Game.click`/`key`, then
 `python3 capture/h3drive.py learn <name> --in x0,y0,x1,y1 [--avoid …] [--also other-state.xwd]`

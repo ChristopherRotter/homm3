@@ -1,5 +1,7 @@
 # E09 batch TWN-7e — results
 
+> Played by the capture harness on 2026-12-01 (`clients/capture/h3adv.py batch clients/capture/batches/E09-batch-7e.toml`): the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, difficulty Easy, the starting bonus gold, Show Route on; read from the game's memory. The batch's first pair of runs was played again once its recipe's records were fixed (their labels, and a field a step's record overwrote); the game showed the same values.
+
 Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
 **Stamp `1fc886a0`.** The map's description in the scenario list starts with "Stamp 1fc886a0.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.
@@ -24,11 +26,11 @@ Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- before: Red's resources; TWN-7-9a's army; C1's buildings: 
-- the creature dialog: the Upgrade button; the creature offered: 
-- Upgrade pressed: the question; its pictures: 
-- after yes: Red's resources; TWN-7-9a's army: 
-- anything odd: 
+- before: Red's resources; TWN-7-9a's army; C1's buildings: Red: 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 10 gems, 10000 gold; army: 0: 2 Angels; C1 built: 10, 43
+- the creature dialog: the Upgrade button; the creature offered: upgrade: enabled (state 0x6); offered: 2 Angels; offers Archangel; dismiss: no button
+- Upgrade pressed: the question; its pictures: question: GENRLTXT:208; pictures: GENRLTXT:208: 4 gems, 4000 gold
+- after yes: Red's resources; TWN-7-9a's army: Red: 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 6 gems, 6000 gold; army: 0: 2 Archangels; screen: town
+- anything odd: the game's version; the difficulty: SoD; easy
 
 ## TWN-7-9b — A town's garrison upgraded from the Kingdom Overview with no visit (§8.1) (TWN-UPG-001)
 
@@ -39,9 +41,9 @@ Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- before: Red's gold; C2's garrison and visitor: 
-- the overview's creature dialog: the Upgrade button; the creature offered; the question: 
-- after yes: Red's gold; C2's garrison: 
+- before: Red's gold; C2's garrison and visitor: gold: 6000; garrison: slot 0: 10 Pikemen; visitor: none
+- the overview's creature dialog: the Upgrade button; the creature offered; the question: upgrade: enabled (state 0x6); offered: 10 Pikemen; offers Halberdier; dismiss: enabled (state 0x6); question: GENRLTXT:208; pictures: GENRLTXT:208: 150 gold
+- after yes: Red's gold; C2's garrison: gold: 5850; garrison: slot 0: 10 Halberdiers; screen: kingdom
 - anything odd: 
 
 ## TWN-7-9c — Gelu visiting a Castle with the upgraded dwelling 2 (§8.2 point 4): the upgrade in the town screen and in the overview (TWN-UPG-001)
@@ -54,11 +56,11 @@ Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- before: Red's gold; TWN-7-9c's army: 
-- the town screen's dialog: the Upgrade button; the creature offered: 
-- after yes: Red's gold; TWN-7-9c's army: 
-- the overview's dialog: the Upgrade button; the creature offered: 
-- after yes: Red's gold; TWN-7-9c's army: 
+- before: Red's gold; TWN-7-9c's army: gold: 5850; army: 0: 10 Archers, 1: 5 Archers
+- the town screen's dialog: the Upgrade button; the creature offered: upgrade: enabled (state 0x6); offered: 10 Archers; offers Sharpshooter; dismiss: enabled (state 0x6)
+- after yes: Red's gold; TWN-7-9c's army: gold: 2850; army: 0: 10 Sharpshooters, 1: 5 Archers; question: GENRLTXT:208; pictures: GENRLTXT:208: 3000 gold
+- the overview's dialog: the Upgrade button; the creature offered: upgrade: enabled (state 0x6); offered: 5 Archers; offers Marksman; dismiss: enabled (state 0x6)
+- after yes: Red's gold; TWN-7-9c's army: gold: 2600; army: 0: 10 Sharpshooters, 1: 5 Marksmen; question: GENRLTXT:208; pictures: GENRLTXT:208: 250 gold
 - anything odd: 
 
 ## TWN-7-9d — Blue's hero upgrading in Red's allied Castle (§8.3): who pays (TWN-UPG-001)
@@ -70,10 +72,10 @@ Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- before: Red's and Blue's gold; the teams; TWN-7-9d's army: 
-- C4's screen: the garrison row; the creature dialog: the Upgrade button; the creature offered: 
-- after yes: Red's and Blue's gold; TWN-7-9d's army: 
-- anything odd: 
+- before: Red's and Blue's gold; the teams; TWN-7-9d's army: Red: 2600; Blue: 1000; teams: red 0, blue 0, tan 1, green 0, orange 0, purple 0, teal 0, pink 0; army: 0: 10 Pikemen
+- C4's screen: the garrison row; the creature dialog: the Upgrade button; the creature offered: garrison row shown: none; C4's garrison: empty; garrison hero: none; visitor row: 0: 10; upgrade: enabled (state 0x6); offered: 10 Pikemen; offers Halberdier; dismiss: no button
+- after yes: Red's and Blue's gold; TWN-7-9d's army: Red: 2600; Blue: 850; army: 0: 10 Halberdiers; question: GENRLTXT:208; pictures: GENRLTXT:208: 150 gold
+- anything odd: Blue's turn: the date: month 1, week 1, day 1; C4's screen opened (an ally's town): yes
 
 ## TWN-7-9e — A visitor's last stack in the Kingdom Overview (§8.1, §13.4): whether Dismiss empties the hero's army (TWN-UPG-001, ADV-ARM-004)
 
@@ -85,8 +87,8 @@ Map file: `E09-batch-7e.h3m`. Fill in the blanks below and keep this file; an ag
 
 **Record**
 
-- before: TWN-7-9e's army: 
-- the town screen's dialog: the Dismiss button: 
-- the overview's dialog: the Dismiss button: 
-- Dismiss pressed: the messages; TWN-7-9e's army: 
-- anything odd: 
+- before: TWN-7-9e's army: 0: 5 Pikemen
+- the town screen's dialog: the Dismiss button: dismiss: no button; upgrade: no button; offered: 5 Pikemen; offers none
+- the overview's dialog: the Dismiss button: dismiss: enabled (state 0x6); upgrade: no button; offered: 5 Pikemen; offers none
+- Dismiss pressed: the messages; TWN-7-9e's army: question: GENRLTXT:13; messages: none; army: none; screen: kingdom
+- anything odd: TWN-7-9e selected on the map after the dismissal: its army, tile, points; B's visitor: none; on the map: yes; tile: 28,20,0; points: 1360; B's visitor: TWN-7-9e

@@ -4494,7 +4494,8 @@ events. Every changed view told to its viewers; the fold gate passes with the ne
   `TWN-STUB-24` (the Treasury and the Pond under the handicap and the difficulty's bonus, TD-33).
 - **Versions:** the town part v11, the town state hash v5, the adventure state hash v32, the game
   state hash, the map import (the refusal) and the replay format the next at merge, the action
-  encoding v27, the protocol v93 (the next at merge); the quirk flags 56 (`shared/`).
+  encoding v27, the protocol v93 (the next at merge); the quirk flags 56 (`shared/`; 71 at T65: the
+  rmg lane took 56 to 69, `TWN-QUIRK-24`'s flag is `QuirkFlag(70)`).
 
 ### 136. The gates and batch TWN-7
 

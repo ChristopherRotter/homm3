@@ -1,0 +1,159 @@
+# E09 batch TWN-7, part c, played by the capture harness (E09 T64; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-7c.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold; Red's days 1 to 15, Blue ending each turn at once. TWN-7-5's Mystic Pond
+# (17) and Fountain of Fortune (21) in R1 (10, 8), TWN-7-4's Treasuries (22: R1's, then R2's (25,
+# 8) once taken) at the weeks' first days.
+#
+# The reads (README, the reads table): `town:x,y:pond` (+0x34 the amount, +0x38 the resource),
+# `treasury:red`, `date`, `message_numbers` (each message with the numbers its text showed).
+# A town screen's `building = <id>` with `opens = "message"` clicks the building and records the
+# message (README, "The town's trades"). A write (`resources`) happens before its step plays, so
+# a write that must follow a click is a step of its own.
+
+spec = "experiments/specs/E09-batch-7c.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- day 1 ---------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+[step.record]
+"day 1: Red's resources; R1's and R2's owners and buildings" = ["text:Red: ", "treasury:red", "text:R1: ", "town:10,8:owner", "text:built: ", "town:10,8:built", "text:R2: ", "town:25,8:owner", "text:built: ", "town:25,8:built"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+
+[[step]]
+encounter = "TWN-7-5"
+town = [10, 8]
+resources = { red = [10, 10, 10, 10, 10, 10, 10000] }
+[[step.actions]]
+hall = true
+[[step.actions]]
+slot = 17
+[[step.actions]]
+click = ["build"]
+record = { "day 1: R1's buildings after the build; the Pond's draw; the click's message" = ["text:built: ", "town:10,8:built", "text:the draw: ", "town:10,8:pond"] }
+[[step.actions]]
+building = 17
+opens = "message"
+record = { "+day 1: R1's buildings after the build; the Pond's draw; the click's message" = ["text:the click: ", "message_numbers", "text:the draw after: ", "town:10,8:pond", "text:gain: ", "gain:red"] }
+
+# --- day 7 ---------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-5"
+end_turn = true
+to_day = 7
+note = { "day 7's start: the messages" = "message_numbers" }
+
+[[step]]
+encounter = "TWN-7-5"
+town = [10, 8]
+[[step.actions]]
+building = 17
+opens = "message"
+record = { "day 7: the click's message; the Pond's draw" = ["text:the click: ", "message_numbers", "text:the draw: ", "town:10,8:pond"] }
+
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+resources = { red = [10, 0, 10, 0, 0, 0, 12345] }
+[step.record]
+"day 7: Red's resources as written" = "treasury:red"
+
+# --- day 8 (week 2) ------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-4"
+end_turn = true
+to_day = 8
+[step.record]
+"day 8: Red's resources; the date" = ["treasury:red", "text:date: ", "date", "text:income: ", "income:red", "text:the turn's messages: ", "message_numbers"]
+"TWN-7-5|day 8: the Pond's draw; the Pond's click: the message" = ["text:the draw: ", "town:10,8:pond"]
+
+[[step]]
+encounter = "TWN-7-5"
+town = [10, 8]
+[[step.actions]]
+building = 17
+opens = "message"
+record = { "+day 8: the Pond's draw; the Pond's click: the message" = ["text:the click: ", "message_numbers", "text:the draw after: ", "town:10,8:pond"] }
+
+[[step]]
+encounter = "TWN-7-5"
+town = [10, 8]
+resources = { red = [10, 0, 10, 0, 10, 0, 5000] }
+[[step.actions]]
+hall = true
+[[step.actions]]
+slot = 21
+[[step.actions]]
+click = ["build"]
+record = { "day 8: R1's buildings after the Fountain; the Fountain's click: the message" = ["text:built: ", "town:10,8:built"] }
+[[step.actions]]
+building = 21
+opens = "message"
+record = { "+day 8: R1's buildings after the Fountain; the Fountain's click: the message" = ["text:the click: ", "message_numbers"] }
+
+# R2's entrance lies under the shroud from (25, 19) (observed under Wine, E09 T64's first runs: a
+# click on a tile not explored makes no path), so the walk goes in legs along the same column, each
+# to a tile the last one's sight showed: (25, 15), (25, 11), then (25, 8).
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+walk = [25, 15]
+expect = { question = "none", battle = false }
+
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+walk = [25, 11]
+expect = { question = "none", battle = false }
+note = { "day 8: the walk's legs to (25, 15) and (25, 11): points left" = "hero:points" }
+
+# Observed under Wine (E09 T64's runs): on day 8 R2's garrison is no longer empty and the entry
+# is a siege (on day 1 the same walk took the town without one); it is played with auto combat
+# and recorded.
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+walk = [25, 8]
+battle = "auto"
+expect = { question = "none" }
+[step.record]
+"day 8: R2 taken: its owner and buildings" = ["text:R2's garrison before: ", "before:town:25,8:garrison", "text:battle: ", "battle", "text:winner: ", "winner", "text:defenders at the start: ", "stacks:start:defender", "text:town screen: ", "town_screen", "text:messages: ", "message_numbers", "text:owner: ", "town:25,8:owner", "text:built: ", "town:25,8:built", "text:TWN-7-4 on the map: ", "hero:on_map"]
+
+# --- day 14 --------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-4"
+end_turn = true
+to_day = 14
+
+[[step]]
+encounter = "TWN-7-4"
+hero = "TWN-7-4"
+resources = { red = [10, 0, 10, 0, 0, 0, 12345] }
+[step.record]
+"day 14: Red's resources as written" = "treasury:red"
+
+# --- day 15 (week 3) -----------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-4"
+end_turn = true
+to_day = 15
+[step.record]
+"day 15: Red's resources; the date" = ["treasury:red", "text:date: ", "date", "text:income: ", "income:red", "text:the turn's messages: ", "message_numbers"]
+"TWN-7-5|day 15: the Pond's draw; the Fountain's click: the message" = ["text:the draw: ", "town:10,8:pond"]
+
+[[step]]
+encounter = "TWN-7-5"
+town = [10, 8]
+[[step.actions]]
+building = 21
+opens = "message"
+record = { "+day 15: the Pond's draw; the Fountain's click: the message" = ["text:the click: ", "message_numbers"] }
