@@ -10,6 +10,8 @@ use crate::objects::{Object, ObjectFault, Shape};
 
 /// +0x28 bit 28, the land bit.
 const LAND: u32 = 1 << 28;
+/// +0x28 bit 21: a shore, land beside water (step 12).
+pub(crate) const SHORE: u32 = 1 << 21;
 /// +0x28 bit 22: an object's entrance.
 pub(crate) const ENTRANCE: u32 = 1 << 22;
 /// +0x28 bit 23: a pile's cell on its ring (`rmg_pile_build`; the piles' own maps only).

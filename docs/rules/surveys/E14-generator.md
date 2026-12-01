@@ -116,7 +116,7 @@ the archives' priority, not read here (T1b observes it, T1c records it).
 | — | inline (0x549BAE to 0x549C0C) | once | the towns counted: per zone generator with a town (+0x3C) +0xF60 and the word at +0xF64 + 4 × its town type +0x4 each + 1 (a type of −1 is +0xF60 itself; §2.4's quirk candidate); read by step 10's creature generators (RMG-CON-022) | — |
 | 9 | `rmg_zone_paths_connect` 0x5405D0 | once (also in step 6, and per monolith border guard) | the zone floods reset; per zone a flood from a free cell and a path carved to every free cell it did not reach (§2.3) | (in step 6's) |
 | 10 | `rmg_zone_treasures_place` 0x547360 | per zone | treasure piles by band density: objects chosen by value and density on a 16 × 16 pile, guarded, placed farthest from the objects; a placed Keymaster's Tent or quest artifact sends its Border Guard or seer hut to a near zone (§2.4) | 22 and 8 reached through the objects' vtables, 9.9 + 3.7 kB, 5 + 3 |
-| 11 | `rmg_underground_rock_paint` 0x5439E0 | with two levels | level 1's cells neither free nor holding an object painted rock, the zones' free rock cells given back their terrain (§2.4) | 1, 0.6 kB, 0 |
+| 11 | `rmg_underground_rock_paint` 0x5439E0 | with two levels | level 1's cells free (bit 25), not kept free, without an entrance and not rock painted rock, the zones' rock cells kept free or holding an object given back their terrain (§2.4) | 1, 0.6 kB, 0 |
 | 12 | `rmg_map_shores_mark` 0x531310 | once, on the map | land beside water flagged (bit 21, §2.4) | 1, 0.3 kB, 0 |
 | 13 | `rmg_obstacles_fill` 0x537970 | once | obstacles grown over the cells marked for them (bit 26), chosen by rand_trn.txt's scores; every cell left made free (§2.4) | 4, 3.7 kB, 1 |
 | 14 | `rmg_roads_lay` 0x548290 | once | the road type drawn, then every pair of road targets (towns' and shipyards' entrances) joined by a road along a cost flood, later roads reusing earlier ones (§2.5) | 3, 3.2 kB, 1 |
@@ -1678,6 +1678,20 @@ passable cell of a footprint is free).
 every cell that is passable, empty, not rock and not kept free (the obstacle cells and the cells
 marked neither), then gives each level-1 zone's rock cells that are kept free or hold an object its
 terrain back; progress +1200 twice. Step 13 then skips them (rock): **underground obstacles are rock**.
+As read whole (T6b): the view is `rmg_map_vtable` over the generator's cells from level 1's first
+(not owned); the first part's cells (bit 25 set, bits 22 and 27 clear, land not 9) are one-cell
+rectangles, row by row. Per zone generator in order whose +0x18 is 1, the painter is flushed to the
+zone's terrain at once while it still paints rock (the first such zone's, whether it paints a cell
+or not: the rock part's pinches are mended there), and otherwise only before a cell of another
+terrain than the painter's (0x543BB0). Each cell of the box (rows outer) is tested on the map as the
+painter has left it so far, before the flush it may ask for: rock, the signed zone byte the
+generator's index, bit 27 or a non-empty object list. Nothing but the painter writes the map while
+it works, so its 16-bit copy equals the map (the port reads the map). The corpus's 8 two-level cases
+make 649 to 12 085 level-1 cells rock; after it no kept-free cell or object cell is rock.
+
+**Step 12, shores** (`rmg_map_shores_mark`, read whole T6b), on the map (this = generator +0xC):
+level by level, row by row, every water cell's 3 × 3 clamped to the map, each cell of it whose land
+is neither water nor rock gets +0x28 bit 21. No draw.
 
 **Step 13, obstacles.** n = the cells with bit 26; per such cell (level, row, column order) that is
 passable and not rock, `rmg_obstacle_fill_from`; then every cell neither kept free nor rock, passable

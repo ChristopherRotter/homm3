@@ -294,7 +294,11 @@ fn the_corpus_draws_the_originals_templates() {
         let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "{id}");
+        assert_eq!(
+            log.steps,
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            "{id}"
+        );
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
     }
@@ -352,7 +356,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -591,7 +595,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -1081,7 +1085,7 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-013, RMG-CON-014, RMG-CON-015, RMG-CON-017, RMG-CON-018, RMG-CON-020
 // covers: RMG-CON-019, RMG-CON-021, RMG-TER-005, RMG-OBS-001, RMG-OBS-002
 // covers: RMG-MIN-001, RMG-MIN-002, RMG-MIN-003, RMG-MIN-004, RMG-MIN-005, RMG-MIN-006
-// covers: RMG-CON-022
+// covers: RMG-CON-022, RMG-TER-004, RMG-OBS-003
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
 /// in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
@@ -1112,16 +1116,20 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// `faithful` counts (towns by zone generator) read by the creature rewards' and dwellings'
 /// values give the original's draws; the towns placed instead differ in 6 cases (`m2-2p`,
 /// `l1-4p-c`, `l2-4p`, `l2-2p-c4-islands`, `xl1-4p-seed1`, `m1-2p-ready`; T5d, before the
-/// first hook).
+/// first hook). Step 11 (E14 T6b): the 8 two-level cases' underground rock draws (2 892 to
+/// 45 701, the terrain painter's) and dumps as the original's; the oracle records no step 11 for
+/// the 17 others, where the port's draws nothing. Step 12 (E14 T6b): every case's shores (0 to
+/// 2 152 cells) dump as the original's, no draw.
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_12() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
     let memory = kept_zone_memory();
     assert_eq!(kept.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
-    let (mut junctions, mut quests, mut seers, mut blocked) = (0, 0, 0, Vec::new());
+    let (mut junctions, mut undergrounds) = (0, 0);
+    let (mut quests, mut seers, mut blocked) = (0, 0, Vec::new());
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         let mut t = Phases {
@@ -1170,8 +1178,19 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10() {
         }
         assert_eq!(t.phases.get("10"), phases.get("10"), "{id} 10");
         assert_eq!(t.cells.get(&10), cells.get(&10), "{id} cells 10");
+        // Step 11 only with two levels.
+        if phases.contains_key("11") {
+            assert_eq!(t.phases.get("11"), phases.get("11"), "{id} 11");
+            assert_eq!(t.cells.get(&11), cells.get(&11), "{id} cells 11");
+            undergrounds += 1;
+        } else {
+            assert_eq!(t.phases["11"].0, 0, "{id} 11");
+        }
+        assert_eq!(t.phases.get("12"), phases.get("12"), "{id} 12");
+        assert_eq!(t.cells.get(&12), cells.get(&12), "{id} cells 12");
     }
     assert_eq!(junctions, 7);
+    assert_eq!(undergrounds, 8);
     assert_eq!((quests, seers), (121, 120));
     assert_eq!(blocked, ["xl1-6p-c2", "xl2-8p-t4-islands"]);
 }
@@ -1236,19 +1255,19 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 
 // covers: RMG-ZON-010, RMG-ZON-011, RMG-TRS-004
 /// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water
-/// zone's nine town types) give the oracle's steps 2 to 10 on 23 of the corpus's 25 (E14 T5e;
-/// steps 2 to 8 since T5b, step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and
+/// zone's nine town types) give the oracle's steps 2 to 12 on 23 of the corpus's 25 (E14 T6b;
+/// steps 2 to 10 since T5e, 2 to 8 since T5b, step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and
 /// fourteenth water zones have none set (one draw fewer in step 2, every later step moved).
 /// Through step 8 no step of the corpus changes with a water zone's town type: `m2-4p`'s sixth
 /// water zone draws Stronghold where the oracle's bytes give Tower (the model's nine town types
-/// against the measured mask 187's five), and its steps 3 to 10 still equal the oracle's. Step 10
+/// against the measured mask 187's five), and its steps 3 to 12 still equal the oracle's. Step 10
 /// reads a water zone generator's +0x8 (the heap's in the original, -1 in the port: the creature
 /// rewards', dwellings' and seer huts' creature values), but no prototype of those generators'
 /// types (Pandora's Box 6, dwellings 17, seer huts 83) stands on water, so a candidate valued by
 /// it finds none and draws nothing: every +0x8 from -1 to 8 gave the same step 10 on all 25 (E14
 /// T5e, measured with the port's water zones set to each).
 #[test]
-fn the_oracle_models_own_bytes_give_steps_2_to_10_on_all_but_two() {
+fn the_oracle_models_own_bytes_give_steps_2_to_12_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let mut differ = Vec::new();
@@ -1258,7 +1277,7 @@ fn the_oracle_models_own_bytes_give_steps_2_to_10_on_all_but_two() {
         let map =
             generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
         let (phases, cells) = &kept[id];
-        let equal = (2u8..=10)
+        let equal = (2u8..=12)
             .filter(|step| phases.contains_key(&step.to_string()))
             .all(|step| {
                 t.phases.get(&step.to_string()) == phases.get(&step.to_string())
