@@ -3840,7 +3840,7 @@ id       = "BAT-MAG-058"
 title    = "The Efreet Sultans' Fire Shield"
 context  = "battle"
 status   = "implemented"
-summary  = "A stack whose creature has innate_spell with a spell that has a timed fire_shield change reflects melee strikes as Fire Shield does (BAT-MAG-018) with its value whenever the spell is not active on it with a larger value (the larger of the two, with that spell's damage bonuses): the Efreet Sultans' 20 %. Shots and fire-immune strikers are not burnt; the reflection is the spell's damage with the bonuses of the Sultans' hero (Sorcery, the Orb of Fire, a Fire Shield specialty), so a hero raises a Sultan's own shield too. It is not the spell: Dispel cannot end it. Every pack value of Fire Shield is at least 20, so the larger of the two is the original's choice too (the spell's value while active)."
+summary  = "A stack whose creature has innate_spell with a spell that has a timed fire_shield change reflects melee strikes as Fire Shield does (BAT-MAG-018) with its value whenever the spell is not active on it (the cast one first, whatever its value: the original's 0x443130, installation.md §7.66): the Efreet Sultans' 20 %. Shots and fire-immune strikers are not burnt; the reflection is the spell's damage with the bonuses of the Sultans' hero (Sorcery, the Orb of Fire, a Fire Shield specialty), so a hero raises a Sultan's own shield too. It is not the spell: Dispel cannot end it."
 numeric  = "integer"
 
   [[rule.source]]
@@ -3857,7 +3857,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "wiki"
-  ref        = "Fire Shield page: \"Efreet Sultans have an natural Fire Shield equivalent to the Basic Fire Shield\"; \"When affected by a Fire Shield spell, only the stronger Fire Shield takes effect\" (agrees)"
+  ref        = "Fire Shield page: \"Efreet Sultans have an natural Fire Shield equivalent to the Basic Fire Shield\"; \"When affected by a Fire Shield spell, only the stronger Fire Shield takes effect\" (agrees on every shipped value, each of the spell's at least 20; the code takes the cast one whatever its value, installation.md §7.66)"
   url        = "https://heroes.thelazy.net/index.php/Fire_Shield"
   retrieved  = "2026-10-13"
   confidence = "medium"

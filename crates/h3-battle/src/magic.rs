@@ -2052,8 +2052,8 @@ pub(crate) fn specialist_bonus(
 /// original's single precision), then the shield's spell damage with the bonuses of the struck
 /// stack's hero as the caster's and the striker's reductions and protection
 /// ([`spell_damage`]; `installation.md` §7.11). No immunity or resistance applies. Without the
-/// spell, or with a smaller value, a creature's own shield reflects alike (the Efreet Sultan's
-/// 20 %, BAT-MAG-058; the original's 0x443130 and 0x422440).
+/// spell a creature's own shield reflects alike (the Efreet Sultan's 20 %, BAT-MAG-058; the
+/// original's 0x443130, which takes the cast one first whatever its value, and 0x422440).
 // rule: BAT-MAG-018, BAT-MAG-058
 pub(crate) fn reflection(
     state: &BattleState,
@@ -2073,10 +2073,7 @@ pub(crate) fn reflection(
     });
     let innate = innate(ruleset, state.at(target).creature, TimedChange::FireShield)
         .map(|(id, spell, value)| (id, spell, u16::from(value)));
-    let found = match (active, innate) {
-        (Some(a), Some(i)) => Some(if i.2 > a.2 { i } else { a }),
-        (a, i) => a.or(i),
-    };
+    let found = active.or(innate);
     let Some((id, spell, percent)) = found.filter(|_| !fire_immune) else {
         return 0;
     };

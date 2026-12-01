@@ -6297,10 +6297,11 @@ to 0x469516), the readers of the stack bit `0x4000000` and of the creature bit `
 
 **Fire Shield's factor (r2b).** fire_shield_factor 0x443130 returns the cast spell's stored `f32`
 (+0x4A0) whenever its duration (+0x20C) is not 0, else 0.2 (`f32`) for creature 53, else 0: the
-cast one first, whatever its value. `magic::reflection` takes the larger of a cast shield and the
+cast one first, whatever its value. `magic::reflection` took the larger of a cast shield and the
 creature's own (BAT-MAG-058). Every pack value of Fire Shield is at least 20 (the Sultans' own),
 so with the shipped packs both give the same: a difference only with pack data (a cast value
-below the creature's, or a creature's own above the cast one). Fix candidate D-1 (data only).
+below the creature's, or a creature's own above the cast one). Since 2026-12-01 (D-1) it takes the
+cast one first.
 
 **Stage 1's hero step (r2a).** With a hero for the striker's controller (+0x53CC by
 1 − side under +0x288, 0x4436F0 to 0x44371E) the step always runs: the rate (hero_archery 0x4E4160
