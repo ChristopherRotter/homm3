@@ -71,8 +71,10 @@ use super::rollout::choose;
 /// TWN-UNI-001); version 31 (E09 T59b2): a stack of a town's army transformed at its Skeleton
 /// Transformer (`h3_towns::TownCommand::Transform` by its town, army and slot, TWN-TRF-001);
 /// version 32 (E10 T4, decision 26): whether the game is endless, the fixtures' switch
-/// ([`Replay::endless`]). A replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 32;
+/// ([`Replay::endless`]); version 33 (E10 T6a): the host's hand-over of a human player's colour to
+/// the computer (`h3_game::SystemCommand::HandOver` by its player, GAM-END-008). A replay of
+/// another version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 33;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -247,9 +249,9 @@ pub struct Replay {
     pub players: Vec<PlayerChoices>,
     /// Whether the game was made endless (format v32, E10 T4: the fixtures' switch,
     /// `h3_game::GameState::endless`, E10 decision 26): it defeats nobody and never ends. The E08
-    /// fixture maps' golden replays, whose players start without a town, and every game the env
-    /// played (endless until E10 T6 gives the env its terminal) are; verifying builds the game so
-    /// ([`Self::new_game`]).
+    /// fixture maps' golden replays, whose players start without a town, are, and so is a random
+    /// game recorded with [`RecordOptions::endless`] (the env's switch, E10 T6b); verifying builds
+    /// the game so ([`Self::new_game`]).
     pub endless: bool,
     /// Accepted commands in order, each with its actor (the trusted identity `apply` checks it
     /// against).
@@ -377,15 +379,20 @@ pub struct RecordOptions {
     pub max_steps: u32,
     /// Checkpoint interval (0 = none).
     pub checkpoint_every: u32,
+    /// The fixtures' switch (E10 decision 26; `AdventureEnv::endless`): the game made endless,
+    /// defeating nobody and never ending, as the E08 fixture maps' long games need; else the game
+    /// ends by the rules (E10 T6b), the record with it.
+    pub endless: bool,
 }
 
 impl Replay {
     /// Records a game on `map` played by the uniformly random legal agent
     /// ([`super::rollout::choose`]) for every seat (the neutral seat's commands recorded as the
     /// system actor's, E08 T20b3a), as [`super::random_rollout`] plays it, at
-    /// the setup's difficulty and with its players' choices. The env's games are endless until
-    /// E10 T6 gives the env its terminal, and so is the replay ([`Self::endless`]): they end only
-    /// by a limit, give `max_days` or `max_steps`.
+    /// the setup's difficulty and with its players' choices, until the game's end (E10 T6b: the
+    /// env's terminal) or a limit; made endless with [`RecordOptions::endless`], and so is the
+    /// replay ([`Self::endless`]). A game may not end (an endless one, or one built with no human
+    /// player that never comes down to one team): give `max_days` or `max_steps`.
     ///
     /// # Errors
     ///
@@ -400,8 +407,9 @@ impl Replay {
             return Err(RecordError::NoLimit);
         }
         let players = PlayerChoices::of(&setup);
-        let mut env = AdventureEnv::new(rules.clone(), setup, options.seed, options.max_days)
+        let env = AdventureEnv::new(rules.clone(), setup, options.seed, options.max_days)
             .map_err(RecordError::Setup)?;
+        let mut env = if options.endless { env.endless() } else { env };
         let mut rng = Rng::for_stream(options.agent_seed, StreamId::AGENT);
         let (mut commands, mut checkpoints) = (Vec::new(), Vec::new());
         loop {

@@ -320,7 +320,12 @@ pub mod wire;
 /// v93 (BAT-Q65 (b), the battle lane's, `cross-lane`): the automatic Ballista's turn handed to a
 /// side its setup marks (BAT-WAR-009): the command `Automatic { ask_no_more }`, the rejections
 /// `AutomaticOnly` and `NotAutomatic`, and each side's `SideView::leave_question`.
-pub const PROTOCOL_VERSION: u32 = 93;
+/// v94 (E10 T6a, the adventure lane's, `cross-lane`; E10's increment 1's design note §14, §16;
+/// merged after v93, which it had taken): the host's hand-over (GAM-END-008),
+/// `SystemCommand::HandOver` (a human player's colour to the computer), its refusal
+/// `GameReject::NotHuman` and `GameEvent::PlayerHandedOver` (public, folded into
+/// `Player::human`).
+pub const PROTOCOL_VERSION: u32 = 94;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

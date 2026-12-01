@@ -2425,6 +2425,8 @@ fn check_told(
                     today.clear();
                 }
             }
+            // E10 T6a (GAM-END-008): the host's hand-over changes no piece; the plans issue none.
+            GameEvent::PlayerHandedOver { .. } => {}
             GameEvent::GameOver { .. } => {
                 acting.iter_mut().for_each(|acts| *acts = false);
                 started = false;

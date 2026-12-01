@@ -12,6 +12,7 @@ description = "5 random-vs-random games of 28 days on the rewards map (E08 T64a,
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-rewards-36.h3m",
     "--workload",

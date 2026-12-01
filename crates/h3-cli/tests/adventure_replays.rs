@@ -469,6 +469,13 @@
 //!   red 9 500 gold (Haven's Capitol 4 000 and Grail 5 000, the random town's Village Hall 500),
 //!   1 wood and 1 ore (Haven's Resource Silo, the Castle's; TWN-INC-001, -002), blue 4 500 (its
 //!   Stronghold's Capitol, its Tower's Village Hall).
+//! - `towns-handover-s1` (E10 T6a, GAM-END-008; replay format v33): the host's hand-over in a hot
+//!   seat. Red ends its turn; the host hands red over in blue's turn (`system for 0 hand-over`:
+//!   `PlayerHandedOver`, the game goes on, blue human); blue ends its turn, red's turn on day 2
+//!   (a computer's now: no check at its start) is ended by the host (`system for 0 end-turn`); in
+//!   blue's turn the host hands blue over, the last human: the check ends the game for want of a
+//!   human (`GameOver`, `NoHumanLeft`, no winner: two teams left), so it does not end with both
+//!   players' turns; a further command is refused (`GameOver`).
 //!
 //! **Teleporters** (E08 T106a, increment 11), on `fixtures/maps/e08-teleporters-36.h3m` (written by
 //! `h3_map::writer`; `fixtures/maps/README.md`), on two levels (an underground tile given with its
@@ -1043,6 +1050,40 @@
 //! - `town-trades-transformer-s1`: the Necromancer's dragons to Bone Dragons, his Pikemen and Bone
 //!   Dragons to Skeletons, the garrison's Zombies to Skeletons (TWN-TRF-001).
 //!
+//! **Teams** (E10 T6b; increment 1's design note `E10-design.md` §17), on
+//! `fixtures/maps/e10-teams-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): Red
+//! and Blue allied humans holding a town each, Tan the computer's with a hero and no town.
+//!
+//! - `teams-conquest-s1`: Red's Orrin steps toward Blue's Adela and meets her (GAM-TEM-003), gives
+//!   her his Halberdiers into her empty slot 1, closes the meeting and walks south over tiles
+//!   neither had explored, which Blue's view gains too (GAM-TEM-002); then every player ends its
+//!   turns to day 8: Tan's days set at Red's first End Turn, run out at its seventh, and Red's
+//!   day-8 turn start (a human's check) defeats it (`DaysOut`), which leaves one team with its
+//!   humans: the conquest (`GameOver`, `Conquest`, the winner team 0; GAM-END-002, -004). The
+//!   end's no-human case is `towns-handover-s1`'s (the host's hand-over of the last human) and the
+//!   shipped maps' below (the last human's defeat).
+//!
+//! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
+//! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
+//! that start Red without a town, recorded with `--difficulty 0` (Easy, as batch GAM-1) from a
+//! script of `End Turn`s alone, the map's own players (Red the only human, the others computers
+//! whose turns the replay ends by their own `end-turn`): `adventures-of-jared-haret-s1`
+//! (`Adventures of Jared Haret.h3m`, three players), `knee-deep-in-the-dead-s1` (`Knee Deep in the
+//! Dead.h3m`, two) and `pirates-s1` (`Pirates.h3m`, five). The maps are the original's
+//! (`original-data/install/Maps`, never committed: ADR-0009), so the replays name them by their
+//! path and content hash and [`the_shipped_maps_replays_end_with_reds_seven_days`] verifies them
+//! only when the original data are staged (the check against the original data's convention: it
+//! says which it skipped). Each plays GAM-END-002's timeline as batch GAM-1's row GAM-1-1 showed
+//! it in the original (survey `E10-teams.md` §10.1): `LastTownLost` at Red's first End Turn and
+//! none at the game's first turn start (A-57), `DaysLeft` 6 to 2 then 1 at Red's day-2 to day-7
+//! starts, its days 0 at its seventh End Turn; the next check, the next colour's End Turn (a
+//! computer's turn start runs none, GAM-END-006: in GAM-1-1's hot seat Blue was human and its turn
+//! start's check came first), defeats Red (`DaysOut`, told to every player, its heroes gone) and,
+//! Red being the only human, ends the game for want of one (GAM-END-005: `NoHumanLeft`, the winner
+//! Knee Deep's Blue, the one team left; none on the other two maps). Re-record them as the others
+//! (`h3 adventure run --map "original-data/install/Maps/<file>" --difficulty 0 --script <replay>
+//! --checkpoint-every 10 --record <replay>`), with the original data staged.
+//!
 //! The battle lane's D-5 (2026-12-01, `cross-lane`: a usual obstacle keeps off an earlier one's
 //! anchor, BAT-GEO-004) moved some battles' obstacles. `economy-s935-d60`, `garrisons-s1205-d28`,
 //! `garrisons-s1468-d28`, `taverns-retreats-s1` and `trades-s1390-d28` were re-recorded from
@@ -1053,7 +1094,12 @@
 //! 1 124 commands, was 1 034). Every map command is unchanged and accepted: each game keeps its
 //! days, moves and answers.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use h3_contracts::PlayerId;
+use h3_game::{
+    Actor, DefeatReason, EndReason, GameCommand, GameEvent, GameState, Viewer, apply, project,
+};
 
 #[test]
 fn golden_adventure_replays_reproduce_their_hashes() {
@@ -1079,4 +1125,113 @@ fn golden_adventure_replays_reproduce_their_hashes() {
             verified.unwrap_err()
         );
     }
+}
+
+/// The golden replays of the shipped maps that start Red without a town (E10 T6b; the module's
+/// "The shipped maps' end"): each verifies against its map when the original data are staged
+/// (skipped, and said so, when not), and plays GAM-END-002's seven days to Red's defeat and the
+/// game's end for want of a human, checked command by command.
+#[test]
+fn the_shipped_maps_replays_end_with_reds_seven_days() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = root.join("fixtures/replays/adventure/original");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "toml"))
+        .collect();
+    files.sort();
+    assert_eq!(files.len(), 3, "the three shipped maps' replays");
+    for file in &files {
+        let text = std::fs::read_to_string(file).unwrap();
+        let replay = h3_cli::adventure::parse_replay(&text).unwrap();
+        if !root.join(&replay.map.path).is_file() {
+            println!(
+                "{}: skipped ({} is not staged)",
+                file.display(),
+                replay.map.path
+            );
+            continue;
+        }
+        let verified = h3_cli::adventure::verify_file(file, &root.join("packs"), &root);
+        assert!(verified.is_ok(), "{}: {:?}", file.display(), verified);
+        reds_seven_days(&root, file, &replay);
+    }
+}
+
+/// GAM-1-1's timeline on a shipped map's replay (the module's "The shipped maps' end").
+fn reds_seven_days(root: &Path, file: &Path, replay: &h3_sim::adventure::replay::Replay) {
+    let name = file.display();
+    let ids: Vec<String> = (replay.header.packs.iter())
+        .map(|(id, _)| id.clone())
+        .collect();
+    let rules =
+        h3_cli::adventure::load_rules(&root.join("packs"), &ids, &replay.header.profile).unwrap();
+    let (_, import) = h3_cli::adventure::load_map(root, &replay.map.path, &rules).unwrap();
+    let setup = replay.setup(&import).unwrap();
+    let mut state = replay.new_game(&rules, &setup).unwrap();
+    let red = PlayerId::new(0);
+    let players: Vec<PlayerId> = (0..=u8::MAX)
+        .take(state.players())
+        .map(PlayerId::new)
+        .collect();
+    // Red, without a town, is the map's only human (a single scenario's).
+    let humans: Vec<PlayerId> = (players.iter().copied())
+        .filter(|&p| state.human(p) == Some(true))
+        .collect();
+    assert_eq!(humans, [red], "{name}");
+    let red_heroes = |state: &GameState| {
+        (state.adventure().heroes().iter()).any(|hero| hero.owner == red)
+            || (state.adventure().town_heroes().iter()).any(|(_, hero)| hero.owner == red)
+    };
+    assert!(red_heroes(&state), "{name}");
+    let (mut days_left, mut red_ends, mut day) = (Vec::new(), 0, 1);
+    let last = replay.commands.len() - 1;
+    for (i, (actor, command)) in replay.commands.iter().enumerate() {
+        let mut events = Vec::new();
+        apply(&mut state, &rules, *actor, command.clone(), &mut events).unwrap();
+        let reds_end = *actor == Actor::Player(red) && *command == GameCommand::EndTurn;
+        red_ends += u32::from(reds_end);
+        let lost = events.contains(&GameEvent::LastTownLost { player: red });
+        // Its days set at its first End Turn's check (A-57: none at the first turn's start).
+        assert_eq!(lost, i == 0, "{name}: command {i}");
+        assert!(i != 0 || reds_end, "{name}: Red's first End Turn first");
+        for event in &events {
+            match *event {
+                GameEvent::DayStarted { day: started, .. } => day = started,
+                GameEvent::DaysLeft { player, days } if player == red => {
+                    days_left.push((day, days));
+                }
+                _ => {}
+            }
+        }
+        let defeated = events.contains(&GameEvent::PlayerDefeated {
+            player: red,
+            why: DefeatReason::DaysOut,
+        });
+        assert_eq!(defeated, i == last, "{name}: command {i}");
+        if red_ends == 7 && reds_end {
+            // Its seventh End Turn brings its days to 0; the next check defeats it.
+            assert_eq!(state.days_without_town(red), Some(0), "{name}");
+            assert_eq!((state.defeated(red), day), (None, 7), "{name}");
+            assert_eq!(i + 1, last, "{name}: the next colour's End Turn last");
+        }
+        if i == last {
+            let told = (events.iter()).find(|e| matches!(e, GameEvent::PlayerDefeated { .. }));
+            for &viewer in &players {
+                assert!(project(told.unwrap(), Viewer::Player(viewer)).is_some());
+            }
+            assert!(!red_heroes(&state), "{name}: Red's heroes gone");
+            let result = state.result().unwrap();
+            assert_eq!(result.why, EndReason::NoHumanLeft, "{name}");
+            assert_eq!(events.last(), Some(&GameEvent::GameOver { result }));
+        }
+    }
+    assert_eq!(red_ends, 7, "{name}");
+    assert_eq!(
+        days_left,
+        [(2, 6), (3, 5), (4, 4), (5, 3), (6, 2), (7, 1)],
+        "{name}"
+    );
+    assert_eq!(state.defeated(red).map(|d| d.day), Some(7), "{name}");
 }

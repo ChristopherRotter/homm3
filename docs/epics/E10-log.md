@@ -513,3 +513,63 @@ was not needed after that: the harness runs under Wine in the cloud sandbox.
   rows' sources for its rules; Town Portal listing an ally's town), map-client and client
   (`ADV-QUIRK-62`; GENRLTXT 48 before a computer's siege).
 - **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).
+
+### Increment 1, round 6: T6, the hand-over, the env's terminal and the end's replays (2026-12-01, `adventure/e10-t6`, `cross-lane`)
+
+Decision 28 (the user, at T5's start): built in parallel with T5 by sub-agents, T6a then T6b in
+the main clone; batch GAM-1's outcome (T5, survey `E10-teams.md` §10.1) folded in by T6b.
+
+- **T6a, the hand-over** (GAM-END-008; design note §14): `SystemCommand::HandOver { player }`, the
+  host's alone: the player's `human` cleared, `PlayerHandedOver` told to every player, then the
+  check (the last human handed over ends the game, `NoHumanLeft`). Refused, changing nothing:
+  `GameOver`, `Defeated`, `UnknownPlayer`, `NotHuman` (new). A battle started after it reads the
+  cleared flag (GAM-BAT-010's human side; tested). No hashed state added. The wire (`h3-protocol`):
+  the system command, the event (folded into `Player::human`), the rejection; **protocol v94**
+  (written as v93; the battle lane's BAT-Q65 (b) took v93 on `master` first, renumbered at the
+  merge). The replay word `system for <p> hand-over`, **adventure replay format v33**; the 138
+  goldens' format lines alone moved, and `towns-handover-s1` (e09-towns-36: Red handed over in
+  Blue's turn, its next turn ended by the host, then Blue, the last human: the end, no winner).
+  The worker's session ended in its verify (the server's restart); its commits were whole, and
+  its verify had passed every step but the cross-lane check-lane before the original-data step.
+- **T6b, the env's terminal** (§16; the AI lane's `h3-sim`): `AdventureEnv::new` plays by the
+  rules; `StepResult::result` (the terminal step) and `defeated` (the step's new defeats);
+  `truncated` the day limit alone; a defeated or ended seat never `to_move`; `endless()` keeps the
+  fixture maps' long games (decision 26), resets and forks keep it through the state's flag;
+  `RecordOptions::endless`, the bench's `--endless` (41 workloads). Action encoding v26 and the
+  observation unchanged. First measured `fork-dwellings-xl-144` +2.06 % (two new env fields);
+  without them it and `fork-bonuses-xl-144` equal `master`'s counts, `random-play-duel-36`
+  +0.015 %, `legal-towns-36` +0.14 %; no re-baseline.
+- **The end's replays** (§17): the three shipped maps that start Red without a town
+  (`fixtures/replays/adventure/original/`: Adventures of Jared Haret, Knee Deep in the Dead,
+  Pirates!; End Turns alone at Easy, the maps' own players) name the maps by path and content hash
+  and run only with the original data staged (never in CI). Each plays batch GAM-1's row 1:
+  `LastTownLost` at Red's first End Turn and none at the first turn's start, `DaysLeft` 6 to 1 on
+  days 2 to 7, days 0 after Red's seventh End Turn. Two differences from the hot seat, both the
+  survey's §2 reading: Red is defeated at the next colour's End Turn (a computer's turn start runs
+  no check, where GAM-1-1's Blue was human), and Red being the only human the game then ends
+  `NoHumanLeft` (the winner Knee Deep's Blue; none on the other two). A new fixture map
+  `fixtures/maps/e10-teams-36.h3m` (written by `h3_map::writer`) and `teams-conquest-s1`: the
+  allies' meeting with a gift, the shared fog, Tan out after seven turns, the team's conquest on
+  day 8.
+- **Properties:** the check's idempotence (a property in `h3-game`); hand-overs in `h3-map`'s
+  random play with their refusals (`PlayerHandedOver` in the oracles); every command listed before
+  the end refused after it; a defeated player owning nothing and in no loop, and the allies'
+  tiles, in the random play. The rest already held (T3a, T4's tests).
+- **Benchmark:** `random-play-end-duel-36` (ten duel games played to their end) baselined at
+  545 669 949 Ir.
+- **Batch GAM-1's rules `verified`** (observation sources with each part's stamp): GAM-TEM-001
+  to -004, GAM-END-001 to -006, ADV-OWN-004 (survey §10.1's last column).
+- **Found, for T7:** after an End Turn whose turn start's check ends the game, the movement
+  changes still follow `GameOver` (`apply` promises it last only for the other commands;
+  `TRAPS.md`).
+- **Verify** `--scope adventure`: every step passes but the cross-lane check-lane
+  (`--cross-lane` ok); coverage 2 825 s, determinism 651 s, bench-check 914 s after the fix.
+  Original data: `h3-map`'s and `h3-pack-adventure`'s `original_data` examples (160 of 160 maps),
+  `h3-cli`'s `adventure_replays` with the shipped maps.
+- **`master` merged twice** (E18's closure, BAT-Q65 (b), the battle lane's D-5 re-recordings,
+  E27's `h3-client`, E24 M5 T7a, E31 T3): the inboxes and `adventure_replays.rs`'s notes joined;
+  the re-recorded replays keep their checkpoints with format 33.
+- **Other lanes' files (`cross-lane`):** `h3-sim` (the AI lane's), `h3-protocol` and `h3-server`
+  (the server lane's: golden counts 140, the error count, their random play and measure endless),
+  the client lane's tests. Inboxes: AI (the terminal and its API), server (the hand-over's policy
+  is theirs; v94), client.

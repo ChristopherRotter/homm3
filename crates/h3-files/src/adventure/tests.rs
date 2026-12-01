@@ -526,6 +526,8 @@ fn commands_round_trip_through_their_text() {
             },
             "system for 1 battle defend",
         ),
+        // Format v33 (E10 T6a, GAM-END-008): the host's hand-over.
+        (SystemCommand::HandOver { player }, "system for 1 hand-over"),
     ] {
         let command = GameCommand::System(command);
         assert_eq!(format_command(Actor::System, &command), text);
@@ -662,6 +664,7 @@ fn commands_round_trip_through_their_text() {
         "system for 1 answer default now",
         "system for 1 battle",
         "system for 1 battle fly 3",
+        "system for 1 hand-over now",
         "0 army",
         "0 army jump 1:0",
         "0 army move 1:0",

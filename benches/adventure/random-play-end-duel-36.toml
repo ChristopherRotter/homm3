@@ -1,0 +1,28 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "10 random-vs-random games on the generated duel map played to their end by the rules (E10 T6b, increment 1's design note section 17: no --endless; the duel's players start without a town, so each game ends by day 8 at the latest: a player out of its seven days or of heroes, the other's conquest), counted inside h3_sim::adventure::random_rollout as random-play-duel-36: the check after every command, the seven days' count-down, the defeat's steps and the verdict on top of the play"
+args = [
+    "adventure",
+    "bench",
+    "--map",
+    "fixtures/maps/e08-duel-36.h3m",
+    "--workload",
+    "play",
+    "--games",
+    "10",
+    "--days",
+    "28",
+    "--seed",
+    "1",
+]
+collect = "*adventure*random_rollout*"
+instructions = 545669949
+threshold_percent = 2
