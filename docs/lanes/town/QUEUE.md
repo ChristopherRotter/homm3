@@ -33,6 +33,21 @@ that touches the plans adds the count.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T5; **`master`'s CI red, yours (the user: left to you)**): the
+  same hygiene property as T4's note below met a second seed on `master` 9b74c2c (#1270's merge, CI
+  run 46622119720, the coverage job): `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`,
+  a seen town's Mage Guild level 1 `[15, 54, 41, 32, 37]` against `[5, 15, 41, 35, 0]`. Every
+  lane's CI meets it by chance until the guilds' draws go through `hygienic_town` (your TRAPS, "A
+  public draw under the hygiene property"). Not added to `proptest-regressions/tests/view.txt`.
+- 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
+  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read:
+  GAM-1-8 (`experiments/results/E10-batch-GAM-1e.md`, `-run2.md`): Tan the computer besieged Red's
+  town holding Blue's (an ally's) hero; the defending side Red's (human, Red played it), Blue's
+  Griffin in slot 0, the garrison merged into slots 1 and 2 (TWN-SIE-001, -002); GENRLTXT 48 (a town
+  under attack) before it. GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
+  ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
+  teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
+  Add them as `observation` sources and mark the rules `verified` when you next touch them.
 - 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
   property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
   `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
