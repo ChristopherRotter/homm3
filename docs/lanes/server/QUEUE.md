@@ -12,6 +12,14 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` with the user's
+  consent, E10 decision 32; **in your paths, for your review; nothing to do**): `master`'s CI
+  coverage was red since #1296 (E10 T6): `h3-protocol`'s `wire/game/fold.rs` never folded a
+  `PlayerHandedOver` for a player out of the view. T7 adds `game_fold.rs`'
+  `the_fold_keeps_a_hand_over` (that case and the colour's `human` cleared). And `GameOver` is
+  now the last event of every command that ends the game (E10 decision 31): after an `EndTurn`
+  whose turn start's check ended it, the new turn's `MovementChanged`… come before it; no type
+  or protocol version changed.
 - 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
   consent, E10 decisions 26 and 28; **in your paths, for your review; nothing to do**): the env
   (`h3_sim::adventure::AdventureEnv`) now ends its games by the rules, `AdventureEnv::endless()`

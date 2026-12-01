@@ -683,5 +683,9 @@ only): every step passes but the cross-lane check-lane (`--cross-lane` ok: the t
 `market/ally.rs`): coverage 2 220 s, determinism 610 s (the replays unchanged), bench-check
 915 s, original-data 59 s (`h3-map`'s census: 160 of 160 maps imported, 51 with teams and 109
 without). `shared/e10-t7` (#1301): `check-docs` and `check-lane --cross-lane` ok, CI green.
-**Other lanes' files:** the town lane's test file (its inbox told).
+**`master`'s CI red since #1296** (T6; its PR merged before its CI's coverage finished):
+`h3-protocol`'s fold never met a `PlayerHandedOver` for a player out of the view
+(`wire/game/fold.rs:529`, the scoped verify does not cover the server lane's crates). Fixed here:
+`game_fold.rs`' `the_fold_keeps_a_hand_over`. **Other lanes' files:** the town lane's test file,
+the server lane's test (their inboxes told).
 
