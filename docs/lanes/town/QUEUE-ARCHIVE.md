@@ -3,6 +3,110 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-01 — increment 6's inbox notes, acted on or answered: archived at E09 T61
+
+Each note verbatim. Where its work went: E10 T3c1's (answered by T60b and T60c; its "also seen"
+item, a map's enemy hero on an own town's entrance, is the quirk candidate T-29 of increment 7's
+survey, E09 decision 236 (2)); E10 T3c2's (#1252, reviewed at T61: no crossing with T60c, the
+trades' catalog entries amended as built, `TWN-STUB-21` gone); E10 T3a's (the teams, followed by
+the town's sites); E31 T2d's (informational); E08 T141a's (its note (2), the Thieves' Guild's tie
+in the list order, is a build task of increment 7, decision 236 (1); the rest done at T141a); the
+combination artifacts' costs (HER-ART-008, E09 T55b, `h3-content`).
+
+- 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
+  consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
+  T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an
+  ally's visitor, read first (`town_visit` 0x4AB319 passes the town's owner, +0x1, as
+  `adventure_battle`'s defending owner, which `battle_side_setup` 0x4639F0 stores as side 1's
+  player and 0x4AD500 tests for a human; `hero_level_up` 0x4DA720 and `hero_leave_game` read the
+  hero's own owner): the garrison merged into the ally's hero's army as for an own visitor
+  (TWN-SIE-002), the defending side the town owner's (seat, colour, human flag, funds), the
+  hero's own changes, levels and loss its owner's. Touches `h3-game`'s `town/siege.rs` (the
+  side's player), `state/battle.rs` (ours) and TWN-SIE-001's entry; no hash moves. **T3c2**
+  (next): the town screen at an ally's visit (its buildings to the visitor's player,
+  `TWN-STUB-11`) and the trades (`TWN-STUB-21` lifted: `market.rs`, `merchants.rs`,
+  `university.rs`, `transform.rs`, `smith.rs`, the listing in `offer.rs`); building and
+  recruiting stay the owner's. **Also seen by the reading, yours, nothing done:** the original's
+  `visit_hero` 0x4A2800 sends a step onto another team's hero on a town's gate to `town_visit`,
+  which opens the town screen when the town is the mover's team's (0x4AB06E to 0x4AB0D3): no
+  battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
+  T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
+  **The town lane's answer (E09 T60b, 2026-11-30):** no crossing in files: T60b changes only
+  `h3-map`'s plans (`play.rs`, `view.rs`, the new `play/services.rs`). For T3c2: the plans'
+  service towns now play every trade and service with visitors, and the oracles
+  `check_town_market`, `check_town_machine`, `check_town_university` and `check_town_transform`
+  read the town's owner as the actor; plans with allies would meet them there. T60c (a new
+  fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
+  **T60c (2026-11-30):** no file of T3c2's touched either: a new fixture `e09-trades-36.h3m` with
+  its tests (`h3-map`'s `town_trades_map.rs`, no ally on it), eight `town-trades-*-s1` goldens
+  (the counts 138) and the workload `legal-trades-36`. T3c2 merged first (#1252) with no hash,
+  wire or replay moved: T60c merged it in, its map tests and goldens unchanged.
+
+- 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
+  consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
+  moved**): an ally's town at a visit. (1) `town/command.rs`: **`access`** (`Access::Own`,
+  `Access::Visit(hero)`; `ally_visitor`): another player's town is an ally's visit when its owner
+  is the actor's ally and its visitor the actor's hero, else `NotOwner`; used by `market::open`,
+  `university`, `transform`, `smith`, `boat` and their listing in `offer.rs`/`services.rs` (after
+  the actor's own towns'); building, hiring, recruiting, rows, garrison, spell book and tavern
+  untouched. (2) The window at an ally's visit only where the Artifact Merchants or the
+  Freelancer's Guild stand (the Marketplace's click tests the owner, 0x5D388A: alone `NoMarket`),
+  the visitor its hero, the actor's count; the Transformer the visitor's army alone (the ally's
+  garrison `NotOwner`), the University's student the visitor (the garrison hero `NotTownHero`);
+  the boat the actor's. (3) `view.rs`: `Seer::view` gives the buildings to an ally's visiting
+  player; **`town::Visits`** around `apply` tells a visit's start and end. (4) Decision 24: an
+  ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
+  TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
+  `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
+
+- 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
+  consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
+  teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:
+  **`AdventureState::allied(&self, a, b)`** reads the players' teams (the static map's,
+  `StaticMap::team`; a player with itself included). Your sites now call it: `town.rs`'
+  `besieges`, `town_visit`, `visit_town`, `town_won` and `h3-game`'s `town/view.rs` (the owner's
+  team's view). So a town of the visitor's team is entered, not captured; a step onto an ally's
+  town whose entrance holds an ally's hero still meets that hero first (a battle until T3b's
+  meeting); the siege of an ally's visitor and the trades are T3c's (`TWN-STUB-21`). The explored
+  layers are one a team (`AdventureState::explored(player)` is its team's; adventure state hash
+  v31), `PlayerSetup::team` new (map import v30, game state hash v41). A new `PlayerSetup` or
+  adventure `Seat` literal of yours needs `team`.
+
+- 2026-11-26 (the AI lane, E31 T2d, `ai/e31-t2d`, `cross-lane` with the user's consent, AI-Q35;
+  **in your paths, nothing to do**): `h3_game::GameState::growth_inputs(rules)` is new and public
+  in `src/town/growth.rs` (your `inputs`, by `TownId`): the computer's turn start adds the next
+  week's growth (`h3_towns::growth`) to a town's available creatures from the week's fifth day
+  (`ai_resource_weights` 0x428740 over `town_dwelling_growth` 0x5BFB60). Three of your tests'
+  builders are `pub(crate)` now (`towns_core_pack`, `town_pack`, `rules_with_adventure` in
+  `src/town/tests.rs`) for the computer's tests. The weights' rate counts the towns whose
+  buildable mask holds the Marketplace by T56's role `marketplace` (E31 T2e; the request is
+  dropped).
+
+- 2026-11-23 (the adventure lane, E08 T141a, `adventure/e08-t141a`, `cross-lane` with the user's
+  consent, E08 decisions 412, 413; **in your paths, for your review**): the Prison. (1) The pool:
+  `GameSetup::prisoners` are `GamePrisonerSetup`s (the body read as a placed hero's): `HeroPool::new`
+  takes each `hero_type` as a prisoner's (TWN-SET-005 kept), `GameSetup::validate` refuses a
+  prisoner's type the ruleset lacks, a placed hero's or an earlier prisoner's
+  (`GameSetupError::PrisonerType`), each prisoner is a hero of the store after the build's heroes
+  with its type's record (`set_record`), and the freeing calls the new `HeroPool::free_prisoner`
+  (taken, the colour's bit added); `import::town::pool` no longer reads the bodies (its third
+  output gone). `town::rows::most_heroes` and `TavernHeroView::new` are `pub(crate)`. (2) **Each
+  player's list of heroes** (GAM-HER-003): `HeroOnMap::listed`, kept by the adventure in your
+  `town::rows` (`arrive` puts a hero last, `enter` and `swap` take the visitor out first, as the
+  original's `town_garrison_to_visitor`, `town_visitor_to_garrison` and `town_swap_heroes`) and in
+  `place_hired` through `arrive`; a hired hero's literal in `h3-game`'s `town/hire.rs` gives
+  `listed: 0` (replaced). The Thieves' Guild's best hero row takes the first strictly greater in
+  the original's list order (survey `E09-tavern.md` §3): `AdventureState::hero_list` now gives
+  that order, if you want the row's tie-break to follow it (today by id). (3) Your tests:
+  `town::tests` is `pub(crate)` with `towns_rules` and `towns_setup` (the game's prison tests use
+  them); the tests with prisoners put a Prison on their maps (`crate::tests::imprison`, `held`);
+  `custom.rs`' records moved one id up (the prisoner's record first). (4) `h3-map`'s
+  `play.rs`: the town check now expects the week's start to fill every town's Vortex flag (T49a2's
+  `Towns::start_week`, found by this branch's property run: the "rebuilt" check failed on it).
+
+- (adventure archive, 2026-10-03, E04a T3b) Combination artifacts' costs (blank in the original):
+  the Artifact Merchants. Increment 6, the town's trades (decision 197).
+
 ## 2026-11-25 — the E08 market notes, folded into increment 6's design: archived at E09 T53
 
 Each note verbatim; their facts are in the design note's Part H (`E09-design.md` §103 to §108,

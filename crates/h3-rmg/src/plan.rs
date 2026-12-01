@@ -26,8 +26,8 @@ use crate::template::KeptConnection;
 
 mod connect;
 mod islets;
-/// The joining and its cost flood ([`join::cost_flood`]: step 7's junction paths and the
-/// connections flood with it).
+/// The joining and its cost flood ([`join::cost_flood`]: step 7's junction paths
+/// ([`crate::junctions`]) and the connections flood with it).
 pub(crate) mod join;
 mod seal;
 
@@ -86,7 +86,7 @@ pub(crate) struct PlanInput<'a> {
 }
 
 /// +0x2C bit 0: a pending Border Guard, whose cell keeps its bits 26 and 27.
-const fn pending(guard: u32) -> bool {
+pub(crate) const fn pending(guard: u32) -> bool {
     guard & 1 != 0
 }
 
@@ -94,7 +94,7 @@ const fn pending(guard: u32) -> bool {
 const PENDING: u32 = 0x1F;
 
 /// The cells of the 3 × 3 around (x, y) clamped to a map of `w` × `h`, row by row.
-fn around(w: i32, h: i32, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
+pub(crate) fn around(w: i32, h: i32, x: i32, y: i32) -> impl Iterator<Item = (i32, i32)> {
     let (x0, x1) = (x.wrapping_sub(1).max(0), x.wrapping_add(2).min(w));
     let (y0, y1) = (y.wrapping_sub(1).max(0), y.wrapping_add(2).min(h));
     (y0..y1).flat_map(move |v| (x0..x1).map(move |u| (u, v)))
@@ -471,7 +471,7 @@ pub(crate) fn plan<T: Trace>(
     // in order.
     let painted = islets::islets(stream, input, cells).map_err(paint);
     // (5) The free cells joined (RMG-CON-009 to -011): `rmg_zone_paths_connect` 0x5405D0.
-    let joined = join::join(stream, input, cells)
+    let joined = join::join(stream, input.gens, input.objects, cells)
         .map_err(|zone| GenerateError::NoEmptyCell { step: 6, zone });
     painted.and(joined)?;
     // (6) The water shores sealed (RMG-CON-012): `rmg_water_shores_seal` 0x53FCB0; (7) after
@@ -487,5 +487,32 @@ pub(crate) fn plan<T: Trace>(
         })
 }
 
+/// Step 9 (`rmg_generate_map` 0x549C10, after the towns counted): `rmg_zone_paths_connect`
+/// 0x5405D0 once more ([`join::join`], RMG-CON-009 to -011 as step 6 runs them): every cell's
+/// floods reset, then per zone generator its seed, its cost flood and a carve from every free
+/// cell the floods leave unjoined, each carve placing the pending Border Guards it crosses (the
+/// rings' marks left by step 6's connections; none in `faithful`, RMG-QUIRK-27).
+///
+/// # Errors
+///
+/// [`GenerateError::NoEmptyCell`]: a zone generator whose box holds no empty cell of its zone
+/// before any had one (RMG-QUIRK-5), which ends it there; [`GenerateError::Objects`]: a carve's
+/// first object fault (a pending Border Guard without a prototype), at its end.
+// rule: RMG-CON-022
+pub(crate) fn rejoin<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    gens: &[ZoneGenerator],
+    objects: &mut Objects,
+    cells: &mut Cells,
+) -> Result<(), GenerateError> {
+    join::join(stream, gens, objects, cells)
+        .map_err(|zone| GenerateError::NoEmptyCell { step: 9, zone })
+        .and_then(|()| {
+            objects.take_fault().map_or(Ok(()), |fault| {
+                Err(GenerateError::Objects { step: 9, fault })
+            })
+        })
+}
+
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

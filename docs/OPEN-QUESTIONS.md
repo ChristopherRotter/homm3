@@ -722,7 +722,7 @@ colours again. The same cause shows the defender the viewing player's view after
 it, drawn for the viewing player); (b) the defender's colours for the result window, the original's
 behind `--bugs original` for the comparisons. **Recommended (a)** (cosmetic: the window's text names
 the defender's hero and outcome; the frame follows the screen it is drawn on, as every window in a
-computer's turn does). Blocks nothing; T6c builds (a) meanwhile.
+computer's turn does). Blocks nothing; T6c built (a) meanwhile (`Ground::view_as`). T6c also draws the cover's box framed in the viewing player's colours (Blue's), inferred from this reading and not yet checked against a kept frame of the box.
 
 #### MCL-Q80 — A human's guarded mine announced as a "garrison" (E24 M5 T6b, a reading)
 
@@ -732,6 +732,38 @@ a hero 50, else 430 "garrison" (0x4AE1ED): so the box reads "Red's garrison is u
 mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (none in the original's
 texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
 original's). Blocks nothing.
+
+#### MCL-Q81 — The palette's first step after a battle's return (E24 M5 T6c, a comparison)
+
+After a battle's return to the map, the first animated-palette step (the water) comes 20 ms after
+the return in the `battle-*` sequences, but 30 ms (`seat-human-hero`) and 50 ms (`seat-human-town`)
+after it in a hot seat's (and the water's frames after a defended battle's return depend on the
+palette's phase at 0, varying run to run: `seat-defend-town`, `-garrison` at 16 860 and 17 040).
+The viewer keeps one rule. Options: (a) keep the differences as listed gaps until a reading of how
+the battle and the harness's write-back advance `palette_tick_time`; (b) fit a per-kind offset to
+the recordings now. **Recommended (a)** (a fitted offset without the reading may be the harness's
+timing, not the original's). Blocks nothing.
+
+#### MCL-Q82 — The timeline's `walk` group at a hot seat's start and after unseen moves (E24 M5 T6c, a comparison)
+
+At a hot seat's turn start the original's walking-hero group differs from ours: Blue's first start
+keeps it, Red's day 2 sets it; and after a computer's moves following a defended battle (which no
+human sees) it differs again; the End Turn button under Red's hand-over cover is greyed in the
+original, enabled in ours (479 px, every `seat-defend-*`). Options: (a) list them as gaps until
+`next_player_turn`'s start selection (0x4CCAB4) is read; (b) copy the recorded groups per case now.
+**Recommended (a)** (one reading settles all four cases). Blocks nothing.
+
+#### MCL-Q83 — A scripted game's computer recorded as a human (E24 M5 T6c, a comparison)
+
+A sequence's engine game is scripted (`h3 adventure run`, `h3-server record`), and every player of
+it is recorded as human, so the battle record of `seat-defend-*` says both sides are human and our
+panel greys Auto Combat for Red's battle, while the original (Tan a computer) leaves it enabled
+(the remaining 1 476 px of `seat-defend-town`'s battle frames). Setting Tan's `human = false` in
+the replay is ignored by `h3-server record`. Options: (a) an option of the server's (or the
+adventure CLI's) record that keeps a scripted player a computer, asked of that lane, then the four
+sequences' frames again; (b) keep it a listed difference until E31's computers take their turns
+(MCL-STUB-5) and play's defended battle is recorded from a real computer. **Recommended (a)** (small,
+additive, and the comparison is then exact). Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

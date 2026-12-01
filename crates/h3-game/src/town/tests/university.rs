@@ -112,7 +112,7 @@ fn answer(answer: UniversityAnswer) -> GameCommand {
     GameCommand::Answer(Answer::University(answer))
 }
 
-// covers: TWN-UNI-001, GAM-DEC-006
+// covers: TWN-UNI-001, GAM-DEC-006, TWN-VEW-005
 #[test]
 fn the_visitor_opens_the_towns_university_and_buys_at_its_price() {
     let rules = rules();

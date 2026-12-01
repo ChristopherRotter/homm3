@@ -120,8 +120,10 @@ There is no secret: the only key is in the file. What is lost is the names.
 names by hashing candidates: SoD's and `HotA_lng.lod`'s entry names, the names the maps mention,
 names and bare tokens (tried with each extension) in `HotA.dat`, `HotA.dll`, `hota_me.dll`,
 `HD_HOTA.dll`, `h3hota_maped.exe` and `HotA_lng.lod`, the archive's own text entries, and each
-found name with its numbers varied. **4 096 of 5 232 entries are named** (78 %); the rest keep
-`#<hash>.<kind>` (1 025 PCXs, mostly 96 × 64 and 32 × 32 pictures, 31 DEFs, 24 MSKs, 51 others).
+found name with its numbers varied and, since T1d, under every town's two-letter code (`tbcsback`
+gives Cove's `tbcvback`; the codes `cv`, `fa`, `bu` read off the siege backgrounds). **4 180 of
+5 232 entries are named** (80 %; T1a's 4 096 and 84 of the three towns' screens); the rest keep
+`#<hash>.<kind>` (947 PCXs, mostly 96 × 64 and 32 × 32 pictures, 31 DEFs, 24 MSKs, 50 others).
 
 **Checked** with the repo's readers (`h3_formats::lod::LodArchive`, `h3-assets`' DEF, PCX and MSK
 decoders, `h3_formats::text::TextTable`), the rewritten archive opens and its entries decode:

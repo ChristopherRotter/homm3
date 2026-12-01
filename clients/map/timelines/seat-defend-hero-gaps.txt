@@ -1,0 +1,27 @@
+# The record's gaps from the original's timeline (E24 M5 T6c, design §5.34): `h3-map-view
+# sequences seat-defend-hero --record` plays the sequence from its script's engine record and lists
+# its timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in
+# order; they must be these.
+# MCL-Q81: the palettes' first step after the battle's return, 20 ms after the map is back in the
+# viewer (`battle-*`'s), came 40 ms after it here (the harness's battle runs on real time, its
+# pending step written back), and every step after it 20 ms later than ours.
+# MCL-Q82: the walk group the computer's hero leaves at its turn's end (its moves after the
+# battle out of the viewer's sight and the recording's `hero` lines: not known here), at Red's
+# hand-over.
+- 12550 cycles 61 61
++ 12530 cycles 61 61
+- 12750 cycles 62 62
+- 12950 cycles 63 63
++ 12730 cycles 62 62
++ 12930 cycles 63 63
++ 13130 cycles 64 64
+- 13130 walk 1 0 0 0
+- 13150 cycles 64 64
+- 13350 cycles 65 65
+- 13550 cycles 66 66
+- 13750 cycles 67 67
+- 13950 cycles 68 68
++ 13330 cycles 65 65
++ 13530 cycles 66 66
++ 13730 cycles 67 67
++ 13930 cycles 68 68

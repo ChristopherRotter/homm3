@@ -1,0 +1,70 @@
+commands = [
+    "0 move 0 7,7,0",
+    "0 move 1 6,6,0",
+    "0 town market 0",
+    "0 answer market sell-artifact w13 6",
+    "0 answer market sell-artifact b0 5",
+    "0 answer market buy 0 6",
+    "0 answer market leave",
+    "0 end-turn",
+]
+checkpoints = [
+    "0xd25509ffd79182d1",
+    "0x55075df84369b233",
+    "0xd9476da668234275",
+    "0x5898cbc8c00877ad",
+    "0x6444dcbfad7fe904",
+    "0x2aa497d0721ffc66",
+    "0x317b168383a6496c",
+    "0xae6dc40100230497",
+]
+
+[replay]
+format = 31
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x2f61a695365759ba"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 42
+adventure_state_hash_version = 31
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-trades-36.h3m"
+hash = "0x5e02d020056aa8d3"
+import_version = 30
+
+[result]
+day = 1
+final_hash = "0xae6dc40100230497"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 5

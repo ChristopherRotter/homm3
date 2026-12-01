@@ -5935,9 +5935,10 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   then the acting side's colours; Auto Combat disabled on every turn; Surrender greyed on Red's
   turns (an attacker cannot surrender), Surrender and Retreat on the garrison's (no hero). Red wins
   without losses; Red's result window alone (Enter at 1 000). Back on the map at 1 210 the town is
-  Red's (its flags, the minimap, the town list); **no town screen opens** and Fiona stays on the
-  entrance. Neither siege's town garrison is in the map file (the situation writes it into the
-  original's memory; the writer gives towns none): T6c's engine game needs it written.
+  Red's (its flags, the minimap, the town list); **no town screen opens** and Fiona stays beside
+  the entrance, on (12, 13). Neither siege's town garrison was in the map file (the situation wrote
+  it into the original's memory only; the writer already wrote a town's garrison, the situation
+  passed none): written since T6c.
 - **What T6c builds from these (`MCL-STUB-3`, `CLT-STUB-5`):** the record player's defended battle
   (a computer's attack in a record: the cover and box in the End Turn's millisecond or the
   computer's step, the battle switch, the result window in the viewing player's colours (MCL-Q79),
@@ -5948,3 +5949,42 @@ test (0x4655A8 to 0x4655F0); `battle_end` 0x477470's windows (0x477488 to 0x4774
   garrison in the writer (both sieges), the level-up's hero in the harness (TRAPS).
 - *Provisional:* the names `sound_flag_84_set` (+0x84's meaning not read), `adventure_battle_shown`
   and `local_colour` (inferred: two of its 27 uses read).
+
+### 5.35 The defended and the two humans' battles built (M5 T6c)
+
+Built from §5.34's recordings; the six sequences are in `sequences.toml`, each `drawn` as recorded
+with its listed gaps and its original's frames compared (`-frames.txt`).
+
+- **The prerequisites.** A situation's town `garrison` is written into the map
+  (`TownSpec::map_garrison`; a `[-1, 0]` slot empty; a count above 65 535 refused): the engine's
+  sieges have their defenders. The harness's level-up in another player's turn names the battle's
+  winning hero (TRAPS); `seat-defend-level`'s three level-ups say Red's Yog (96), level 2.
+- **One battle seat over both humans** (`CLT-STUB-5` lifted): `h3-battle-client`'s
+  `GameSeat::both` reads the other human's turns, acceptances and refusals into the attacker's
+  record (`receive_other`; `ToHost::Command` and `Query` carry the `side`); `Remote`'s `humans`,
+  `acting`, `turn_opening`; the computer's choice and each turn's own view follow the acting side.
+  The battle fades in as built before its first activation (`before_first_turn`): the defender's
+  colours, the book lit, for a player's defender only. Play's host keeps one battle for both
+  humans and plays each command as its side's player's.
+- **The map's side of a player's defeat.** `engine::visits`'s `Told::Fight` tells a beaten
+  defending hero and a captured town (the `HERO` class); `timeline.rs`'s `Defender` and
+  `AfterBattle::Beaten` (the KILLFADE dissolve of the hero-lost kind, no next hero picked, then the
+  minimap and lists) and `Captured` (the flags, list and minimap at the fade-in's end); a player's
+  side shows no attack picture; the walking hero leaves its last node; the map's return clears the
+  hint and keeps the palettes cycling through the battle's fade-in. A draw against a player's side
+  leaves the defender drawn (`MCL-STUB-12`).
+- **The record player's defended battle** (`MCL-STUB-3` lifted): `engine/played.rs`'s `Defended`
+  (read before any of Red's answers), `timeline/defend.rs` (the cover, the box "%s's %s is under
+  attack!" from `map.turn.under-attack`, the wait, the switch, the return to the computer's covered
+  turn, the level-ups, the beaten hero's dissolve; the attacker put back on its tile at the battle's
+  start), the lists drawn over the cover, the result window in the highest human's colours
+  (`Ground::view_as`, MCL-Q79 (a)). A hot seat whose live part hands the seat over takes its start,
+  turns and the computer's walks from the recording; the record gives Red's walks and visits and
+  the battle Red defends. The computer's attack is plain script commands of its player (the engine
+  unchanged), its army split as the original's (`army split`). Play's defended battle stays
+  refused (`MCL-STUB-13`) until computers take turns (`MCL-STUB-5`).
+- **Left as listed differences:** the palette's first step after a return (MCL-Q81) and the water
+  after it, which follows the phase at 0; the `walk` group at a hot seat's start and after unseen
+  moves, with the End Turn button under the hand-over cover (MCL-Q82); Auto Combat enabled in the
+  original's defended battles, greyed in ours because a scripted computer is recorded as human
+  (MCL-Q83); the battlefield's obstacles (MCL-Q49); the walk's reveal from its first step (MCL-Q39).

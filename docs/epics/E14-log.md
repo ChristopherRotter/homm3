@@ -879,3 +879,119 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   branch; `--cross-lane` passes), coverage 100 % (506 s), original-data 1 804 s; `cargo check
   --workspace --all-targets`; the tests of `h3-content`, `h3-formats`, `h3-harvest`, `h3-pack-rmg`,
   `h3-server`, the adventure replays (release). `h3-pack-rmg`'s tests about 150 s in a debug build.
+
+## T4e — step 7, the junction zones (2026-11-30, increment 4)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (67 files, 58 SHA-256 against
+  `sync/staged-sums-2026-11-25.txt`, all equal); #1239 (T4d2) had merged. The setup's baseline
+  stopped in its coverage gate after its tests passed (the disk at 9 GB free: `llvm-cov-target`
+  removed; CI's green `master` stands for it). Branch `rmg/e14-t4e`, the lane's paths. No oracle
+  run: `phases.txt` holds step 7 for the 7 cases that run it, and the port equalled it at once.
+- **Read** (`scripts/exe.py`): step 7's loop in `rmg_generate_map` 0x549B6A to 0x549BA5 (per zone
+  generator, type 3 by the template zone's +0x4, terrain +0xC not 8), `rmg_junction_zone_paths`
+  0x5446A0 whole (the box, the reset of the zone's land cells' own cost and previous cell, the
+  obstacles; the first passage point's flood; per later point of cost 1 to 30000 (`ja 0x7530`) the
+  walk back unchecked to cost 0, the path, the flood), `rmg_junction_path_draw` 0x5443A0 whole (not
+  step 6's lanes: one stack of points, the start p moving; M = min(L, size); the mark clamped, its
+  3 × 3 clearing bit 26 only), `vector_length_int` 0x5FCEB0. The survey's §2.4 reading held.
+- **Ported:** `h3-rmg`'s `junctions.rs` (RMG-OBS-001, -002), reusing step 6's cost flood; step 7
+  is reported to the trace whether a junction zone ran or not (the oracle records it only where
+  one did: the corpus test checks the other 18 draw nothing). `GenerateError::Junction` with
+  `JunctionFault::Size` (`rand() % 0`, RMG-QUIRK-3) and `Outside` (a passage point or a walk back
+  off the map, RMG-QUIRK-4: a point on the zone's water, whose cost step 7 does not reset, can lead
+  back to a reset cell its flood never reached). Step 7's result is the map's return value
+  (`Result::map`): no `?` the corpus cannot reach.
+- **Result:** step 7's draws (68 to 492 a case at 0x5444B4) and cells equal the phase oracle on all
+  7 corpus cases with a junction zone (`m2-2p`, `l1-4p-a`, `l1-6p-t3`, `l2-4p`, `l2-2p-c4-islands`,
+  `xl1-4p-seed1`, `xl2-4p-seed0`) at the first run; 25 of 25 to step 7
+  (`the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7`, 37 s in a debug build).
+- **RMG-QUIRK-1's form** (decision 11's question): with the model's own bytes steps 2 to 7 equal
+  the oracle's on 23 of 25 (`l1-4p-b`, `xl2-4p-seed0` from step 2, as before); no step to 7 changes
+  with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold for the oracle's Tower
+  (the measured mask 187) and its steps 3 to 7 equal. The test pins it
+  (`the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two`, the same generations as before).
+- **T4b's leftover typed** (RMG-QUIRK-4): `rmg_zones_lay_out` 0x53BDBE reads the colour of any zone
+  with colour towns or castles by its position (zone +0x1C, skipped below 0), past the eight above
+  7; start zones were refused already (T2c), a treasure or junction zone now is too
+  (`PositionError::Outside`; `a_towns_colour_outside_the_positions_is_refused` keeps step 4's owner
+  fault with a position below -1). RMG-ZON-001 said "a start zone": any zone, corrected.
+- **Gates:** the scoped verify `--with-original-data`: the first run's coverage named three `?`s
+  never failing (the walk's and the path's in `junction`, step 7's in `generate`): two unit tests
+  through `junction`, the third folded into the return. `h3-rmg` 135 tests, `h3-pack-rmg` 40.
+
+## Increment 4's checkpoint — the exit, increment 5's cut (2026-11-30, increment 4)
+
+- **The exit, as checked:** (a) the catalog's 31 rules (RMG-TWN-001 to -005, RMG-OBJ-009 to -011,
+  RMG-CON-001 to -021, RMG-OBS-001, -002) `implemented`, each named by a test; (b) on the 25
+  corpus cases in `faithful` the draws and dumps after steps 1 to 7 equal `phases.txt`'s (step 7
+  in the 7 that run it), in CI; (c) the ledger's entries of steps 4 to 7 confirmed by (b) or
+  re-read (RMG-QUIRK-5, -7, -9, -10, -11's guards, -13, -19, -23's towns, -25's fix, -26, -27 on
+  their flags, both halves tested; -3's and -4's cases typed; -8 retired); (d)
+  `arbitrary_settings_never_panic` through step 7; (e) T4a's items read.
+- **The user** (decision 19): increment 4 closed; increment 5 cut into T5a to T5e as proposed;
+  RMG-QUIRK-1's form provisional until step 10 (its water treasure guards are the first reader);
+  RMG-QUIRK-25's fix kept as designed. The ledger's eight open items, asked one by one with their
+  consequences: harmless, no flag — the lane's end short of an off-map point, the walls' no-op
+  second pass, the seal from a water zone's flood, the seal's third-zone land, 6LM10's
+  self-connection (a template data quirk); deferred — bit 27 lost on water of no zone beside a wall
+  (increment 6), the cost-1 cell carved again (T5b, step 9), the enclosed free pockets (increment
+  7's census). Docs only.
+
+## T5a — the pile ring, read (2026-12-01, increment 5)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (64 files: the 58 of
+  `sync/staged-sums-2026-11-25.txt`, all equal, SoD's three tables, Complete's two generated maps,
+  the sums file); the PC's repo folder two commits behind GitHub. The user chose T5a, T5b and T5c
+  for the session, with worker sub-agents, T5c's harvest `cross-lane`. The VM restarted twice (the
+  setup's baseline lost in its tests; CI's green `master` stands for it). One oracle run,
+  `corpus --phases`: 25 of 25 as `phases.txt` (one case again after a display error), the whole
+  logs kept in `clients/out/rmg/` for the workers. Branch `rmg/e14-t5ab` (T5a and T5b), the lane's
+  paths and the ai lane's inbox.
+- **Worker 1** (code reading only, beside worker 2): `rmg_pile_bounds_compute` 0x535DF0 and
+  `rmg_pile_outline_trace` 0x535EE0 whole, and the ring's users (`rmg_pile_guard_place`,
+  `rmg_pile_site_fits`, `rmg_pile_fits_at`, `rmg_pile_build`, `rmg_pile_object_add`). A pile cell
+  is free with +0x28 bit 22 clear, bits 25 and 27 set and no rock (the pile's own map only); the
+  walk, run once while +0x38 is empty, starts above the first non-free cell (rows), turns right,
+  straight, left, back over the orthogonal steps of `rmg_neighbours`, enters free or off-map cells
+  and stops back at the start: clockwise round the 8-connected group of that cell, a cell in a
+  one-cell notch listed up to 4 times; enclosed pockets and other groups are not listed (a
+  simulation of 250 000 groups: no endless loop, no miss). The ring lies in cells 0 to 15 (bodies
+  in 3 to 12, the guard's marks 1 to 14); every template's blocked cells are one 8-connected group
+  in both `objects.txt`. **`rmg_map_outline_clear` refuses nothing the ring needs** (never empty
+  there; an all-open ring passes). TRS-003 (the anchors), -006 (the guard drawn from the ring's
+  marked cells, repeats included; the ring traced again; bit 23), -007 (the way in a bit-23 ring
+  cell open on the map, OBJ-011's arc test) rewritten; -004, -005, -008 unchanged. Three quirk
+  candidates into the ledger's open table (the repeats weigh the guard's draw; the repeats can
+  refuse an offset; the way in has no zone test); faults of other data under RMG-QUIRK-3 and -4.
+  `map.toml` (six summaries, 0x54D330), `structs.toml` (+0x38).
+
+## T5b — steps 8 and 9, the mines (2026-12-01, increment 5)
+
+- **Worker 2, step 8** (`mines.rs`, RMG-MIN-001 to -006): `rmg_mines_place` 0x545F60,
+  `rmg_zone_mines_by_density` 0x545E60, `rmg_mine_place` 0x545990, `rmg_mine_site_place` 0x545580;
+  the mine, its guard and resources created inline as the original does (none of T5c's generator
+  machinery; `Shape::on_terrain`, `Objects::outline_of`). The guard values 1500, 7000, 3500 are the
+  code's immediates and stay code constants (a harvest is `h3-harvest`'s, T5c). Read: no page 4/5
+  exception in the mine's terrain test; a failed first try near the town ends that resource; the
+  object distance at the anchor; a nearer town distance resets the running bests; 0x5166E0
+  `bitset10_test`. **Quirk candidate:** `rmg_mine_place` keeps reading the last mine prototype's
+  template (SoD's 3-wide sulfur mine): every case reaches it (with the drawn mine's own width every
+  case diverged at its first mine wider than 3). The corpus places 830 mines, 424 guards, 1 167
+  resources; step 8's draws and cells equal on 25 of 25.
+- **Worker 3, step 9** (RMG-CON-022): the towns counted by zone generator (`TownCounts`, +0xF60
+  and +0xF64; read only by step 10's creature, dwelling and seer hut values 0x534310, 0x5347F0,
+  0x534AF0; the dumps hold no count, step 10's oracle checks them first), then step 6's joining
+  again (`plan::rejoin`; `join` takes the zone generators and objects, step 6 unchanged). Draws
+  (none) and cells equal on 25 of 25 to step 9. **The cost-1 cell** (decision 19's deferred item)
+  measured: every carve's walk ends at a cost-1 cell beside the joined region, which the new flood
+  leaves at 1; reached in every case and in step 6's joining too (242 of 1 341 carves; step 9 489
+  of 1 507); a second carve walks that one cell: no cell, object or draw changes, only costs and
+  back-links (519 cells left at cost 1 after step 9, which step 14 resets). A fix in step 9 alone:
+  the same draws, 18 cells in 4 cases; in every joining: the stream diverges in 6 cases. **Quirk
+  candidate:** a zone of town type −1 adds its count to the total twice and to no type (29
+  template zones; 4 corpus cases), gameplay-altering for step 10's values. The 0x542B00 re-join and
+  step 9 across pending Border Guards: unit and property tests only (no corpus case).
+- **Gates:** `h3-rmg` at 100 %; the corpus tests 129.5 s before, 138.4 s after (debug). The scoped
+  verify passed every step; its `original-data` step was stopped at `h3-sim`'s example after 59
+  minutes (the computer player on 160 maps since E31 T2j: the ai lane's inbox, `TRAPS.md`), the
+  lane's own `original_data` check run directly: passed.

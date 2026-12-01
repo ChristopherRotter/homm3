@@ -17,7 +17,7 @@ use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
 use crate::objects::{ObjectFault, Objects, PlaceZone};
 use crate::part::Zone;
-use crate::settings::{COLOURS, MapFormat};
+use crate::settings::{COLOURS, MapFormat, TOWN_TYPES};
 
 /// The call site of the first town's cell draw (`rmg_town_place_central`,
 /// `rmg_town_central_cell_draw`).
@@ -123,6 +123,20 @@ pub struct Placed {
     /// The generator's +0x14B0: each town's entrance x, y, z, in placing order (step 6 appends
     /// the shipyards'; step 14's roads lead to them).
     pub road_targets: Vec<[i32; 3]>,
+}
+
+/// The towns counted after step 8 (RMG-CON-022), the generator's +0xF60 and +0xF64: step 10's
+/// creature Pandora's Boxes, dwellings and seer huts' creature rewards value a creature of a town
+/// type by them (`rmg_creature_generator_value` 0x534310, `rmg_dwelling_generator_value`
+/// 0x5347F0, `rmg_seer_creature_value` 0x534AF0).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TownCounts {
+    /// +0xF60: the zone generators with a town (+0x3C), a zone generator of town type -1 counted
+    /// twice.
+    pub all: i32,
+    /// +0xF64: the zone generators with a town by their town type (+0x4), whatever type their
+    /// towns are.
+    pub by_type: [i32; TOWN_TYPES as usize],
 }
 
 /// The steps' work.
@@ -478,6 +492,27 @@ pub(crate) fn towns<T: Trace>(
         }
     }
     objects_fault(placing.objects, step)
+}
+
+/// The towns counted between steps 8 and 9 (`rmg_generate_map` 0x549BAE to 0x549C0C, inline):
+/// +0xF60 and the nine words +0xF64 cleared, then per zone generator in order with a town (+0x3C,
+/// set by `rmg_town_place_central`) the word at +0xF64 + 4 × its town type (+0x4) and +0xF60
+/// each + 1. One a zone generator, however many towns it holds and whatever their types (a
+/// first town of step 5's redrawn type counts by +0x4); a town type of -1 (a zone without town
+/// types whose towns step 5 drew) indexes +0xF60 itself, which then counts that zone generator
+/// twice. The town types are -1 to 8 (`rmg_zone_generator_init`'s draw, a colour's choice): the
+/// clamp only keeps the index on the words.
+// rule: RMG-CON-022
+pub(crate) fn counted(gens: &[ZoneGenerator]) -> TownCounts {
+    // +0xF60, then +0xF64 + 4 × type.
+    let mut words = [0; 1 + TOWN_TYPES as usize];
+    for g in gens.iter().filter(|g| g.town.is_some()) {
+        let at = g.town_type.wrapping_add(1).clamp(0, i32::from(TOWN_TYPES));
+        words[at.cast_unsigned() as usize] += 1;
+        words[0] += 1;
+    }
+    let [all, by_type @ ..] = words;
+    TownCounts { all, by_type }
 }
 
 /// A step's end: the object functions' first fault as its error.

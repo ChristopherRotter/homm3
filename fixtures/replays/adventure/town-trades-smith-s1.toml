@@ -1,0 +1,60 @@
+commands = [
+    "0 town machine 1 13",
+    "0 town machine 1 18",
+    "0 end-turn",
+]
+checkpoints = [
+    "0xc997424af52753c0",
+    "0xf980c3f69dcd7853",
+    "0xee87243c9e1a24b2",
+]
+
+[replay]
+format = 31
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x2f61a695365759ba"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 42
+adventure_state_hash_version = 31
+checkpoint_every = 1
+
+[map]
+path = "fixtures/maps/e09-trades-36.h3m"
+hash = "0x5e02d020056aa8d3"
+import_version = 30
+
+[result]
+day = 1
+final_hash = "0xee87243c9e1a24b2"
+
+[[players]]
+colour = 0
+human = true
+faction = 2
+
+[[players]]
+colour = 1
+human = true
+faction = 5

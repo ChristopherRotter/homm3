@@ -525,3 +525,38 @@ fn the_densities_take_turns_by_their_keys_until_each_fails() {
     none.run(5, 9).unwrap();
     assert!(none.placed.towns.is_empty() && none.log.draws.is_empty());
 }
+
+// covers: RMG-CON-022
+/// The towns counted after step 8: one per zone generator with a town (+0x3C), by its town type
+/// (+0x4) whatever its towns are, none for one without; a zone generator of town type -1 with a
+/// town (its towns of step 5's drawn type) indexes +0xF60 itself and counts twice in all, in no
+/// type.
+#[test]
+fn the_towns_are_counted_by_their_zone_generators_town_type() {
+    let zone_gen = |town_type, town: bool| ZoneGenerator {
+        zone: 0,
+        town_type,
+        town_type_2: town_type,
+        terrain: GRASS as i32,
+        position: [0, 0, 0],
+        size: 10,
+        bounds: [0, 0, 1, 1],
+        town: town.then_some([0, 0, 0]),
+    };
+    assert_eq!(counted(&[]), TownCounts::default());
+    let gens = [
+        zone_gen(2, true),
+        zone_gen(8, true),
+        zone_gen(2, true),
+        zone_gen(5, false),
+        zone_gen(-1, false),
+        zone_gen(0, true),
+    ];
+    let mut by_type = [0; 9];
+    (by_type[0], by_type[2], by_type[8]) = (1, 2, 1);
+    assert_eq!(counted(&gens), TownCounts { all: 4, by_type });
+    let gens = [zone_gen(-1, true), zone_gen(3, true)];
+    let mut by_type = [0; 9];
+    by_type[3] = 1;
+    assert_eq!(counted(&gens), TownCounts { all: 3, by_type });
+}

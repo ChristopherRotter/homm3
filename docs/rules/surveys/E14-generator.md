@@ -113,7 +113,7 @@ the archives' priority, not read here (T1b observes it, T1c records it).
 | 6 | `rmg_paths_and_connections` 0x544920 | once | which cells take obstacles and which stay free (lanes, zone walls, islets in water zones, each zone's free cells joined, unconnected shores sealed), then the template's connections: land passages, shipyards, subterranean gates, monoliths, with their guards (§2.3) | 35, 23.9 kB, 21 |
 | 7 | `rmg_junction_zone_paths` 0x5446A0 | per junction zone (type 3) not on water | every empty cell an obstacle, then jagged free paths joining its passage points (§2.4) | 2, 1.4 kB, 1 |
 | 8 | `rmg_mines_place` 0x545F60 | once (per zone inside) | each resource's minimum mines (zone +0x4C; the first wood and ore of a start zone with a town near it), then mines by density; each guarded, up to 3 resources beside it (§2.4) | 5, 2.7 kB, 3 |
-| — | inline | once | the towns counted, in all and by type | — |
+| — | inline (0x549BAE to 0x549C0C) | once | the towns counted: per zone generator with a town (+0x3C) +0xF60 and the word at +0xF64 + 4 × its town type +0x4 each + 1 (a type of −1 is +0xF60 itself; §2.4's quirk candidate); read by step 10's creature generators (RMG-CON-022) | — |
 | 9 | `rmg_zone_paths_connect` 0x5405D0 | once (also in step 6, and per monolith border guard) | the zone floods reset; per zone a flood from a free cell and a path carved to every free cell it did not reach (§2.3) | (in step 6's) |
 | 10 | `rmg_zone_treasures_place` 0x547360 | per zone | treasure piles by band density: objects chosen by value and density on a 16 × 16 pile, guarded, placed farthest from the objects; a placed Keymaster's Tent or quest artifact sends its Border Guard or seer hut to a near zone (§2.4) | 22 and 8 reached through the objects' vtables, 9.9 + 3.7 kB, 5 + 3 |
 | 11 | `rmg_underground_rock_paint` 0x5439E0 | with two levels | level 1's cells neither free nor holding an object painted rock, the zones' free rock cells given back their terrain (§2.4) | 1, 0.6 kB, 0 |
@@ -471,8 +471,9 @@ by §2.1) and 10 outside it.
 
 **Step 1, `rmg_zones_lay_out`.** d = the least base size × min(width, height) / 5, 6 or 7 (water
 none, normal, islands). Per template zone in order a zone generator: +4 drawn among the zone's
-town types (none: -1); a start zone with colour towns or castles whose position's colour has a
-town choice takes that choice; placed by `rmg_zone_place` and appended. Then two more passes of
+town types (none: -1); a zone of any type with colour towns or castles whose position (0 or more;
+above 7 it reads past the eight colours, 0x53BDBE, RMG-QUIRK-4, E14 T4e) has a colour with a town
+choice takes that choice; placed by `rmg_zone_place` and appended. Then two more passes of
 `rmg_zone_place` over all zones, in order. **The layout is an iteration of exactly three passes**
 (the creation and two re-placements), no convergence threshold; positions are integers in
 template units (base sizes). A placement: no zone yet, (0,0,0) or, with two levels and if it
@@ -726,8 +727,8 @@ the zone's terrain is water.
   by its count of 0 (the index is i mod n): a fault (RMG-QUIRK-3's class) that no template of the
   classes `rmg_map_can_place` places reaches with the shipped `objects.txt` (every town, shipyard,
   gate, monolith, tent, mine and resource line has a blocked cell on its anchor's row in the text,
-  and its `.msk` keeps it blocked: no line blocks a cell without a body pixel, T4b); the piles' own
-  outline (`rmg_pile_fits_at`, increment 5's pile ring) is not read.
+  and its `.msk` keeps it blocked: no line blocks a cell without a body pixel, T4b); nor does the
+  piles' ring (`rmg_pile_fits_at`, kept flag 1), never empty there (T5a: §2.4, "The pile ring").
 - **Tents on water** (§2.3's shipyard guards): the Keymaster's Tents are group 0 without water in
   the fourth column, and their two blocked cells (the anchor, which is the entrance, and the cell
   left of it, as the text gives them) refuse water; in a water zone a tent fits only on land cells of that zone (an
@@ -1259,6 +1260,31 @@ destructor and copy, an 8-byte point vector's insert, a 0x24-byte vector's inser
 not read). UI: the progress window's +8 only. No file. Tables read in place:
 `object_settings_pointer` 0x660428 (the flood), `creature_table_pointer` 0x6747B0 (the monster).
 
+**Step 9 as ported (T5b; `h3-rmg`'s `plan::rejoin`, RMG-CON-022).** `rmg_generate_map` calls
+`rmg_zone_paths_connect` at 0x549C10 right after the towns' count (0x549BAE to 0x549C0C, which
+writes only +0xF60 to +0xF84): the port runs step 6's joining (`plan/join.rs`) again over the zone
+generators and the objects as step 8 left them. On the 25 corpus cases step 9 draws nothing (no
+pending Border Guard in `faithful`, RMG-QUIRK-27) and its dump equals the original's. A carve's
+object fault (a pending Border Guard without a prototype, `fixed` only) ends the step; a zone
+generator without an empty cell before any had one is RMG-QUIRK-5's refusal, as in step 6.
+**The cost-1 cell carved again** (T4c's open candidate, measured with a probe not kept): every
+carve's walk ends at a cell of cost 1 beside the joined region (its last step onto land is + 1),
+and the flood from the carve's start reaches it from a cell of 0 with 1, not below its own 1, so
+it stays 1 and is not expanded (the test before the zero rule). After the start in the scan, the
+scan carves it again: a walk of that one cell (its 3 × 3 cleared and its pending guard placed
+already: no mark, object or draw) and a flood from it, which rewrites the floods around it and can
+redirect the pass's later carves; before the start, it stays kept free at cost 1 until the next
+reset. On the 25 cases: in step 6's joining 242 of the 1 341 carves are such re-carves, in step
+9's 489 of 1 507, in every case; none changed a mark, an object or the stream; their floods
+rewrote the fields of 2 067 and 3 550 cells; after step 9, 519 kept-free cells (4 to 90 a case)
+are left at cost 1. `rmg_monolith_border_guard`'s joining never runs in the corpus. With the zero
+rule tested first (no re-carve, none left at 1), in step 9 alone: the same draws, the floods
+different in all 25 cases, the marks of 18 cells in 4 (`m2-3p-c2-islands` 9, 3 of them kept free
+elsewhere; 3 cells of bit 26 beside a path in `l2-2p-c4-islands`, `xl1-6p-c2`, `xl2-4p-seed0`); in
+every joining: the stream diverges in 6 cases (step 6's connections in 4, step 7 in 1, step 8 in
+1) and step 6's marks in 6 of the other 19. The readings of steps 10 to 13 name no read of the
+costs; step 14 resets them before its floods.
+
 **Quirk candidates (as read; classified in `docs/rules/quirks-rmg.md`, T1c2):**
 
 - Border guards are tried on both sides: at P with the tent in the other zone, then at Q with the
@@ -1324,7 +1350,7 @@ Earlier parts' functions used: `rmg_zone_cost_flood`, `rmg_guard_monster_create`
 | 0x546190 `rmg_object_choose` | 0x546520, 0x5338E0, 0x54B490 | an object by value and density (below) | read |
 | 0x535970 `rmg_pile_object_add`, 0x5355E0 `rmg_pile_site_fits` | 0x546520; 0x535970, 0x535110 | an object beside the pile's entrances; the fit on the pile | read |
 | 0x535110 `rmg_pile_guard_place` | 0x5466E0, 0x54B8C0 | the guard before the pile's entrances | read |
-| 0x535DF0 `rmg_pile_bounds_compute`, 0x535EE0 `rmg_pile_outline_trace` | the pile functions | the pile's box; the ring of free cells around its objects | read |
+| 0x535DF0 `rmg_pile_bounds_compute`, 0x535EE0 `rmg_pile_outline_trace` | the pile functions | the pile's box; the ring: the outside free cells round its non-free group, once per pass (T5a) | read |
 | 0x54C6F0 `point_vector_erase`, 0x54C120 `point_vector_clear` | 0x5466E0, 0x547360 | the library's 8-byte vector code | read |
 | 0x5470D0 `rmg_pile_place_in_zone`, 0x546C70 `rmg_pile_fits_at`, 0x5469B0 `rmg_pile_commit` | 0x547360, 0x54B300 | the pile's offset in the zone; its fit there; the copy onto the map and the placed hooks | read |
 | 0x5338E0 `rmg_keymaster_object_placed`, 0x533A50 `rmg_quest_artifact_object_placed` | slot 2 of `rmg_keymaster_object_vtable` 0x640AE4 and `rmg_quest_artifact_object_vtable` 0x640AF4 (from 0x5469B0) | a placed tent's Border Guard; a placed quest artifact's seer hut | read |
@@ -1348,6 +1374,19 @@ to the first cell of cost 0 (a cell already joined), a jagged path from the poin
 r = `rand() %` min(L, the zone's size) − min / 2; each step's cell made free and its 3 × 3 in the
 zone cleared of bit 26), then a flood from the point. Points of cost 0 or unreached are skipped.
 
+**Step 7 as ported (T4e).** `h3-rmg`'s `junctions.rs`, equal to the phase oracle on the 7 corpus
+cases with a junction zone at the first run. Read whole again: step 7's loop (0x549B6A to
+0x549BA5) takes every zone generator, step 2's water zones among them, by its template zone's type
++0x4 and its own terrain +0xC; the zone byte is compared with the template zone's +0x0 (its index
+once kept). The reset leaves the cost's high half and +0x20 alone; a later point is joined at cost
+1 to 30000 (`ja 0x7530`, carve's limit is 29999). The walk back reads the previous cells unchecked
+(RMG-QUIRK-4: a point on the zone's water keeps an older cost and can lead to a reset cell, previous
+−1); the path's z is the zone generator's level, not the walk's. `rmg_junction_path_draw` is not
+the lanes' segment code: one stack of points, the step's start p moving to each popped point once
+the midpoint is p or q; the displacement draws `rand() %` M with M = min(L, the zone generator's
+size +0x1C) but divides by L; a mark clamps p to the map (the lanes' skip one off it) and clears
+only bit 26 in the zone's 3 × 3.
+
 **Step 8, mines.** Per zone generator in order, per resource 0 to 6 (wood, mercury, ore, sulfur,
 crystal, gems, gold): its least mines (zone +0x4C), each by `rmg_mine_place` with spacing 0, until
 the resource's first failure; the first wood and the first ore of a start zone (type 0 or 1) with a
@@ -1367,8 +1406,36 @@ empties the list; one drawn. The cell below the entrance is made free; **its gua
 + the map's (+0x10BC) − 3, clamped 0 to 5), none when the zone's strength is 0 (n) or the value under
 2000, by `rmg_guard_monster_create` on the cell below the entrance when it is empty. Then a resource
 prototype of the same resource (type 79) and, per cell of the row below the footprint from x − width
-to x + 1, while at most 2 are placed, `rand() & 1`: on 0 a resource where `rmg_map_can_place` allows
+(the class's last template's, (d) below) to x + 1, while at most 2 are placed, `rand() & 1`: on 0 a resource where `rmg_map_can_place` allows
 (at most 3). After all zones: progress +3900; then the towns are counted (§1.5) and step 9 runs.
+
+**Step 8 as ported (T5b; `h3-rmg`'s `mines.rs`, RMG-MIN-001 to -006).** Read again where the port
+needed it: (a) the near flag is a byte the first try of wood and of ore sets; a success clears it, a
+failure ends the resource there (no try away from the town). (b) The candidates' terrain test is
+`std::bitset<10>::test` 0x5166E0 on +0x18 alone (no page-4/5 exception, unlike
+`rmg_prototype_draw`). (c) The object (0x1C bytes, `rmg_dwelling_object_vtable`) is made before the
+site search, its prototype's use count +1; a mine without a site is deleted (the count back, slot 0
+`rmg_object_derived_delete`). (d) **The template the rest reads is stale:** both candidate loops write
+`[ebp-0x14]` per prototype of the class (0x5459F5, 0x545A5D) and the draw never updates it, so the
+entrance offsets of the cell kept free and guarded (0x545B7E) and the width of the resources' row
+(0x545CA9) are the class's last prototype's, not the drawn mine's. In SoD's table the last is a
+sulfur mine (`AVMsulf0`, 3 wide) and every mine's entrance is (1, 0): only the width differs, the
+row spanning x − 3 to x + 1 below every mine (a sawmill is 5 wide; the oracle confirms it, every
+case's coins diverging at its first mine wider than 3 with the drawn width). (e) The site search:
+the box from the least corner plus the footprint's width and height less 1; the cell's zone byte tested
+before `rmg_map_can_place`, the near test after it; a nearer squared distance resets the greatest
+count and distance so far to 0 (not to the spacing; near tries have spacing 0); the object
+distance is the anchor's (+0x20 bits 0-15), not the entrance's; the outline (computed first) counts
+cells on the map with dy ≤ 0. (f) The guard's cell's monster is made for the zone generator of that
+cell's zone byte (+0x10E4, unchecked; the zone's own where the stale entrance is the drawn one's,
+the cell `rmg_map_can_place` tested). (g) The resources: one prototype drawn for the zone
+generator's terrain (none: no coin); rows y + 1 up to min(height, y + 2), columns max(0, x − width)
+up to min(the map's width, x + 2), both ends excluded, the count tested
+before each coin (the coin is `rand() % 2`'s signed form). Faults reachable only with other data: a
+mine line without an entrance (offsets 8, 6) keeps free a cell off the map (RMG-QUIRK-4's class);
+a footprint past the masks' 48 bits throws in `rmg_prototype_outline` before any test. The guard
+values are the code's immediates (0x5DC, 0x1B58, 0xDAC), kept as code like step 5's 82944 until the
+harvest writes the generator's immediates to the packs.
 
 **Step 10, treasures** (per zone generator, water zones included; progress 6900 / zones each). The
 zone's three bands (low, high, density: columns 67-75) count when high ≥ 100 and density > 0;
@@ -1404,19 +1471,20 @@ exhausted when one pick's six tries all fail; the step ends when every band is.
 - **The guard** (`rmg_pile_build`): none when the zone's strength is 0; else the guard value of the
   pile's total (index as for mines) and, when 2000 or more, `rmg_guard_monster_create`; no monster:
   the pile stays unguarded. `rmg_pile_guard_place` marks the empty cells before each entrance (bit 26;
-  their 3 × 3 loses bit 27), keeps the outline cells among them where the monster fits (one of its
-  entrance's neighbours open), draws one, places the monster and frees its entrance's 8 neighbours (not
-  those of bit 26 for a Border Guard) and one or three cells beyond each when unmarked; none: the pile
-  is refused.
+  their 3 × 3 loses bit 27), keeps the ring's cells among them (its repeats too: "The pile ring"
+  below) where the monster fits (one of its entrance's neighbours open), draws one, places the
+  monster and frees its entrance's 8 neighbours (not those of bit 26 for a Border Guard) and one or
+  three cells beyond each when unmarked; none: the pile is refused.
 - **Placing it** (`rmg_pile_place_in_zone`): per offset that keeps the pile's box in the zone's (rows
   outer), the zone cell under the pile's box centre must be in the zone with an object distance of at
   least r, and `rmg_pile_fits_at` true: every footprint free on the map, the guard's 3 × 3 holding no
-  monster, the last object's entrance (the guard's) beside a free outline cell over a map cell kept
-  free (bit 27; water exactly in a water zone), `rmg_map_outline_clear` over the outline, no pile cell
-  that is not free over a map object. **The farthest such offset from the objects** (ties: one drawn).
-  `rmg_pile_commit` places the objects through slot 1, makes map obstacles under the pile's cells of
-  bit 26 (the marked entrance cells the guard does not cover: **the guard is the only way in**), takes
-  bit 27 off the map cells under the pile's non-free empty cells, then calls each object's slot 2.
+  monster, the last object's entrance (the guard's) beside a free ring cell (bit 23) over a map cell
+  kept free (bit 27; water exactly in a water zone; its zone not tested), `rmg_map_outline_clear` over
+  the ring, no pile cell without bit 27 over a map entrance (bit 22). **The farthest such offset
+  from the objects** (ties: one drawn). `rmg_pile_commit` places the objects through slot 1, makes
+  map obstacles under the pile's cells of bit 26 (the marked entrance cells the guard does not
+  cover: **the guard is the only way in**), takes bit 27 off the map cells under the pile's non-free
+  empty cells, then calls each object's slot 2.
 - **The placed hooks.** A Keymaster's Tent (`rmg_keymaster_object_placed`): its colour's Border Guard
   prototype, the colour marked (+0x1100) and +0xF5C moved to the next unmarked colour, a new pile filled
   to 1.5 × the tent's value in the tent's zone and guarded by that Border Guard, placed by
@@ -1433,6 +1501,74 @@ exhausted when one pick's six tries all fail; the step ends when every band is.
   water, keyed at most 2000, tried in key order (stable): neighbours only after every farther reachable
   zone. The new pile is committed in turn, so its own tents and quest artifacts chain the same way
   (a tent of the next colour can sit behind a Border Guard).
+
+**The pile ring (T5a; RMG-TRS-003, -006, -007).** Read on the pile's own map only (level 0, the cell
+(x, y) at cells + (16 y + x) × 0x30). A pile cell is **free** when its +0x28 has bit 22 clear (no
+entrance), bit 25 set (passable) and bit 27 set (kept free) and its land (+0x24 bits 0-5) is not rock
+(9): one test for the box, the walk's scan and its steps; the cell's object list is not read (a
+passable cell of a footprint is free).
+
+- **The box** (`rmg_pile_bounds_compute` 0x535DF0: at the end of `rmg_pile_fill`, after the guard, in
+  the seer hut's and the Keymaster's piles): +0x18, +0x1C from 32000, +0x20, +0x24 from −32000, over
+  the cells not free, row by row: min x, min y, max x + 1, max y + 1. None: it stays (32000, 32000,
+  −32000, −32000).
+- **The walk** (`rmg_pile_outline_trace` 0x535EE0) runs only while the ring (+0x38: 8-byte (x, y)
+  points, begin +0x3C, end +0x40) is empty (0x535EEB). The scan: rows from 0, each from x = 0, to the
+  first cell not free; none: it returns and the ring stays empty (0x535F90). The start is the cell
+  above it, (x, y − 1) (0x535F96; every cell of the rows above is free), with d = 2 (as if it had just
+  stepped north). Then, until it is back: the current cell is appended (the point vector's insert
+  0x54D330, 0x535FB2); up to four tries, each turning first, d = (d − 2) & 7 over `rmg_neighbours`'
+  even entries (0 E, 2 S, 4 W, 6 N), so from the last step a right turn (clockwise on the screen),
+  straight on, a left turn, back; a cell is entered when it is **off the pile's map** (x or y below 0
+  or from 16: counted free, 0x535FDC) or free; after four refusals the last way tried (back) is
+  taken; it steps, sets d = (d − 4) & 7 (the way back) and stops when the new cell is the start
+  (0x536051: the position alone; the start is listed once). The first step is always east (that cell
+  is free or off the map).
+- **What it lists:** a right-hand walk clockwise round the 8-connected group of non-free cells that
+  holds the first one, from the cell above that cell eastward: exactly the free cells joined to the
+  outside (4-connected, off the map counting free) that touch the group (of their 8 neighbours), each
+  once per pass. A cell in a one-cell notch or gap is passed twice or more (up to four times: touched
+  at its four corners); the free cells the group encloses (pockets) and the cells round another group
+  are not listed. It always comes back (the group is bounded, the outside free): a script walking
+  250 000 random groups (T5a) found no loop, no early return, no missing cell.
+- **On the pile's map, one group.** `rmg_pile_fill` keeps every body in 3..12 (the first anchor at
+  ((16 + w) / 2, (16 + h) / 2), the later ones within w + 2..12 × h + 2..12, `rmg_pile_object_add`)
+  and the guard's marks with their 3 × 3 reach 1..14, so the ring stays in 0..15: the off-map branch
+  is never taken (the users index the ring's cells unchecked, below). Every line of both
+  `objects.txt` keeps its blocked cells (the entrance among them) in one 8-connected group (a
+  script, T5a; the 47 AB and 125 SoD lines with none are of classes 0, 21, 46, 118, 124, 125, 143
+  and SoD's 222-231, no object generator's), each later entrance is a neighbour of an earlier one,
+  every mark touches an entrance and the guard's clearing (its 5 × 5) leaves none apart: a pile's
+  non-free cells are one group and its ring is their whole outer border. The cells they enclose
+  (behind a guard) get no bit 23.
+- **Its users.** `rmg_pile_guard_place`: the walk first (0x53511B; the ring is empty there: a reset or
+  new pile), round the objects alone; the marks; then the ring filtered in place from its last cell
+  to its first (0x5352B6..0x535381): a cell stays when it now has bit 26 and `rmg_pile_site_fits`
+  takes the monster's prototype there (the position is the cell: a monster's and a Border Guard's
+  only blocked cell is its anchor, the entrance), else it is erased; **the order and the repeats
+  stay**. None left: false before any draw (0x535387). Else `rand() %` the cells left (0x5353B9)
+  indexes the filtered ring: a cell weighs as often as the walk passed it. After the guard the ring
+  is emptied (0x535579), the box recomputed and the walk run again (0x5355AB), round the objects, the
+  guard and the marks it left. `rmg_pile_build`'s walk (0x5468EA) so runs for an unguarded pile only;
+  then bit 23 on every listed cell (`rmg_map_cell_at` 0x546990, unchecked); `rmg_seer_hut_place` (its
+  hut alone at the centre) and `rmg_keymaster_guard_pile_place` (its walk, 0x54BAA0, finds the
+  guard's ring) do the same. `rmg_pile_fits_at`: the way in, the first neighbour of the last
+  object's entrance (the guard's when guarded; 0..7 with its type's settings +1, else 1..3: SE, S,
+  SW) that on the pile is free with bit 23 (0x546E9E) and on the map (offset added; inside it) water
+  exactly when the zone is, passable, not rock, without bit 22 and with bit 27 (0x546EDC; **the map
+  cell's zone is not tested**); none: false. Then `rmg_map_outline_clear` (0x546FEB) over the ring,
+  the offset as the position, kept flag 1, object flag 1 only when every object's type has settings
+  +2 and the pile is unguarded (0x546F85). Nothing else reads the ring (`rmg_pile_place_in_zone`,
+  `rmg_pile_commit`, the fill), nor bit 23 (never copied to the map).
+- **`rmg_map_outline_clear` over it** (§2.2's question): it refuses nothing the ring needs. The
+  ring's points are pile cells, so with the offset as the position each is the map cell beside the
+  placed pile, in the frame of the objects (position + offset) and of the box; the ring is never
+  empty there (every pile object has a blocked cell), so its i mod n never divides by 0. An all-open
+  ring passes (no change, its first cell open); the way in is the separate test above. Its other
+  refusals: a repeated cell is walked as often as listed, so a closed cell at a one-cell notch's end
+  adds an open-to-closed change (a quirk candidate below); with object flag 0 a map entrance (bit 22)
+  under any ring cell refuses at once (§2.2); a cell of another zone, rock, of the other water state
+  or without bit 27 is closed, where the way in tests no zone.
 
 **Step 11, rock underground** (two levels). Through a view of level 1 the terrain painter makes rock
 every cell that is passable, empty, not rock and not kept free (the obstacle cells and the cells
@@ -1503,8 +1639,11 @@ object of about its value, or left out when none fits; a cell of bit 26 without 
 made free. Faults reachable only with other data: `rand() % 0` in `rmg_junction_path_draw` for a zone
 of size 0, a division by zero in `rmg_object_choose` for a template with no blocking or enterable cell
 (density filter), `rmg_seer_hut_place` reading past the artifact prototypes when none has the quest's
-id. Progress: +3900 (mines), 6900 / zones per zone (treasures), +1200 twice (rock), 276300 / n per
-obstacle cell.
+id; the pile ring (T5a): `rmg_map_outline_clear` over an empty ring (a pile without a non-free cell:
+i mod 0, RMG-QUIRK-3's class) and a ring off the pile's map (a body within two cells of its edge: the
+walk lists cells outside, which the guard's filter, the bit 23 loops and `rmg_pile_fits_at` read or
+write unchecked, RMG-QUIRK-4's class). Progress: +3900 (mines), 6900 / zones per zone
+(treasures), +1200 twice (rock), 276300 / n per obstacle cell.
 
 **Outside callees** (24): mapped already 11 (`crt_rand`, `crt_sqrt`, `crt_ftol`, `vector_length_int`,
 the terrain painter's four, `pointer_vector_insert` 0x54D120, `entry12_vector_insert` 0x4347A0,
@@ -1537,11 +1676,41 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
 - `rmg_obstacle_fill_from`'s SoD test (types 222 and on) refuses none of the 45 types.
 - `rmg_pile_place_in_zone` lets the pile's box end one cell past the zone's (its offsets run to the
   zone's max + 1 − the pile's); the fit test still applies.
+- *(T5a, not classified yet.)* The pile ring lists a cell once per pass of the walk (a cell in a
+  one-cell notch or gap twice, up to four times): `rmg_pile_guard_place`'s draw (0x5353B9) is
+  `rand() %` the guard cells with their repeats, so such a cell weighs double (or more) and the
+  modulus counts the repeats.
+- *(T5a, not classified yet.)* `rmg_map_outline_clear` walks the pile's ring with its repeats: a
+  closed cell at the end of a one-cell notch makes one more open-to-closed change, so a pile beside
+  one closed stretch is refused there though it cuts no free cells apart.
+- *(T5a, not classified yet.)* `rmg_pile_fits_at`'s way in (the ring cell beside the last entrance)
+  does not test its map cell's zone, where `rmg_map_outline_clear` counts a cell of another zone
+  closed: the way in may be a kept-free cell of a neighbouring zone (the only one when the zone's own
+  cells beside that entrance are closed).
+- *(T5b, not classified yet.)* `rmg_mine_place` reads the entrance offsets and the width of the
+  class's last mine prototype (its stale `[ebp-0x14]`), not the drawn mine's: the cell kept free and
+  guarded below the entrance, and the resources' row (x − width to x + 1), follow that template. In
+  SoD's table (last a sulfur mine, 3 wide; every mine's entrance at (1, 0)) only the row differs:
+  below a 4- or 5-wide mine (sawmills, some crystal and gold mines) the resources go on its right
+  part only, never below its leftmost one or two columns. Every corpus case has such a mine (the
+  oracle's coins confirm the stale width); a table whose mines' entrances differ would guard and
+  keep free a cell beside the entrance instead.
+- *(T5b, not classified yet.)* The towns counted after step 8 (+0xF60, +0xF64; RMG-CON-022) are
+  zone generators with a town (+0x3C), by the zone generator's town type +0x4, not the towns by
+  their own types; a zone generator of town type −1 (no town types: its towns of step 5's type
+  drawn among all, 0x544E22) indexes +0xF60 itself (+0xF64 − 4), so it counts twice in all and in
+  no type. The shipped templates have 29 zones asking for towns without town types (Ring's 8,
+  Dragons' 18, one each in Ready or Not, Worlds at War, Newcomers); in the corpus `m2-2p` and
+  `l2-2p-c4-islands` have 18 such zone generators each (all 42 = 6 + 2 × 18), `l1-4p-c` 4,
+  `m1-2p-ready` 1. Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards
+  divide by +0xF60, so their town-type share is smaller there. The counts are not in the dump:
+  step 10's oracle checks them.
 
 **Not read:** the increments of `rmg_prototype_depth_grid`'s values (only that they order two
 obstacles); what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
-helpers; the objects' write methods (§2.5); whether `rmg_map_outline_clear` (§2.2, read in part)
-refuses what the pile's ring needs.
+helpers; the objects' write methods (§2.5). Read in T5a: the pile ring, and whether
+`rmg_map_outline_clear` (§2.2) refuses what the pile's ring needs (it does not; "The pile ring"
+above).
 
 **For the next parts:** step 14's roads start after every object is placed; the cells now carry bit 21
 (shore; bit 23 is set only on the piles' own maps); after step 13 every passable cell that is not rock
@@ -2460,15 +2629,15 @@ Reads: step 6's passage points. Floats: lengths. Limits: one pass per point.
 
 | Id | Rule | Draws (sites, in order) | § |
 |---|---|---|---|
-| RMG-MIN-001 | Per zone, resources 0–6: least mines at spacing 0 until a failure; a start zone's first wood and ore near its town. | MIN-003's | §2.4 |
+| RMG-MIN-001 | Per zone, resources 0–6: least mines at spacing 0 until a failure; a start zone's first wood and ore near its town (a failure there ends the resource). | MIN-003's | §2.4 |
 | RMG-MIN-002 | Then by density as TWN-004 (82944 / S). | MIN-003's | §2.4 |
-| RMG-MIN-003 | A mine: prototypes (53) of the resource allowed on the terrain, else all; one drawn; site, guard, resources. | 0x545AA8 %prototypes | §2.4 |
-| RMG-MIN-004 | Site: box row by row, placeable; near the town entrances 4..200 away (squared ≤ 144 as 144), the least; skipped below the best distance so far (first the spacing) or best obstacle-outline count (≤ 5); a better one empties the list; cell below the entrance freed. *(QC: running best)* | 0x54591A %kept | §2.4 |
+| RMG-MIN-003 | A mine: prototypes (53) of the resource allowed on the terrain (+0x18 alone), else all; one drawn; site; then the class's last template's entrance and width read, not the drawn one's: the cell below kept free, guard, resources. *(QC: stale template, T5b)* | 0x545AA8 %prototypes | §2.4 |
+| RMG-MIN-004 | Site: box row by row, placeable; near the town entrances 4..200 away (squared ≤ 144 as 144), the least, a nearer one resetting the bests to 0; skipped below the best anchor distance so far (first the spacing) or best obstacle-outline count (≤ 5, dy ≤ 0); a better one empties the list. *(QC: running best)* | 0x54591A %kept | §2.4 |
 | RMG-MIN-005 | Guard: value 1500 (wood, ore), 7000 (gold), 3500, index zone + map strength − 3 (0..5); none at strength 0 or < 2000; monster below the entrance. *(QC: index differs from connections')* | CON-021's | §2.4 |
-| RMG-MIN-006 | Resources: a prototype (79) drawn; per cell of the row below, x − width..x + 1, while ≤ 2 placed, a coin: 0 places one. | 0x546154; per cell 0x545D0C &1 | §2.4 |
-| RMG-CON-022 | Then the towns counted; step 9 runs CON-009–011 once more. | CON-011's | §1.5, §2.3 |
+| RMG-MIN-006 | Resources: a prototype (79) drawn; per cell of the row below, x − width (the class's last template's: 3)..x + 1, while ≤ 2 placed, a coin: 0 places one. | 0x546154; per cell 0x545D0C &1 | §2.4 |
+| RMG-CON-022 | Then per zone generator with a town (+0x3C) +0xF60 and +0xF64 + 4 × its town type +0x4 each + 1 (−1: +0xF60 twice) *(QC: by zone generator, −1 aliasing, T5b)*; step 9 runs CON-009–011 once more, its carves placing the pending Border Guards. | CON-011's | §1.5, §2.3 |
 
-Reads: least mines, densities, strengths, town entrances. Floats: trunc(sqrt(f64(82944 / S))).
+Reads: least mines, densities, strengths, town entrances; the zone generators' towns and town types; step 9 the marks, objects and pending guards. Floats: trunc(sqrt(f64(82944 / S))).
 Limits: each resource to its first failure; a mine without a site dropped.
 
 #### 3.2.10 Step 10: the treasures
@@ -2477,11 +2646,11 @@ Limits: each resource to its first failure; a mine without a site dropped.
 |---|---|---|---|
 | RMG-TRS-001 | Per zone (water too): bands with high ≥ 100 and density > 0; r = trunc(sqrt(800 / S)) (1600 water); keys as TWN-004 from 0; each pick tries a pile 3× without, 3× with the density filter; built: placed, else released; a band ends when six tries fail. Draws of failed tries stand. | TRS-002–008's | §2.4 |
 | RMG-TRS-002 | Pile target t = low + rand % (high − low) (high when high ≤ low), on a 16 × 16 map. | 0x546771 %(high−low) | §2.4 |
-| RMG-TRS-003 | Fill: first object t/4..t at the centre (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4 beside an earlier entrance (8 neighbours, or SE, S, SW), off the edges; 3 null or 3 failed end it. | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
+| RMG-TRS-003 | Fill: first object t/4..t, its anchor at ((16 + w) / 2, (16 + h) / 2) (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4, its entrance on a neighbour of an earlier entrance (8, or SE, S, SW), its anchor in w + 2..12 × h + 2..12 (every body in 3..12); 3 null or 3 failed end it. Then the box: min and max + 1 of the cells not free (bit 22, no 25, rock or no 27; none: 32000, −32000). | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
 | RMG-TRS-004 | Candidates in generator order: map and zone counts under the limits, value in range, a prototype for type, subtype, terrain, footprint free; density filter ≥ 3/4 of the best (> 4/3 resets). *(QC: a draw per candidate; running best)* | per candidate 0x546154 | §2.4 |
 | RMG-TRS-005 | Weighted by density; created with the drawn prototype (OBJ-005). Constant test (no huts, tents) only for TRS-009/010's replacements. | 0x546489 %densities; OBJ-005's | §2.4 |
-| RMG-TRS-006 | Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: a monster at an outline cell before an entrance, neighbours freed; no monster: unguarded; no cell: refused. *(QC: unguarded)* | CON-021's; 0x5353B9 %cells | §2.4 |
-| RMG-TRS-007 | Placing: offsets keeping the box in the zone's; centre cell in the zone at distance ≥ r; the fit (§2.4); the farthest, ties drawn. *(QC: box may pass the zone's by one)* | 0x5472F0 %farthest | §2.4 |
+| RMG-TRS-006 | The ring (only while empty): from the cell above the first cell (row-major) not free, a right-hand walk of orthogonal steps (right, straight, left, back; off the pile counts free), each cell listed as entered, until back at the start: the outside free cells round that cell's 8-group, clockwise, once per pass (a notch cell up to 4 times). Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: the ring round the objects; the entrances' neighbours marked (bit 26; their 3 × 3 lose 27); the ring's marked cells where the monster fits kept, order and repeats kept; one drawn; its neighbours freed; box and ring again. No monster: unguarded, the ring at the end. No cell: refused. Every ring cell gets bit 23. *(QC: unguarded; repeats weigh the draw)* | CON-021's; 0x5353B9 %cells with repeats | §2.4 |
+| RMG-TRS-007 | Placing: offsets keeping the box in the zone's; centre cell in the zone at distance ≥ r; the fit: footprints free on the map; the guard's entrance in 1..W − 2 × 1..H − 2, its 3 × 3 without a monster's entrance; the last entrance (the guard's) beside a ring cell (bit 23) whose map cell is water as the zone, free and kept (zone untested); OBJ-011's arc test over the ring (offset as position, kept; object flag: all settings +2, unguarded); no pile cell without bit 27 over a map entrance; the farthest, ties drawn. *(QC: box may pass the zone's by one; repeats refuse; way in from another zone)* | 0x5472F0 %farthest | §2.4 |
 | RMG-TRS-008 | Commit: objects placed, obstacles under the pile's bit-26 cells (only through the guard), bit 27 off under its non-free empties; each object's placed hook in order. | the hooks' | §2.4 |
 | RMG-TRS-009 | A tent: its colour's Border Guard, next colour; a pile of 1.5 × its value behind it in a near zone; fails: tent removed, an object v..1.5v there. Chains. *(QC: removed, not deleted: template still written)* | fill, guard cell, TRS-011's, offset | §2.4 |
 | RMG-TRS-010 | A quest artifact: treasure artifacts 0–143 free (< 20 left blocks huts), one drawn; the hut alone in a near zone; +0xF58 to the next seer prototype; fails: replaced, hut deleted. *(QC: 0–143 every version)* | 0x54B511 %free; TRS-011's; offset | §2.4 |
@@ -2580,12 +2749,13 @@ hooks (+0xF58, +0xF5C, +0x10B4) and connection hops; step 11 bit 27 and objects;
 first call and at `rmg_generate_map`'s return: the port compares its draws and cells after every
 step (steps 7 and 11 have no dump when they do not run; steps 9 and 12 drew nothing in the corpus),
 then the file with the plain executable's. Memory-dependent: ZON-010/011's town-type draw,
-RDR-006's past-the-end read. Not read: the pile ring (§2.4, increment 5); depth grid (§2.4,
-OBS-006); settings +0xC types (§2.5, WRT-007); river strokes (§2.7.4, RDR-010). Read in T3b: step
-2's triangulation, borders, clip, fill and water connections (§2.2), code 1 (§1.2). Read in T4a
-(increment 4's, exit (e)): the objects' masks and the null prototype's callers (§2.1, OBJ-009,
-OBJ-008), `rmg_map_can_place`'s footprint, outline and ring with tents on water (§2.2, OBJ-011),
-the islets' height map (§2.3, CON-008), the one-way monoliths' pairing (§2.3, CON-017).
+RDR-006's past-the-end read. Not read: depth grid (§2.4, OBS-006); settings +0xC types (§2.5,
+WRT-007); river strokes (§2.7.4, RDR-010). Read in T3b: step 2's triangulation, borders, clip, fill
+and water connections (§2.2), code 1 (§1.2). Read in T4a (increment 4's, exit (e)): the objects'
+masks and the null prototype's callers (§2.1, OBJ-009, OBJ-008), `rmg_map_can_place`'s footprint,
+outline and ring with tents on water (§2.2, OBJ-011), the islets' height map (§2.3, CON-008), the
+one-way monoliths' pairing (§2.3, CON-017). Read in T5a (increment 5's exit (e)): the pile ring, its
+box and its users, `rmg_map_outline_clear` over it (§2.4, "The pile ring"; TRS-003, -006, -007).
 
 ### 3.3 The objects placed, the reader and the writer
 

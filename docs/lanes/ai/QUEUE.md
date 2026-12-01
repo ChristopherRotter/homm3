@@ -32,25 +32,52 @@ resumes (the epic file); its tasks are cut then.
   AI-Q38), T2h the object value (done 2026-11-27, not cut, AI-Q39; `tile_index` public,
   AI-Q40), T2i0 the computer's search (inserted and done 2026-11-27, whole, AI-Q41:
   `h3_adventure::search`, `cross-lane`), T2i the planning (done 2026-11-28, whole,
-  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), **T2j** the walk (next) with the exit's
-  property tests and the gated benchmark, T2k trace T-A's harness and days 1 to 3. Each with its
+  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), T2j the walk with the exit's property
+  tests and the gated benchmark (done 2026-11-30, whole, AI-Q43), **T2k** trace T-A's harness and
+  days 1 to 3 (next). Each with its
   `CPU-` ids, tests, coverage 100 %, stubs by epic.
-  - **T2j — the walk** (next; survey §1.10, §1.4's end; the epic file's table: `ai_hero_walk`
-    0x42FEE0 and its steps as `MoveHero`, the boat's purchase; exit criteria (1), (3) to (5)).
-    What T2i leaves it: `plan::search_and_walk` returns `Outcome::Walks(pos)` and `turn.rs`'s
-    `search_and_walk` then puts the hero asleep (`AI-STUB-2`: the boat marks of `ai_hero_turn`'s
-    step 5 as `SearchAsks::boat_mark`, the walk, the reveal that clears the turn's flag and wakes
-    the heroes). The walk's own runs of the destination use the mode flag clear (mode 5,
-    `SearchMode::Replan`; the candidates then only nodes whose cost is not below their +0x1A,
-    0x42EDD0): T2i ported only the flag set (`Planner::destination`, `reach.rs`'s `search` and
-    `candidates`). The danger map is built on every hero's turn (`turn.rs`); the original builds it
-    for a newly selected hero only, so a hero picked again after its walk keeps its map: decide
-    whether the memory keeps it. The planning is about 25.8 M Ir a turn
-    (`computer-turns-towns-36`, 63 % searches without asks, 10 % the search's read-ahead, 7 % the
-    explored test): the walk's searches multiply it; the exit's benchmark gate (3) and the 50 ms
-    budget are T2j's.
+  - **T2k — trace T-A** (next; `E31-design.md` §1, the epic file's table; exit criterion (2):
+    every walk of days 1 to 3 equal). What T2j leaves it: heroes walk (`computer::walk`, CPU-WLK-001
+    to -011); where the engine cannot do the original's move (`AI-STUB-24`: a stretch onto a tile
+    not explored is taken as a step the hero cannot pay; a flyer meets a guard at each move's end,
+    the original only at its walk's last step) and where the Door costs the human's points
+    (`AI-STUB-25`), a trace diff is that stub's, not a slip. The policy's own writes of a hero's points are the turn's overlay (CPU-WLK-011): the
+    original's hero shows one point less after each visit than the engine's state. The release
+    `original_data` run of `h3-sim` now takes about 19 minutes (about 4 before T2j).
 
 ## Inbox
+
+- 2026-12-01 (the town lane, E09 T61, `town/e09-t61`, docs and rule markers; **the answer to
+  your E31 T1b question, for your planning**): a town's creature upgrade (survey `E31-computer-player.md` §3.3,
+  §3.6) is E09's increment 7 (E09 decision 234), beside the buildings a hero visits once
+  (`AI-STUB-19`'s) and the other buildings for heroes and the map; its survey is T62, its commands
+  and env entries come with its build tasks. Rows 5 (the Castle Gate) and 7 (the computer's
+  merchants' price) stay E09's increment 8 and E10. **Optional, seen by T61's audit:** no env
+  rollout accepts `TOWN_BOAT` (170): `adventure/tests/towns.rs` asserts `boats == 0` (the town
+  map has no boat spot, E09 T59a); the trades map `fixtures/maps/e09-trades-36.h3m` has one (the
+  Ossuary's, on a lake) if you want a rollout to play it. Also seen: `verify --with-original-data`
+  runs the `original_data` examples in debug, where `h3-sim`'s passed 50 minutes and was stopped
+  (your queue notes about 19 in release).
+
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
+  `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
+  cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
+  groups, §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's
+  behaviour for each; where `faithful` should keep it, add a flag (on in `faithful`, off in
+  `strict-fixed`; E35's increment 3 adds the two ERA profiles' columns, both off), else record the
+  engine's behaviour in the ledger; an ambiguous class is the user's. ERA's wording: its
+  `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
+  `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
+  increment 3.
+- 2026-12-01 (the rmg lane, E14 T5b): **`cargo xtask verify --with-original-data` now takes over an
+  hour in any lane's scope.** Its `original-data` step runs every crate's `original_data` example,
+  `h3-sim`'s too (E31 T2a: the computer player on all 160 shipped maps at five difficulties to day 7,
+  five to day 28), in a debug build: 59 minutes and unfinished in a cloud sandbox after E31 T2j (the
+  walk). Either make it fast enough for every lane's local verify (a release build, fewer maps or
+  days outside the ai scope) or run it only in the ai lane's scope (`xtask`'s
+  `original_data_examples`, a `shared/` change). Until then the rmg lane runs its own check directly
+  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`). The town lane saw the
+  same (its note above).
 
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,

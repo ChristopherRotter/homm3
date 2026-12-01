@@ -13,3 +13,20 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 ## Inbox
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
+
+- 2026-12-01 (shared, E18's refinement, Q60; **yours, for E11**): E11's edition differences
+  (RoE, AB, SoD) become E18's **switches**, with variants `base`, `ab`, `sod` beside `hota` and
+  `era` (E18 decision 3). E11's T4 ADR draft folds into ADR-0031 (E18 T2); E11 builds its
+  differences as switches. Amend E11's epic (its T4 and "Scope") at its next session.
+
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
+  `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
+  Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;
+  Berserk's saved extra round; clones in the battle's results and Vampirism on a clone. ERA 2.304
+  fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first groups, §5.3 "New flags"); no
+  ledger holds them. Check whether the engine reproduces SoD's behaviour for each; where `faithful`
+  should keep it, add a flag (on in `faithful`, off in `strict-fixed`; E35's increment 3 adds the
+  two ERA profiles' columns, both off), else record the engine's behaviour in the ledger; an
+  ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug fixes
+  extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only, E35
+  decision 7). No deadline; before E35's increment 3.

@@ -153,11 +153,6 @@ epic   = "E16"
 # reason = "A whole game's battle played live through its host's game (E17 M7 T3b2) takes no Auto Combat switch, as a seat on a server: the computer's choices for the human's side (h3_battle_ai over the battle's state) need the state only the host's game holds; the original switches it on against a monster. Lifted when the host plays the human's side under Auto Combat (a ToHost request) or the seat gets what the choice needs"
 # epic   = "E17"
 # [[stub]]
-# id     = "CLT-STUB-5"
-# where  = "clients/crates/h3-battle-client/src/battle.rs::Ground::load_game"
-# reason = "A hot-seat battle between two of the host's humans (the M7 review's R3-5, E17 M7 T4; the user, 2026-11-11: not built now) is not played: a whole game's battle played live through its host's game makes the seat's player's side alone human here (one header, one player), the other side the host's to play; the original plays such a battle on one combat screen, both sides by mouse (read at E24 M5 T6b, E24 design section 5.34: no box or cover, the panel in the acting side's colours, Surrender, Retreat and the spell book the acting side's, Auto Combat off, the winner's result window alone; recorded `seat-human-*`). Lifted with E24 M5 T6c (hot seat): a seat over both players of a battle, each command played as its side's player's, or another answer then"
-# epic   = "E17"
-# [[stub]]
 # id     = "CLT-STUB-6"
 # where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
 # reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
@@ -213,13 +208,6 @@ epic   = "E16"
 # reason = "A record's random artifact and dwelling keep their random templates (E24 M4 T3a, design section 5.9): the original draws each as what it became (an artifact's ava%04d.def of its id, a dwelling's template of its class and subclass; design sections 2.7, 2.9), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19) and a drawn dwelling's class and subclass are the import's table (crate-private in h3-map). A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
 # epic   = "E24"
 
-# MCL-STUB-3, a comment for the same reason; its marker `// stub: MCL-STUB-3` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-3"
-# where  = "clients/crates/h3-map-view/src/engine/played.rs::played"
-# reason = "A battle the record's viewer defends (another player's hero attacking the viewer's hero or town in that player's turn) is not handed over to the battle client in the map's window (E24 M4 T5b1, design section 5.20): only a battle begun by one of the viewer's walks or answers is; the original's defended battle was read and recorded at E24 M5 T6b (design section 5.34: the cover and its box only for a computer's attack on a human in a hot seat of two humans or more; the sequences `seat-defend-*` in clients/map/to-record.toml). Lifted by E24 M5 T6c (built: the record player's first, play's once a computer takes its turns, MCL-STUB-5; E24 M4 T5b2 built the switch for the viewer's own battles only)"
-# epic   = "E24"
-
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-4"
@@ -269,6 +257,20 @@ epic   = "E16"
 # reason = "The terrain's track asked again at a battle's return (E24 M5 T6a, design section 5.33, `Cue::Again`) comes back where its name's last fade began, not from its start as the user heard it (MCL-Q78 (b)): the host's music (`h3_ui::music` and the battle client's `HostSound`, the client lane's) forgets no track's place. Lifted with MCL-Q78's answer: a request that forgets the place when it is taken, additive in `h3_ui::music` and `HostSound` (with the client lane), or every reopened track from its start under (a)"
 # epic   = "E24"
 
+# MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-12"
+# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::record_finds"
+# reason = "A battle between two humans of a hot seat that ends without a beaten hero or a captured town (E24 M5 T6c, design section 5.34: a draw against a hero, both sides fled or surrendered) returns to the map with the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap) and of a captured town (flags, list, minimap) is built, no other ending of a fight against a player's side was recorded. Lifted with a recording of such an ending and its map's side, or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-13"
+# where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
+# reason = "A battle between a human and a computer colour's side of a hot seat is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so the host refuses such a battle with an error. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
@@ -316,12 +318,6 @@ reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other 
 epic   = "E25"
 
 [[stub]]
-id     = "AI-STUB-2"
-where  = "crates/h3-game/src/computer/plan.rs::search_and_walk"
-reason = "The original's computer player (E31 T2a, ADR-0030; the planning since T2i, CPU-PLN-001 to -008): each hero's walk is not ported yet: ai_hero_walk 0x42FEE0 (survey section 1.10) after ai_hero_search_and_walk 0x5267B0's choice, and the reveal after it that clears the turn's flag and wakes the player's heroes (survey section 1.4); before the search in ai_hero_turn 0x5261F0 the boat marks (map item +0xD bit 0x08 on the towns' and Shipyards' boat tiles, read by the search's SearchAsks::boat_mark; survey section 1.3 step 5, turn.rs::search_and_walk). Until the walk (T2j) a hero with a destination is done (asleep) as one without; the garrison step after it is ported (CPU-TRN-004)"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-3"
 where  = "crates/h3-game/src/computer/turn.rs::middle"
 reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001): the turn's middle is a frame only. ai_turn_middle 0x428DD0 (survey section 1.5: the income, the recruit reserve less the day's income, both threat folds again, the build loop, the hire, the weights again, the allies' shares) only sets the turn's flag again: increment 3 (the towns)"
@@ -360,7 +356,7 @@ epic   = "E10"
 [[stub]]
 id     = "AI-STUB-10"
 where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire; lifted when the adventure lane builds the Eyes"
+reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes"
 epic   = "E08"
 
 [[stub]]
@@ -372,7 +368,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-15"
 where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the player's Grail target at the turn start (+0x39, player_puzzle_target 0x4BAE50 over puzzle_map_compute 0x52C9B0, read in part, its pick 0x52CF10 not read) and its reader, the candidates' Grail step (ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E: the target reached, inside the patrol and not claimed more cheaply, 5 000 000 under the Grail victory condition or the Grail's value to the player, its cost at least the points left plus the maximum; plan/reach.rs::Planner::candidates), are not ported: the engine has no Grail on the map nor obelisks (TWN-STUB-17, E09) and no victory conditions (E10), so the target is always none"
+reason = "The original's computer player (E31 T2d): the player's Grail target at the turn start (+0x39, player_puzzle_target 0x4BAE50 over puzzle_map_compute 0x52C9B0, read in part, its pick 0x52CF10 not read) and its reader, the candidates' Grail step (ai_hero_candidates 0x42EDD0 at 0x42F35A to 0x42F54E: the target reached, inside the patrol and not claimed more cheaply, 5 000 000 under the Grail victory condition or the Grail's value to the player, its cost at least the points left plus the maximum; plan/reach.rs::Planner::candidates), and since T2j the walk's dig (ai_hero_walk 0x42FEE0 at 0x42FF14..0x42FFFC: a hero on the puzzle target with its destination there digs, hero_dig 0x40EC90, when its points are its day's maximum, else its points go to 0; walk.rs::Walk::start) are not ported: the engine has no Grail on the map nor obelisks (TWN-STUB-17, E09) and no victory conditions (E10), so the target is always none"
 epic   = "E31"
 
 # --- rmg (RMG-STUB-<n>) ---
@@ -380,7 +376,7 @@ epic   = "E31"
 [[stub]]
 id     = "RMG-STUB-1"
 where  = "crates/h3-rmg/src/generate.rs::generate"
-reason = "generate stops after step 6 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards): GeneratedMap holds no other objects and no teams yet. Steps 7 to 15 come with increments 4 to 6 (each step's cells checked against the phase oracle), the writer's content (the header, players, teams' draw, tiles, objects) with increment 7"
+reason = "generate stops after step 9 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards): GeneratedMap holds no other objects and no teams yet. Steps 10 to 15 come with increments 5 and 6 (each step's cells checked against the phase oracle), the writer's content (the header, players, teams' draw, tiles, objects) with increment 7"
 epic   = "E14"
 
 [[stub]]
@@ -411,7 +407,7 @@ epic   = "E09"
 [[stub]]
 id     = "AI-STUB-20"
 where  = "crates/h3-game/src/computer/objects.rs::Class::of"
-reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks)"
+reason = "The original's computer player (E31 T2h): the object value's classes the engine does not have: the Hut of the Magi (37: the player record's Eye value, +0x04), the Seer's Hut (83: ai_seer_hut_value 0x5735A0 with seer_reward_value 0x573A70, unvisited its reward's value at least 20, visited the reward less the quest's price if the hero can complete it before its deadline; ai_seer_spell_value 0x527AA0) and the Obelisk (57: ai_obelisk_value 0x52A2B0, the Grail's value over the obelisks' count, 0 once the puzzle target is the Grail's true tile); their scouting values (200, 10, 10) are in the vision circle's table, never met; since T2j the walk's step after a visit of a Hut of the Magi (class 37 with its entrance) zeroes the record's Eye value (ai_hero_step 0x42FC50 at 0x42FE88..0x42FEA9; walk.rs::visit), none here. Lifted when the adventure lane builds them (E12 the information objects and the quests; E09 increment 8 the puzzle map and the Obelisks)"
 epic   = "E12"
 
 [[stub]]
@@ -422,7 +418,7 @@ epic   = "E20"
 [[stub]]
 id     = "AI-STUB-22"
 where  = "crates/h3-adventure/src/search.rs::Search::begin"
-reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40); the engine has no town travel by spell or building until E09 increment 8"
+reason = "The original's computer search (E31 T2i0): the Castle Gate (pathfinder_castle_gate 0x56A850: from mode 3 the start on a town's entrance, 0x56B94C, and pathfinder_pass_through's case 98, 0x56AF17, which still answers yes after it) and mode 4's Town Portal from the start (pathfinder_town_portal 0x56B050, at 0x56BA01; its nodes' mark 0x40), and since T2j the walk's branches for their nodes (ai_hero_walk 0x42FEE0: a Castle Gate node at 0x4303C3, building 22 bought in both towns and the hero moved for 100 points; a Town Portal first node at 0x4304DD, the hero moved, the mana and 300 points, 200 at Expert, spent; walk.rs::Walk::node: never met, the search marks neither); the engine has no town travel by spell or building until E09 increment 8"
 epic   = "E09"
 
 [[stub]]
@@ -430,3 +426,15 @@ id     = "AI-STUB-23"
 where  = "crates/h3-adventure/src/search/expand.rs::Search::expand"
 reason = "The original's computer search (E31 T2i0): the Sanctuary (class 80: in mode 3 its entrance only flown over, 0x4B263F; another player's hero standing on one only flown over in every mode, 0x4B2842) and the Quest Guard (pathfinder_pass_through's case 215, pathfinder_quest_guard_case 0x56ABD3: from mode 4 by its quest and the hero's colour); the engine has neither until E12"
 epic   = "E12"
+
+[[stub]]
+id     = "AI-STUB-24"
+where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
+reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted with the adventure lane's decision (E08)"
+epic   = "E08"
+
+[[stub]]
+id     = "AI-STUB-25"
+where  = "crates/h3-game/src/computer/walk/door.rs::door"
+reason = "The original's computer player (E31 T2j): its Dimension Door relocates the hero for no movement points (ai_walk_dimension_door 0x430AB0: hero_relocate 0x41D930, the mana spent, the day's casts raised), where the engine's cast, the human's, takes 300 points, 200 at Expert, and is refused without points (ADV-SPL-007; survey section 3.6 row 4, in the adventure lane's inbox since T1b). The walk casts the engine's Door, which spends the points; lifted with the adventure lane's decision (E08)"
+epic   = "E08"
