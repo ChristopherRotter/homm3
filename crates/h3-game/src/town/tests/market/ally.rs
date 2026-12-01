@@ -9,7 +9,7 @@
 
 use h3_contracts::TownId;
 
-use super::super::command::{FORT, TOWN_HALL, build, end_turn};
+use super::super::command::{FORT, TOWN_HALL, build, building, end_turn};
 use super::super::learn::{BLUE_HERO, ENTRANCE, T1_ENTRANCE, step};
 use super::*;
 use crate::town::market::count;
@@ -260,4 +260,26 @@ fn neither_the_owner_s_own_visitor_nor_a_neutral_town_shows_an_ally_the_building
     let stepped = step(&rules, &mut neutral, Pos::new(2, 1, 0));
     assert_eq!(told_to_red(&stepped), []);
     assert_eq!(seen_t1(&rules, &neutral).buildings, None);
+}
+
+/// E10 T7 (increment 1's exit criterion 3; design note §7): an ally's town is built and
+/// recruited by its owner alone. Red's hero visiting blue's T1, red's build and recruitment there
+/// are refused (`NotOwner`, nothing changed), while blue's own build at T1 stands.
+// covers: TWN-BLD-001, TWN-REC-001, GAM-TEM-001
+#[test]
+fn an_ally_s_visitor_neither_builds_nor_recruits_at_the_ally_s_town() {
+    let rules = rules();
+    let mut game = allied(&rules, (&[], &[]), true, true);
+    assert_eq!(game.adventure().town_visitor(T1), Some(RED_HERO));
+    let recruit = GameCommand::Town(TownCommand::Recruit {
+        town: T1,
+        building: building(super::super::growth::DWELLING_1),
+    });
+    for command in [build(T1, FORT), recruit] {
+        let refused = run(&rules, &mut game, RED, command.clone());
+        let not_owner = GameCommandError::Town(TownCommandError::NotOwner);
+        assert_eq!(refused, Err(not_owner), "{command:?}");
+    }
+    end_turn(&rules, &mut game, RED);
+    run(&rules, &mut game, BLUE, build(T1, TOWN_HALL)).unwrap();
 }
