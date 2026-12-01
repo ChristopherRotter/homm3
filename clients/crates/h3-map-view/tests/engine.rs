@@ -5695,7 +5695,13 @@ fn a_record_s_dwelling_guards_by_its_battle() {
         },
     };
     session.play(red, 2, accept, &mut out).unwrap();
+    // Retreated: the battle's last snapshot after its end is none of the guards'.
+    let retreat = GameCommand::Battle {
+        command: h3_protocol::wire::Command::Retreat {},
+    };
+    session.play(red, 3, retreat, &mut out).unwrap();
     let record = session.record(red).unwrap();
+    assert!(record.contains("BattleEnded"));
     let loaded = engine::load(&record, &g.bytes, rules).unwrap();
     let played = engine::played(&loaded, &g.art, rules).unwrap();
     let visit = &played.visits[0];

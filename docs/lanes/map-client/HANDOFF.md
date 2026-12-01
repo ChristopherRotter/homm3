@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-12` (a draw against a player's side), `-13` (play's battle against a computer's side, with
   `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards' question not
   shown by the record player). Next ids **MCL-Q86**, **MCL-STUB-16**.
-- **Open pull requests** (2026-12-01): T6e's, PR #PRNUM (`map-client/e24-m5-t6e`, all three
+- **Open pull requests** (2026-12-01): T6e's, PR #1285 (`map-client/e24-m5-t6e`, all three
   parts; T6d's #1277 merged). The review branches `map-client/e24-m3-t7-review`,
   `-m4-t6-review` are not for merging. Merged branches are the user's to delete (the proxy
   refuses it).
@@ -65,7 +65,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   player's guards', events' and zone entries' battles by the switch as play's (`MCL-STUB-15`; a
   guarded Pandora's Box left drawn after its rewards found under Xvfb and fixed; MCL-Q48 added
   to). Each kind played under Xvfb with `--check` exact; `drawn` as recorded. The VM restarted
-  once (T6e2's worker resumed). PR #PRNUM.
+  once (T6e2's worker resumed). PR #1285.
 
 - **2026-11-30 to 12-01, E24 M5 T6c** (kept whole by the user; one runner, six workers in turn,
   about twelve hours; 58 originals staged at the start). Built the defended and the two humans'

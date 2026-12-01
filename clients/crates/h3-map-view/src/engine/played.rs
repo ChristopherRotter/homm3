@@ -1367,9 +1367,10 @@ fn close(
 /// counted (as the engine's offer of a dwelling's guards names them); none without a defender.
 fn guards(snapshot: &Observation, creatures: &Creatures) -> Option<(u16, u32)> {
     let defenders = || snapshot.stacks.iter().filter(|s| s.side == Side::Defender);
-    let first = defenders().min_by_key(|s| s.slot)?;
     let count = defenders().map(|s| s.count).sum();
-    Some((creatures.number(first.creature), count))
+    defenders()
+        .min_by_key(|s| s.slot)
+        .map(|first| (creatures.number(first.creature), count))
 }
 
 /// Kind 5's value the record gives none for (MCL-Q43): 1 000, the panel's own part.
