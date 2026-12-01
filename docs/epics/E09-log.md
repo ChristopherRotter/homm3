@@ -7801,6 +7801,18 @@ original ids folded in** (decision 257, the AI lane's AI-Q46 offer).
   resources in the gap-fill (as the boat's price), not read from the table 0x63E668 by
   `h3-formats`.
 
+**Verify** (on the branch, `master` c18884f merged: #1296's five goldens patched): `cargo fmt
+--check`, `cargo clippy --workspace --all-targets -D warnings`, `cargo check --workspace
+--all-targets`, `cargo test --release -p h3-cli -p h3-sim -p h3-protocol -p h3-server -p h3-game
+-p h3-map -p h3-towns -p h3-pack-towns -p h3-files -p h3-harvest -p h3-formats` (every golden
+replayed; 1 719 tests), `h3 adventure verify` on the 143 goldens, `cargo xtask check-lane
+--cross-lane --base origin/master`, `check-rules`, `check-docs`, `check-stubs`; the original-data
+step's parts by hand: the harvest's `--check` (the packs match the installation) and the
+`original_data` examples of `h3-harvest`, `h3-map` and `h3-pack-adventure` (not `h3-sim`'s, over
+an hour in debug, nothing in it reads the new roles). The scoped verify's coverage, determinism
+and bench-check left to CI's full verify on the pull request (token use, decision 256's
+session); CI is the record.
+
 **The queue:** T66 out; T67 next (the visit, `cross-lane`). Ids: decisions next 258. The AI lane's
 inbox told (the field landed, its T3c's first step done); the adventure lane's (the goldens'
 town hash line, for its open #1296).
