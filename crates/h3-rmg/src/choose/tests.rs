@@ -133,14 +133,12 @@ const TOWNS: TownCounts = TownCounts {
     by_type: [0; 9],
 };
 
-/// What every choice reads, the seer huts at prototype 0 and not blocked.
+/// What every choice reads (the seer huts' state is the objects').
 pub(crate) fn reads<'a>(gens: &'a ObjectGenerators, limits: &'a TypeLimits) -> ChooseInput<'a> {
     ChooseInput {
         generators: gens,
         limits,
         towns: &TOWNS,
-        seer_prototype: 0,
-        seers_blocked: false,
     }
 }
 
@@ -160,13 +158,7 @@ fn keep(
         zone: &ZONE,
         ask,
         cells,
-        values: ValueInput {
-            town_type: ZONE.town_type,
-            towns: input.towns,
-            seer_prototype: input.seer_prototype,
-            seers_blocked: input.seers_blocked,
-            keymaster: objects.keymaster(),
-        },
+        values: input.values(&ZONE, objects),
     };
     let mut log = Log::default();
     let (kept, sum) = choice.keep(&mut Stream::new(seed, &mut log), objects);
