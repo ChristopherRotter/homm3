@@ -120,7 +120,7 @@ impl AskArt {
 
 /// The string catalogue's keys the questions show (`clients/text/keys.toml`); the names are the
 /// families `creature`, `artifact`, `bank`, `dwelling1` and (E24 M5 T6e1) `dwelling4`'s.
-pub const KEYS: [&str; 45] = [
+pub const KEYS: [&str; 46] = [
     "map.ask.size.0",
     "map.ask.size.1",
     "map.ask.size.2",
@@ -133,6 +133,7 @@ pub const KEYS: [&str; 45] = [
     "map.ask.artifact",
     "map.ask.guarded",
     "map.ask.mine",
+    "map.ask.mine-owned",
     "map.ask.bank",
     "map.ask.bank-looted",
     "map.ask.utopia",
@@ -459,6 +460,9 @@ pub enum Ask {
     /// A neutral abandoned mine's (`visit_mine` 0x4A39A0: ADVEVENT 84, its Troglodytes in the
     /// text).
     Mine,
+    /// Another player's mine with guards (`visit_mine` 0x4A39A0: ADVEVENT 187; E24 M5 T6e2, design
+    /// §5.37, *provisional*: play's, its owner the view's flag).
+    MineOwned,
     /// A creature bank's (`visit_creature_bank` 0x4A15A0): its kind (the subclass) and whether it
     /// is looted (ADVEVENT 33, a box; else 32, the question).
     Bank {
@@ -878,6 +882,7 @@ impl Ask {
                 alone(texts.text("map.ask.artifact", &args))
             }
             Self::Mine => plain("map.ask.mine"),
+            Self::MineOwned => plain("map.ask.mine-owned"),
             Self::Bank { kind, looted } => {
                 let args = Args::new().text("bank", &family(texts, "bank", *kind));
                 let key = if *looted {

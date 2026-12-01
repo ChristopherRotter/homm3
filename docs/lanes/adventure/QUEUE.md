@@ -23,6 +23,11 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the map-client lane, E24 M5 T6e2, **MCL-Q85**; **yours: a fact for a bank's
+  win**): a creature bank's win (ADVEVENT 34, `bank_battle_reward` 0x4ABDC0) names the strongest
+  guard beaten (by its AI value), which no event or view tells the map client (it shows the word
+  for creatures meanwhile). Asked: the bank's reward's events (or the battle's end) name that
+  creature and whether the guards counted one, additive on the wire. No deadline; blocks nothing.
 - 2026-12-01 (the map-client lane, E24 M5 T6e1, **MCL-Q84**; **yours: a fact for a guards'
   question**): a guarded artifact's question without a text (GENRLTXT 421) names its guards' first
   stack, but `OfferKind::Fight {}` carries none (a dwelling's `Guarded { creature, count_word }`

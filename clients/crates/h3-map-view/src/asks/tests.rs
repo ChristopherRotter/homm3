@@ -12,7 +12,7 @@ fn texts() -> Catalogue {
         r#""8": "a legion of" }, "#,
         r#""artifact": "{{size}} {{creature}} keep it. Attack the {{creature}}?", "#,
         r#""guarded": "{{size}} {{creature}} keep the {{dwelling}}.", "#,
-        r#""mine": "MINE", "bank": "A {{bank}} is here.", "utopia": "UTOPIA", "#,
+        r#""mine": "MINE", "mine-owned": "OWNED MINE", "bank": "A {{bank}} is here.", "utopia": "UTOPIA", "#,
         r#""bank-looted": "once a {{bank}}", "derelict-ship": "SHIP", "crypt": "CRYPT", "#,
         r#""shipwreck": "WRECK", "tree-gold": "2000 gold", "tree-gems": "10 gems", "#,
         r#""tree-visited": "TREE0", "tree-poor-gold": "TREE POOR: gold", "#,
@@ -346,6 +346,8 @@ fn a_dwellings_guards() {
     assert!(utopia.chooses() && !utopia.beside() && !utopia.flags());
     assert_eq!(utopia.yes(&tables().map.finds, &texts()), None);
     assert_eq!(utopia.no(), Some(Reply::default()));
+    // E24 M5 T6e2: another player's mine's guards, ADVEVENT 187.
+    assert_eq!(Ask::MineOwned.told(&texts()).text, "OWNED MINE");
 }
 
 #[test]

@@ -387,6 +387,17 @@ pub fn opened(
     asked.or_else(|| Notice::of(decision).map(Ask::Notice))
 }
 
+/// `ask` as the view's object with the flag of `owner` asks it (E24 M5 T6e2, design §5.37,
+/// *provisional*): a mine's guards another player's ADVEVENT 187 ([`Ask::MineOwned`]: the offer
+/// names no owner, the view's flag does), every other question as it is.
+#[must_use]
+pub fn owned(ask: Ask, owner: Option<u8>) -> Ask {
+    match ask {
+        Ask::Mine if owner.is_some() => Ask::MineOwned,
+        ask => ask,
+    }
+}
+
 /// What a live visit tells (E24 M5 T4b, design §5.27): the question of the decision the host held
 /// open there ([`opened`], `class` its object's class and subclass and its word), unanswered
 /// every answer the host's ([`Answered::Open`]); answered, the record's answer, the question's

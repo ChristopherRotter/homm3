@@ -6312,6 +6312,10 @@ fn what_a_won_guards_battle_leaves() {
         visits::spoils(&fought(vec![won.clone(), removed.clone(), experience(5)]), [93, 0]),
         None
     );
+    // Another player's mine's guards: its own question (ADVEVENT 187), by the view's flag.
+    assert_eq!(visits::owned(Ask::Mine, Some(1)), Ask::MineOwned);
+    assert_eq!(visits::owned(Ask::Mine, None), Ask::Mine);
+    assert_eq!(visits::owned(Ask::Utopia, Some(1)), Ask::Utopia);
     // Not ended, lost, none fought: nothing.
     assert_eq!(visits::spoils(&fought(Vec::new()), [53, 2]), None);
     assert_eq!(

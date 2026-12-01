@@ -2086,7 +2086,12 @@ pub(crate) fn window(
             }
             let ms = hold.map_or(ms, |(_, t)| t);
             let latest = replay.at(ms).map_err(unplayable)?;
-            let change = if latest.t <= d.change.t {
+            // Live, no change at or past a battle's hand-over shown before the host hosted it
+            // (E24 M5 T6e2, design §5.37): a late window's latest skipped past it, showing the
+            // switch's battle whole open where the headless loop, given the host's close in that
+            // millisecond, has it closed (T6e1's one change not as the headless loop's).
+            let handed = replay.battle_asked().is_some_and(|a| latest.t >= a.at);
+            let change = if latest.t <= d.change.t || handed {
                 d.change.clone()
             } else {
                 report.skipped += 1;

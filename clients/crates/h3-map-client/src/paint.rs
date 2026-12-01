@@ -626,12 +626,15 @@ pub fn live_question(
         let tile = tile_of(anchor_of(decision)?)?;
         Some((tile.object?, tile))
     });
-    let (o, class, word) = placed.map_or((engine::visits::NO_OBJECT, [0, 0], None), |(o, t)| {
-        (o, [t.class, t.subclass], t.word)
-    });
+    let (o, class, word, owner) = placed
+        .map_or((engine::visits::NO_OBJECT, [0, 0], None, None), |(o, t)| {
+            (o, [t.class, t.subclass], t.word, t.owner)
+        });
     let Some(ask) = engine::visits::opened(decision, class, word, "") else {
         return Ok(None);
     };
+    // Another player's mine's guards (E24 M5 T6e2): its flag the view's.
+    let ask = engine::visits::owned(ask, owner);
     if o == engine::visits::NO_OBJECT && !matches!(ask, Ask::Notice(_)) {
         return Ok(None);
     }
@@ -2196,9 +2199,9 @@ impl<'a> Painter<'a> {
             levels,
         } in laid
         {
-            let [class, subclass] = hover
+            let ([class, subclass], owner) = hover
                 .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
-                .map_or([0, 0], |tile| [tile.class, tile.subclass]);
+                .map_or(([0, 0], None), |tile| ([tile.class, tile.subclass], tile.owner));
             let mut found = Found {
                 at: pos,
                 first: Vec::new(),
@@ -2358,7 +2361,8 @@ impl<'a> Painter<'a> {
                         Ask::Text(text) if text.is_empty() => {
                             guards_ask(raw, o).unwrap_or(Ask::Text(text))
                         }
-                        ask => ask,
+                        // Another player's mine's guards (E24 M5 T6e2): its flag the view's.
+                        ask => engine::visits::owned(ask, owner),
                     };
                     let mut spoiled = false;
                     let mut question = self.question(&ask, o)?;

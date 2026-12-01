@@ -752,6 +752,20 @@ as `Guarded` does (creature and count word; for a pile and a mine too, one shape
 question); (b) the map file's stack (built). **Recommended (a)**; the adventure lane's inbox told.
 Blocks nothing.
 
+#### MCL-Q85 — A bank's win names its strongest guard (E24 M5 T6e2, play)
+
+A creature bank's, Dragon Utopia's or a search kind's win tells ADVEVENT 34 ("Having defeated the
+%s, you discover %s.", `bank_battle_reward` 0x4ABDC0, the banks' survey §6) with the name of the
+guard of the highest AI value (creature +0x40; singular when the guards counted one) and the reward
+listed; play has the reward from the record's events, but nothing the view holds names the guards
+beaten (no rules table in play: the creatures' AI values are one), and the list's four helpers are
+not read (built as the hints' lists: ", ", GENRLTXT 142, a quest's "%d %s"). Options: (a) the
+engine's event of the bank's reward (or the battle's end) names the strongest guard and whether
+they counted one; (b) the client names them by the battle's first defending stack; (c) the word
+for creatures (GENRLTXT 44), built meanwhile (`finds::bank_won`, *provisional*). **Recommended (a)**,
+and the list helpers read at the record player's recording of a bank (T6e3 or later); the adventure
+lane's inbox told. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
