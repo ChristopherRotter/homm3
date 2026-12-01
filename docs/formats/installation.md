@@ -6433,3 +6433,181 @@ or "destroyed". So either side learns the count, and with it the town's built bu
 **Agrees:** the engine's public turret counts (BAT-SIE-016, the observation's per-stack count).
 How long one command runs when many rounds of automatic turns (turrets, the Catapult) run inside
 it is a measurement, not a reading: fix candidate D-8.
+
+### 7.67 Code reading: the original battle AI's leftovers and the client's walk (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "For E23 (the original's battle AI)" and the client lane's note of 2026-11-05). Read:
+ai_threat_records 0x422B20 in full and ai_pathfinder_map 0x4B2DA0's marks after its search
+(0x4B2E05 to 0x4B2EF4), with §7.40's search; berserk_walk_and_attack 0x4222C0 and berserk_turn
+0x4456D0 in full, walk_towards_hex 0x41F580's search (0x41F580 to 0x41F5EB), the pathfinder's end
+(0x4B3A95 to 0x4B3B07), battle_loop_turn from 0x4745A8 to 0x474634 and 0x474477 to 0x4744D4,
+battle_controls_state's writes of the action +0x3C (0x4783BB, 0x47885E, 0x47887A); catapult_turn
+0x473C00 from 0x473CAF to 0x473D60; stack_automatic's creature and player cases (0x474CDF to
+0x474D60) and battle_is_hidden 0x46A4A0. The client's walk is worked out from the walker's choice
+as §7.35, §7.37 and §7.47 read it and `h3-battle-ai` ports it (nothing read anew), with Python
+models of `pathfinder::Search` and of the values. The paths: the computer's (0x422B20 for the
+turrets' and the Ballista's choices, the walker's), the berserk turn's for any side. ai_battle_action
+0x477EE0 is not read here (§7.68's). Insight only, nothing copied (Q29).
+
+**The threat records' search (0x422B20) against `aim.rs`.** For a stack that cannot shoot now
+0x422B20 runs 0x4B2DA0 with the side whose records it fills, range 127 (its speed with flag 1),
+the tactics byte and the speed −1 (0x422C2E to 0x422C51). 0x4B2DA0 runs the pathfinder 0x4B3400
+(§7.40) and then sets the hex record's mark +0x4A of every cell reached within the speed and not
+flown over (0x4B2E05 to 0x4B2E69), beside the attack marks the search wrote. The enemy loop
+(0x422C87 to 0x422D68) passes over only the arrow towers (149) and, with flag 1, a rank not below
+the stack's: it has no test of life. An enemy counts when the +0x4A of its position hex is set
+(0x422CC5), at the cost its position's cell holds (+0x18; 0x422CF5 to 0x422D0F); a stack of speed
+0 records none at a cost above 0 (0x422D1C); the run-up is that cost within the speed (0x422D27
+to 0x422D36). So the cost is the cell's last write: the least attack mark (a whole move more from
+a stop), unless a flyer passed over the hex afterwards (the push 0x4B3BB0 writes a cell no step
+had reached, 0x4B39C4 to 0x4B39EE) and no mark at no more came after it; for a dead enemy its
+place's least cost within the speed, or a living stack's mark on it.
+
+`aim::turns` (the turrets' scores, BAT-SIE-020; the automatic Ballista's and every computer
+shooter's shot values through `Threats`, BAT-WAR-008; `computer::records_no_enemy`) searches on
+its own (`aim::costs`: Dial's buckets, last in first out within a cost) and takes per living enemy
+the least cost of a free attack position (`Field::attack_positions`), plus the speed on a stop; a
+flyer reaches every free position at its hex distance. The spell context's records
+(`aim::threat`, flag 0) and the walker's (`gain.rs`, flag 1) already read `pathfinder::Search`'s
+marks (`computer::map`, `computer::turn_map`). Where `aim::turns` gives other turns:
+
+- **Walkers:** none from the search. A uniform-cost search's least costs and marks do not depend
+  on its tie order, and a mark is the least cost of a reached position whose footprint touches the
+  enemy, the set `attack_positions` lists (around a two-hex walker the six steps' hexes and their
+  hexes beside are its eight neighbours). But the stops differ: `aim::costs` stops at the pits
+  both sides see (BAT-MAG-031: the automatic turrets' and Ballista's choices read no pit hidden
+  from either side), the original and `Search` at those of the stack's side (§7.63).
+- **Flyers**, three ways. (a) A flyer marks an enemy from a hex it passes over (an obstacle or a
+  stack beside the enemy), where `aim::costs` needs a free position beside it: an enemy closed in
+  on its near side counts from its far side or not at all. (b) The pass over the enemy's position
+  hex after its first mark writes the cell one more, and only another mark at no more restores
+  it: an enemy on one of the six lines through the flyer's hex, at hex distance `D`, has a single
+  neighbour at `D − 1`, so its cell holds `D`. A model of `Search` for a one-hex flyer of speed 9
+  on an empty field: 10 hexes along a row, cell 10, two turns; 10 hexes off the lines, cell 9,
+  one turn; `aim::costs` 9 and one turn for both. The turns differ when `D − 1` is a multiple of
+  the speed. (c) A flyer passes over fewer than its speed less one hexes in a row (0x4B39E7): a
+  longer blocked run stops it (rare: the walls are two hexes deep).
+- **The moat's avoidance:** `aim::turns` asks `avoids_stops` with the player's test, as
+  0x4B3400's prologue does (0x474BF0); `aim::threat` asks `computer::map`, which leaves the test
+  out (`fears_moat`, right for the stacks the computer moves): for a weak stack of a human side at
+  a town the spell context's records avoid the moat where the original's do not.
+- **Dead enemies:** a dead enemy's place within the speed, as 0x4B2E69 (a living stack's mark on
+  that hex aside).
+
+The tie order matters only through (b). **Fix candidate E-1**: `aim::turns` on `pathfinder::Search`
+(`Goal::Map`, the record's side spared, range 127, the tactics flag, `avoids_stops`), the public
+pits kept by a query option; and `aim::threat`'s avoidance with the player's test for the other
+side's stacks. VCMI has no such records (its towers shoot as the automatic Ballista, §7.31); the
+wiki's classes (Arrow tower) say nothing of the costs.
+
+**T1b's readings at risk after T1c** (E23 T1c), re-read against `pathfinder.rs` and `control.rs`:
+
+- **S-11's three outcomes agree.** 0x4222C0 searches for the target's position hex with the side
+  −1, range 127 and the tactics byte (0x4222E0 to 0x42232C); an empty path is action 12 (0x42234A,
+  nothing); a path of the target's cell alone an attack from where it stands (0x42236C); else the
+  cost in the target's position cell (0x4223C2 to 0x4223E1: the mark the two-hex target's other
+  hex may have written) against the speed decides an attack, action 6, from the path's second
+  cell (0x422405; out of the move the move fails and the strike is skipped, §7.41) or the walk
+  0x41F580. `control::walk_and_attack` does each (`tests/control.rs`:
+  `with_bat_quirk_24_a_berserk_walker_attacks_a_two_hex_stack_only_from_beside_its_position`,
+  `a_berserk_stack_out_of_reach_walks_towards_its_target_or_passes`); the batch row is the
+  survey's 4a P1 (`E23-battle-ai.md`, not staged).
+- **The war machine aimed at by its front agrees.** For a two-hex target in column 0 or 16 the
+  search's hex is its other hex (0x4222F1 to 0x42230D); the cost read stays its position's cell
+  (0x4223C2): `walk_and_attack`'s `edge` (`a_berserk_walker_aims_at_a_war_machines_hex_on_the_field`).
+- **A berserk flyer whose search ends on a hex it passed over.** Within its speed: agrees (action
+  6 at a hex it does not fit on; the move fails, 0x445950). Beyond its speed the walk 0x41F580
+  searches anew (0x41F5B6 to 0x41F5CA: the acting side +0x132C0, the hex, the tactics byte, range
+  127, speed −1; +0x10 and +0x14 are −1 since 0x4223E5). That search keeps as its end only a hex
+  taken not flown over (§7.40) and, without a target stack, traces only when that hex is the hex
+  asked (0x4B3ACA to 0x4B3AF7): no path, so 0x41F580 returns false (0x41F5DA, 0x41F5EB) **and sets
+  no action**. berserk_turn returns (0x445812) and the battle loop goes on (0x4745FA: no winner, to
+  0x474477) with +0x3C as the turn's start left it (battle_controls_state clears it, 0x47885E and
+  0x47887A, before the computer's hero cast 0x422DA0). With no action, a hidden battle or a stack
+  0x474BF0 calls automatic gets the computer's action 0x477EE0 (0x4744CF; what it does for a
+  berserk stack is §7.68's reading), any other the human's input (battle_buttons 0x474D80 with
+  the message, 0x474625): the human commands the berserk stack. The engine passes the turn
+  (`walk.flown(from) > 0`; `a_berserk_flyer_passes_over_what_blocks_it_but_never_lands_there`).
+  **Question E-Q1.**
+- **A walk beyond the speed into its side's seen pit.** Outside a town it agrees: 0x41F580's own
+  search has the berserk search's costs and tie order, so the same path, and its walk ends after a
+  stop it enters (§7.38; the stack's own side's pits, §7.63), as `walk_and_attack`'s
+  `reach.stops_at` (`a_berserk_walker_beyond_its_speed_stops_in_a_pit_on_its_path`). At a town it
+  can differ: 0x41F580 passes the acting side where 0x4222C0 passed −1, so 0x4B3400's prologue
+  (§7.31) keeps a berserk **defender** that 0x474BF0 calls automatic out of its stops with up to
+  40 times the moat damage in hit points although the gate is closed, where the berserk search did
+  so only up to 4 times. Such a walker (`4d < h ≤ 40d`) takes a detour round its seen pits and the
+  moat, or, when every way to the target crosses the moat, finds no path and sets no action (as
+  above). The engine walks the berserk search's path
+  (`a_computer_s_weak_berserk_walker_keeps_out_of_the_moat` tests the `4d` bound only). **Fix
+  candidate E-2** for the detour; its no-path end goes with E-Q1.
+
+**The automatic Catapult with Ballistics (§7.29).** catapult_turn 0x473C00 reads the controlling
+hero's Ballistics (0x473CAF) and aims itself in a hidden battle (0x473CBD) or when 0x474BF0 calls
+the Catapult automatic (0x473CF9: not in the tactics phase; yes with Auto Combat and Combat
+Catapult 0x69879C; yes without Ballistics; else the player's test): with Ballistics the gate
+while it stands (0x473D0A to 0x473D23), the weakest of the four walls only while all four stand
+(0x473D59 to 0x473D60), then 0x670198's first and the first standing. A Catapult with Ballistics
+that is not automatic is its player's to aim (0x473D02). **Agrees since E23 T6:** the engine
+leaves a Catapult with Ballistics to its seat's command, and the computer's seat aims as the
+original's automatic one (`h3_battle_ai`'s commanded Catapult: `computer::catapult_aim`,
+`siege::aim_with` at the hero's level, BAT-AI-021; level 0 is the rules' own automatic Catapult,
+BAT-SIE-011). The inbox's "not modelled: the agent aims" predates T6. Who plays the seat in a
+hidden battle or under Auto Combat with Combat Catapult is the next point's question and, for the
+war machines' own turns, BAT-Q65's: nothing of its own to build.
+
+**The moat avoidance's other "automatic" cases (0x474BF0; BAT-SIE-022).** For a creature (the
+default case, 0x474CDF to 0x474D60) 0x474BF0 answers yes in a hidden battle, with Auto Combat on
+(+0x132C4) and Combat Auto Creatures (0x698794), on a remote turn (the byte 0x691209 with
++0x132B4), else by the controlling side's player (player_id_is_human 0x4CE940: no for a human).
+battle_is_hidden 0x46A4A0 is the Quick Combat option (0x69877C), in a network game both players'
+copies of it, never in the tutorial. The engine keys the avoidance on `BattleSetup.human` of the
+stack's controller (`aim::avoids_stops`; BAT-Q33's answer: the rules read whether the side's player
+is human, ADR-0023 point 7) and the computer's own searches leave the test out (`fears_moat`). So:
+
+- **a hidden battle** the engine meets when a game or a client plays a human's battle by the
+  computer on both seats (a quick combat). The original then makes the human's stacks automatic:
+  the turrets' records of them (E-1's `turns`), the computer's reach maps of them
+  (`computer::reach_map`) and their berserk searches avoid the moat; but `human` must stay set for
+  the rules that read the player itself (BAT-QUIRK-27's let-off, the branches for Hard);
+- **Auto Combat with Combat Auto Creatures** the engine meets as the client's Auto Combat (E17 M6):
+  the same, switched on and off within a battle;
+- **a remote turn** is the original's network play, each machine running the battle;
+  the engine's server holds the one state (ADR-0004, ADR-0018): **out of scope**.
+
+Both need an input the battle lacks: whether a side's stacks act on their own now, apart from its
+player's kind (a setup flag for a hidden battle; a command or a seat's state for Auto Combat,
+which changes within a battle). **Question E-Q2**, with BAT-Q65 (its option (b)'s per-side flag
+could carry the hidden battle); BAT-Q33 settles the player's test only, and an orchestrator must
+not clear `human` to get the avoidance.
+
+**The client's walk in `seq-auto-cast.toml` (the client lane, 2026-11-05).** The battle: the
+attacker's 5 Champions on 35 (rear) and 36 and 10 Marksmen on 137; the defender's 30 Wolf Riders
+on 49 (rear) and 48 and 15 Goblins on 151; obstacles on 58 to 61, 75 to 78, 91, 92, 122 and 123;
+grass, Castle's native terrain (BAT-TER-001), so the Champions' speed is 10, as the recording's
+walk shows (ten steps: 35 to 44 along row 2, then 62). Orrin's and Crag Hack's attack and defense
+are 1. The Champions' turn under Auto Combat takes the branches for Hard (a human side, ADR-0027
+point 8). By the walker's choice (0x421680, `walker.rs`) with a model of its map and paths:
+
+- Neither enemy can be struck this turn; both are two turns away. The plans: the Wolf Riders from
+  46 (cost 11; 30, 31, 64 and 65 cost more); the Goblins from 149 (cost 15; no hex around 151
+  takes a two-hex attacker, so the three left of 150 count: 167 at 16, 149 and 133 at 15, the
+  first at the least cost kept).
+- Every hex score is 0: both enemies' strikes on the Champions value below 0 (the Wolf Riders
+  about −1 060, the Goblins about −630: no reach penalty, 0x420260), no area threat, no shooter
+  to block.
+- The values (0x435C70, no run-up at two turns): the Wolf Riders 2 327 for 179 damage less 548 to
+  661 for their retaliation of 29 to 35 (Crag Hack's Offense or not): 1 666 to 1 779; the Goblins
+  900 (all their 75 hit points, no retaliation).
+- The draw `random(75, 100)` per enemy in record order, the Wolf Riders first (0x421B02), and the
+  comparison of the candidate's whole drawn value with the best's per turn (§7.47; at a tie the
+  lower cost to the plan's hex, the Wolf Riders'): the Goblins win when
+  `900 · r₂ / 100 > (v · r₁ / 100) / 2`, in 366 to 492 of the 676 pairs (54 to 73 %).
+- The walk (careful, every score 0) takes the path's first ten steps: towards 46 along row 2 to
+  45; towards 149 along row 2 to 44, then 62 (the search takes 45 before 62 at cost 10, so the
+  rows below hang from 62: 79, 97, 114, 132, 149).
+
+So the original's walk to 62 is the walker's choice of the Goblins, the engine's to 45 (seed 1)
+its choice of the Wolf Riders: **agrees, a draw** (batch 4a W3 played such a draw). The recording
+also bears out the comparison's reading: with both values per turn the Wolf Riders always win.

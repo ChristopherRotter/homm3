@@ -782,17 +782,39 @@ the front hexes), and the original's battle AI never reads the bank flag (+0x53C
 `h3-battle-ai`. The consolidated list's note:
 Consolidated on 2026-10-19 (the user): the entries from E01 to E04c's closure are merged below by kind, done and duplicate parts dropped; the origin stays in brackets (an epic and task, a review report such as r3 or F-r2b-2). History: git. Items for other lanes went into their inboxes; the First Aid Tent became BAT-Q51. The addresses are readings of the executable, the reviews' not read a second time. Where the readings stand: `installation.md` §7.8–§7.33; the reviews' reports stay on `battle/e04b-t11b-review-reports` and `battle/e04c-t10b-review-reports`; their experiment candidates are in `docs/experiments/README.md` ("From the battle queue's inbox", "From the E04b review", "From E04c").
 
-- 2026-11-05 (the client lane, E17 M6 T5b1; informational unless you take it): **a walk of the
-  original's computer the engine's chooses differently.** In `clients/situations/seq-auto-cast.toml`
-  (`seq-cast.toml`'s battle: the attacker's Champions first, speed 9, Orrin with Bless only;
-  `sequences.toml`'s `auto-cast`, recorded 2026-11-05) the original's computer, playing the
-  human's side under Auto Combat (Combat Auto Creatures and Spells set; a human side takes the
-  branches marked for Hard, ADR-0027 point 8), walked the Champions to hex 62 at the opening
-  turn; `h3_battle_ai::choose` and `choose_fair` (seed 1) walk them to 45. Its casts agree (none
-  at the Champions' turn, Bless at the Marksmen's). Not compared further: the recording's
-  commands are the original's. A candidate for E23's divergence checks if the walker's scoring
-  should match here.
-- **For E23 (the original's battle AI), to read with it:** the original's pathfinder 0x4B3400 is read (§7.40, §7.41) and built (`pathfinder.rs`, E23 T1c): the walks and the berserk turn follow it. `aim.rs`'s threat records (0x422B20, the turrets' and the Ballista's turns) still search on their own (flyers by hex distance, no marks, no first-in-first-out): move them onto `pathfinder::Search`'s marks (BAT-Q53) with the computer's walker (T3). T1b's readings at risk from T1c: S-11's three outcomes, a berserk flyer ending on a hex it passed over, the war machine aimed at by its front, a walk beyond the speed into its side's seen pit (`E23-log.md`). The automatic Catapult's aim with Ballistics (the computer's and hidden battles': the gate first, §7.29) is not modelled: the agent aims. The moat avoidance's further "automatic" cases (0x474BF0: a hidden battle, an options flag, a remote turn; BAT-SIE-022). BAT-Q33 (who commands a side) decides with it.
+- 2026-11-05 (the client lane, E17 M6 T5b1): **a walk of the original's computer the engine's
+  chooses differently** (read: `installation.md` §7.67, 2026-11-30): agrees, a draw. In
+  `seq-auto-cast.toml` both enemies are two turns from the Champions (speed 10: grass is Castle's
+  native terrain); the walker's 75 to 100 % draw per enemy takes the Goblins (plan hex 149, the
+  path's tenth step 62: the original's walk) in 54 to 73 % of the draws, else the Wolf Riders
+  (plan hex 46, the tenth step 45: the engine's at seed 1). Batch 4a W3 played such a draw: no row.
+- **For E23 (the original's battle AI)** (read: `installation.md` §7.67, 2026-11-30): `aim.rs`'s
+  threat records search on their own where the original reads the pathfinder's marks: a flyer
+  counts from a hex it passes over, its pass over an enemy on one of its lines raises that
+  enemy's cost by one (two turns at its speed + 1), and the walkers stop at the public pits; fix
+  candidate E-1 (with the spell context's records' moat avoidance for the other side's stacks).
+  T1b's readings at risk after T1c: S-11's three outcomes agree (the survey's row 4a P1, not
+  staged); the war machine aimed at by its front agrees; a berserk flyer whose search ends on a
+  hex it passed over agrees within its speed, but beyond it its walk finds no path and sets no
+  action, so the battle loop hands the stack to its side's control, the human's input or the
+  computer's action (question E-Q1, row BE-1); the walk beyond the speed into its side's seen pit
+  agrees outside a town, while at a town the walk's own search (the acting side's) keeps a weak
+  automatic berserk defender out of its stops (fix candidate E-2). The automatic Catapult's aim
+  with Ballistics agrees since E23 T6 (BAT-AI-021). The moat avoidance's other automatic cases: a
+  hidden battle (the Quick Combat option) and Auto Combat need an input the battle lacks (question
+  E-Q2, with BAT-Q65; BAT-Q33 settles the player's test only); a remote turn is out of scope. One
+  row:
+  - *BE-1 (E-Q1, a berserk flyer's walk without a path).* SoD rules, a terrain native to neither
+    side; Red (human) with a hero with Advanced Berserk and Griffins (speed 6) alone on (1, 5);
+    Blue (computer) with Pikemen T on (12, 5), T's left neighbour (11, 5) covered (a rock of the
+    field, or Blue's hero's Force Field in round 1), Blue's other stacks farther from the
+    Griffins. Red's hero casts Berserk at a free hex beside the Griffins (its area takes its own
+    side's stacks too, BAT-MAG-025). At
+    their turn (T nearest, 11 hexes away, beyond their speed; the search ends on (11, 5), which
+    they pass over): the game waits for Red's command on the berserk Griffins and takes it (the
+    reading), or they do nothing (the engine), or they fly towards T (VCMI). Then the same with
+    Auto Combat on and Combat Auto Creatures set: what the computer does with them (§7.68's
+    0x477EE0).
 - **The controller against the owner** (read: `installation.md` §7.63, 2026-11-30): the battle's end with only hypnotized stacks agrees (the original counts them for their owner, as the engine); the bows and Hypnotize ending in the active stack's turn stand against VCMI (questions A-Q1, A-Q2). Two rows, one map (SoD rules, a field without obstacles; Red the attacker, its hero with Hypnotize, Dispel and Advanced Water Magic, Expert for CO-2's second cast; Blue with a hero):
   - *CO-1 (A-Q1, the bows).* Red's hero wears the Golden Bow, Blue's none; Blue has Archers and, more than ten hexes from them, a second stack. Red hypnotizes the Archers (power for two rounds); on their turn Red has them shoot Blue's second stack: full damage (the reading: the controller's bow) or half (VCMI and the engine: the owner's, none). Control: the same shot by Red's own Archers. Then the Bow on Blue's hero alone: half by the reading, full by the engine.
   - *CO-2 (A-Q2, Hypnotize ending in the turn).* Both heroes with spell points; Blue's melee stack S beside another Blue stack. Round 1: Red hypnotizes S (power for two rounds or more). Round 2, S's turn: Red's hero casts Advanced Dispel at S. Then: whose input S's action takes, whether the cursor offers S an attack on its Blue neighbour, whether Blue's book or retreat button is live (the reading: Red commands, S may strike its own side, Blue does nothing until the next activation; VCMI and the engine: Blue commands at once and may cast or retreat). Once more with Expert Dispel.
