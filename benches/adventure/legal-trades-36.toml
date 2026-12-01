@@ -1,0 +1,28 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "E09 T60c (decision 232, the town epic's design note §117: the listing's new predicates measured where every trade stands): the legal commands but the moves (h3_game::legal_commands) before each step of a player's seat in the map's phase, over 16 random games of 7 days on the town trades map (e09-trades-36.h3m, 36 x 36, six towns: red's Tower with the Marketplace and the Artifact Merchants, Stronghold with the Freelancer's Guild, the Blacksmith and the Ballista Yard, Necropolis with a Shipyard and the Skeleton Transformer, Conflux with the Magic University; blue's Dungeon with the merchants and a second Marketplace; a visitor at each town but one): 3 958 listings, about 25 300 Ir a listing; an open market window's answers 50 % (GameState::window_answers: market_answers 44 %, of it AdventureState::market_offers 38 %, the stock's entries priced in every resource 20 % with MarketParams::artifact_price 19 %, the trades' offers 13 %), the hall's offer 16 % (h3_towns::build::buildable), the market window's opening 9 % (h3_game::town::market::listed; offers_an_answer 7 %), holds_capitol 5 %; counts only inside h3_cli::adventure::bench::legal_queries; a new workload, no engine code changed (master's code): the window's answers build its whole view (every entry priced in every resource) to list them, the first place to look if the listing is ever trimmed"
+args = [
+    "adventure",
+    "bench",
+    "--map",
+    "fixtures/maps/e09-trades-36.h3m",
+    "--workload",
+    "legal",
+    "--games",
+    "16",
+    "--days",
+    "7",
+    "--seed",
+    "1",
+]
+collect = "*legal_queries*"
+instructions = 99996769
+threshold_percent = 2

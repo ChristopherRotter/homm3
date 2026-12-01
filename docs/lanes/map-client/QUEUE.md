@@ -19,8 +19,8 @@ kept place at a battle's return) since T6a. T1 was cut in three at its start
 in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the user at its start
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
-T6b 2026-11-28 kept whole. Next: T6c (no Wine; the six `seat-defend-*` and `seat-human-*`
-sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
+T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
+since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick.
 
 ### E24 M5 T6e — the guards' fights in play
 
@@ -35,23 +35,6 @@ sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
   player's battles as recorded (`drawn`); the scoped verify.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
   were T4c's notices). **Status:** queued.
-
-### E24 M5 T6c — the defended and the two humans' battles built
-
-- **Scope:** `MCL-STUB-3` (play and the record player hand a defended battle over, with its
-  cover) and `CLT-STUB-5` (one battle seat over both humans' sides, each command its side's
-  player's: this lane's change in `h3-battle-client`, a `cross-lane` pull request with the user's
-  consent of 2026-11-28, the client lane's inbox told); the result in each human's view. T6b's
-  findings (design §5.34, "What T6c builds from these"): the defended battle is a computer's attack
-  only, so play's waits for `MCL-STUB-5` and the record player's comes first; the result window in
-  the viewing player's colours (MCL-Q79); the panel built in the defender's colours; no town screen
-  after a capture. First: a town's garrison in `h3_map::writer` (both sieges' garrisons are written
-  into the original's memory only: an additive `cross-lane` change, the adventure lane's inbox
-  told) and the level-up's hero in the harness (TRAPS); each sequence moved into `sequences.toml`
-  once played.
-- **Acceptance:** both played in a hot-seat game as T6b recorded them; the scoped verify and the
-  client lane's check.
-- **Depends on:** T6b. **Status:** queued.
 
 ### E24 M5 T6d — Auto Combat in play
 

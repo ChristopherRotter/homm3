@@ -1347,7 +1347,8 @@ def message_toml(box, t, own=()):
 def level_up_toml(box, t, own=()):
     """The level-up dialog opened in a sequence (E24 M4 T2c, design §5.5), a `[[level_up]]`
     table of the live part beside the `[[message]]` tables: its millisecond, the `hero` (the
-    selected one) and its new `level`, its place, its texts and pictures in item order, the
+    selected one; since E24 M5 T6c another player's winner of a battle, `level_up_of`) and its
+    new `level`, its place, its texts and pictures in item order, the
     picture arguments it keeps (`offers`: the left and the right secskill.def frame, -1 none),
     the offer `chosen` (0x7DA, 0x7DB, 0 none) and its `marks`, the two frames' and the OK's [id,
     x, y, width, height, state] (`Mem.level_up_box`): a choice or the OK's state changed appends
@@ -1358,6 +1359,24 @@ def level_up_toml(box, t, own=()):
             f"box = {box['box']}\ntexts = {json.dumps(labels(box['texts'], own))}\n"
             f"pictures = {json.dumps(box['pictures'])}\noffers = {box['offers']}\n"
             f"chosen = {box['chosen']}\nmarks = {box['marks']}\n")
+
+
+def level_up_of(mem, won=None):
+    """The level-up dialog on top (`Mem.level_up_box`), its `hero` and `level` the leveller's
+    (E24 M5 T6c, design §5.34; TRAPS "A level-up in another player's turn names the wrong
+    hero"): the box takes the current player's selected hero (the dialog keeps none), so after
+    a battle the sequence played and a hero of another player's won (`won`, its index in the
+    game's heroes: a defender's in a computer's turn) the dialog is that hero's, with its record's
+    level (+0x55, already the new one). Provisional: read from the battle, not from the dialog
+    (no address of the dialog's own hero is known; the portrait PCX it shows names the same
+    hero), and only a defender's win can level another player's hero in a turn."""
+    box = mem.level_up_box()
+    if box is None or won is None:
+        return box
+    hero = mem.hero(won)
+    if hero["owner"] == mem.current_player():
+        return box
+    return {**box, "hero": won, "level": hero["hero_level"]}
 
 
 def found_toml(found, t, own=()):
@@ -1793,6 +1812,8 @@ def sequence(entry, out, sparse=False):
         # T2a1, design §5.3): their facts in the millisecond they first show, after the turns'.
         shown_box, shown_found, finds = None, mem.status_shown() == 6, []
         shown_level_up = None
+        # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
+        won = None
         shown_book, casting, boats_before = False, None, []
         battle_shown = battle_span = False
         for i in range(entry["ms"]):
@@ -1871,8 +1892,9 @@ def sequence(entry, out, sparse=False):
                 finds.append(message_toml(box, t - t0, own))
             shown_box = key
             # E24 M4 T2c (design §5.5): the level-up dialog, a table at its build and at each
-            # change of its choice or its OK.
-            level_up = None if away else mem.level_up_box()
+            # change of its choice or its OK; since E24 M5 T6c its hero the last battle's winner
+            # when that is another player's (`level_up_of`).
+            level_up = None if away else level_up_of(mem, won)
             key = None if level_up is None else (level_up["box"], level_up["texts"],
                                                  level_up["pictures"], level_up["chosen"],
                                                  level_up["marks"])
@@ -1916,6 +1938,9 @@ def sequence(entry, out, sparse=False):
                 # put back after the battle as far ahead as it stood here: otherwise its phase
                 # back on the map follows the battle's real-time run, run to run.
                 tick_ahead = mem.u32(h3mem.PALETTE_TICK_TIME) - opened
+                # Each side's hero (E24 M5 T6c: the battle manager's, set once its screen shows
+                # whole), the winner's kept for a level-up after it (`level_up_of`).
+                fighters = [mem.battle_hero(side) for side in (0, 1)]
                 game.clock("run")
                 h3adv.TURN_SCREENS = []
                 try:
@@ -1942,6 +1967,7 @@ def sequence(entry, out, sparse=False):
                 jumps.append((opened, now, at))
                 t0 = now - at
                 states[-1]["battle"] = [record["winner"]]
+                won = fighters[record["winner"]] if record["winner"] in (0, 1) else None
                 finds.append(battle_toml(record, at))
                 battle_span = True
             battle_shown = battle_now

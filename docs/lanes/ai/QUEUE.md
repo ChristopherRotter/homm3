@@ -33,6 +33,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
+  `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
+  cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
+  groups, §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's
+  behaviour for each; where `faithful` should keep it, add a flag (on in `faithful`, off in
+  `strict-fixed`; E35's increment 3 adds the two ERA profiles' columns, both off), else record the
+  engine's behaviour in the ledger; an ambiguous class is the user's. ERA's wording: its
+  `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
+  `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
+  increment 3.
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
