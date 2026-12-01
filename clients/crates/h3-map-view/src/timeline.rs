@@ -3340,17 +3340,6 @@ impl Loop {
     /// pass a tile beside its last: [`chain`] would find two ways on); no such path refused
     /// ([`Unplayable::NoPath`]).
     fn walk_to(&mut self, t: u32, to: Pos) -> Result<(), Unplayable> {
-        let in_order = |from: Pos, arrows: &[Arrow]| -> Option<Vec<(Direction, Arrow)>> {
-            let mut at = from;
-            arrows
-                .iter()
-                .map(|a| {
-                    let direction = Direction::between(at, a.at)?;
-                    at = a.at;
-                    Some((direction, *a))
-                })
-                .collect()
-        };
         // The record's next walk's path first (E24 M4 T6: an earlier walk's to the same tile may
         // start beside the hero too).
         let (earlier, later) = self.paths.split_at(self.next_move.min(self.paths.len()));
@@ -3973,7 +3962,7 @@ impl Loop {
                     let arrows = self.chosen_hero(i).filter(|_| own).map(|c| c.path.clone());
                     self.hero
                         .zip(arrows)
-                        .and_then(|(h, a)| chain(h.at, &a))
+                        .and_then(|(h, a)| remade(h.at, &a))
                         .unwrap_or_default()
                 };
                 self.lift(t, true);
@@ -6685,9 +6674,11 @@ impl Loop {
     }
 
     /// The selected hero's path kept as its choice shows it again (its destination stays: the
-    /// original makes the path again from it), and its tile and facing; then none shown.
+    /// original makes the path again from it), and its tile and facing; then none shown. The path
+    /// is kept in its order (E24 M5 T8, R2-3: the engine's turning back beside its start has no
+    /// order by [`chain`]; [`remade`]), not memory's.
     fn keep_path(&mut self) {
-        let arrows = self.arrows();
+        let arrows = self.path.iter().map(|&(_, a)| a).collect();
         if let (Some(i), Some(index), Some(hero)) = (self.selected_hero(), self.index, self.hero) {
             if let Some(Some(chosen)) = self.chosen.heroes.get_mut(i) {
                 chosen.path = arrows;
@@ -6721,7 +6712,7 @@ impl Loop {
         self.walked = true;
         self.kingdom.selection = Some(Status::Hero(chosen.status));
         self.path = hero
-            .and_then(|h| chain(h.at, &chosen.path))
+            .and_then(|h| remade(h.at, &chosen.path))
             .unwrap_or_default();
         self.lift(t, true);
         self.buttons.move_hero = self.green();
@@ -6985,14 +6976,15 @@ impl Loop {
             Reached::Given(reach) => Some(reach),
             Reached::Unhosted => None,
         };
-        // The engine's paths come in their order (`crate::reach`), which a path turning back beside
-        // the hero's tile needs (E24 M5 T7b: a pickup from beside an object's entrance, two of its
-        // arrows the hero's neighbours); a path in no order found by `chain`, as the start's.
+        // The engine's paths come in their order from the hero's tile (`crate::reach`: each its
+        // tiles' neighbours in turn), which a path turning back beside the hero's tile needs (E24
+        // M5 T7b: a pickup from beside an object's entrance, two of its arrows the hero's
+        // neighbours; `chain` finds none); the start's are `chain`'s.
         let path = self.hero.and_then(|hero| match &reach {
             Some(reach) => reach
                 .paths
                 .iter()
-                .filter_map(|p| in_order(hero.at, p).or_else(|| chain(hero.at, p)))
+                .filter_map(|p| in_order(hero.at, p))
                 .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
             None => self
                 .paths
@@ -8190,6 +8182,17 @@ pub fn in_order(from: Pos, arrows: &[Arrow]) -> Option<Vec<(Direction, Arrow)>> 
             Some((direction, arrow))
         })
         .collect()
+}
+
+/// A chosen hero's path made again from its tile `from` (E24 M5 T8, R2-3; the original's from
+/// its destination, `hero_select` 0x417FE2): in its order where that walks from `from` to the
+/// destination's arrow (a path the loop kept, [`Loop::keep_path`]: the engine's turning back
+/// beside its start, which [`chain`] cannot order), else [`chain`]'s (a staged one, in memory's
+/// order).
+fn remade(from: Pos, arrows: &[Arrow]) -> Option<Vec<(Direction, Arrow)>> {
+    in_order(from, arrows)
+        .filter(|path| path.last().is_some_and(|(_, a)| a.arrow == DESTINATION))
+        .or_else(|| chain(from, arrows))
 }
 
 /// The arrows of a path the hero walks whole today from `from` along `tiles` (E24 M4 T4a2,

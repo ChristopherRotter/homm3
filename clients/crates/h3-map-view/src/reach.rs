@@ -89,19 +89,24 @@ impl Reach {
     /// malformed answer, a tile off the map's 256 columns or rows).
     #[must_use]
     pub fn of(moves: &Moves, table: &[u8]) -> Option<Self> {
-        moves.nodes()?;
+        // The tree's tiles read once (E24 M5 T8, R2-9: `Moves::path` reads them all again for
+        // each tile reached); each path a node's chain of parents back to node 0 (a step packs
+        // `8 * parent + d`, its parent an earlier node: `Moves::nodes` reads no other tree).
+        let nodes = moves.nodes()?;
         let origin = tile(moves.origin)?;
         let mut reach = Self::default();
-        for (to, left) in moves.tiles() {
-            // Each tile the tree reaches has its path.
-            let path: Vec<Pos> = moves
-                .path(to)
-                .unwrap_or_default()
-                .into_iter()
-                .map(tile)
-                .collect::<Option<_>>()?;
+        let reached = moves.left.iter().enumerate().filter(|&(_, &left)| left > 0);
+        for (k, &left) in reached {
+            let mut path = Vec::new();
+            let mut node = k + 1;
+            while node > 0 {
+                path.push(tile(nodes[node])?);
+                node = usize::try_from(moves.steps[node - 1] >> 3).unwrap_or(0);
+            }
+            path.reverse();
             reach.paths.push(timeline::arrows(table, origin, &path)?);
-            let cost = moves.points.saturating_sub(left);
+            let to = nodes[k + 1];
+            let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
         Some(reach)

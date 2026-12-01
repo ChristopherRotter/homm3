@@ -8,6 +8,7 @@ use super::*;
 
 use h3_ui::message::Style;
 
+use super::director::east_in_order;
 use super::turns::laid;
 use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
@@ -47,10 +48,11 @@ fn stand(walks: usize) -> Stand {
     }
 }
 
-/// A reach of [`east`]'s path, each tile at 100 points a step.
+/// A reach of [`east_in_order`]'s path (the engine's paths come in their order, `Reach::of`), each
+/// tile at 100 points a step.
 fn east_reach() -> Arc<Reach> {
     Arc::new(Reach {
-        paths: vec![east()],
+        paths: vec![east_in_order()],
         costs: (18..=21)
             .map(|x| ((x, 17), 100 * (x as u32 - 17)))
             .collect(),
@@ -89,6 +91,85 @@ fn a_click_asks_the_reach_where_the_hero_stands() {
     // A tile it does not reach: the pointer's move only.
     l.run(2, &[Action::Click(tile(10, 10))]).unwrap();
     assert_eq!(l.state(2).arrows.len(), 4);
+}
+
+/// A reach whose path to (17, 16) turns back beside the hero's tile (E24 M5 T7b): east, then
+/// north-west onto the tile north of (17, 17), in the engine's order; and the path to (18, 17).
+fn turning_reach() -> Arc<Reach> {
+    Arc::new(Reach {
+        paths: vec![
+            vec![arrow(18, 17, 1)],
+            vec![arrow(18, 17, 20), arrow(17, 16, 1)],
+        ],
+        costs: [((18, 17), 100), ((17, 16), 241)].into_iter().collect(),
+    })
+}
+
+/// The engine's path to (17, 16) as [`turning_reach`] gives it, each arrow with its step.
+fn turning_path() -> Vec<(Direction, Arrow)> {
+    vec![
+        (Direction::East, arrow(18, 17, 20)),
+        (Direction::NorthWest, arrow(17, 16, 1)),
+    ]
+}
+
+#[test]
+fn a_click_shows_the_engine_s_path_turning_back_beside_the_hero() {
+    // E24 M5 T8 (R2-4): the engine's paths are taken in their order, never `chain`'s (which
+    // finds two neighbours of the hero's tile here).
+    let mut l = hosted();
+    l.add_reach(stand(0), &turning_reach());
+    l.run(1, &[Action::Click(tile(17, 16))]).unwrap();
+    assert_eq!(l.path, turning_path());
+    assert_eq!(l.state(1).arrows.len(), 2);
+}
+
+#[test]
+fn a_kept_path_keeps_the_engine_s_order_through_another_hero_s_choice() {
+    // E24 M5 T8 (R2-3): the path the click showed is kept in its order while another hero is
+    // chosen and made again from it when this one is chosen back (`hero_select` 0x417FE2).
+    let mut l = hosted();
+    let other = Hero {
+        at: at(10, 12),
+        facing: Direction::East,
+    };
+    l.heroes.push(other);
+    let mover = KingdomHero {
+        movable: true,
+        points: 1560,
+        ..KingdomHero::default()
+    };
+    l.kingdom.heroes = vec![mover; 2];
+    let status = HeroStatus {
+        mana: None,
+        hero: 1,
+        own_name: false,
+        skills: [0; 4],
+        morale: 0,
+        luck: 0,
+        army: [None; 7],
+    };
+    l.chosen.heroes = (0..2)
+        .map(|hero| {
+            Some(ChosenHero {
+                hero,
+                status: status.clone(),
+                path: Vec::new(),
+            })
+        })
+        .collect();
+    l.add_reach(stand(0), &turning_reach());
+    l.run(1, &[Action::Click(tile(17, 16))]).unwrap();
+    l.next_hero(2).unwrap();
+    assert_eq!((l.index, l.path.clone()), (Some(1), Vec::new()));
+    l.next_hero(3).unwrap();
+    assert_eq!((l.index, l.path.clone()), (Some(0), turning_path()));
+    // A staged path, in memory's order, is still `chain`'s: none for this one.
+    l.chosen.heroes[0].as_mut().unwrap().path = vec![arrow(17, 16, 1), arrow(18, 17, 20)];
+    l.next_hero(4).unwrap();
+    l.chosen.heroes[0].as_mut().unwrap().path = vec![arrow(17, 16, 1), arrow(18, 17, 20)];
+    l.next_hero(5).unwrap();
+    assert_eq!((l.index, l.path.clone()), (Some(0), Vec::new()));
 }
 
 #[test]

@@ -6273,7 +6273,8 @@ unless the user decided it.
   - A path that turns back beside its start (Red's day 1: the gems north of the Gnoll Hut's
     entrance, the engine's path east then north-west) showed no path at the click: `chain`
     orders a path's arrows by neighbours and finds two. **Fixed:** the engine's reach keeps its
-    order (`timeline::in_order`); the start's paths keep `chain`.
+    order (`timeline::in_order`), and since T8 (§5.40, R2-3) a path kept through another
+    choice too; the start's paths keep `chain`.
   - A treasure chest stayed drawn after its gold was taken: the engine takes it at the walk's end,
     before its choice opens, and play took the object only from the answer's events. **Fixed:**
     the visit's own events too (`paint::as_recorded`).
@@ -6340,3 +6341,11 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   compares the two); the turn's limit from `hot_seat::clock`, a computer defeated as the next
   human's view has it no turn between (the cover's buttons), `play --turns` stopped once no
   human's turn runs.
+- **F2, R2-3:** the path T7b's click shows in the engine's order (a path turning back beside its
+  start) was lost when another hero or a town was chosen and this hero chosen back: the loop kept
+  it in memory's order and made it again by `chain`. It is kept in its order and made again in it
+  where that walks to its destination (`timeline::remade`), a staged path by `chain` as before.
+  Test `a_kept_path_keeps_the_engine_s_order_through_another_hero_s_choice`. With it (R2-4, R2-8)
+  the hosted click takes the engine's paths in their order alone (its `chain` fallback served
+  only the tests' unordered reach) and `walk_to` calls `in_order`; `Reach::of` reads the tree
+  once (R2-9).
