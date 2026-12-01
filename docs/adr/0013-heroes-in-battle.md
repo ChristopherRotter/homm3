@@ -132,6 +132,20 @@ are computed before the seam (03-domain). The seam must change once for E04a and
 7. **Phases and commands.** A tactics phase (round 0) reuses `Move` with cycling activations plus
    `EndTactics`; `Retreat`; `Surrender`, which ends the battle at once (no consent step); a
    hero-controlled Ballista uses `Shoot`, a hero-controlled First Aid Tent a new `Heal`.
+   **Amended 2026-11-30** (the user, BAT-Q65 option (b); `cross-lane`): **the automatic
+   Ballista's turn is handed to a side the setup marks** (`BattleSetup.leave_question`, per side,
+   default off). The original runs its computer's action for a machine that acts on its own,
+   whose first step is the retreat test (a computer side retreats there, a human's is asked
+   GENRLTXT 414 once a battle until its Cancel); its own handlers take the automatic First Aid
+   Tent, Catapult and arrow towers before that, so only the automatic Ballista reaches it
+   (`installation.md` §7.68). At the turn of a marked side's automatic Ballista (a hero on the
+   side, none with Artillery) the Ballista is the active stack and the side's legal commands are
+   `Retreat`, `Surrender` where allowed and a new `Automatic { ask_no_more }`: the machine acts
+   as it would on its own; `ask_no_more` (the question's Cancel) clears the side's mark for the
+   rest of the battle, a per-side bit of the state (the original's +0x1402F is one byte for both
+   sides). Any other command there is refused, and `Automatic` anywhere else. Unmarked sides
+   (the RL environment's default) play as before: action space, speed and outcomes unchanged.
+   The mark and the bit are public and observed. The computer's answer: ADR-0027 point 15.
 8. **The battle prices a surrender**, because every input is in the battle context (living stacks,
    the ruleset's costs, the hero's discount); funds come in through the setup. Should a rule ever
    need information outside the battle, the price becomes an injected input, never an import.
@@ -614,3 +628,7 @@ are computed before the seam (03-domain). The seam must change once for E04a and
   the cost on the map, who may cast on the map (no book test). Drafted in E08 T137b (design note
   `E08-design.md` §5, §6); batch E15's outcome (T139a, survey `E08-spells.md` §18: every row as
   read; D-79, the original casts a worn scroll's spell without a book) folded in.
+- 2026-11-30 (the battle lane's inbox, `shared/`, `cross-lane`; the user, BAT-Q65 (b)): point 7
+  amended: the automatic Ballista's turn handed to a side the setup marks (`leave_question`,
+  `Command::Automatic`, the Cancel's per-side bit); the arrow towers, the Tent and the Catapult
+  stay automatic, as the reading found (`installation.md` §7.68).
