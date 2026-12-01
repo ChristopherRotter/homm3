@@ -1098,3 +1098,60 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   release run 1.8 s for 224 turns with the battles and the engine, **about 8 ms a turn, inside
   ADR-0030's 50 ms**: no tuning pass. The battle AI's four batch workloads inside their gate
   (+0.04 % to +0.15 %).
+
+## T2k — trace T-A, days 1 to 3 (2026-12-01, increment 2's close)
+
+- **Whole, on a neutral map** (AI-Q44). A cloud clone; the map-client lane's Wine set staged from
+  the PC at the start (58 files, `sync/staged-sums-2026-11-25.txt`); `master`'s engine code was
+  already verified by CI, so the setup ran only the light gates. The main session fixed the design
+  (`target/e31-t2k/brief.md`, not committed); one worker built the harness and the first diff, a
+  second forced the noise (`brief-noise.md`); the VM restarted four times (both workers resumed or
+  were checked from their files).
+- **The map** `experiments/specs/E31-trace-a.toml` (36 × 36, Normal): Tan's Castle (Village Hall
+  only, no Tavern, an empty garrison) and two heroes (Tyris: 20 Pikemen, 10 Archers; Sorsha: 15
+  Pikemen, 4 Griffins; level 12), eight piles of fixed amounts, five unguarded mines, two chests,
+  the Stables, a Rally Flag and a Temple, no wood or ore anywhere; Red and Blue (the hot seat's
+  humans) a Peasant hero each in a rock pocket. A daily event (`computer = true`) drains Tan's
+  resources on both sides, so the original's middle and town visit (AI-STUB-3, -4) have nothing to
+  do and the engine's human row of starting resources does not matter. Placed heroes with
+  experience level up at the game's start (GAM-SET-002), drawing skills: each has eight Expert
+  skills (no offer left), and the harness writes the engine's primary skills and spell points into
+  the original, with each chest's word; Tan's starting bonus is chosen Gold. The spec format has
+  no Mercenary Camp, Marletto Tower or Star Axis.
+- **The original's side.** The computer's turn runs without the clock while no human sees its
+  heroes, so its memory cannot be polled: `xdd.c` section 12 (`H3AI`) patches nine calls of the
+  turn (`ai_player_turn` 0x408BD8, `ai_turn_start` 0x525F01, `ai_hero_turn` 0x525F9F and
+  0x526194, `ai_turn_middle` 0x525FCA, `ai_town_visit` 0x526262, `ai_hero_destination` 0x526878
+  and the walk's replan 0x430359, `ai_hero_walk` 0x5269D0) and logs the raw records before and
+  after; `h3mem.py` decodes raw hero, player and computer records. `H3AINOISE` returns queued
+  values at `ai_candidate_score`'s call of `random_between(1, 25)` (0x42FBE9). `h3trace.py run`
+  plays the map (the generator seeded 1: unseeded runs part at the first noise-bound search),
+  `parse` turns the log into the trace, `diff` compares it with the engine's. Two harness slips
+  found and fixed: the hooks read stack arguments after the callee had overwritten them (a crash),
+  and a mine with a hero on its entrance read as taken.
+- **The engine's side.** `h3 ai trace` (`crates/h3-cli/src/ai/trace.rs`) plays Red and Blue by
+  `EndTurn`, Tan by `choose` with its memory's **record** on (`computer/trace.rs`:
+  `Memory::record`, `take_record`, `TraceEvent`; the record lives beside the kept plans, its
+  equality always true, nothing encoded or hashed; a recorded game's commands, memory, encoding and
+  hash equal an unrecorded one's, a test). The score split into `unnoised` and `noised` (CPU-PLN-005
+  as before) so the record has the score before the draw and the draw itself.
+- **The first diff** (`seed1a` against the engine): one difference not explained by another or by
+  the noise, the turn start's **demand**: the original counts the Grail's building (26), which
+  `town_buildable_now` 0x5C0F20 keeps (requirement mask 0, in the buildable mask +0x160, never
+  built), at `building_cost` 0x5C1080's cost read past the faction's nine rows (the Castle's: the
+  Rampart's building 17, the Mystic Pond, 2 of each resource and 2 000 gold), so its rare
+  resources' weights were 1 000.0 against the engine's 50.0. The town lane's survey
+  (`E09-construction.md` §5) says no path asks those ids' cost: the computer's demand does. The
+  Conflux's read falls into `superseded_buildings` 0x6A8BB8's first row, read in the run as [0, 0,
+  1, 0, 3, 0, 7] (1 ore, 3 crystal, 7 gold: the Castle's mage guilds' supersede masks). A slip
+  (§5.5 #80); the engine's town pack does not carry the original's building ids, so the port
+  cannot name the row: **stubbed** (AI-Q45, AI-STUB-26, increment 3).
+- **The result** (`--no-grail-cost`, the original's Grail cost zeroed; the noise forced): days 1 to
+  3 equal in every row (71, 79, 86 equal and 7, 3, 4 equal with forced noise: every search's
+  destination, rate and score, every walk's end, points and visit, the start's records to the bit,
+  the end state); 574 draws (270, 136, 168) on each side for the same candidates in the same order.
+  Exit criterion (2) met, more strictly than written (every destination, not only those that are
+  not noise-bound).
+- **Gates:** the scoped verify passed in parts across the restarts (coverage 100 %, determinism,
+  `computer-turns-towns-36` +0.05 % in the bench-check); the harness's check (23 steps) twice.
+  The original's runs stay uncommitted (ADR-0009).

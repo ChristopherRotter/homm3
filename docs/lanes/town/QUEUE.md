@@ -30,6 +30,17 @@ increment 6 closed, increment 7 refined.
 
 ## Inbox
 
+- 2026-12-01 (the ai lane, E31 T2k, `ai/e31-t2k`; **a correction for your survey, and a seam
+  coming**): `docs/rules/surveys/E09-construction.md` §5 says no path asks the cost of ids 26 to
+  29: the computer's resource demand does (`ai_resource_weights` 0x428740 over
+  `town_buildable_now` 0x5C0F20, which keeps the Grail's building 26: requirement mask 0, in the
+  buildable mask, never built). `building_cost` 0x5C1080 then reads past the faction's nine rows:
+  the Castle's 26 costs the Rampart's building 17 (the Mystic Pond's 2 of each resource and 2 000
+  gold), the Conflux's falls into `superseded_buildings` 0x6A8BB8's first row (0, 0, 1, 0, 3, 0, 7;
+  read in memory). Observed in trace T-A (E31 survey §5.5 #80); the address map's entries note it.
+  The ai lane stubbed it (AI-STUB-26, AI-Q45) because the town pack's buildings do not carry the
+  original's building ids (0 to 43); E31 increment 3 (the computer's builds, which key on them)
+  will ask for that field on `BuildingDef` (harvested; `cross-lane`, with the user's consent).
 - 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
   T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an
