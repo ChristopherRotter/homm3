@@ -7692,7 +7692,8 @@ two at a time: the harness's reads and the specs side by side, then the recipes 
   leaves a hero with no army, which ADV-ARM-004 never allows: quirk candidate T-33, fixed by
   construction (the adventure lane's inbox). TD-22's `InTown` confirmed again (no dismissal on
   the entrance; 7a's procedure dismisses there, the recipe steps off first). Two early 7c runs met
-  an unplanned battle at the neutral Rampart that the four recorded runs did not.
+  an unplanned battle at the neutral Rampart that the two recorded runs did not. A fresh
+  sub-agent checked §14.1 against both runs' records: four claims corrected, no verdict changed.
 - No version moved; no rule's status changed (increment 7's rules are written from T66 on). Ids:
   decisions next 256; quirk candidates next T-34; experiment batch next TWN-8.
 
