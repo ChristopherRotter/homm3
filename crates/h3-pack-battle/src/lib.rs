@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use h3_content::{
     CompileError, ContentKey, CreatureFlag, CreatureFlags, KeyError, PackManifest, Ruleset,
+    RulesetSetup,
 };
 use h3_content_battle::{
     AbilityDef, AreaShot, AuraTarget, BallisticsRecord, BattleCompileError, BattleCreatureDef,
@@ -1340,18 +1341,39 @@ pub fn parse_battle(manifest: &PackManifest, text: &str) -> Result<BattlePack, B
 }
 
 /// Parses and compiles packs given as `(core.toml, battle.toml)` texts (any order) with the
-/// profile `profile`: the core ruleset first, then the battle part on it (R01).
+/// profile `profile` alone (no ranking, every game option at its default): [`compile_setup`]
+/// with packs without an options file. The original packs (`base`, `ab`, `sod`) declare no
+/// options and depend on each other in a chain, so a profile is all their games choose (O1).
 pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<BattleRuleset, BattlePackError> {
+    let texts: Vec<[&str; 3]> = packs
+        .iter()
+        .map(|&(core, battle)| [core, "", battle])
+        .collect();
+    compile_setup(&texts, &RulesetSetup::new(profile))
+}
+
+/// Parses and compiles packs given as `[core.toml, options.toml, battle.toml]` texts (any order;
+/// `""` for a pack without an options file) with a game's ruleset `setup` (E18 T4: the profile,
+/// the packs' ranking and the game options): the core ruleset once with the setup, then the
+/// battle part on it (R01). The setup's errors are the core compile's (`CompileError`).
+pub fn compile_setup(
+    packs: &[[&str; 3]],
+    setup: &RulesetSetup,
+) -> Result<BattleRuleset, BattlePackError> {
     let core_packs = packs
         .iter()
-        .map(|(core, _)| h3_pack::parse_pack(core))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|&[core, options, _]| {
+            let mut pack = h3_pack::parse_pack(core)?;
+            pack.options = h3_pack::parse_options(options)?;
+            Ok(pack)
+        })
+        .collect::<Result<Vec<_>, PackError>>()?;
     let battle_packs = core_packs
         .iter()
         .zip(packs)
-        .map(|(core, (_, text))| parse_battle(&core.manifest, text))
+        .map(|(core, [_, _, text])| parse_battle(&core.manifest, text))
         .collect::<Result<Vec<_>, _>>()?;
-    let core = Arc::new(Ruleset::compile(&core_packs, profile)?);
+    let core = Arc::new(Ruleset::compile_setup(&core_packs, setup)?);
     Ok(BattleRuleset::compile(core, &battle_packs)?)
 }
 

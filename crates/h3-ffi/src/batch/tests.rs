@@ -372,6 +372,24 @@ fn scenarios_on_the_same_packs_share_a_ruleset() {
     unsafe { h3_batch_destroy(b) };
 }
 
+/// E18 T4: a scenario with a ranking (or game options) compiles a ruleset of its own and is not
+/// recorded for sharing; a later plain one on the same packs shares with the first plain one.
+#[test]
+fn a_ranked_scenario_shares_no_ruleset() {
+    let ranked = DUEL.replacen("[scenario]\n", "[scenario]\nranking = [\"synthetic\"]\n", 1);
+    assert_ne!(ranked, DUEL);
+    let b = create(&config(2, 0, 1, 0)).unwrap();
+    assert_eq!(add(b, DUEL, 1, EXTERNAL).0, H3_OK);
+    assert_eq!(add(b, &ranked, 1, EXTERNAL).0, H3_OK);
+    assert_eq!(add(b, DUEL, 1, EXTERNAL).0, H3_OK);
+    let h = unsafe { &*b };
+    let s = h.batch.scenarios();
+    assert!(!Arc::ptr_eq(s[0].ruleset(), s[1].ruleset()));
+    assert!(Arc::ptr_eq(s[0].ruleset(), s[2].ruleset()));
+    assert_eq!(h.rulesets.len(), 1);
+    unsafe { h3_batch_destroy(b) };
+}
+
 #[test]
 fn errors_are_codes_not_panics() {
     let null: *mut H3Batch = std::ptr::null_mut();
