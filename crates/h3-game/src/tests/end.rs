@@ -638,7 +638,7 @@ fn the_verdict_ends_by_conquest_or_for_want_of_a_human() {
 #[test]
 fn an_endless_game_keeps_the_days_but_defeats_nobody_and_never_ends() {
     let rules = rules();
-    let mut allied = super::setup();
+    let mut allied = setup();
     allied.players[1].team = 0;
     allied.heroes.truncate(1);
     let plain = GameState::new(&rules, &allied, 7).unwrap();
