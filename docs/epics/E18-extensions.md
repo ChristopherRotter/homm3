@@ -1,6 +1,6 @@
 # E18 — HotA and WoG playable together: the extension shape
 
-Status: **refined** 2026-12-01 (Q60), not started · Lane: **shared** (a `shared/` session per task;
+Status: **in progress** (refined 2026-12-01, Q60; T1 done, T2 at the user's checkpoint Q61) · Lane: **shared** (a `shared/` session per task;
 the owning lanes build their parts from their inboxes) · Builds on: ADR-0006 (tiers, packs,
 overrides), ADR-0007 (profiles and quirk flags), the requirements of E34's survey
 (`docs/rules/surveys/E34-hota.md` §6, items (1) to (8)) and E35's (`docs/rules/surveys/E35-wog.md`
@@ -101,14 +101,14 @@ Agent defaults, for the ADR's checkpoint (change freely):
 
 ## Tasks
 
-- **T1 — The counts audit** (survey `docs/rules/surveys/E18-extensions.md`): each count of both
-  surveys against each crate (fixed arrays, `match` over content, id types, the pack formats'
-  limits, the protocol's and the encodings' sizes), by lane; HotA's (4) and WoG's W10 (two level-7
-  dwellings, a second upgrade, an 8th level) against `h3-towns`' tree and TWN-GRO-001; the
-  findings as inbox items. Reading only.
+- **T1 — The counts audit**: done 2026-12-01 (`shared/e18-t1-t2`): survey
+  `docs/rules/surveys/E18-extensions.md`, 118 findings (47 hard, 48 soft, 23 a port's), the town
+  tree's shape, the open points O1 to O4 for the ADR and L1 to L9 for the lanes; log.
 - **T2 — The ADR draft** (ADR-0031, Proposed) with the scope's points, the wog draft's shared
   points folded in, E11's T4 folded in. **Checkpoint with the user** (the ADR accepted, the agent
   defaults confirmed or changed).
+  *Drafted 2026-12-01* (`docs/adr/0031-extensions.md`, Proposed, O1 to O4 in its points 7 and
+  9); the checkpoint is Q61.
 - **T3 — The packs' ranking**: the setup's ranking of independent packs, overrides by rank,
   recorded in the hash, the replay header and the manifest; synthetic packs `ext-a` and `ext-b`
   on the test base; the base game's hashes and replays unchanged.
