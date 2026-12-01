@@ -4,13 +4,19 @@
 //! One call gives one command: the frame runs on from its memory ([`Turn`]) until a step gives
 //! one, and every step after a command reads the state the command made.
 //!
+//! Since T2i each hero plans (`super::plan`), since T2j on the selection's kept danger map
+//! (CPU-WLK-010) and the turn's boat marks (CPU-WLK-007), and walks to its destination
+//! (`super::walk`, CPU-WLK-001), a walk spanning calls: the frame resumes a walk in progress first.
+//! After a walk the hero is not done: it is picked again while it has points (survey §1.2). Every
+//! read of a hero's points goes through the turn's overlay (CPU-WLK-011).
+//!
 //! What the frame calls and the engine or E31 has not built yet is stubbed: the middle
 //! (`AI-STUB-3`, increment 3; the start's records since T2d, `super::start`), the town visit
-//! (`AI-STUB-4`, increment 3),
-//! the patrol (`AI-STUB-5`: no patrol in the game state), and each hero's walk (`AI-STUB-2`,
-//! T2j): since T2i each hero plans (`super::plan`) and is then done.
+//! (`AI-STUB-4`, increment 3) and the patrol (`AI-STUB-5`: no patrol in the game state).
 
-use h3_adventure::{HeroOnMap, army_value};
+use alloc::vec::Vec;
+
+use h3_adventure::{HeroOnMap, Pos, SearchMode, army_value};
 use h3_content::Ruleset;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
@@ -20,8 +26,9 @@ use h3_towns::{TownCommand, TownHeroChange};
 use super::artifacts::Valued;
 use super::fight::Fighter;
 use super::memory::{Memory, Pass, Plans, Turn};
-use super::plan::{self, Planner};
+use super::plan::{self, Danger, Outcome, Planner};
 use super::spells;
+use super::walk::{self, Ctx, Resumed, Walk};
 use crate::{GameCommand, GameRuleset, GameState};
 
 /// The player's heroes on the map from which `ai_next_hero` 0x526A90 sends no garrison hero out
@@ -29,11 +36,12 @@ use crate::{GameCommand, GameRuleset, GameState};
 /// town part's `most_heroes`, refuses the move too: [`h3_adventure::AdventureState::town_hero_moves`]).
 const HEROES_SENT_OUT_BELOW: usize = 8;
 
-/// The command of `player`'s turn now, its frame in `memory`: a hero's garrison step or a
-/// garrison hero sent out, else, once both passes find no hero, `EndTurn` (CPU-TRN-002; survey
-/// §1.1). A turn of another day than the memory's starts anew ([`start`]), the kept plans of the
-/// heroes `player` no longer owns (on the map or in a town's garrison) dropped. The frame draws
-/// nothing (survey §1.1); the planning draws from `rng` (T2i).
+/// The command of `player`'s turn now, its frame in `memory`: the walk in progress's next command
+/// (CPU-WLK-001), a hero's garrison step or a garrison hero sent out, else, once both passes find
+/// no hero, `EndTurn` (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts
+/// anew ([`start`]), the kept plans of the heroes `player` no longer owns (on the map or in a
+/// town's garrison) dropped. The frame draws nothing (survey §1.1); the planning and the walk's
+/// replans draw from `rng` (T2i).
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
@@ -50,6 +58,26 @@ pub(super) fn step(
     };
     let (turn, plans) = memory.turn_of(state.day(), || start(state, rules, player), owns);
     loop {
+        if let Some(walk) = turn.walk.take() {
+            let mut ctx = Ctx {
+                state,
+                rules,
+                player,
+                turn: &mut *turn,
+                plans: &mut *plans,
+                rng: &mut *rng,
+            };
+            match walk.resume(&mut ctx) {
+                Resumed::Command(command) => return command,
+                Resumed::Over(hero) => {
+                    let on_map = state.adventure().hero(hero);
+                    let after = on_map.and_then(|hero| garrison(state, rules, player, turn, hero));
+                    if let Some(command) = after {
+                        return command;
+                    }
+                }
+            }
+        }
         let pass = turn.pass;
         if pass == Pass::Over {
             return GameCommand::EndTurn;
@@ -76,15 +104,19 @@ pub(super) fn step(
 
 /// The turn's start (`ai_turn_start` 0x4297C0, survey §1.5; CPU-TRN-002): no hero done (every
 /// hero's and garrison hero's +0x11C cleared), the first pass, the turn's flag ([`turn_flag`])
-/// and since T2d the start's records ([`super::start::record`], CPU-STA-001).
+/// and since T2d the start's records ([`super::start::record`], CPU-STA-001); no hero selected
+/// (the last pass ended with none), no points overlaid, no walk.
 fn start(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Turn {
     Turn {
         day: state.day(),
         pass: Pass::First,
         flag: turn_flag(state, player),
         next: None,
-        asleep: alloc::vec::Vec::new(),
+        asleep: Vec::new(),
         record: super::start::record(state, rules, player),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
     }
 }
 
@@ -115,10 +147,12 @@ pub(super) enum Pick<'s> {
 
 /// The next hero of `player`'s pass (`ai_next_hero` 0x526A90, the second pass's copy at
 /// 0x526000; survey §1.2; CPU-TRN-003): the hero a garrison just sent out, if it stands on the
-/// map; else among its heroes on the map with points left and not done, the least sum of the
-/// primary skills ([`primary_sum`]), a tie to the earlier in its list of heroes (GAM-HER-003), the
-/// alone flag when it alone qualified. A free hero before a patrolling one: the engine has no
-/// patrol, every hero is free (`AI-STUB-5`). With none and fewer than eight heroes on the map,
+/// map; else among its heroes on the map with points left (the overlay's, CPU-WLK-011) and not
+/// done, the least sum of the primary skills ([`primary_sum`]), a tie to the earlier in its list
+/// of heroes (GAM-HER-003), the alone flag when it alone qualified. A free hero before a
+/// patrolling one: the engine has no patrol, every hero is free (`AI-STUB-5`). With none the
+/// player's selected hero none (0x526B9A, 0x5260F9: the selection and its danger map dropped,
+/// CPU-WLK-010); then with fewer than eight heroes on the map,
 /// the first of its towns (in `TownId` order, the engine's order of a player's towns) whose
 /// garrison hero carries creatures, has points and is not done, with no hero on its entrance:
 /// that hero sent out, if the engine allows the move (`TownHeroChange::Leave`; the original's
@@ -140,7 +174,7 @@ pub(super) fn next_hero<'s>(
     for hero in adventure
         .heroes()
         .iter()
-        .filter(|hero| hero.owner == player && hero.movement > 0 && !turn.is_asleep(hero.id))
+        .filter(|hero| hero.owner == player && turn.points(hero) > 0 && !turn.is_asleep(hero.id))
     {
         qualifying += 1;
         let key = (primary_sum(state, rules, hero.id), hero.listed);
@@ -151,6 +185,7 @@ pub(super) fn next_hero<'s>(
     if let Some((_, hero)) = best {
         return Pick::Hero(hero, qualifying == 1);
     }
+    turn.selected = None;
     let on_map = adventure
         .heroes()
         .iter()
@@ -165,7 +200,7 @@ pub(super) fn next_hero<'s>(
             let held = adventure.town_hero(town)?;
             let sent = adventure.town_visitor(town).is_none()
                 && carries_creatures(&held.army)
-                && held.movement > 0
+                && turn.points(held) > 0
                 && !turn.is_asleep(held.id);
             sent.then_some((town, held.id))
         })
@@ -203,9 +238,10 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// `hero`'s turn (`ai_hero_turn` 0x5261F0; survey §1.3; CPU-TRN-004), `alone` its alone flag:
 /// first a visit of the town on whose entrance it stands (`ai_town_visit` 0x5253D0, increment 3:
 /// `AI-STUB-4`) and the patrol of radius 0 that never moves (`AI-STUB-5`); then with points left
-/// (every hero picked has them until the visit and the walk spend points) the selection, the
-/// danger map, the boat marks and the search and the walk ([`search_and_walk`]); last
-/// [`garrison`]'s step.
+/// (every hero picked has them until the visit spends points) the selection and the danger map
+/// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
+/// destination starts the walk, which the frame resumes, its garrison step after it; else the
+/// hero is done and [`garrison`]'s step.
 // rule: CPU-TRN-004
 fn hero_turn(
     state: &GameState,
@@ -217,42 +253,113 @@ fn hero_turn(
 ) -> Option<GameCommand> {
     // stub: AI-STUB-4
     // stub: AI-STUB-5
-    search_and_walk(state, rules, (turn, plans), (hero, alone), rng);
-    garrison(state, rules, player, turn, hero)
+    let alone = select(state, rules, turn, (hero, alone));
+    let marks = walk::marks(state, rules, player);
+    match search_and_walk(state, rules, (turn, plans), (hero, alone, &marks), rng) {
+        Outcome::Walks(walking) => {
+            let points = turn.points(hero);
+            let walk = Walk::start((state, hero), walking, (plans, points), marks);
+            turn.walk = Some(walk);
+            None
+        }
+        Outcome::Nothing | Outcome::Waits => {
+            turn.sleep(hero.id);
+            garrison(state, rules, player, turn, hero)
+        }
+    }
 }
 
-/// A hero's danger map and its search and walk (`ai_hero_turn` 0x5261F0 at 0x5263B1 and
-/// 0x526571; survey §1.3, §1.4): the danger map (`plan::danger_map`), on every hero's turn (the
-/// original's only for a hero newly selected: a hero is not picked twice in a turn until the walk,
-/// T2j), the boat marks (`AI-STUB-2`) and the planning (`plan::search_and_walk`, on the hero's
-/// values' reads: the turn start's record and weights, its caster record); then the hero is done,
-/// whatever the planning gives (the walk, T2j: `AI-STUB-2`).
-fn search_and_walk(
+/// The selection (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; survey §1.3 steps 3, 4;
+/// CPU-WLK-010): a hero not the player's selected one is selected, the turn's buffer cleared and
+/// the danger map built into it (`plan::danger_map`: none on Easy without a human on the team);
+/// the selected hero picked again (it walked last) keeps the buffer and loses its alone flag.
+/// Returns the alone flag.
+// rule: CPU-WLK-010
+fn select(
     state: &GameState,
     rules: &GameRuleset,
-    (turn, plans): (&mut Turn, &mut Plans),
+    turn: &mut Turn,
     (hero, alone): (&HeroOnMap, bool),
-    rng: &mut Rng,
-) {
-    state.hero(hero.id).into_iter().for_each(|details| {
+) -> bool {
+    let again = turn
+        .selected
+        .as_ref()
+        .is_some_and(|&(selected, _)| selected == hero.id);
+    if again {
+        return false;
+    }
+    let danger = state.hero(hero.id).map_or_else(Danger::default, |details| {
         let fighter = Fighter {
             on_map: hero,
             details,
         };
-        let danger = plan::danger_map(state, rules, fighter);
-        // stub: AI-STUB-2
+        plan::danger_map(state, rules, fighter)
+    });
+    turn.selected = Some((hero.id, danger));
+    alone
+}
+
+/// A hero's search (`ai_hero_turn` 0x5261F0 at 0x526571; survey §1.3, §1.4): the planning
+/// (`plan::search_and_walk`) of the hero ([`planning`]) with the turn's boat marks `marks`;
+/// nothing for a hero without details.
+fn search_and_walk(
+    state: &GameState,
+    rules: &GameRuleset,
+    (turn, plans): (&Turn, &mut Plans),
+    (hero, alone, marks): (&HeroOnMap, bool, &[Pos]),
+    rng: &mut Rng,
+) -> Outcome {
+    let marks = (marks, SearchMode::Plan);
+    planning(state, rules, turn, hero, marks, |planner| {
+        plan::search_and_walk(planner, plans, alone, rng)
+    })
+    .unwrap_or(Outcome::Nothing)
+}
+
+/// `f` of the planner of `hero` in `turn` (none for a hero without details): on its values'
+/// reads (the turn start's record and weights, its caster record), the turn's danger map (the
+/// selection's, CPU-WLK-010; an empty one for another hero's), the turn's flag, the boat marks
+/// and the search's mode of `marks`, its points and its colleagues' through the overlay
+/// (CPU-WLK-011).
+pub(super) fn planning<T>(
+    state: &GameState,
+    rules: &GameRuleset,
+    turn: &Turn,
+    hero: &HeroOnMap,
+    (marks, mode): (&[Pos], SearchMode),
+    f: impl FnOnce(&Planner<'_>) -> T,
+) -> Option<T> {
+    let empty = Danger::default();
+    let danger = turn
+        .selected
+        .as_ref()
+        .filter(|&&(selected, _)| selected == hero.id)
+        .map_or(&empty, |(_, danger)| danger);
+    let on_map = HeroOnMap {
+        movement: turn.points(hero),
+        ..hero.clone()
+    };
+    state.hero(hero.id).map(|details| {
+        let fighter = Fighter {
+            on_map: &on_map,
+            details,
+        };
         let record = &turn.record;
         let weights = record.weights(rules);
         let caster = spells::record(state, rules, fighter);
         let valued = Valued::with(state, rules, (record, &weights), (fighter, caster));
-        let planner = Planner::new((state, rules), &valued, (record, &danger, turn.flag));
-        let _ = plan::search_and_walk(&planner, plans, alone, rng);
-    });
-    turn.sleep(hero.id);
+        let planner = Planner {
+            mode,
+            marks,
+            spent: &turn.spent,
+            ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
+        };
+        f(&planner)
+    })
 }
 
 /// The garrison step at the end of `hero`'s turn (`ai_hero_turn` 0x52667F; survey §1.3 step 7):
-/// a hero without points or done (every hero is done until the walk, T2j) on an own town's
+/// a hero without points (the overlay's, 0x52668A) or done (0x526691) on an own town's
 /// entrance goes into the garrison when no hero holds it (`TownHeroChange::Enter`: the original's
 /// `town_visitor_to_garrison` 0x4B9FC0 does nothing when the armies do not merge, as the engine
 /// refuses); with a garrison hero the two change places when that hero has points and is not
@@ -265,6 +372,9 @@ fn garrison(
     turn: &Turn,
     hero: &HeroOnMap,
 ) -> Option<GameCommand> {
+    if turn.points(hero) > 0 && !turn.is_asleep(hero.id) {
+        return None;
+    }
     let adventure = state.adventure();
     let town = adventure
         .map()
@@ -273,7 +383,7 @@ fn garrison(
     let (change, index) = match adventure.town_hero(town) {
         None => (TownHeroChange::Enter, 0),
         Some(held) => {
-            let awake = held.movement > 0 && !turn.is_asleep(held.id);
+            let awake = turn.points(held) > 0 && !turn.is_asleep(held.id);
             let core = rules.core();
             let weaker = carries_creatures(&held.army)
                 && army_value(core, &held.army) < army_value(core, &hero.army);

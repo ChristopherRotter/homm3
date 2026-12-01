@@ -50,7 +50,7 @@ fn stream() -> Rng {
 }
 
 /// A danger map of `state`'s size, every tile `value`.
-fn flat(state: &GameState, value: i32) -> Danger {
+pub(in crate::computer) fn flat(state: &GameState, value: i32) -> Danger {
     let map = state.adventure().map();
     let tiles = usize::from(map.levels()) * usize::from(map.width()) * usize::from(map.height());
     Danger {
@@ -272,7 +272,14 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
 /// A core with the jumps' spells (`t:summon`, `t:gate` as Fly, `t:walk` as Water Walk, `t:door`
 /// as Dimension Door, all of air), Air Magic (`t:air`, 1 to 3), Angel Wings and the Boots of
 /// Levitation (`t:wings`, `t:boots`, ring positions) and the Magic Plains (air at Expert).
-fn jump_rules(boats: u16) -> GameRuleset {
+pub(in crate::computer) fn jump_rules(boats: u16) -> GameRuleset {
+    jump_rules_with(boats, [50, 50, 75, 100])
+}
+
+/// [`jump_rules`] with the jumps' effect column `effect` (the Door's casts a day by mastery), and
+/// since E31 T2j a Magic Well (`t:well`), a Magic Spring (`t:spring`) and an entered well not
+/// visited from above (`t:cave`).
+pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (k, level, cost) in [
         ("t:summon", 1, [8, 7, 7, 7]),
@@ -287,7 +294,7 @@ fn jump_rules(boats: u16) -> GameRuleset {
             schools: vec![key("t:air")],
             cost,
             power: 0,
-            effect: [50, 50, 75, 100],
+            effect,
             granted_by_name_only: false,
         });
     }
@@ -325,11 +332,26 @@ fn jump_rules(boats: u16) -> GameRuleset {
         effect,
     })
     .into();
+    adventure.params.as_mut().unwrap().max_map_size = core::num::NonZeroU16::new(12).unwrap();
     adventure.params.as_mut().unwrap().spells = Some(SpellParams {
         door_points: [300, 300, 300, 200],
         target_range: [9, 8],
         boats_most: core::num::NonZeroU16::new(boats).unwrap(),
     });
+    for (k, kind, from_above) in [
+        ("t:well", ObjectKindDef::MagicWell, true),
+        ("t:spring", ObjectKindDef::MagicSpring, true),
+        ("t:cave", ObjectKindDef::MagicWell, false),
+    ] {
+        adventure.object_types.push(ObjectTypeDef {
+            key: key(k),
+            name: "Well".into(),
+            visit: Visit::Enter,
+            from_above,
+            kind_mark: false,
+            kind,
+        });
+    }
     adventure.object_types.push(ObjectTypeDef {
         key: key("t:plains_ground"),
         name: "Ground".into(),
@@ -380,12 +402,12 @@ fn jumps_of(
 }
 
 /// The spell `k` of `rules`.
-fn spell(rules: &GameRuleset, k: &str) -> h3_content::SpellId {
+pub(in crate::computer) fn spell(rules: &GameRuleset, k: &str) -> h3_content::SpellId {
     rules.core().spell_by_key(k).unwrap()
 }
 
 /// An artifact instance of `k`.
-fn worn(rules: &GameRuleset, k: &str) -> Option<ArtifactInstance> {
+pub(in crate::computer) fn worn(rules: &GameRuleset, k: &str) -> Option<ArtifactInstance> {
     Some(ArtifactInstance {
         artifact: rules.core().artifact_by_key(k).unwrap(),
         spell: None,
@@ -634,6 +656,14 @@ fn candidates_of(planner: &Planner<'_>, plans: &Plans) -> (i32, Vec<Candidate>) 
     let asking = planner.asking(kept);
     let search = planner.search(1000, asking).unwrap();
     planner.candidates(&search, plans, asking)
+}
+
+/// The destination the walk of `outcome` starts for, if it is a walk.
+fn walks_to(outcome: &Outcome) -> Option<Pos> {
+    match outcome {
+        Outcome::Walks(walking) => walking.destination.pos,
+        _ => None,
+    }
 }
 
 /// The candidate on `pos` among `list`.
@@ -1202,7 +1232,7 @@ fn a_run_starts_from_the_carried_destination_and_writes_the_kept_plan() {
                 ..candidate(p(3, 0), 1, cost)
             };
             let mut score = score;
-            let (rate, short) =
+            let (rate, short, _) =
                 planner.destination(&mut plans, 1000, (&mut chosen, &mut score), &mut stream());
             (rate, short, chosen, plans.get(HERO))
         };
@@ -1268,7 +1298,10 @@ fn a_hero_on_an_object_with_nothing_to_do_steps_off_to_its_cheapest_free_neighbo
         beyond: 0,
         must_go: false,
     };
-    assert_eq!(outcome, (Outcome::Walks(p(5, 4)), Some(plan)));
+    assert_eq!(
+        (walks_to(&outcome.0), outcome.1),
+        (Some(p(5, 4)), Some(plan))
+    );
     // An entrance up, a guard's reach up right: right, the first at 100.
     let mut monster = object(&rules, "t:monster", p(7, 3));
     monster.monster = Some(h3_adventure::MonsterSetup {
@@ -1344,7 +1377,7 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     };
     let mut plans = Plans::default();
     let (outcome, rng) = run(&mut plans, false);
-    assert_eq!((outcome, rng), (Outcome::Walks(p(11, 11)), draws(1)));
+    assert_eq!((walks_to(&outcome), rng), (Some(p(11, 11)), draws(1)));
     let beyond = u16::try_from(1551_u32.saturating_sub(points)).unwrap();
     let plan = Plan {
         destination: p(11, 11),
@@ -1354,9 +1387,9 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     assert_eq!(plans.get(HERO), Some(plan));
     // Alone, or with this destination kept, the first budget reaches it: kept, it draws nothing.
     let (outcome, _) = run(&mut Plans::default(), true);
-    assert_eq!(outcome, Outcome::Walks(p(11, 11)));
+    assert_eq!(walks_to(&outcome), Some(p(11, 11)));
     let (outcome, rng) = run(&mut plans, false);
-    assert_eq!((outcome, rng), (Outcome::Walks(p(11, 11)), stream()));
+    assert_eq!((walks_to(&outcome), rng), (Some(p(11, 11)), stream()));
     // A campfire in danger: valued but scored below 0, it runs again with the doubled budget.
     let state = world(&rules, &[("t:campfire", p(1, 0))], |s| {
         s.heroes[1].pos = p(11, 11);
@@ -1372,7 +1405,7 @@ fn the_search_doubles_its_budget_while_cut_short_without_a_destination_or_with_a
     let outcome = reads.red((&state, &rules), |planner| {
         search_and_walk(planner, &mut plans, false, &mut rng)
     });
-    assert_eq!(outcome, Outcome::Walks(p(1, 0)));
+    assert_eq!(walks_to(&outcome), Some(p(1, 0)));
     assert_eq!(rng, draws(2));
     // Nothing anywhere: no destination.
     let state = world(&rules, &[], |s| s.heroes.truncate(1));
@@ -1414,11 +1447,11 @@ fn a_hero_on_a_town_waits_there_on_the_week_s_last_day_for_a_poor_destination() 
             search_and_walk(planner, &mut Plans::default(), false, &mut stream())
         })
     };
-    assert_eq!(outcome(&state), Outcome::Walks(p(3, 2)));
+    assert_eq!(walks_to(&outcome(&state)), Some(p(3, 2)));
     assert_eq!(outcome(&late), Outcome::Waits);
 }
 
-// covers: CPU-PLN-008, CPU-TRN-004, CPU-TRN-005
+// covers: CPU-PLN-008, CPU-TRN-004, CPU-TRN-005, CPU-WLK-001
 #[test]
 fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn() {
     let rules = crate::computer::towns::tests::rules_sized(40, 12);
@@ -1438,18 +1471,33 @@ fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn(
         .unwrap();
         command
     };
-    assert_eq!(play(&mut state, RED, &mut memory), GameCommand::EndTurn);
+    // Red's hero walks to its town's entrance (CPU-WLK-001), its plan kept while it walks.
+    let first = play(&mut state, RED, &mut memory);
+    assert_eq!(first, fixture::walk(&[p(1, 1)]));
     let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| true);
-    assert!(plans.get(HERO).is_some());
+    assert_eq!(plans.get(HERO).map(|plan| plan.destination), Some(p(1, 1)));
     // A plan of a hero red does not own (on the map or in a garrison) is dropped at its next
     // turn's start.
     let gone = HeroId::new(9);
     plans.set(gone, plans.get(HERO));
-    // Blue's turn, then red's next: its hero still its own, the plan kept.
-    let mut blue = crate::computer::Memory::new();
-    assert_eq!(play(&mut state, BLUE, &mut blue), GameCommand::EndTurn);
-    assert_eq!(play(&mut state, RED, &mut memory), GameCommand::EndTurn);
+    let mut whole = |state: &mut GameState, player, memory: &mut crate::computer::Memory| {
+        let mut commands = 1;
+        while play(state, player, memory) != GameCommand::EndTurn {
+            commands += 1;
+            assert!(commands < 64);
+        }
+    };
+    whole(&mut state, RED, &mut memory);
+    let end = GameCommand::EndTurn;
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::Player(BLUE),
+        end,
+        &mut Vec::new(),
+    )
+    .unwrap();
+    whole(&mut state, RED, &mut memory);
     let (_, plans) = memory.turn_of(2, || panic!("no turn"), |_| true);
-    assert!(plans.get(HERO).is_some());
     assert_eq!(plans.get(gone), None);
 }

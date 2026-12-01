@@ -1,9 +1,10 @@
 # E34 — HotA's content
 
-Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). M1 is refined (T1a to T1c done,
-T1d next) and M2 to M7 are sketched. M1 starts now in the new **hota** lane. The building (M2 onward) waits until the base
-game's epics are done, and each domain part is built by the lane that owns it (decision 4). It
-builds on E18's extension shape (decision 3).
+Status: **refined** (2026-11-30, M0, with the user, HTA-Q1). **M1 closed** 2026-11-30 at its
+checkpoint (HTA-Q2); **M2 refined**, M3 to M7 sketched in their order (decision 8). The building
+(M2 onward) waits until the base game's epics are done and E18 is refined; each domain part is
+built by the lane that owns it (decision 4), the `hota` pack by the hota lane (decision 9). It
+builds on E18, which makes HotA and WoG playable together (decision 3).
 
 ## Goal
 
@@ -36,27 +37,40 @@ The user, 2026-11-30 (M0, HTA-Q1):
    its changed rules (as that edition's rules, in the shape E11's ADR gives an edition). A game
    without it plays SoD unchanged. HotA is pinned to 1.8.1, and a later HotA release is later
    work.
-3. **E18 becomes the epic that makes the engine able to hold HotA and WoG.** E18 is the extension
-   shape: what an extension may add (content, counts, new primitives) and change (rules, through
-   ADR-0006's compiled rule modules), designed for both. E34's survey writes HotA's requirements
-   for it (M1 T1d). WoG's requirements are E18's own work. E34 builds on that shape, so E18 is
-   refined and its shape decided before E34's M2. *(The session's reading of the answer "E18
-   becomes the epic for making HotA and WoG compatible"; correct it at M1's checkpoint if meant
-   otherwise.)*
+3. **E18 makes HotA and WoG playable together in one game** *(corrected at T1d, HTA-Q2: the
+   user's choice, over "the extension shape only" (recommended) and "the shape now, the
+   combination later")*. E18 is the extension shape (what an extension may add: content, counts,
+   new primitives; and change: rules, through ADR-0006's compiled rule modules) **and** the
+   combined game: a game may enable `hota`, `wog` or both, and with both it plays WoG's features
+   on HotA's content. *(The session's reading, to confirm at E18's refinement:)* HotA alone stays
+   its own edition, truthful to plain HotA (decision 2), and WoG alone to ERA 2.304 (E35
+   decision 8). The combination has no original to compare with: where the two change the same
+   rule or claim the same ids, E18 settles it with the user. A rule both change is one switch
+   with a value per variant (SoD, HotA, ERA; E35 decision 10). HotA's requirements are the
+   survey's §6; WoG's come from E35's T1e. E18 is refined after both and before E34's M2.
 4. **The survey comes now, the building after the base game.** M1 (reading, survey, harness) runs
    now in a new lane `hota`, beside the others. The building starts once the base game's epics are
    done (E09, E10, E12, E14, E31; the clients' E24 and E27). Each domain part is then built by its
    owning lane from its inbox (battle, adventure, town, rmg, ai, the clients). The hota lane keeps
-   the epic, the survey, the reading of `HotA.dll` and the coordination. Who harvests the `hota`
-   pack (the `h3-harvest` tool is the battle lane's) is settled at M2's refinement.
+   the epic, the survey, the reading of `HotA.dll` and the coordination, and harvests the `hota`
+   pack (decision 9).
 5. **HD's features that depend on HotA's content are E34's** (E29 decision 7). They are built with
    the HotA content they depend on.
 
-**The session's proposals, to confirm at M1's checkpoint:**
-- **The reference** is plain HotA (`h3hota.exe`, without HD) under Wine, as the original is SoD's.
-  HD under HotA is not a reference (E29 decision 2).
-- **Not built:** HotA's online lobby (the project has its own server, E16, E21 and E28), and HotA's
-  editors (map, campaign and template editors).
+The user, 2026-11-30 (M1's checkpoint, HTA-Q2), besides decision 3's correction:
+
+6. **The reference is plain HotA** (`h3hota.exe`, without HD) under Wine, as the original is
+   SoD's (confirmed). HD under HotA is not a reference (E29 decision 2).
+7. **Not built** (confirmed): HotA's online lobby and ranked play (the project has its own
+   server, E16, E21 and E28), its map, campaign and template editors, and its online-only rules
+   (the 100-round battle limit of online templates, the gosolo command).
+8. **The building is cut by layer** (recommended, confirmed): M2 the pack, then the maps (M3),
+   the rules (M4), the clients (M5), the computer player (M6) and the generator (M7), each lane
+   building its part from its inbox, in parallel once M2's pack is in.
+9. **The hota lane harvests the `hota` pack** (recommended): it owns `packs/hota/` and a `hota`
+   module of `h3-harvest` (the battle lane's crate; the user's consent to that cross-lane path),
+   the readers of `HotA.dat` and `HotA.lod` ported there from its tools. `lanes.toml` changes at
+   M2's T2a, in a `shared/` pull request. The domain lanes consume the pack.
 
 ## What is known (the refinement, 2026-11-30)
 
@@ -84,36 +98,57 @@ Version=1.8.1". It also holds HD 5.8.0 (E29).
   text). `random_maps/` holds 29 files the user's earlier HotA generated (26 of sub-version 6).
 - **Settings:** `HotA_Settings.ini` (the game's options) and `HotA_Setup.ini` (the version).
 
-## M1 — The reading, the survey and the reference (refined)
+## Closed milestones
 
-Scope: what HotA 1.8.1 changes and adds over SoD, measured and placed. The only code is the
-harness's and the readers' local tools. Nothing is decrypted into the repository.
+Scope, tasks and exit verbatim in `E34-archive.md`; each task's record in `E34-log.md`.
 
-- **T1a — The installation and the reading's map.** **Done** 2026-11-30
-  (`docs/rules/surveys/E34-installation.md`, `docs/exe/hota-map.toml`, the tools in
-  `docs/lanes/hota/tools/`; the record in `E34-log.md`). The facts went into the lane's survey
-  file, not `installation.md` (the battle lane's).
-- **T1b — The survey.** **Done** 2026-11-30 (`docs/rules/surveys/E34-hota.md`: 72 items, HT-1 to
-  HT-72, by lane and class; the tools `hota_dat.py`, `hota_tables.py`; the record in `E34-log.md`).
-  HotA 1.8.1 has **three** new towns: Bulwark (1.8.0) besides Cove and Factory.
-- **T1c — The harness under HotA.** **Done** 2026-11-30 (`clients/capture/hota-setup.sh`, the
-  runbook's "HotA", the `hota` recipes recorded twice, identical; the record in `E34-log.md`).
-  Wine refused HotA only through a Wine 9 bug, fixed in the harness's `xdd.dll`.
-- **T1d — The checkpoint with the user.** It covers the survey's count, HotA's requirements handed
-  to E18 (its refinement next), the reference and the not-built list confirmed, the decoder shown,
-  decision 3's reading confirmed, and M2 refined.
+| Milestone | Closed | What it gave |
+|---|---|---|
+| M1 — The reading, the survey and the reference | 2026-11-30 (HTA-Q2) | the installation and `HotA.dll`'s patch map, the survey (72 items, E18's requirements), the harness under HotA, the decoder; decisions 6 to 9 |
 
-Exit: the survey with every difference classed and placed; HotA's archives readable locally (the
-decoder's output checked against what the game shows); one HotA screen per class recorded twice
-under Wine, identical; E18's HotA requirements written; M2 refined with the user.
+## M2 — The `hota` pack (refined)
 
-## M2 to M7 — Sketched
+Refined 2026-11-30 at M1's checkpoint (HTA-Q2). **Waits for** E18's refinement (the counts as
+parameters, the slots an extension's primitives and switches take; decision 3) and the base
+game's epics (decision 4).
 
-These start after the base game's epics and after E18's shape (decisions 3 and 4). Their order and
-cut are settled at M1's checkpoint.
+Scope: HotA 1.8.1's gameplay data, harvested by the hota lane (decision 9) from the user's
+installation into `packs/hota/`, a pack on `sod` (decision 2): the new content (the survey's D
+items of §1 and the data parts of its P items), the overrides of SoD's content (§2's D items) and
+the edition switched on (each R item's switch set to HotA's value, in E18's shape). No rule is
+built here (M4) and no map read (M3). Nothing of HotA's is committed but numbers and names
+(decision 1); the readers' tests use synthetic archives.
 
-- **M2 — The `hota` pack:** HotA's tables harvested into `packs/hota/` (the new content, and the
-  overrides of SoD's content), and the edition's rules switched on with it.
+- **T2a — The readers and the lane's paths.** `lanes.toml` gives the hota lane `packs/hota/` and
+  `h3-harvest`'s `hota` module (a `shared/` pull request, `cross-lane`). `HotA.dat`'s container
+  (`hota_dat.py`) and the hashed LOD (`hota_lod.py`, names by hashing candidates) ported into
+  that module, tested on synthetic archives. Acceptance: on the user's installation (with
+  original data) the Rust readers list what the tools list, entry for entry.
+- **T2b — The pack's frame.** `packs/hota/` on `sod`: the edition's identity (HotA 1.8.1, the
+  hashes of `HotA.dat`, `HotA_lng.lod` and `HotA.lod` pinned), the counts in E18's shape (towns
+  12, creatures 200, heroes 215, classes 24, artifacts to 166 ids, secondary skills 30, spells
+  82, terrains 12, war machines 5, map sizes to G; survey §6). Acceptance: a game with `hota`
+  loads, and every SoD replay's hash is unchanged.
+- **T2c — The new content.** Creatures 150 to 199 (HT-6, `HotA.dat`'s records), classes and heroes
+  (HT-10, HT-43), the three towns (HT-1, HT-4, HT-5), artifacts (HT-13), the skill and spell
+  counts (HT-19), banks, warehouses and objects (HT-20 to HT-22, HT-25), terrains and battlefields
+  (HT-27, HT-29), map sizes (HT-31); the P items' data parts with them. Each table with its
+  source label and a check against the installation. May split by lane.
+- **T2d — SoD's content changed.** The overrides from `HotA_lng.lod`'s 35 changed tables and
+  `HotA.dat`: creatures' numbers (HT-35), spells' numbers (HT-37), artifacts (HT-41), starting
+  armies (HT-42), banks (HT-45), renames (HT-48), fight and AI values (HT-50).
+- **T2e — The edition switched on, the inboxes filled.** The pack sets each R item's switch to
+  HotA's value (E18's shape); the items of M3 to M7 go to their lanes' inboxes (battle, adventure,
+  town, rmg, ai, client, map-client) with the survey's ids. Acceptance: M2's exit holds.
+
+Exit: a game with `hota` loads HotA's content and overrides and names HotA's rules as switched on
+(each to be built in M4); SoD's games unchanged (replays and hashes); every harvested value traced
+to its source; M3 to M7 in the owning lanes' inboxes.
+
+## M3 to M7 — Sketched
+
+Each starts once M2's pack is in (decision 8), built by its lanes in parallel.
+
 - **M3 — HotA's maps:** the 0x20 format read by `h3_map` and the 69 shipped HotA maps imported (a
   census, as E08 did for SoD's).
 - **M4 — The rules:** the battle, adventure, town and hero differences, each built by its lane
@@ -126,5 +161,6 @@ cut are settled at M1's checkpoint.
 
 ## Later (other epics)
 
-- E18: the extension shape for HotA and WoG (decision 3).
+- E18: the extension shape and HotA and WoG played together (decision 3); HotA's requirements in
+  the survey's §6.
 - E11: the edition as pack data, whose shape decision 2 reuses.

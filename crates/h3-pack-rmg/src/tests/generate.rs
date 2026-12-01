@@ -293,7 +293,7 @@ fn the_corpus_draws_the_originals_templates() {
         let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6], "{id}");
+        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7], "{id}");
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
     }
@@ -351,7 +351,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7]);
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -565,8 +565,8 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 6 (its Border
-    /// Guards stubs) over the original tables without a panic (exit criterion (d)); a map's
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 7 over the
+    /// original tables without a panic (exit criterion (d)); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
     #[test]
@@ -589,7 +589,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -867,10 +867,10 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-001, RMG-CON-002, RMG-CON-003, RMG-CON-004, RMG-CON-005, RMG-CON-006
 // covers: RMG-CON-007, RMG-CON-008, RMG-CON-009, RMG-CON-010, RMG-CON-011, RMG-CON-012
 // covers: RMG-CON-013, RMG-CON-014, RMG-CON-015, RMG-CON-017, RMG-CON-018, RMG-CON-020
-// covers: RMG-CON-019, RMG-CON-021, RMG-TER-005
+// covers: RMG-CON-019, RMG-CON-021, RMG-TER-005, RMG-OBS-001, RMG-OBS-002
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
-/// in it and in steps 2 to 6, and its dumps after the frame and after steps 1 to 6 (the objects
+/// in it and in steps 2 to 7, and its dumps after the frame and after steps 1 to 7 (the objects
 /// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 25
 /// cases. RMG-QUIRK-13 and -25 in `faithful` are among them: `xl1-4p-seed1`'s zone 3 and
 /// `xl2-8p-t4-islands`' zone 4, human starts with only their border cells, get no town. Step 6
@@ -882,15 +882,19 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// `l1-4p-a`'s self-connection of 6LM10's zone 13 made twice by monoliths, both ends in the
 /// zone), with their guard monsters. `m1-2p-ready`'s three Border Guard connections are made by
 /// land without a Border Guard, the Keymaster colour unset (RMG-QUIRK-27 in `faithful`: no tent
-/// prototype found, nothing placed or drawn, E14 T4d2).
+/// prototype found, nothing placed or drawn, E14 T4d2). Step 7 (E14 T4e): the 7 cases with a
+/// junction zone (`m2-2p`, `l1-4p-a`, `l1-6p-t3`, `l2-4p`, `l2-2p-c4-islands`, `xl1-4p-seed1`,
+/// `xl2-4p-seed0`) draw and dump as the original's; the oracle records no step 7 for the other
+/// 18 (no call of `rmg_junction_zone_paths`), where the port's draws nothing.
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_6() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
     let memory = kept_zone_memory();
     assert_eq!(kept.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
+    let mut junctions = 0;
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         let mut t = Phases {
@@ -914,15 +918,28 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_6() {
         for step in [0, 1, 2, 3, 4, 5, 6] {
             assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
         }
+        // Step 7 only where the original called `rmg_junction_zone_paths`.
+        if phases.contains_key("7") {
+            assert_eq!(t.phases.get("7"), phases.get("7"), "{id} 7");
+            assert_eq!(t.cells.get(&7), cells.get(&7), "{id} cells 7");
+            junctions += 1;
+        } else {
+            assert_eq!(t.phases["7"].0, 0, "{id} 7");
+        }
     }
+    assert_eq!(junctions, 7);
 }
 
 // covers: RMG-ZON-010, RMG-ZON-011
 /// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water
-/// zone's nine town types) give the oracle's step 2 on 23 of the corpus's 25: `l1-4p-b`'s and
-/// `xl2-4p-seed0`'s first and fourteenth water zones have none set (one draw fewer).
+/// zone's nine town types) give the oracle's steps 2 to 7 on 23 of the corpus's 25 (E14 T4e;
+/// step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and fourteenth water zones
+/// have none set (one draw fewer in step 2, every later step moved). Through step 7 no step of
+/// the corpus changes with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold where the oracle's bytes
+/// give Tower (the model's nine town types against the measured mask 187's five), and its steps
+/// 3 to 7 still equal the oracle's.
 #[test]
-fn the_oracle_models_own_bytes_give_step_2_on_all_but_two() {
+fn the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let mut differ = Vec::new();
@@ -931,7 +948,13 @@ fn the_oracle_models_own_bytes_give_step_2_on_all_but_two() {
         let mut t = Phases::default();
         generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
         let (phases, cells) = &kept[id];
-        if t.phases.get("2") != phases.get("2") || t.cells.get(&2) != cells.get(&2) {
+        let equal = (2u8..=7)
+            .filter(|step| phases.contains_key(&step.to_string()))
+            .all(|step| {
+                t.phases.get(&step.to_string()) == phases.get(&step.to_string())
+                    && t.cells.get(&step) == cells.get(&step)
+            });
+        if !equal {
             differ.push(id);
         }
     }
@@ -1439,24 +1462,44 @@ fn a_zone_whose_start_lies_on_borders_gets_its_region_by_the_flag() {
     }
 }
 
-// covers: RMG-TWN-001
-/// RMG-QUIRK-4's step 4 case over the packs: a zone with an Ownership past the eight positions
-/// asking for a town of its colour reads its owner outside the colours, a typed error at step 4's
-/// end (no step 4 reported).
+// covers: RMG-TWN-001, RMG-TPL-008
+/// RMG-QUIRK-4's colour cases over the packs: a treasure zone asking for a town of its colour
+/// with an Ownership past the eight positions is refused before step 1, whose town choice would
+/// read its colour past them (E14 T4e); with one below 0 (position -6), which step 1 leaves alone,
+/// step 4 reads its owner outside the colours, a typed error at step 4's end (no step 4
+/// reported).
 #[test]
 fn a_towns_colour_outside_the_positions_is_refused() {
-    let treasure = zone_row(3, "treasure", 10, 10, "111111111", "00000001")
-        .replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]");
-    let rmg = one_template(&[
-        zone_row(1, "human_start", 10, 1, "111111111", "00000001"),
-        zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
-        treasure,
-    ]);
-    let (map, log) = run(
-        &lone("lone:on", &rmg),
-        &settings(&choices(MapSize::Small, 1, 1)),
-        1,
+    let run_with = |ownership: i32| {
+        let treasure = zone_row(3, "treasure", 10, ownership, "111111111", "00000001")
+            .replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]");
+        let rmg = one_template(&[
+            zone_row(1, "human_start", 10, 1, "111111111", "00000001"),
+            zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
+            treasure,
+        ]);
+        run(
+            &lone("lone:on", &rmg),
+            &settings(&choices(MapSize::Small, 1, 1)),
+            1,
+        )
+    };
+    let (map, log) = run_with(10);
+    assert!(
+        matches!(
+            map,
+            Err(GenerateError::Positions {
+                error: PositionError::Outside {
+                    zone: 2,
+                    position: 9
+                },
+                ..
+            })
+        ),
+        "{map:?}"
     );
+    assert!(log.steps.is_empty());
+    let (map, log) = run_with(-5);
     let error = GenerateError::Objects {
         step: 4,
         fault: h3_rmg::ObjectFault::Colour,
