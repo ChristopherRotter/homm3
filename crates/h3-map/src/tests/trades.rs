@@ -11,6 +11,7 @@
 
 use super::import::{ROE, SOD};
 use super::limits;
+use super::play::endless_without_towns;
 use crate::model::{Body, RawMap};
 use crate::writer as w;
 use crate::{ImportError, import, read};
@@ -348,7 +349,7 @@ fn a_step_onto_each_trade_or_service_enters_it() {
         );
         let mut setup = setup.clone();
         setup.heroes[0].pos = Pos::new(entrance.x, entrance.y + 1, 0);
-        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
         let hero = state.adventure().heroes()[0].id;
         let reach = state
             .adventure()
@@ -543,7 +544,7 @@ fn a_hill_fort_upgrades_the_elementals_only_with_the_ab_pack() {
             count: 1,
         });
         setup.heroes[0].army = HeroArmy::Custom(army.collect());
-        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
         step(&mut state, rules, entrance).unwrap();
         let red = h3_game::Viewer::Player(PlayerId::new(0));
         let seen = h3_game::observe(&state, rules, red).decision;

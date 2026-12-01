@@ -14,6 +14,11 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
 
+- 2026-12-01 (shared, E18's refinement, Q60; **yours, for E11**): E11's edition differences
+  (RoE, AB, SoD) become E18's **switches**, with variants `base`, `ab`, `sod` beside `hota` and
+  `era` (E18 decision 3). E11's T4 ADR draft folds into ADR-0031 (E18 T2); E11 builds its
+  differences as switches. Amend E11's epic (its T4 and "Scope") at its next session.
+
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
   Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;

@@ -2833,11 +2833,36 @@ pub(super) fn experienced(plan: &Plan, experience: Option<&[u32]>) -> RawMap {
 /// The map written, read back and imported, and a game started on it with `seed` at the map's
 /// difficulty (the header's rating, which the import leaves to the game: E08 T14b's tests take
 /// it as the game's).
+/// Since E10 T4 made [`endless_without_towns`] (E10 decision 26).
 pub(super) fn start_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
+    endless_without_towns(start_ending_on(m, rules, seed))
+}
+
+/// [`start_on`]'s game as built, ending by the rules whatever its players hold (E10 T4).
+pub(super) fn start_ending_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
     let m = parse(&encode(m), &Limits::default()).unwrap();
     let mut setup = import(&m, rules).unwrap();
     setup.difficulty = m.header.difficulty;
     GameState::new(rules, &setup, seed).unwrap()
+}
+
+/// `state`, a game just built, made [`GameState::endless`] when one of its players holds no town
+/// (E10 decision 26: the E08 fixture maps and the plans, made before the game's end, start
+/// players without a town or with nothing, whom a check defeats at the first command or after
+/// seven days of their own, GAM-END-001, -002, ending their games before their objects are met).
+/// A game whose every player holds a town (the E09 towns maps, some plans) plays to its end by
+/// the rules, which the plans' oracles follow.
+pub(super) fn endless_without_towns(state: GameState) -> GameState {
+    let adventure = state.adventure();
+    let holds = |player| {
+        (adventure.map().towns().iter()).any(|&index| adventure.owner(index) == Some(player))
+    };
+    let players = (0..state.players()).zip(0..=u8::MAX);
+    if players.map(|(_, raw)| PlayerId::new(raw)).all(holds) {
+        state
+    } else {
+        state.endless()
+    }
 }
 
 /// The random dwellings of the map `m` as the game built on it with `rules` resolved them (E08
@@ -5241,6 +5266,11 @@ pub(super) fn resolve(
     step: &Step,
 ) -> (Actor, GameCommand) {
     let who = actor(state);
+    // E10 T4: once the game is over nothing is legal (GAM-END-007): the step's command is an
+    // `EndTurn`, which the game refuses, changing nothing.
+    if state.is_over() {
+        return (who, GameCommand::EndTurn);
+    }
     let actor = acting(state);
     let players = u8::try_from(state.players()).unwrap();
     let heroes = u16::try_from(state.adventure().heroes().len()).unwrap();
@@ -5957,6 +5987,15 @@ fn check_legal(
     legal: &[GameCommand],
     reaches: &[(HeroId, Reach)],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: once the game is over nothing is legal for anyone (GAM-END-007).
+    if state.is_over() {
+        prop_assert!(legal.is_empty());
+        for player in (0..=state.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
+            prop_assert!(legal_commands(state, rules, Actor::Player(player)).is_empty());
+        }
+        prop_assert!(legal_commands(state, rules, Actor::System).is_empty());
+        return Ok(());
+    }
     let who = actor(state);
     let actor = acting(state);
     let fighting = battle_of(state, who).is_some();
@@ -6021,7 +6060,10 @@ fn check_legal(
                     .chain(accepted_casts(state, rules, player))
                     .collect()
             };
-            prop_assert_eq!(listed, expected);
+            // E10 T4: a probe's decision read where a check's defeat drops it (`defeat_pending`).
+            if !defeat_pending(state) {
+                prop_assert_eq!(listed, expected);
+            }
         }
         // E08 T144a1: the targets of Scuttle Boat and Dimension Door, per hero (decision 422).
         let ready = me
@@ -7082,8 +7124,14 @@ fn accepted_builds(state: &GameState, rules: &GameRuleset, player: PlayerId) -> 
             let opening = matches!(command, GameCommand::Town(TownCommand::Open { .. }));
             let window = matches!(command, GameCommand::Town(TownCommand::Market { .. }));
             let university = matches!(command, GameCommand::Town(TownCommand::University { .. }));
+            // E10 T4: an opening's change is its heroes' (a Vortex's mana, a guild's spells) and
+            // its town's (the Vortex's flag), never the check's after it (the days without a
+            // town it may set, GAM-END-002).
+            let changed = |probe: &GameState| {
+                probe.heroes() != state.heroes() || probe.towns() != state.towns()
+            };
             apply(&mut probe, rules, actor, command.clone(), &mut NoopSink).is_ok()
-                && (!opening || probe != *state)
+                && (!opening || changed(&probe))
                 && (!window
                     || trades::trade_answers(&probe, rules, player).is_some_and(|a| a.len() > 1))
                 && (!university || university_answers(&probe, rules, player) > 1)
@@ -7985,6 +8033,22 @@ fn check_town_builds(
             command.clone(),
             &mut events,
         );
+        // E10 T4: the check after an accepted command (GAM-END-006) may set a player's days
+        // without a town (`LastTownLost`, left out here) or defeat one (a probe the end's tests',
+        // `h3_game`'s `tests::end`).
+        let ended = |e: &GameEvent| {
+            matches!(
+                e,
+                GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+            )
+        };
+        if events.iter().any(ended) {
+            continue;
+        }
+        let dated = events
+            .iter()
+            .any(|e| matches!(e, GameEvent::LastTownLost { .. }));
+        events.retain(|e| !matches!(e, GameEvent::LastTownLost { .. }));
         if !legal.contains(&command) {
             // E09 T58a2: an unlisted market window `apply` accepts opens one that lists no
             // answer but its `Leave` (TWN-MKT-002: an empty treasury, nothing to sell).
@@ -8013,7 +8077,7 @@ fn check_town_builds(
                 "unlisted {:?} accepted",
                 command
             );
-            prop_assert_eq!(&probe, state);
+            prop_assert!(dated || &probe == state);
             prop_assert!(events.is_empty());
             // E09 T50 (design note §97): and a refused or idle opening or book's purchase its
             // hash (TWN-GLD-006, -007), those of one town a state (`hashed`, a different one at
@@ -8024,7 +8088,7 @@ fn check_town_builds(
                 command,
                 GameCommand::Town(TownCommand::Open { .. } | TownCommand::BuySpellBook { .. })
             );
-            if guild && town == hashed {
+            if guild && town == hashed && !dated {
                 prop_assert_eq!(probe.state_hash(), hash, "{:?}", command);
             }
             continue;
@@ -8495,6 +8559,17 @@ fn check_timed(
     (events, turn): (&[GameEvent], usize),
     day: u32,
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a turn start whose check defeated a player or ended the game (GAM-END-003, -006,
+    // -007) is `h3_game`'s tests' (`tests::end`): its events follow the defeat's steps.
+    let ended = |e: &GameEvent| {
+        matches!(
+            e,
+            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+        )
+    };
+    if events[turn..].iter().any(ended) {
+        return Ok(());
+    }
     let fires = |(first, every): (u16, u16)| {
         let (first, every) = (u32::from(first), u32::from(every));
         day == first || every > 0 && day > first && (day - first).is_multiple_of(every)
@@ -8665,7 +8740,13 @@ fn check_timed(
                     ..
                 })
             );
+            // E10 T4: the days without a town told after the turn's events (GAM-END-002).
+            let days = matches!(
+                e,
+                GameEvent::DaysLeft { .. } | GameEvent::LastTownLost { .. }
+            );
             !moved
+                && !days
                 && !(built
                     && matches!(
                         e,
@@ -8717,6 +8798,11 @@ fn check_conservation(
     command: &GameCommand,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a command whose check defeated a player or ended the game is the end's tests' (the
+    // defeated player's heroes leave the map, GAM-END-003; [`end_told`]).
+    if end_told(events) {
+        return Ok(());
+    }
     let battles = ended(events);
     if !battles.is_empty() {
         return check_battle_end(rules, (before, after), events, &battles);
@@ -9634,11 +9720,57 @@ fn records(
 /// changes a group. (E08 T86b1) An own mine's Leave Guards dialog opens empty, then with each of
 /// the mine's guard stacks as told, and its close keeps the group as the mine's guards
 /// (ADV-MIN-002, GAM-DEC-004 amended; [`check_mine_guards`]): nothing is lost.
+/// Whether a command's `events` hold a check's defeat or the game's end (E10 T4: GAM-END-003,
+/// -007): the defeat's steps, the decisions it drops and the turn passed on are `h3_game`'s tests'
+/// (`tests::end`), so the oracles of a command's own effects pass such a command over.
+fn end_told(events: &[GameEvent]) -> bool {
+    events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+        )
+    })
+}
+
+/// `events` but the days without a town a check tells (E10 T4: GAM-END-002).
+fn undated(events: &[GameEvent]) -> Vec<GameEvent> {
+    events
+        .iter()
+        .filter(|e| {
+            !matches!(
+                e,
+                GameEvent::LastTownLost { .. } | GameEvent::DaysLeft { .. }
+            )
+        })
+        .copied()
+        .collect()
+}
+
+/// Whether the next check defeats a player (E10 T4; GAM-END-001, -002): one not defeated with no
+/// town and either no hero or its days without a town out. Every accepted command's check then
+/// changes what a probe of it shows (a dropped decision, the game's end), so the listings that
+/// read a probe's decision are the end's tests'.
+fn defeat_pending(state: &GameState) -> bool {
+    let adventure = state.adventure();
+    (0..state.players())
+        .map(|p| PlayerId::new(u8::try_from(p).unwrap()))
+        .filter(|&p| state.defeated(p).is_none())
+        .any(|p| {
+            let towns = (adventure.map().towns().iter()).any(|&i| adventure.owner(i) == Some(p));
+            let heroes = adventure.heroes().iter().any(|h| h.owner == p)
+                || (adventure.town_heroes().iter()).any(|(_, h)| h.owner == p);
+            !towns && (!heroes || state.days_without_town(p) == Some(0))
+        })
+}
+
 fn check_groups(
     before: &GameState,
     after: &GameState,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    if end_told(events) {
+        return Ok(());
+    }
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         let group = |state: &GameState| {
             state
@@ -10247,6 +10379,10 @@ fn check_management(
     command: &Manage,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    if end_told(events) {
+        return Ok(());
+    }
+    let events = &undated(events)[..];
     prop_assert_eq!(before.meeting(player), after.meeting(player));
     prop_assert_eq!(
         before.army_dialog(player).map(|(hero, _)| hero),
@@ -10610,6 +10746,10 @@ fn spread<T>(items: &[T], most: usize, seed: u64) -> impl Iterator<Item = &T> {
 /// its hash and the events as they were. (Every record of the store probed cost the property
 /// +75 %: the records off the map are refused alike.)
 fn check_dismissals(state: &GameState, rules: &GameRuleset) -> Result<(), TestCaseError> {
+    // E10 T4: once the game is over nothing is legal (GAM-END-007; `check_legal`).
+    if state.is_over() {
+        return Ok(());
+    }
     let player = Actor::Player(acting(state));
     let hash = state.state_hash();
     let adventure = state.adventure();
@@ -10650,6 +10790,10 @@ fn check_dismissals(state: &GameState, rules: &GameRuleset) -> Result<(), TestCa
 /// applies there: its ends apply, a count past either is refused, and a pair without one refuses
 /// a split of one creature; another player has none.
 fn check_managing(state: &GameState, rules: &GameRuleset) -> Result<(), TestCaseError> {
+    // E10 T4: once the game is over nothing is legal (GAM-END-007; `check_legal`).
+    if state.is_over() {
+        return Ok(());
+    }
     let player = acting(state);
     let managed = managed(state);
     let held: Vec<HeroId> = managed
@@ -11123,6 +11267,16 @@ fn check_battle_end(
     battles: &[([Option<HeroId>; 2], BattleResult)],
 ) -> Result<(), TestCaseError> {
     prop_assert_eq!(battles.len(), 1);
+    // E10 T4: a battle whose command's check defeated a player (GAM-END-003, -006) is
+    // `h3_game`'s tests' (`tests::end`): the defeat's steps and the turn passed on follow it.
+    if events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+        )
+    }) {
+        return Ok(());
+    }
     let (heroes, result) = battles[0];
     let fought = |id: HeroId| heroes.contains(&Some(id));
     let (was, is) = (armies(before), armies(after));
@@ -12663,6 +12817,10 @@ fn check_dwelling_battle_end(
 /// T29b) in a town's garrison, and the game waits for its owner (ADR-0017 point 6) and for no one
 /// else.
 fn check_progression(rules: &GameRuleset, state: &GameState) -> Result<(), TestCaseError> {
+    // E10 T4: the end drops an open level-up (GAM-END-007), its hero's level left pending.
+    if state.is_over() {
+        return Ok(());
+    }
     let params = rules.core().hero_params().unwrap();
     let thresholds = &params.experience;
     let max = params.max_level;
@@ -12997,6 +13155,16 @@ fn check_decisions(
     actor: PlayerId,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a command whose check defeated a player or ended the game drops decisions
+    // (GAM-END-003, -007): the end's tests' (`h3_game`'s `tests::end`).
+    if events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+        )
+    }) {
+        return Ok(());
+    }
     let affords = |state: &GameState, price: &[(ResourceId, u32)]| {
         let held = state.treasury(actor).unwrap();
         price
@@ -13800,6 +13968,11 @@ fn check_isolation(
     actor: PlayerId,
     events: &[GameEvent],
 ) -> Result<(), TestCaseError> {
+    // E10 T4: a command whose check defeated a player or ended the game is the end's tests' (the
+    // defeated player's heroes leave the map, its ownables neutral, [`end_told`]).
+    if end_told(events) {
+        return Ok(());
+    }
     let fought: Vec<HeroId> = ended(events)
         .iter()
         .flat_map(|(heroes, _)| heroes.iter().flatten().copied())
@@ -14185,6 +14358,9 @@ proptest! {
                 .collect()
         };
         for k in 0..512u16 {
+            // E10 T4: a game whose every player holds a town ends by the rules ([`start`]): one
+            // over before a week has none to fork (GAM-END-007), and the case is not counted.
+            prop_assume!(!state.is_over(), "the game ended before a week");
             let step = if options(&state, rules).contains(&GameCommand::EndTurn) {
                 Step::EndTurn
             } else if battle_of(&state, actor(&state)).is_some() {

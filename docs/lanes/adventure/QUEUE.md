@@ -4,26 +4,22 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 20, the next 21; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 27, the next 28; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T3 — the teams** (round 3; design note `E10-design.md` §1 to §7; `adventure/e10-t3a`…)
+**E10 T5 — batch GAM-1** (round 5; design note `E10-design.md` §19; decision 18)
 
-- **T3a done** (2026-11-27, `adventure/e10-t3a`; `E10-log.md`): the setup's team, `allied` by
-  state, one explored layer a team, measured (`passage::Side`), §4 re-tested with allies.
-- **T3b1 done** (2026-11-28, `adventure/e10-t3b1`; decision 20; `E10-log.md`): the allies'
-  meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
-- **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
-  (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
-- **T3c1 done** (2026-11-30, `adventure/e10-t3c1`; decision 22; `E10-log.md`): the siege of an
-  ally's visitor read and built (the town owner's side, the hero's own facts its owner's;
-  TWN-SIE-001, -002 amended), the guild teaching an ally entering a town tested.
-- **T3c2 done** (2026-11-30, `adventure/e10-t3c2`; decisions 23, 24; `E10-log.md`): an ally's
-  town at a visit (the window where the merchants or the guild stand, the University, the
-  Transformer, the Blacksmith, the boat, at the actor's count and treasury; its buildings shown
-  while the visitor stays); an own town's ally visitor served nothing; `TWN-STUB-21` lifted.
-- **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
-  (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3 done; next E10 T4 (the end; design note §20), to be queued.
+- **T5a** (`adventure/e10-t5a`; `h3-experiment`'s writer, `cross-lane` if a field is needed, the
+  battle lane's consent asked): the batch's maps, an allied hot seat with the eight rows' layouts
+  (§19: rows GAM-1-1 to -6 as survey §10, -7 a human losing its last hero in its own turn, -8 the
+  siege of an ally's visitor), colours started without a town or a hero where the rows need them;
+  the recipes for the capture harness.
+- **T5b** (needs the user's PC and the original): the run on the harness, two runs a row, scored
+  against the readings (survey §2 to §4, §6.1); a verdict against a reading moves its rule in T6.
+- **Inputs:** the design note §19, the survey §10; `docs/experiments/README.md`; the adventure
+  lane's `TRAPS.md` (an experiment's map and template from one compile, explored tiles).
+- **Depends on:** T4 merged. **Then:** T6 (the hand-over, the env's terminal with the env no longer
+  endless, the end's replays on the three shipped maps without a starting town, batch GAM-1's
+  outcome), T7 (the audit).
 
 ## Inbox
 

@@ -126,6 +126,11 @@ pub struct BenchOptions {
     pub spring: bool,
     /// `manage`: how many times both heroes' listing is asked for (E08 T52).
     pub queries: u32,
+    /// The fixtures' switch (E10 T4, decision 26; `--endless`): the games made endless, defeating
+    /// nobody and never ending, for the E08 fixture maps whose players start without a town. The
+    /// env's games are endless until E10 T6 gives the env its terminal, with the flag or without;
+    /// `build`'s games are made so after their count.
+    pub endless: bool,
 }
 
 /// What [`run`] measured.
@@ -289,7 +294,12 @@ fn builds(rules: &GameRuleset, setup: &GameSetup, options: &BenchOptions) -> Res
         let start = Instant::now();
         let game = game_build(rules, setup, options.seed.wrapping_add(g));
         seconds += start.elapsed().as_secs_f64();
-        black_box(game.map_err(super::AdventureCliError::Setup)?);
+        let game = game.map_err(super::AdventureCliError::Setup)?;
+        black_box(if options.endless {
+            game.endless()
+        } else {
+            game
+        });
     }
     Ok(BenchResult {
         operations: options.games,

@@ -378,9 +378,11 @@ fn a_restore_under_a_lowered_bound_voids_only_a_battle_still_open() {
     // command a battle, the game is void while that battle is open and no more once it is over
     // (E16 M5 T24, 2c's reviewer: decided afresh, not kept from a battle long over).
     let (rules, setup, replay) = one("duel-s3-easy-d7");
+    // The replay's game is endless (E10 decision 26): its players start without a town.
+    assert!(replay.endless);
     let manifest = manifest(&rules, MAP);
     let mut out = Vec::new();
-    let mut s = GameSession::start(
+    let mut s = GameSession::start_endless(
         &rules,
         &setup,
         replay.seed,
@@ -413,7 +415,7 @@ fn a_restore_under_a_lowered_bound_voids_only_a_battle_still_open() {
     };
     let restore = |entries: &[GameEntry]| {
         let manifest = manifest.clone();
-        GameSession::restore(
+        GameSession::restore_endless(
             &rules,
             &setup,
             replay.seed,

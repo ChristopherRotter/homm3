@@ -93,7 +93,7 @@ fn same(reach: &Reach, tree: &Moves, name: &str, seen: &mut Seen) {
 fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_replays() {
     let mut seen = Seen::default();
     golden(|name, rules, setup, replay| {
-        let mut state = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut state = replay.new_game(rules, setup).unwrap();
         for (actor, command) in &replay.commands {
             if let EngineCommand::Adventure(EngineAdventure::MoveHero { hero, .. }) = command {
                 let reach = legal_moves(&state, rules, *actor, *hero).unwrap();
@@ -242,7 +242,7 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
         if checked > 200 {
             return;
         }
-        let mut state = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut state = replay.new_game(rules, setup).unwrap();
         for (actor, command) in &replay.commands {
             for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
                 let queries = [Query::CreatureCastTargets {}].into_iter();
@@ -283,7 +283,7 @@ fn the_thieves_guild_is_the_engines_for_the_asking_player() {
     // 30 commands.
     let (mut shown, mut none) = (0, 0);
     golden(|name, rules, setup, replay| {
-        let mut state = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut state = replay.new_game(rules, setup).unwrap();
         for (actor, command) in replay.commands.iter().take(30) {
             for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
                 let engine = h3_game::thieves_guild(&state, rules, player);

@@ -42,15 +42,16 @@ use h3_kernel::handle::Handle;
 use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, Artifact,
-    ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Decision, Formation, GameObservation,
-    GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, GuildHero, GuildPart, GuildPlayer,
-    GuildRanking, GuildRow, HeroDetails, HeroInfo, HillFortRow, HillFortState, HillFortWindow,
-    Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject,
-    LevelUp, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
-    Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero, Player, Pos,
-    PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, SkillLevel, SlotState,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen, UniversityVisit, VisitBonus, Week,
+    ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Decision, Defeat, DefeatReason, EndReason,
+    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, HeroDetails, HeroInfo,
+    HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget,
+    HiredPart, Known, KnownObject as WireKnownObject, LevelUp, Lot, MapGarrison, MapHero,
+    MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month, Object, ObjectRef, Offer,
+    OfferKind, OfferLevels, OwnMapHero, Player, Pos, PrimarySkill, ResourceLot, RevealedArea,
+    RevealedView, SaleLots, SkillLevel, SlotState, StockEntry, Summoned, TavernHero,
+    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot,
+    UniversitySeen, UniversityVisit, VisitBonus, Week,
 };
 
 mod command;
@@ -131,6 +132,8 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         garrisons,
         tavern,
         battle,
+        days_without_town,
+        result,
     } = o;
     GameObservation {
         viewer: viewer.raw(),
@@ -144,10 +147,14 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      colour,
                      team,
                      acting,
+                     human,
+                     defeated,
                  }| Player {
                     colour,
                     team,
                     acting,
+                    human,
+                    defeated: defeated.map(defeat),
                 },
             )
             .collect(),
@@ -162,6 +169,37 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         garrisons: map_garrisons(garrisons),
         tavern: tavern.each_ref().map(|view| view.as_ref().map(tavern_hero)),
         battle: battle.as_ref().map(crate::map::observation),
+        days_without_town: *days_without_town,
+        result: result.map(game_result),
+    }
+}
+
+/// A player's defeat on the wire (E10 T4, v92).
+const fn defeat(h3_game::Defeat { day, why }: h3_game::Defeat) -> Defeat {
+    Defeat {
+        day,
+        why: defeat_reason(why),
+    }
+}
+
+/// Why a player was defeated, on the wire (E10 T4, v92).
+pub(super) const fn defeat_reason(why: h3_game::DefeatReason) -> DefeatReason {
+    match why {
+        h3_game::DefeatReason::NoHeroNoTown => DefeatReason::NoHeroNoTown,
+        h3_game::DefeatReason::DaysOut => DefeatReason::DaysOut,
+    }
+}
+
+/// The game's result on the wire (E10 T4, v92).
+pub(super) const fn game_result(
+    h3_game::GameResult { winner, why }: h3_game::GameResult,
+) -> GameResult {
+    GameResult {
+        winner,
+        why: match why {
+            h3_game::EndReason::Conquest => EndReason::Conquest,
+            h3_game::EndReason::NoHumanLeft => EndReason::NoHumanLeft,
+        },
     }
 }
 
@@ -278,6 +316,7 @@ pub(crate) fn thieves_guild(view: &ThievesGuildView) -> ThievesGuild {
                 places: ranking.places.clone(),
             })
             .collect(),
+        of: view.of.iter().map(|p| p.raw()).collect(),
         players: view.players.iter().copied().map(guild_player).collect(),
     }
 }

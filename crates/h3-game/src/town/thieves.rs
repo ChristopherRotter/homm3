@@ -75,9 +75,9 @@ impl GuildRow {
 pub struct GuildRanking {
     /// The row.
     pub row: GuildRow,
-    /// Each player's place, by player id, 0 the first: the players by the row's value from the
-    /// highest, equal values sharing one place, the next lower value the next place (the
-    /// original's columns, 0x5DDE9F to 0x5DDEDF).
+    /// Each player's place, by its place in the view's players ([`ThievesGuildView::of`]), 0 the
+    /// first: the players by the row's value from the highest, equal values sharing one place,
+    /// the next lower value the next place (the original's columns, 0x5DDE9F to 0x5DDEDF).
     pub places: Vec<u8>,
 }
 
@@ -114,7 +114,11 @@ pub struct ThievesGuildView {
     /// The rows the level shows, in the original's order: 2 at 0 or 1, 4 at 2, 6 at 3, 8 at 4,
     /// all 9 from 5.
     pub rows: Vec<GuildRanking>,
-    /// Every player of the game, by id (none is defeated before E10).
+    /// The players it shows, in id order: every player of the game but a defeated one (since E10
+    /// T4 it leaves the rows, GAM-END-003: the original's `thieves_guild_fill` 0x5DDDB9 reads the
+    /// defeated bytes). The rows' places and [`Self::players`] are by the place here.
+    pub of: Vec<PlayerId>,
+    /// Each player of [`Self::of`]'s parts beside the rows, in that order.
     pub players: Vec<GuildPlayer>,
 }
 
@@ -147,20 +151,16 @@ pub enum GuildPart {
 impl ThievesGuildView {
     /// The view's parts in [`GuildPart`]'s order: every row's places, then every player's parts.
     pub fn parts(&self) -> impl Iterator<Item = GuildPart> + '_ {
-        let of = |index: usize| PlayerId::new(u8::try_from(index).unwrap_or(u8::MAX));
         let places = self.rows.iter().flat_map(move |ranking| {
             let row = ranking.row;
-            (ranking.places.iter().enumerate()).map(move |(index, &place)| GuildPart::Place {
+            (ranking.places.iter().zip(&self.of)).map(move |(&place, &of)| GuildPart::Place {
                 row,
-                of: of(index),
+                of,
                 place,
             })
         });
-        let players =
-            (self.players.iter().enumerate()).map(move |(index, &shown)| GuildPart::Player {
-                of: of(index),
-                shown,
-            });
+        let players = (self.players.iter().zip(&self.of))
+            .map(|(&shown, &of)| GuildPart::Player { of, shown });
         places.chain(players)
     }
 }
@@ -210,10 +210,10 @@ pub fn thieves_guild(
 }
 
 /// The Thieves' Guild at `level` (TWN-TAV-007 to -009; a Den of Thieves' at [`DEN_LEVEL`]): the
-/// rows the level shows, each its places ([`GuildRanking`]), and every player's parts
-/// ([`GuildPlayer`]). From level 3 the original also shows each player's tactic: not shown
-/// (`TWN-STUB-18`).
-// rule: TWN-TAV-007, TWN-TAV-008, TWN-TAV-009
+/// players it shows (every player but a defeated one, GAM-END-003), the rows the level shows, each
+/// its places among them ([`GuildRanking`]), and each one's parts ([`GuildPlayer`]). From level 3
+/// the original also shows each player's tactic: not shown (`TWN-STUB-18`).
+// rule: TWN-TAV-007, TWN-TAV-008, TWN-TAV-009, GAM-END-003
 pub(crate) fn thieves_guild_at(
     state: &GameState,
     rules: &GameRuleset,
@@ -222,6 +222,7 @@ pub(crate) fn thieves_guild_at(
     let players: Vec<PlayerId> = (0..=u8::MAX)
         .take(state.players())
         .map(PlayerId::new)
+        .filter(|&player| state.defeated(player).is_none())
         .collect();
     let shown = match level {
         0 | 1 => 2,
@@ -243,7 +244,7 @@ pub(crate) fn thieves_guild_at(
         })
         .collect();
     // stub: TWN-STUB-18 (the players' tactics from level 3: the computer's play, E13)
-    let players = (players.iter())
+    let parts = (players.iter())
         .map(|&player| GuildPlayer {
             hero: if level >= 1 {
                 best_hero(state, rules, player, level)
@@ -260,7 +261,8 @@ pub(crate) fn thieves_guild_at(
     ThievesGuildView {
         level,
         rows,
-        players,
+        of: players,
+        players: parts,
     }
 }
 

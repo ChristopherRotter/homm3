@@ -33,7 +33,10 @@ fn setup_of(rules: &GameRuleset, allied: bool) -> GameSetup {
 }
 
 fn game(rules: &GameRuleset) -> GameState {
-    GameState::new(rules, &setup_of(rules, true), 1).unwrap()
+    // E10 decision 27: the allied pair's game would end at its first check.
+    GameState::new(rules, &setup_of(rules, true), 1)
+        .unwrap()
+        .endless_if_one_team()
 }
 
 /// Red's hero's step onto blue's hero's tile: its events but the steps.
@@ -358,7 +361,9 @@ fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
         ..setup.heroes[0].clone()
     });
     setup.heroes[2].details.skills = Some(vec![]);
-    let mut game = GameState::new(&rules, &setup, 1).unwrap();
+    let mut game = GameState::new(&rules, &setup, 1)
+        .unwrap()
+        .endless_if_one_team();
     let learned = |player, hero, k| GameEvent::HeroChanged {
         player,
         hero,
@@ -520,7 +525,9 @@ fn what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it()
         if allied {
             setup.players[1].team = 0;
         }
-        let mut state = GameState::new(&rules, &setup, 7).unwrap();
+        let mut state = GameState::new(&rules, &setup, 7)
+            .unwrap()
+            .endless_if_one_team();
         play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
         let events = play(&mut state, &rules, RED, ACCEPT).unwrap();
         let known: Vec<GameEvent> = events

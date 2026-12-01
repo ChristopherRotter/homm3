@@ -56,16 +56,21 @@ impl SystemCommand {
 ///
 /// # Errors
 ///
-/// The player's command's errors; for an answer without a default `UnknownPlayer`, then
-/// `BattleOpen` when the first decision is a battle, else `NoDecision`. The state is then
-/// unchanged.
-// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003
+/// First, since E10 T4, `Defeated` for a defeated player (GAM-END-003; design note §11: it acts
+/// no more); then the player's command's errors; for an answer without a default
+/// `UnknownPlayer`, then `BattleOpen` when the first decision is a battle, else `NoDecision`. The
+/// state is then unchanged.
+// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-END-003
 pub(crate) fn run<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
     command: SystemCommand,
     sink: &mut S,
 ) -> Result<(), GameCommandError> {
+    let player = command.player();
+    if state.defeated(player).is_some() {
+        return Err(GameCommandError::Defeated(player));
+    }
     match command {
         SystemCommand::EndTurn { player } => state.end_turn(rules, player, sink),
         SystemCommand::Answer { player } => match crate::default_answer(state, rules, player) {
