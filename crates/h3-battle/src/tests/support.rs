@@ -1692,7 +1692,7 @@ pub fn ruleset_with(profile: &str, edit: impl FnOnce(&mut BattleParamsDef)) -> B
 }
 
 /// The core and battle definitions of test creatures `table`.
-fn creature_defs(table: &[Creature]) -> (Vec<CreatureDef>, Vec<BattleCreatureDef>) {
+pub fn creature_defs(table: &[Creature]) -> (Vec<CreatureDef>, Vec<BattleCreatureDef>) {
     let mut creatures = Vec::new();
     let mut battle_creatures = Vec::new();
     for &(name, attack, defense, damage_min, damage_max, hit_points, speed, traits) in table {

@@ -831,7 +831,19 @@ kind — shooting machine, ammo supply, first aid — mirrored for the defender,
 machine's kind follows from its data: flag `shooter`, ability `ammo_supply` or ability
 `first_aid`. Since E04a T4a the compiler also checks that the positions leave room for two-hex
 machines: each front hex has a hex behind it on the field (a two-hex machine's position), and no
-two footprints of either side (the defender's mirrored) share a hex. Since E04a T8 `tactics_zone_columns` (one width per skill
+two footprints of either side (the defender's mirrored) share a hex. These are the three
+**roles'** places (a role is a machine's behaviour, a closed set in code); every war machine of a
+role takes its role's place, so a side fields one machine per role. **Since pack format v54**
+(E18's CT-4) a pack may give a machine a place of its own beside its role's with a
+`[[war_machine]]` row (`creature = "cannon"`, `position = [x, y]`, the same front-hex rule; a
+machine that replaces SoD's of its role needs none): the rows of the enabled packs, in load
+order, follow the three places as further kinds, at most four kinds in all (the engine's
+capacity, room for HotA's Cannon beside the Ballista); a row's creature must be a placed war
+machine (flag `war_machine` with a role, not the Catapult or a turret) of the pack's dependency
+closure, in one row at most, its footprints apart from every other kind's. A row's machine
+records after its role's place (the original's order: the Catapult, the Ballista, the First Aid
+Tent, the Ammo Cart) and takes the army slot after the turrets'; rows are hashed only when there
+are any (battle part hash v8 kept). Since E04a T8 `tactics_zone_columns` (one width per skill
 level: the tactics zone of a side whose Tactics level exceeds the enemy's by `d` is
 `tactics_zone_columns[d - 1]` columns wide, each between 1 and the standable columns; `[3, 5, 7]`
 in `base`, BAT-TAC-001; ruleset hash v12). Since E04a T9b the optional `surrender = { resource,

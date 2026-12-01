@@ -22,7 +22,7 @@ use h3_content_battle::{
     LevelValues, MASTERY_NAMES, ObstacleDef, ObstacleKind, ObstacleShape, SiegeDef, SiegeFieldDef,
     SpecialistBonus, SpellAi, SpellAiKind, SpellAiKinds, SpellArea, SpellChain, SpellEffect,
     SpellMagic, SpellPolarity, SpellTarget, SurrenderDef, TargetConditions, TargetSide,
-    TimedChange, Usefulness, WallKind, WallTarget,
+    TimedChange, Usefulness, WallKind, WallTarget, WarMachineDef,
 };
 use h3_contracts::BattleSetup;
 use h3_pack::{PackError, reference, references};
@@ -157,6 +157,18 @@ struct BattleFile {
     creature_override: Vec<OverrideDto>,
     #[serde(default)]
     spell: Vec<SpellDto>,
+    /// Pack format v54 (E18's CT-4).
+    #[serde(default)]
+    war_machine: Vec<WarMachineDto>,
+}
+
+/// `[[war_machine]]`: a war machine with a place of its own beside its role's (pack format v54,
+/// E18's CT-4; `h3_content_battle::WarMachineDef`).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WarMachineDto {
+    creature: String,
+    position: [u8; 2],
 }
 
 #[derive(Deserialize)]
@@ -1339,9 +1351,20 @@ pub fn parse_battle(manifest: &PackManifest, text: &str) -> Result<BattlePack, B
             })
         })
         .collect::<Result<Vec<_>, KeyError>>()?;
+    let war_machines = file
+        .war_machine
+        .into_iter()
+        .map(|w| {
+            Ok(WarMachineDef {
+                creature: reference(pack_id, &w.creature)?,
+                position: w.position,
+            })
+        })
+        .collect::<Result<Vec<_>, KeyError>>()?;
     Ok(BattlePack {
         battlefields,
         sieges,
+        war_machines,
         obstacles,
         creatures,
         creature_overrides,

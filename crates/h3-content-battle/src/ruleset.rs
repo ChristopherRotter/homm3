@@ -22,6 +22,7 @@ use h3_kernel::{CanonicalHash, Handle, StateHasher};
 use crate::ability::{self, Ability, AbilityDef, CompiledAbility};
 use crate::battlefield::{self, Battlefield, BattlefieldId};
 use crate::error::BattleCompileError;
+use crate::machines::{self, MachineKind, MachineRole};
 use crate::pack::{BattleCreaturePatch, BattlePack, BattleParamsDef, BattleSpellDef};
 use crate::params::{self, BattleParams, MAX_AURA_VALUES, SurrenderParams};
 use crate::siege::{self, Siege, SiegeField};
@@ -173,6 +174,8 @@ pub struct BattleRuleset {
     battle: BattleParams,
     siege_field: Option<SiegeField>,
     sieges: Vec<Siege>,
+    /// The war machine kinds: the roles' places, then the packs' rows (CT-4).
+    machines: Vec<MachineKind>,
     hash: u64,
 }
 
@@ -189,6 +192,8 @@ struct Tables<'a> {
     spells: Vec<Option<SpellRow>>,
     battle: Option<(&'a BattleParamsDef, Option<SurrenderParams>)>,
     sieges: Vec<Siege>,
+    /// The packs' `[[war_machine]]` rows in load order.
+    war_machines: Vec<(CreatureTypeId, [u8; 2])>,
 }
 
 /// What the pack being compiled may refer to: the core's content of its dependency closure.
@@ -300,6 +305,7 @@ impl BattleRuleset {
             spells: (0..core.spells().len()).map(|_| None).collect(),
             battle: None,
             sieges: Vec::new(),
+            war_machines: Vec::new(),
         };
         for (pack, closure) in &order {
             let scope = Scope {
@@ -386,6 +392,17 @@ impl BattleRuleset {
         for b in &tables.battlefields {
             battlefield::validate(b, &battle)?;
         }
+        // rule: BAT-WAR-001
+        let machines = machines::compile(
+            &battle.war_machine_positions,
+            &tables.war_machines,
+            (battle.field.width, battle.field.height),
+            |id| {
+                let i = id.index();
+                MachineRole::of(creatures.get(i)?, abilities.get(i)?)
+            },
+        )
+        .map_err(BattleCompileError::InvalidBattleParams)?;
         // Battle modifier pools are sized by the number of distinct aura values (ADR-0012 §3).
         let auras: BTreeSet<u32> = abilities
             .iter()
@@ -405,6 +422,7 @@ impl BattleRuleset {
             battle,
             siege_field,
             sieges: tables.sieges,
+            machines,
             hash: 0,
         };
         part.hash = h3_kernel::hash::hash_of(&part);
@@ -432,6 +450,26 @@ impl BattleRuleset {
     /// shadows the core's [`Ruleset::creature`]).
     pub fn creature(&self, id: CreatureTypeId) -> Option<&CreatureType> {
         self.creatures.get(id.index())
+    }
+
+    /// The war machine kinds a battle places (BAT-WAR-001, CT-4): the roles' places in
+    /// [`MachineRole::ALL`]'s order, then the packs' `[[war_machine]]` rows in load order; at most
+    /// [`crate::MAX_WAR_MACHINE_KINDS`].
+    pub fn war_machine_kinds(&self) -> &[MachineKind] {
+        &self.machines
+    }
+
+    /// The kind (an index of [`BattleRuleset::war_machine_kinds`]) and role of war machine
+    /// `id`: its pack row's, else its role's place; `None` for a creature the battle does not
+    /// place as a war machine (no war machine, the Catapult, a turret).
+    pub fn war_machine_kind(&self, id: CreatureTypeId) -> Option<(usize, MachineRole)> {
+        let role = MachineRole::of(self.creature(id)?, self.abilities(id))?;
+        let row = self
+            .machines
+            .iter()
+            .position(|k| k.creature == Some(id))
+            .unwrap_or(role.index());
+        Some((row, role))
     }
 
     /// The abilities of a creature type (empty for unknown handles), in pack order.
@@ -526,7 +564,9 @@ impl CanonicalHash for BattleRuleset {
     /// percent, casts per round, side stack limit); spells in handle
     /// order (polarity, battle magic, counters, dispels, spares, `tests_as`, `summons`, the AI
     /// kinds and values, v7); the
-    /// siege field as presence flag + its encoding; the siege records as length + each's. Neither
+    /// siege field as presence flag + its encoding; the siege records as length + each's; the packs'
+    /// war machine rows only when there are any (CT-4: length + each's creature handle and hex,
+    /// so a ruleset without rows keeps the v8 hash). Neither
     /// the core's hash nor the copies of core fields (speed, flags, the spells' data rows) are
     /// part of it: replays record both hashes.
     fn hash_into(&self, h: &mut StateHasher) {
@@ -589,6 +629,7 @@ impl CanonicalHash for BattleRuleset {
         for s in &self.sieges {
             s.hash_into(h);
         }
+        machines::hash_rows(&self.machines, h);
     }
 }
 
@@ -812,6 +853,10 @@ fn compile_pack<'a>(
         if apply {
             (*stats, *abils) = (s, a);
         }
+    }
+    for def in &pack.war_machines {
+        let creature = scope.creature(&def.creature)?;
+        tables.war_machines.push((creature, def.position));
     }
     if let Some(b) = &pack.battle {
         if tables.battle.is_some() {

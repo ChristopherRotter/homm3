@@ -3238,3 +3238,41 @@ fn a_specialist_table_has_one_to_eight_levels() {
         ));
     }
 }
+
+/// E18's CT-4: `[[war_machine]]` rows (pack format v54) give a war machine a place of its own;
+/// the compiler checks them (`h3_content_battle::MachineKind`).
+#[test]
+fn war_machine_rows_parse_and_compile() {
+    let row = |text: &str| {
+        Texts::new(
+            &SYNTHETIC_PACK.core,
+            &format!("{}\n[[war_machine]]\n{text}\n", SYNTHETIC_PACK.battle),
+        )
+    };
+    let beside = row("creature = \"bolt_thrower\"\nposition = [3, 5]");
+    let (_, pack) = parse_pack_parts(&beside).unwrap();
+    assert_eq!(
+        pack.war_machines,
+        [WarMachineDef {
+            creature: ContentKey::parse("synthetic:bolt_thrower").unwrap(),
+            position: [3, 5],
+        }]
+    );
+    let r = compile(&[&beside], "synthetic:faithful").unwrap();
+    assert_eq!(r.war_machine_kinds().len(), 4);
+    assert!(matches!(
+        parse_pack(&row("creature = \"a b\"\nposition = [3, 5]")),
+        Err(BattlePackError::Key(_))
+    ));
+    assert!(matches!(
+        parse_pack(&row("creature = \"bolt_thrower\"\nposition = [3, 5]\nslot = 1")),
+        Err(BattlePackError::Syntax(_))
+    ));
+    assert!(matches!(
+        compile(
+            &[&row("creature = \"bolt_thrower\"\nposition = [1, 3]")],
+            "synthetic:faithful"
+        ),
+        Err(BattlePackError::Battle(_))
+    ));
+}

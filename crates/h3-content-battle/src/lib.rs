@@ -26,6 +26,7 @@ extern crate alloc;
 mod ability;
 mod battlefield;
 mod error;
+mod machines;
 mod pack;
 mod params;
 mod ruleset;
@@ -40,13 +41,14 @@ pub use battlefield::{
     MAX_BATTLEFIELD_CHANGE,
 };
 pub use error::BattleCompileError;
+pub use machines::{MACHINE_ROLES, MAX_WAR_MACHINE_KINDS, MachineKind, MachineRole, WarMachineDef};
 pub use pack::{
     BattleCreatureDef, BattleCreatureOverride, BattleCreaturePatch, BattlePack, BattleParamsDef,
     BattleSpellDef, ObstacleDef, SurrenderDef,
 };
 pub use params::{
     BattleParams, FieldParams, MAX_AURA_VALUES, MAX_FIELD_HEXES, MAX_ROLL_LEVELS, MAX_SIDE_STACKS,
-    RollTable, SurrenderParams, WAR_MACHINE_KINDS,
+    RollTable, SurrenderParams,
 };
 pub use ruleset::{
     BATTLE_RULESET_HASH_VERSION, BattleRuleset, BattleSpell, CreatureType, MAX_SUMMON_SPELLS,
