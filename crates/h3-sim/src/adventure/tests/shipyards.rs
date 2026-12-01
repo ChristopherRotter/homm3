@@ -106,7 +106,9 @@ fn boat_built(events: &[GameEvent]) -> bool {
 fn build_boat_is_an_entry_whose_tile_is_the_shipyard_s_anchor() {
     let rules = &*FAITHFUL;
     let setup = shipyard_setup(rules, 1);
-    let mut env = AdventureEnv::new(rules.clone(), Arc::clone(&setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(rules.clone(), Arc::clone(&setup), 1, 0)
+        .unwrap()
+        .endless();
     let state = env.state();
     let [red, blue] = shipyards(&setup)[..] else {
         panic!("two Shipyards")
@@ -172,7 +174,9 @@ fn build_boat_is_an_entry_whose_tile_is_the_shipyard_s_anchor() {
 #[test]
 fn the_random_agent_builds_boats() {
     let rules = &*FAITHFUL;
-    let mut env = AdventureEnv::new(rules.clone(), shipyard_setup(rules, 0), 3, 8).unwrap();
+    let mut env = AdventureEnv::new(rules.clone(), shipyard_setup(rules, 0), 3, 8)
+        .unwrap()
+        .endless();
     let mut rng = Rng::for_stream(5, StreamId::AGENT);
     let mut built = 0;
     loop {

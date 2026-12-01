@@ -71,7 +71,9 @@ fn creature(key: &str) -> CreatureTypeId {
 fn hired(key: &str) -> (AdventureEnv, Vec<GameCommand>) {
     let setup = beside(&HIRING, h3_game::DEFAULT_DIFFICULTY, key);
     let at = charts(&setup)[0];
-    let mut env = AdventureEnv::new(HIRING.clone(), setup, 1, 0).unwrap();
+    let mut env = AdventureEnv::new(HIRING.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), at).unwrap();
     let mut commands = Vec::new();
     for action in [Action::move_to(0, tile), Action::accept()] {

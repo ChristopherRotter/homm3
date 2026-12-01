@@ -1,6 +1,14 @@
 //! The adventure environment: one game on an adventure map (ADR-0017 point 8, E08 T9a), its
 //! battles included (E08 T19b1: a player in a battle acts in the battle phase), a battle's unowned
 //! side played from the neutral seat (E08 T20b3a: [`Seat::Neutral`], as the system actor).
+//!
+//! **The game's end** (E10 T6b, the env's terminal; design note `E10-design.md` §16): the env's
+//! games end by the rules (GAM-END-001 to -007): a step reports the players it defeated
+//! ([`StepResult::defeated`]) and the game's result once it ended ([`StepResult::result`]), the
+//! episode's terminal; a defeated player is never to move, and nobody is once the game is over. A
+//! reset starts a fresh game. [`AdventureEnv::endless`] is the fixtures' switch (E10 decision 26):
+//! the env's games made endless, as the E08 fixture maps' long workloads and tests need (their
+//! players start without a town, or with nothing).
 
 use std::fmt;
 use std::sync::Arc;
@@ -8,8 +16,8 @@ use std::sync::Arc;
 use h3_battle::LegalCommands;
 use h3_contracts::PlayerId;
 use h3_game::{
-    GameCommand, GameCommandError, GameObservation, GameRuleset, GameSetup, GameSetupError,
-    GameState, Sink, Viewer, apply, observe,
+    GameCommand, GameCommandError, GameObservation, GameResult, GameRuleset, GameSetup,
+    GameSetupError, GameState, Sink, Viewer, apply, observe,
 };
 
 use super::action::{self, Action, BuildingMask, EntryMask, Phase, Seat};
@@ -17,11 +25,65 @@ use super::action::{self, Action, BuildingMask, EntryMask, Phase, Seat};
 /// Result of one environment step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepResult {
-    /// The episode is over. Increment 1 has no victory or defeat: an episode ends only by its day
-    /// limit.
+    /// The episode is over: the game ended ([`Self::result`], a terminal) or the day limit passed
+    /// ([`Self::truncated`]).
     pub done: bool,
-    /// The episode was cut off by the day limit (an RL truncation, not a game rule).
+    /// The episode was cut off by the day limit (an RL truncation, not a game rule); never at the
+    /// game's end.
     pub truncated: bool,
+    /// The game's result when this step ended the game (GAM-END-004, -005, -007; E10 T6b): the
+    /// episode's terminal, its winner a team or none. `None` while the game goes on.
+    pub result: Option<GameResult>,
+    /// The players this step defeated (GAM-END-001 to -003; E10 T6b), each told once, at the step
+    /// whose check defeated it: their defeats are the state's (`GameState::defeated`).
+    pub defeated: Players,
+}
+
+/// A set of a game's players (at most eight, a colour each): [`StepResult::defeated`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Players(u8);
+
+impl Players {
+    /// No player.
+    pub const NONE: Self = Self(0);
+
+    /// The players of `state` a check has defeated (GAM-END-003).
+    fn defeated(state: &GameState) -> Self {
+        (0..=u8::MAX)
+            .take(state.players())
+            .map(PlayerId::new)
+            .filter(|&player| state.defeated(player).is_some())
+            .fold(Self::NONE, |set, player| set.with(player))
+    }
+
+    /// The set with `player` added (a player beyond the eighth is none of a set's).
+    #[must_use]
+    pub fn with(self, player: PlayerId) -> Self {
+        match 1u8.checked_shl(u32::from(player.raw())) {
+            Some(bit) => Self(self.0 | bit),
+            None => self,
+        }
+    }
+
+    /// Whether `player` is in the set.
+    pub fn contains(self, player: PlayerId) -> bool {
+        match 1u8.checked_shl(u32::from(player.raw())) {
+            Some(bit) => self.0 & bit != 0,
+            None => false,
+        }
+    }
+
+    /// Whether the set is empty.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// The players of the set, in id order.
+    pub fn iter(self) -> impl Iterator<Item = PlayerId> {
+        (0..8u8)
+            .map(PlayerId::new)
+            .filter(move |&player| self.contains(player))
+    }
 }
 
 /// Why a step was refused. The environment is unchanged.
@@ -47,12 +109,16 @@ impl fmt::Display for StepError {
 
 impl std::error::Error for StepError {}
 
-/// The env's game of `setup` with `seed`, made endless (`GameState::endless`, E10 decision 26:
-/// it defeats nobody and never ends). *Agent's call* (E10 T4): until E10 T6 gives the env its
-/// terminal (the step that reports the game's result), an env's game must not end, or its seats
-/// would have nothing to play with no episode over; T6 builds its games by the rules.
-fn build(rules: &GameRuleset, setup: &GameSetup, seed: u64) -> Result<GameState, GameSetupError> {
-    Ok(GameState::new(rules, setup, seed)?.endless())
+/// The env's game of `setup` with `seed`, made endless when `endless` (`GameState::endless`, E10
+/// decision 26: it defeats nobody and never ends), else by the rules (E10 T6b).
+fn build(
+    rules: &GameRuleset,
+    setup: &GameSetup,
+    seed: u64,
+    endless: bool,
+) -> Result<GameState, GameSetupError> {
+    let state = GameState::new(rules, setup, seed)?;
+    Ok(if endless { state.endless() } else { state })
 }
 
 /// A game on an adventure map as an RL environment, driven through `h3-game` as a player drives
@@ -67,12 +133,18 @@ pub struct AdventureEnv {
     state: GameState,
     steps: u32,
     max_days: u32,
+    /// The fixtures' switch ([`Self::endless`]): every game of the env, a reset's too, endless.
+    endless: bool,
+    /// The players defeated so far ([`StepResult::defeated`] tells each step's new ones).
+    defeated: Players,
 }
 
 impl AdventureEnv {
-    /// A new environment; the game starts with `seed` at the setup's difficulty, endless until E10
-    /// T6 gives the env its terminal (`GameState::endless`; so are a reset's). Episodes are
-    /// truncated when day `max_days + 1` starts, after `max_days` whole days (0 = no limit).
+    /// A new environment; the game starts with `seed` at the setup's difficulty and ends by the
+    /// rules (E10 T6b: a step reports each defeat and the game's result, the episode's terminal).
+    /// Episodes are also truncated when day `max_days + 1` starts, after `max_days` whole days
+    /// (0 = no limit). A game built with no human player plays to one team (`GameState::new`): a
+    /// day limit bounds it.
     ///
     /// # Errors
     ///
@@ -83,17 +155,32 @@ impl AdventureEnv {
         seed: u64,
         max_days: u32,
     ) -> Result<Self, GameSetupError> {
-        let state = build(&rules, &setup, seed)?;
+        let state = build(&rules, &setup, seed, false)?;
         Ok(Self {
             rules,
             setup,
             state,
             steps: 0,
             max_days,
+            endless: false,
+            defeated: Players::NONE,
         })
     }
 
-    /// Restarts the game with a new seed at the last game's difficulty.
+    /// The fixtures' switch (E10 decision 26): the env's game made endless (`GameState::endless`:
+    /// every check runs and keeps the days, but nobody is defeated and the game never ends), and
+    /// so every reset's game. For the long workloads and tests on the E08 fixture maps, whose
+    /// players start without a town or with nothing; called on an env just made, before its first
+    /// step. Never an agent's game of a real map (a shipped map's or a hosted one's).
+    #[must_use]
+    pub fn endless(mut self) -> Self {
+        self.endless = true;
+        self.state = self.state.endless();
+        self
+    }
+
+    /// Restarts the game with a new seed at the last game's difficulty: a fresh game, endless when
+    /// the env is ([`Self::endless`]).
     ///
     /// # Errors
     ///
@@ -119,9 +206,10 @@ impl AdventureEnv {
         if setup.difficulty != difficulty {
             Arc::make_mut(&mut setup).difficulty = difficulty;
         }
-        self.state = build(&self.rules, &setup, seed)?;
+        self.state = build(&self.rules, &setup, seed, self.endless)?;
         self.setup = setup;
         self.steps = 0;
+        self.defeated = Players::NONE;
         Ok(())
     }
 
@@ -130,9 +218,19 @@ impl AdventureEnv {
         self.setup.difficulty
     }
 
-    /// Whether the episode is over: the day limit passed.
+    /// Whether the episode is over: the game ended (GAM-END-007, E10 T6b) or the day limit passed.
     pub fn is_done(&self) -> bool {
+        self.state.is_over() || self.past_limit()
+    }
+
+    /// Whether the day limit passed.
+    fn past_limit(&self) -> bool {
         self.max_days != 0 && self.state.day() > self.max_days
+    }
+
+    /// The game's result, once it ended (GAM-END-007; `GameState::result`).
+    pub fn result(&self) -> Option<GameResult> {
+        self.state.result()
     }
 
     /// The seats that may act now (ADR-0017 point 8): the players in id order, those of the turn
@@ -141,7 +239,9 @@ impl AdventureEnv {
     /// outside its turn); then the neutral seat while a battle's side to act is owned by no player
     /// (a wandering monster's, E08 T20b3a: the caller plays it with a policy of its choice, the
     /// random agent until the battle lane ports the original's battle AI, decision 27); none once
-    /// the episode is over. While a level-up is open the game waits for it (ADR-0017 point 6,
+    /// the episode is over (the game's end, E10 T6b, or the day limit). A defeated player is never
+    /// to move (GAM-END-003: its turn ended at its defeat, its decisions dropped, and no turn of
+    /// its starts again). While a level-up is open the game waits for it (ADR-0017 point 6,
     /// E08 T30): its owner alone, in its turn or not (a defender that won a battle answers before
     /// the player whose turn runs goes on).
     pub fn to_move(&self) -> impl Iterator<Item = Seat> + '_ {
@@ -354,10 +454,16 @@ impl AdventureEnv {
         )
         .map_err(StepError::Rejected)?;
         self.steps = self.steps.saturating_add(1);
-        let done = self.is_done();
+        let result = self.state.result();
+        let defeated = Players::defeated(&self.state);
+        let new = Players(defeated.0 & !self.defeated.0);
+        self.defeated = defeated;
+        let truncated = result.is_none() && self.past_limit();
         Ok(StepResult {
-            done,
-            truncated: done,
+            done: result.is_some() || truncated,
+            truncated,
+            result,
+            defeated: new,
         })
     }
 

@@ -12,6 +12,7 @@ description = "the reachable-tiles query of every hero in a boat of the acting p
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-sea-144.h3m",
     "--workload",

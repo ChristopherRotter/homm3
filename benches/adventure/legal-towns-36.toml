@@ -12,6 +12,7 @@ description = "E09 T19c2 (the town epic's design note §32): the legal commands 
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-towns-36.h3m",
     "--workload",

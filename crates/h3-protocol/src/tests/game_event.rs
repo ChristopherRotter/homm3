@@ -2379,7 +2379,10 @@ fn check_played(map: &[u8], seed: u64, steps: usize, met: &mut BTreeSet<String>)
     let rules = &*RULES;
     let m = h3_map::read(map, &h3_map::Limits::default()).unwrap();
     let setup = std::sync::Arc::new(h3_map::import(&m, rules).unwrap());
-    let mut env = AdventureEnv::new(rules.clone(), setup, seed, 28).unwrap();
+    // The fixtures' switch (E10 decision 26): the maps' players start without a town.
+    let mut env = AdventureEnv::new(rules.clone(), setup, seed, 28)
+        .unwrap()
+        .endless();
     let mut rng = Rng::for_stream(seed, StreamId::AGENT);
     let mut checked = 0;
     for step in 0..steps {

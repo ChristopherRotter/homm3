@@ -12,6 +12,7 @@ description = "the reachable-tiles query of every hero of the acting player, wal
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-banks-144.h3m",
     "--workload",

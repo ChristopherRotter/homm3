@@ -12,6 +12,7 @@ description = "the step that starts day 8 (the last EndTurn of day 7: the week's
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-towns-36.h3m",
     "--workload",

@@ -12,6 +12,7 @@ description = "the step that starts day 29, a creature month's and week 5's, in 
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-economy-144.h3m",
     "--workload",

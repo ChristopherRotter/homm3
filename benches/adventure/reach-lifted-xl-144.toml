@@ -12,6 +12,7 @@ description = "the reachable-tiles query of every flying or water-walking hero o
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-xl-144.h3m",
     "--workload",
