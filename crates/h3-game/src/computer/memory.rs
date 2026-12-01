@@ -14,7 +14,9 @@
 //! the only fields the original carries into the next turn, kept outside the turn's frame. Since
 //! T2j the turn's selected hero with its danger map (the original's turn buffer, CPU-WLK-010), the
 //! points the policy took from its heroes beyond the state's (CPU-WLK-011) and the walk in
-//! progress (`super::walk::Walk`, CPU-WLK-001), which may span several calls.
+//! progress (`super::walk::Walk`, CPU-WLK-001), which may span several calls. Since T2k the
+//! opt-in record of the turn's events (`super::trace`, [`Memory::record`]), beside the kept plans,
+//! which no encoding, hash or comparison reads.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -26,6 +28,7 @@ use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
+use super::trace::{Trace, TraceEvent};
 use super::walk::Walk;
 
 /// Version of [`Memory`]'s canonical encoding (`docs/08-work-process.md`, "Versions"; owned by
@@ -60,9 +63,10 @@ pub(super) struct Plan {
     pub(super) must_go: bool,
 }
 
-/// The heroes' kept plans, by hero in ascending id order.
+/// The heroes' kept plans, by hero in ascending id order; and the turn's record (E31 T2k), which
+/// the planning and the frame write to (every two records are equal: the plans alone compare).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct Plans(Vec<(HeroId, Plan)>);
+pub(super) struct Plans(Vec<(HeroId, Plan)>, pub(super) Trace);
 
 impl Plans {
     /// `hero`'s kept plan, if it has one.
@@ -228,8 +232,30 @@ impl Memory {
     pub const fn new() -> Self {
         Self {
             turn: None,
-            plans: Plans(Vec::new()),
+            plans: Plans(
+                Vec::new(),
+                Trace {
+                    on: false,
+                    events: Vec::new(),
+                },
+            ),
         }
+    }
+
+    /// Turns the record of the turn's events on or off (E31 T2k, `super::trace`): off by default;
+    /// it never changes a choice, the encoding, the hash or the memory's equality.
+    pub fn record(&mut self, on: bool) {
+        self.plans.1.on = on;
+    }
+
+    /// The events recorded since the last call, in order (none while the record is off).
+    pub fn take_record(&mut self) -> Vec<TraceEvent> {
+        core::mem::take(&mut self.plans.1.events)
+    }
+
+    /// Whether the memory holds the turn of `day` (the frame's start test, for the record).
+    pub(super) fn plays(&self, day: u32) -> bool {
+        self.turn.as_ref().is_some_and(|turn| turn.day == day)
     }
 
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`
@@ -469,7 +495,7 @@ impl Reader<'_> {
             };
             Some((hero, plan))
         })?;
-        Some(Plans(plans))
+        Some(Plans(plans, Trace::default()))
     }
 
     /// An `i32`.

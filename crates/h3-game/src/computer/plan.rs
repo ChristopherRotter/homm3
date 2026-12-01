@@ -32,6 +32,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
+use field::{Unnoised, noised};
 pub(super) use reach::{class_number, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
@@ -40,6 +41,7 @@ use super::memory::{Plan, Plans};
 use super::objects::{self, Asking, At};
 use super::start::Record;
 use super::towns::Asked;
+use super::trace::{TraceEvent, TracePlan, TraceSearch};
 use super::turn::towns_of;
 use crate::{GameRuleset, GameState};
 
@@ -383,6 +385,8 @@ impl Planner<'_> {
             best,
             cheapest,
             softened: Vec::new(),
+            scored: plans.1.on.then(Vec::new),
+            draws: plans.1.on.then(Vec::new),
         };
         let asked = (asking, kept);
         self.choose(
@@ -404,6 +408,27 @@ impl Planner<'_> {
             must_go: chosen.must_go,
         });
         plans.set(hero.id, plan);
+        let scored = choice.scored.take().unwrap_or_default();
+        let draws = choice.draws.take().unwrap_or_default();
+        plans.trace(|plans| {
+            TraceEvent::Search(TraceSearch {
+                hero: hero.id,
+                replan: self.mode == SearchMode::Replan,
+                budget,
+                short,
+                chosen: chosen.pos,
+                value: chosen.value,
+                cost: chosen.cost,
+                near: chosen.near,
+                must_go: chosen.must_go,
+                rate: choice.best,
+                score: *score,
+                candidates: candidates.iter().filter_map(|c| c.pos).collect(),
+                scored,
+                draws,
+                plan: plans.get(hero.id).map(TracePlan::from),
+            })
+        });
         (choice.best, short, Some(search))
     }
 
@@ -469,11 +494,30 @@ impl Planner<'_> {
 
 /// The choice's running state (`ai_hero_destination` 0x42E0B0's locals): the best rate R
 /// (`ebp − 0x28`), the best node cost (`ebp − 0x18`) and the nodes whose danger the score
-/// softened in this run (written into the hero's search, 0x42FACF).
+/// softened in this run (written into the hero's search, 0x42FACF); with the record on (E31 T2k)
+/// each scored candidate's tile and rate before the noise, and each draw of the noise with its
+/// candidate's tile.
 pub(super) struct Choice {
     pub(super) best: i32,
     pub(super) cheapest: i32,
     pub(super) softened: Vec<Pos>,
+    pub(super) scored: Option<Vec<(Pos, i32)>>,
+    pub(super) draws: Option<Vec<(Pos, u8)>>,
+}
+
+/// A candidate's rate (0x42EA2F..0x42EA61): its score `s` per 100 points of its cost `cost`
+/// above 100, at least 1 when the score is positive; the score else.
+fn rate_of(s: i32, cost: i32) -> i32 {
+    if s > 0 {
+        let per = if cost > 100 {
+            s.wrapping_mul(100) / cost
+        } else {
+            s
+        };
+        per.max(1)
+    } else {
+        s
+    }
 }
 
 impl Planner<'_> {
@@ -507,23 +551,18 @@ impl Planner<'_> {
             let node = place(search, pos);
             let beside = node.from == hero && entrance(objects::at(state, rules, pos).as_ref());
             let close = beside || (i32::from(node.cost) <= within && c.cost <= within);
-            let s = self.score(
-                &mut c,
-                &node,
-                (search, field, asked),
-                &mut choice.softened,
-                rng,
-            );
-            let rate = if s > 0 {
-                let per = if c.cost > 100 {
-                    s.wrapping_mul(100) / c.cost
-                } else {
-                    s
-                };
-                per.max(1)
-            } else {
-                s
-            };
+            let reads = (search, field, asked);
+            let unnoised: Unnoised = self.unnoised(&mut c, &node, reads, &mut choice.softened);
+            let (s, drawn) = noised(unnoised, rng);
+            let rate = rate_of(s, c.cost);
+            let before = || rate_of(unnoised.value(), c.cost);
+            choice
+                .scored
+                .iter_mut()
+                .for_each(|scored| scored.push((pos, before())));
+            if let (Some(draws), Some(draw)) = (choice.draws.as_mut(), drawn) {
+                draws.push((pos, draw));
+            }
             let near = close && self.near(&node, rate);
             if c.value == 0 && rate <= choice.best {
                 continue;

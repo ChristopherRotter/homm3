@@ -38,6 +38,7 @@ mod skills;
 mod spells;
 mod start;
 mod towns;
+mod trace;
 mod turn;
 mod vision;
 mod walk;
@@ -49,6 +50,7 @@ use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
+pub use trace::{TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
 use crate::{GameCommand, GameRuleset, GameState, default_answer};
 
