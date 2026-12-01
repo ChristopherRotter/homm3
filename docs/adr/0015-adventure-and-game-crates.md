@@ -88,7 +88,19 @@ input that must not build a state no sequence of commands could build (`docs/06-
      - **A hero on a town's blocked tile** right of its entrance is moved onto the entrance (the
        original's `placed_heroes_setup`, VCMI's "H3M format quirk"; TD-6 by the reading, E09
        decision 13); elsewhere on a town's blocked tiles it stays `Unsupported::HeroInTown` (none
-       on the shipped maps).
+       on the shipped maps). From E09 increment 7 (TWN-SET-010 amended; E09 decision 240;
+       `TWN-QUIRK-25`; design note `E09-design.md` §132), **a hero (not a prisoner) placed on, or
+       right of, the entrance of a town owned at the start by a player not of the hero's team**
+       (the map's teams) makes the map `Unsupported` (a new reason, T67b names it): the
+       original's step onto such a hero opens the town for the mover's team, no battle (T-29,
+       E09 decision 236 (2)), an exploit the engine does not import. No shipped map places one
+       (survey `E09-hero-buildings.md` §1.7, the census). A hero on, or right of, a **neutral**
+       town's entrance stays as today (moved onto the entrance, the town's visitor; the
+       original's and the engine's siege against it, no exploit), as does one of the owner's
+       team. Wherever the state still arises (a crafted save, a guard battle's aftermath), the
+       adventure's fallback holds (ADR-0016 point 3: another team's hero on a player's own
+       town's entrance is no visitor). The refusal reads the map's records alone, as the
+       import's other `Unsupported` cases, and draws nothing.
      - **The allowed heroes** are the map's set, an RoE-format map's with the Conflux heroes when
        the ruleset has them (by the packs, E09 decision 14) and never the campaign heroes; SoD's
        disposed heroes give their colour masks.
@@ -126,6 +138,9 @@ input that must not build a state no sequence of commands could build (`docs/06-
   criterion 1's census of the imported maps goes into `docs/formats/h3m.md`; the arbitrary-bytes
   property test covers the towns' and players' new fields with the rest; `h3-map`'s writer (the
   experiment maps' towns of a fixed faction, E04c T5b) gains what E09 needs in `src/writer/town*`.
+- E09's increment 7: the map import's version bumps (the refusal; the adventure lane's,
+  `cross-lane`, T67b, the next at merge); the census (design note `E09-design.md` §136) keeps
+  "no T-29 map" as a check of the original-data step, so no shipped map is refused.
 
 ## Amendment — R01, the content split (2026-10-13; proposed, for the user to confirm)
 
@@ -167,6 +182,9 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
 - E09: the import resolving a random town or drawing a starting hero (the import draws nothing,
   so a placeholder stays one until the game's build); a hero on any of a town's blocked tiles
   moved (TD-6: only the reading's case, E09 decision 13).
+- E09's increment 7 (`TWN-Q39`, decision 240): VCMI's fix alone, such maps imported and the
+  hero no visitor (recommended, not chosen); the engine's siege kept; the original's screen with
+  owner tests; T-29 `fix-optional`.
 
 ## Revision history
 
@@ -185,3 +203,8 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
   towns, the players' factions, choices and picks, the random hero, the main town's hero, a hero
   on a town's tile and the allowed heroes; `TownId`. Drafted in E09 T2a; batch TWN-1's outcome
   (T3c, survey `E09-towns.md` §15) changes none of it.
+- 2026-12-01 (E09 T65 `shared/`; E09 decisions 239 to 254; `TWN-Q39` to `TWN-Q41`): point 4
+  amended for E09 increment 7: a map placing a hero on, or right of, the entrance of a town
+  owned at the start by a player not of its team is `Unsupported` (T-29, `TWN-QUIRK-25`,
+  decision 240; the adventure's visitor the fallback); the Consequences and Alternatives.
+  Drafted in E09 T63 (design note `E09-design.md` Part I §132, §135), accepted at `TWN-Q41`.
