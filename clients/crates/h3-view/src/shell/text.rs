@@ -1,7 +1,7 @@
-//! The shell's headless driver (E27 M2 T3a): the `h3-view shell` command reads a word a line, each
-//! the ending of the screen on, and answers with the next screen: its name, the task that builds
-//! it and the words it takes (a text client before the window, as the battle's `connect` came
-//! before its window). The binary does the reading and the printing; the words are here.
+//! The shell's headless driver (E27 M2 T3a): the `h3-client shell` command reads a word a line,
+//! each the ending of the screen on, and answers with the next screen: its name, the task that
+//! builds it and the words it takes (a text client before the window, as the battle's `connect`
+//! came before its window). The binary does the reading and the printing; the words are here.
 
 use alloc::format;
 use alloc::string::String;

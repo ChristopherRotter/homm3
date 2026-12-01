@@ -375,7 +375,7 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
 /// viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
 /// the defaults, every key it binds one the adapter knows; and where it came from (E24 M3 T1b, as
 /// the map window's).
-pub(crate) fn load_keys<C: h3_ui::keys::Command>(
+pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
     let here = Path::new(KEYS_FILE);
@@ -2936,7 +2936,7 @@ fn save_settings(settings: &Settings, files: &SettingsFile<'_>) {
 /// Writes `text` to `path` whole or not at all (E17 M6 T7b, R4-5): into a sibling file first
 /// (its name and `.tmp`), renamed over `path`, so that a kill, a crash or a full disk in between
 /// leaves the old file; the sibling removed again when either step fails.
-pub(crate) fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".tmp");
     let sibling = path.with_file_name(name);

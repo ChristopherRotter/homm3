@@ -20,7 +20,9 @@ use crate::choose::{Ask, ChoiceZone, ChooseInput, Chosen, choose};
 use crate::generate::{Stream, Trace};
 use crate::generators::Content;
 use crate::guards::NewMonster;
-use crate::objects::{MONSTERS, NEIGHBOURS, ObjectFault, Objects, footprint_blocked};
+use crate::objects::{
+    BORDER_GUARDS, MONSTERS, NEIGHBOURS, ObjectFault, Objects, footprint_blocked,
+};
 use crate::painter::ROCK;
 
 /// The call site of a pile's target (`rmg_pile_build`, `rmg_pile_target_draw`): `rand() %`
@@ -41,9 +43,6 @@ pub(crate) const NO_BOX: [i32; 4] = [32_000, 32_000, -32_000, -32_000];
 
 /// The zone byte `rmg_pile_site_fits` tests the footprint with: none (a pile cell's, −1).
 const NO_ZONE: i32 = -1;
-
-/// The Border Guards' class (9): with the monsters' (54) `rmg_pile_site_fits`'s guard branch.
-pub(crate) const BORDER_GUARDS: u32 = 9;
 
 /// The first object's tries (`rmg_pile_fill` 0x54657B to 0x546585).
 const FIRST_TRIES: usize = 3;
@@ -72,6 +71,11 @@ pub(crate) enum Item {
     Treasure(Chosen),
     /// The guard monster (`rmg_pile_guard_place`, the last object).
     Guard(NewMonster),
+    /// A seer hut of this prototype, alone in its pile (`rmg_seer_hut_place`, RMG-TRS-010).
+    Hut(usize),
+    /// A Keymaster's Tent's Border Guard of this prototype, its pile's guard
+    /// (`rmg_keymaster_guard_pile_place`, RMG-TRS-009).
+    BorderGuard(usize),
 }
 
 impl PileObject {
@@ -97,6 +101,7 @@ impl Item {
         match self {
             Self::Treasure(chosen) => chosen.object.prototype,
             Self::Guard(monster) => monster.prototype,
+            Self::Hut(prototype) | Self::BorderGuard(prototype) => *prototype,
         }
     }
 }
@@ -168,6 +173,17 @@ impl Pile {
         index
     }
 
+    /// Where a pile's first object of `prototype` stands, untested (`rmg_pile_fill` 0x546592 to
+    /// 0x5465BC, `rmg_seer_hut_place` 0x54B632 to 0x54B664): ((W + width) / 2, (H + height) / 2,
+    /// 0), its template's +0x34 and +0x38, halved unsigned.
+    pub(crate) fn centre(&self, objects: &Objects, prototype: usize) -> [i32; 3] {
+        let shape = objects.prototypes()[prototype].shape;
+        let (w, h, _) = self.cells.size();
+        let half =
+            |side: i32, size: i32| (side.wrapping_add(size).cast_unsigned() >> 1).cast_signed();
+        [half(w, shape.width), half(h, shape.height), 0]
+    }
+
     /// Whether the pile's cell (x, y) is free for the box and the ring: off the pile's map, or
     /// with +0x28 bit 22 clear, bits 25 and 27 set and not rock ([`free`]).
     pub(crate) fn free_at(&self, x: i32, y: i32) -> bool {
@@ -215,11 +231,7 @@ impl Pile {
         else {
             return 0;
         };
-        let shape = objects.prototypes()[chosen.object.prototype].shape;
-        let (w, h, _) = self.cells.size();
-        let half =
-            |side: i32, size: i32| (side.wrapping_add(size).cast_unsigned() >> 1).cast_signed();
-        let at = [half(w, shape.width), half(h, shape.height), 0];
+        let at = self.centre(objects, chosen.object.prototype);
         let mut total = chosen.value;
         self.place(objects, Item::Treasure(chosen), at);
         let room = self.cells.cells().len();
@@ -523,7 +535,8 @@ pub(crate) fn target<T: Trace>(stream: &mut Stream<'_, T>, low: i32, high: i32) 
 /// again (`rmg_prison_object_release` 0x533C70: +0xF88's byte cleared, unchecked; a hero past
 /// `banned` left alone), the other kinds' slot 1 empty; then its prototype's use count less 1
 /// (`rmg_object_destroy` 0x5338D0), a quest artifact's seer hut's too
-/// (`rmg_quest_artifact_object_destroy` 0x5339F0 deletes it).
+/// (`rmg_quest_artifact_object_destroy` 0x5339F0 deletes it); a seer hut's and a Border Guard's
+/// slot 1 is empty too.
 // rule: RMG-TRS-012
 pub(crate) fn discard(item: &Item, objects: &mut Objects, banned: &mut [bool]) {
     match item {
@@ -539,7 +552,7 @@ pub(crate) fn discard(item: &Item, objects: &mut Objects, banned: &mut [bool]) {
             }
             objects.deleted(chosen.object.prototype);
         }
-        Item::Guard(monster) => objects.deleted(monster.prototype),
+        other => objects.deleted(other.prototype()),
     }
 }
 

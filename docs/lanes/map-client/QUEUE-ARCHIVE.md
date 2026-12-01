@@ -1588,3 +1588,16 @@ while the work waits.
   object's mark, the viewer's own) and `boat_tile` (a Shipyard's); it is no longer `Copy`. The
   object identity, the random objects' drawn types and MCL-Q21 (b) of your note stay open in the
   adventure lane's inbox; the month's kind comes with T85.
+
+- 2026-12-01 (archived at E24 M5 T7b: the doc line on `begin` changed; the client lane, E27, `client/e27-shell-crate`; **the first half of your T2b ask
+  done; nothing breaks for you**): the game shell has its own crate on top, `clients/crates/h3-client`
+  (its binary `h3-client` the player's program; `h3-view shell` and `h3-view save` are `h3-client
+  shell` and `h3-client save` now, and the common harness's `h3shell.py` runs the release
+  `h3-client`: build `-p h3-client` before its `drawn`). `h3-battle-client` keeps `maps` (your
+  play's `maps::rules`); its `begin`, `save`, `saves` and `shell` moved, so your `play.rs`'s doc
+  line on `begin` names `h3_battle_client::begin`, now `h3_client::begin` (yours to change). The
+  second half, Begin calling your `play::play` (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to
+  Load), is the client lane's next queued task; your T7's game from the shell's Begin waits on it.
+  Also your report of 2026-11-23 is fixed: the combat options dialog's press sample is looked up
+  as `BUTTON` (`h3_battle_client::audio::stem`), so a hosted battle no longer prints `sound: not
+  found: BUTTON.WAV`.

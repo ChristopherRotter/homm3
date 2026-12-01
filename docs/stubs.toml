@@ -190,7 +190,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-13"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
-# reason = "A game begun from the scenario screen (E27 decision 44, CLT-Q135 (a); M3 T6, design section 32) has its setup built and validated by the engine and kept (h3-battle-client's begin::Game), or a save loaded by the engine and kept (M4 T4b2, design section 40: save::Loaded), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: nothing hosts the game yet. Lifted by E24 M5 (the hot seat), which starts the game from the kept setup or state"
+# reason = "A game begun from the scenario screen (E27 decision 44, CLT-Q135 (a); M3 T6, design section 32) has its setup built and validated by the engine and kept (h3-client's begin::Game; h3-battle-client's until the shell's own crate, 2026-12-01), or a save loaded by the engine and kept (M4 T4b2, design section 40: save::Loaded), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: nothing hosts the game yet. Lifted by E24 M5 (the hot seat), which starts the game from the kept setup or state"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
@@ -250,6 +250,20 @@ epic   = "E16"
 # id     = "MCL-STUB-16"
 # where  = "clients/crates/h3-map-client/src/records.rs::play"
 # reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Lifted with the record player taking a defended battle from the viewer's record as play shows it, or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-17, a comment for the same reason; its marker `// stub: MCL-STUB-17` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-17"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A visit of an object class the client builds no find for tells nothing in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp): no box, though the original shows the object's, the hero's gain (the Idol's `OnceMarkChanged`, the Camp's `HeroChanged` `GainPrimary`) on the panels only at the view's next start, the mouse-over's mark still 'not visited'. The facts are the record's; the boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a, the primary-skill objects), as the Temple's and the Star Axis' are"
+# epic   = "E24"
+
+# MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-18"
+# where  = "clients/crates/h3-map-client/src/paint.rs::live_walks"
+# reason = "The objects of tiles a walk reveals in play are drawn as the map file has them until the view's next start (E24 M5 T7b, design section 5.39, found in the window): a random monster as its template's placeholder ('MON 3', Judgement Day's Griffins in Blue's day-3 view), an object another human took still standing (the Griffins Blue beat on day 4, in Red's day-6 view). The engine's reveal names the revealed tiles' objects (`GameReveal`'s objects), which the live walks do not lay over the map's; a view's start takes the engine's. Lifted with a walk's reveal laying its objects over the map's (the record player's too)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
@@ -378,13 +392,7 @@ epic   = "E31"
 [[stub]]
 id     = "RMG-STUB-1"
 where  = "crates/h3-rmg/src/generate.rs::generate"
-reason = "generate stops after step 10 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards; E14 T5c: the object generators built, valued and creating; E14 T5d: step 10's bands, piles, guards, placing and commit, its placed hooks not run, RMG-STUB-4): GeneratedMap holds no other objects and no teams yet. Steps 11 to 15 come with increments 5 and 6 (each step's cells checked against the phase oracle), the writer's content (the header, players, teams' draw, tiles, objects) with increment 7"
-epic   = "E14"
-
-[[stub]]
-id     = "RMG-STUB-4"
-where  = "crates/h3-rmg/src/treasures.rs::Banding::pile"
-reason = "Step 10's placed hooks are not run (E14 T5e, RMG-TRS-009 to -011): a placed Keymaster's Tent's (rmg_keymaster_object_placed 0x5338E0, none in faithful, RMG-QUIRK-27) and a seer hut's quest artifact's (rmg_quest_artifact_object_placed 0x533A50, rmg_seer_hut_place 0x54B490: its artifact drawn, the seer hut placed in a near zone or the object replaced, +0xF58 and +0x10B4 written) are reported to the trace (Trace::hook) and skipped, so from the first the stream and the map are not the original's (19 of the 25 corpus cases; h3-pack-rmg's corpus test compares their step 10 up to it)"
+reason = "generate stops after step 10 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards; E14 T5c: the object generators built, valued and creating; E14 T5d: step 10's bands, piles, guards, placing and commit; E14 T5e: step 10's placed hooks, the seer huts and the Keymaster's Tents' guarded piles in near zones): GeneratedMap holds no other objects and no teams yet. Steps 11 to 15 come with increments 5 and 6 (each step's cells checked against the phase oracle), the writer's content (the header, players, teams' draw, tiles, objects) with increment 7"
 epic   = "E14"
 
 [[stub]]

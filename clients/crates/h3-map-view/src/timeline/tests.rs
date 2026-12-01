@@ -1463,6 +1463,31 @@ fn a_paths_order() {
     assert_eq!(Direction::between(from, Pos { x: 2, y: 0, z: 0 }), None);
 }
 
+#[test]
+fn an_engine_path_keeps_its_order() {
+    // E24 M5 T7b: a path turning back beside its start (east, then north-west onto the tile north
+    // of the start) has two neighbours of the start: `chain` finds no order, the engine's order
+    // stands.
+    let from = Pos { x: 1, y: 1, z: 0 };
+    let arrows = [arrow(2, 1, 1), arrow(1, 0, 12)];
+    assert_eq!(chain(from, &arrows), None);
+    assert_eq!(
+        in_order(from, &arrows),
+        Some(vec![
+            (Direction::East, arrow(2, 1, 1)),
+            (Direction::NorthWest, arrow(1, 0, 12))
+        ])
+    );
+    // A step that is no neighbour's, or onto another level: none.
+    assert_eq!(in_order(from, &[arrow(3, 1, 1)]), None);
+    let below = Arrow {
+        at: Pos { x: 1, y: 2, z: 1 },
+        arrow: 1,
+    };
+    assert_eq!(in_order(from, &[below]), None);
+    assert_eq!(in_order(from, &[]), Some(vec![]));
+}
+
 /// A live start (the window's, E24 M2 T4b): `walking`'s map, hero and paths, the pointer at a
 /// point, a path shown at 0.
 fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
