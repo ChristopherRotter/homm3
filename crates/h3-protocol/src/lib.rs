@@ -317,7 +317,10 @@ pub mod wire;
 /// `GameObservation::days_without_town` (the viewer's own) and `GameObservation::result`;
 /// `ThievesGuild::of` (the players the guild shows, a defeated one left out: the rows' places and
 /// the players by their place in it, no longer by player id).
-pub const PROTOCOL_VERSION: u32 = 92;
+/// v93 (BAT-Q65 (b), the battle lane's, `cross-lane`): the automatic Ballista's turn handed to a
+/// side its setup marks (BAT-WAR-009): the command `Automatic { ask_no_more }`, the rejections
+/// `AutomaticOnly` and `NotAutomatic`, and each side's `SideView::leave_question`.
+pub const PROTOCOL_VERSION: u32 = 93;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

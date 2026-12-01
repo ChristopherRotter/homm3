@@ -218,7 +218,9 @@ fn encode_entry(state: &BattleState, ruleset: &BattleRuleset, command: Command) 
         Command::ShootWall { part } => {
             (usize::from(part) < MAX_WALL_TARGETS).then_some(WALL_SHOT_BASE + usize::from(part))
         }
-        Command::Cast { .. } | Command::CreatureCast { .. } => None,
+        // The automatic Ballista's turn is handed only to a side its setup marks (BAT-WAR-009),
+        // which the environment never does: no entry.
+        Command::Cast { .. } | Command::CreatureCast { .. } | Command::Automatic { .. } => None,
     }
 }
 

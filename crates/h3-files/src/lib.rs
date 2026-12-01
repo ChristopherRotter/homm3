@@ -6,11 +6,11 @@
 //! Moved out of `h3-cli`'s library, which the server and the tests had used for it (E16 M0's
 //! provisional edge). The adventure's files are [`adventure`] (adventure-owned, `lanes.toml`).
 //!
-//! Replay file format v31 (`fixtures/replays/*.toml` are examples):
+//! Replay file format v33 (`fixtures/replays/*.toml` are examples):
 //!
 //! ```toml
 //! [replay]
-//! format = 31
+//! format = 33
 //! engine = "0.1.0"
 //! scenario = "skirmish"
 //! seed = "7"                      # u64 as a decimal string
@@ -42,6 +42,8 @@
 //!                                 #   (format 31, CLT-Q4; omitted when not known)
 //! attacker_colour = 0             # each side's player colour, 0 red to 7 pink, for viewers
 //!                                 #   (format 31, CLT-Q6; omitted when not known)
+//! leave_question = ["defender"]   # the sides asked at their automatic Ballista's turn
+//!                                 #   (format 33, BAT-WAR-009; omitted when none)
 //!
 //! [setup.attacker_retreat]        # what the side's hero would lose by a retreat (format 30;
 //! experience = 5000               #   omitted when nothing is known): `RetreatEntry`, each
@@ -269,6 +271,8 @@ struct SetupEntry {
     attacker_colour: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     defender_colour: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    leave_question: Vec<String>,
     // Tables last: TOML writes values before tables.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     siege: Option<SiegeEntry>,
@@ -335,7 +339,9 @@ fn side_letter(side: BattleSide) -> &'static str {
 /// <stack>"` and `"<A|D> cast <spell> hex <hex>"` with the spell's handle (format 14), and a
 /// second target after the first, `"<A|D> cast <spell> stack <stack> hex <hex>"` (Teleport,
 /// format 17), and a stack's cast, `"<A|D> creature-cast stack <stack>"` (or `none`, `hex <hex>`;
-/// format 19), and a wall shot, `"<A|D> shoot-wall <part>"` (format 27).
+/// format 19), and a wall shot, `"<A|D> shoot-wall <part>"` (format 27), and the automatic
+/// Ballista's own turn, `"<A|D> automatic"` (`"<A|D> automatic ask-no-more"` with the question's
+/// Cancel; format 33, BAT-WAR-009).
 pub fn format_command(side: BattleSide, command: Command) -> String {
     let s = side_letter(side);
     let text = |t| match t {
@@ -366,6 +372,8 @@ pub fn format_command(side: BattleSide, command: Command) -> String {
         }
         Command::CreatureCast { target } => format!("{s} creature-cast {}", text(target)),
         Command::ShootWall { part } => format!("{s} shoot-wall {part}"),
+        Command::Automatic { ask_no_more: false } => format!("{s} automatic"),
+        Command::Automatic { ask_no_more: true } => format!("{s} automatic ask-no-more"),
     }
 }
 
@@ -429,6 +437,10 @@ pub fn parse_command(text: &str) -> Result<(BattleSide, Command), FileError> {
         },
         (Some("creature-cast"), 4) => Command::CreatureCast { target: target(2)? },
         (Some("shoot-wall"), 3) => Command::ShootWall { part: num(2)? },
+        (Some("automatic"), 2) => Command::Automatic { ask_no_more: false },
+        (Some("automatic"), 3) if parts.get(2) == Some(&"ask-no-more") => {
+            Command::Automatic { ask_no_more: true }
+        }
         _ => return Err(bad()),
     };
     Ok((side, command))
@@ -561,6 +573,7 @@ pub fn replay_to_toml(
             background: replay.setup.background,
             attacker_colour: replay.setup.colours[0],
             defender_colour: replay.setup.colours[1],
+            leave_question: h3_pack_battle::side_names(replay.setup.leave_question),
             attacker_hero: hero(&replay.setup.heroes[0])?,
             defender_hero: hero(&replay.setup.heroes[1])?,
             attacker_retreat: RetreatEntry::of(replay.setup.retreat[0]),
@@ -735,8 +748,8 @@ impl ReplayDoc {
                     .map_err(|e| FileError::Format(e.to_string()))?,
                 background: f.setup.background,
                 colours: [f.setup.attacker_colour, f.setup.defender_colour],
-                // The replay key follows with the battle's rule (BAT-Q65 (b)).
-                leave_question: [false; 2],
+                leave_question: h3_pack_battle::parse_sides(&f.setup.leave_question)
+                    .map_err(|e| FileError::Format(e.to_string()))?,
             },
             commands: f
                 .commands
@@ -812,6 +825,16 @@ mod tests {
             (BattleSide::Defender, Command::Surrender, "D surrender"),
             (
                 BattleSide::Attacker,
+                Command::Automatic { ask_no_more: false },
+                "A automatic",
+            ),
+            (
+                BattleSide::Defender,
+                Command::Automatic { ask_no_more: true },
+                "D automatic ask-no-more",
+            ),
+            (
+                BattleSide::Attacker,
                 Command::Cast {
                     spell: SpellId::from_raw(15),
                     target: CastTarget::Stack(StackId(9)),
@@ -883,6 +906,7 @@ mod tests {
             "A heal",
             "A heal 300",
             "A end-tactics now",
+            "A automatic now",
             "A cast",
             "A cast x none",
             "A cast 1",
