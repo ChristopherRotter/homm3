@@ -114,7 +114,8 @@ fn marketplace(
     town: TownId,
 ) -> Option<Marketplace> {
     let record = state.towns().get(town);
-    let market = record.and_then(|record| start::marketplace(rules.towns(), record).zip(Some(record)));
+    let market =
+        record.and_then(|record| start::marketplace(rules.towns(), record).zip(Some(record)));
     market
         .zip(state.town_offer(rules, player, town))
         .map(|((building, record), offer)| Marketplace {
@@ -193,16 +194,17 @@ pub(super) fn affordable(
     let market = rules.adventure().params().market();
     let rate = rate(market, markets);
     let values = values(market, balance.len());
-    let surplus = balance
-        .iter()
-        .zip(&values)
-        .filter(|&(&b, _)| b > 0)
-        .fold(0_i32, |sum, (&b, &v)| {
-            SignedX87::int(v.wrapping_mul(b).into())
-                .times(rate)
-                .plus(SignedX87::int(sum.into()))
-                .ftol()
-        });
+    let surplus =
+        balance
+            .iter()
+            .zip(&values)
+            .filter(|&(&b, _)| b > 0)
+            .fold(0_i32, |sum, (&b, &v)| {
+                SignedX87::int(v.wrapping_mul(b).into())
+                    .times(rate)
+                    .plus(SignedX87::int(sum.into()))
+                    .ftol()
+            });
     let mut worth = vec![0_i32; counts.len()];
     let mut slope = vec![0_i32; counts.len()];
     let short = balance.iter().zip(cost).zip(stock.iter().zip(&values));
@@ -463,7 +465,8 @@ impl Payment {
 /// A list of `i32` as the encoding writes it: its length (u32), then each.
 pub(super) fn write_ints(out: &mut Vec<u8>, ints: &[i32]) {
     write_count(out, ints.len());
-    ints.iter().for_each(|i| out.extend_from_slice(&i.to_le_bytes()));
+    ints.iter()
+        .for_each(|i| out.extend_from_slice(&i.to_le_bytes()));
 }
 
 /// A list [`write_ints`] wrote. No room reserved by the length: a forged one ends at the first

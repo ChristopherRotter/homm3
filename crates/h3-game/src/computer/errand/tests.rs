@@ -14,9 +14,7 @@ use h3_towns::{GarrisonCreature, GarrisonStack};
 use super::*;
 use crate::computer::armies::run::{Site, Sold};
 use crate::computer::memory::{Memory, MemoryError, Pass, Turn};
-use crate::computer::trades::tests::{
-    GOLD, RED, T0, TIMBER, market_game, market_rules, rich, run,
-};
+use crate::computer::trades::tests::{GOLD, RED, T0, TIMBER, market_game, market_rules, rich, run};
 use crate::computer::{choose, turn};
 
 const T1: TownId = TownId::new(1);
@@ -75,7 +73,10 @@ fn each_step_is_the_humans_command() {
     let hero = At(Bar::Hero(BLUE_HERO), 0).slot();
     assert_eq!(hero.army, ArmyRef::Hero(BLUE_HERO));
     let commands = [
-        (Step::Close, GameCommand::Answer(Answer::Hire(HireAnswer::Close))),
+        (
+            Step::Close,
+            GameCommand::Answer(Answer::Hire(HireAnswer::Close)),
+        ),
         (Step::Dismiss(at), army(ArmyCommand::Dismiss { at: slot })),
         (
             Step::Build(T0, dwelling(0)),
@@ -102,11 +103,7 @@ fn an_errand_is_resumed_first_and_answers_its_own_dialogs() {
         run(&mut state, &rules, command.clone());
         commands.push(command);
     }
-    let steps = [
-        Step::Market(T0),
-        Step::Trade(GOLD, TIMBER, 6),
-        Step::Leave,
-    ];
+    let steps = [Step::Market(T0), Step::Trade(GOLD, TIMBER, 6), Step::Leave];
     assert_eq!(commands, steps.map(Step::command));
     // The weights recomputed, the errand over: the frame goes on.
     assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
@@ -221,7 +218,13 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
             .collect()
     };
     let gogs = rules_state(&[(0, GOG, 1)]);
-    let upper = Run::new(&gogs, Site::Upper(T0), offers(&[(GOG, 8)]), (true, -2), (true, true));
+    let upper = Run::new(
+        &gogs,
+        Site::Upper(T0),
+        offers(&[(GOG, 8)]),
+        (true, -2),
+        (true, true),
+    );
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
@@ -231,7 +234,13 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     // The army (7 + 6), the offers' count, then the first's creature and count.
     refused(&bytes, at + 5 + 3 + 13 + 4 + 4, 64);
     // A visit's run; a formation.
-    let visit = Run::new(&gogs, Site::Visit(HeroId::new(0), T0), offers(&[]), (false, 0), (false, false));
+    let visit = Run::new(
+        &gogs,
+        Site::Visit(HeroId::new(0), T0),
+        offers(&[]),
+        (false, 0),
+        (false, false),
+    );
     round_trip(&gogs, &Errand::of(Routine::Run(visit)));
     let formation = Formation::new(&gogs, &rules, HeroId::new(0));
     round_trip(&gogs, &Errand::of(Routine::Formation(formation)));

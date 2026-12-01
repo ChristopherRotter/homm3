@@ -15,7 +15,7 @@ use h3_towns::{GarrisonCreature, GarrisonStack, TownCommand, TownHeroChange};
 
 use super::*;
 use crate::computer::errand::{Errand, Routine};
-use crate::computer::towns::tests::{game, rules_with};
+use crate::computer::towns::tests::{game, rules_edited};
 use crate::computer::trades::tests::{
     GOLD, RED, T0, TIMBER, drive, market_game, market_rules, rich, run,
 };
@@ -28,6 +28,17 @@ const ENTRANCE: Pos = Pos::new(1, 1, 0);
 
 /// A list of stacks: the slot, the creature, the count.
 type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
+
+/// The town fixtures' rules (the gog's AI value `gog`) with armies of the original's seven slots.
+fn rules_with(gog: u32) -> GameRuleset {
+    rules_edited(
+        (gog, 4),
+        |_, _| {},
+        |part| {
+            part.params.as_mut().unwrap().army_slots = core::num::NonZeroU8::new(7).unwrap();
+        },
+    )
+}
 
 /// T0's dwelling of the imps (0) or the gogs (1).
 fn dwelling(index: usize) -> BuildingId {
@@ -130,10 +141,18 @@ fn a_purchase_into_the_upper_bar_is_the_recruit_and_a_displaced_stack_is_dismiss
     };
     // Onto its stack, or into the first free slot.
     let mut state = armies(&rules, None, &[(0, IMP, 3)]);
-    assert_eq!(put(&mut state, &rules, false, (IMP, 5, 0)), Some(buy(IMP, 5)));
-    assert_eq!(put(&mut state, &rules, false, (GOG, 2, 1)), Some(buy(GOG, 2)));
+    assert_eq!(
+        put(&mut state, &rules, false, (IMP, 5, 0)),
+        Some(buy(IMP, 5))
+    );
+    assert_eq!(
+        put(&mut state, &rules, false, (GOG, 2, 1)),
+        Some(buy(GOG, 2))
+    );
     // A full bar: the stack replaced dismissed first, the purchase landing in its slot.
-    let imps: Vec<_> = (0..7).map(|slot| (slot, IMP, u32::from(slot) + 1)).collect();
+    let imps: Vec<_> = (0..7)
+        .map(|slot| (slot, IMP, u32::from(slot) + 1))
+        .collect();
     let mut state = armies(&rules, None, &imps);
     let first = [vec![Step::Dismiss(g(3))], buy(GOG, 2)].concat();
     assert_eq!(put(&mut state, &rules, false, (GOG, 2, 3)), Some(first));
@@ -189,19 +208,29 @@ fn a_purchase_into_a_visitor_is_moved_or_split_off_the_upper_bar() {
     // moved into its slot.
     let two = [(0, IMP, 3), (1, IMP, 1)];
     let mut state = armies(&rules, Some(&two), &[]);
-    let staged = [Step::Move(g(0), h(2)), Step::Move(h(0), g(0)), Step::Move(h(2), h(0))];
+    let staged = [
+        Step::Move(g(0), h(2)),
+        Step::Move(h(0), g(0)),
+        Step::Move(h(2), h(0)),
+    ];
     assert_eq!(
         put(&mut state, &rules, true, (GOG, 2, 0)),
         Some(with(buy(GOG, 2), &staged))
     );
     let mut state = armies(&rules, Some(&two), &[(1, IMP, 2)]);
-    let merged = [Step::Move(g(0), h(2)), Step::Move(h(0), g(1)), Step::Move(h(2), h(0))];
+    let merged = [
+        Step::Move(g(0), h(2)),
+        Step::Move(h(0), g(1)),
+        Step::Move(h(2), h(0)),
+    ];
     assert_eq!(
         put(&mut state, &rules, true, (GOG, 2, 0)),
         Some(with(buy(GOG, 2), &merged))
     );
     // A hero with no free slot sends the displaced stack first.
-    let full: Vec<_> = (0..7).map(|slot| (slot, IMP, u32::from(slot) + 1)).collect();
+    let full: Vec<_> = (0..7)
+        .map(|slot| (slot, IMP, u32::from(slot) + 1))
+        .collect();
     let mut state = armies(&rules, Some(&full), &[]);
     let first = [vec![Step::Move(h(3), g(0))], buy(GOG, 2)].concat();
     assert_eq!(
@@ -270,7 +299,12 @@ fn a_run_merges_its_stacks_then_buys_the_best_purchase_while_one_gains() {
     let upper = [(0, GOG, 1), (2, IMP, 1), (4, GOG, 1)];
     let mut state = armies(&rules, None, &upper);
     let offers = [(IMP, 15), (GOG, 8)];
-    let commands = run_on(&mut state, &rules, (Site::Upper(T0), &offers), (true, false, false));
+    let commands = run_on(
+        &mut state,
+        &rules,
+        (Site::Upper(T0), &offers),
+        (true, false, false),
+    );
     let g = |slot| At(Bar::Garrison(T0), slot);
     let steps = [
         Step::Move(g(4), g(0)),
@@ -294,7 +328,12 @@ fn a_visitors_run_sheds_its_worthless_stack_into_the_upper_bar_first() {
     let rules = rules_with(0);
     let mut state = armies(&rules, Some(&[(0, IMP, 5), (1, GOG, 3)]), &[]);
     let site = Site::Visit(HERO, T0);
-    let commands = run_on(&mut state, &rules, (site, &[(IMP, 15)]), (false, true, false));
+    let commands = run_on(
+        &mut state,
+        &rules,
+        (site, &[(IMP, 15)]),
+        (false, true, false),
+    );
     let (g, h) = (
         |slot| At(Bar::Garrison(T0), slot),
         |slot| At(Bar::Hero(HERO), slot),

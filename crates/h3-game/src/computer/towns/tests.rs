@@ -12,11 +12,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventurePack, DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, TileMask, Visit,
+    AdventurePack, DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef,
+    TileMask, Visit,
 };
-use h3_content::{
-    ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId,
-};
+use h3_content::{ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId};
 use h3_heroes::HeroDetails;
 use h3_kernel::arith::{DOUBLE_BITS, X87};
 use h3_towns::{

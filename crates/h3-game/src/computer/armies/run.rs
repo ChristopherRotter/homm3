@@ -215,10 +215,15 @@ impl Run {
             let (army, spare) = self.bars(ctx.state);
             let merged = plan.army.merge_types();
             let moves = merged.into_iter().map(|(from, to)| (army, from, army, to));
-            let shed = plan.shed().into_iter().map(|(from, to)| (army, from, spare, to));
-            queue.extend(moves.chain(shed).map(|(a, from, b, to)| {
-                Step::Move(At(a, slot(from)), At(b, slot(to)))
-            }));
+            let shed = plan
+                .shed()
+                .into_iter()
+                .map(|(from, to)| (army, from, spare, to));
+            queue.extend(
+                moves
+                    .chain(shed)
+                    .map(|(a, from, b, to)| Step::Move(At(a, slot(from)), At(b, slot(to)))),
+            );
             self.keep(&plan);
             self.phase = Running::Scan {
                 next: 0,
@@ -310,8 +315,9 @@ impl Run {
         let displaced = plan.take(index, best.count, x);
         let part = ctx.rules.towns();
         let selling = state.towns().get(town).map_or(Vec::new(), |record| {
-            h3_towns::recruit_source(record, part, sold.building)
-                .map_or(Vec::new(), |source| h3_towns::recruit_stock(record, part, source))
+            h3_towns::recruit_source(record, part, sold.building).map_or(Vec::new(), |source| {
+                h3_towns::recruit_stock(record, part, source)
+            })
         });
         let offered = selling
             .iter()
@@ -321,7 +327,10 @@ impl Run {
             .iter()
             .zip(&costs)
             .all(|(&held, &cost)| i64::from(held) >= i64::from(cost) * i64::from(best.count));
-        let mut buy = vec![Step::Recruit(town, sold.building), Step::Buy(creature, amount)];
+        let mut buy = vec![
+            Step::Recruit(town, sold.building),
+            Step::Buy(creature, amount),
+        ];
         buy.extend((selling.len() > 1).then_some(Step::Close));
         let (bar, spare) = self.bars(state);
         let steps = match (before, plan.spare) {

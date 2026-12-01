@@ -159,10 +159,7 @@ impl At {
             Bar::Hero(hero) => ArmyRef::Hero(hero),
             Bar::Garrison(town) => ArmyRef::Garrison(town),
         };
-        ArmySlot {
-            army,
-            slot: self.1,
-        }
+        ArmySlot { army, slot: self.1 }
     }
 
     /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison) and id

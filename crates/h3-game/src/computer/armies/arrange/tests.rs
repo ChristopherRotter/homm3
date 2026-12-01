@@ -84,7 +84,11 @@ fn a_formation_moves_one_stack_a_call_and_splits_two_of_one_creature() {
         assert_eq!(army, target);
         commands
     };
-    let moves = [Step::Move(h(3), h(0)), Step::Move(h(3), h(1)), Step::Move(h(3), h(2))];
+    let moves = [
+        Step::Move(h(3), h(0)),
+        Step::Move(h(3), h(1)),
+        Step::Move(h(3), h(2)),
+    ];
     let mixed = [(IMP, 1), (GOG, 2), (IMP, 3), (GOG, 4)];
     assert_eq!(formed(&mixed), moves.map(Step::command));
     let split = [Step::Split(h(1), h(0), 4), Step::Move(h(1), h(2))];

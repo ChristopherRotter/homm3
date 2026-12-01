@@ -60,7 +60,10 @@ fn arranged(rules: &GameRuleset, army: &Army) -> Army {
 impl Formation {
     /// The formation of `hero`'s army as the state holds it (empty for a hero not on the map).
     pub(in crate::computer) fn new(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Self {
-        let stacks = state.adventure().hero(hero).map_or(&[][..], |h| &h.army[..]);
+        let stacks = state
+            .adventure()
+            .hero(hero)
+            .map_or(&[][..], |h| &h.army[..]);
         Self {
             hero,
             target: arranged(rules, &Army::of(stacks)),

@@ -27,7 +27,8 @@ pub(in crate::computer) const GOLD: ResourceId = ResourceId::from_raw(0);
 pub(in crate::computer) const TIMBER: ResourceId = ResourceId::from_raw(1);
 
 /// The town fixtures' rules (the gog's AI value `gog`) with the gog at 10 gold and 3 wood, T0's
-/// Marketplace and the market's parameters; with `shooter` the gog shoots.
+/// Marketplace, the market's parameters and armies of the original's seven slots; with `shooter`
+/// the gog shoots.
 pub(in crate::computer) fn market_rules_with(gog: u32, shooter: bool) -> GameRuleset {
     let edit = |core: &mut h3_content::ContentPack, towns: &mut h3_towns::TownPack| {
         let gog = &mut core.creatures[1].info;
@@ -52,7 +53,9 @@ pub(in crate::computer) fn market_rules_with(gog: u32, shooter: bool) -> GameRul
         });
     };
     rules_edited((gog, 4), edit, |part| {
-        part.params.as_mut().unwrap().market = Some(MarketParamsDef {
+        let params = part.params.as_mut().unwrap();
+        params.army_slots = core::num::NonZeroU8::new(7).unwrap();
+        params.market = Some(MarketParamsDef {
             cost: key("t:gold"),
             values: vec![(key("t:gold"), 1), (key("t:wood"), 250)],
             artifact_values: vec![(key("t:gold"), 1), (key("t:wood"), 125)],
@@ -101,8 +104,14 @@ pub(in crate::computer) fn rich() -> Record {
 /// `command` of red, which must apply.
 pub(in crate::computer) fn run(state: &mut GameState, rules: &GameRuleset, command: GameCommand) {
     let mut events: Vec<GameEvent> = Vec::new();
-    apply(state, rules, Actor::Player(RED), command.clone(), &mut events)
-        .unwrap_or_else(|e| panic!("{command:?}: {e:?}"));
+    apply(
+        state,
+        rules,
+        Actor::Player(RED),
+        command.clone(),
+        &mut events,
+    )
+    .unwrap_or_else(|e| panic!("{command:?}: {e:?}"));
 }
 
 /// `errand` resumed on `state` to its end with `record`, each command applied: the commands.
@@ -143,7 +152,12 @@ fn pay(
         record: &mut *record,
     };
     let payment = Payment::start(&ctx, cost.to_vec(), count)?;
-    Some(drive(state, rules, record, Errand::of(Routine::Payment(payment))))
+    Some(drive(
+        state,
+        rules,
+        record,
+        Errand::of(Routine::Payment(payment)),
+    ))
 }
 
 /// The fixture's Marketplace.
@@ -262,7 +276,10 @@ fn the_trades_cover_each_shortage_from_each_surplus_in_order() {
         let lot = market.unwrap().resource_lot(1, give, take).unwrap();
         (lot.give, lot.take)
     };
-    assert_eq!((lot(GOLD, TIMBER), lot(TIMBER, GOLD)), ((2_500, 1), (1, 25)));
+    assert_eq!(
+        (lot(GOLD, TIMBER), lot(TIMBER, GOLD)),
+        ((2_500, 1), (1, 25))
+    );
     // Gold for wood: 3 short, 5 000 pays 2 lots.
     let mut b = [5_000, -3];
     assert_eq!(trades(market, 1, &mut b), [(GOLD, TIMBER, 2)]);
@@ -288,17 +305,13 @@ fn a_payment_trades_at_the_marketplace_then_weighs_its_resources_again() {
     let mut state = market_game(&rules, (20_000, 0), true, |_| {});
     let mut record = rich();
     let commands = pay(&mut state, &rules, &mut record, (&[100, 3], 3)).unwrap();
-    let steps = [
-        Step::Market(T0),
-        Step::Trade(GOLD, TIMBER, 6),
-        Step::Leave,
-    ];
+    let steps = [Step::Market(T0), Step::Trade(GOLD, TIMBER, 6), Step::Leave];
     assert_eq!(commands, steps.map(Step::command));
     assert_eq!(state.treasury(RED), Some(&[5_000, 6][..]));
     let fresh = start::weights(&state, &rules, RED);
     assert_eq!(
-        (record.means, record.demand, record.markets, record.mean),
-        (fresh.means, fresh.demand, fresh.markets, fresh.mean)
+        (&record.means, &record.demand, record.markets, record.mean),
+        (&fresh.means, &fresh.demand, fresh.markets, fresh.mean)
     );
     assert_eq!(record.reserve, [0, 0]);
     // Nothing short: no payment.
