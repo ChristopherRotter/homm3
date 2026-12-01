@@ -136,8 +136,8 @@ end = [[0, 139, 0, 86], [1, 3, 5, 100]]
 
 [[level_up]]
 at = 12610
-hero = 98
-level = 1
+hero = 96
+level = 2
 box = [205, 65, 385, 470]
 texts = ["[SKILLLEV:0]\n[SSTRAITS:2]", "[SKILLLEV:1]\n[SSTRAITS:24]", "[GENRLTXT:5]", "[GENRLTXT:205]", "[PRISKILL:0] +1", "[GENRLTXT:446]", "[GENRLTXT:445]"]
 pictures = [["secskill.def", 3], ["secskill.def", 70], ["pskil42.def", 0], ["hpl096br.pcx", -1], ["lvlupbkg.pcx", -1]]
@@ -147,8 +147,8 @@ marks = [[30722, 501, 478, 64, 30, 38], [2013, 425, 390, 47, 46, 2], [2012, 327,
 
 [[level_up]]
 at = 12800
-hero = 98
-level = 1
+hero = 96
+level = 2
 box = [205, 65, 385, 470]
 texts = ["[SKILLLEV:0]\n[SSTRAITS:2]", "[SKILLLEV:1]\n[SSTRAITS:24]", "[GENRLTXT:5]", "[GENRLTXT:205]", "[PRISKILL:0] +1", "[GENRLTXT:446]", "[GENRLTXT:445]"]
 pictures = [["secskill.def", 3], ["secskill.def", 70], ["pskil42.def", 0], ["hpl096br.pcx", -1], ["lvlupbkg.pcx", -1]]
@@ -158,8 +158,8 @@ marks = [[30722, 501, 478, 64, 30, 6], [2013, 425, 390, 47, 46, 2], [2012, 327, 
 
 [[level_up]]
 at = 13000
-hero = 98
-level = 1
+hero = 96
+level = 2
 box = [205, 65, 385, 470]
 texts = ["[SKILLLEV:0]\n[SSTRAITS:2]", "[SKILLLEV:1]\n[SSTRAITS:24]", "[GENRLTXT:5]", "[GENRLTXT:205]", "[PRISKILL:0] +1", "[GENRLTXT:446]", "[GENRLTXT:445]"]
 pictures = [["secskill.def", 3], ["secskill.def", 70], ["pskil42.def", 0], ["hpl096br.pcx", -1], ["lvlupbkg.pcx", -1]]

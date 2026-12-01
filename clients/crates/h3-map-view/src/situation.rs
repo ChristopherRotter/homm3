@@ -694,11 +694,13 @@ pub struct TownSpec {
     /// the map's building 9): with chosen buildings only (a Citadel, Castle or Capitol).
     #[serde(default)]
     pub silo: bool,
-    /// Its garrison's slots, [creature, count] each, written by the harness into its record
-    /// before the selection (E24 M3 T5b1: the status window's army), at most seven; since E24 M5
-    /// T6b a town of any owner's (design §5.34: a siege's defenders), a write into the lists (one
-    /// that asks for a selection) only in Red's, whose selection alone shows a status window.
-    /// The writer gives the map's town no garrison: the engine's map has none.
+    /// Its garrison's slots, [creature, count] each (creature -1 with count 0 an empty slot),
+    /// written by the harness into its record before the selection (E24 M3 T5b1: the status
+    /// window's army), at most seven; since E24 M5 T6b a town of any owner's (design §5.34: a
+    /// siege's defenders), a write into the lists (one that asks for a selection) only in Red's,
+    /// whose selection alone shows a status window. Since E24 M5 T6c the writer gives the map's
+    /// town the same garrison (`map_garrison`: the engine's game has its defenders; the creature
+    /// the original's number, as the map's ids are), the harness's write kept.
     #[serde(default)]
     pub garrison: Vec<[i32; 2]>,
     /// A hero of Red's (on its tile, after its walk) the harness makes its garrison hero in its
@@ -729,9 +731,36 @@ impl TownSpec {
     }
 
     /// A garrison written into Red's town: a write into the lists, which a selection shows (E24
-    /// M5 T6b: another colour's town's garrison is the original's alone, no list shows it).
+    /// M5 T6b: another colour's town's garrison is written into no list, no list shows it).
     fn listed_garrison(&self) -> bool {
         !self.garrison.is_empty() && self.owner == Some(0)
+    }
+
+    /// Its garrison in the map (E24 M5 T6c, design §5.34: a siege's defenders in the engine's
+    /// game too): none without `garrison`, else its slots in order, creature -1 with count 0 an
+    /// empty slot, every other one a creature by the original's number (the map's) with a count
+    /// a map holds (1 to 65 535; the writer checks the creature); seven at most (`selection`).
+    fn map_garrison(&self) -> Result<Option<MapArmy>, String> {
+        if self.garrison.is_empty() {
+            return Ok(None);
+        }
+        let mut army = [None; ARMY_SLOTS];
+        for (slot, &[creature, count]) in army.iter_mut().zip(&self.garrison) {
+            *slot = match [creature, count] {
+                [-1, 0] => None,
+                _ => match (u16::try_from(creature), u16::try_from(count)) {
+                    (Ok(creature), Ok(count)) if count > 0 => Some((creature, count)),
+                    _ => {
+                        return Err(format!(
+                            "town at {:?}: a garrison's slot [{creature}, {count}] the map \
+                             cannot hold",
+                            self.at
+                        ));
+                    }
+                },
+            };
+        }
+        Ok(Some(army))
     }
 }
 
@@ -1130,7 +1159,7 @@ impl Situation {
                 tile: (t.at[0], t.at[1]),
                 template: template.clone(),
                 owner: t.owner,
-                garrison: None,
+                garrison: t.map_garrison()?,
                 tight_formation: false,
                 buildings: t.writer_buildings(),
             };
@@ -1332,13 +1361,20 @@ impl Situation {
         {
             return Err(format!("the date {:?} is no day of the game's", self.date));
         }
+        // A hero's selection draws the resource bar again (0x417F48): a hero selected, or since
+        // E24 M5 T6c a town selected and the turn start's hero chosen back (`reselect`, as
+        // `start-good-witch`: a side with one hero shows the engine's resources so).
         let bar = self.resources.is_some() || self.date.is_some();
-        let hero_selected = matches!(self.select, Some(SelectSpec::Hero(_)));
+        let hero_selected = match self.select {
+            Some(SelectSpec::Hero(_)) => true,
+            Some(SelectSpec::Town(_)) => self.reselect.is_some(),
+            None => false,
+        };
         if bar && !hero_selected {
             return Err("the resources or the date without a hero's selection".into());
         }
-        if self.reselect.is_some() && !hero_selected {
-            return Err("`reselect` without a hero's selection".into());
+        if self.reselect.is_some() && self.select.is_none() {
+            return Err("`reselect` without a selection".into());
         }
         // The status window's kind asked (E24 M3 T5b2): the date's or the kingdom's; the teams.
         if let Some(kind) = self.status

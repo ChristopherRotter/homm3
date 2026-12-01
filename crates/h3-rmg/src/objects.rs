@@ -192,6 +192,14 @@ impl Shape {
             .contains(&k)
             .then(|| (self.passable >> k & 1 != 0, self.entrances >> k & 1 != 0))
     }
+
+    /// Whether +0x18 holds `terrain` (`std::bitset<10>::test` 0x5166E0 on the original's bit
+    /// `terrain`, the fourth column's character 8 − `terrain`): none for rock (9), past the nine
+    /// characters; the original throws the bitset's range error past 9, which no caller passes.
+    pub fn on_terrain(&self, terrain: u32) -> bool {
+        8u32.checked_sub(terrain)
+            .is_some_and(|k| self.terrains >> k & 1 != 0)
+    }
 }
 
 /// A prototype (`rmg_prototype`, 0xE8 bytes): an object template the generator may place.
@@ -421,6 +429,20 @@ impl Objects {
         self.keymaster = Some(next.unwrap_or(self.keymasters.len()) as u32);
     }
 
+    /// `rmg_prototype_outline` 0x532C80 on `prototype`: its outline ([`outline`]), computed while
+    /// it is empty. A footprint past the masks' bits leaves it empty, the fault recorded
+    /// ([`ObjectFault::MaskBit`]: the original throws `std::bitset`'s range error; only
+    /// `rmg_mine_site_place` computes it before any footprint test).
+    pub(crate) fn outline_of(&mut self, prototype: usize) -> &[[i32; 2]] {
+        if self.prototypes[prototype].outline.is_empty() {
+            match outline(&self.prototypes[prototype].shape) {
+                Ok(ring) => self.prototypes[prototype].outline = ring,
+                Err(fault) => self.fail(fault),
+            }
+        }
+        &self.prototypes[prototype].outline
+    }
+
     /// An object created from `prototype` (the object generators' create methods): its use
     /// count (+0x8) raised.
     pub fn created(&mut self, prototype: usize) {
@@ -512,16 +534,13 @@ impl Objects {
         if footprint_blocked(cells, &shape, [x, y, z], zone.id, false)? {
             return Ok(false);
         }
-        let p = &mut self.prototypes[prototype];
-        if p.outline.is_empty() {
-            // The footprint test read every footprint cell: the outline's are within the bits.
-            p.outline = outline(&shape).unwrap_or_default();
-        }
         let object = self
             .settings
             .get(shape.class as usize)
             .is_some_and(|s| s.from_above && s.removable);
-        if !outline_clear(cells, &p.outline, [x, y, z], object, zone, false)? {
+        // The footprint test read every footprint cell: the outline's are within the bits.
+        let ring = self.outline_of(prototype);
+        if !outline_clear(cells, ring, [x, y, z], object, zone, false)? {
             return Ok(false);
         }
         if !shape.has_entrance {
@@ -577,8 +596,7 @@ pub(crate) fn draw_prototype<T: Trace>(
         if matches!(shape.page, 4 | 5) {
             terrain != u32::from(WATER)
         } else {
-            8u32.checked_sub(terrain)
-                .is_some_and(|k| shape.terrains >> k & 1 != 0)
+            shape.on_terrain(terrain)
         }
     };
     let candidates: Vec<usize> = objects

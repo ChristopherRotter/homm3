@@ -2,13 +2,13 @@
 //! branches, the lanes' orientations, the zone walls, the cells of no zone and the fault. The
 //! corpus's lanes against the phase oracle are `h3-pack-rmg`'s.
 
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::*;
 use crate::objects::{ObjectFault, Shape};
 use crate::painter::tests::tables;
-use crate::part::{Connection, Strength, ZoneKind};
+use crate::part::{Connection, ObjectTemplate, Strength, ZoneKind};
 use crate::settings::MapFormat;
 
 #[derive(Debug, Default)]
@@ -627,5 +627,84 @@ fn passable_empty_land_of_no_zone_becomes_an_obstacle() {
     assert_eq!(
         bits(&cells, 0, OBSTACLES),
         ["##.#.", "#.#.#", ".#.##", "#####", "#####"]
+    );
+}
+
+// covers: RMG-CON-022
+/// Step 9 runs the joining again (RMG-CON-009 to -011): the floods step 6 left are reset (a
+/// stale cost of 0 at zone 0's far kept-free cell would leave it unjoined), the zone seeds at its
+/// first kept-free cell and its far one, at cost 3 behind two obstacles, is carved to it, the
+/// pending Border Guard of colour 1 the carve crosses placed (a prototype drawn, 0x546154) and its
+/// mark cleared. Without a Border Guard prototype the carve's fault ends the step; a zone
+/// generator without an empty cell before any had one is refused (RMG-QUIRK-5).
+#[test]
+fn step_9_joins_each_zones_free_cells_again() {
+    let start = || {
+        let mut cells = drawn(&[&["0000", "....", "....", "...."]]);
+        for (x, bit) in [(0, KEPT), (1, OBSTACLES), (2, OBSTACLES), (3, KEPT)] {
+            cells.get_mut(x, 0, 0).unwrap().tile_data |= bit;
+        }
+        cells.get_mut(3, 0, 0).unwrap().movement = 0x7D00_0000;
+        cells.get_mut(2, 0, 0).unwrap().pending_guard = 1 | 1 << 1;
+        cells
+    };
+    let guard = ObjectTemplate {
+        actions: 1,
+        group: 5,
+        terrains: 0,
+        ..crate::objects::tests::line(join::GUARDS as u32, 1)
+    };
+    let settings = crate::objects::tests::settings();
+    let mut objects = Objects::new(core::slice::from_ref(&guard), &settings, MapFormat::SoD, 1);
+    let gens = [ZoneGenerator {
+        bounds: [0, 0, 4, 1],
+        ..generator(0)
+    }];
+    let mut cells = start();
+    let mut log = Log::default();
+    let rejoined = rejoin(
+        &mut Stream::new(0, &mut log),
+        &gens,
+        &mut objects,
+        &mut cells,
+    );
+    assert_eq!(rejoined, Ok(()));
+    let sites: Vec<u32> = log.draws.iter().map(|d| d.0).collect();
+    assert_eq!(sites, [crate::objects::SITE_PROTOTYPE_CHOICE]);
+    let placed = objects.placed();
+    assert_eq!(placed.len(), 1);
+    assert_eq!((placed[0].prototype, placed[0].position), (0, [2, 0, 0]));
+    assert_eq!(bits(&cells, 0, KEPT)[0], "####");
+    assert_eq!(bits(&cells, 0, OBSTACLES)[0], "....");
+    assert_eq!(cells.get(2, 0, 0).unwrap().pending_guard, 0);
+    assert_eq!(cells.get(3, 0, 0).unwrap().near_cost(), 0);
+    let mut cells = start();
+    let mut log = Log::default();
+    assert_eq!(
+        rejoin(
+            &mut Stream::new(0, &mut log),
+            &gens,
+            &mut no_objects(),
+            &mut cells
+        ),
+        Err(GenerateError::Objects {
+            step: 9,
+            fault: ObjectFault::NoPrototype
+        })
+    );
+    assert!(log.draws.is_empty());
+    let refused = rejoin(
+        &mut Stream::new(0, &mut Log::default()),
+        &[generator(0)],
+        &mut no_objects(),
+        &mut start(),
+    );
+    assert_eq!(
+        refused,
+        Err(GenerateError::NoEmptyCell { step: 9, zone: 0 })
+    );
+    assert_eq!(
+        refused.unwrap_err().to_string(),
+        "step 9: zone generator 0's box holds no empty cell of its zone"
     );
 }

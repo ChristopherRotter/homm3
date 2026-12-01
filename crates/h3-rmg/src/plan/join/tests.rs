@@ -9,10 +9,8 @@ use super::*;
 use crate::cells::Cell;
 use crate::generate::{GenerateError, Stream};
 use crate::layout::ZoneGenerator;
-use crate::painter::Pictures;
-use crate::painter::tests::tables;
 use crate::part::{OBJECT_TYPES, ObjectSettings, ObjectTemplate};
-use crate::plan::tests::{Log, bits, drawn, generator, no_guards, no_objects, pend, zone};
+use crate::plan::tests::{Log, bits, drawn, generator, no_objects, pend};
 use crate::settings::MapFormat;
 
 /// The unreached cost of a cell as reset (`rmg_map_cell_reset`).
@@ -289,26 +287,14 @@ fn carve_of(cells: &mut Cells, at: [i32; 3], border_guard: bool) -> Vec<(u32, u3
     log.draws
 }
 
-/// The joining of `gens` on `cells` with the zones 0 to 2 and `objects`.
+/// The joining of `gens` on `cells` with `objects`.
 fn join_of(cells: &mut Cells, gens: &[ZoneGenerator], objects: &Objects) -> Result<(), usize> {
-    let zones = [zone(0), zone(1), zone(2)];
-    let pictures = Pictures::new(&tables());
-    let mut input = PlanInput {
-        zones: &zones,
-        connections: &[],
+    join(
+        &mut Stream::new(0, &mut Log::default()),
         gens,
-        objects: &mut objects.clone(),
-        road_targets: &mut Vec::new(),
-        pictures: &pictures,
-        cosmetic: true,
-        guards: no_guards(),
-        shipyard_sites_repeated: true,
-        underground_wide_walled: true,
-        monolith_channels_shared: true,
-        border_guard_both_sides: true,
-        keymaster_colour_unset: true,
-    };
-    join(&mut Stream::new(0, &mut Log::default()), &mut input, cells)
+        &mut objects.clone(),
+        cells,
+    )
 }
 
 /// A land zone generator of zone `k` over `bounds` on level 0.

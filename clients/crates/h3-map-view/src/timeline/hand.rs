@@ -74,6 +74,7 @@ impl Loop {
             quests: self.kingdom.quests,
             resources: None,
             started: false,
+            lists: false,
         });
         self.seat_shown = cover.seat.or(self.seat_shown);
         self.drawn.hint = Hint::Empty;
