@@ -14,9 +14,10 @@
 //!   a `#` starts a comment to the line's end. The system actor's commands are the host's (the
 //!   computers' End Turns, the unowned battle side's turns, the clock's): a line of them is
 //!   refused.
-//! - **The turn** ([`play`]): a line's player must be the human whose turn runs (its End Turn by
-//!   [`HotSeat::end_turn`], any other command by [`HotSeat::play`]); the engine's refusal is a
-//!   line's outcome, not the script's error (the game goes on, as play's does).
+//! - **The turn** ([`play`]): a line's player must be the human in turn ([`HotSeat::turn`]: since
+//!   E24 M5 T8 first the one whose level-up holds the game, a battle's defender that won; its End
+//!   Turn by [`HotSeat::end_turn`], any other command by [`HotSeat::play`]); the engine's refusal
+//!   is a line's outcome, not the script's error (the game goes on, as play's does).
 //! - **A battle** (a walk's or an answer's, E24 M5 T6): held by the host from the command that
 //!   begins it, played through the battle client's seat as the window plays it
 //!   (`HotSeat::battle`, `HotSeat::serve`; `h3_battle_client::game_seat::GameSeat`): while it is
@@ -276,7 +277,7 @@ fn adventure(
         }
         Step::Auto(_) => return Err("no battle is held".into()),
     };
-    Ok(match hot.play(command)? {
+    Ok(match hot.play(player, command)? {
         None => {
             played.accepted += 1;
             if hot.fighting().is_some() {

@@ -227,14 +227,17 @@ pub(crate) trait Session {
     /// # Errors
     /// No record; it does not read.
     fn record(&self) -> Result<(GameRecord, Live), String>;
-    /// The viewer's End Turn played at the host's clock `now` (ms): whether its turn runs again
-    /// (its next day: the view kept, its turns' starts given from its record).
+    /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
+    /// ran out is not ended again): whether its turn runs again in this view (its next day: the
+    /// view kept, its turns' starts given from its record); not after the turn's time ran out
+    /// (E24 M5 T8, F1, R1-1: the view is left, the next set up from it).
     ///
     /// # Errors
     /// The session's.
     fn end_turn(&mut self, now: u64) -> Result<bool, String>;
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
-    /// too): whether the viewer's turn still runs.
+    /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
+    /// ran out and the viewer's next turn runs).
     ///
     /// # Errors
     /// The session's.
@@ -244,27 +247,30 @@ pub(crate) trait Session {
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
     /// turn, with a decision of its open, or for a hero not its own on the map.
     fn moves(&self, hero: u16) -> Option<Moves>;
-    /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a): why the game refused
-    /// it, none when it took it.
+    /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a) at the host's clock
+    /// `now` (ms; read first, E24 M5 T8: a turn whose time ran out refuses it): why the game or
+    /// the host refused it, none when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn walk(&mut self, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String>;
     /// The viewer's first open decision but a battle as the engine projects it (E24 M5 T4b: a
     /// visit's question's facts), none without one.
     fn decision(&self) -> Option<Decision>;
-    /// The viewer's `answer` to its first open decision (`GameCommand::Answer`, E24 M5 T4b): why
-    /// the game refused it, none when it took it.
+    /// The viewer's `answer` to its first open decision (`GameCommand::Answer`, E24 M5 T4b) at the
+    /// host's clock `now` (as [`Session::walk`]'s): why the game or the host refused it, none
+    /// when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn answer(&mut self, answer: WireAnswer) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn answer(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String>;
     /// The viewer's hero `hero` visits the entered object under it again (`Revisit`, E24 M5
-    /// T4b: Space): why the game refused it, none when it took it.
+    /// T4b: Space) at the host's clock `now` (as [`Session::walk`]'s): why the game or the host
+    /// refused it, none when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn revisit(&mut self, hero: u16) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
     fn seated(&self) -> Option<&paint::Seated> {
@@ -319,8 +325,10 @@ pub(crate) trait Session {
     }
     /// The viewer's battle handed back at the host's `now` (ms; E24 M5 T6a), once the battle
     /// client closed (the result window's OK): the session's clock running again, the battle's
-    /// messages no longer kept; whether the viewer's turn still runs (a battle's end may pass it
-    /// on: a player left with no hero and no town). Its aftermath (a level-up's offer, the hero
+    /// messages no longer kept, another human's level-up it left holding the game (a two humans'
+    /// battle's defender that won) answered with the engine's default (E24 M5 T8, F1, R1-2: no
+    /// view asks it yet); whether the viewer's turn still runs (a battle's end may pass it on: a
+    /// player left with no hero and no town). Its aftermath (a level-up's offer, the hero
     /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
     /// stops the turn's timer while one holds the game, as the original's pause holds it).
     ///
@@ -1454,7 +1462,8 @@ pub(crate) fn window(
         }
         // End Turn's change asked for the turns after it (E24 M5 T3b): the session plays the End
         // Turn; the viewer's next turn its next day in this view (its turns' starts from its
-        // record, the change made again from before it), another's the view left.
+        // record, the change made again from before it), another's the view left; so is a turn
+        // whose time ran out, the viewer's next too (E24 M5 T8, F1, R1-1: one expiry a view).
         // Not before the clock reaches it (E24 M5 T5 part five: the expiry's box closing itself
         // 15 s on, which the loop ran ahead to).
         if let Some(s) = session.as_deref_mut()
@@ -1465,9 +1474,12 @@ pub(crate) fn window(
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
                 s.leave(facings(&replay, &ids));
-                lines.push(format!(
-                    "{t} ms: End Turn, the turn passed to another human"
-                ));
+                let why = if expired {
+                    "its time ran out"
+                } else {
+                    "the turn passed on"
+                };
+                lines.push(format!("{t} ms: End Turn, {why}"));
                 break 'run;
             }
             let label = format!("play: colour {}'s view", s.colour());
@@ -1515,7 +1527,7 @@ pub(crate) fn window(
                 .map(|&(id, _)| id);
             fighter = id;
             let refused = match id {
-                Some(id) => s.walk(id, asked.path())?,
+                Some(id) => s.walk(host_ms(win), id, asked.path())?,
                 None => Some("no hero of the view's there".to_owned()),
             };
             if let Some(why) = refused {
@@ -1588,7 +1600,7 @@ pub(crate) fn window(
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
             let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick));
             let refused = match answer {
-                Some(answer) => s.answer(answer)?,
+                Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
             let (shown, levels) = match refused {
@@ -1681,7 +1693,7 @@ pub(crate) fn window(
                 0 => SkillOffer::First,
                 _ => SkillOffer::Second,
             };
-            let next = match s.answer(WireAnswer::LevelUp { offer })? {
+            let next = match s.answer(host_ms(win), WireAnswer::LevelUp { offer })? {
                 Some(why) => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
@@ -1744,7 +1756,7 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
             let refused = match id {
-                Some(id) => s.revisit(id)?,
+                Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
             };
             let found = match refused {
