@@ -326,7 +326,8 @@ entrances** = the actions text AND NOT +0x4 (0x514A60): the visitable cells that
 rows up, rows scanned from the anchor's upward, each from the anchor's column leftward (none: 8
 and 6, 0x640278). +0x14 holds the third column's terrains, +0x18 the fourth's: every terrain test
 of the generator reads +0x18 (`rmg_prototype_draw`, `rmg_mine_place`, the footprint's water test
-below), the writer both (VCMI's allowed terrains are the fourth column as well); +0x1C the
+below) but `rmg_obstacle_score`'s, which reads +0x14 (T6a, §2.4; every obstacle line's third
+column holds all nine), the writer both (VCMI's allowed terrains are the fourth column as well); +0x1C the
 class, +0x20 the subclass, +0x24 the group (the seventh column), +0x28 the overlay field not 0.
 Placing (`rmg_map_place_object`) is one or the other per footprint cell: an entrance cell gets bit
 22 (bit 26 cleared and 27 set unless +0x2C bit 0) and keeps bit 25; any other cell outside +0x4
@@ -967,7 +968,9 @@ neighbours, so a 3-wide lane keeps its middle free and its sides neither.
 **The zone walls.** A cell of a zone, not water, becomes an obstacle (even holding an object) when
 its 3×3 holds a water cell of no zone, or a cell of another zone to which its zone has no
 connection, or a connection that is not wide, or when it lies on level 1: **zones are walled off
-except along wide connections on level 0**; the empty cells of its 3×3 lose bit 27.
+except along wide connections on level 0**; the empty cells of its 3×3 lose bit 27, water and rock
+too (no land test, unlike `rmg_map_mark_obstacle`; T6a: of steps 11 to 13 only step 13 reads it on
+such water, §2.4, "The depth grid").
 
 **The islets.** Per water zone: the distance from the zone's edge (2 orthogonal, 3 diagonal, seeds
 every cell around and inside its box not of the zone); while a cell of the box (shrunk to
@@ -1056,7 +1059,11 @@ one-way monoliths). The ways:
 - **By gates** (different levels, this zone land, their boxes overlapping): a gate prototype
   drawn first; the (x, y) of the overlap in this zone on its level and in the other on its, both
   fitting, of greatest sum of the two cells' object distances (§2.1's flood); one drawn; a gate on
-  each level, the cells below the entrances free.
+  each level, the cells below the entrances free. *(T6a: one prototype for both ends, and neither
+  end's land is tested against its terrains: `rmg_map_footprint_blocked` tests water only. SoD's
+  one gate line, `AvTCave` on every land but water, never shows it; with terrain-specific gate
+  lines one end may stand on a land its line does not allow, the bug ERA 2.150 fixes. The port's
+  `by_gate` draws once and places that prototype on both levels, as SoD.)*
 - **By monoliths** (both land): an index cycling over the two-way monolith prototypes (type 45),
   then the one-way entrance and exit pairs (types 43, 44); an entrance placed at random in each zone
   (`rmg_object_place_in_zone`), for one-way also an exit in each; listed in +0x14D0 or +0x14C0.
@@ -1681,12 +1688,67 @@ below SoD refuses none), per position of its footprint over the cell with a bloc
 `rmg_obstacle_score`, kept when positive. The score: −5000 when a blocking cell of its visible mask
 (+0x3C) lies on a land its template does not allow or on a kept-free cell; else the sum of its row's
 modifiers for the lands under those cells (returned when below −1000; −1 when none is positive); plus,
-per object on a blocked cell of the footprint widened by one, its row's Overlap value for that object's
-row when a blocking cell lies on it (−5000 when that object has no row), else its Adjacent value when
-beside it; −5000 when their depths on shared visible cells compare both ways, the two interleaving
-(their prototypes' depth grids, `rmg_prototype_depth_grid`). One candidate drawn by weight `rand() %` the scores' sum; a plain object
+per object on a blocked cell under or beside a blocking cell, its row's Adjacent value for that
+object's row (the Overlap value is never read, T6a below); −5000 when their depths compare both ways,
+the two interleaving (their prototypes' depth grids, `rmg_prototype_depth_grid`). One candidate drawn by weight `rand() %` the scores' sum; a plain object
 placed through slot 1; the cells of bit 26 in its footprint widened by one lose the bit and are pushed.
 Progress 276300 / n per cell (a cell popped counts again).
+
+**The depth grid (T6a; RMG-OBS-006).** `rmg_prototype_depth_grid` 0x532E40 (read whole) fills a
+prototype's i32 grid at +0x24, depth[c][r] at +0x24 + 4 × (6c + r), once (+0xE4 set first). With t
+its template, passable(r, c) bit 47 − 8r − c of +0x4 and visible(r, c) of +0x3C (the colour mask),
+and o t's +0x28 byte (the overlay column):
+
+```
+for c in 0..t.width:                      # columns from the anchor's leftward
+    v = 0 if o else 1
+    for r in 0..t.height:                 # rows from the anchor's upward
+        if r > 0 and not o:
+            if passable(r, c):
+                v = depth[c-1][r] if c > 0 and not passable(r, c-1) else v + 1
+            else:
+                v = 1 if passable(r-1, c) else v + 1
+        if visible(r, c): depth[c][r] = v
+```
+
+A blocked run counts from 1 at its foot, a passable cell above counts on, a passable cell whose right
+neighbour (toward the anchor) is blocked takes that cell's value; an overlay template is 0 on every
+visible cell. The constructor (`rmg_objects_read`) leaves the grid to memory, but no unwritten value
+is read: a blocked cell is always visible (+0x4 is the text OR NOT the colour mask, §2.1), so
+depth[c−1][r] was written, and the score reads its own grid on visible cells and the other's on
+listed (blocked or entrance) cells. The bit indexes stay within 0..47 for a footprint up to 8 × 6.
+
+**The score as read whole (T6a).** `rmg_obstacle_score` keeps a flag per cell of the footprint
+widened by one (a local 10 × 8, cleared; footprint cell (r, c) at map (x − c, y − r)). Pass 1, rows
+outer, columns inner, cells off the map skipped: a visible cell's flag |= 2; a blocked one |= 4, then
+−5000 is returned when its land is not in t's +0x14 or the map cell has bit 27, else **the flag is set
+to 1** (0x536D34: its 2 and 4 lost), its land noted, and the flags of its 3 × 3 |= 1, clipped to map
+columns 1..W and rows 1..H (row 0 and column 0 never take it; a column W or row H off the map may).
+The modifiers are summed once per land noted. Pass 2, map rows y + 1 down to y − h outer, columns
+x + 1 down to x − w inner, a cell on the map with a flag whose map cell is blocked (bit 25 clear) or
+rock: per object o of its list in order, with flag 2 the depths compared, o's at its own footprint
+cell (o.x − X, o.y − Y) against ours: o's greater (signed) sets o's +0x15, else +0x14 (equal
+included), and +0x17; flag 1 sets +0x16; flag 4 would set +0x18 but never survives pass 1; o is
+listed the first time one of them is set; once o has both +0x14 and +0x15 the rest of that cell's list
+is skipped. Then per listed object in order: +0x18 its row's Overlap value (never reached), else +0x16
+the Adjacent value for o's row (nothing when o has no row); both +0x14 and +0x15: the score **set** to
+−5000 (later objects still add); the bytes cleared. So the depths are compared only where a visible
+passable cell of the candidate lies over another object's blocked cell, and a blocking cell over
+another object's blocked cell counts Adjacent. For the port: a score of 0 or less is never kept, and
+the Adjacent values (at most 100 in the tables) cannot lift −5000 back above 0 for any plausible
+number of objects, so an interleave refuses the candidate.
+
+**Bit 27 on water beside a wall (T6a; the open candidate of `quirks-rmg.md`).** Of steps 11 to 13
+only step 13 reads it there. Step 11 works on level 1 only, which holds no water (step 3 paints it
+rock, water zones are level 0's); step 12 reads the land alone. Step 13: the score's kept-free test
+above refuses a blocking cell on a cell with bit 27, so water that lost it beside a wall (§2.3, "The
+zone walls") can take an obstacle's blocking cell, where other water cannot; the fill seeds and pushes
+only bit-26 cells, so such water is reached only by a footprint over a bit-26 neighbour. The row must
+keep the land sum at −1000 or more with a positive term: in AB's table the rocks (147) of dirt, grass
+and swamp (water +5) and of water (+5), and the reefs (161, +10); every `objects.txt` line of a class
+with a row allows water in +0x14. The final pass then gives bit 27 back to every such cell left
+passable. So a rock may stand partly on the first ring of sea along a walled coast, blocking those
+water cells.
 
 **Draw sites** (13 here, and those of §2.1 and §2.3 that these steps reach; in the order they run):
 
@@ -1817,12 +1879,23 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   step 10's oracle checks them. Now RMG-QUIRK-28 (fix-optional, `quirk.rmg.town_count_by_zone`;
   fixed: each placed town once in all and once by its object's subclass; the user, 2026-12-01,
   E14 decision 20).
+- *(T6a.)* `rmg_obstacle_score` sets a blocking cell's flag to 1 after ORing in 2 and 4 (0x536D34):
+  the Overlap column is never read and a blocking cell over another object's blocked cell scores that
+  row's Adjacent value instead (Overlap is −5000 for 9 027 of AB's 11 881 pairs, Adjacent for 2 032),
+  and a blocking cell never compares depths. Obstacles may stack their bodies on others' (and on any
+  blocked cell without bit 27); passability is the same either way.
+- *(T6a.)* The score's beside marks are clipped to map columns 1..W and rows 1..H: an object whose
+  blocked cell lies on row 0 or column 0 beside a blocking cell (not under it) is not counted, so its
+  Adjacent value (−5000 for some pairs) is missed along the map's top and left edges.
+- *(T6a.)* `rmg_zone_borders_close` takes bit 27 from water beside a wall (no land test, where
+  `rmg_map_mark_obstacle` skips water and rock): step 13 may then put a rock partly on that sea ring
+  ("Bit 27 on water beside a wall" above).
 
-**Not read:** the increments of `rmg_prototype_depth_grid`'s values (only that they order two
-obstacles); what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
+**Not read:** what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
 helpers; the objects' write methods (§2.5). Read in T5a: the pile ring, and whether
 `rmg_map_outline_clear` (§2.2) refuses what the pile's ring needs (it does not; "The pile ring"
-above).
+above). Read in T6a: `rmg_prototype_depth_grid` and `rmg_obstacle_score` whole ("The depth grid",
+"The score as read whole" above).
 
 **For the next parts:** step 14's roads start after every object is placed; the cells now carry bit 21
 (shore; bit 23 is set only on the piles' own maps); after step 13 every passable cell that is not rock
@@ -1892,10 +1965,11 @@ beside an earlier river (bit 31: the river view marks the 3 × 3 of every river 
 delta site only along its direction; at a delta site it places a **river delta** (type 143: the
 n-th of its prototypes allowed on that land, n by direction from 0x6409A0 for a clear river,
 0x6409B0 for an icy one; none: no delta) through slot 1 at the site + `rmg_river_delta_offsets`
-0x69CE28, and the river gets one cell more toward the sea. Its cells get bit 30, so a later wheel's
-lower course can end on it; the river view clears bit 30 in the 5 × 5 around each new river cell
-that holds no river. A flood that reaches nothing paints nothing. Progress +1000 per mark and per
-wheel.
+0x69CE28, and the river gets one cell more toward the sea. Its cells get bit 30, but a later wheel's
+lower course never ends on them: the river view gives every river cell bit 31 too (T6a); it clears
+bit 30 in the 5 × 5 around each new river cell that holds no river. A flood that reaches nothing
+paints nothing, unless the last neighbour it examined carries the target bit (§2.7.4, "The river
+strokes", T6a). Progress +1000 per mark and per wheel.
 
 **The file** (settles §1.6; `h3m.md`'s reader table; ✓ = as the reader expects):
 
@@ -2376,14 +2450,55 @@ per step of the longer axis (x on a tie), the shorter axis by an error sum, a st
 axis visiting its corner cell too (a staircase, never a diagonal move); the current point is
 visited again only when the error sum reaches the longer length at the end; t becomes the
 current point. The generator's walks pass one-cell steps (`rmg_road_trace` an orthogonal one, a
-new painter after each diagonal step or level change, §2.5; the river walks' calls not traced
-step by step), so each step visits its target alone. **A visit** (`road_river_stroke_visit`): nothing when the cell already has the type or its
+new painter after each diagonal step or level change, §2.5; the river walks orthogonal ones only,
+below), so each step visits its target alone. **A visit** (`road_river_stroke_visit`): nothing when the cell already has the type or its
 land is water or rock; a cell of another type is cleared first (`road_river_rect_clear`: type 0,
 picture 0, no flips; then the cells around it of a non-zero type redrawn: the column left from
 the row above to the row below, the column right the same but without its last row's cell when
 the cell lies on the second-last row, the row above, the row below); the type set, **the cell
 drawn**, then **each of its 8 neighbours on the map that holds the type drawn again**, in the
 neighbours' order.
+
+**The river strokes (T6a; RMG-RDR-010).** Each course has one painter, made when its flood has
+ended (every cost draw of the flood comes before its painter's picture draws), through a river
+view of the end's level (`rmg_river_view_set` 0x532520 as slot 1: type, picture and mirror flags
+written, bit 29 = a type; with a type bit 31 on the clipped 3 × 3, the cell included, and bit 30
+cleared on the clipped 5 × 5's cells without a river type; the cell itself not bounds-checked). A
+flood moves only orthogonally, so no new stroke is started on the way, and each `stroke_to` visits
+its one target. Per Water Wheel, in order:
+
+```
+upper(entrance):  t = 2 if land(entrance) is snow else 1
+    E = the end; painter(t) at E                    # visits E
+    c = E; while cost(c) != 0: c = prev(c); stroke_to(c)        # the entrance last
+lower(seeds (ex-2, ey), (ex-2, ey-1), (ex-1, ey-1)):  t from the first seed's land
+    E = the end; E.bit30 = 1; painter(t) at E       # visits E
+    if E has bits 8-11: k = the lowest set (E, S, W, N order of rmg_neighbours' even entries)
+        prototype = the n-th type-143 prototype whose +0x18 allows E's land, n = table[k]
+        none: the painter dropped, return            # only E painted; never with SoD's table
+        a delta object placed (slot 1) at E + rmg_river_delta_offsets[k]
+        stroke_to(E + step(k)); (E + step(k)).bit30 = 1   # one cell toward the water
+        stroke_to(E)                                       # E already of the type: nothing
+    c = E; while cost(c) != 0: c = prev(c); c.bit30 = 1; stroke_to(c)   # a seed last
+```
+
+The upper course sets no bit 30; the lower course sets it on each cell before its visit, which then
+gives the cell a river type, so the view's 5 × 5 clearing never takes it from the course's cells. The draws: the upper flood's
+(0x54876F), the upper painter's (0x4FA00F per cell visited: the cell, then its same-type neighbours
+N to NW), the lower flood's (0x549153), the lower painter's (E, the cell toward the water, the chain
+to the seed). **The end test** (0x54887A, 0x5492A7) reads the target bit of the last cell the flood
+examined, not a flag: after a found end that is the end; when the queue runs dry it is the last
+on-map neighbour of the last cell popped, and the painter starts at the last neighbour point
+computed (off the map when that one was). A start or seed with the bit (cost 0) is painted alone.
+Any other such cell carrying the bit was refused (water, rock, the other snowness, for the lower
+course bit 31 or the delta's direction: a border cell on water or rock, a delta site, a river of the
+other snowness), so never relaxed: cost 32000, previous cell (−1, −1, −1). The chain then reads the
+cell at index (−H − 1) × W − 1 (before the cell array), the lower course ORs bit 30 into it, and
+`stroke_to((−1, −1))` paints a staircase from off the map's top-left corner to the end through the
+view, unchecked; the rest follows memory. A closed region (an
+island without a delta site, a region walled by rivers' bit-31 bands, snow edges or rock) can run dry;
+its last popped cell's last neighbour (N, else W) must carry the bit. Not seen where the corpus was
+checked (`m1-4p`'s river cells, "Checked against the oracle" below); not counted.
 
 **A cell's picture** (`road_river_picture_draw`): the same-type flags of its 8 neighbours (on the
 map), the shape and two mirror flags by `road_river_shape_choose`, then: when the cell's stored
@@ -2424,8 +2539,17 @@ still so after step 15; every town's entrance cell holds road (9 towns).
 - A cell whose computed shape is an unmirrored 4 keeps picture 0 without a draw (picture 0 is the
   first of shape 4's range): the stream and the picture depend on the stored value, not only on
   the shape.
+- *(T6a.)* A river flood that runs dry paints from its last examined neighbour when that carries
+  the target bit ("The end test" above): memory before the cell array read (and for a lower course
+  written), a staircase river from off the map's corner. Reachable with the shipped data where a
+  wheel's region is closed; frequency not counted.
+- *(T6a.)* A delta site with no delta prototype for its land drops the lower course (only the site
+  painted); SoD's table has 8 lines allowed on every land, so never with it.
+- *(T6a.)* The bit 30 a lower course leaves on its cells is never a later course's end (bit 31 refuses
+  every river cell): no effect.
 
-**Not read:** the road and river views' slots beyond what the painters call (§2.5 read them).
+**Not read:** the road and river views' slots beyond what the painters call (§2.5 read them). Read
+in T6a: the river walks' calls ("The river strokes" above).
 
 #### 2.7.5 The painters' draws in the stream; the oracle's check (T1c1)
 
@@ -2781,7 +2905,7 @@ give-ups silent.
 | RMG-OBS-003 | Step 12: land beside water gets bit 21. | — | §2.4 |
 | RMG-OBS-004 | Step 13: per bit-26 cell (level, row, column), passable, not rock, a fill (a stack); then every cell not kept free, not rock, passable, unguarded made free. | OBS-007's | §2.4 |
 | RMG-OBS-005 | Candidates per popped cell: 45 obstacle types in order, prototypes whose row allows the land (> −5000; ≥ 165 refused in RoE), footprints over it with a blocking cell, positive score. *(QC: SoD test refuses none)* | — | §2.4 |
-| RMG-OBS-006 | Score: −5000 for a blocking cell on a forbidden land or kept-free cell; else modifiers summed (< −1000 returned; −1 if none positive); + Overlap / Adjacent per object near (−5000 without row); −5000 when depths interleave. Depth grid values not read. | — | §2.4 |
+| RMG-OBS-006 | Score: −5000 for a blocking cell on a land not in +0x14 or a kept-free cell; else modifiers summed once per land (< −1000 returned; −1 if none positive); + Adjacent per object with a blocked cell under or beside a blocking cell (none without row; beside clipped to columns and rows ≥ 1); set to −5000 when, over the candidate's visible passable cells on blocked cells, depths compare both ways (signed, equal on the ≤ side). Depth per column from the anchor leftward: 1 at the bottom (overlay 0 throughout), +1 upward, 1 on a blocked cell over a passable one, a passable cell with a blocked right neighbour takes its value. *(QC: T6a, Overlap never read; top and left edges' beside marks)* | — | §2.4 |
 | RMG-OBS-007 | One by score weight, placed; bit-26 cells under its widened footprint cleared and pushed. | per cell 0x5376AA %scores | §2.4 |
 
 Reads: `rand_trn.txt`, the obstacle types. Floats: none. Limits: the stack until empty.
@@ -2797,7 +2921,7 @@ Reads: `rand_trn.txt`, the obstacle types. Floats: none. Limits: the stack until
 | RMG-RDR-005 | Sources bit 29 on lakes (126), mountains (134), Gem Ponds (53/5): entrance, else half the footprint up-left. | — | §2.5 |
 | RMG-RDR-006 | Ends bit 30 on the border and delta sites (3 water across, 3 land beyond, 4 land in d, no objects: the fourth, d in bits 8–11). *(QC: `x > width` bound reads past the cells)* | — | §2.5 |
 | RMG-RDR-007 | Per Water Wheel (109) in order: a course up from its entrance, one down from three cells beside it. | RDR-008's | §2.5 |
-| RMG-RDR-008 | Courses: least cost over E, S, W, N; refuse water, rock, the other snowness (icy 2, clear 1); no object test; cost (rand & 31) + 1 per neighbour examined, +30 into road; stop at the first improved target-bit cell, paint back. *(QC: under objects; draws per examination)* | per neighbour 0x54876F, then 0x549153 &31; painter's | §2.5 |
+| RMG-RDR-008 | Courses: least cost over E, S, W, N; refuse water, rock, the other snowness (icy 2, clear 1); no object test; cost (rand & 31) + 1 per neighbour examined, +30 into road; stop at the first improved target-bit cell, paint back. *(QC: under objects; draws per examination; T6a, a flood run dry paints from its last examined neighbour when that has the bit, past the cells)* | per neighbour 0x54876F, then 0x549153 &31; painter's | §2.5 |
 | RMG-RDR-009 | Lower course: not beside an earlier river (bit 31), deltas entered along d; a delta (143, the direction's prototype, none: none) at site + offset, one cell more; its cells get bit 30, 5×5 around cleared. | — | §2.5 |
 
 Reads: road targets, monolith lists, gates, settings, terrain, objects. Floats: none. Limits: none;
@@ -2839,7 +2963,7 @@ none. Limits: none; false only when a write fails (code 2).
 | RMG-TER-016 | Shape: §2.7.3's ten groups, mirrorings none, N-S, W-E, both; first match; none 0. *(QC: group 3 inverted)* | — | §2.7.3 |
 | RMG-TER-017 | Refinements 2 → 6, 8 → 12 (arm cells same), 5 → 7, 11 → 13 (two steps differ). | — | §2.7.3 |
 | RMG-TER-018 | Picture: shape ≠ 0 slot 5, 0 slot 4; written only when changed; terrain never. *(QC: missing shape divides by 0)* | TER-007/008's | §2.7.3 |
-| RMG-RDR-010 | Stroke: visit the start; stroke_to(t) walks from t back, longer axis, staircase corners. River walks' calls not traced. | — | §2.7.4 |
+| RMG-RDR-010 | Stroke: visit the start; stroke_to(t) walks from t back, longer axis, staircase corners. A river course: one painter at its end, stroke_to each previous cell to the start or seed (one orthogonal step each); the lower course sets bit 30 on each before its visit and at a delta site places the delta, then paints the cell toward the water first (no delta prototype: nothing more). | per visit RDR-012's, after the course's cost draws | §2.7.4 |
 | RMG-RDR-011 | Visit: nothing on the type or water, rock; another type cleared (neighbours redrawn); set, drawn, 8 same-type neighbours redrawn N..NW. *(QC: clear's right column short)* | RDR-012's | §2.7.4 |
 | RMG-RDR-012 | Picture: shape and flags from the 8 neighbours; kept when fitting, else rand % count + first. *(QC: unmirrored 4 not drawn)* | 0x4FA00F %count | §2.7.4 |
 | RMG-RDR-013 | Shape: all four 8; N+S 6 (with E, W mirrored) else 2; E+W 7 (S, N mirrored) else 3; a corner 5 on a diagonal run, else 4; ends 1, 0 (rivers 3, 2). | — | §2.7.4 |
@@ -2861,13 +2985,15 @@ hooks (+0xF58, +0xF5C, +0x10B4) and connection hops; step 11 bit 27 and objects;
 first call and at `rmg_generate_map`'s return: the port compares its draws and cells after every
 step (steps 7 and 11 have no dump when they do not run; steps 9 and 12 drew nothing in the corpus),
 then the file with the plain executable's. Memory-dependent: ZON-010/011's town-type draw,
-RDR-006's past-the-end read. Not read: depth grid (§2.4, OBS-006); settings +0xC types (§2.5,
-WRT-007); river strokes (§2.7.4, RDR-010). Read in T3b: step 2's triangulation, borders, clip, fill
+RDR-006's past-the-end read; where reached, a dry river flood's paint (RDR-008, T6a). Not read:
+settings +0xC types (§2.5, WRT-007). Read in T3b: step 2's triangulation, borders, clip, fill
 and water connections (§2.2), code 1 (§1.2). Read in T4a (increment 4's, exit (e)): the objects'
 masks and the null prototype's callers (§2.1, OBJ-009, OBJ-008), `rmg_map_can_place`'s footprint,
 outline and ring with tents on water (§2.2, OBJ-011), the islets' height map (§2.3, CON-008), the
 one-way monoliths' pairing (§2.3, CON-017). Read in T5a (increment 5's exit (e)): the pile ring, its
 box and its users, `rmg_map_outline_clear` over it (§2.4, "The pile ring"; TRS-003, -006, -007).
+Read in T6a (increment 6): the depth grid and the score whole (§2.4, OBS-006), the river strokes
+(§2.7.4, RDR-010), bit 27 on water beside a wall (§2.4), the gates' one prototype (§2.3).
 
 ### 3.3 The objects placed, the reader and the writer
 
