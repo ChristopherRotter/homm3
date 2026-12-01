@@ -477,6 +477,7 @@ dependencies = [
  "h3-protocol",
  "h3-render",
  "h3-sdl",
+ "h3-sim",
  "h3-ui",
  "h3-view",
  "nanomp3",

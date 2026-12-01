@@ -222,7 +222,10 @@ clock and the battles as the original's.
   each object's boxes and flag after the battle and an event's guards as a find (the log's "M5
   T6e2"; `MCL-STUB-10`, `-9` lifted, MCL-Q85, `MCL-STUB-14`), T6e3 the record player's battles
   by the switch, the sequences `drawn`, each kind under Xvfb (the log's "M5 T6e3"; MCL-Q48 added
-  to, `MCL-STUB-15`); T7, a whole game;
+  to, `MCL-STUB-15`); T7, a whole game, cut in two by the user at its start (2026-12-01; day 8; the
+  shell's move the client lane's, first): T7a the game headless by a script (**done** 2026-12-01:
+  the log's "M5 T7a", design §5.38; `h3_map_client::script`, `clients/map/games/judgement-day.txt`,
+  `MCL-STUB-16`), T7b the same game in the window by hand;
   T8, M5's closure. A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -372,3 +375,9 @@ here.
   scripted games through the same loop from a record and stands in; a virtual-clock driver of
   play not built); a key step onto an Obelisk refused (a blocker in the engine until E09's
   increment 8, `TWN-STUB-17`).
+- The script (M5 T7a, *provisional*; design §5.38): its lines of the player's own (`to`, `auto`),
+  a comment's `#`, Auto Combat's question answered Cancel, the system actor's lines refused; the
+  game's replay from the session's journal (`play --replay`); `Judgement Day` to day 8 written with
+  a scratch policy's help (not kept) and kept in `clients/map/games/`, its test skipped without the
+  installation; the hot seat's records equal to `h3-server record`'s but the refusals and the
+  commands' numbers (the host's one sequence).

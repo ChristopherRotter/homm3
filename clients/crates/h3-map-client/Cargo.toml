@@ -44,6 +44,9 @@ h3-contracts.workspace = true
 # (`h3-kernel`'s generator).
 h3-battle-ai.workspace = true
 h3-kernel.workspace = true
+# A hot seat's game as an adventure replay (E24 M5 T7a: `play --replay`, its journal for `h3
+# adventure verify` and `h3-server record`).
+h3-sim.workspace = true
 
 [lints]
 workspace = true
