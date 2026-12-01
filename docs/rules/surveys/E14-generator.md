@@ -1477,7 +1477,15 @@ integer); each band's step P / d, keys from 0. Repeatedly the band not exhausted
 (first on ties) adds its step and tries: **three times `rmg_pile_build` without the density filter,
 then three times with it**; a built pile goes to `rmg_pile_place_in_zone` (spacing r); a pile that
 cannot be placed is released (its objects' slot 1, then deleted) and the pile cleared. A band is
-exhausted when one pick's six tries all fail; the step ends when every band is.
+exhausted when one pick's six tries all fail; the step ends when every band is. **As ported (T5d,
+`h3-rmg`'s `treasures.rs`, `treasures`):** a zone without a band that counts returns before the
+root (no draw); the key is added before the tries; a failed build is tried again without a
+release (its objects stay in the pile until the next build empties it). +0xF58 and +0x10B4 hold
+the constructor's 0 (0x537CD3, 0x537C51) until `rmg_seer_hut_place` writes them (0x54B83F,
+0x54B4F1, T5e). On the corpus step 10 draws and dumps as the original's in the 6 cases whose piles
+hold no seer hut's quest artifact, and draws as it up to the first placed hook in the other 19 (the
+original's next draw is `rmg_seer_hut_place`'s 0x54B511); RMG-QUIRK-28's counts as read are
+needed for it (the towns placed differ before the hook in 6 cases).
 
 - **A pile** (`rmg_treasure_pile`: a 16 × 16 one-level map, its objects, its outline; ported in
   T5d, `h3-rmg`'s `pile.rs`): `rmg_pile_build` empties it (its objects, not released, and its ring;

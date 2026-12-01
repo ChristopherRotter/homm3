@@ -24,7 +24,9 @@
 //! resources ([`Mined`], E14 T5b); the towns counted ([`TownCounts`]) and step 9, the zones' free
 //! cells joined again (E14 T5b); the object generators step 10 chooses among, their values and
 //! the objects they create ([`ObjectGenerators`], E14 T5c); step 10's object choice among them
-//! (E14 T5d). Steps 10 to 15 come with increments 5 and 6, the writer's content with 7.
+//! (E14 T5d) and step 10, the treasure piles built, guarded, placed and committed
+//! ([`Treasured`], E14 T5d; their placed hooks with T5e). Steps 11 to 15 come with increments 5
+//! and 6, the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -123,7 +125,7 @@ pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
     Town, TownCounts,
 };
-pub use treasures::{SITE_PILE_GUARD_CELL, SITE_PILE_OFFSET};
+pub use treasures::{SITE_PILE_GUARD_CELL, SITE_PILE_OFFSET, Treasure, Treasured};
 
 /// The original's `rand` (`h3_kernel::rng::CrtRand`), the stream [`resolve_random`] draws from.
 pub use h3_kernel::rng::CrtRand;

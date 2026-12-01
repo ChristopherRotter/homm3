@@ -21,7 +21,7 @@ use crate::guards::{
 };
 use crate::objects::SITE_PROTOTYPE_CHOICE;
 use crate::objects::tests::{line, settings};
-use crate::part::{GeneratorKind, ObjectSettings, ObjectTemplate, Strength};
+use crate::part::{GeneratorKind, ObjectSettings, ObjectTemplate, Strength, TypeLimits};
 use crate::pile::SITE_PILE_OBJECT_CELL;
 use crate::plan::tests::{Log, generator, zone};
 use crate::settings::MapFormat;
@@ -768,20 +768,29 @@ impl Build {
         }
     }
 
-    /// [`Pile::build`] of `pile` for the band `low` to `high` without the density filter, seeded
-    /// with 1: whether built and the draws.
-    fn run(&mut self, pile: &mut Pile, low: i32, high: i32) -> (bool, Vec<(u32, u32)>) {
-        let lim = limits();
-        let input = PileInput {
-            choose: reads(&self.gens, &lim),
+    /// What a build reads of its generators `gens` and creatures, with the limits `lim`.
+    fn input<'a>(
+        gens: &'a ObjectGenerators,
+        creatures: &'a [GuardCreature],
+        lim: &'a TypeLimits,
+    ) -> PileInput<'a> {
+        PileInput {
+            choose: reads(gens, lim),
             guards: GuardInput {
-                creatures: &self.creatures,
+                creatures,
                 format: MapFormat::SoD,
                 strength: 3,
                 values: &crate::guards::tests::TABLES,
                 roe_guard_walk: true,
             },
-        };
+        }
+    }
+
+    /// [`Pile::build`] of `pile` for the band `low` to `high` without the density filter, seeded
+    /// with 1: whether built and the draws.
+    fn run(&mut self, pile: &mut Pile, low: i32, high: i32) -> (bool, Vec<(u32, u32)>) {
+        let lim = limits();
+        let input = Self::input(&self.gens, &self.creatures, &lim);
         let zone = PileZone {
             index: 0,
             generator: &self.zg,
@@ -893,4 +902,133 @@ fn a_pile_of_total_0_is_no_pile() {
     assert_eq!(sites(&draws), [P, W]);
     assert_eq!(pile.objects.len(), 1);
     assert_eq!(b.o.prototypes()[PICK].used, 1);
+}
+
+/// [`treasures`] over `b`'s zone generator, its zone's bands `bands`, on `cells`, seeded with 1:
+/// the step's result and the draws.
+fn step(
+    b: &mut Build,
+    bands: [[i32; 3]; 3],
+    cells: &mut Cells,
+) -> (Result<Treasured, GenerateError>, Vec<(u32, u32)>) {
+    let lim = limits();
+    let zones = [Zone {
+        treasure: bands,
+        ..b.zone.clone()
+    }];
+    let gens = [b.zg];
+    let input = TreasureInput {
+        zones: &zones,
+        gens: &gens,
+        pile: Build::input(&b.gens, &b.creatures, &lim),
+    };
+    let mut log = Log::default();
+    let r = treasures(
+        &mut Stream::new(1, &mut log),
+        &input,
+        cells,
+        &mut b.o,
+        &mut [],
+    );
+    (r, log.draws)
+}
+
+/// The draws' sites split at each offset drawn (a pile placed), the rest last.
+fn piles(draws: &[(u32, u32)]) -> Vec<Vec<u32>> {
+    sites(draws)
+        .split_inclusive(|&s| s == OFFSET)
+        .map(<[u32]>::to_vec)
+        .collect()
+}
+
+// covers: RMG-TRS-001
+/// Only the bands of high 100 or more and positive density count (high 90 and density 0 never
+/// draw); a pick's pile is placed at the farthest offset at spacing r = trunc(sqrt(800 / 1)) =
+/// 28, three of them. Once the map's object distances are below it (the piles' floods), every
+/// try fails: three without the density filter and three with it, each pile built and released;
+/// the band is exhausted and the step ends.
+#[test]
+fn a_zones_bands_place_piles_until_each_fails() {
+    let mut b = Build::new(PICK, 1_000, Strength::None);
+    let mut cells = grass(16);
+    let bands = [[1_000, 1_000, 1], [100, 90, 3], [1_000, 1_000, 0]];
+    let (r, draws) = step(&mut b, bands, &mut cells);
+    let out = r.unwrap();
+    let mut expected = vec![vec![P, W, OFFSET]; 3];
+    expected.push([P, W].repeat(6));
+    assert_eq!(piles(&draws), expected);
+    assert_eq!(out.piles, 3);
+    assert_eq!(out.monsters, []);
+    let treasures: Vec<Treasure> = (0..3)
+        .map(|object| Treasure {
+            object,
+            generator: 0,
+            content: Content::Plain(GeneratorKind::Plain),
+        })
+        .collect();
+    assert_eq!(out.treasures, treasures);
+    assert_eq!(b.o.placed().len(), 3);
+    // The six released piles' prototypes back.
+    assert_eq!(b.o.prototypes()[PICK].used, 3);
+}
+
+// covers: RMG-TRS-001
+/// The spacing is an object distance: at 28 (trunc(sqrt(800 / 1))) everywhere piles are placed,
+/// at 27 none.
+/// Without a band that counts the zone draws nothing.
+#[test]
+fn the_spacing_is_the_bands_densities_root() {
+    for (distance, placed) in [(28, 3), (27, 0)] {
+        let mut b = Build::new(PICK, 1_000, Strength::None);
+        let mut cells = grass(16);
+        for c in cells.cells_mut() {
+            c.zone = (c.zone & 0xFFFF_0000) | distance;
+        }
+        let bands = [[1_000, 1_000, 1], [0; 3], [0; 3]];
+        let (r, draws) = step(&mut b, bands, &mut cells);
+        assert_eq!(r.unwrap().piles, placed, "{distance}");
+        assert_eq!(piles(&draws).len(), 1 + placed, "{distance}");
+    }
+    let mut b = Build::new(PICK, 1_000, Strength::None);
+    let (r, draws) = step(&mut b, [[0, 99, 5], [100, 100, 0], [0; 3]], &mut grass(16));
+    assert_eq!((r.unwrap(), draws), (Treasured::default(), vec![]));
+}
+
+// covers: RMG-TRS-001
+/// The band not exhausted with the least key (the first on ties) adds its step (P / d: densities
+/// 100 and 200, steps 200 and 100) and is picked: A, B, B, A, B, B. B's band draws its target (high
+/// above low), A's not. The spacing trunc(sqrt(800 / 300)) is 1.
+#[test]
+fn the_least_key_picks_the_band() {
+    let mut b = Build::new(PICK, 1_000, Strength::None);
+    let mut cells = grass(16);
+    let bands = [[1_000, 1_000, 100], [1_000, 1_001, 200], [0; 3]];
+    let (r, draws) = step(&mut b, bands, &mut cells);
+    let picked: Vec<char> = piles(&draws)
+        .iter()
+        .take(r.unwrap().piles)
+        .map(|p| {
+            if p[0] == crate::pile::SITE_PILE_TARGET {
+                'B'
+            } else {
+                'A'
+            }
+        })
+        .collect();
+    assert_eq!(picked[..6], ['A', 'B', 'B', 'A', 'B', 'B']);
+}
+
+/// The step's first object fault at its end is its error (`GenerateError::Objects` at step 10).
+#[test]
+fn a_fault_ends_the_step() {
+    let mut b = Build::new(PICK, 1_000, Strength::None);
+    b.o.fail(ObjectFault::Outside);
+    let (r, _) = step(&mut b, [[0; 3]; 3], &mut grass(16));
+    assert_eq!(
+        r,
+        Err(GenerateError::Objects {
+            step: 10,
+            fault: ObjectFault::Outside,
+        })
+    );
 }

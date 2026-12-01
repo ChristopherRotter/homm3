@@ -11,14 +11,6 @@
 //! Keymaster's Tents, the density filter as the pile is built, no point) and the placed hooks'
 //! replacements (`rmg_keymaster_object_placed` 0x5338E0, `rmg_seer_hut_place` 0x54B490: v to
 //! 1.5 v, neither flag, no density filter, the removed object's position).
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "step 10's piles (E14 T5d) choose their objects through it"
-    )
-)]
-
 use alloc::vec::Vec;
 
 use crate::cells::Cells;

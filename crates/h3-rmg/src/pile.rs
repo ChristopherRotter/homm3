@@ -13,14 +13,6 @@
 //! again with [`Pile::retrace`]), the build as a whole, the placing in a zone and the commit are
 //! [`crate::treasures`]': the pile's fields are open to them, its objects released and deleted by
 //! [`Pile::discard_objects`].
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "step 10 (E14 T5d) builds its piles with it once the step is wired in"
-    )
-)]
-
 use alloc::vec::Vec;
 
 use crate::cells::{Cell, Cells, ENTRANCE, FREE, KEPT, OBSTACLES, RING};
