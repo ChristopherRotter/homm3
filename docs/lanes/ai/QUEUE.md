@@ -33,6 +33,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): E09 increment 7 is designed (`docs/epics/E09-design.md` Part I). For the env
+  (`cross-lane` at T70): 14 `TOWN_UPGRADE` entries (a town's two rows by seven slots, the town's
+  target), the action encoding v27; the observation where its kin are: the Pond's week line, a
+  hero's town marks (E08's object marks), the towns' sea points. **The fog can lose tiles** from
+  T69 (the Cover of Darkness, decision 247; a new event `TilesHidden`): E31's vision and memory
+  assumed it only grows. AI-STUB-19's buildings and marks are built by T67 (the marks are E08's
+  object marks of the town's object, decision 246), AI-STUB-17's Amplifier by T69
+  (`h3_heroes::necromancy`'s towns input, decision 249).
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
   your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
   one with heroes and no town after seven of its own turns; conquest, no human left; every command
