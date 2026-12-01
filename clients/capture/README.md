@@ -1775,6 +1775,31 @@ original's frames stay only in the sandbox that recorded them). `h3-map-view seq
 (no Wine; the assets only) checks every sequence's timeline; `drawn` covers the sequences too
 (below).
 
+**A game by hand in play** (E24 M5 T7b, design §5.39, *provisional*): `h3play.py run
+<commands> [--map <map.h3m>] [--out <dir>] [--seconds <s>] [--upto <n>] [--keep]` plays a command
+file of a player's mouse and keys in play's window under its own Xvfb (`:77`): the release
+`h3-map-view play <map> --mute --scale 1 --check <s> --by-hand --records <out> --replay
+<out>/game.toml` (default the shipped `Judgement Day.h3m`, out `clients/out/play`), its report in
+`<out>/play.txt`; every view's frames read back and every change checked against the headless
+loop (the window's `--check`), the battles taking the mouse (`--by-hand`: no unattended presses).
+A line: `click x y`, `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <name>`, `quit`
+(Escape: play's end, the records and the replay written); `#` a comment. The kept game
+`clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
+byte for byte (`h3 adventure verify` on it). To write one: `run … --keep` plays the file so far
+and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
+`h3play.py shot <name>` looks; `h3play.py stop` ends both. The points: the view centred on the
+selected hero, its tile at (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy); a
+walk two clicks (the reach asked and its path shown, then walked) and its steps' time (0.6 s a
+step and 2 s); a tile at the view's edge 8 pixels in (not in the 16 pixels that scroll); End
+Turn E, then Enter for the move reminder's question; each human's cover's box Enter, a new
+week's box Enter too; a chest's gold its picture (337, 376), then its OK (399, 478); a battle's
+command the point `mouse::click` gives it (the hex's point, `h3drive.py`'s, or a slot of the
+target's hex toward where a strike comes from) and 15 s (a Harpy's strike and return about 10); Auto Combat the panel's (179, 578) once
+enabled, the result window's OK (582, 542) once shown: `await <x> <y> <rrggbb> <s>` waits for a
+pixel's colour (`fff7de` the enabled button's, `e7cb6b` the OK's), where the file cannot time an
+end (a press on the battle while Auto Combat plays stops it; one before a human's turn is
+dropped).
+
 ## The shell's screens
 
 E27 M1 T2 (*provisional*; the catalogue: `docs/epics/E27-design.md` §2 to §5, each section's "For
