@@ -783,13 +783,20 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
 /// creatures joined, then those with no room (the army dialog's group, `ArmyDialogOpened`).
 // stub: MCL-Q54 (what the record does not tell: the parts the hero does not get)
 fn rewards(visit: &Visit) -> Rewards {
-    let after: Vec<GameEvent> = visit
+    let mut after: Vec<GameEvent> = visit
         .answers
         .iter()
         .flat_map(|(_, events)| events.iter().cloned())
         .collect();
+    let mut before = held(visit.held, &visit.events);
+    // Its guards beaten (E24 M5 T6e2, design §5.37): the rewards the battle's rest's, what the
+    // battle itself changed (its experience, the spell points left) before them.
+    if let Some(battle) = &visit.battle {
+        let (fought, rest) = battle.ended.split_at(rest_at(&battle.ended));
+        before = held(held(before, &after), fought);
+        after = rest.to_vec();
+    }
     let gained = gain(&after);
-    let before = held(visit.held, &visit.events);
     let now = held(before, &after);
     let mut rewards = Rewards {
         experience: u32::try_from(gained.experience).unwrap_or(0),
@@ -835,6 +842,32 @@ fn rewards(visit: &Visit) -> Rewards {
     }
     rewards.creatures.extend(group);
     rewards
+}
+
+/// Where the rest of a won battle's visit begins among the events from its end on, `ended` (E24 M5
+/// T6e2, design §5.37, *provisional*): the engine tells the battle's end (`BattleEnded`, the
+/// adventure's part), then the winner's (its hero's changes, the creatures raised, its levels),
+/// then the visit's rest once the levels are answered (GAM-DEC-007: a reward's creatures and the
+/// object's removal first, the adventure's events, then the hero's gains), so the rest begins at
+/// the first event after the winner's part that is none of it; with no part of the winner's, after
+/// the end.
+fn rest_at(ended: &[GameEvent]) -> usize {
+    let winner = |e: &GameEvent| {
+        matches!(
+            e,
+            GameEvent::HeroChanged { .. }
+                | GameEvent::CreaturesRaised { .. }
+                | GameEvent::LevelGained { .. }
+                | GameEvent::LevelUpOpened { .. }
+        )
+    };
+    match ended.iter().position(winner) {
+        Some(first) => ended[first..]
+            .iter()
+            .position(|e| !winner(e))
+            .map_or(ended.len(), |k| first + k),
+        None => ended.len().min(1),
+    }
 }
 
 /// What a hero holding `held` holds after `events` (E24 M4 T6, R2-4): its spell points as the
@@ -1088,11 +1121,13 @@ fn laid_live(
 /// record has not ended yet (E24 M5 T6a, design §5.33, *provisional*): its fight with no result
 /// yet (a winner of none, nothing taken), which the host gives once it hosted the battle (the
 /// timeline's `Loop::add_battle`); none for another visit (an answer's battle is its answer's).
-/// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same.
+/// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same. Since E24 M5 T6e2
+/// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
+/// question asked) the same, ended or not: live alone (the record player's is T6e3's).
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
-    let battle = visit.battle.as_ref().filter(|b| b.ended.is_empty())?;
-    (matches!(class, MONSTER | HERO | TOWN) && visit.answers.is_empty())
-        .then(|| fight_of(battle, visit.hero, subclass))
+    let battle = visit.battle.as_ref()?;
+    let fought = class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
+    (fought && visit.answers.is_empty()).then(|| fight_of(battle, visit.hero, subclass))
 }
 
 /// Live, the fight of the battle `visit`'s answer `nth` began (E24 M5 T6a, design §5.33,
@@ -1111,6 +1146,73 @@ pub fn answer_fight(visit: &Visit, nth: usize) -> Option<Told> {
         .as_ref()
         .filter(|_| began)
         .map(|battle| fight_of(battle, visit.hero, 0))
+}
+
+/// What a won battle against an object's guards leaves for its visit's rest (E24 M5 T6e2, design
+/// §5.37, *provisional*; [`spoils`]): the object's handler goes on after `adventure_battle` and
+/// the winner's levels as its plain visit does, its facts the record's events after the battle's
+/// own (the engine's reward after the levels, GAM-DEC-007).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Spoils {
+    /// A mine's (`visit_mine` 0x4A39A0, design §5.21): ADVEVENT 85, then MINEEVNT's by its
+    /// resource (the subclass, as the record player's [`Told::Guarded`]), then its flag.
+    Mine {
+        /// The resource.
+        resource: u8,
+    },
+    /// A creature bank's, Dragon Utopia's or a search kind's (`bank_battle_reward` 0x4ABDC0, the
+    /// banks' survey §6): ADVEVENT 34 with its reward, the creatures joined (with those for the
+    /// army dialog), the artifacts and the resources gained ([`crate::finds::bank_won`]).
+    Bank(Rewards),
+    /// A guarded pile's or artifact's take, as its plain visit's ([`Told::Find`]'s find: a pile's
+    /// kind 6, an artifact's box), the object taken (`visit_resource_pile` 0x4A4BE0 is the
+    /// guarded pile's handler too; `visit_guarded_artifact` 0x49F070's rest not read), and what
+    /// the panels show.
+    Find(Find, Gain),
+    /// An object taken and nothing else built (a guarded scroll's, as the record player's
+    /// [`Told::Taken`]).
+    Taken,
+    /// A dwelling's: its flag; its hire the engine's next decision.
+    Flagged,
+    /// Pandora's Box's rewards (`grant_rewards` without the map's text, design §5.4's table): its
+    /// question's own reply ([`Ask::OpenBox`]'s, its rewards the battle's rest's).
+    Rewards,
+}
+
+/// What `visit`'s won battle against the guards of its object of `class` and subclass leaves
+/// ([`Spoils`], E24 M5 T6e2); none for a battle not ended or not won by the visitor, or an object
+/// whose rest tells nothing.
+#[must_use]
+pub fn spoils(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Spoils> {
+    let battle = visit.battle.as_ref()?;
+    let Some(GameEvent::BattleEnded { result, .. }) = battle.ended.first() else {
+        return None;
+    };
+    if winner(result) != 0 {
+        return None;
+    }
+    let rest = &battle.ended[rest_at(&battle.ended)..];
+    match class {
+        MINE => Some(Spoils::Mine {
+            resource: u8::try_from(subclass).unwrap_or(u8::MAX),
+        }),
+        BANK | UTOPIA | DERELICT_SHIP | CRYPT | SHIPWRECK => Some(Spoils::Bank(rewards(visit))),
+        PANDORA => Some(Spoils::Rewards),
+        DWELLING | DWELLINGS => Some(Spoils::Flagged),
+        _ => {
+            // A guarded pile's, artifact's or scroll's take, as its plain visit's.
+            let taken = Visit {
+                events: rest.to_vec(),
+                answers: Vec::new(),
+                battle: None,
+                ..visit.clone()
+            };
+            match shown(&taken, [class, subclass], "") {
+                Some(Told::Find { find, gain, .. }) => Some(Spoils::Find(find, gain)),
+                _ => removes(rest).then_some(Spoils::Taken),
+            }
+        }
+    }
 }
 
 /// `battle`'s fight (E24 M5 T6a): once the record ended it its winner, whether its end took an

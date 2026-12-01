@@ -128,8 +128,9 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// the names are the families `resource`, `artifact`, `artifact-event`, `spell`, `player-colour`,
 /// `skill-level`, `secondary-skill`, `primary-skill`, `creature`, `hero`, `sign`'s and (E24 M4
 /// T2d1) `mine-event`'s, a mine's box (MINEEVNT's records); since E24 M4 T5b2 a mine's guards
-/// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99).
-pub const KEYS: [&str; 48] = [
+/// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99); since E24 M5 T6e2
+/// a creature bank's win (ADVEVENT 34, 45, the word for creatures and the hints' list words).
+pub const KEYS: [&str; 54] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -175,6 +176,12 @@ pub const KEYS: [&str; 48] = [
     "map.find.mine-guards",
     "map.find.observatory",
     "map.find.pillar",
+    "map.find.bank-won",
+    "map.find.bank-artifact",
+    "word.creature",
+    "map.hint.comma",
+    "map.hint.and",
+    "map.quest.count",
     "map.turn.town-lost",
     "map.turn.days-left",
     "map.turn.last-day",
@@ -1100,6 +1107,77 @@ pub fn rewards(
         ..Gain::default()
     };
     (g.boxes, gain)
+}
+
+/// A creature bank's win told (E24 M5 T6e2, design §5.37, *provisional*: `bank_battle_reward`
+/// 0x4ABDC0's message, the banks' survey §6; its list's four helpers not read): ADVEVENT 34 with
+/// the guards named (the strongest guard's name, which nothing the view holds gives: MCL-Q85, the
+/// word for creatures meanwhile) and the reward listed, the creatures (`%d %s` as a quest's count,
+/// one's singular), each artifact (ADVEVENT 45 with its name), each resource gained (`%d %s`, its
+/// name), joined by ", " and GENRLTXT 142 before the last as the hints' lists; its pictures the
+/// creatures' (21), the artifacts' (8) and the resources' in that order. What the panels show at
+/// its close: the resources and the creatures joined by slot, as [`rewards`] gives them.
+#[must_use]
+pub fn bank_won(rewards: &Rewards, texts: &Catalogue) -> (Told, Gain) {
+    let mut items: Vec<String> = Vec::new();
+    let mut pictures = Vec::new();
+    let mut army: [Option<Stack>; 7] = [None; 7];
+    for (stack, slot) in rewards.creatures.iter().zip(&mut army) {
+        let (creature, count) = (i32::from(stack.creature), i32::from(stack.count));
+        let named = texts
+            .known(&format!("creature.{creature}"), &Args::new().count(count.into()))
+            .unwrap_or_default();
+        let args = Args::new()
+            .number("amount", i64::from(count))
+            .text("name", &named);
+        items.push(texts.text("map.quest.count", &args));
+        pictures.push((CREATURE, (count << 16) | creature));
+        *slot = Some(Stack {
+            creature: stack.creature,
+            count,
+        });
+    }
+    for &artifact in &rewards.artifacts {
+        let named = texts
+            .known(&format!("artifact.{artifact}"), &Args::new())
+            .unwrap_or_default();
+        let args = Args::new().text("artifact", &named);
+        items.push(texts.text("map.find.bank-artifact", &args));
+        pictures.push((ARTIFACT, i32::from(artifact)));
+    }
+    for (kind, &amount) in (0u32..).zip(&rewards.resources) {
+        if amount > 0 {
+            let named = texts
+                .known(&format!("resource.{kind}"), &Args::new())
+                .unwrap_or_default();
+            let args = Args::new()
+                .number("amount", i64::from(amount))
+                .text("name", &named);
+            items.push(texts.text("map.quest.count", &args));
+            pictures.push((kind, amount));
+        }
+    }
+    let mut listed = String::new();
+    let last = items.len().saturating_sub(1);
+    for (i, item) in items.iter().enumerate() {
+        if i > 0 {
+            let joint = if i == last { "map.hint.and" } else { "map.hint.comma" };
+            listed.push_str(&texts.text(joint, &Args::new()));
+        }
+        listed.push_str(item);
+    }
+    let guards = texts.text("word.creature", &Args::new().count(2));
+    let args = Args::new().text("guards", &guards).text("reward", &listed);
+    let told = Told {
+        text: texts.text("map.find.bank-won", &args),
+        pictures,
+    };
+    let gain = Gain {
+        resources: rewards.resources,
+        army,
+        ..Gain::default()
+    };
+    (told, gain)
 }
 
 /// The default signs' texts (RANDSIGN's 25 records, `sign_default_texts` 0x696C74).

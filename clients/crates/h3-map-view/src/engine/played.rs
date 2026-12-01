@@ -478,6 +478,10 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
     let mut answering = false;
     // The visit whose battle is under way (E24 M4 T5b2).
     let mut fighting: Option<usize> = None;
+    // The visit whose battle ended and whose rest waits for the winner's level-ups (E24 M5 T6e2,
+    // design §5.37: the engine gives a won guards' battle's reward, a mine's flag, a dwelling's
+    // hire after them, GAM-DEC-007): its level-ups' answers' events are its battle's end's.
+    let mut resting: Option<usize> = None;
     // The battles the viewer defends, and the one under way (E24 M5 T6c).
     let mut defended: Vec<Defended> = Vec::new();
     let mut defending: Option<usize> = None;
@@ -496,6 +500,14 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     commands.push(command_of(command));
                 }
                 answering = matches!(command, GameCommand::Answer { .. });
+                // A level-up's answer (or the army dialog the rest opened) keeps the rest going.
+                let levelling = matches!(
+                    command,
+                    GameCommand::Answer {
+                        answer: Answer::LevelUp { .. }
+                    }
+                ) || (army && matches!(command, GameCommand::Manage { .. }));
+                resting = resting.filter(|_| levelling);
                 match command {
                     GameCommand::Adventure {
                         command: AdventureCommand::MoveHero { hero, path },
@@ -606,8 +618,19 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                         .position(|e| matches!(e, GameEvent::BattleEnded { .. }))
                     && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
                 {
-                    battle.ended = events[end..].to_vec();
+                    // Its creatures by the original's numbers (E24 M5 T6e2: a bank's joined).
+                    battle.ended = events[end..]
+                        .iter()
+                        .map(|e| loaded.creatures.event(e))
+                        .collect();
                     fighting = None;
+                    ended = Some(k);
+                    resting = Some(k);
+                } else if let Some(k) = resting.filter(|_| !visiting)
+                    && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
+                {
+                    // Its rest after a level-up's answer (E24 M5 T6e2): the reward's events.
+                    battle.ended.extend(events.iter().map(|e| loaded.creatures.event(e)));
                     ended = Some(k);
                 }
                 // A battle the viewer defends ended (E24 M5 T6c): its winner and what its end

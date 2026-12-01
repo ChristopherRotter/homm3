@@ -1012,6 +1012,13 @@ impl Start {
         let host = self.host.get_or_insert_default();
         fought_in(&mut self.finds, Some(host), battle, fought);
     }
+
+    /// The rest of the answer whose battle is `battle` laid out again after the winner's level-ups
+    /// (E24 M5 T6e2, design §5.37; [`Loop::add_rest`]): the host's answer whose fight it is takes
+    /// `answer`, its fight kept.
+    pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
+        rest_in(self.host.as_mut(), battle, answer);
+    }
 }
 
 /// A timed turn's clock (E24 M5 T5 part five, design §5.32, *provisional*): what the loop needs
@@ -1312,6 +1319,20 @@ fn ask_battle(host: Option<&Hosted>, battle_asked: &mut Option<BattleAsked>, ask
     }
 }
 
+/// Each of `host`'s answers whose fight is the battle `battle` given `answer` (E24 M5 T6e2:
+/// [`Loop::add_rest`], [`Start::add_rest`]), its fight kept.
+fn rest_in(host: Option<&mut Hosted>, battle: u32, answer: &Answer) {
+    for (_, given) in host.into_iter().flat_map(|h| h.answers.iter_mut()) {
+        if given.fight.as_ref().is_some_and(|f| f.battle == battle) {
+            let fight = given.fight.take();
+            *given = Answer {
+                fight,
+                ..answer.clone()
+            };
+        }
+    }
+}
+
 /// The result of the battle `battle` the host gave (E24 M5 T6a, design §5.33; [`Loop::add_battle`],
 /// [`Start::add_battle`]): each of `finds` whose own fight it is takes the given fight and the
 /// visit's level-ups; each of `host`'s answers whose fight it is the given answer (its fight
@@ -1408,6 +1429,9 @@ pub struct Answer {
     /// The flag raised past the answer's last box (E24 M4 T5b2: a guarded mine's, after
     /// MINEEVNT's box: the object and the colour).
     pub flag: Option<(usize, u8)>,
+    /// Kind 6 asked at its end, before its object is taken (E24 M5 T6e2, design §5.37: a guarded
+    /// pile's take after its guards' battle, as its plain visit's [`Found::found`]).
+    pub found: Option<FoundStatus>,
 }
 
 /// The viewer's boxes of a turn without a town (E24 M4 T2a2, design §5.3): the warning at its
@@ -2059,6 +2083,9 @@ pub struct Loop {
     /// the level-ups due (E24 M4 T6, the reviewer's R2-3: [`Found::levels`]).
     leveling: Option<usize>,
     due_levels: VecDeque<LevelBox>,
+    /// A guards' battle's rest waiting for the winner's level-ups (E24 M5 T6e2, design §5.37,
+    /// [`After::Rest`]): the battle and the answer that began it, its fight taken.
+    rest: Option<(u32, Box<Answer>)>,
     /// The boats in memory and the map's water ([`Start::boats`], [`Start::water`]), and the boat's
     /// visit the step under way ends with (E24 M4 T2d2).
     boats: Boats,
@@ -2252,6 +2279,9 @@ enum After {
     /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34): what its end
     /// changes on the map, then the computer's turn ([`Loop::defended_end`]).
     Defended,
+    /// A guards' battle's rest (E24 M5 T6e2, design §5.37: the find's place): the answer that
+    /// began it shown after the winner's level-ups ([`Loop::rest_after`]).
+    Rest(usize),
 }
 
 /// An object's dissolve under way (E24 M4 T2a2 part B, design §5.3): its start, the draw before
@@ -2655,6 +2685,7 @@ impl Loop {
             level_ups: Arc::new(start.level_ups.clone()),
             leveling: None,
             due_levels: VecDeque::new(),
+            rest: None,
             boats: start.boats.clone(),
             water: Arc::clone(&start.water),
             aboard: None,
@@ -2949,6 +2980,17 @@ impl Loop {
             }
         }
         self.battle_asked = None;
+    }
+
+    /// The rest of the answer whose battle is `battle` laid out again once the winner's level-ups
+    /// were answered (E24 M5 T6e2, design §5.37: live, the engine gives a won guards' battle's
+    /// reward, a mine's flag, a dwelling's hire after them, GAM-DEC-007): the host's answer and
+    /// the rest waiting for them ([`After::Rest`]) take `answer`, their fight kept.
+    pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
+        rest_in(self.host.as_mut().map(Arc::make_mut), battle, answer);
+        if let Some((_, waiting)) = self.rest.as_mut().filter(|(b, _)| *b == battle) {
+            **waiting = answer.clone();
+        }
     }
 
     /// The map's heroes ([`Start::heroes`]' order) where they stand and face now, the selected
@@ -4911,6 +4953,7 @@ impl Loop {
                 Ok(())
             }
             After::Defended => self.defended_end(t),
+            After::Rest(i) => self.rest_after(t, i),
         }
     }
 
@@ -5110,12 +5153,32 @@ impl Loop {
         Ok(())
     }
 
+    /// Find `i`'s guards' battle's rest after the winner's level-ups (E24 M5 T6e2, design §5.37,
+    /// [`After::Rest`]): the answer that began it, its boxes, its flag and what follows them
+    /// ([`Loop::answered`]); none: the visit's end.
+    fn rest_after(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
+        match self.rest.take() {
+            Some((_, answer)) => self.answered(t, i, 0, *answer),
+            None => {
+                self.visited(t, i);
+                Ok(())
+            }
+        }
+    }
+
     /// Find `i`'s answer's end after its gain (and since E24 M4 T2c its level-ups): the status
     /// window built again where the answer does, its next question asked, its object taken
     /// ([`Loop::take`], what [`Answer::after`] gives shown at the dissolve's end) or its terrains
     /// revealed, and the visit ended.
     fn answer_end(&mut self, t: u32, i: usize, answer: Answer) -> Result<(), Unplayable> {
         if answer.chooses {
+            self.choose(t, true);
+        }
+        // A pile's kind 6 (E24 M5 T6e2): asked until the tables' time from now, as a find's.
+        if let Some(status) = answer.found {
+            self.found = Some(status);
+            self.asked = KIND_FOUND;
+            self.end = t.saturating_add(self.rules.finds.found_ms);
             self.choose(t, true);
         }
         if let Some(then) = answer.then {
@@ -5805,12 +5868,17 @@ impl Loop {
         let object = beside.or(fight.object);
         match (fight.after, object) {
             // The answer's boxes after the battle, its flag past them (E24 M4 T5b2: a mine's).
+            // Since E24 M5 T6e2 (design §5.37) after the winner's level-ups, as the original's
+            // (`adventure_battle` 0x4AE324 before the handler's rest; the engine's reward after
+            // them, GAM-DEC-007): live, the rest laid out again once they are answered
+            // ([`Loop::add_rest`]).
             (AfterBattle::Boxes, _) => {
-                if let Some(answer) = rest {
-                    self.gain(gain);
-                    return self.answered(t, find, 0, *answer);
+                self.gain(gain);
+                self.draw(t);
+                self.rest = rest.map(|answer| (fight.battle, answer));
+                if let Some(After::Rest(find)) = self.level_up(t, After::Rest(find))? {
+                    return self.rest_after(t, find);
                 }
-                self.visited(t, find);
             }
             (AfterBattle::Taken, Some(object)) if beside.is_some() => {
                 self.take(t, object, gain, Fade::Killfade);

@@ -678,7 +678,7 @@ pub fn live_reply(
             .map(|(_, e)| e.as_slice()),
     );
     // The battle it began (E24 M5 T6a, design §5.33), on the visit's object.
-    let object = placed(hover, visit, &played.moves, Some(&[])).map(|p| p.object);
+    let object = placed(hover, visit, &played.moves, Some(&[])).map(|p| (p.object, p.class[0]));
     Ok(Some(Answer {
         gain: engine::visits::gain(events),
         taken,
@@ -687,15 +687,15 @@ pub fn live_reply(
     }))
 }
 
-/// Live, the fight of the battle `visit`'s answer `nth` began on its object `object` (E24 M5
-/// T6a, design §5.33, *provisional*: `engine::visits::answer_fight`): the battle's switch at the
-/// answer's box's close (no attack drawn: the question's own picture stands), then the object
-/// taken off the map after a win where the battle's end takes it (a monster beaten), the hero
-/// gone after a loss; its result the host's until it hosted the battle. None where the answer
-/// began none.
-// stub: MCL-STUB-10 (an answer's battle's aftermath a monster's: Pandora's Box's rewards after its
-// guards not shown)
-fn answer_fight(visit: &engine::Visit, nth: usize, object: usize) -> Option<Fight> {
+/// Live, the fight of the battle `visit`'s answer `nth` began on its object `object` of class
+/// `class` (E24 M5 T6a, design §5.33, *provisional*: `engine::visits::answer_fight`): the battle's
+/// switch at the answer's box's close (no attack drawn: the question's own picture stands), then
+/// a monster's taken off the map after a win where the battle's end takes it, the hero gone after
+/// a loss; its result the host's until it hosted the battle. Since E24 M5 T6e2 (design §5.37;
+/// `MCL-STUB-10` lifted) an object's guards' as a mine's (`AfterBattle::of_guards`): won, the
+/// answer's rest after the winner's level-ups ([`Painter::spoiled`]: its boxes, its flag, its
+/// object taken), else the hero gone or nothing. None where the answer began none.
+fn answer_fight(visit: &engine::Visit, nth: usize, (object, class): (usize, u32)) -> Option<Fight> {
     let Some(engine::visits::Told::Fight {
         battle,
         winner,
@@ -707,11 +707,16 @@ fn answer_fight(visit: &engine::Visit, nth: usize, object: usize) -> Option<Figh
     else {
         return None;
     };
+    let after = if class == MONSTER_CLASS {
+        AfterBattle::of_fight(taken, lost)
+    } else {
+        AfterBattle::of_guards(winner, lost)
+    };
     Some(Fight {
         attacker: 0,
         battle,
         winner,
-        after: AfterBattle::of_fight(taken, lost),
+        after,
         experience,
         object: (object != engine::visits::NO_OBJECT).then_some(object),
         army: None,
@@ -721,6 +726,8 @@ fn answer_fight(visit: &engine::Visit, nth: usize, object: usize) -> Option<Figh
 
 /// A wandering monster's class.
 const MONSTER_CLASS: u32 = 54;
+/// An event's (E24 M5 T6e2: its guards' battle told as a find).
+const EVENT_CLASS: u32 = 26;
 
 /// The object the first of `answers` that takes one off the map takes, by the record's
 /// `ObjectRemoved` (`engine::visits::removed`: its anchor's object on the mouse-over `hover`),
@@ -2185,9 +2192,9 @@ impl<'a> Painter<'a> {
             levels,
         } in laid
         {
-            let subclass = hover
+            let [class, subclass] = hover
                 .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
-                .map_or(0, |tile| tile.subclass);
+                .map_or([0, 0], |tile| [tile.class, tile.subclass]);
             let mut found = Found {
                 at: pos,
                 first: Vec::new(),
@@ -2224,12 +2231,9 @@ impl<'a> Painter<'a> {
                     // Another player's hero (on no object) or town (E24 M5 T6c, design §5.34):
                     // nothing drawn attacking; won, the hero beaten leaves, the town is the
                     // viewer's.
-                    let class = hover
-                        .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
-                        .map(|tile| tile.class);
                     let defender = if o == engine::visits::NO_OBJECT {
                         Some(Defender::Hero)
-                    } else if class == Some(h3_map_view::live::TOWN_CLASS) {
+                    } else if class == h3_map_view::live::TOWN_CLASS {
                         Some(Defender::Town(
                             captured.unwrap_or_default(),
                             self.live.viewer,
@@ -2237,17 +2241,20 @@ impl<'a> Painter<'a> {
                     } else {
                         None
                     };
+                    // An event's guards (E24 M5 T6e2, design §5.37, live: `MCL-STUB-9` lifted):
+                    // nothing drawn attacking, nothing taken off (an event shows none).
+                    let event = class == EVENT_CLASS;
                     let after = match defender {
                         Some(Defender::Hero) if beaten && !lost => AfterBattle::Beaten,
                         Some(Defender::Town(..)) if captured.is_some() => AfterBattle::Captured,
                         // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
                         Some(_) => AfterBattle::of_fight(false, lost),
-                        None => AfterBattle::of_fight(taken, lost),
+                        None => AfterBattle::of_fight(taken && !event, lost),
                     };
                     // Live (E24 M5 T6a, design §5.33): the monster the fight's own, and told
                     // where the walk stopped (its zone entered) its attack's frame from its own
                     // tile, plus 1 with the hero left of it.
-                    let object = (open.is_some() && defender.is_none()).then_some(o);
+                    let object = (open.is_some() && defender.is_none() && !event).then_some(o);
                     let attacker = match (blocks, raw.objects.get(o)) {
                         (false, Some(monster)) if open.is_some() => {
                             let subclass = usize::try_from(monster.template)
@@ -2289,18 +2296,11 @@ impl<'a> Painter<'a> {
                     let mut question = self.question(&Ask::Mine, o)?;
                     question.no = None;
                     question.second = None;
-                    let mut boxes = Vec::new();
-                    if winner == 0 {
-                        let beaten = Told {
-                            text: texts.text("map.find.mine-guards", &Args::new()),
-                            pictures: Vec::new(),
-                        };
-                        boxes.push((self.told(&beaten)?, Gain::default()));
-                        let flagged = Find::Mine { resource };
-                        if let Some(said) = flagged.told(&assets.tables.map.finds, texts) {
-                            boxes.push((self.told(&said)?, Gain::default()));
-                        }
-                    }
+                    let boxes = if winner == 0 {
+                        self.mine_beaten(resource)?
+                    } else {
+                        Vec::new()
+                    };
                     let after = AfterBattle::of_guards(winner, lost);
                     question.yes = Some(Answer {
                         boxes,
@@ -2322,6 +2322,7 @@ impl<'a> Painter<'a> {
                             defender: None,
                         }),
                         flag: flag.map(|colour| (o, colour)),
+                        found: None,
                     });
                     found.ask = Some(question);
                 }
@@ -2355,6 +2356,7 @@ impl<'a> Painter<'a> {
                         }
                         ask => ask,
                     };
+                    let mut spoiled = false;
                     let mut question = self.question(&ask, o)?;
                     // Live, the engine's decision open (E24 M5 T4b, design §5.27): every answer
                     // the host's, this the visit's first question.
@@ -2399,13 +2401,21 @@ impl<'a> Painter<'a> {
                         }
                         // The battle the record's answer began (E24 M5 T6a, design §5.33): at
                         // its box's close the battle's switch, its result once hosted.
-                        if let Some(fight) = visit.and_then(|v| answer_fight(v, 0, o)) {
+                        if let Some(fight) = visit.and_then(|v| answer_fight(v, 0, (o, class))) {
                             for kept in [&mut question.yes, &mut question.second, &mut question.no]
                                 .into_iter()
                                 .flatten()
                             {
                                 kept.fight = Some(fight.clone());
                             }
+                        }
+                        // Its guards beaten (E24 M5 T6e2, design §5.37): the OK's rest after
+                        // the battle, its flag raised there, not before the question.
+                        if let (Some(v), Some(yes)) = (visit, &mut question.yes)
+                            && let Some(spoils) = engine::visits::spoils(v, [class, subclass])
+                        {
+                            self.spoiled(yes, &spoils, (o, v.flag))?;
+                            spoiled = true;
                         }
                     }
                     // Pandora's Box's own text first, a box of its own (design §5.4's table:
@@ -2418,7 +2428,7 @@ impl<'a> Painter<'a> {
                         found.first = vec![(self.told(&said)?, Gain::default())];
                     }
                     found.ask = Some(question);
-                    found.flag = flag.map(|colour| (o, colour));
+                    found.flag = flag.filter(|_| !spoiled).map(|colour| (o, colour));
                 }
                 // A flag raised and nothing else built (E24 M4 T6, the reviewers' R3-4): no box,
                 // the flag at the walk's end.
@@ -2439,6 +2449,68 @@ impl<'a> Painter<'a> {
             out.push(found);
         }
         Ok(out)
+    }
+
+    /// A neutral mine's guards beaten (E24 M4 T5b2, design §5.21; `visit_mine` 0x4A39A0): ADVEVENT
+    /// 85's box, then MINEEVNT's by its `resource` (MCL-Q48: its subclass), the record player's and
+    /// play's (E24 M5 T6e2).
+    fn mine_beaten(&mut self, resource: u8) -> Result<Vec<(Arc<MessageBox>, Gain)>, String> {
+        let texts = &self.assets.tables.texts;
+        let beaten = Told {
+            text: texts.text("map.find.mine-guards", &Args::new()),
+            pictures: Vec::new(),
+        };
+        let said = Find::Mine { resource }.told(&self.assets.tables.map.finds, texts);
+        let mut boxes = vec![(self.told(&beaten)?, Gain::default())];
+        if let Some(said) = said {
+            boxes.push((self.told(&said)?, Gain::default()));
+        }
+        Ok(boxes)
+    }
+
+    /// The answer `yes` that fought an object's guards given what its won battle leaves (E24 M5
+    /// T6e2, design §5.37, *provisional*; `engine::visits::spoils`), on the object `o` with the
+    /// record's flag `flag`: a mine's boxes and flag ([`Painter::mine_beaten`]); a bank's
+    /// ADVEVENT 34 (`finds::bank_won`, MCL-Q85) and what it gives; a pile's kind 6 and an
+    /// artifact's box, what they give and the object taken with a pickup's sound; a scroll taken;
+    /// a dwelling's flag (its hire the engine's next decision); Pandora's Box's rewards the
+    /// question's own reply already.
+    fn spoiled(
+        &mut self,
+        yes: &mut Answer,
+        spoils: &engine::visits::Spoils,
+        (o, flag): (usize, Option<u8>),
+    ) -> Result<(), String> {
+        use engine::visits::Spoils;
+        let assets = self.assets;
+        let art = &assets.tables.map.finds;
+        let texts = &assets.tables.texts;
+        yes.flag = flag.map(|colour| (o, colour));
+        match spoils {
+            Spoils::Mine { resource } => yes.boxes = self.mine_beaten(*resource)?,
+            Spoils::Bank(rewards) => {
+                let (told, gain) = finds::bank_won(rewards, texts);
+                yes.boxes = vec![(self.told(&told)?, Gain::default())];
+                yes.gain = gain;
+            }
+            Spoils::Find(find, gain) => {
+                let mut gain = *gain;
+                if let Find::Artifact { artifact } = find {
+                    for (skill, more) in gain.skills.iter_mut().zip(art.skills_of(*artifact)) {
+                        *skill = skill.saturating_add(more);
+                    }
+                }
+                if let Some(said) = find.told(art, texts) {
+                    yes.boxes = vec![(self.told(&said)?, Gain::default())];
+                }
+                yes.found = find.found(texts);
+                yes.gain = gain;
+                yes.taken = Some((o, Fade::Pickup));
+            }
+            Spoils::Taken => yes.taken = Some((o, Fade::Pickup)),
+            Spoils::Flagged | Spoils::Rewards => {}
+        }
+        Ok(())
     }
 
     /// The name of the viewer's hero of type `hero` (E24 M4 T6, the reviewer's R2-3, R2-4: a
@@ -2796,6 +2868,7 @@ impl<'a> Painter<'a> {
             marks: reply.marks,
             fight: None,
             flag: None,
+            found: None,
         })
     }
 

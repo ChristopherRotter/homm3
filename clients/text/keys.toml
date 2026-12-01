@@ -1350,6 +1350,20 @@ original = [{ at = "ADVEVENT:84" }]
 id = "map.find.mine-guards"
 original = [{ at = "ADVEVENT:85" }]
 
+# A creature bank's guards beaten (`bank_battle_reward` 0x4ABDC0's message, the banks' survey §6;
+# E24 M5 T6e2, design §5.37): ADVEVENT 34 with the guards' name and the reward listed, an
+# artifact of the list ADVEVENT 45 with its name.
+
+[[key]]
+id = "map.find.bank-won"
+args = { guards = "text", reward = "text" }
+original = [{ at = "ADVEVENT:34", printf = ["guards", "reward"] }]
+
+[[key]]
+id = "map.find.bank-artifact"
+args = { artifact = "text" }
+original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
+
 [[key]]
 id = "map.ask.bank"
 args = { bank = "text" }
