@@ -214,7 +214,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-5"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::computers"
-# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (one that may act but not end its turn, an open decision of its, stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`)"
+# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (an open decision of its answered first with the engine's default, and its battle side against a human's attack played by the host's battle AI, since E24 M5 T8; one that may act but neither answer nor end its turn stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`)"
 # epic   = "E24"
 
 # MCL-STUB-7, a comment for the same reason; its marker `// stub: MCL-STUB-7` is in the code.
@@ -284,7 +284,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-13"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
-# reason = "A battle between a human and a computer colour's side of a hot seat is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so the host refuses such a battle with an error. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
+# reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

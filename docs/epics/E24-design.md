@@ -4980,7 +4980,9 @@ another's plainly.
 - **The clock** (`window::Session::tick`): the session's `elapse` at each loop of the window
   whose deadline is due (the view's first loop too: its first reading counts nothing), the
   window's ticks the host's milliseconds; a turn whose time ran out (the session's system End
-  Turn) leaves the view as End Turn does. The setup's own time counts (about a second a view).
+  Turn) leaves the view as End Turn does, also when the viewer's next turn runs (since M5 T8,
+  §5.40: the view set up again from where it was left). The setup's own time counts (about a
+  second a view).
 - **Checked:** under Xvfb (`play --check`, End Turn and Move Reminder's OK pressed by `xdotool`,
   each key held 0.3 s: a press and release in one millisecond never draws the button pressed, so
   its release gives no command, as the original's): Good to Go's two humans through five views
@@ -6307,3 +6309,34 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   either). The test `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Blue's day-8 view
   on the shipped map; skipped without the installation) fails without it.
   `judgement-day.window.txt` presses Return for Blue's day-8 cover box (one line).
+- **F1, R1-1:** a timed turn that ran out with the viewer's next turn running (one human against
+  computers, a hot seat down to one) passed unseen, and the next End Turn ended a second turn:
+  the view asked whose turn ran, not which. Each seat counts its own turns' starts
+  (`Seat::turns`), each view the one it shows: its tick sees the turn passed (the expiry's box),
+  its End Turn then leaves the view without ending the next turn, left where it stood before its
+  time ran out, so that the next view lays out the next day's start as a hand-over's does
+  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Test
+  `a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn`.
+- **F1, R1-2:** a two humans' battle won by the defender with a level-up ended play (no human
+  "in turn"). `HotSeat::turn` gives first the human whose level-up holds the game
+  (`waiting_for`, GAM-DEC-002), as a script answers it; play answers it at the battle's return
+  with the engine's default (`HotSeat::answer_default`), a line in play's report, where the
+  original asks it over the attacker's view (*provisional*, a stub proposed). Tests
+  `a_defender_s_level_up_after_two_humans_battle_is_its_turn_to_answer`,
+  `a_defender_s_level_up_in_the_attacker_s_view_is_answered_by_default`.
+- **F1, R1-3:** a human's attack on a computer colour's hero, town or garrison is played (it ended
+  play): the host plays the computer's side with the original's battle AI as that player's
+  commands (`HotSeat::sides`), and a computer's open decision (its hero's level-up) is answered
+  with the engine's default before its End Turn (`HotSeat::computers`); `MCL-STUB-13` narrowed to
+  a computer's attack on a human. Test
+  `a_human_s_attack_on_a_computer_is_played_and_its_level_up_answered`.
+- **F1, R2-6:** a view's command is its seat's: `HotSeat::play` takes the player and refuses any
+  but the human in turn; the window gives each walk, answer and revisit the host's clock, read
+  first as End Turn's, and a turn whose time ran out refuses the command there (the expiry's box
+  next).
+- **F1, R1-4, R1-5, R1-9:** `play --records` and `--replay` write the game so far when play stops
+  with an error too, their lines after the error's; `HotSeat::since` reads the seat's frames kept
+  decoded, no longer the record's text written and parsed again (every test's views check
+  compares the two); the turn's limit from `hot_seat::clock`, a computer defeated as the next
+  human's view has it no turn between (the cover's buttons), `play --turns` stopped once no
+  human's turn runs.
