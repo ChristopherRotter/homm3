@@ -20,6 +20,7 @@ use crate::heroes::{
     SkillId, Spell, SpellId, SpellSchool,
 };
 use crate::key::{ContentKey, is_valid_part};
+use crate::options::{GameOption, OptionHandle, OptionRegistry};
 use crate::overlap::{FieldSetters, Overlap};
 use crate::pack::{ContentPack, CreaturePatch};
 use crate::quirks::{DATA_QUIRK_PREFIX, QuirkRegistry, Quirks, REGISTRY};
@@ -150,6 +151,8 @@ pub struct Ruleset {
     creature_index: BTreeMap<String, CreatureTypeId>,
     hero: HeroContent,
     overlaps: Vec<Overlap>,
+    options: OptionRegistry,
+    option_values: Vec<i32>,
     hash: u64,
 }
 
@@ -469,6 +472,8 @@ impl Ruleset {
             validate_creature(i, key, info)?;
         }
         hero.validate(&creature_info)?;
+        let options = OptionRegistry::compile(&order, &closures)?;
+        let option_values = options.defaults();
         let mut ruleset = Self {
             packs: pack_ids,
             profile: selected.key.clone(),
@@ -482,6 +487,8 @@ impl Ruleset {
             creature_index,
             hero,
             overlaps: setters.overlaps(),
+            options,
+            option_values,
             hash: 0,
         };
         ruleset.hash = h3_kernel::hash::hash_of(&ruleset);
@@ -677,6 +684,31 @@ impl Ruleset {
     /// classes, artifact slots); not hashed.
     pub fn overlaps(&self) -> &[Overlap] {
         &self.overlaps
+    }
+
+    /// The game options of the enabled packs, in registry order (load order, then declaration
+    /// order; E18 T4).
+    pub fn options(&self) -> &[GameOption] {
+        self.options.options()
+    }
+
+    /// The handle of the game option `key` (`option.<pack>.<name>`), or `None` when no enabled
+    /// pack declares it: the rule reading it is absent. A ruleset part binds it once, at its
+    /// compile.
+    pub fn option(&self, key: &str) -> Option<OptionHandle> {
+        self.options.handle(key)
+    }
+
+    /// The game's value of an option (a bool's 0 or 1, a choice's index, an integer), if the
+    /// handle belongs to this ruleset.
+    pub fn option_value(&self, option: OptionHandle) -> Option<i32> {
+        self.option_values.get(option.index()).copied()
+    }
+
+    /// The options whose value differs from their default, as (key, value as text), in key
+    /// order: what a replay header records (E18 design §4).
+    pub fn options_differing(&self) -> Vec<(String, String)> {
+        self.options.differing(&self.option_values)
     }
 }
 
@@ -913,6 +945,12 @@ impl CanonicalHash for Ruleset {
     /// the creatures' attack, defense, damage, hit points, shots, casts and abilities, the battle
     /// parameters, and the spells' polarity, battle magic, counters, dispels, spares, `tests_as`
     /// and `summons`. The versions before v43 are described in this comment's git history.
+    ///
+    /// A trailing section without a version bump (E18 T4, ADR-0031 point 6): the game options,
+    /// written **only when the enabled packs declare at least one** (`options::OptionRegistry::
+    /// hash_section`: the count, then per option in registry order its key, kind with its bounds
+    /// or choices, default, requirements and the game's value), so a ruleset without options
+    /// keeps its hash.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RULESET_HASH_VERSION);
         h.write_len(self.packs.len());
@@ -965,6 +1003,7 @@ impl CanonicalHash for Ruleset {
             info.abilities.hash_into(h);
         }
         self.hero.hash_into(h);
+        self.options.hash_section(&self.option_values, h);
     }
 }
 

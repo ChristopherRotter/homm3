@@ -13,6 +13,7 @@ use crate::artifacts::ArtifactClass;
 use crate::effect::HeroEffectDef;
 use crate::heroes::SpellCategory;
 use crate::key::ContentKey;
+use crate::options::OptionDecl;
 
 /// Identity and dependencies of a pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -445,6 +446,8 @@ pub struct ContentPack {
     pub profiles: Vec<ProfileDef>,
     /// Hero parameters, if this pack provides them (E04a T4a).
     pub hero_params: Option<HeroParamsDef>,
+    /// Game options (`options.toml`, E18 T4; ADR-0031 point 5).
+    pub options: Vec<OptionDecl>,
 }
 
 impl ContentPack {
@@ -469,6 +472,7 @@ impl ContentPack {
             artifacts: Vec::new(),
             profiles: Vec::new(),
             hero_params: None,
+            options: Vec::new(),
         }
     }
 }
