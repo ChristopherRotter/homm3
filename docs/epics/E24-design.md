@@ -6046,3 +6046,40 @@ both sides human, the button disabled, 0x46BB40, §5.34).
   host's seat handing its turns over until a press, the stop's turn then the human's; the
   element's unattended `--auto` presses), the host's (`hot_seat`: a battle won under Auto Combat,
   the record the seat's; the question's Cancel and OK with the host's yes put in by hand).
+
+### 5.37 The guards' fights in play (M5 T6e)
+
+T6e cut in three by the user at its start (2026-12-01): T6e1 the guards' questions asked in play and
+an OK that fights; T6e2 each object's boxes and flag after the battle (Pandora's Box's rewards,
+`MCL-STUB-10`) and an event's guards told as a find (`MCL-STUB-9`); T6e3 the record player's walks'
+and answers' battles by the switch as play's, the sequences `drawn`, each kind played in a
+hot-seat game under Xvfb. No new reading for T6e1: the boxes are the record player's (§5.4's
+table, §5.21's mine), their facts the engine's offer.
+
+- **The questions** (T6e1; `engine::visits::opened`, *provisional*; `MCL-STUB-7` narrowed, no notice
+  of a fight now: `Notice::Battle` and its text gone): the engine's offer held open after the walk
+  is asked as the original's box, its OK and Cancel the host's (§5.27's path). A mine's
+  `Fight {}` ADVEVENT 84 (`Ask::Mine`); a creature bank's ADVEVENT 32 with its kind's name, the
+  subclass (`Ask::Bank`); Dragon Utopia's ADVEVENT 47 (`Ask::Utopia`, new: its status window
+  chosen as a bank's, not read); a search kind's `Search {}` its class's first text
+  (`Ask::Search`: the Derelict Ship's, the Crypt's, the Shipwreck's; before, no question and the
+  hero held); a dwelling's `Guarded { creature, count_word }` GENRLTXT 422 (`Ask::Guarded`: the
+  creature numbered by `engine::Creatures::decision` in `paint::live_walks`, the count the word's
+  first count; a class-20 dwelling named by CrGen4, `several`, which table 422's name comes from not
+  read); every other object's `Fight {}` (a guarded pile's, scroll's, artifact's) the map's text
+  (`Ask::Text`, filled by `paint::guards_ask` from the map file as Pandora's: MCL-Q62), else a
+  guarded artifact's GENRLTXT 421 with the map's first stack (MCL-Q84: the offer names none).
+- **The OK fights** (`window::wire_answer`): an offer's OK its acceptance, its Cancel its refusal,
+  as every asked offer's; the engine opens the battle in the answer's events, so the visit laid
+  out again gives the OK's reply the battle (`paint::answer_fight`, §5.33): its switch at the box's
+  close, hosted by the host's battle seat (Auto Combat as §5.36), its result the host's. The
+  aftermath is a monster's until T6e2 (`MCL-STUB-10`: no box, no flag after the battle).
+- **Not built:** another player's guarded mine's question (ADVEVENT 187: `opened` has no owner;
+  in play no mine keeps guards while Leave Guards is a notice closed without any) asks as a neutral
+  one's; a random dwelling's guards (216 to 218 as the view loads them) named by nothing.
+- **Checked** (T6e1): the tests (the view's question per kind and decision, numbered, none a notice;
+  a mine's question live, open, then answered by its OK with the battle its OK's; each of a mine's,
+  a dwelling's, a creature bank's and a guarded pile's questions played through the host:
+  `wire_answer`'s OK, the battle through the host's seat to its end, the record laid out again as
+  its question answered by its OK and the battle won); `h3-map-view`'s coverage 100 % (no region
+  missed). Under Xvfb: T6e3's.

@@ -20,7 +20,8 @@ in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
 T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
-since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guards' fights).
+since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted; PR #1277). Next: T6e (the guards'
+fights), cut in three by the user at its start (2026-12-01): T6e1 done 2026-12-01, T6e2 next.
 
 ### E24 M5 T6e — the guards' fights in play
 
@@ -33,8 +34,17 @@ since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guar
   no reading).
 - **Acceptance:** each kind played in a hot-seat game under Xvfb, `--check` exact; the record
   player's battles as recorded (`drawn`); the scoped verify.
+- **The cut** (the user's confirmation at its start, 2026-12-01; on `map-client/e24-m5-t6e`,
+  stacked on T6d's branch, one worker a part, one pull request after T6e3): **T6e1** the guards'
+  questions asked in play (`MCL-STUB-7`'s fights: a mine's, a dwelling's, a bank's, a guarded
+  pile's, in `visits::opened`), an OK that fights in `wire_answer`, their battles hosted as T6a's
+  (**done** 2026-12-01: design §5.37, the log's "M5 T6e1"); **T6e2** each object's boxes and flag
+  after the battle (Pandora's Box's rewards, `MCL-STUB-10`), an event's guards told as a find
+  (`MCL-STUB-9`); **T6e3** the record player's walks' and answers' battles by the switch as
+  play's, the sequences `drawn` as recorded, each kind played in a hot-seat game under Xvfb with
+  `--check` exact, the scoped verify, T6e's pull request.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
-  were T4c's notices). **Status:** queued.
+  were T4c's notices). **Status:** in progress (T6e1 done; T6e2 next).
 
 ### E24 M5 T7 — a whole game
 

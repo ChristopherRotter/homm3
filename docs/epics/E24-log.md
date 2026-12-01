@@ -4196,3 +4196,25 @@ player's window, 313 of 313 frames exact. **Tests:** h3-battle-client 216 (3 new
 requests and question, the battle's hand-over until a press, the element's `--auto` presses),
 h3-map-client 55 (2 new: a battle won under Auto Combat, the question's Cancel and OK).
 `h3-map-view` unchanged. No question or stub id used (next **MCL-Q84**, **MCL-STUB-14**).
+
+### M5 T6e1 — the guards' questions asked in play, their OK the battle (2026-12-01)
+
+T6e cut in three by the user at its start (T6e1 the questions and an OK that fights; T6e2 each
+object's boxes and flag after the battle, an event's guards as a find; T6e3 the record player's
+battles by the switch, the sequences, Xvfb, the pull request); on `map-client/e24-m5-t6e`, stacked
+on T6d's branch (PR #1277 open). One worker. No new reading. **Built** (design §5.37;
+`MCL-STUB-7` narrowed to the M6/M7 screens and windows, `Notice::Battle` and `map.stub.battle`
+gone): `engine::visits::opened` asks a mine's (ADVEVENT 84), a creature bank's (32), Dragon
+Utopia's (47, `Ask::Utopia` and `map.ask.utopia` new), a search kind's, a dwelling's guards' (422,
+the creature numbered by `engine::Creatures::decision` in `paint::live_walks`, the count word's
+first count; class 20's by CrGen4, `Ask::Guarded::several`) and a guarded pile's, scroll's or
+artifact's question (`Ask::Text`, the map's text by `paint::guards_ask` as Pandora's, MCL-Q62; an
+artifact without one GENRLTXT 421 with the map's first stack, MCL-Q84); `window::wire_answer`'s OK
+accepts the fight, the battle hosted as T6a's, its aftermath a monster's (`MCL-STUB-10`, T6e2).
+Found by reading the code: a search kind's question (`Search {}` off the Warrior's Tomb) had
+neither question nor notice in play, so its visit told nothing while the engine held the decision
+open; now asked. **Tests:** h3-map-view 586 and its engine tests 48 (1 new: the questions per kind, a
+mine's answered with its battle), h3-map-client 56 (1 new: a mine's, a dwelling's, a bank's and a
+pile's question through the host, the OK's battle to its end, the record laid out again);
+h3-map-view's coverage 100 % (31 974 regions, none missed). New: MCL-Q84 (the adventure lane's
+inbox told). Next ids **MCL-Q85**, **MCL-STUB-14**.

@@ -23,6 +23,12 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the map-client lane, E24 M5 T6e1, **MCL-Q84**; **yours: a fact for a guards'
+  question**): a guarded artifact's question without a text (GENRLTXT 421) names its guards' first
+  stack, but `OfferKind::Fight {}` carries none (a dwelling's `Guarded { creature, count_word }`
+  does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
+  survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
+  wire (the server lane's projection after yours). No deadline; blocks nothing.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
