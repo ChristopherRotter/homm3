@@ -1487,20 +1487,32 @@ exhausted when one pick's six tries all fail; the step ends when every band is.
   object's entrance (all 8 when that type's settings +1 is set, else SE, S, SW), kept off the pile's
   edges and allowed by `rmg_pile_site_fits`, one drawn; three null choices or three failed additions
   end the fill.
-- **Choosing an object** (`rmg_object_choose`). Over the object generators (+0x10F0, §2.1's order),
-  a generator is a candidate when its type's count on the map (+0x1110) is below
-  `rmg_type_limit_map` 0x69CE4C (**per map**: 32000 unless listed; 200 for types 6 and 26, 64 for 8, 48
-  for 57 and 83, 32 for 25 others) and its count in the zone (zone generator +0x44, the objects whose
-  entrance is in it) below `rmg_type_limit_zone` 0x69D1F4 (**per zone**: 1 for 23 types, 3 for the
-  Witch Hut 113, else 32000), its value
-  (slot 1; −1 refuses) lies in [min, max], `rmg_prototype_draw` finds a prototype of its type and
-  subtype for the zone's terrain (**a draw per candidate**), the footprint is free when a point is
-  given, and, with the density filter, its value per occupied footprint cell (cells not passable or
-  enterable) is at least 3/4 of the best so far (one above 4/3 of the best empties the list and
-  becomes the best). The choice is `rand() %` the candidates' densities summed (+0x10), by weight;
-  the object is created by the generator's slot 0 with the drawn prototype and its value read again.
-  The constant test (§2.1) is applied only when the caller asks: the replacements below, which so
-  refuse seer huts and Keymaster's Tents. Nowhere else are the limits by type read.
+- **Choosing an object** (`rmg_object_choose`; ported in T5d, `h3-rmg`'s `choose.rs`). Over the
+  object generators (+0x10F0, §2.1's order), each tested in this order: with the caller's any-type
+  byte clear (the pile's later objects, the replacements), its type's object settings not +0 set
+  with +2 clear; with its constant byte clear (the replacements), the constant test (§2.1) false,
+  which so refuses seer huts and Keymaster's Tents; its type's count on the map (+0x1110) below
+  `rmg_type_limit_map` 0x69CE4C (**per map**: 32000 unless listed; 200 for types 6 and 26, 64 for
+  8, 48 for 57 and 83, 32 for 25 others) and in the zone (zone generator +0x44, the objects whose
+  entrance is in it) below `rmg_type_limit_zone` 0x69D1F4 (**per zone**: 1 for 23 types, 3 for
+  the Witch Hut 113, else 32000), signed; its value (slot 1) 0 or more whatever the minimum, and
+  in [min, max]; then `rmg_prototype_draw` finds a prototype of its type and subtype for the
+  zone's terrain (**a draw per generator that passed so far**, none without a prototype); with a
+  point (x ≥ 0: the replacements' only) its footprint not blocked there
+  (`rmg_map_footprint_blocked` with its flag set: bit 26 refuses an entrance cell); with the
+  density filter, d = value / the template's cells not passable or an entrance (integer,
+  truncated; per column, then row, through `bitset48_test` 0x5067E0), refused when d < 3B / 4;
+  when B < 3d / 4 the list and the sum are emptied and B = d. B starts at 0 and changes only
+  there: **the best is the density that last emptied the list, not the greatest kept** (8, then
+  10 and 11 kept with B still 8; 12 empties it); each 3x / 4 a signed division, truncated. The
+  choice: r = `rand() %` the kept densities summed (+0x10; 0x546489), the first kept generator at
+  which r less the densities so far turns negative (a density 0 is never chosen); its value read
+  again (slot 1, unchanged) and its object created by its slot 0 with the prototype drawn for it,
+  whose own draws follow (a prison's hero, a scroll's spell, a seer hut's quest artifact; a
+  prison without a hero left gives none). Nowhere else are the limits by type read. The callers:
+  `rmg_pile_fill` (any type for the first object only; constant allowed; the pile's density flag;
+  no point) and the Keymaster's Tent's and seer hut's replacements (v to 1.5 v; neither byte; no
+  filter; the removed object's position).
 - **The guard** (`rmg_pile_build`): none when the zone's strength is 0; else the guard value of the
   pile's total (index as for mines) and, when 2000 or more, `rmg_guard_monster_create`; no monster:
   the pile stays unguarded. `rmg_pile_guard_place` marks the empty cells before each entrance (bit 26;
@@ -1671,7 +1683,7 @@ monster is placed unguarded; a tent or quest artifact whose pile cannot be place
 object of about its value, or left out when none fits; a cell of bit 26 without a candidate obstacle is
 made free. Faults reachable only with other data: `rand() % 0` in `rmg_junction_path_draw` for a zone
 of size 0, a division by zero in `rmg_object_choose` for a template with no blocking or enterable cell
-(density filter), `rmg_seer_hut_place` reading past the artifact prototypes when none has the quest's
+(density filter) and `rand() % 0` there for kept densities summing to 0 (T5d), `rmg_seer_hut_place` reading past the artifact prototypes when none has the quest's
 id; the pile ring (T5a): `rmg_map_outline_clear` over an empty ring (a pile without a non-free cell:
 i mod 0, RMG-QUIRK-3's class) and a ring off the pile's map (a body within two cells of its edge: the
 walk lists cells outside, which the guard's filter, the bit 23 loops and `rmg_pile_fits_at` read or
@@ -2682,8 +2694,8 @@ Limits: each resource to its first failure; a mine without a site dropped.
 | RMG-TRS-001 | Per zone (water too): bands with high ≥ 100 and density > 0; r = trunc(sqrt(800 / S)) (1600 water); keys as TWN-004 from 0; each pick tries a pile 3× without, 3× with the density filter; built: placed, else released; a band ends when six tries fail. Draws of failed tries stand. | TRS-002–008's | §2.4 |
 | RMG-TRS-002 | Pile target t = low + rand % (high − low) (high when high ≤ low), on a 16 × 16 map. | 0x546771 %(high−low) | §2.4 |
 | RMG-TRS-003 | Fill: first object t/4..t, its anchor at ((16 + w) / 2, (16 + h) / 2) (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4, its entrance on a neighbour of an earlier entrance (8, or SE, S, SW), its anchor in w + 2..12 × h + 2..12 (every body in 3..12); 3 null or 3 failed end it. Then the box: min and max + 1 of the cells not free (bit 22, no 25, rock or no 27; none: 32000, −32000). | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
-| RMG-TRS-004 | Candidates in generator order: map and zone counts under the limits, value in range, a prototype for type, subtype, terrain, footprint free; density filter ≥ 3/4 of the best (> 4/3 resets). *(QC: a draw per candidate; running best)* | per candidate 0x546154 | §2.4 |
-| RMG-TRS-005 | Weighted by density; created with the drawn prototype (OBJ-005). Constant test (no huts, tents) only for TRS-009/010's replacements. | 0x546489 %densities; OBJ-005's | §2.4 |
+| RMG-TRS-004 | Candidates in generator order, tested: settings (+0 set, +2 clear refuse unless any type), constant test (unless allowed), map and zone counts under the limits, value ≥ 0 and in [min, max]; then a prototype drawn for type, subtype, terrain; at a point the footprint free (flag set); density filter d = value / occupied cells: below 3B/4 refused, B < 3d/4 empties the list (B = d; B the last such d, 0 at first). *(QC: a draw per candidate; running best)* | per candidate 0x546154 | §2.4 |
+| RMG-TRS-005 | rand % the kept densities, the first at which the remainder less the densities so far turns negative; its value read again; created with the drawn prototype (OBJ-005). Constant test (no huts, tents) only for TRS-009/010's replacements. | 0x546489 %densities; OBJ-005's | §2.4 |
 | RMG-TRS-006 | The ring (only while empty): from the cell above the first cell (row-major) not free, a right-hand walk of orthogonal steps (right, straight, left, back; off the pile counts free), each cell listed as entered, until back at the start: the outside free cells round that cell's 8-group, clockwise, once per pass (a notch cell up to 4 times). Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: the ring round the objects; the entrances' neighbours marked (bit 26; their 3 × 3 lose 27); the ring's marked cells where the monster fits kept, order and repeats kept; one drawn; its neighbours freed; box and ring again. No monster: unguarded, the ring at the end. No cell: refused. Every ring cell gets bit 23. *(QC: unguarded; repeats weigh the draw)* | CON-021's; 0x5353B9 %cells with repeats | §2.4 |
 | RMG-TRS-007 | Placing: offsets keeping the box in the zone's; centre cell in the zone at distance ≥ r; the fit: footprints free on the map; the guard's entrance in 1..W − 2 × 1..H − 2, its 3 × 3 without a monster's entrance; the last entrance (the guard's) beside a ring cell (bit 23) whose map cell is water as the zone, free and kept (zone untested); OBJ-011's arc test over the ring (offset as position, kept; object flag: all settings +2, unguarded); no pile cell without bit 27 over a map entrance; the farthest, ties drawn. *(QC: box may pass the zone's by one; repeats refuse; way in from another zone)* | 0x5472F0 %farthest | §2.4 |
 | RMG-TRS-008 | Commit: objects placed, obstacles under the pile's bit-26 cells (only through the guard), bit 27 off under its non-free empties; each object's placed hook in order. | the hooks' | §2.4 |

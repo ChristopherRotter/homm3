@@ -1616,3 +1616,36 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "The phase oracle (E14 T5b, clients/capture/rmg/phases.txt): on the 25 corpus cases step 9 draws nothing, as the original's, and its dump 9 (the cells' floods, marks and the objects) equals the original's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); the counts are not dumped (step 10 checks them)"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-TRS-004"
+title    = "Step 10: an object's candidates"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_object_choose for a zone generator, a value range [min, max], three bytes (any type, constant allowed, density filter) and a point: per object generator (+0x10F0) in order, tested in this order: with any type clear, its type's object settings not +0 set with +2 clear; with constant allowed clear, its constant test (slot 2: seer huts, Keymaster's Tents) false; the map's count of its type (+0x1110) below rmg_type_limit_map's and the zone generator's (+0x44, the objects whose entrance is in its zone) below rmg_type_limit_zone's (RMG-SET-009; signed); its value (slot 1, RMG-OBJ-003, -004) 0 or more whatever the minimum, not below min, not above max. Then rmg_prototype_draw for its type and subtype on the zone generator's terrain (+0xC; RMG-OBJ-008's draw 0x546154 per generator that passed so far; none: refused, no draw); when the point's x is 0 or more, rmg_map_footprint_blocked there with its flag set (bit 26 refuses an entrance cell; RMG-OBJ-011's footprint test) not blocked. With the density filter: d = value / the template's footprint cells not passable or an entrance (signed, truncated); refused when d < 3B / 4; when B < 3d / 4 the kept list and the densities' sum are emptied and B = d; B is 0 at first and changes only there, so it is the density that last emptied the list, not the greatest kept (each 3x / 4 a signed 32-bit division, truncated). Kept: its density (+0x10) added to the sum (32-bit), it and its prototype appended. A template without such a cell divides by zero (RMG-QUIRK-3: a typed fault, the candidate refused); one past 8 x 6 throws the bitset's range error (a typed fault). The compiler refuses an object generator's type past the 232 (RMG-QUIRK-4's class). Callers: the pile's fill (any type for its first object only, constant allowed, the pile's density flag, no point); the Keymaster's Tent's and seer hut's replacements (v to 1.5 v, neither byte, no filter, the removed object's position)."
+quirks   = ["RMG-QUIRK-3", "RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5d): rmg_object_choose 0x546190 (the settings test 0x546214 to 0x54623A, the constant test 0x546240, the limits 0x546257 to 0x54627B, the value 0x546281 to 0x5462A1, rmg_prototype_draw 0x5462BB, rmg_map_footprint_blocked with flag 1 0x5462CB to 0x5462F6, the density count 0x54630A to 0x546393 through bitset48_test 0x5067E0, the division 0x546398, the thresholds 0x54639D to 0x5463C5, the reset 0x5463C7 to 0x5463EE, the append 0x5463F3 to 0x546420); its callers rmg_pile_fill 0x546572 and 0x546663, rmg_keymaster_object_placed 0x533987, rmg_seer_hut_place 0x54B789; survey E14-generator.md §2.4, §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's draw logs (clients/out/rmg/<case>/run1/clock/rmg1.draws, E14 T5d): step 10 opens with a pile's target (546771), then a run of 546154 (one per candidate) before each 546489 (s1-2p: 20 034 and 450)"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-TRS-005"
+title    = "Step 10: the object chosen and created"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_object_choose after its candidates (RMG-TRS-004): none kept: no object, no draw. Else r = rand() % the kept densities summed (0x546489, signed); the first kept generator at which r less its density and those before it turns negative (a density 0 is never chosen). Its value read again (slot 1; nothing it reads changed) is the out value, and its slot 0 creates the object with the prototype drawn for it as a candidate (RMG-OBJ-005; its own draws follow the weight's: a prison's hero 0x54B136, a scroll's spell 0x534F06, a seer hut's quest artifact 0x546154; a prison without a hero left: no object). Kept densities summing to 0 divide by zero after the draw (RMG-QUIRK-3), a negative density walks past the list (RMG-QUIRK-4): a typed fault, no object; neither with the shipped tables (densities 2 to 2000)."
+quirks   = ["RMG-QUIRK-3", "RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5d): rmg_object_choose 0x546445 to 0x546512 (the empty test 0x546445, rmg_object_weight_draw 0x546489 and its idiv 0x546492, the walk 0x546498 to 0x5464B6, slot 1 0x5464C5 written to the out pointer 0x5464CB, slot 0 0x5464DE); survey E14-generator.md §2.4, §3.2.10"
+  confidence = "high"
