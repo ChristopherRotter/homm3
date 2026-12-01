@@ -32,9 +32,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1283 (`shared/e31-i3`: the original-data examples by scope, the README's
-  row, the workload's row, ADR-0030's notes; merges first), then `ai/e31-t3` (T3: the checkpoint,
-  increment 3's cut). Merged: #1273 (T2k), #1269 (the README's row, increment 2 closed), #1254
+- **Open pull requests:** #1287 (`ai/e31-t3`: T3, the checkpoint and increment 3's cut, the
+  computer workload repaired; CI green after a re-run of a flaky server test). Merged: #1283
+  (`shared/e31-i3`: the original-data examples by scope, the README's row, ADR-0030's notes), #1273 (T2k), #1269 (the README's row, increment 2 closed), #1254
   (T2j), #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f), #1197 (T2e), #1192,
   #1190 (T2d), #1184 (T2c), #1177 (T2b), #1172 (T2a), #1163 (the shared module PR).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
