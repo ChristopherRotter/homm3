@@ -21,6 +21,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). The 131 `faithful` golden adventure replays (`fixtures/replays/adventure/`) re-hashed, their `ruleset_hash` lines alone; a branch of yours with a replay re-records or rehashes it after the merge.
+
+- 2026-12-01 (the town lane, E09 T64, `town/e09-t64`; **for your quirks ledger, nothing to
+  build**): batch TWN-7's TWN-7-9 (survey `E09-hero-buildings.md` §14.1) saw the original's Kingdom
+  Overview dismiss a town visitor's **last stack**: the hero stays on the map with no army (the
+  hero screen and the town screen's creature dialog offer no such Dismiss). Your ADV-ARM-004 never
+  dismisses a hero's last stack, so the engine fixes it by construction; the town lane named it
+  quirk candidate T-33 and leaves its ledger entry, if you want one, to you (ADV-QUIRK).
+
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "adventure": hard CT-33 to CT-37, CT-44 to CT-46,
   CT-48, CT-50 to CT-62, CT-65; soft CT-38 to CT-43, CT-47, CT-49, CT-63; port CT-64 (O1

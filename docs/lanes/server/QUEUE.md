@@ -12,6 +12,8 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `h3-server`'s `tests/record.rs` literal re-hashed.
+
 - 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3` #1287; **yours: a flaky test**):
   `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
   failed once in CI's coverage job (run 46672979481, `crates/h3-server/src/tests/clock.rs:801`:

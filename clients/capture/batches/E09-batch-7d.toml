@@ -1,0 +1,106 @@
+# E09 batch TWN-7, part d, played by the capture harness (E09 T64; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-7d.toml as steps, on Easy, hot seat, Red and Blue human (Tan the
+# computer's, Red's ally), the starting bonus Gold; Red's day 1, Blue's day 1, Tan's, Red's day
+# 2. TWN-7-7's tiles under Blue's Cover of Darkness in N (30, 30), TWN-7-8's battle with the Cloak
+# of the Undead King and no Necromancy, TWN-7-8b's with Basic Necromancy and two Amplifiers.
+#
+# The reads (README, the reads table): `explored:x,y:<colour>` (the player's bit in the tile's
+# vision word), `explored_disc:x,y,r:<colour>` (how many of the disc's tiles, √(dx² + dy²) ≤ r +
+# 0.5, the player has explored), `explored_in:x0,y0..x1,y1:<colour>`, `teams`; a battle's
+# `stacks:start:defender` and `stacks:end:defender` (the Gnolls by stack), `message_numbers`.
+# The disc is read round N's entrance (30, 30), the template's; its centre (the survey's §6.2:
+# `hide_disk` at the town) is settled by the same count round the town's anchor, two columns
+# east (32, 30), and by the edge's tiles round X1 and X2 on day 2 (noted).
+
+spec = "experiments/specs/E09-batch-7d.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- Red's day 1 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-7"
+hero = "TWN-7-7"
+[step.record]
+"day 1, Red's turn at the start: the teams; Red: X1, X2, MR1, MT1, the disc's count; Tan: the same" = ["text:teams: ", "teams", "text:Red X1: ", "explored:50,34:red", "text:X2: ", "explored:50,35:red", "text:MR1: ", "explored:39,38:red", "text:MT1: ", "explored:21,40:red", "text:disc: ", "explored_disc:30,30,20:red", "text:Tan X1: ", "explored:50,34:tan", "text:X2: ", "explored:50,35:tan", "text:MR1: ", "explored:39,38:tan", "text:MT1: ", "explored:21,40:tan", "text:disc: ", "explored_disc:30,30,20:tan"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+"day 1 at the start: the discs round the anchor (32, 30) for Red, Tan, Blue" = ["text:Red: ", "explored_disc:32,30,20:red", "text:Tan: ", "explored_disc:32,30,20:tan", "text:Blue: ", "explored_disc:32,30,20:blue"]
+"day 1 at the start: Red's explored tiles of the box (47, 31)..(54, 36)" = "explored_in:47,31..54,36:red"
+
+# (64, 36) lies under the shroud from (52, 36) (observed under Wine, E09 T64's first run: a click on
+# a tile not explored makes no path), so the walk east goes in legs, each to a tile the last one's
+# sight showed: (56, 36), (60, 36), then (64, 36).
+[[step]]
+encounter = "TWN-7-7"
+hero = "TWN-7-7"
+walk = [56, 36]
+expect = { question = "none", battle = false }
+
+[[step]]
+encounter = "TWN-7-7"
+hero = "TWN-7-7"
+walk = [60, 36]
+expect = { question = "none", battle = false }
+
+[[step]]
+encounter = "TWN-7-7"
+hero = "TWN-7-7"
+walk = [64, 36]
+expect = { question = "none", battle = false }
+[step.record]
+"day 1 after TWN-7-7's walk: Red: X1, X2, MR1, MT1, the disc's count" = ["text:X1: ", "explored:50,34:red", "text:X2: ", "explored:50,35:red", "text:MR1: ", "explored:39,38:red", "text:MT1: ", "explored:21,40:red", "text:disc: ", "explored_disc:30,30,20:red", "text:tile: ", "hero:tile"]
+
+[[step]]
+encounter = "TWN-7-8"
+hero = "TWN-7-8"
+[step.record]
+"before: TWN-7-8's skills, worn artifacts, army, experience; Red's towns" = ["text:skills: ", "hero:skills", "text:worn: ", "hero:artifacts", "text:backpack: ", "hero:backpack", "text:army: ", "hero:army", "text:experience: ", "hero:experience", "text:RN (66, 8): ", "town:66,8:owner", "text:built: ", "town:66,8:built"]
+
+[[step]]
+encounter = "TWN-7-8"
+hero = "TWN-7-8"
+walk = [61, 50]
+battle = "auto"
+answer = "no"
+expect = { battle = true, dialogs = true }
+[step.record]
+"after the battle: the result; the Gnolls killed per stack; the creatures raised; TWN-7-8's army and experience; the messages" = ["text:winner: ", "winner", "text:Gnolls at the start: ", "stacks:start:defender", "text:at the end: ", "stacks:end:defender", "text:Red at the end: ", "stacks:end:attacker", "text:army: ", "hero:army", "text:experience: ", "hero:experience", "text:messages: ", "message_numbers", "text:questions: ", "questions"]
+
+# --- Blue's day 1 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-7"
+end_turn = true
+[step.record]
+"day 1, Blue's turn: Red: X1, X2, MR1, MT1, the disc's count; Tan: the same; Blue's count" = ["text:Red X1: ", "explored:50,34:red", "text:X2: ", "explored:50,35:red", "text:MR1: ", "explored:39,38:red", "text:MT1: ", "explored:21,40:red", "text:disc: ", "explored_disc:30,30,20:red", "text:Tan X1: ", "explored:50,34:tan", "text:X2: ", "explored:50,35:tan", "text:MR1: ", "explored:39,38:tan", "text:MT1: ", "explored:21,40:tan", "text:disc: ", "explored_disc:30,30,20:tan", "text:Blue's: ", "explored_disc:30,30,20:blue", "text:date: ", "date"]
+
+[[step]]
+encounter = "TWN-7-8b"
+hero = "TWN-7-8b"
+[step.record]
+"before: TWN-7-8b's skills, worn artifacts, army, experience; Blue's towns" = ["text:skills: ", "hero:skills", "text:worn: ", "hero:artifacts", "text:army: ", "hero:army", "text:experience: ", "hero:experience", "text:N (30, 30): ", "town:30,30:owner", "text:built: ", "town:30,30:built", "text:N2 (30, 64): ", "town:30,64:owner", "text:built: ", "town:30,64:built"]
+
+[[step]]
+encounter = "TWN-7-8b"
+hero = "TWN-7-8b"
+walk = [11, 64]
+battle = "auto"
+answer = "no"
+expect = { battle = true, dialogs = true }
+[step.record]
+"after the battle: the result; the Gnolls killed per stack; the creatures raised; TWN-7-8b's army and experience; the messages" = ["text:winner: ", "winner", "text:Gnolls at the start: ", "stacks:start:defender", "text:at the end: ", "stacks:end:defender", "text:Blue at the end: ", "stacks:end:attacker", "text:army: ", "hero:army", "text:experience: ", "hero:experience", "text:messages: ", "message_numbers", "text:questions: ", "questions"]
+
+# --- Tan's day 1, then Red's day 2 ------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-7"
+end_turn = true
+to_day = 2
+[step.record]
+"day 2, Red's turn: Red: X1, X2, MR1, MT1, the disc's count; Tan: the same; Blue's count" = ["text:Red X1: ", "explored:50,34:red", "text:X2: ", "explored:50,35:red", "text:MR1: ", "explored:39,38:red", "text:MT1: ", "explored:21,40:red", "text:disc: ", "explored_disc:30,30,20:red", "text:Tan X1: ", "explored:50,34:tan", "text:X2: ", "explored:50,35:tan", "text:MR1: ", "explored:39,38:tan", "text:MT1: ", "explored:21,40:tan", "text:disc: ", "explored_disc:30,30,20:tan", "text:Blue's: ", "explored_disc:30,30,20:blue", "text:date: ", "date"]
+[step.note]
+"day 2: the discs round the anchor (32, 30) for Red, Tan, Blue" = ["text:Red: ", "explored_disc:32,30,20:red", "text:Tan: ", "explored_disc:32,30,20:tan", "text:Blue: ", "explored_disc:32,30,20:blue"]
+"day 2: Red's explored tiles of the box (47, 31)..(54, 36)" = "explored_in:47,31..54,36:red"
+"day 2: the tiles each centre's edge decides (Red): (50, 31) and (51, 31) round (30, 30), (52, 31) and (53, 31) round (32, 30)" = ["text:(50, 31): ", "explored:50,31:red", "text:(51, 31): ", "explored:51,31:red", "text:(52, 31): ", "explored:52,31:red", "text:(53, 31): ", "explored:53,31:red"]
