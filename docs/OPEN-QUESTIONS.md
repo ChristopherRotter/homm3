@@ -418,6 +418,15 @@ lane's wire); (b) the viewer reads it from the map file (impossible: the draw is
 leave the gap. **Recommended (a)**; the adventure lane's inbox told. Meanwhile the subclass's
 record, *provisional*. Blocks nothing.
 
+*Added at E24 M5 T6e3 (2026-12-01, play under Xvfb):* the meanwhile's box shows record 7's text
+("an Abandoned Gold Mine … 1000 gold per day") over a wood picture: its picture type is the
+resource, 7, which `message_box_picture` 0x4F4EB0 gives as `resour82.def`'s frame 7 (MCL-Q56);
+the DEF holds 7 frames, and the DEF item's draw falls back to frame 0 (0x456940), as the
+original's would. The original never passes 7 there (the load's draw: `battle-mine`'s record 4
+and its crystal), so (a) removes it. Options meanwhile: (i) keep (as built); (ii) the gold picture
+and its income, as record 7's text names (a guess at a resource; `battle-mine`'s two MINEEVNT
+frames change, to be recorded again under Wine). **Recommended (i)** until (a).
+
 #### MCL-Q49 — A record's battle on the map is not laid out as the original's (E24 M4 T5b2, a recording)
 
 The battle the engine plays for a wandering monster or a mine's guards starts with the original's

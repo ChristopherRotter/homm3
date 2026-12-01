@@ -2390,9 +2390,12 @@ impl<'a> Painter<'a> {
                     }
                     // Live, an answer the record gives that the client does not build (the Tree
                     // of Knowledge's, the Pyramid's, a monster's offer declined): what the
-                    // record's answer gives the panels (E24 M5 T4b).
+                    // record's answer gives the panels (E24 M5 T4b). Since E24 M5 T6e3 (design
+                    // §5.37) a record's guards' OK too, which Part A builds no reply for (its
+                    // battle's).
                     let visit = visits.iter().find(|v| v.walk == walk);
-                    if open.is_some() {
+                    let fight = visit.and_then(|v| answer_fight(v, 0, (o, class)));
+                    if open.is_some() || fight.is_some() {
                         let reply = match answered {
                             engine::visits::Answered::Yes => Some(&mut question.yes),
                             engine::visits::Answered::Second => Some(&mut question.second),
@@ -2405,21 +2408,23 @@ impl<'a> Painter<'a> {
                                 ..Answer::default()
                             });
                         }
-                        // Every reply kept, its facts the record's answer's (E24 M5 T4c: the
-                        // slots joined, the object taken).
-                        if let Some((_, events)) = visit.and_then(|v| v.answers.first()) {
-                            for kept in [&mut question.yes, &mut question.second, &mut question.no]
-                                .into_iter()
-                                .flatten()
-                            {
-                                as_recorded(kept, events, hover);
-                            }
+                    }
+                    // Live, every reply kept, its facts the record's answer's (E24 M5 T4c: the
+                    // slots joined, the object taken).
+                    if open.is_some()
+                        && let Some((_, events)) = visit.and_then(|v| v.answers.first())
+                    {
+                        for kept in [&mut question.yes, &mut question.second, &mut question.no]
+                            .into_iter()
+                            .flatten()
+                        {
+                            as_recorded(kept, events, hover);
                         }
                     }
                     // The battle the record's answer began (E24 M5 T6a, design §5.33; the record
                     // player's since E24 M5 T6e3, design §5.37): at its box's close the battle's
                     // switch, its result once hosted (the record's in the record player).
-                    if let Some(fight) = visit.and_then(|v| answer_fight(v, 0, (o, class))) {
+                    if let Some(fight) = fight {
                         for kept in [&mut question.yes, &mut question.second, &mut question.no]
                             .into_iter()
                             .flatten()
@@ -2492,7 +2497,7 @@ impl<'a> Painter<'a> {
     /// ADVEVENT 34 (`finds::bank_won`, MCL-Q85) and what it gives; a pile's kind 6 and an
     /// artifact's box, what they give and the object taken with a pickup's sound; a scroll taken;
     /// a dwelling's flag (its hire the engine's next decision); Pandora's Box's rewards the
-    /// question's own reply already.
+    /// question's own reply already, the Box taken with a pickup's sound (since E24 M5 T6e3).
     fn spoiled(
         &mut self,
         yes: &mut Answer,
@@ -2525,8 +2530,11 @@ impl<'a> Painter<'a> {
                 yes.gain = gain;
                 yes.taken = Some((o, Fade::Pickup));
             }
-            Spoils::Taken => yes.taken = Some((o, Fade::Pickup)),
-            Spoils::Flagged | Spoils::Rewards => {}
+            // Pandora's Box taken after its rewards, as its unguarded opening (E24 M5 T6e3: live,
+            // the answer's own events hold no removal, its battle's rest does; Part A's reply's
+            // pickup, as the record player's).
+            Spoils::Taken | Spoils::Rewards => yes.taken = Some((o, Fade::Pickup)),
+            Spoils::Flagged => {}
         }
         Ok(())
     }

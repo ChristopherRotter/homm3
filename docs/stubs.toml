@@ -235,7 +235,14 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-14"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
-# reason = "A map event's rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37): an unguarded event's visit tells nothing (its text is the map's, MCL-Q62), and since E24 M5 T6e2 an event's guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal), its rewards after it (`grant_rewards` without the map's text, as Pandora's Box's) not shown. Lifted with the events' boxes from the record's events (a reading of `event_fire` 0x4A0ED0's boxes and their order after a battle, the boxes as Pandora's) or another answer then"
+# reason = "A map event's rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37): an unguarded event's visit tells nothing (its text is the map's, MCL-Q62), and since E24 M5 T6e2 an event's guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal; the record player's since T6e3), its rewards after it (`grant_rewards` without the map's text, as Pandora's Box's) not shown. Lifted with the events' boxes from the record's events (a reading of `event_fire` 0x4A0ED0's boxes and their order after a battle, the boxes as Pandora's) or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-15, a comment for the same reason; its marker `// stub: MCL-STUB-15` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-15"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::guards_asked"
+# reason = "A record's guards' question declined (a mine's, a dwelling's, a bank's, a guarded pile's or artifact's; E24 M5 T6e3, design section 5.37) is not shown by the record player, as before T6e: a record holds no offer (its `OfferOpened` names no kind), and the record player asks a guards' question by the object's class only where its OK began the battle (a dwelling's guards from the battle's first snapshot); play asks every one from the engine's offer. Lifted with the record telling the offer's kind (the engine's `OfferOpened`, the adventure and server lanes') or the declined ones asked by class (a dwelling's guards then still the offer's)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.

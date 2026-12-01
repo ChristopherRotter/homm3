@@ -4254,3 +4254,34 @@ changes as the headless loop's (T6e1: 492 of 493); the abandoned mine's OK, Auto
 level-up's offer clicked, then ADVEVENT 85's box, MINEEVNT's and the flag, 294 of 294 (every frame
 read back exact and as afresh). New: MCL-Q85 (the adventure lane's inbox told), `MCL-STUB-14`.
 Next ids **MCL-Q86**, **MCL-STUB-15**.
+
+### M5 T6e3 — the record player's battles by the switch, T6e's acceptance (2026-12-01)
+
+One worker (after T6e2's; the branch's `master` merged in). No new reading. **Built** (design
+§5.37's T6e3 part): a record's guards' question whose OK began the battle is play's by the
+object's class (`engine::visits` `guards_asked`: a bank's, Dragon Utopia's, a search kind's, a
+dwelling's guards by the battle's first snapshot, `engine::Battled::guards`, every other's map
+text; Pandora's Box's its own question, its rewards the battle's rest's; a mine's its own, ADVEVENT
+187 for another player's), its OK's reply, fight and rest play's (`paint::record_finds`: a
+placeholder reply for Part A's none, `answer_fight` and `Painter::spoiled` for a record too); an
+event's guards' battle a fight on its tile, a monster's zone entered placed on the fought monster
+(`paint::placed`), both by the switch (`Loop::fights_here` no longer live alone; a record's
+monster's and event's fight from beside as `Placed::beside` says). **Found and fixed** (play under
+Xvfb): a guarded Pandora's Box stayed drawn after its rewards (its removal in the battle's rest,
+not the answer's events): now taken with a pickup's sound, as the record player's. **Not built:**
+a record's declined guards' question (**`MCL-STUB-15`**, new). **The mine's box** (T6e2's note):
+the wood picture under record 7's gold text is MCL-Q48's meanwhile (picture type 7; `resour82.def`
+holds 7 frames; the DEF item's draw falls back to frame 0, 0x456940): added to MCL-Q48, (i) kept
+until (a) recommended. **`drawn`:** 56 situations and every sequence as recorded (the scripted
+ones after building `h3` and `h3-server`), nothing recorded again. **Tests:** h3-map-view's engine
+tests (a record's guards' question per class; a real session's Monastery guards, Monks, by the
+battle's snapshot; an event's fight on its tile; two updated: Pandora's guards fought, a record's
+monster from beside), h3-map-client's guards' tests (the record player's question of each kind
+play's, the event's fight). **Under Xvfb** (`play --humans 0 --check`, a key's step north, Enter,
+A, Enter for each box; frames read back exact / changes as the headless loop's): the abandoned
+mine's (ADVEVENT 85, MINEEVNT, the flag) 140/142, a Monastery's (its hire's notice) 150/152, an
+Imp Cache's (ADVEVENT 34) 137/139, a guarded pile's 306/308, Pandora's Box's (its map text, the
+rewards' box, the Box taken) 175/177, an event's 315/317, a guarded artifact's 154/156, all of
+them exact; each run's record played to its end by `h3-map-view record` (its battle by the
+switch) and by `window --record --check` (event 236/236, dwelling 206/205, bank 335/334, pile
+239/240, Pandora's 239/240, artifact 239/240, mine 147/146: every frame and change exact).

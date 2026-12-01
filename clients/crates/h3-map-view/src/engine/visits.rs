@@ -34,9 +34,9 @@
 //! - **Pandora's Box's rewards** as the record tells them (R2-4, [`Told::Ask`]'s `OpenBox`): the
 //!   experience, the primary and secondary skills, the spell points and the morale and luck
 //!   changed (against [`Held`]), the resources gained and lost, the artifacts, the spells learned
-//!   and the creatures joined; a Box whose guards the answer fights tells nothing (not built:
-//!   ADVEVENT 16 and the battle). What the record does not tell (a part the hero does not get) is
-//!   MCL-Q54's.
+//!   and the creatures joined; since E24 M5 T6e3 a Box whose guards the answer fights its
+//!   question accepted, its rewards the battle's rest's (the client's battle the OK's). What the
+//!   record does not tell (a part the hero does not get) is MCL-Q54's.
 //! - **An artifact picked up** (R2-6): the primary skills of the artifact the record's
 //!   `AddArtifact` adds (the tables' `artifact_skills`, as Part A's), on its window, taken as worn
 //!   (*provisional*: where it lands the record does not tell, SRV-STUB-7).
@@ -53,6 +53,10 @@
 //! is placed where the engine's walk ended ([`Placed`]: from beside where it stops one short, a
 //! monster's zone entered on the monster, a meeting on no object); a town entered shows the town
 //! screen's notice ([`Told::Notice`]).
+//!
+//! Since E24 M5 T6e3 (design §5.37, *provisional*): a record's guards' question whose OK began
+//! the battle is play's by the object's class ([`told`]'s `guards_asked`), an event's guards'
+//! battle a fight, a record's monster's and event's fight placed as play's ([`Placed::beside`]).
 
 use alloc::string::String;
 
@@ -281,6 +285,7 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
 /// flag the record's. None for another answer, a battle no answer began, or a mine's (its own,
 /// [`Told::Guarded`]), Pandora's Box's (its rewards', [`asked`]), a monster's, a hero's, a
 /// town's or an event's.
+// stub: MCL-STUB-15 (a record's guards' question declined: not shown by the record player)
 fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let (
         Answer::Offer {

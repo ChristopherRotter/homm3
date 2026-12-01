@@ -216,12 +216,13 @@ clock and the battles as the original's.
   log's "M5 T6b", design §5.34; six sequences in `clients/map/to-record.toml`, MCL-Q79, MCL-Q80), T6c those built (kept whole by the user at its
   start; **done** 2026-12-01: the log's "M5 T6c", design §5.35; the six in `sequences.toml`,
   MCL-Q81 to Q83; `CLT-STUB-5`, `MCL-STUB-3` lifted, `MCL-STUB-12`, `-13`), T6d Auto Combat (kept whole by the user at its
-  start; **done** 2026-12-01: the log's "M5 T6d", design §5.36; `CLT-STUB-4` lifted), T6e the guards' fights, cut in three
-  by the user at its start (2026-12-01; design §5.37): T6e1 the guards' questions asked and an OK
-  that fights (**done** 2026-12-01: the log's "M5 T6e1"; MCL-Q84, `MCL-STUB-7` narrowed), T6e2
-  each object's boxes and flag after the battle and an event's guards as a find (**done**
-  2026-12-01: the log's "M5 T6e2"; `MCL-STUB-10`, `-9` lifted, MCL-Q85, `MCL-STUB-14`), T6e3 the record player's battles by the switch, the sequences `drawn`, each kind under
-  Xvfb and T6e's pull request; T7, a whole game;
+  start; **done** 2026-12-01: the log's "M5 T6d", design §5.36; `CLT-STUB-4` lifted), T6e the guards' fights (**done** 2026-12-01 in three parts,
+  cut by the user at its start; design §5.37): T6e1 the guards' questions asked and an OK
+  that fights (the log's "M5 T6e1"; MCL-Q84, `MCL-STUB-7` narrowed), T6e2
+  each object's boxes and flag after the battle and an event's guards as a find (the log's "M5
+  T6e2"; `MCL-STUB-10`, `-9` lifted, MCL-Q85, `MCL-STUB-14`), T6e3 the record player's battles
+  by the switch, the sequences `drawn`, each kind under Xvfb (the log's "M5 T6e3"; MCL-Q48 added
+  to, `MCL-STUB-15`); T7, a whole game;
   T8, M5's closure. A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
