@@ -8,7 +8,9 @@
 //! (CPU-WLK-010) and the turn's boat marks (CPU-WLK-007), and walks to its destination
 //! (`super::walk`, CPU-WLK-001), a walk spanning calls: the frame resumes a walk in progress first.
 //! After a walk the hero is not done: it is picked again while it has points (survey §1.2). Every
-//! read of a hero's points goes through the turn's overlay (CPU-WLK-011).
+//! read of a hero's points goes through the turn's overlay (CPU-WLK-011). Since T3a an errand in
+//! progress (`super::errand`, CPU-TRN-006: a payment, a run, a formation) is resumed before all
+//! of it ([`errand`], asked by [`super::choose`] before an open decision's answer too).
 //!
 //! What the frame calls and the engine or E31 has not built yet is stubbed: the middle
 //! (`AI-STUB-3`, increment 3; the start's records since T2d, `super::start`), the town visit
