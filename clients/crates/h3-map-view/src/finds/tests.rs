@@ -33,7 +33,10 @@ fn texts() -> Catalogue {
         r#""shrine-1": "SHRINE 1: ", "shrine-2": "SHRINE 2: ", "#,
         r#""shrine-3": "SHRINE 3: ", "shrine-known": " KNOWN", "#,
         r#""shrine-no-book": " NO BOOK", "shrine-wisdom": " WISDOM", "lighthouse": "LIGHT", "#,
-        r#""observatory": "TOWER", "pillar": "PILLAR" }, "#,
+        r#""observatory": "TOWER", "pillar": "PILLAR", "#,
+        r#""bank-won": "Beat the {{guards}}: {{reward}}.", "bank-artifact": "the {{artifact}}" }, "#,
+        r#""hint": { "comma": ", ", "and": " and " }, "#,
+        r#""quest": { "count": "{{amount}} {{name}}" }, "#,
         r#""turn": { "town-lost": "{{player}}: no town left.", "#,
         r#""days-left": "{{player}}: {{days}} days to take a town.", "#,
         r#""last-day": "{{player}}: the last day to take a town." } }, "#,
@@ -43,7 +46,8 @@ fn texts() -> Catalogue {
         r#""secondary-skill": { "2": "Logistics" }, "#,
         r#""primary-skill": { "0": "Attack Skill", "2": "Spell Power" }, "#,
         r#""creature": { "4_one": "Griffin", "4_other": "Griffins", "1_one": "Halberdier", "#,
-        r#""1_other": "Halberdiers" }, "resource": { "6": "Gold" }, "#,
+        r#""1_other": "Halberdiers" }, "resource": { "5": "Gems", "6": "Gold" }, "#,
+        r#""word": { "creature_one": "creature", "creature_other": "creatures" }, "#,
         r#""artifact-event": { "7": "AXE." }, "#,
         r#""mine-event": { "0": "SAWMILL", "6": "GOLD MINE" }, "#,
         r#""sign": { "5": "SIGN 5", "0": "SIGN 0" } }"#,
@@ -712,4 +716,52 @@ fn a_flag_raised_at_a_mine_and_a_lighthouse() {
     assert_eq!(Find::flag_of([53, 0], None, false), None);
     assert_eq!(Find::flag_of([112, 0], None, false), None);
     assert!(!Find::Stone { visited: false }.flagged());
+}
+
+#[test]
+fn a_banks_win_lists_its_reward() {
+    // E24 M5 T6e2 (design §5.37, *provisional*): ADVEVENT 34 with the guards named by the word for
+    // creatures (MCL-Q85) and the reward listed, the creatures, the artifacts, the resources
+    // gained, ", " between them and " and " before the last; the pictures in that order; the
+    // panels the resources and the creatures by slot.
+    let texts = texts();
+    let mut rewards = Rewards {
+        creatures: vec![h3_map::model::Stack {
+            creature: 4,
+            count: 3,
+        }],
+        artifacts: vec![7],
+        ..Rewards::default()
+    };
+    rewards.resources[5] = 4;
+    rewards.resources[6] = 2000;
+    let (told, gain) = bank_won(&rewards, &texts);
+    assert_eq!(
+        told.text,
+        "Beat the creatures: 3 Griffins, the Centaur's Axe, 4 Gems and 2000 Gold."
+    );
+    assert_eq!(
+        told.pictures,
+        [(CREATURE, (3 << 16) | 4), (ARTIFACT, 7), (5, 4), (6, 2000)]
+    );
+    assert_eq!(gain.resources, rewards.resources);
+    assert_eq!(
+        gain.army[0],
+        Some(Stack {
+            creature: 4,
+            count: 3
+        })
+    );
+    // One creature alone: its singular, no list words.
+    let one = Rewards {
+        creatures: vec![h3_map::model::Stack {
+            creature: 1,
+            count: 1,
+        }],
+        ..Rewards::default()
+    };
+    assert_eq!(
+        bank_won(&one, &texts).0.text,
+        "Beat the creatures: 1 Halberdier."
+    );
 }

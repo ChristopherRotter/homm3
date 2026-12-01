@@ -4429,7 +4429,9 @@ fn a_record_s_battles() {
 
 #[test]
 fn a_visit_s_battle_in_a_record() {
-    use h3_protocol::wire::game::{AdventureCommand, AdventureEvent, GameCommand, GameEvent, Pos};
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, Answer, GameCommand, GameEvent, Pos, SkillOffer,
+    };
     use h3_protocol::wire::{Outcome, Side};
     let g = game();
     let red = g
@@ -4461,6 +4463,13 @@ fn a_visit_s_battle_in_a_record() {
             anchor: tile,
         },
     };
+    let flagged = GameEvent::Adventure {
+        event: AdventureEvent::ObjectFlagged {
+            object_type: 30,
+            anchor: tile,
+            owner: 0,
+        },
+    };
     let record = text(
         &g.header,
         &[
@@ -4476,6 +4485,15 @@ fn a_visit_s_battle_in_a_record() {
             events(vec![started.clone()]),
             accepted(GameCommand::EndTurn {}),
             events(vec![removed.clone(), ended.clone(), removed.clone()]),
+            // Its rest after a level-up's answer (E24 M5 T6e2): the answer's batch its battle's
+            // end's, its flag the visit's; a batch after it none.
+            accepted(GameCommand::Answer {
+                answer: Answer::LevelUp {
+                    offer: SkillOffer::First,
+                },
+            }),
+            events(vec![flagged.clone()]),
+            events(vec![removed.clone()]),
             // A battle no visit began (the turn's): none kept, its end nobody's.
             events(vec![started, ended.clone()]),
         ],
@@ -4489,10 +4507,10 @@ fn a_visit_s_battle_in_a_record() {
         visit.battle,
         Some(engine::Battled {
             started: 51,
-            ended: vec![ended, removed],
+            ended: vec![ended, removed, flagged],
             tile: Some(h3_map::model::Pos { x: 11, y: 10, z: 0 }),
         })
-    );
+    );    assert_eq!(visit.flag, Some(0));
 }
 
 #[test]
@@ -6134,4 +6152,223 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
         told(&visit(vec![lost, removed(0)]), None, town),
         fight(1, true, false, None)
     );
+}
+
+#[test]
+fn what_a_won_guards_battle_leaves() {
+    // E24 M5 T6e2 (design §5.37, *provisional*; `MCL-STUB-10` lifted): each object's rest after
+    // its guards' battle won, from the record's events after the battle's own part (the winner's
+    // experience and levels, the engine's reward after them): a mine's boxes and flag, a bank's
+    // reward, Pandora's rewards (the battle's experience not among them), a dwelling's flag, a
+    // pile's and an artifact's take, a scroll taken; nothing for a battle not ended, lost, or an
+    // object whose rest tells nothing. An event's guards told as a live find's fight
+    // (`MCL-STUB-9` lifted), ended or not.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Laid, Spoils, Told};
+    use h3_map_view::finds::Find;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Answer, Artifact, Consent, Decision, GameEvent, HeroChange, Offer,
+        OfferKind, Pos as WirePos, PrimarySkill,
+    };
+    use h3_protocol::wire::{Outcome, Side};
+    let anchor = WirePos {
+        x: 5,
+        y: 4,
+        level: 0,
+    };
+    let at = h3_map::model::Pos { x: 5, y: 4, z: 0 };
+    let adventure = |event| GameEvent::Adventure { event };
+    let end = |side| GameEvent::BattleEnded {
+        heroes: [Some(0), None],
+        result: Outcome::Victory { side },
+    };
+    let won = end(Side::Attacker);
+    let experience = |amount| GameEvent::HeroChanged {
+        player: 0,
+        hero: 0,
+        change: HeroChange::GainExperience { amount },
+    };
+    let level = GameEvent::LevelGained {
+        player: 0,
+        hero: 0,
+        level: 2,
+        primary: PrimarySkill::Attack,
+        skill: None,
+    };
+    let gold = |amount| GameEvent::ResourceGained {
+        player: 0,
+        resource: 6,
+        amount,
+    };
+    let removed = adventure(AdventureEvent::ObjectRemoved {
+        object_type: 1,
+        anchor,
+    });
+    let joined = adventure(AdventureEvent::CreaturesJoined {
+        hero: 0,
+        creature: 4,
+        count: 3,
+    });
+    let artifact = GameEvent::HeroChanged {
+        player: 0,
+        hero: 0,
+        change: HeroChange::AddArtifact {
+            artifact: Artifact {
+                artifact: 7,
+                spell: None,
+            },
+        },
+    };
+    let accept = Answer::Offer {
+        consent: Consent::Accept,
+    };
+    let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, ended: Vec<GameEvent>| engine::Visit {
+        at,
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: Some(0),
+        events: Vec::new(),
+        answers,
+        revealed: Vec::new(),
+        battle: Some(engine::Battled {
+            started: 4,
+            ended,
+            tile: Some(at),
+        }),
+    };
+    let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);
+    // The battle's own part, then the rest.
+    let rest = |more: Vec<GameEvent>| {
+        let mut ended = vec![won.clone(), experience(500), level.clone()];
+        ended.extend(more);
+        fought(ended)
+    };
+    assert_eq!(
+        visits::spoils(&rest(Vec::new()), [53, 2]),
+        Some(Spoils::Mine { resource: 2 })
+    );
+    let Some(Spoils::Bank(reward)) =
+        visits::spoils(&rest(vec![joined.clone(), artifact.clone(), gold(2000)]), [16, 3])
+    else {
+        panic!("a bank's reward");
+    };
+    assert_eq!(
+        (
+            &reward.creatures[..],
+            &reward.artifacts[..],
+            reward.resources[6],
+            reward.experience
+        ),
+        (
+            &[h3_map::model::Stack {
+                creature: 4,
+                count: 3
+            }][..],
+            &[7][..],
+            2000,
+            0
+        )
+    );
+    for class in [25, 24, 84, 85] {
+        assert!(matches!(
+            visits::spoils(&rest(Vec::new()), [class, 0]),
+            Some(Spoils::Bank(_))
+        ));
+    }
+    assert_eq!(
+        visits::spoils(&rest(Vec::new()), [6, 0]),
+        Some(Spoils::Rewards)
+    );
+    for class in [17, 20] {
+        assert_eq!(
+            visits::spoils(&rest(Vec::new()), [class, 9]),
+            Some(Spoils::Flagged)
+        );
+    }
+    let Some(Spoils::Find(Find::Pile { resource, amount }, gain)) =
+        visits::spoils(&rest(vec![removed.clone(), gold(500)]), [79, 6])
+    else {
+        panic!("a pile's take");
+    };
+    assert_eq!((resource, amount, gain.resources[6]), (6, 500, 500));
+    assert!(matches!(
+        visits::spoils(&rest(vec![removed.clone(), artifact.clone()]), [5, 7]),
+        Some(Spoils::Find(Find::Artifact { artifact: 7 }, _))
+    ));
+    assert_eq!(
+        visits::spoils(&rest(vec![removed.clone()]), [93, 0]),
+        Some(Spoils::Taken)
+    );
+    assert_eq!(visits::spoils(&rest(Vec::new()), [93, 0]), None);
+    // No winner's part: the rest from after the end; a winner's part to the end: no rest.
+    assert_eq!(
+        visits::spoils(&fought(vec![won.clone(), removed.clone()]), [93, 0]),
+        Some(Spoils::Taken)
+    );
+    assert_eq!(
+        visits::spoils(&fought(vec![won.clone(), removed.clone(), experience(5)]), [93, 0]),
+        None
+    );
+    // Not ended, lost, none fought: nothing.
+    assert_eq!(visits::spoils(&fought(Vec::new()), [53, 2]), None);
+    assert_eq!(
+        visits::spoils(&fought(vec![end(Side::Defender)]), [53, 2]),
+        None
+    );
+    let mut calm = rest(Vec::new());
+    calm.battle = None;
+    assert_eq!(visits::spoils(&calm, [53, 2]), None);
+    // Pandora's Box's rewards the rest's: its gold and experience, not the battle's 500.
+    let offer = |kind| Decision::Offer {
+        offer: Offer {
+            hero: 0,
+            object_type: 1,
+            anchor,
+            kind,
+        },
+    };
+    let box_rest = rest(vec![removed.clone(), gold(1000), experience(300)]);
+    let Some(Told::Ask {
+        ask: Ask::OpenBox { rewards, .. },
+        answered: Answered::Yes,
+        ..
+    }) = visits::live(&box_rest, &offer(OfferKind::OpenBox {}), ([6, 0], None), "Rion")
+    else {
+        panic!("Pandora's question");
+    };
+    assert_eq!((rewards.resources[6], rewards.experience), (1000, 300));
+    // An event's guards: a live find's fight on its own tile, ended or not, its result the
+    // record's once ended.
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let tables = tables::load(&[tables::parse(&text).unwrap()], "base").unwrap();
+    let event = |ended: Vec<GameEvent>| {
+        let v = visit(Vec::new(), ended);
+        visits::lay(
+            &[v],
+            Some(&[]),
+            |v| Some(placed(v, 3, [26, 0], false)),
+            &tables.map.finds,
+            |_| String::new(),
+        )
+    };
+    for (ended, winner) in [(Vec::new(), -1), (vec![won.clone(), removed.clone()], 0)] {
+        let laid = event(ended);
+        let [
+            Laid {
+                told: Told::Fight { winner: w, .. },
+                blocks: false,
+                ..
+            },
+        ] = &laid[..]
+        else {
+            panic!("the event's fight: {laid:?}");
+        };
+        assert_eq!(*w, winner);
+    }
 }
