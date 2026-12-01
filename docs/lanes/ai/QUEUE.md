@@ -53,8 +53,10 @@ resumes (the epic file); its tasks are cut then.
   refused after `GameOver`). Until E10 T6 gives the env its terminal, `AdventureEnv` builds its games
   endless (`GameState::endless`, E10 decision 26: the checks run and keep the days, nobody is
   defeated), so no env game ends; T6 removes that and reports the result. Your
-  `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) makes its one-player game endless
-  (decision 27: a one-team game ends at its first check). For E31: a defeated player's hero list is
+  `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) and `computer/walk/tests.rs`
+  (`a_hero_walks_to_a_pile…`, E31 T2j's, merged from `master`) make their games endless (decision
+  27: a one-team game ends at its first check; a blue with no hero and no town is out at the first
+  command's). For E31: a defeated player's hero list is
   empty (its heroes in the pool); the comments "none is defeated before E10" at
   `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
   holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
