@@ -7729,8 +7729,9 @@ one the flag and the re-hash.
   `the_harvested_flag_of_e09_increment_7`, the harvester's two profiles and `packs/base/core.toml`'s
   lines (the harvest check matches the installation). `faithful`'s core hash `0xcc3e7f05f5f9ac47`
   → `0x4d623c166cba313d` (`strict-fixed`'s unchanged): the 131 `faithful` golden adventure
-  replays re-hashed (their hash lines alone; the 7 `strict-fixed` ones unchanged), the neutral
-  bots' record regenerated (no result moved), `h3-server`'s record literal; the three lanes told
+  replays re-hashed (their hash lines alone; the 7 `strict-fixed` ones unchanged), the bots'
+  records regenerated (`bots-neutral-v1.json`, `bots-report-v1.json`: `engine.core` alone),
+  `h3-server`'s record literal; the three lanes told
   (their inboxes, in T64's branch). No version moved. `master` merged twice meanwhile (#1288,
   #1291: the rmg lane's flags 70 to 72 and its re-hash), the flag renumbered and re-hashed again.
 
