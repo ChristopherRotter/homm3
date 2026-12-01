@@ -1369,7 +1369,7 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
             # there, the screen dumped (`ended`; the recipe's last step).
             game.dump(game.out / "ended.xwd")
             ended, result = mem.scenario_end()
-            events["ended"] = f"result {result} (the display: {game.out / 'ended.xwd'})"
+            events["ended"] = f"result {result} (the display: <out>/ended.xwd)"
             return observe(mem, index), events
         elif time.monotonic() - known > STRANGE:
             bad = game.out / "not-adventure.xwd"
@@ -2038,7 +2038,8 @@ def cast_text(cast, part, mem):
         return "no cast"
     if part in ("book", "dialog"):
         return cast[part]
-    if part in ("button", "view"):
+    if part in ("button", "view", "town_gate", "town_gate_items"):
+        # E10 T5a: Town Portal's town list (`town_gate`: its texts, labelled; its items' ids).
         return cast.get(part, "none")
     if part == "listed":
         if "listed" not in cast:
@@ -2133,6 +2134,16 @@ def cast_on_map(game, mem, name, plan):
             kind = screen_kind(mem)
             cast["view"] = (kind if kind not in ("other", None) else
                             hex(shown["vtable"]) if shown else "none")
+            if shown and shown["vtable"] == TOWN_GATE_VTABLE:
+                # E10 T5a (batch GAM-1c's GAM-1-4): Town Portal's town list
+                # (town_gate_dialog_create 0x5C1AB0, observed vtable 0x642E30): its texts by
+                # line, labelled (a town's name `[TOWNNAME:n]`, ADR-0009), its items' ids, and
+                # the screen dumped, before the harness closes it (Escape: no cast).
+                cast["town_gate"] = " / ".join(
+                    h3lod.label(line) or "''" for line in mem.dialog_text().split("\n")) or "none"
+                cast["town_gate_items"] = ", ".join(
+                    str(item["id"]) for item in mem.dialog_items())
+                game.dump(game.out / "town-gate.xwd")
     game.move(*PARK)
     for _ in range(6):
         cast_quiet(game, mem, obs, index)
@@ -2209,6 +2220,8 @@ SCREEN_KINDS = {0x63A5E4: "map", 0x63D528: "battle", 0x63EAE8: "hero", 0x642428:
 # (`unknown_screens`). The level-up dialog's vtable 0x63FE60 (level_up_dialog 0x4F8880 sets it;
 # noted unknown by TWN-1-3b's first runs) is named `level_up`.
 TOWN_SCREEN_VTABLE = 0x64372C
+# E10 T5a (batch GAM-1c): Town Portal's town list (town_gate_dialog_create 0x5C1AB0), observed.
+TOWN_GATE_VTABLE = 0x642E30
 TOWN_SCREEN_KEY = "Return"
 SCREEN_KINDS[TOWN_SCREEN_VTABLE] = "town"
 # E08 T90 (batches E10a, E10b): the hire dialog of a dwelling or Refugee Camp (H3RecruitMgr,
@@ -4598,11 +4611,13 @@ def hint_at(game, mem, x, y, level=0):
     return {**shown, "parts": text_parts(mem, text, (x, y, level))}
 
 
-def popup_at(game, mem, x, y, level=0):
+def popup_at(game, mem, x, y, level=0, dump=None):
     """The text of the window a right click on tile (x, y) shows (E08 T90, E10-10; the button
     held while the screen is read, then released, as `right_click`): {opened, record, parts}:
     whether a dialog opened over the map, the record h3lod identifies its text as (`?`) and
-    `text_parts`. A message left after the release is closed by its OK."""
+    `text_parts`. A message left after the release is closed by its OK. Since E10 T5a (batch
+    GAM-1c: a hero's popup draws its army's counts outside its text items) `dump` names the
+    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at)."""
     try:
         hover(game, mem, x, y, level)
     except ValueError:
@@ -4615,6 +4630,8 @@ def popup_at(game, mem, x, y, level=0):
     opened = shown is not None and shown["at"] != before
     text = mem.dialog_text() if opened else ""
     record = (h3lod.identify(text) or "?") if opened else None
+    if dump:
+        game.dump(game.out / f"{dump}.xwd")
     h3drive.run("xdotool", "mouseup", "3")
     game.move(*PARK)
     quiet_screen(game)
@@ -6271,7 +6288,8 @@ def batch(recipe_path, map_path=None, out=None):
                                          for tile in step["popup"]]
                         obs["popup"] = obs["popups"][0]
                     elif "popup" in step:
-                        obs["popup"] = popup_at(game, mem, *step["popup"])
+                        obs["popup"] = popup_at(game, mem, *step["popup"],
+                                                dump=step.get("popup_dump"))
                 elif "key" in step and "repeat" in step:
                     # E08 T100b (batch E11b): the key again and again, a row each (presses).
                     obs = presses(game, mem, step["hero"], step["key"], step["repeat"],

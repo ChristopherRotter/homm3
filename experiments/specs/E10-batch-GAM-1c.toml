@@ -81,11 +81,11 @@ procedure = [
     "GAM-1-4 steps east onto GAM-1-4b (the meeting: the exchange opens, GAM-1-4 on the left). (1) Click GAM-1-4's Angel (slot 1), then GAM-1-4b's empty slot 1: note both armies as shown. (2) Click GAM-1-4's Centaur's Axe (right hand), then GAM-1-4b's right hand: note both heroes' worn artifacts. (3) Click GAM-1-4b's Archangels (slot 0), then GAM-1-4's empty slot 2: note both armies. (4) Click GAM-1-4's Archangels (slot 0), then GAM-1-4b's Archangels (slot 0): note both armies. Close the exchange; note both heroes' armies and artifacts.",
     "GAM-1-4 walks onto BT's entrance (12, 14): note whether the town screen opens; open the hall, click the Tavern's slot and press Build: note the button's state and BT's buildings. Close; note GAM-1-4's spells. Walk GAM-1-4 off the gate to (12, 16).",
     "GAM-1-4 walks east to (26, 17): note the east box's tiles Blue has explored now.",
-    "GAM-1-4 casts Town Portal (Expert): note what opens (the towns listed, a refusal) and where GAM-1-4 stands after it. End Turn (note the boxes).",
+    "GAM-1-4 casts Town Portal (Expert): note what opens (the town list and its entries, or a refusal); close the list without choosing (Escape: no cast) and note GAM-1-4's tile and spell points. End Turn (note the boxes).",
 ]
 record = [
     { field = "before: the teams; GAM-1-4 (army, artifacts, spells); GAM-1-4b (army, artifacts); the east box explored by Blue" },
-    { field = "GAM-1-4b's popup for Red: its lines" },
+    { field = "GAM-1-4b's popup for Red: its lines; its army's counts (numbers or words)" },
     { field = "the meeting (1): the Angel into GAM-1-4b's empty slot 1: both armies shown" },
     { field = "the meeting (2): the axe given: both heroes' worn artifacts" },
     { field = "the meeting (3): GAM-1-4b's Archangels clicked, then GAM-1-4's empty slot: both armies shown" },
@@ -93,7 +93,7 @@ record = [
     { field = "after the meeting: both heroes' armies and artifacts" },
     { field = "BT: the town screen; the Tavern's Build button; BT's buildings; GAM-1-4's spells before and after" },
     { field = "the walk east: the east box explored by Blue after it" },
-    { field = "Town Portal: what opened; the messages; GAM-1-4's tile and spell points after it" },
+    { field = "Town Portal: what opened (the list's entries); the messages; GAM-1-4's tile and spell points after it" },
     { field = "Red's End Turn: the boxes" },
     { field = "anything odd" },
 ]
@@ -108,8 +108,9 @@ predictions = """
   screen**, the guild's level-1 spells **learned** (Magic Arrow, Haste and the rest shown,
   0x5BE030); **Build greyed** (the owner test 0x5D5AE2; TWN-2-2's reading). The walk east: every
   reveal goes to the team: **Blue's explored tiles grow** with Red's. Town Portal (Expert,
-  `hero_relocate_spell`): the towns of the hero's team with no visitor, **BT listed** (Red holds
-  none: without the team GENRLTXT 125); GAM-1-4 arrives on BT's entrance. Red's End Turn: Red
+  `hero_relocate_spell`): the towns of the hero's team with no visitor: **the list opens with BT
+  its only entry** (Red holds none: without the team GENRLTXT 125 instead); closed unchosen, the
+  spell is not cast (the hero stays, its spell points kept). Red's End Turn: Red
   holds no town: **GENRLTXT 7** (§2; not this row's reading, noted).
 - **VCMI** (§8, D-82): the merge (4) **allowed** (`arrangeStacks`), the rest the same; its Town
   Portal not checked. The wiki: nothing on teams.

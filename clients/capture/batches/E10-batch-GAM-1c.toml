@@ -7,7 +7,10 @@
 # The reads: `explored_in:x0,y0..x1,y1:blue` (E08 T139a), `popup` (E08 T90: a step's right click,
 # the window's texts as records), the exchange's `shown:left army` / `shown:right army` (E08 T47a),
 # the hall's `build:button` (E09 T14b), `cast` (E08 T139a), `player:<colour>`, `game:ended` and
-# `ended` (E10 T5a).
+# `ended` (E10 T5a). Observed (the first smoke run): the hero popup's one text item is not its army
+# (`popup_dump` keeps the screen for a look); Town Portal opens the town list (vtable 0x642E30,
+# `cast:town_gate`: its texts labelled, its items), which the harness closes with Escape: no cast,
+# so GAM-1-4 does not move (the list read, the spell points kept).
 
 spec = "experiments/specs/E10-batch-GAM-1c.toml"
 players = ["Red", "Blue"]
@@ -26,7 +29,8 @@ note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
 encounter = "GAM-1-4"
 hero = "GAM-1-4"
 popup = [9, 18]
-record = { "GAM-1-4b's popup for Red: its lines" = "popup" }
+popup_dump = "popup-GAM-1-4b"
+record = { "GAM-1-4b's popup for Red: its lines; its army's counts (numbers or words)" = ["popup", "text:the window: ", "text:<out>/popup-GAM-1-4b.xwd (its army's counts drawn outside the text items: numbers, or words)"] }
 
 [[step]]
 encounter = "GAM-1-4"
@@ -82,7 +86,7 @@ record = { "the walk east: the east box explored by Blue after it" = ["text:Blue
 encounter = "GAM-1-4"
 hero = "GAM-1-4"
 cast = "Town Portal"
-record = { "Town Portal: what opened; the messages; GAM-1-4's tile and spell points after it" = ["cast", "text:listed: ", "cast:listed", "text:dialog: ", "cast:dialog", "text:messages: ", "messages", "text:tile: ", "hero:tile", "text:spell points: ", "hero:spell_points", "text:unknown screens: ", "unknown_screens"] }
+record = { "Town Portal: what opened (the list's entries); the messages; GAM-1-4's tile and spell points after it" = ["cast", "text:listed: ", "cast:listed", "text:the window: ", "cast:view", "text:its texts: ", "cast:town_gate", "text:its items: ", "cast:town_gate_items", "text:dialog: ", "cast:dialog", "text:messages: ", "messages", "text:tile: ", "hero:tile", "text:spell points: ", "hero:spell_points", "text:unknown screens: ", "unknown_screens"] }
 
 [[step]]
 encounter = "GAM-1-4"

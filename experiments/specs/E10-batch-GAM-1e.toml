@@ -75,6 +75,10 @@ predictions = """
   Griffin); the siege's **defending owner is the town's owner, Red**: the side's player Red, its
   human flags Red's (**Red plays it**, here: auto combat), in Red's colour. After it the hero's
   facts stay Blue's (a level-up Blue's; its loss Blue's); an attacker's win makes RT Tan's.
+  Incidental (not the row's reading): GENRLTXT 48 ("%s's %s is under attack!") before the
+  battle; Blue holds no town, so its hero's loss defeats it (§2: GENRLTXT 96, Blue the viewing
+  player while the computer plays, §4.2), and Red, its town lost, sees ArrayTxt 128 with 7 at its
+  day-2 start; Blue's own day-1 start shows ArrayTxt 128 with 7 (set silently at Red's End Turn).
 - **VCMI** (§6.1): the same merge, but the defending army is the hero itself: **the side Blue's**
   (the hero's owner). The wiki says nothing.
 - **The computer's path** (`ai_town_visit`) was not read: a field battle against GAM-1-8, or a

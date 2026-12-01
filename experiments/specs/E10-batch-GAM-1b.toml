@@ -188,6 +188,9 @@ predictions = """
   the loss): its type free, its army **one Pikeman** (its type's first starting stack), its
   **Centaur's Axe kept** (Red's hero had no room: GAM-BAT-004). Blue's hire refills the slot at
   once from the narrowed pool: **GAM-1-3t offered**, with **one Pikeman** and the axe (worn 1).
+  The computer's random starting bonus may give GAM-1-3t one more artifact (the E23 trap): kept
+  too when Red's hero has no room for it (the smoke run's Dragonbone Greaves stayed although
+  Red's feet were bare: the winner's room seems its backpack alone, to be confirmed).
 - **VCMI** (D-81): every owned object neutral, the same five here; its heroes back to the pool.
   The wiki says nothing of a defeated player's things.
 """
