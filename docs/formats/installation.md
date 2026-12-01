@@ -6137,10 +6137,11 @@ sum below 2^25. The discount: the Diplomacy value (`f32`), grown for a specialis
 for each of the artifacts 66, 67, 68 worn, each sum stored as an `f32`, at most `f32(0.9)`; for the
 observed 0.2 + 0.1 + 0.1 the stored sums give `f32(0.4)`, the engine's one summed rate (Q-0005's
 note), not pursued further. The computer's price 0x477A00 does the same steps (0x477A8D to
-0x477AA6). **The engine:** `flee::surrender_price` (BAT-FLE-002) computes `floor(sum × cost_percent
+0x477AA6). **The engine:** `flee::surrender_price` (BAT-FLE-002) computed `floor(sum × cost_percent
 × (1 − discount) / 100)` exactly (the discount's `f32` under Q-0005): one rounding at the end, 11 for
 the Pixie, one gold above the original whenever the sum is odd and a discount applies (11.25 against
-10.8). Its own computer's estimate, `retreat::price` (BAT-AI-024), already halves first. **Sources:**
+10.8). Its own computer's estimate, `retreat::price` (BAT-AI-024), already halved first; since
+2026-12-01 (B-1) the price does so too, in every profile, the half an `f32` under Q-0005. **Sources:**
 the wiki ("half the recruitment cost") and VCMI 1.7.5 (`battleGetSurrenderCost`,
 `lib/battle/CBattleInfoCallback.cpp` L2347-L2369: the full cost of the army's units times one less
 the discounts, rounded once; not the original's factor, BAT-FLE-002) are silent on the order. The
