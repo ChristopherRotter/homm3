@@ -109,6 +109,14 @@ const LIGHTHOUSE: u32 = 42;
 const DWELLING: u32 = 17;
 /// A dwelling's of several creatures.
 const DWELLINGS: u32 = 20;
+/// A creature bank's (E24 M5 T6e1: the attack kinds, class 16 and Dragon Utopia's).
+const BANK: u32 = 16;
+/// Dragon Utopia's.
+const UTOPIA: u32 = 25;
+/// The search kinds' (E24 M5 T6e1: the Derelict Ship, the Crypt, the Shipwreck).
+const DERELICT_SHIP: u32 = 24;
+const CRYPT: u32 = 84;
+const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
 /// Gold's place among the resources.
@@ -270,9 +278,18 @@ pub fn told(visit: &Visit, class: [u32; 2], hero: &str) -> Option<Told> {
 /// Cartographer's map, a Border Guard's passage, the Pyramid, a wandering monster's offer to join
 /// free or for its price and its flight (each next offer the engine's next decision: no flight
 /// of the client's); none for another decision or class. Since E24 M5 T4c (design §5.28) a
-/// decision the view does not ask its notice ([`Ask::Notice`], [`Notice::of`]: a guarded object's
-/// fight and a dwelling's guards, M5 T6's battles; a dwelling's hire, a Shipyard's boat and every
-/// window of M6 and M7 but a level-up's), whatever the object.
+/// decision the view does not ask its notice ([`Ask::Notice`], [`Notice::of`]: a dwelling's hire,
+/// a Shipyard's boat and every window of M6 and M7 but a level-up's), whatever the object.
+///
+/// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
+/// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
+/// player's, 187, is not built: the view gives no owner here), a creature bank's (ADVEVENT 32
+/// with its kind, the subclass: [`Ask::Bank`]), Dragon Utopia's ([`Ask::Utopia`]), a search
+/// kind's ([`Ask::Search`]), a dwelling's guards (GENRLTXT 422, [`Ask::Guarded`]: the offer's
+/// creature, by the original's number once `super::Creatures::decision` numbered it, and the
+/// first count of its count word) and every other object's guards' question (a guarded pile's, an
+/// artifact's, a scroll's: [`Ask::Text`] with no text, the map's message being no fact of the
+/// offer, MCL-Q62; the client gives it).
 #[must_use]
 pub fn opened(
     decision: &Decision,
@@ -339,6 +356,30 @@ pub fn opened(
                 Some(monster(AskOffer::Gold(gold)))
             }
             (OfferKind::Pursue {}, MONSTER) => Some(monster(AskOffer::Flee)),
+            // The guards' questions (E24 M5 T6e1, design §5.37).
+            (OfferKind::Fight {}, MINE) => Some(Ask::Mine),
+            (OfferKind::Fight {}, BANK) => Some(Ask::Bank {
+                kind: subclass,
+                looted: false,
+            }),
+            (OfferKind::Fight {}, UTOPIA) => Some(Ask::Utopia),
+            (OfferKind::Fight {}, _) => Some(Ask::Text(String::new())),
+            (OfferKind::Search {}, DERELICT_SHIP | CRYPT | SHIPWRECK) => Some(Ask::Search(class)),
+            (
+                OfferKind::Guarded {
+                    creature,
+                    count_word,
+                },
+                _,
+            ) => Some(Ask::Guarded {
+                dwelling: subclass,
+                guards: Stack {
+                    creature: *creature,
+                    count: i32::try_from(super::hover::first_count(*count_word))
+                        .unwrap_or(i32::MAX),
+                },
+                several: class == DWELLINGS,
+            }),
             _ => None,
         },
         _ => None,

@@ -345,9 +345,11 @@ fn asks(decision: &Decision) -> bool {
 /// second its experience (no Cancel: the original's plain OK takes the gold); the Arena's first
 /// its first skill, its second the second, its Cancel the first (MCL-Q33); a School's the same,
 /// its Cancel leaving. Since E24 M5 T4c (design §5.28) a notice's every button its closing
-/// answer (`notice::closing`: an offer of a fight, a boat or a hire declined, a window left or
-/// closed). None for another decision.
-fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
+/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed).
+/// Since E24 M5 T6e1 (design §5.37) a guards' question is asked: its OK accepts the fight (a
+/// mine's, a bank's, a dwelling's, a guarded pile's), its Cancel declines it. None for another
+/// decision.
+pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
     if let Some(closing) = notice::closing(decision) {
         return Some(closing);
     }
@@ -2481,7 +2483,7 @@ mod tests {
     fn a_decision_s_answer_by_its_button() {
         // E24 M5 T4b, T4c (design §5.27, §5.28): an asked offer's OK its consent, any other button
         // its refusal; a choice's pictures; a notice's every button its closing answer; a level-up
-        // not asked here.
+        // not asked here. Since T6e1 (design §5.37) a guards' question's OK its fight.
         let anchor = WirePos {
             x: 5,
             y: 4,
@@ -2543,7 +2545,16 @@ mod tests {
         let school = |choice| WireAnswer::School { choice };
         let cases = [
             (offer(OfferKind::Join {}), [accept, decline, decline]),
-            (offer(OfferKind::Fight {}), [decline; 3]),
+            // The guards' questions (E24 M5 T6e1): the OK fights.
+            (offer(OfferKind::Fight {}), [accept, decline, decline]),
+            (offer(OfferKind::Search {}), [accept, decline, decline]),
+            (
+                offer(OfferKind::Guarded {
+                    creature: 0,
+                    count_word: 2,
+                }),
+                [accept, decline, decline],
+            ),
             (offer(OfferKind::Hire { creatures: vec![0] }), [decline; 3]),
             (
                 choice(ChoiceKind::Chest {

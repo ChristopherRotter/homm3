@@ -590,11 +590,16 @@ pub fn live_walks(
     let (bytes, raw) = read_map(map)?;
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
+    // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
+    let open: Vec<(usize, Decision)> = open
+        .iter()
+        .map(|(walk, decision)| (*walk, loaded.creatures.decision(decision)))
+        .collect();
     let finds = painter.record_finds(
         &raw,
         (&played.visits, &played.levels, &played.moves),
         hover,
-        Some(open),
+        Some(&open),
     )?;
     Ok((played.moves, finds))
 }
@@ -2342,6 +2347,14 @@ impl<'a> Painter<'a> {
                     flag,
                     answered,
                 } => {
+                    // Live, a guarded object's question (E24 M5 T6e1, design §5.37): its text the
+                    // map's, which the engine's offer does not carry (MCL-Q62, as Pandora's).
+                    let ask = match ask {
+                        Ask::Text(text) if text.is_empty() => {
+                            guards_ask(raw, o).unwrap_or(Ask::Text(text))
+                        }
+                        ask => ask,
+                    };
                     let mut question = self.question(&ask, o)?;
                     // Live, the engine's decision open (E24 M5 T4b, design §5.27): every answer
                     // the host's, this the visit's first question.
@@ -3546,6 +3559,37 @@ fn pandora_text(raw: &RawMap, o: usize) -> Option<String> {
         }) if !m.text.as_bytes().is_empty() => Some(decode_windows_1252(m.text.as_bytes())),
         _ => None,
     }
+}
+
+/// The question of the guarded object `o` in the map `raw` as its message has it (E24 M5 T6e1,
+/// design §5.37, *provisional*: the map file's, read at run time as Pandora's text is, MCL-Q62):
+/// a pile's, a scroll's or an artifact's own text, else a guarded artifact's GENRLTXT 421 with its
+/// first stack (the map's guards, not those a battle left: MCL-Q84); none for another object or
+/// a message without guards.
+fn guards_ask(raw: &RawMap, o: usize) -> Option<Ask> {
+    let (message, artifact) = match raw.objects.get(o).map(|object| &object.body) {
+        Some(
+            Body::Resource {
+                message: Some(m), ..
+            }
+            | Body::Scroll {
+                message: Some(m), ..
+            },
+        ) => (m, false),
+        Some(Body::Artifact(Some(m))) => (m, true),
+        _ => return None,
+    };
+    let first = message.guards.iter().flatten().flatten().next()?;
+    if !message.text.as_bytes().is_empty() {
+        return Some(Ask::Text(decode_windows_1252(message.text.as_bytes())));
+    }
+    artifact.then(|| {
+        // stub: MCL-Q84 (a guarded artifact's guards from the map file in play)
+        Ask::Artifact(Stack {
+            creature: first.creature,
+            count: i32::from(first.count),
+        })
+    })
 }
 
 #[cfg(test)]

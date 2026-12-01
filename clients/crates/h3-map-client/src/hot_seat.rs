@@ -1628,6 +1628,166 @@ pub(crate) mod tests {
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
     }
 
+    /// E24 M5 T6e1's maps (design §5.37): Red's hero on (5, 5) with 150 Marksmen, a second hero of
+    /// Red's far off, Blue's far off, and `object` (a situation's object table) whose entrance is a
+    /// step north of the hero.
+    fn guarded(object: &str) -> String {
+        format!(
+            "size = 36\nterrain = \"grass\"\n\
+             heroes = [{{ at = [5, 5], class = 2, map_army = [[3, 50], [3, 50], [3, 50]] }}, \
+             {{ at = [30, 5], class = 5 }}, {{ at = [32, 32], owner = 1 }}]\n\
+             view = [0, 0, 0]\nobjects = [{object}]\n"
+        )
+    }
+
+    #[test]
+    fn a_guards_question_is_asked_and_its_ok_fights_through_the_seat() {
+        // E24 M5 T6e1 (design §5.37; `MCL-STUB-7` narrowed): a mine's, a dwelling's, a creature
+        // bank's and a guarded pile's question, each the engine's offer held open after Red's
+        // step, asked by the view as the original's box (no notice), its OK accepting the fight
+        // (`wire_answer`); the battle opened for the host's seat and played to its end; Red's
+        // record then lays the visit out as its question answered by the OK, the battle the OK's.
+        use h3_map_view::asks::Ask;
+        use h3_map_view::engine::visits::{self, Answered, Placed, Told};
+        use h3_map_view::reach::Pick;
+        use h3_protocol::wire::game::{Answer, Consent, OfferKind};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let text = include_str!("../../../map/assets/base.toml");
+        let tables =
+            h3_map_view::tables::load(&[h3_map_view::tables::parse(text).unwrap()], "base")
+                .unwrap();
+        // Objects.txt's lines (the identifiers and numbers alone).
+        let mine = "AvMAbMG.def 000111111111111111111111111111111111111111111111 \
+            010000000000000000000000000000000000000000000000 111111111 000000100 53 7 0 0";
+        let monastery = "AVGmonk0.def 001111111111111111111111111111111111111111111111 \
+            100000000000000000000000000000000000000000000000 111111111 011111111 17 35 0 0";
+        let imps = "AVXbnk40.def 001111111111111111111111111111111111111111111111 \
+            100000000000000000000000000000000000000000000000 111111111 011111111 16 3 0 0";
+        let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+            100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+        let pile = "{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
+            guards = { army = [[0, 10]], text = \"Guards. Fight?\" } }";
+        // Each kind: its name, its object, its template, its class and its question.
+        type Kind<'a> = (&'a str, String, &'a str, [u32; 2], fn(&Ask) -> bool);
+        let kinds: [Kind<'_>; 4] = [
+            (
+                "mine",
+                "{ def = \"AvMAbMG.def\", at = [6, 4] }".into(),
+                mine,
+                [53, 7],
+                |a| matches!(a, Ask::Mine),
+            ),
+            (
+                "dwelling",
+                "{ def = \"AVGmonk0.def\", at = [5, 4] }".into(),
+                monastery,
+                [17, 35],
+                |a| {
+                    matches!(a, Ask::Guarded { dwelling: 35, guards, several: false }
+                        if guards.creature == 8 && guards.count > 0)
+                },
+            ),
+            (
+                "bank",
+                "{ def = \"AVXbnk40.def\", at = [5, 4] }".into(),
+                imps,
+                [16, 3],
+                |a| {
+                    matches!(
+                        a,
+                        Ask::Bank {
+                            kind: 3,
+                            looted: false
+                        }
+                    )
+                },
+            ),
+            (
+                "pile",
+                pile.into(),
+                gold,
+                [79, 6],
+                |a| matches!(a, Ask::Text(t) if t.is_empty()),
+            ),
+        ];
+        for (name, object, line, class, asked) in kinds {
+            let file = MapFile::with(name, &guarded(&object), &[line]);
+            let bytes = std::fs::read(&file.0).unwrap();
+            let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let red = PlayerId::new(0);
+            let (ours, at) = hero(&hot, red);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None, "{name}");
+            // The engine's question held open: the view's own box, no notice.
+            let decision = hot.decision(red).unwrap();
+            assert_eq!(h3_map_view::notice::Notice::of(&decision), None, "{name}");
+            let numbered = engine::Creatures::new(&rules).decision(&decision);
+            let ask = visits::opened(&numbered, class, None, "").unwrap();
+            assert!(asked(&ask) && ask.asks(), "{name}: {ask:?}");
+            assert!(matches!(
+                &decision,
+                Decision::Offer { offer } if matches!(
+                    offer.kind,
+                    OfferKind::Fight {} | OfferKind::Guarded { .. }
+                )
+            ));
+            // Its OK fights: the battle the host's seat follows, to its end.
+            let answer = crate::window::wire_answer(&decision, Pick::Yes).unwrap();
+            let accept = Answer::Offer {
+                consent: Consent::Accept,
+            };
+            assert_eq!(answer, accept, "{name}");
+            assert_eq!(hot.play(GameCommand::Answer { answer }).unwrap(), None);
+            assert_eq!(hot.fighting(), Some(red), "{name}");
+            let mut seat = hot.battle().unwrap();
+            assert_eq!(seat.seat(), h3_protocol::wire::Seat::Attacker);
+            fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+            let text = hot.record(red).unwrap();
+            let battles = h3_view::game_record::parse(&text).unwrap().battles();
+            assert_eq!(battles.len(), 1, "{name}");
+            assert_eq!(seat.record(), Some(&battles[0].record));
+            assert!(battles[0].at.ended.is_some(), "{name}");
+            views_are_the_engine_s(&hot, &rules);
+            assert_eq!(hot.returned(), Some(red), "{name}");
+            // Red's record laid out as the window lays it: the question answered by its OK, the
+            // battle the OK began ended (won: 150 Marksmen).
+            let (record, live) = hot.since(red, None).unwrap();
+            let loaded = engine::live(record, &bytes, &rules, live).unwrap();
+            let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
+            let played = engine::played(&loaded, &art, &rules).unwrap();
+            let open = [(0, numbered)];
+            let laid = visits::lay(
+                &played.visits,
+                Some(&open),
+                |v| {
+                    Some(Placed {
+                        at: v.at,
+                        object: 0,
+                        class,
+                        word: None,
+                        beside: false,
+                    })
+                },
+                &tables.map.finds,
+                |_| String::new(),
+            );
+            let Some(Told::Ask {
+                ask: told,
+                answered: Answered::Yes,
+                ..
+            }) = laid.first().map(|l| &l.told)
+            else {
+                panic!("{name}: {laid:?}");
+            };
+            assert!(asked(told), "{name}: {told:?}");
+            let visit = played.visits.iter().find(|v| v.walk == 0).unwrap();
+            let Some(Told::Fight { winner: 0, .. }) = visits::answer_fight(visit, 0) else {
+                panic!("{name}: {:?}", visits::answer_fight(visit, 0));
+            };
+        }
+    }
+
     /// [`fight`] for a seat over both sides: each turn struck, the turns counted by side.
     fn fight_counting(
         seat: &mut GameSeat,

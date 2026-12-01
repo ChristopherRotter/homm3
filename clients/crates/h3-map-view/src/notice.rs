@@ -1,16 +1,17 @@
 //! The screens' notice in play (E24 M5 T4c, *provisional*; `docs/epics/E24-design.md` §5.28;
 //! `MCL-STUB-7`): a screen of M6 or M7 (the hero screen, the town screen, the spell book, a visit's
-//! window) or a battle (M5 T6) that play does not build shows a box in the client's own words with
+//! window) that play does not build shows a box in the client's own words with
 //! one OK ([`Notice::key`]: the client's own pack, no original form), in play alone: a recording
 //! shows what the original showed, so there the click stays refused as before.
 //!
 //! - **A decision the view does not ask** ([`Notice::of`]): the engine's window a visit or an
 //!   answer opens (a hire dialog, a University, a market, an Altar of Sacrifice, a Hill Fort, a map
 //!   Tavern, a meeting, an army dialog, a garrison's exchange) and the offers the view does not
-//!   build (a guarded object's or a dwelling's guards' fight: the battles, M5 T6; a Shipyard's boat;
-//!   a dwelling's or a Refugee Camp's hire question): its notice, whose OK closes the decision
-//!   through the host with its closing answer ([`closing`]: the offer declined, the window left or
-//!   closed), so play goes on.
+//!   build (a Shipyard's boat; a dwelling's or a Refugee Camp's hire question): its notice, whose OK
+//!   closes the decision through the host with its closing answer ([`closing`]: the offer
+//!   declined, the window left or closed), so play goes on. Since E24 M5 T6e1 (design §5.37) a
+//!   guarded object's and a dwelling's guards' fight is no notice: the view asks its question
+//!   (`crate::engine::visits::opened`), its OK the battle.
 //! - **A screen without a decision** ([`Notice::SCREENS`]): the hero screen (the selected hero's
 //!   portrait in the hero list, the hero clicked on the map), the town screen (the selected town's
 //!   picture, the town clicked on the map, a hero's entry into a town), the spell book (cast a
@@ -21,7 +22,7 @@ use h3_protocol::wire::game::{
     TavernAnswer, UniversityAnswer,
 };
 
-/// A screen, window or battle play does not build (the module's documentation), by its notice.
+/// A screen or window play does not build (the module's documentation), by its notice.
 // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Notice {
@@ -57,13 +58,11 @@ pub enum Notice {
     Army,
     /// A map garrison's exchange (GAM-DEC-009).
     Garrison,
-    /// A battle a question offers (a guarded object's, a mine's, a dwelling's guards': M5 T6).
-    Battle,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 17] = [
+pub const KEYS: [&str; 16] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -80,12 +79,11 @@ pub const KEYS: [&str; 17] = [
     "map.stub.meeting",
     "map.stub.army",
     "map.stub.garrison",
-    "map.stub.battle",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 16] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -102,7 +100,6 @@ impl Notice {
         Self::Meeting,
         Self::Army,
         Self::Garrison,
-        Self::Battle,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out
@@ -122,15 +119,14 @@ impl Notice {
         KEYS[self as usize]
     }
 
-    /// The notice of `decision` where the view does not ask it: an offer of a fight (a guarded
-    /// object's, a mine's, a dwelling's guards'), a Shipyard's boat or a hire question, and every
-    /// window but a level-up's; none for a question or choice the view asks
-    /// (`crate::engine::visits::opened`) and a level-up (its dialog's).
+    /// The notice of `decision` where the view does not ask it: a Shipyard's boat or a hire
+    /// question, and every window but a level-up's; none for a question or choice the view asks
+    /// (`crate::engine::visits::opened`: since E24 M5 T6e1 a guarded object's, a mine's, a bank's
+    /// and a dwelling's guards' fight too) and a level-up (its dialog's).
     #[must_use]
     pub const fn of(decision: &Decision) -> Option<Self> {
         Some(match decision {
             Decision::Offer { offer } => match offer.kind {
-                OfferKind::Fight {} | OfferKind::Guarded { .. } => Self::Battle,
                 OfferKind::Boat { .. } => Self::Shipyard,
                 OfferKind::Hire { .. } => Self::Recruit,
                 _ => return None,
@@ -150,7 +146,7 @@ impl Notice {
 }
 
 /// The answer that closes `decision` where the view shows its notice ([`Notice::of`]): an offer
-/// declined (its fight not fought, its boat not built, its creatures not hired), a University, a
+/// declined (its boat not built, its creatures not hired), a University, a
 /// market, an Altar and a Hill Fort left, a hire dialog and a map Tavern closed, a meeting, an army
 /// dialog and a garrison's exchange closed (`Close`: the group's rest lost, a mine's guards kept);
 /// none for a decision the view asks.

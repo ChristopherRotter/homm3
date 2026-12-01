@@ -46,6 +46,11 @@
 //! Since E24 M5 T4c (design §5.28, *provisional*): live, a decision the view does not ask is a
 //! notice in the client's words ([`Ask::Notice`]: a box of style 1, its OK the host's closing
 //! answer).
+//!
+//! Since E24 M5 T6e1 (design §5.37, *provisional*): the guards' questions asked in play
+//! (`crate::engine::visits::opened`, its OK the battle): Dragon Utopia's ([`Ask::Utopia`]) and a
+//! dwelling of class 20's guards (GENRLTXT 422 with its CrGen4 name, [`Ask::Guarded`]'s
+//! `several`) besides the record player's.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -114,8 +119,8 @@ impl AskArt {
 }
 
 /// The string catalogue's keys the questions show (`clients/text/keys.toml`); the names are the
-/// families `creature`, `artifact`, `bank` and `dwelling1`'s.
-pub const KEYS: [&str; 44] = [
+/// families `creature`, `artifact`, `bank`, `dwelling1` and (E24 M5 T6e1) `dwelling4`'s.
+pub const KEYS: [&str; 45] = [
     "map.ask.size.0",
     "map.ask.size.1",
     "map.ask.size.2",
@@ -130,6 +135,7 @@ pub const KEYS: [&str; 44] = [
     "map.ask.mine",
     "map.ask.bank",
     "map.ask.bank-looted",
+    "map.ask.utopia",
     "map.ask.derelict-ship",
     "map.ask.crypt",
     "map.ask.shipwreck",
@@ -461,6 +467,9 @@ pub enum Ask {
         /// Looted.
         looted: bool,
     },
+    /// Dragon Utopia's (E24 M5 T6e1; `visit_dragon_utopia` 0x4A2140: ADVEVENT 47), not looted:
+    /// live alone (the record player's tables name no class 25).
+    Utopia,
     /// A search kind's (`visit_search_bank` 0x4AC490: its class's first text, looted or not).
     Search(u32),
     /// The Tree of Knowledge's (`visit_tree_of_knowledge` 0x4A6710): its price in gems (else in
@@ -487,12 +496,17 @@ pub enum Ask {
         morale: i8,
     },
     /// A dwelling's guards (`visit_dwelling` 0x4A18B0: GENRLTXT 422): the dwelling (the subclass)
-    /// and its guards.
+    /// and its guards (the size word of their total, the first occupied slot's creature). Since
+    /// E24 M5 T6e1 a dwelling of class 20's too (live: the engine's question), named by CrGen4
+    /// (*provisional*: `dwelling4_names` 0x691354, the class's own table; which table 422's name
+    /// comes from is not read).
     Guarded {
         /// The dwelling.
         dwelling: u32,
         /// Its guards.
         guards: Stack,
+        /// A dwelling of several creatures (class 20).
+        several: bool,
     },
     /// A dwelling of the visitor's team (`visit_dwelling` 0x4A18B0: ADVEVENT 35): the dwelling,
     /// its creatures to hire, whether they join free (its own player's, level 1) and whether the
@@ -660,6 +674,7 @@ impl Ask {
                             creature,
                             count: weeks.saturating_mul(growth),
                         },
+                        several: false,
                     }
                 }
             }
@@ -776,7 +791,7 @@ impl Ask {
     /// Whether its handler builds the status window again before its box (`status_window_choose`
     /// 0x415DE0 with 0, 1, 1: the pile's, the artifact's, the mine's, the bank's, the dwelling's
     /// and the Pyramid's; *provisional* for a dwelling's hire, as its guards'; a notice's not, E24
-    /// M5 T4c: no original).
+    /// M5 T4c: no original; Dragon Utopia's *provisional* as a bank's, E24 M5 T6e1: not read).
     #[must_use]
     pub const fn chooses(&self) -> bool {
         !matches!(
@@ -872,6 +887,7 @@ impl Ask {
                 };
                 alone(texts.text(key, &args))
             }
+            Self::Utopia => plain("map.ask.utopia"),
             Self::Search(class) => plain(match *class {
                 DERELICT_SHIP => "map.ask.derelict-ship",
                 CRYPT => "map.ask.crypt",
@@ -899,9 +915,14 @@ impl Ask {
             },
             Self::Pyramid => plain("map.ask.pyramid"),
             Self::Tomb { .. } => plain("map.ask.tomb"),
-            Self::Guarded { dwelling, guards } => {
+            Self::Guarded {
+                dwelling,
+                guards,
+                several,
+            } => {
+                let names = if *several { "dwelling4" } else { "dwelling1" };
                 let args = Args::new()
-                    .text("dwelling", &family(texts, "dwelling1", *dwelling))
+                    .text("dwelling", &family(texts, names, *dwelling))
                     .text("size", &size(texts, guards.count))
                     .text("creature", &name(texts, guards.creature, 2));
                 alone(texts.text("map.ask.guarded", &args))

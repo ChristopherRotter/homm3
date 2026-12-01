@@ -221,7 +221,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-7"
 # where  = "clients/crates/h3-map-view/src/notice.rs::Notice"
-# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange, and a guarded object's or a dwelling's guards' fight: a mine's, a dwelling's, a bank's, a guarded pile's question) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted). A recording refuses them as before. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen), the guards' fights by M5 T6e (their questions asked, an OK that fights, each object's boxes after the battle)"
+# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath MCL-STUB-10's). A recording refuses them as before. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen)"
 # epic   = "E24"
 
 # MCL-STUB-8, a comment for the same reason; its marker `// stub: MCL-STUB-8` is in the code.
@@ -242,7 +242,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-10"
 # where  = "clients/crates/h3-map-client/src/paint.rs::answer_fight"
-# reason = "An answer's battle in play shows a monster's aftermath only (E24 M5 T6a, design section 5.33): the object taken off after a win where the battle's end takes it, the hero gone after a loss; Pandora's Box's rewards after its guards' battle (and any object's boxes after its guards) are not shown. Lifted by E24 M5 T6e (each object's boxes after its guards' battle)"
+# reason = "An answer's battle in play shows a monster's aftermath only (E24 M5 T6a, design section 5.33): the object taken off after a win where the battle's end takes it, the hero gone after a loss; Pandora's Box's rewards after its guards' battle (and any object's boxes and flag after its guards: a mine's, a dwelling's, a bank's, a guarded pile's, asked since E24 M5 T6e1) are not shown. Lifted by E24 M5 T6e2 (each object's boxes and flag after its guards' battle)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
