@@ -213,3 +213,51 @@ about one session, the oracle's set staged from the PC for each):
   phase oracle on the 7 corpus cases with a junction zone at the first run, 25 of 25 to step 7;
   step 7's faults typed (RMG-QUIRK-3, -4), a colour-town zone's position past 7 refused (RMG-QUIRK-4);
   RMG-QUIRK-1's model through step 7 (23 of 25); the increment's exit (a) to (e) met; log `## T4e`.
+
+## Increment 5 — mines and treasures (closed 2026-12-01)
+
+Moved out of `E14-original-map-generator.md` on 2026-12-01 at increment 5's checkpoint (decision
+24), verbatim: its row of the increments' table (which stays there, marked closed), its task table
+and its tasks done.
+
+| Inc | Scope | Rules (survey §3.2) | Ledger | Not read, read first | Its own exit |
+|---|---|---|---|---|---|
+| 5 (closed) | **Mines and treasures:** steps 8 to 10, the object generators | OBJ-001 to -008, MIN-001 to -006, CON-022, TRS-001 to -012 (27) | -3 (the density filter); -15; -18; -20 | the pile ring (§2.4) | the cells after steps 8 to 10 equal; the generators' constants in `packs/sod/rmg.toml` |
+
+**Increment 5's tasks** (refined at increment 4's checkpoint, decision 19; in this order, each
+about one session, the oracle's set staged from the PC for each):
+
+| Task | What | Out |
+|---|---|---|
+| T5a (done) | Exit (e), the item not read, into the survey (code reading only): the pile ring (`rmg_pile_outline_trace` 0x535EE0, `rmg_pile_bounds_compute` 0x535DF0; §2.4) | the survey, TRS-003 to -008 rewritten where it moves them, `map.toml` |
+| T5b (done) | Steps 8 and 9, the mines (RMG-MIN-001 to -006, RMG-CON-022: the towns counted, step 9's joining again with the carves' pending Border Guards); the ledger's deferred cost-1 cell carved again (decision 19) | the cells after steps 8 and 9 and the draws to them equal |
+| T5c (done) | The object generators (RMG-OBJ-001 to -008): their 29 groups and constants harvested into `packs/sod/rmg.toml` (likely `cross-lane`, as T4d2's harvest), the creature rewards, the values by zone, creating (Pandora's Box, the prison's hero, the scroll's spell); RMG-QUIRK-18 | the generators' constants in `packs/sod/rmg.toml`; their values and creations unit-tested |
+| T5d (done) | Step 10's piles (RMG-TRS-001 to -008, -012): the bands, the pile's target and fill, `rmg_object_choose`, the guard, the placing and the commit; RMG-QUIRK-3's density filter, -15, -20 | the cells after step 10 and the draws to it equal on the cases without a hook's object |
+| T5e (done) | Step 10's hooks (RMG-TRS-009 to -011): the Keymaster's Tents (none in `faithful`, RMG-QUIRK-27), the seer huts and quest artifacts, the near zones; RMG-QUIRK-15's, -29's and -30's flags and increment 5's one re-hash (decisions 21, 22); RMG-QUIRK-1's form (decision 19); the increment's exit (a) to (e) | the cells after step 10 and the draws to it equal on the corpus |
+
+### Tasks done (increment 5)
+
+- Increment 4's checkpoint (2026-11-30, decision 19): increment 4 closed, increment 5 cut into T5a
+  to T5e; RMG-QUIRK-1's form until step 10; the ledger's eight open items classified or deferred;
+  log `## Increment 4's checkpoint`.
+- T5a (2026-12-01): the pile ring read (`rmg_pile_outline_trace`, `rmg_pile_bounds_compute`, their
+  users; `rmg_map_outline_clear` refuses nothing the ring needs) into survey §2.4, TRS-003, -006,
+  -007 rewritten; three quirk candidates; log `## T5a`.
+- T5b (2026-12-01): steps 8 and 9 (RMG-MIN-001 to -006, RMG-CON-022; `mines.rs`, the towns'
+  count, step 9's joining again): draws and cells equal the phase oracle on 25 of 25 to step 9;
+  the cost-1 cell measured; two quirk candidates; log `## T5b`.
+- T5c (2026-12-01): the object generators (RMG-OBJ-001 to -008; `h3-rmg`'s `generators.rs`):
+  126 generators and their constants harvested from the executable into SoD's `[generator]`
+  (`h3_formats::exe::rmg_generators`), values and creations unit-tested; RMG-QUIRK-18 and -28's
+  flags (68, 69), `RMG_RULESET_HASH_VERSION` 7, `faithful`'s core hash `0x7cb49b851afd2cea`
+  (131 replays re-recorded); decision 20; log `## T5c`.
+- T5d (2026-12-01): step 10's piles (RMG-TRS-001 to -008, -012; `choose.rs`, `pile.rs`,
+  `treasures.rs`, the band loop after step 9): draws and cells equal the phase oracle on the 6
+  corpus cases without a hook, the 19 others' draws up to their first seer hut (`HOOKED`);
+  RMG-QUIRK-28 confirmed; RMG-STUB-4 step 10's hooks; the candidates measured and classified
+  (decision 22); log `## T5d`.
+- T5e (2026-12-01): step 10's placed hooks (RMG-TRS-009 to -011: the seer huts and quest
+  artifacts, the near zones, the Keymaster's Tents in `strict-fixed`): **25 of 25 to step 10**,
+  draws and cells; RMG-STUB-4 closed; RMG-QUIRK-15's, -29's and -30's flags (70 to 72), the one
+  re-hash (`faithful`'s core hash `0xcc3e7f05f5f9ac47`, 131 replays); RMG-QUIRK-1 measured to
+  step 10; decision 23; log `## T5e`.

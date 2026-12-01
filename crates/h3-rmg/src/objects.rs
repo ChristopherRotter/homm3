@@ -33,6 +33,22 @@ pub(crate) const MONSTERS: usize = 54;
 /// prototype in +0x1100.
 pub(crate) const TENTS: usize = 10;
 
+/// The artifacts' class group (5, the generator's +0x84): a seer hut's quest artifact takes the
+/// first prototype of its artifact's subclass.
+pub(crate) const ARTIFACTS: usize = 5;
+
+/// The Border Guards' class (9; class group 9, the generator's +0xC4): with the monsters' (54)
+/// a pile's guard, its colour its subclass.
+pub(crate) const BORDER_GUARDS: u32 = 9;
+
+/// The seer huts' class group (83, the generator's +0x564): one set of seer hut generators per
+/// prototype, +0xF58 the one valued.
+pub(crate) const SEER_HUTS: usize = 83;
+
+/// The artifact ids `rmg_seer_hut_place` reads, 0 to 143 (0x90; the generator's +0x1024, one
+/// byte each).
+pub const ARTIFACT_IDS: usize = 144;
+
 /// The call site of `rmg_prototype_draw`'s choice (`rmg_prototype_choice_draw`): `rand() %` the
 /// candidate prototypes (unsigned), per call that finds one (step 6: a carve crossing a pending
 /// Border Guard, `rmg_path_carve`).
@@ -262,7 +278,8 @@ pub struct PlaceZone {
 
 /// The generator's objects: its prototypes (+0x34, by class group), its placed objects (+0xEC4,
 /// in placing order), the counts by type (+0x1110) and each zone generator's (+0x44); the next
-/// Keymaster colour (+0xF5C) and the colours handed out (+0x1100).
+/// Keymaster colour (+0xF5C) and the colours handed out (+0x1100); the seer hut prototype valued
+/// (+0xF58), the seer huts blocked (+0x10B4) and the artifacts seer huts ask for (+0x1024).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Objects {
     prototypes: Vec<Prototype>,
@@ -274,6 +291,9 @@ pub struct Objects {
     serial: i32,
     keymaster: Option<u32>,
     keymasters: Vec<bool>,
+    seer: u32,
+    seers_blocked: bool,
+    quests: Vec<bool>,
     fault: Option<ObjectFault>,
 }
 
@@ -286,7 +306,8 @@ impl Objects {
     /// every count 0, `zones` zone generators. As `rmg_object_generators_create` 0x5391E7 to
     /// 0x539282 then makes them, +0x1100 holds one cleared byte per Keymaster's Tent prototype
     /// (class group 10); the next colour +0xF5C is 0 (RMG-QUIRK-27's fix: the original never
-    /// writes it, [`Objects::unset_keymaster`]).
+    /// writes it, [`Objects::unset_keymaster`]). The constructor's 0s: +0xF58 (0x537CD3), +0x10B4
+    /// (0x537C51) and the 144 bytes of +0x1024 (0x537CD9).
     // rule: RMG-OBJ-009, RMG-CON-019
     pub fn new(
         templates: &[ObjectTemplate],
@@ -330,6 +351,9 @@ impl Objects {
             serial: 1,
             keymaster: Some(0),
             keymasters: Vec::new(),
+            seer: 0,
+            seers_blocked: false,
+            quests: alloc::vec![false; ARTIFACT_IDS],
             fault: None,
         };
         objects.keymasters = alloc::vec![false; objects.groups[TENTS].len()];
@@ -440,17 +464,122 @@ impl Objects {
         self.keymaster = None;
     }
 
-    /// A Border Guard of `colour` placed (`rmg_border_guard_place` 0x540F5F to 0x540FA9): the
-    /// colour marked in +0x1100 (unchecked: past its bytes a fault, [`ObjectFault::Keymaster`]),
-    /// then +0xF5C set to 0 and moved to the first colour not marked (their count when all are).
-    // rule: RMG-CON-019
+    /// A Border Guard of `colour` placed (`rmg_border_guard_place` 0x540F5F to 0x540FA9; a
+    /// Keymaster's Tent's, `rmg_keymaster_guard_pile_place` 0x54BA15 to 0x54BA5A): the colour
+    /// marked in +0x1100 (unchecked: past its bytes a fault, [`ObjectFault::Keymaster`]), then
+    /// +0xF5C set to 0 and moved to the first colour not marked (their count when all are).
+    // rule: RMG-CON-019, RMG-TRS-009
     pub(crate) fn keymaster_placed(&mut self, colour: u32) {
+        self.keymaster_mark(colour, true);
+    }
+
+    /// A Keymaster's Tent's Border Guard not placed after all (`rmg_keymaster_guard_pile_place`
+    /// 0x54BB83 to 0x54BBC7) or a Border Guard removed (`rmg_generator_remove_object` 0x54BD3A
+    /// to 0x54BD84): the colour unmarked (past the bytes a fault), +0xF5C moved as when marked.
+    // rule: RMG-TRS-009
+    pub(crate) fn keymaster_unmarked(&mut self, colour: u32) {
+        self.keymaster_mark(colour, false);
+    }
+
+    fn keymaster_mark(&mut self, colour: u32, mark: bool) {
         match self.keymasters.get_mut(colour as usize) {
-            Some(marked) => *marked = true,
+            Some(marked) => *marked = mark,
             None => self.fail(ObjectFault::Keymaster),
         }
         let next = self.keymasters.iter().position(|&m| !m);
         self.keymaster = Some(next.unwrap_or(self.keymasters.len()) as u32);
+    }
+
+    /// The generator's +0xF58: the seer hut prototype (by its index in class group 83) whose
+    /// generators are valued (0 from the constructor; each seer hut placed moves it).
+    pub fn seer_prototype(&self) -> u32 {
+        self.seer
+    }
+
+    /// The generator's +0x10B4: the seer huts blocked (a quest artifact drawn among fewer than 20
+    /// artifacts left), never cleared.
+    pub fn seers_blocked(&self) -> bool {
+        self.seers_blocked
+    }
+
+    /// The generator's +0x1024: per artifact id 0 to 143, whether a placed seer hut asks for it.
+    pub fn quests(&self) -> &[bool] {
+        &self.quests
+    }
+
+    /// The seer huts blocked (`rmg_seer_hut_place` 0x54B4F1).
+    // rule: RMG-TRS-010
+    pub(crate) fn block_seers(&mut self) {
+        self.seers_blocked = true;
+    }
+
+    /// A seer hut placed asking for `artifact` (`rmg_seer_hut_place` 0x54B80E to 0x54B83F): the
+    /// artifact marked (+0x1024; ids past them left alone: the draw's are below 144), +0xF58
+    /// moved to the next seer hut prototype modulo their count (unsigned; a placed seer hut's
+    /// prototype counts, so never 0).
+    // rule: RMG-TRS-010
+    pub(crate) fn seer_placed(&mut self, artifact: usize) {
+        if let Some(asked) = self.quests.get_mut(artifact) {
+            *asked = true;
+        }
+        let huts = self.group(SEER_HUTS).len() as u32;
+        self.seer = self.seer.wrapping_add(1).checked_rem(huts).unwrap_or(0);
+    }
+
+    /// The placed object `index` given `prototype` (`rmg_seer_hut_place` 0x54B586 to 0x54B5A6, a
+    /// quest artifact its artifact's): its former prototype's use count less 1, the new one's
+    /// raised. Its counts by type and its cells on the map are left as they were.
+    // rule: RMG-TRS-010
+    pub(crate) fn retype(&mut self, index: usize, prototype: usize) {
+        let o = &mut self.placed[index];
+        self.prototypes[o.prototype].used -= 1;
+        let p = &mut self.prototypes[prototype];
+        p.used += 1;
+        o.prototype = prototype;
+        o.template = p.template;
+        o.class = p.shape.class;
+        o.subclass = p.shape.subclass;
+    }
+
+    /// `rmg_generator_remove_object` 0x54BC50 on the placed object `index` (a failed hook's tent or
+    /// quest artifact), the inverse of [`Objects::add`] but the flood: taken out of the placed
+    /// objects (the later ones' indices less 1, in the cells' lists too); its template's class
+    /// counted one less (+0x1110: the class it has now) and, at its entrance (its position less
+    /// the template's +0x2C and +0x30, whether it has one; off the map a fault,
+    /// [`ObjectFault::Outside`]), in the zone generator its zone byte names when not negative
+    /// (+0x44; past them [`ObjectFault::Zone`]); a Border Guard's colour unmarked
+    /// ([`Objects::keymaster_unmarked`]); its cells taken off ([`Cells::lift`]). Not deleted: its
+    /// prototype's use count is kept.
+    // rule: RMG-TRS-009, RMG-TRS-010
+    pub(crate) fn remove(&mut self, cells: &mut Cells, index: usize) {
+        let o = self.placed.remove(index);
+        let shape = self.prototypes[o.prototype].shape;
+        // A prototype's class is below the types (`Objects::new`).
+        let class = shape.class as usize;
+        self.count_by_type[class] -= 1;
+        let [x, y, z] = o.position;
+        match cells.get(
+            x.wrapping_sub(shape.entrance[0]),
+            y.wrapping_sub(shape.entrance[1]),
+            z,
+        ) {
+            None => self.fail(ObjectFault::Outside),
+            Some(c) => {
+                if let Ok(zone) = usize::try_from(c.zone_index()) {
+                    match self.zone_counts.get_mut(zone) {
+                        Some(counts) => counts[class] -= 1,
+                        None => self.fail(ObjectFault::Zone),
+                    }
+                }
+            }
+        }
+        if shape.class == BORDER_GUARDS {
+            self.keymaster_unmarked(shape.subclass);
+        }
+        if let Err(fault) = cells.lift(index as u32, &shape, o.position) {
+            self.fail(fault);
+        }
+        cells.renumber(index as u32);
     }
 
     /// `rmg_prototype_outline` 0x532C80 on `prototype`: its outline ([`outline`]), computed while

@@ -35,10 +35,21 @@ pub(crate) struct ChooseInput<'a> {
     pub limits: &'a TypeLimits,
     /// The towns counted (+0xF60, +0xF64), which the values read.
     pub towns: &'a TownCounts,
-    /// The generator's +0xF58: the seer hut prototype whose generators are valued now.
-    pub seer_prototype: i32,
-    /// The generator's +0x10B4: the seer huts blocked (fewer than 20 treasure artifacts left).
-    pub seers_blocked: bool,
+}
+
+impl<'a> ChooseInput<'a> {
+    /// What the values read for zone generator `zone`: its +0x8 town type, the towns counted,
+    /// the seer hut prototype valued (+0xF58), the seer huts blocked (+0x10B4) and the Keymaster
+    /// colour (+0xF5C) as `objects` hold them now.
+    pub(crate) fn values(&self, zone: &ChoiceZone, objects: &Objects) -> ValueInput<'a> {
+        ValueInput {
+            town_type: zone.town_type,
+            towns: self.towns,
+            seer_prototype: objects.seer_prototype().cast_signed(),
+            seers_blocked: objects.seers_blocked(),
+            keymaster: objects.keymaster(),
+        }
+    }
 }
 
 /// The zone generator a choice is for (`rmg_object_choose`'s first argument), as it reads it.
@@ -128,13 +139,7 @@ pub(crate) fn choose<T: Trace>(
         zone,
         ask,
         cells,
-        values: ValueInput {
-            town_type: zone.town_type,
-            towns: input.towns,
-            seer_prototype: input.seer_prototype,
-            seers_blocked: input.seers_blocked,
-            keymaster: objects.keymaster(),
-        },
+        values: input.values(zone, objects),
     };
     let (kept, sum) = choice.keep(stream, objects);
     if kept.is_empty() {
@@ -165,7 +170,8 @@ pub(crate) fn choose<T: Trace>(
         })
 }
 
-/// One choice's arguments and the values' input (+0xF5C read once, before the loop).
+/// One choice's arguments and the values' input (+0xF5C read once, before the loop; +0xF58 and
+/// +0x10B4, which no candidate changes, with it).
 struct Choice<'s, 'a> {
     input: &'s ChooseInput<'a>,
     zone: &'s ChoiceZone,
