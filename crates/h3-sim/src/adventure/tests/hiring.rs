@@ -227,12 +227,12 @@ fn a_hire_dialog_is_answered_through_the_env() {
 /// players' choices; v21 since E08 T133b, a market's answers; v22 since E08 T134a, an Altar's
 /// answers; v26 since E08 T142a, a cast on the map; v27 since E09 T58a1, a town's market window;
 /// v28 since E09 T58b, a town's artifact sale; v29 since E09 T59a, a town's war machine and boat;
-/// v30 since E09 T59b1, a town's University; v31 since E09 T59b2, a town's transformation):
-/// a recorded game of a hire dialog's answers, a purchase and its `Close`,
-/// verifies.
+/// v30 since E09 T59b1, a town's University; v31 since E09 T59b2, a town's transformation; v32
+/// since E10 T4, whether the game is endless): a recorded game of a hire dialog's answers, a
+/// purchase and its `Close`, verifies (endless, as the env's game is until E10 T6).
 #[test]
 fn a_replay_records_a_hire_dialogs_answers() {
-    assert_eq!(replay::REPLAY_FORMAT_VERSION, 31);
+    assert_eq!(replay::REPLAY_FORMAT_VERSION, 32);
     let (mut env, mut commands) = hired("t:several");
     for action in [Action::hire(2), Action::decline()] {
         let (_, command) = env.step_decoded(RED, action, &mut Vec::new()).unwrap();
@@ -244,9 +244,14 @@ fn a_replay_records_a_hire_dialogs_answers() {
     ));
     let setup = beside(&HIRING, h3_game::DEFAULT_DIFFICULTY, "t:several");
     let actors = commands.into_iter().map(|c| (Actor::Player(RED), c));
-    let recorded =
-        replay::Replay::record_commands(&HIRING, (&setup, duel_map()), 1, actors.collect(), 1)
-            .unwrap();
+    let recorded = replay::Replay::record_endless_commands(
+        &HIRING,
+        (&setup, duel_map()),
+        1,
+        actors.collect(),
+        1,
+    )
+    .unwrap();
     assert_eq!(recorded.final_hash, env.state_hash());
     recorded.verify(&HIRING, &duel_map(), &setup).unwrap();
 }

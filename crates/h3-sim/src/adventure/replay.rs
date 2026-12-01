@@ -69,9 +69,10 @@ use super::rollout::choose;
 /// (`h3_towns::TownCommand::BuildBoat` by its town, TWN-SHY-001); version 30 (E09 T59b1): a town's
 /// Magic University opened for its hero (`h3_towns::TownCommand::University` by its town and hero,
 /// TWN-UNI-001); version 31 (E09 T59b2): a stack of a town's army transformed at its Skeleton
-/// Transformer (`h3_towns::TownCommand::Transform` by its town, army and slot, TWN-TRF-001). A
-/// replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 31;
+/// Transformer (`h3_towns::TownCommand::Transform` by its town, army and slot, TWN-TRF-001);
+/// version 32 (E10 T4, decision 26): whether the game is endless, the fixtures' switch
+/// ([`Replay::endless`]). A replay of another version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 32;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -238,6 +239,12 @@ pub struct Replay {
     /// of its colour, the players it names none of keeping the import's (none: the import's
     /// setup, as a file before v20 reads).
     pub players: Vec<PlayerChoices>,
+    /// Whether the game was made endless (format v32, E10 T4: the fixtures' switch,
+    /// `h3_game::GameState::endless`, E10 decision 26): it defeats nobody and never ends. The E08
+    /// fixture maps' golden replays, whose players start without a town, and every game the env
+    /// played (endless until E10 T6 gives the env its terminal) are; verifying builds the game so
+    /// ([`Self::new_game`]).
+    pub endless: bool,
     /// Accepted commands in order, each with its actor (the trusted identity `apply` checks it
     /// against).
     pub commands: Vec<(Actor, GameCommand)>,
@@ -370,8 +377,9 @@ impl Replay {
     /// Records a game on `map` played by the uniformly random legal agent
     /// ([`super::rollout::choose`]) for every seat (the neutral seat's commands recorded as the
     /// system actor's, E08 T20b3a), as [`super::random_rollout`] plays it, at
-    /// the setup's difficulty and with its players' choices. Increment 1's games end only by a
-    /// limit: give `max_days` or `max_steps`.
+    /// the setup's difficulty and with its players' choices. The env's games are endless until
+    /// E10 T6 gives the env its terminal, and so is the replay ([`Self::endless`]): they end only
+    /// by a limit, give `max_days` or `max_steps`.
     ///
     /// # Errors
     ///
@@ -417,6 +425,7 @@ impl Replay {
             seed: options.seed,
             difficulty: env.difficulty(),
             players,
+            endless: env.state().is_endless(),
             commands,
             checkpoint_every: options.checkpoint_every,
             checkpoints,
@@ -428,7 +437,8 @@ impl Replay {
     /// Records a game on `map` of scripted commands, each with its actor, applied in order through
     /// `h3-game` at the setup's difficulty and with its players' choices (E08 T52: the golden
     /// replays of a meeting and an army dialog, which the random agent does not play): the replay
-    /// of [`Self::verify`], a checkpoint after every `checkpoint_every` commands (0: none).
+    /// of [`Self::verify`], a checkpoint after every `checkpoint_every` commands (0: none). The
+    /// game ends by the rules ([`Self::record_endless_commands`] for the fixtures' switch).
     ///
     /// # Errors
     ///
@@ -441,7 +451,50 @@ impl Replay {
         commands: Vec<(Actor, GameCommand)>,
         checkpoint_every: u32,
     ) -> Result<Self, RecordError> {
+        Self::record_script(
+            rules,
+            (setup, map),
+            seed,
+            commands,
+            (checkpoint_every, false),
+        )
+    }
+
+    /// [`Self::record_commands`] of the game made endless (E10 decision 26, the fixtures' switch:
+    /// `h3 adventure run --script … --endless`, the golden replays of the E08 fixture maps whose
+    /// players start without a town): it defeats nobody and never ends.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::record_commands`].
+    pub fn record_endless_commands(
+        rules: &GameRuleset,
+        (setup, map): (&GameSetup, MapRef),
+        seed: u64,
+        commands: Vec<(Actor, GameCommand)>,
+        checkpoint_every: u32,
+    ) -> Result<Self, RecordError> {
+        Self::record_script(
+            rules,
+            (setup, map),
+            seed,
+            commands,
+            (checkpoint_every, true),
+        )
+    }
+
+    /// The scripted game's record: [`Self::record_commands`], made endless when `endless`.
+    fn record_script(
+        rules: &GameRuleset,
+        (setup, map): (&GameSetup, MapRef),
+        seed: u64,
+        commands: Vec<(Actor, GameCommand)>,
+        (checkpoint_every, endless): (u32, bool),
+    ) -> Result<Self, RecordError> {
         let mut state = GameState::new(rules, setup, seed).map_err(RecordError::Setup)?;
+        if endless {
+            state = state.endless();
+        }
         let mut checkpoints = Vec::new();
         for (i, (actor, command)) in commands.iter().enumerate() {
             apply(&mut state, rules, *actor, command.clone(), &mut NoopSink)
@@ -457,6 +510,7 @@ impl Replay {
             seed,
             difficulty: setup.difficulty,
             players: PlayerChoices::of(setup),
+            endless,
             commands,
             checkpoint_every,
             checkpoints,
@@ -494,10 +548,25 @@ impl Replay {
         Ok(setup)
     }
 
+    /// The replay's game before its first command: built from `setup` (its [`Self::setup`]) with
+    /// the replay's seed, made endless when the replay's was ([`Self::endless`], E10 decision 26).
+    ///
+    /// # Errors
+    ///
+    /// The setup's [`GameSetupError`].
+    pub fn new_game(
+        &self,
+        rules: &GameRuleset,
+        setup: &GameSetup,
+    ) -> Result<GameState, GameSetupError> {
+        let state = GameState::new(rules, setup, self.seed)?;
+        Ok(if self.endless { state.endless() } else { state })
+    }
+
     /// Re-runs the replay through `h3-game` and compares every recorded hash and the final day.
     /// `map` names the file the caller loaded (its content hash and this build's import version)
     /// and `setup` is that file's import; the game is built from [`Self::setup`]: at the replay's
-    /// difficulty, with its players' choices.
+    /// difficulty, with its players' choices, endless when the replay's was ([`Self::new_game`]).
     ///
     /// # Errors
     ///
@@ -521,7 +590,7 @@ impl Replay {
             return Err(ReplayError::CheckpointCount);
         }
         let setup = self.setup(setup)?;
-        let mut state = GameState::new(rules, &setup, self.seed).map_err(ReplayError::Setup)?;
+        let mut state = self.new_game(rules, &setup).map_err(ReplayError::Setup)?;
         let mut next_checkpoint = self.checkpoints.iter();
         for (i, (actor, command)) in self.commands.iter().enumerate() {
             apply(&mut state, rules, *actor, command.clone(), &mut NoopSink)

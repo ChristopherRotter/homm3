@@ -338,7 +338,18 @@ fn the_golden_replays_run_through_the_session() {
     golden(|name, rules, setup, replay| {
         let mut out = Vec::new();
         let options = options(replay.checkpoint_every);
-        let mut session = GameSession::start(
+        // E10 T4, decision 26: the fixtures' switch, as the replay recorded it.
+        let start = if replay.endless {
+            GameSession::start_endless
+        } else {
+            GameSession::start
+        };
+        let restore = if replay.endless {
+            GameSession::restore_endless
+        } else {
+            GameSession::restore
+        };
+        let mut session = start(
             rules,
             setup,
             replay.seed,
@@ -348,7 +359,7 @@ fn the_golden_replays_run_through_the_session() {
         )
         .unwrap();
         assert_eq!(*session.manifest(), manifest(rules, MAP));
-        let mut shadow = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut shadow = replay.new_game(rules, setup).unwrap();
         let players = shadow.players();
         let ids: Vec<PlayerId> = (0..=u8::MAX).take(players).map(PlayerId::new).collect();
         let mut sent = vec![Vec::new(); players];
@@ -423,7 +434,7 @@ fn the_golden_replays_run_through_the_session() {
             // Halfway, the entries so far restore the game as it stands, told afresh.
             if done == middle {
                 let mut told_again = Vec::new();
-                let restored = GameSession::restore(
+                let restored = restore(
                     rules,
                     setup,
                     replay.seed,
@@ -922,6 +933,8 @@ fn a_players_own_rejections_keep_its_record_within_its_bound() {
 fn a_players_own_rejections_inside_a_battle_keep_its_record_within_its_bound() {
     // E16 M5 T12 (T7b's second finding): a fresh snapshot inside a battle too, holding it.
     let (rules, setup, replay) = one("duel-s1-d28");
+    // The replay's game is endless (E10 decision 26): its players start without a town.
+    assert!(replay.endless);
     let start = |bound: usize| {
         let options = GameOptions {
             record_bytes: bound,
@@ -929,7 +942,8 @@ fn a_players_own_rejections_inside_a_battle_keep_its_record_within_its_bound() {
         };
         let mut out = Vec::new();
         let manifest = manifest(&rules, MAP);
-        GameSession::start(&rules, &setup, replay.seed, manifest, options, &mut out).unwrap()
+        GameSession::start_endless(&rules, &setup, replay.seed, manifest, options, &mut out)
+            .unwrap()
     };
     // The replay up to its first command that opens a battle for a player.
     let to_battle = |session: &mut GameSession<'_>| {

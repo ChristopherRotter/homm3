@@ -532,7 +532,7 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
     let mut runs = 0;
     golden(|name, rules, setup, replay| {
         let name = name.to_string();
-        let mut state = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut state = replay.new_game(rules, setup).unwrap();
         let viewers: Vec<Viewer> = (0..=u8::MAX)
             .take(state.players())
             .map(|p| Viewer::Player(PlayerId::new(p)))
@@ -2899,7 +2899,7 @@ fn a_hire_folds_as_observe_shows_it() {
     let mut hired = 0;
     for name in names {
         let (rules, setup, replay) = one(name);
-        let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+        let mut state = replay.new_game(&rules, &setup).unwrap();
         for (actor, command) in &replay.commands {
             let h3_game::Actor::Player(player) = *actor else {
                 apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new()).unwrap();
@@ -2959,7 +2959,7 @@ fn a_dismissal_folds_as_observe_shows_it() {
     let mut dismissed = 0;
     for name in names {
         let (rules, setup, replay) = one(name);
-        let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+        let mut state = replay.new_game(&rules, &setup).unwrap();
         for (actor, command) in &replay.commands {
             let h3_game::Actor::Player(player) = *actor else {
                 apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new()).unwrap();

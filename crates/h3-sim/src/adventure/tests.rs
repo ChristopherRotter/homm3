@@ -1341,6 +1341,37 @@ fn a_recorded_game_is_the_rollout_and_verifies() {
     assert_eq!(short.verify(&FAITHFUL, &duel_map(), &DUEL_SETUP), Ok(()));
 }
 
+/// E10 decision 26, the fixtures' switch: the env's games are endless until E10 T6, and so are
+/// the replays it records; a scripted game recorded endless says so and verifies as endless
+/// alone (the flag is in the state's hash), one recorded plainly as plain alone.
+#[test]
+fn an_endless_replay_verifies_as_endless_alone() {
+    assert!(env(1, 0).state().is_endless());
+    assert!(record(3, 5, 1).endless);
+    let first = env(1, 0).to_move().next().unwrap();
+    let commands = vec![(first.actor(), GameCommand::EndTurn)];
+    let game = (&**DUEL_SETUP, duel_map());
+    let endless =
+        replay::Replay::record_endless_commands(&FAITHFUL, game.clone(), 1, commands.clone(), 1)
+            .unwrap();
+    let plain = replay::Replay::record_commands(&FAITHFUL, game, 1, commands, 1).unwrap();
+    assert!(endless.endless && !plain.endless);
+    assert_ne!(endless.final_hash, plain.final_hash);
+    for replay in [&endless, &plain] {
+        assert_eq!(replay.verify(&FAITHFUL, &duel_map(), &DUEL_SETUP), Ok(()));
+        let state = replay.new_game(&FAITHFUL, &DUEL_SETUP).unwrap();
+        assert_eq!(state.is_endless(), replay.endless);
+        let flipped = replay::Replay {
+            endless: !replay.endless,
+            ..replay.clone()
+        };
+        assert!(matches!(
+            flipped.verify(&FAITHFUL, &duel_map(), &DUEL_SETUP),
+            Err(replay::ReplayError::HashMismatch { step: 1, .. })
+        ));
+    }
+}
+
 /// Every way a replay can go wrong is reported, the first one found.
 #[test]
 fn a_tampered_replay_is_refused_with_its_reason() {
@@ -1494,6 +1525,7 @@ fn a_path_of_the_players_own_choice_steps_and_replays() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
+        endless: true, // the env's game (endless until E10 T6)
         commands: vec![(Actor::Player(player), own)],
         checkpoint_every: 0,
         checkpoints: Vec::new(),

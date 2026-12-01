@@ -60,7 +60,11 @@ fn refused(reason: Refusal) -> Vec<ServerMessage> {
 #[test]
 fn a_resend_applies_nothing_and_is_answered_as_the_first_time() {
     let (rules, setup) = duel();
-    let mut s = GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token).unwrap();
+    // The duel's players start without a town and the rounds below pass day 8: the fixtures'
+    // switch (E10 decision 26), a game of connections reopened endless from no entry.
+    let mut s =
+        GameSession::reopen_endless(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token, &[])
+            .unwrap();
     let acting = s.state().turn_group()[0];
     let waiting = other(acting);
     send(&mut s, C, join(acting.raw(), None));
@@ -370,4 +374,49 @@ fn an_empty_running_game_suspends_and_a_seat_downloads_its_record() {
     send(&mut s, E, join(acting.raw(), Some(&token(acting))));
     assert!(!s.paused());
     assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Resumed]);
+}
+
+/// E10 T4, decision 26: the fixtures' switch through the session. A game of connections reopened
+/// endless from its journal is the endless game (the flag is in the state's hash, so its journal's
+/// checkpoints are the endless game's), started or not; a setup that starts no game reopens none.
+#[test]
+fn a_journal_reopens_its_game_endless_for_the_fixtures() {
+    let (rules, setup) = duel();
+    let host = || GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token);
+    let reopen = |setup: &GameSetup, entries: &[GameEntry]| {
+        GameSession::reopen_endless(
+            rules,
+            setup,
+            3,
+            manifest(rules, MAP),
+            OPTIONS,
+            token,
+            entries,
+        )
+    };
+    let mut early = host().unwrap();
+    send(&mut early, A, join(0, None));
+    let unstarted: Vec<GameEntry> = early.drain_entries().collect();
+    send(&mut early, C, join(1, None));
+    assert!(early.started() && !early.state().is_endless());
+    let started: Vec<GameEntry> = unstarted
+        .iter()
+        .cloned()
+        .chain(early.drain_entries())
+        .collect();
+    let endless = early.state().clone().endless().state_hash();
+    for (entries, on) in [(&unstarted, false), (&started, true)] {
+        let back = reopen(&setup, entries).unwrap();
+        assert_eq!(back.started(), on);
+        assert!(back.state().is_endless());
+        assert_eq!(back.state().state_hash(), endless);
+    }
+    let none = GameSetup {
+        difficulty: 200,
+        ..setup.clone()
+    };
+    assert!(matches!(
+        reopen(&none, &started),
+        Err(GameRestoreError::Setup(_))
+    ));
 }

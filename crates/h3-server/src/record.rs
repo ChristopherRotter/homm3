@@ -118,7 +118,14 @@ pub fn record_replay(
     };
     // Every frame stays in the session's records; the host delivers none here.
     let mut out = Vec::new();
-    let mut session = GameSession::start(
+    // The fixtures' switch (E10 T4, decision 26) as the replay recorded it: the E08 fixture maps'
+    // golden replays are endless games.
+    let start = if replay.endless {
+        GameSession::start_endless
+    } else {
+        GameSession::start
+    };
+    let mut session = start(
         &rules,
         &setup,
         replay.seed,

@@ -236,6 +236,7 @@ fn a_replay_records_the_system_actors_commands() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
+        endless: true, // the env's game (endless until E10 T6)
         commands,
         checkpoint_every: 0,
         checkpoints: Vec::new(),
