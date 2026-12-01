@@ -22,6 +22,7 @@ pub(super) fn building(key: &str, slot: Option<u8>, roles: BuildingRoles) -> Bui
         key: String::from(key),
         name: "Building".into(),
         slot,
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

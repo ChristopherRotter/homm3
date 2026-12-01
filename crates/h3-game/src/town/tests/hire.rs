@@ -65,6 +65,7 @@ fn rules_in_core(
         key: "tavern".to_string(),
         name: "Tavern".into(),
         slot: Some(TAVERN_SLOT),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

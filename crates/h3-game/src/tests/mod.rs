@@ -1446,6 +1446,7 @@ fn a_town_needs_its_siege() {
             key: std::format!("b{i}"),
             name: "Building".into(),
             slot: None,
+            original_id: None,
             supersedes: vec![],
             forbidden_with: None,
             auto_with: vec![],
@@ -1494,6 +1495,8 @@ fn a_town_needs_its_siege() {
             university_price: vec![(key("t:gold"), 2000)],
             transformer_into: key("t:imp"),
             transformer_dragons_into: key("t:gog"),
+            pond_resources: vec![key("t:gold")],
+            pond_amount: [1, 4],
         }),
         towns: vec![TownDef {
             faction: key("t:town"),
