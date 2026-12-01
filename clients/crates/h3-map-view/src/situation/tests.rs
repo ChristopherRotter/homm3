@@ -1413,11 +1413,20 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         mana: 1,
         ..Rewards::default()
     };
-    let MapObject::Reward(guarded) = &map.objects[7] else {
-        panic!("the guarded box");
-    };
+    let bodies: Vec<&RewardBody> = map
+        .objects
+        .iter()
+        .filter_map(|o| match o {
+            MapObject::Reward(r) => Some(&r.body),
+            _ => None,
+        })
+        .collect();
+    let guarded = bodies
+        .iter()
+        .find(|b| matches!(b, RewardBody::Pandora { message: Some(_), .. }))
+        .unwrap();
     assert_eq!(
-        guarded.body,
+        **guarded,
         RewardBody::Pandora {
             message: Some(Message {
                 text: String::new(),
@@ -1426,11 +1435,12 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
             rewards: mana.clone(),
         }
     );
-    let MapObject::Reward(placed_event) = &map.objects[8] else {
+    let Some(RewardBody::Event(event)) = bodies
+        .iter()
+        .find(|b| matches!(b, RewardBody::Event(_)))
+        .copied()
+    else {
         panic!("the guarded event");
-    };
-    let RewardBody::Event(event) = &placed_event.body else {
-        panic!("an event");
     };
     assert_eq!(
         (&event.message, &event.rewards),
