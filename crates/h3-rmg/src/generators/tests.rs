@@ -348,6 +348,8 @@ fn each_kind_creates_its_object() {
     spells_box.extra = [1, 3, 9];
     let mut gold = g(K::Gold, 6, 5000, 5);
     gold.extra = [5000, 0, 0];
+    let mut experience = g(K::Experience, 6, 6000, 20);
+    experience.extra = [5000, 0, 0];
     let mut prison = g(K::Prison, 62, 5000, 30);
     prison.extra = [5000, 0, 0];
     let mut scroll = g(K::Scroll, 93, 500, 30);
@@ -358,6 +360,7 @@ fn each_kind_creates_its_object() {
         g(K::Creature, 6, -1, 3),
         spells_box,
         gold,
+        experience,
         g(K::Tent, 10, 7500, 10),
         g(K::Resource, 79, 1400, 300),
         prison,
@@ -396,6 +399,11 @@ fn each_kind_creates_its_object() {
         create(&mut o, gold, 5, &mut banned),
         new(5, Content::Pandora(Reward::Gold(5000)))
     );
+    let experience = all.iter().find(|g| g.kind == K::Experience).unwrap();
+    assert_eq!(
+        create(&mut o, experience, 5, &mut banned),
+        new(5, Content::Pandora(Reward::Experience(5000)))
+    );
     let tent = all.iter().find(|g| g.kind == K::Tent).unwrap();
     assert_eq!(
         create(&mut o, tent, 0, &mut banned),
@@ -406,7 +414,7 @@ fn each_kind_creates_its_object() {
         create(&mut o, resource, 6, &mut banned),
         new(6, Content::Plain(K::Resource))
     );
-    assert_eq!(used(&o), [1, 0, 0, 0, 0, 3, 1, 0]);
+    assert_eq!(used(&o), [1, 0, 0, 0, 0, 4, 1, 0]);
     // Prisons (prototype 4): heroes 2, 1 banned, 0 from the top; then none, no count.
     let prison = all.iter().find(|g| g.kind == K::Prison).unwrap();
     let serial = o.serial();
@@ -453,7 +461,7 @@ fn each_kind_creates_its_object() {
             }
         )
     );
-    assert_eq!(used(&o)[2..8], [1, 0, 2, 3, 2, 1]);
+    assert_eq!(used(&o)[2..8], [1, 0, 2, 4, 2, 1]);
     // The draws: the prisons' two, the scrolls' two, the artifact's.
     let sites: Vec<u32> = log.draws.iter().map(|&(s, _)| s).collect();
     assert_eq!(
