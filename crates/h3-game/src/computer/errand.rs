@@ -65,6 +65,10 @@ pub(super) enum Routine {
 
 impl Errand {
     /// An errand of `routine` with no command waiting.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "no caller before E31 T3b: the defence recruits")
+    )]
     pub(super) const fn of(routine: Routine) -> Self {
         Self {
             queue: Vec::new(),

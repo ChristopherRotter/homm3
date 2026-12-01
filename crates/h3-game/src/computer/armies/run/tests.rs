@@ -14,6 +14,7 @@ use h3_contracts::ArmyStack;
 use h3_towns::{GarrisonCreature, GarrisonStack, TownCommand, TownHeroChange};
 
 use super::*;
+use crate::computer::armies::short;
 use crate::computer::errand::{Errand, Routine};
 use crate::computer::towns::tests::{game, rules_edited};
 use crate::computer::trades::tests::{

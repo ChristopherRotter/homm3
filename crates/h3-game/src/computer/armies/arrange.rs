@@ -46,11 +46,11 @@ fn arranged(rules: &GameRuleset, army: &Army) -> Army {
     let _ = sort_by_unique_key(&mut entries, |&(speed, at, _)| (speed, at));
     let shoots = |creature| has(rules, creature, CreatureFlag::Shooter);
     let mut target = [None; SLOTS];
-    let shooters = entries.iter().rev().filter(|entry| shoots(entry.2.0));
+    let shooters = entries.iter().rev().filter(|&&(_, _, (c, _))| shoots(c));
     for (&(_, _, stack), at) in shooters.zip(SHOOTER_SLOTS) {
         target[at] = Some(stack);
     }
-    for &(_, _, stack) in entries.iter().filter(|entry| !shoots(entry.2.0)) {
+    for &(_, _, stack) in entries.iter().filter(|&&(_, _, (c, _))| !shoots(c)) {
         let free = target.iter().position(Option::is_none).unwrap_or(0);
         target[free] = Some(stack);
     }
@@ -59,6 +59,10 @@ fn arranged(rules: &GameRuleset, army: &Army) -> Army {
 
 impl Formation {
     /// The formation of `hero`'s army as the state holds it (empty for a hero not on the map).
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "no caller before E31 T3e: the visit's exchanges")
+    )]
     pub(in crate::computer) fn new(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Self {
         let stacks = state
             .adventure()

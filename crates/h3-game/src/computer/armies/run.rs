@@ -23,7 +23,7 @@ use h3_contracts::{HeroId, TownId};
 use h3_kernel::arith::SignedX87;
 use h3_towns::BuildingId;
 
-use super::{Army, Displaced, Offer, Plan, SLOTS, alliance_factions, creature_costs, short};
+use super::{Army, Displaced, Offer, Plan, SLOTS, alliance_factions, creature_costs};
 use crate::GameState;
 use crate::computer::errand::{At, Bar, Ctx, Step};
 use crate::computer::memory::Reader;
@@ -34,6 +34,10 @@ mod tests;
 
 /// Where a run's plan finds its armies in the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "no caller before E31 T3b: the defence recruits")
+)]
 pub(in crate::computer) enum Site {
     /// The plan's army is the town's upper bar (its garrison hero's army, else its garrison), no
     /// spare.
@@ -115,6 +119,10 @@ impl Run {
     /// The run (`ai_army_plan_run` 0x42D690's stores) of `offers` on the armies at `site` as the
     /// state holds them, with the Alliance's flag and the hero's morale (the plan's +8, +0xA), the
     /// costs weighed or not (+0x28) and the trades flag.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "no caller before E31 T3b: the defence recruits")
+    )]
     pub(in crate::computer) fn new(
         state: &GameState,
         site: Site,
@@ -447,7 +455,7 @@ impl Run {
                         slot,
                     };
                     let fits = usize::from(index) < offers.len() && usize::from(slot) < SLOTS;
-                    Some(Some(best).filter(|_| fits)?)
+                    Some(fits.then_some(best)?)
                 } else {
                     None
                 };
