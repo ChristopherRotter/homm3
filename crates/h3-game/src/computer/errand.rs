@@ -88,7 +88,7 @@ impl Errand {
                 if step.accepted(ctx) {
                     return Some(step.command());
                 }
-                // stub: AI-STUB-27
+                // stub: AI-STUB-28
                 self.queue.clear();
                 return None;
             }

@@ -299,7 +299,7 @@ impl Run {
     ///   overwrites, dismissed; lost: dismissed) and the purchase moved into its slot; a hero with
     ///   no free slot sends the displaced stack first.
     ///
-    /// Dropped, the run ending (`AI-STUB-28`), where the engine cannot: the treasury or the
+    /// Dropped, the run ending (`AI-STUB-29`), where the engine cannot: the treasury or the
     /// town's count no longer pays the count (a later offer's payment traded what it needs: the
     /// original's resources go below 0), or the upper bar has no room for the purchase.
     // rule: CPU-ARM-006
@@ -347,7 +347,7 @@ impl Run {
                 visit_steps((&army, &before, &after), (spare, bar), put, buy)
             }
             (None, _) if offered && pays => Some(upper_steps(bar, (&army, x, displaced), buy)),
-            // stub: AI-STUB-28
+            // stub: AI-STUB-29
             _ => None,
         };
         let Some(steps) = steps else {

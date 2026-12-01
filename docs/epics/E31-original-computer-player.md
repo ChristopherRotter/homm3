@@ -127,7 +127,8 @@ the victory town's hold and the victory values (E10 increment 2).
   moves, splits and dismissals that realise the plan's puts) and the formation
   (`computer/armies/arrange.rs`, CPU-ARM-007); no caller before T3b, so `POLICY_VERSION` 2;
   `market_trade_factor` 0x5ECD20 read; the computer's trade at its own lot a faithful quirk for the
-  town lane (AI-Q47, survey §5.3 row 10); §5.5 #81 and #82 exploit-fixes; AI-STUB-27 and -28.
+  town lane (AI-Q47, survey §5.3 row 10); §5.5 #81 and #82 exploit-fixes; AI-STUB-28 and -29
+  (-27 is the battle lane's #1292's).
   Record: `E31-log.md` T3a.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)

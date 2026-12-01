@@ -41,7 +41,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 2 and memory
   encoding v7 (`MEMORY_ENCODING_VERSION`, E31 T3a: the errand after the walk) (`docs/08-work-process.md`,
-  "Versions"). Next ids: AI-Q48, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-29;
+  "Versions"). Next ids: AI-Q48, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-30
+  (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-012, CPU-ARM-008, CPU-TWN-006,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006; the survey's
   §5.5 #83.

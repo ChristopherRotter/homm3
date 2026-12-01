@@ -462,13 +462,13 @@ reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-27"
+id     = "AI-STUB-28"
 where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
 reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map), where a gap that matters becomes a rule row (E31)"
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-28"
+id     = "AI-STUB-29"
 where  = "crates/h3-game/src/computer/armies/run.rs::Run::put"
 reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar is compared with the human's recruit by T3e, its caller (a rule row if it matters; E31)"
 epic   = "E31"

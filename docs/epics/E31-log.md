@@ -1223,7 +1223,7 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   routine's continuation; `choose` resumes it after the other players' level-up test and before an
   open decision, since its own market and hire dialogs are decisions; an army step is asked of
   `legal_management`/`legal_town_management` before it is given, one the engine would refuse ends
-  the errand, AI-STUB-27); `trades.rs` (CPU-TRD-001 balance, -002 the affordable count, -003 the
+  the errand, AI-STUB-28); `trades.rs` (CPU-TRD-001 balance, -002 the affordable count, -003 the
   Marketplaces as `TownCommand::Build` of the town's `marketplace` building, -004 the trades as
   `TownCommand::Market` at the player's first town with one, `MarketAnswer::Trade`s and `Leave`,
   -005 the payment, the turn record's weights recomputed by `start::weights` on the state after
@@ -1236,7 +1236,7 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   so `POLICY_VERSION` stays 2 and `computer-turns-towns-36` moved +0.11 %.
 - **Findings:** §5.5 #81 (a later offer's trades sell the surplus the chosen offer was counted
   from; the original's treasury goes below 0) and #82 (the formation's 16-bit counts wrap above
-  32 767), both exploit-fixes, fixed in every profile; AI-STUB-28: a purchase into a visitor whose
+  32 767), both exploit-fixes, fixed in every profile; AI-STUB-29: a purchase into a visitor whose
   upper bar has no room, or one left unpaid (#81), is dropped and the run ends (T3e compares the
   first with the human's recruit).
 - **Verify** (`--scope ai --with-original-data`): every step but coverage and bench-check passed.

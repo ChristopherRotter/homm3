@@ -98,7 +98,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   before an open decision, since its own market and hire dialogs are decisions: an errand that
   opens one answers and closes it itself. Its army steps (`Move`, `Split`, `Dismiss`) are asked
   of `legal_management`/`legal_town_management` before they are given; one the engine would
-  refuse ends the errand (AI-STUB-27), never a command `apply` refuses. A caller starts one as
+  refuse ends the errand (AI-STUB-28), never a command `apply` refuses. A caller starts one as
   `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command (the
   constructors are `expect(dead_code)` until then; T3b's defence recruits are the first).
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
