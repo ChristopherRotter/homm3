@@ -1,0 +1,67 @@
+commands = [
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+]
+checkpoints = ["0x046593e47218a8eb"]
+
+[replay]
+format = 33
+engine = "0.1.0"
+seed = "1"
+difficulty = 0
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x7cb49b851afd2cea"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 43
+adventure_state_hash_version = 31
+checkpoint_every = 10
+
+[map]
+path = "original-data/install/Maps/Knee Deep in the Dead.h3m"
+hash = "0xd2be778b50e478cd"
+import_version = 30
+
+[result]
+day = 7
+final_hash = "0x2eb42b865bea5dde"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = false
+faction = 4

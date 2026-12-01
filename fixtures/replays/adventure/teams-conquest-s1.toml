@@ -1,0 +1,89 @@
+commands = [
+    "0 move 0 8,10,0 9,10,0",
+    "0 army move 0:1 1:1",
+    "0 answer close",
+    "0 move 0 8,11,0 8,12,0 8,13,0 8,14,0 8,15,0",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+]
+checkpoints = [
+    "0x70ff3202384104c2",
+    "0x276c27c16cd574c5",
+    "0x265739ce8f59103d",
+    "0x16c479c4293f1346",
+    "0x150a919f4fba7aa0",
+]
+
+[replay]
+format = 33
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x7cb49b851afd2cea"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 43
+adventure_state_hash_version = 31
+checkpoint_every = 5
+
+[map]
+path = "fixtures/maps/e10-teams-36.h3m"
+hash = "0x5ce627d12029b488"
+import_version = 30
+
+[result]
+day = 8
+final_hash = "0x150a919f4fba7aa0"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = true
+faction = 1
+
+[[players]]
+colour = 2
+human = false
+faction = 3
