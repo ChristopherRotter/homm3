@@ -129,6 +129,7 @@ CENTRE = (9, 8)  # a minimap click puts the clicked tile here in the view
 QUIET = 1.5  # seconds without a change: a walk or a visit is over
 AI_TURN_LIMIT = 240  # seconds a computer player's turn may take before the batch stops (E08 T90)
 STRANGE = 30  # seconds on an unknown screen without a dialog: the batch stops
+ENDED_QUIET = 3  # E10 T5a: seconds off the map once the scenario ended: the step ends there
 
 
 def stamp(spec_path):
@@ -237,7 +238,16 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
 def end_turn(game, mem, events=None):
     """Ends the current player's turn (key e) and passes the dialogs up to the next human's map;
     returns the new current player. With `events` (E08 T79b) the messages of the new turn's start
-    are recorded there (dismiss)."""
+    are recorded there (dismiss); since E10 T5a (batch GAM-1) also those of the turn's end and of
+    a computer's turn, before its OK (`end_messages`, `end_message_pictures`: GENRLTXT 7 at a
+    player's first End Turn without a town)."""
+
+    def ok(found):
+        if events is not None and mem.dialog():
+            events.setdefault("end_messages", []).append(message_record(mem))
+            events.setdefault("end_message_pictures", []).append(pictures_text(mem))
+        click_button(game, "ok", found[0])
+
     player = mem.current_player()
     game.key("e", 0.5)
     end = time.monotonic() + 60
@@ -246,7 +256,7 @@ def end_turn(game, mem, events=None):
             raise TimeoutError("the turn did not end")
         found = find_button(game, "ok")
         if found:
-            click_button(game, "ok", found[0])
+            ok(found)
         time.sleep(0.02)
     # E08 T90 (batch E10a's Tan): a computer player's turn is played by the game, which can take
     # less than a poll of 0.2 s; the harness polls every 0.02 s, notes each computer colour it
@@ -268,7 +278,7 @@ def end_turn(game, mem, events=None):
                 events.setdefault("ai_turns", []).append({"player": passed})
         found = find_button(game, "ok")
         if found:
-            click_button(game, "ok", found[0])
+            ok(found)
         time.sleep(0.02)
     dismiss(game, mem=mem, events=events)
     return mem.current_player()
@@ -1340,6 +1350,14 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
         pix = game.pixels()
         if game.matches("adventure", pix) or in_battle(game, pix):
             known = time.monotonic()
+        elif time.monotonic() - known > ENDED_QUIET and mem.scenario_end()[0]:
+            # E10 T5a (batch GAM-1's GAM-1-5, GAM-1-6): the scenario ended (0x6972B8) and its
+            # boxes are passed: the won or lost screen shows (the shell's, E27): the step ends
+            # there, the screen dumped (`ended`; the recipe's last step).
+            game.dump(game.out / "ended.xwd")
+            ended, result = mem.scenario_end()
+            events["ended"] = f"result {result} (the display: {game.out / 'ended.xwd'})"
+            return observe(mem, index), events
         elif time.monotonic() - known > STRANGE:
             bad = game.out / "not-adventure.xwd"
             game.dump(bad)
@@ -4097,6 +4115,15 @@ def teams_text(mem):
     return ", ".join(f"{COLOURS[c]} {t}" for c, t in enumerate(mem.teams()))
 
 
+def player_text(mem, colour, part=None):
+    """A player's standing (E10 T5a, batch GAM-1; h3mem.standing): `heroes 1; towns 0; days 7;
+    out 0; human 1`, or one part's number."""
+    got = mem.standing(colour)
+    if part:
+        return str(got[part])
+    return "; ".join(f"{k} {got[k]}" for k in ("heroes", "towns", "days", "out", "human"))
+
+
 def objects_text(mem, x0, y0, x1, y1, z=0):
     """The map's objects anchored in a rectangle (E08 T90, E10-7; h3mem.objects): `12,30 class
     17 subclass 3` for each, in the map's order; `none`."""
@@ -4975,6 +5002,17 @@ def value(obs, what, mem):
         return str(dialog[part])
     if what == "messages":
         return ", ".join(obs.get("messages", [])) or "none"
+    # E10 T5a (batch GAM-1): an end-turn step's messages before the next human's turn (the
+    # turn's end's and the computer players' turns'), with their pictures.
+    if what == "end_messages":
+        return ", ".join(obs.get("end_messages", [])) or "none"
+    if what == "ended":
+        # E10 T5a: a walk that ended the scenario (settle's ENDED_QUIET): its result.
+        return obs.get("ended", "no")
+    if what == "end_message_pictures":
+        return "; ".join(f"{m}: {p}" for m, p in zip(obs.get("end_messages", []),
+                                                     obs.get("end_message_pictures", []))
+                         if p != "none") or "none"
     # E08 T57: the step's level-up dialogs in one line (`level 2: Wisdom or Logistics, took left
     # (Wisdom)`), a player's treasury (`30 wood, …, 30900 gold`) and how many of the game's
     # Universities offer a skill (`offering:Necromancy`: `2 of 30`).
@@ -5341,6 +5379,17 @@ def value(obs, what, mem):
                              m.group(4))
     if what == "teams":
         return teams_text(mem)
+    # E10 T5a (batch GAM-1): a player's record (`player:<colour>[:<part>]`: the heroes on the map
+    # +0x1, the towns +0x3E, the days without a town +0x3D, out of the game, the human flag),
+    # the current player and whether the scenario ended (with its result).
+    if m := re.match(r"player:([a-z]+)(?::(heroes|towns|days|out|human))?$", what):
+        return player_text(mem, COLOURS.index(m.group(1)), m.group(2))
+    if what == "current":
+        current = mem.current_player()
+        return COLOURS[current] if 0 <= current < len(COLOURS) else str(current)
+    if what == "game:ended":
+        ended, result = mem.scenario_end()
+        return f"yes (result {result})" if ended else "no"
     # E08 T110 (batch E12b): a Fountain of Fortune's tile word (`fountain:x,y`: the value, bits
     # 13 to 16 signed, and the team bits 5 to 12) and a Magic Spring's entrance (`spring:x,y`:
     # bit 6 full), each the tile's own word (h3mem.tile_word; under a hero standing there).

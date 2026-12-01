@@ -1,0 +1,106 @@
+# Experiment batch GAM-1, part a (E10 T5a; design note docs/epics/E10-design.md §19, survey
+# docs/rules/surveys/E10-teams.md §10 row GAM-1-1): a human player that starts without a town, its
+# seven turns and its elimination by the days; in SoD on Easy, hot seat (Red and Blue human, Tan
+# the computer). Parts b to e: `E10-batch-GAM-1b.toml` … `-1e.toml`. Build:
+# docs/experiments/README.md. Predictions are for the agent who evaluates the results; the template
+# never shows them. "The reading" is the survey's code reading of Heroes3.exe (§2, §4.1); VCMI's is
+# VCMI 1.7.5 as the survey summarises it (§8).
+#
+# | row     | settles                | the reading                         | otherwise                  |
+# | GAM-1-1 | §2's timeline, A-56,   | GENRLTXT 7 at Red's first End Turn; | VCMI (D-80): defeated at   |
+# |         | A-57, D-80             | ArrayTxt 128 at Red's day-2 to 6    | its seventh turn's end; a  |
+# |         |                        | starts (6 to 2), 129 on day 7; at   | warning at the first turn  |
+# |         |                        | Blue's day-7 start GENRLTXT 9 naming| start (A-57's alternative) |
+# |         |                        | Red, Red's hero gone, the game goes |                            |
+# |         |                        | on                                  |                            |
+#
+# **The map** (36 x 36, grass): a rock wall over rows 21 and 22 cuts the map in two. North: Red's
+# hero GAM-1-1 at (6, 9), no town of Red's anywhere; Blue's Castle B (entrance (24, 9)) and
+# Blue's hero GAM-1-1b at (28, 14) (a human player without a hero is offered no Artifact bonus,
+# which moves the harness's Gold: batch TWN-2's trap). South of the wall: Tan's Castle T (entrance
+# (12, 30)), which the computer plays and whose heroes the wall keeps away. Neither human moves a
+# hero; only End Turn is pressed.
+
+[map]
+name = "E10 batch GAM-1a"
+description = "Engine-generated experiment map (E10, batch GAM-1, part a): a human without a town for seven turns. Hot seat, Red and Blue human, Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-1a.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Move no hero. Only End Turn is pressed; every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-1a.toml`, E10 T5a): a player's record (game +0x20AD0 + 0x168 x colour: the heroes +0x1, the days without a town +0x3D, the towns +0x3E, the human flag +0xE2), the players out of the game (game +0x1F636 + colour), the message boxes' texts as the records they were written from.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]  # the wall: Tan's side below it
+terrain = "rock"
+from = [0, 21]
+to = [35, 22]
+
+[[map.town]]  # B: Blue's Castle
+entrance = [24, 9]
+faction = "castle"
+owner = "blue"
+garrison = []
+
+[[map.town]]  # T: Tan's Castle, walled off
+entrance = [12, 30]
+faction = "castle"
+owner = "tan"
+
+# --- GAM-1-1: Red without a town, seven turns --------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-1"
+title = "A human player that starts without a town: the warning, the days' boxes and the elimination by the days (§2's timeline)"
+questions = ["GAM-1-1", "A-56", "A-57", "D-80", "GAM-END-002", "GAM-END-006"]
+procedure = [
+    "Red's turn, day 1. Note the players' records (Red's, Blue's, Tan's: heroes, towns, days without a town, out of the game, human).",
+    "Press End Turn. Note every message box shown before Blue's turn (its text, its picture) and Red's record after it.",
+    "Then press End Turn on every human turn, Red's and Blue's, up to Blue's turn of day 8. At each of Red's turn starts (days 2 to 7) note the message boxes and Red's days without a town; at Blue's turn start of day 7 the message boxes, Red's record and whether Red's hero GAM-1-1 is still on the map; at Blue's turn of day 8 who played since Blue's day 7.",
+]
+record = [
+    { field = "day 1, Red's turn: the players' records (Red; Blue; Tan)" },
+    { field = "Red's first End Turn: the boxes before Blue's turn (records, pictures); Red's record after it" },
+    { table = ["Red's turn start", "the boxes (records)", "Red's days without a town"], labels = ["day 2", "day 3", "day 4", "day 5", "day 6", "day 7"] },
+    { field = "Red's End Turn of day 7: the boxes; Red's record" },
+    { field = "Blue's turn start of day 7: the boxes (records, pictures); Red's record; GAM-1-1 on the map" },
+    { field = "Blue's turn of day 8: the boxes since Blue's day 7; the current player; Red's record" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§2's timeline (a), §4.1): the first turn's start runs no check (A-57), so
+  nothing at Red's day-1 start; Red's first End Turn's check (`next_player_turn` 0x4C7019) finds a
+  hero and no town with +0x3D at -1: **+0x3D = 7 and GENRLTXT 7** (Red's name, its crest; Red
+  human and current), then the turn's end lowers it to **6**. Red's turn starts (`player_turn_start`'s
+  days' box): **day 2 ArrayTxt 128 with 6, day 3 with 5, day 4 with 4, day 5 with 3, day 6 with 2,
+  day 7 ArrayTxt 129** (+0x3D 1, "last day"); day 7's End Turn: its check finds 1 (nothing), the
+  turn's end lowers it to **0**. The order is Red, Blue, Tan: the next check after Red's day-7
+  end is **Blue's day-7 turn start** (a human's; D-80's moment): Red defeated there
+  (`player_defeated`), the box **GENRLTXT 9** (Red's name, Red's
+  crest: Blue views it, A-56: never GENRLTXT 8 in the hot seat); Red out of the game (+0x1F636),
+  its hero **GAM-1-1 off the map**, Red's heroes 0. **The game goes on** (Blue and Tan, two
+  teams): Blue's turn of day 7, Tan's, then Blue's day 8 (Red's turns skipped).
+- **VCMI** (§8, D-80): the count raised at each of Red's turn ends without a town and the check
+  right after it, so Red is defeated **at its day-7 End Turn**, before Blue's turn; VCMI's
+  messages are its own (not compared). **The wiki:** "losing every town for seven days" (no
+  moment). A warning at Red's day-1 start would refute A-57.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [6, 9]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Adela"
+specialty = "spell Bless"
+name = "GAM-1-1b"
+owner = "blue"
+at = [28, 14]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]

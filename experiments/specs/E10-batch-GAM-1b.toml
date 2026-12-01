@@ -1,0 +1,207 @@
+# Experiment batch GAM-1, part b (E10 T5a; design note docs/epics/E10-design.md §19, survey
+# docs/rules/surveys/E10-teams.md §10 rows GAM-1-2 and GAM-1-3): a human's last town captured in an
+# enemy's turn and the days' count reset by a town taken in time (GAM-1-2); a computer player
+# without a town defeated by the loss of its last hero, its owned objects and the hero after it
+# (GAM-1-3). SoD on Easy, hot seat (Red and Blue human, two teams; Tan the computer). Parts: a to e
+# (`E10-batch-GAM-1a.toml` …). Build: docs/experiments/README.md. Predictions are for the agent
+# who evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§2 to §4); VCMI's is VCMI 1.7.5 as the survey summarises it (§8).
+#
+# | row     | settles            | the reading                             | otherwise                |
+# | GAM-1-2 | the reset, A-55    | no box at the captures; Red's day-2     | VCMI: the count reset by |
+# |         |                    | start "7 days left", day 3 "6"; day 5   | a town gained, set 0 at  |
+# |         |                    | no box; day 6 "7 days left" again       | the loss (D-80)          |
+# | GAM-1-3 | §3, §4.1           | GENRLTXT 6 with Tan's crest after the   | VCMI (D-81): every owned |
+# |         |                    | battle; the five objects neutral, the   | object neutral (the same |
+# |         |                    | garrison's army kept; Tan's hero later  | five here)               |
+# |         |                    | offered with one creature and the       |                          |
+# |         |                    | artifacts the winner had no room for    |                          |
+#
+# **The map** (36 x 36, grass; water from (22, 23) to (35, 28)). Towns (custom, every garrison
+# empty): R (entrance (8, 7)) Red's Castle, its only town; N (27, 7) a neutral Castle; B (8, 33)
+# Blue's Castle with a Tavern. GAM-1-2: Blue's hero GAM-1-2b at (8, 10) takes R on Blue's day 1;
+# Red's GAM-1-2 at (27, 10) takes N on day 4 and steps off its gate; Blue's GAM-1-2c at (31, 10)
+# takes N on Blue's day 5. GAM-1-3: Red's GAM-1-3 at (12, 18) with ten Archangels, Tan's only hero
+# GAM-1-3t (a Knight with one Peasant, a Centaur's Axe in its right hand) at (13, 18); Red's hero
+# wears a Centaur's Axe and carries 64 in its backpack (no room for Tan's: GAM-BAT-004). Tan owns,
+# and has no town: a sawmill (at (20, 16), entrance (19, 16)), a Lighthouse (24, 16), a Guardhouse
+# (at (29, 16), its entrance), a garrison (at (20, 22), entrance (19, 22), five Pikemen) and a
+# Shipyard (at (28, 22), entrance (27, 22)). No team: each player alone.
+
+[map]
+name = "E10 batch GAM-1b"
+description = "Engine-generated experiment map (E10, batch GAM-1, part b): a town captured and the days reset; a computer player beaten and its objects. Hot seat, Red and Blue human, Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-1b.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Order: day 1, Red: GAM-1-3's battle and its reads; End Turn. Blue: GAM-1-2's capture of R, GAM-1-3's hire at B; End Turn. Then End Turn on every turn, noting Red's turn starts' boxes; day 4, Red: GAM-1-2 takes N and steps off; day 5, Blue: GAM-1-2c takes N; Red's day 6 start ends the batch.",
+    "Each battle by auto combat; a level-up's dialog after it: take the left skill.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-1b.toml`, E10 T5a): a player's record (game +0x20AD0 + 0x168 x colour: the heroes +0x1, the days without a town +0x3D, the towns +0x3E, the human flag +0xE2, the tavern offers +0x28), the players out of the game (game +0x1F636), the towns' owners, the mine, Lighthouse, dwelling and garrison records and the Shipyard's tile word, a hero's record off the map, the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]
+terrain = "water"
+from = [22, 23]
+to = [35, 28]
+
+[[map.town]]  # R: Red's only town
+entrance = [8, 7]
+faction = "castle"
+owner = "red"
+buildings = []
+garrison = []
+
+[[map.town]]  # N: neutral, empty
+entrance = [27, 7]
+faction = "castle"
+owner = "neutral"
+buildings = []
+garrison = []
+
+[[map.town]]  # B: Blue's, with a Tavern
+entrance = [8, 33]
+faction = "castle"
+owner = "blue"
+buildings = ["tavern"]
+garrison = []
+
+# --- Tan's five objects (GAM-1-3) ---------------------------------------------------------------
+
+[[map.ownable]]  # a sawmill, entered at (19, 16)
+picture = "AVMsawg0"
+at = [20, 16]
+owner = "tan"
+
+[[map.ownable]]  # a Lighthouse
+picture = "AVXlths0"
+at = [24, 16]
+owner = "tan"
+
+[[map.ownable]]  # a Guardhouse, entered at (29, 16)
+picture = "AVGpike0"
+at = [29, 16]
+owner = "tan"
+
+[[map.ownable]]  # a garrison, entered at (19, 22)
+picture = "AVCgar10"
+at = [20, 22]
+owner = "tan"
+army = [["Pikeman", 5]]
+
+[[map.ownable]]  # a Shipyard, entered at (27, 22)
+picture = "AVXshyd0"
+at = [28, 22]
+owner = "tan"
+
+# --- GAM-1-2: R captured, N taken in time and lost -------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-2"
+title = "A human's last town captured in an enemy's turn; a town taken in time resets the days; lost again, seven days anew (A-55)"
+questions = ["GAM-1-2", "A-55", "D-80", "GAM-END-002"]
+procedure = [
+    "Blue's turn, day 1 (after GAM-1-3's battle and Red's End Turn). Note Red's record. Blue's GAM-1-2b stands at (8, 10): walk onto R's entrance (8, 7) (R's garrison is empty: R becomes Blue's). Note every box, R's owner and Red's record.",
+    "End Turn on every turn. At Red's turn starts of days 2, 3 and 4 note the boxes and Red's days without a town.",
+    "Day 4, Red: GAM-1-2 at (27, 10) walks onto N's entrance (27, 7) (empty, neutral: N becomes Red's). Note every box, N's owner and Red's record. Then walk GAM-1-2 off the gate to (25, 10).",
+    "Red's day-5 start: note the boxes and Red's record. Blue's day 5: GAM-1-2c at (31, 10) walks onto N's entrance. Note every box, N's owner and Red's record. End Turn: Red's day-6 start: note the boxes and Red's record.",
+]
+record = [
+    { field = "day 1, Blue: R captured: the boxes; R's owner; Red's record (before; after)" },
+    { table = ["Red's turn start", "the boxes (records)", "Red's record"], labels = ["day 2", "day 3", "day 4"] },
+    { field = "day 4, Red: N taken: the boxes; N's owner; Red's record" },
+    { field = "day 5, Red's turn start: the boxes; Red's record" },
+    { field = "day 5, Blue: N captured: the boxes; N's owner; Red's record" },
+    { field = "day 6, Red's turn start: the boxes; Red's record" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§2, A-55): the capture's check (`town_change_owner`, `town_visit`) finds Red with
+  heroes and no town, +0x3D at -1: **+0x3D = 7, silently** (GENRLTXT 7 needs Red current: it is
+  Blue's turn). Red's turn starts: **day 2 ArrayTxt 128 with 7** ("7 days left"), turn end 6;
+  **day 3 with 6**; **day 4 with 5**. N taken on day 4: the capture's check finds a town, **+0x3D
+  = -1**, no box. **Day 5 start: no days' box.** Blue's capture on day 5 sets **7 silently**;
+  **day 6 start ArrayTxt 128 with 7** again. Red never eliminated here.
+- **VCMI** (D-80): the count set 0 at the loss, raised at each of Red's turn ends; its messages
+  are its own. The wiki says nothing of the boxes.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [27, 10]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Adela"
+specialty = "spell Bless"
+name = "GAM-1-2b"
+owner = "blue"
+at = [8, 10]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Caitlin"
+specialty = "resource gold"
+name = "GAM-1-2c"
+owner = "blue"
+at = [31, 10]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+
+# --- GAM-1-3: Tan's last hero beaten --------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-3"
+title = "A computer player without a town loses its last hero: its elimination, its owned objects, its hero later in a tavern (§3, §4.1)"
+questions = ["GAM-1-3", "D-81", "GAM-END-001", "GAM-END-003", "GAM-BAT-004"]
+procedure = [
+    "Red's turn, day 1, first. Note Tan's record and offers, and the five objects' records: the sawmill (entrance (19, 16)), the Lighthouse (24, 16), the Guardhouse (29, 16), the garrison (19, 22) and the Shipyard (27, 22): owner, guards, army.",
+    "GAM-1-3 (Red, ten Archangels) steps east onto Tan's hero GAM-1-3t at (13, 18): auto combat. Note every box after the battle in order (text, picture), Tan's record and offers, the five objects again, GAM-1-3t's record (owner, army, artifacts) and its type's pool state.",
+    "Blue's turn, day 1 (after GAM-1-2's capture). Open B (8, 33) from the town list, its Tavern: note Blue's two offers; mark every free hero type of the pool reserved but GAM-1-3t's (the harness's narrowed pool, batch TWN-4b's); hire the left offer (2 500 gold). Note Blue's two offers again and the record of the one drawn in the hired one's place.",
+]
+record = [
+    { field = "before: Tan's record and offers; the five objects (owner, guards, army)" },
+    { field = "the battle: the stacks at the start and the end; the winner" },
+    { field = "after the battle: the boxes in order (records, pictures)" },
+    { field = "after the battle: Tan's record and offers; out of the game" },
+    { field = "after the battle: the five objects (owner, guards, army)" },
+    { field = "after the battle: GAM-1-3t's record (owner, army, artifacts); its pool state; GAM-1-3's artifacts" },
+    { field = "Blue's day 1, B's Tavern: Blue's offers before; after the hire: Blue's offers; the offer drawn (its record)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§4.1, §2, §3): the battle's check (`adventure_battle` and its aftermath) finds
+  Tan with no hero and no town: **defeated**; the box **GENRLTXT 6** ("%s has been vanquished!",
+  Tan's colour's name, **Tan's crest**: picture type 10, subtype 2) for Red, the viewer. Then
+  `player_defeated`: Tan out of the game; **the Shipyard, the sawmill, the Lighthouse, the
+  Guardhouse and the garrison all neutral** (their records' owner -1; the Shipyard's tile word's
+  low byte 0xFF), the mine's guards as they were (none: the format holds none), **the garrison's
+  five Pikemen kept**; Tan's two tavern offers freed (+0x28, +0x2C -1, their types free). The game
+  goes on (Red and Blue on two teams). GAM-1-3t left the game in the battle (`hero_leave_game` from
+  the loss): its type free, its army **one Pikeman** (its type's first starting stack), its
+  **Centaur's Axe kept** (Red's hero had no room: GAM-BAT-004). Blue's hire refills the slot at
+  once from the narrowed pool: **GAM-1-3t offered**, with **one Pikeman** and the axe (worn 1).
+- **VCMI** (D-81): every owned object neutral, the same five here; its heroes back to the pool.
+  The wiki says nothing of a defeated player's things.
+"""
+[encounter.hero]
+type = "Gunnar"
+specialty = "skill Logistics"
+at = [12, 18]
+primary = [5, 5, 1, 1]
+army = [["Archangel", 10]]
+artifacts = { "right hand" = "Centaurs Axe" }
+fill_backpack = "Centaurs Axe"
+[encounter.opponent.hero]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "GAM-1-3t"
+owner = "tan"
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]
+artifacts = { "right hand" = "Centaurs Axe" }

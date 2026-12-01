@@ -425,6 +425,9 @@ TOWN_RECRUITS, TOWN_PORTAL_CREATURE, TOWN_PORTAL_COUNT, TOWN_DWELLINGS = 0x16, 0
 # by their teams (+0x1F879) against the shown player's (0x69778C).
 STATUS_ASKED, STATUS_END, STATUS_NONE, STATUS_DATE_DEF = 0x398, 0x39C, 8, 2001
 OUT_OF_GAME, TEAMS, SHOWN_PLAYER, HALL_BITS = 0x1F636, 0x1F879, 0x69778C, (13, 12, 11)
+# E10 T5a (batch GAM-1; E27 design §5, docs/exe/map.toml 0x4EF840): the scenario's end flag and
+# its result (0 lost, 1 won), each read as a byte.
+SCENARIO_ENDED, SCENARIO_RESULT = 0x6972B8, 0x699510
 # The status window of a resource found (kind 6; E24 M4 T2a1, design §5.3): the manager's +0x3A0
 # the resource, +0x3A4 the amount, +0x3A8 the text (the game's string: its characters' pointer
 # at +0x4, its length at +0x8), as status_resource_set 0x416060 writes them for a pile's visit.
@@ -949,6 +952,23 @@ class Mem:
         """Whether the player of `colour` is a human's (E08 T90; player record +0xE2, structs.toml
         `human`, read): a computer player's turn is the one whose current player this is not."""
         return bool(self.read(self.game() + PLAYERS + PLAYER_SIZE * colour + 0xE2, 1)[0])
+
+    def standing(self, colour):
+        """A player's standing (E10 T5a, batch GAM-1; structs.toml `player_record`, survey
+        E10-teams.md §2): the heroes on the map (i8 +0x1), the towns (i8 +0x3E), the days without
+        a town (i8 +0x3D: -1 with a town), out of the game (game +0x1F636 + colour) and the human
+        flag (+0xE2)."""
+        raw = self.read(self.game() + PLAYERS + PLAYER_SIZE * colour, PLAYER_SIZE)
+        return {"heroes": struct.unpack_from("<b", raw, 0x1)[0],
+                "towns": struct.unpack_from("<b", raw, 0x3E)[0],
+                "days": struct.unpack_from("<b", raw, 0x3D)[0],
+                "out": self.read(self.game() + OUT_OF_GAME + colour, 1)[0],
+                "human": raw[0xE2]}
+
+    def scenario_end(self):
+        """Whether the scenario ended (E10 T5a; `scenario_ended` 0x6972B8) and its result
+        (`scenario_result` 0x699510: 0 lost, 1 won; E27 design §5)."""
+        return bool(self.read(SCENARIO_ENDED, 1)[0]), self.read(SCENARIO_RESULT, 1)[0]
 
     def hero(self, index):
         raw = self.read(self.game() + HEROES + HERO_SIZE * index, HERO_SIZE)
