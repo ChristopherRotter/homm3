@@ -10,7 +10,7 @@
 //! options (ADR-0007).
 
 use alloc::collections::{BTreeMap, BTreeSet};
-use alloc::string::{String, ToString};
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 
@@ -85,8 +85,8 @@ pub enum OptionValue {
     Int(i64),
 }
 
-/// The text form (the replay header's, E18 design §4): `true` or `false`, the choice's name, the
-/// integer in decimal.
+/// The text form (for messages and tools): `true` or `false`, the choice's name, the integer in
+/// decimal.
 impl fmt::Display for OptionValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -137,16 +137,22 @@ pub struct GameOption {
 pub type OptionHandle = Handle<GameOption>;
 
 impl GameOption {
-    /// The text form of a dense value of this option (as [`OptionValue`]'s): `true` or `false`,
-    /// the choice's name, the integer. A choice index outside the list reads as the integer.
-    pub fn text(&self, value: i32) -> String {
+    /// The value a dense value of this option stands for, if it is one of its values (a bool's
+    /// 0 or 1, a choice's index, an integer within the bounds).
+    pub fn value(&self, value: i32) -> Option<OptionValue> {
         match &self.kind {
-            OptionKind::Bool => (value != 0).to_string(),
+            OptionKind::Bool => match value {
+                0 => Some(OptionValue::Bool(false)),
+                1 => Some(OptionValue::Bool(true)),
+                _ => None,
+            },
             OptionKind::Choice(choices) => usize::try_from(value)
                 .ok()
                 .and_then(|i| choices.get(i))
-                .map_or_else(|| value.to_string(), Clone::clone),
-            OptionKind::Int { .. } => value.to_string(),
+                .map(|name| OptionValue::Choice(name.clone())),
+            OptionKind::Int { min, max } => (*min..=*max)
+                .contains(&value)
+                .then_some(OptionValue::Int(i64::from(value))),
         }
     }
 }
@@ -259,13 +265,6 @@ impl OptionRegistry {
     /// not among `enabled` (the ruleset's `(id, version)` list), a value of the wrong kind or out
     /// of range, the same key twice, and an option set away from its default while one of its
     /// requirements does not hold with the other options' chosen or default values.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "E18 T4's second part calls it from `Ruleset::compile_setup` (RulesetSetup's options)"
-        )
-    )]
     pub(crate) fn choose(
         &self,
         enabled: &[(String, String)],
@@ -320,13 +319,13 @@ impl OptionRegistry {
         Ok(values)
     }
 
-    /// The options whose value differs from their default, as (key, text form), in key order.
-    pub(crate) fn differing(&self, values: &[i32]) -> Vec<(String, String)> {
+    /// The options whose value differs from their default, as (key, value), in key order.
+    pub(crate) fn differing(&self, values: &[i32]) -> Vec<(String, OptionValue)> {
         self.index
             .values()
             .filter_map(|h| self.options.get(h.index()).zip(values.get(h.index())))
             .filter(|(o, v)| **v != o.default)
-            .map(|(o, v)| (o.key.clone(), o.text(*v)))
+            .filter_map(|(o, v)| o.value(*v).map(|value| (o.key.clone(), value)))
             .collect()
     }
 

@@ -20,7 +20,7 @@ use crate::heroes::{
     SkillId, Spell, SpellId, SpellSchool,
 };
 use crate::key::{ContentKey, is_valid_part};
-use crate::options::{GameOption, OptionHandle, OptionRegistry};
+use crate::options::{GameOption, OptionHandle, OptionRegistry, OptionValue};
 use crate::overlap::{FieldSetters, Overlap};
 use crate::pack::{ContentPack, CreaturePatch};
 use crate::quirks::{DATA_QUIRK_PREFIX, QuirkRegistry, Quirks, REGISTRY};
@@ -473,7 +473,7 @@ impl Ruleset {
         }
         hero.validate(&creature_info)?;
         let options = OptionRegistry::compile(&order, &closures)?;
-        let option_values = options.defaults();
+        let option_values = options.choose(&pack_ids, setup.options())?;
         let mut ruleset = Self {
             packs: pack_ids,
             profile: selected.key.clone(),
@@ -705,9 +705,9 @@ impl Ruleset {
         self.option_values.get(option.index()).copied()
     }
 
-    /// The options whose value differs from their default, as (key, value as text), in key
-    /// order: what a replay header records (E18 design §4).
-    pub fn options_differing(&self) -> Vec<(String, String)> {
+    /// The options whose value differs from their default, as (key, value), in key order: what a
+    /// replay header records (E18 design §4) and a setup's `with_options` takes back.
+    pub fn options_differing(&self) -> Vec<(String, OptionValue)> {
         self.options.differing(&self.option_values)
     }
 }

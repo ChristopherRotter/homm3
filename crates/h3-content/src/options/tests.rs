@@ -12,6 +12,7 @@ use super::*;
 use crate::pack::ProfileDef;
 use crate::ruleset::Ruleset;
 use crate::ruleset::tests::{key, manifest};
+use crate::setup::RulesetSetup;
 
 fn bool_opt(name: &str, default: bool) -> OptionDecl {
     OptionDecl {
@@ -402,7 +403,7 @@ fn the_setup_checks_the_choices_and_gives_the_dense_values() {
 }
 
 #[test]
-fn the_differing_options_are_in_key_order_as_text() {
+fn the_differing_options_are_in_key_order() {
     let reg = registry(&[base()]).unwrap();
     let enabled: [(String, String); 1] = [("base".into(), "1".into())];
     let values = reg
@@ -419,27 +420,94 @@ fn the_differing_options_are_in_key_order_as_text() {
     assert_eq!(
         reg.differing(&values),
         [
-            ("option.base.bank_guard".to_string(), "150".to_string()),
-            ("option.base.growth".to_string(), "daily".to_string()),
+            ("option.base.bank_guard".to_string(), OptionValue::Int(150)),
+            (
+                "option.base.growth".to_string(),
+                OptionValue::Choice("daily".into())
+            ),
         ]
     );
     assert!(reg.differing(&reg.defaults()).is_empty());
 }
 
 #[test]
-fn values_have_a_text_form() {
+fn dense_values_read_back_typed() {
     let r = compile(&[base()]).unwrap();
     let (commanders, growth, guard) = (&r.options()[0], &r.options()[1], &r.options()[2]);
-    assert_eq!(commanders.text(0), "false");
-    assert_eq!(commanders.text(1), "true");
-    assert_eq!(growth.text(2), "daily");
-    assert_eq!(growth.text(3), "3");
-    assert_eq!(growth.text(-1), "-1");
-    assert_eq!(guard.text(-7), "-7");
+    assert_eq!(commanders.value(0), Some(OptionValue::Bool(false)));
+    assert_eq!(commanders.value(1), Some(OptionValue::Bool(true)));
+    assert_eq!(commanders.value(2), None);
+    assert_eq!(growth.value(2), Some(OptionValue::Choice("daily".into())));
+    assert_eq!(growth.value(3), None);
+    assert_eq!(growth.value(-1), None);
+    assert_eq!(guard.value(200), Some(OptionValue::Int(200)));
+    assert_eq!(guard.value(201), None);
     assert_eq!(OptionValue::Bool(true).to_string(), "true");
     assert_eq!(OptionValue::Bool(false).to_string(), "false");
     assert_eq!(OptionValue::Choice("daily".into()).to_string(), "daily");
     assert_eq!(OptionValue::Int(-12).to_string(), "-12");
+}
+
+#[test]
+fn the_setup_chooses_the_game_options() {
+    let packs = [ext_a(), base()];
+    let setup = |pairs: &[(&str, OptionValue)]| {
+        RulesetSetup::new("base:p").with_options(pairs.iter().map(|(k, v)| (*k, v.clone())))
+    };
+    let plain = Ruleset::compile(&packs, "base:p").unwrap();
+    assert_eq!(Ruleset::compile_setup(&packs, &setup(&[])).unwrap(), plain);
+    let chosen = setup(&[
+        ("option.ext-a.stack_experience", OptionValue::Bool(true)),
+        ("option.base.commanders", OptionValue::Bool(true)),
+        ("option.base.bank_guard", OptionValue::Int(100)),
+    ]);
+    assert_eq!(chosen.options().len(), 3);
+    let r = Ruleset::compile_setup(&packs, &chosen).unwrap();
+    assert_eq!(
+        r.option_value(r.option("option.ext-a.stack_experience").unwrap()),
+        Some(1)
+    );
+    assert_eq!(
+        r.options_differing(),
+        [
+            (
+                "option.base.commanders".to_string(),
+                OptionValue::Bool(true)
+            ),
+            (
+                "option.ext-a.stack_experience".to_string(),
+                OptionValue::Bool(true)
+            ),
+        ]
+    );
+    // The game's values are in the hash: a setup giving the differing options back rebuilds it.
+    assert_ne!(r.content_hash(), plain.content_hash());
+    let again = Ruleset::compile_setup(
+        &packs,
+        &RulesetSetup::new("base:p").with_options(r.options_differing()),
+    )
+    .unwrap();
+    assert_eq!(again.content_hash(), r.content_hash());
+    // A later call replaces the options; the setup's checks are the compile's errors.
+    assert_eq!(
+        Ruleset::compile_setup(
+            &packs,
+            &chosen.with_options([("option.ext-a.stack_experience", OptionValue::Bool(true))])
+        )
+        .unwrap_err(),
+        CompileError::BrokenOptionRequirement {
+            key: "option.ext-a.stack_experience".into(),
+            requires: "option.base.commanders".into(),
+        }
+    );
+    assert_eq!(
+        Ruleset::compile_setup(
+            &packs,
+            &setup(&[("option.ext-b.x", OptionValue::Bool(false))])
+        )
+        .unwrap_err(),
+        CompileError::OptionPackNotEnabled("option.ext-b.x".into())
+    );
 }
 
 fn section(reg: &OptionRegistry, values: &[i32]) -> u64 {
