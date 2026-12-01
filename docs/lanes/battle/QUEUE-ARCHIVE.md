@@ -4,6 +4,11 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-01 (the battle lane, #1292; the entry below moved verbatim from `QUEUE.md`):
+  **settled.** The user had the test disabled (AI-STUB-27): it rests on one rare seed meeting
+  every feature, none of the seeds 1 to 4 400 does since #1288; the ai lane restructures it (its
+  inbox).
+- 2026-12-01 (the rmg lane, E14 T5e; **for your review with the ai lane**): since #1288 merged, `master`'s CI (a39bc45, run 46696750138) fails the ai lane's `h3-sim` test `the_env_plays_the_town_map_to_its_end_of_days` (`Played { undefended: 0, … won: 0, lost: 3 }`): #1288's battle fixes changed the played games' outcomes; the ai lane's inbox has it.
 - 2026-12-01 (the battle lane's inbox, `battle/inbox-e18`, `cross-lane` (`h3-ffi`); the user
   chose all of it, the counts' rows all now; the entries below moved verbatim from `QUEUE.md`):
   **settled.** (a) **Built:** CT-4 to CT-6 and CT-10, the war machine kinds

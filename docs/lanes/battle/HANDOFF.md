@@ -5,13 +5,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **The lane is paused** (the user, 2026-11-30). Its inbox is done but **WOG-Q5** (the SoD battle
-  bugs ERA fixes: a check for `faithful` each; needs ERA's `CHANGELOG.md` from the user's PC).
+  bugs ERA fixes), prepared (its `QUEUE.md` entry: ERA's wording, the user's answers): next the
+  code reading of its items (2) to (5) and (7), a checkpoint, then the flags.
   Restart it with E11 (`docs/epics/E11-historical-rules.md`, Q58: T1 with the user's RoE and AB
   media; its differences are ADR-0031's switches), with the user's answers to BAT-Q67 to BAT-Q77
   and batch 2i's results, or the user's choice.
-- **Open pull request (watch until merged):** the one on `battle/inbox-e18` (E18's inbox: the
+- **Open pull request (watch until merged):** #1292 on `battle/inbox-e18` (E18's inbox: the
   scenario's ranking and options, `compile_setup`, the war machine kinds, the counts' rows;
-  `cross-lane`, `h3-ffi`). Merged 2026-12-01: #1288 (the readings, BAT-Q67 to BAT-Q76).
+  `cross-lane`: `h3-ffi`, and `h3-sim`'s town-map test disabled at the user's word, AI-STUB-27:
+  red since #1288, no seed of 1 to 4 400 meets all its features). Merged 2026-12-01: #1288.
 - E26 closed 2026-11-30, E23 2026-10-24. E05, `h3-sim` and `h3-ffi` are the AI lane's (AI-Q1),
   `h3-heroes` the adventure lane's.
 - **Open:** BAT-Q28 (rows 1, 3, 5, 6, 11, 12), BAT-Q32, BAT-Q35, BAT-Q58, BAT-Q66, BAT-Q67 to
@@ -36,7 +38,8 @@ The user chose all of it, the counts' rows all now, `h3-ffi` cross-lane. Scenari
 and `[scenario.options]`; `compile_setup`; `h3-ffi` and `bench-computer` on a setup. War machine
 kinds (CT-4 to CT-6, CT-10): roles from data, a kind its role's place or a `[[war_machine]]` row,
 capacity four; SoD's hashes kept. CT-7, CT-14, CT-15, CT-29 built, the other rows checked
-(`QUEUE-ARCHIVE.md`'s entry). E11's T4 folded into ADR-0031. Left: WOG-Q5 (the PC was offline).
+(`QUEUE-ARCHIVE.md`'s entry). E11's T4 folded into ADR-0031. WOG-Q5 prepared (item 1 an ERA
+rule, the user). `h3-sim`'s town-map test disabled at the user's word (AI-STUB-27).
 
 ### 2026-11-30 to 12-01 (118th) — the filed inbox finished
 

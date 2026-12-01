@@ -23,5 +23,34 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug fixes
   extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only, E35
   decision 7). No deadline; before E35's increment 3.
+  **Prepared 2026-12-01 (119th session; ERA's `CHANGELOG.md` read, the user's answers):** each item
+  with ERA's wording (version), the engine and the next step.
+  (1) "fix for double damage for Ballista shots and 'Double Damage' skill like Death Knights"
+  (2.204): SoD and the engine add +100 % to the bonus sum (BAT-WAR-006, death blow: the base
+  damage doubled, the wiki's formula). **The user: an ERA rule, not a SoD bug** (as its luck
+  rewrite, 2.205): a battle switch with an `era` variant, built in E35; no `faithful` flag (the
+  wog lane told).
+  (2) "Fixed damage calculation for units with low defence" (2.153): the hook not located yet;
+  read it against BAT-DMG-002's staging (`installation.md` §7.10, Q-0005): if it is Q-0005's
+  staging, Q-0005's entry says ERA fixes it; else a new flag.
+  (3) "Fixed the active side of the battle during a counterattack in close combat" (2.200): SoD
+  keeps the acting side (+0x132C0) the attacker's during a retaliation; list its readers inside a
+  strike (the area handler's casting hero 0x5A4970, §7.13; others) and compare: the engine reads
+  each stack's own side, so it likely plays ERA's behaviour (a missing quirk).
+  (4) "backward movement for two-hex creatures" (2.300): to read (the hook's site, then the
+  engine's two-hex steps, BAT-MOV-*).
+  (5) "fixed saving of extra berserk round and defense on unit" (2.205; and later "Berserk cast as
+  a result of a retaliatory strike or shot will no longer reset at the end of its duration"): to
+  read against BAT-MAG-025.
+  (6) "fixed possibility of vampirism when attacking clones" (2.205): the engine drains from every
+  living target, a clone too, as SoD: a fix-optional flag (on in `faithful`), new
+  `BAT-QUIRK-31`; the registry is shared (a `shared/` PR first) and a flag re-hashes the faithful
+  replays' headers (`TRAPS.md`, "Packs, replays").
+  (7) clones in the battle's results: no changelog line (2.200 has "a bug with cloning monsters
+  when reaching the monster limit"); the survey's grouping likely comes from the plugin's hook
+  names (E35 survey §3.3): read its debug map (`original-data/wog/era-2.304/DebugMaps/`).
+  Next (the user: findings now, the build next session): the code reading of (2) to (5) and (7)
+  with `scripts/exe.py` and the plugin's map, then one checkpoint with the flags proposed, then a
+  `shared/` PR for the registry and the battle PR.
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

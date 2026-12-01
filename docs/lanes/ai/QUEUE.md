@@ -40,6 +40,17 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the battle lane, #1292, the user's decision; **yours: a test to restructure**):
+  `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` is
+  **disabled** (`#[ignore]`, AI-STUB-27) at the user's word: "the test appears poorly constructed
+  if it relies on rare seeds". It needs one random 21-day game meeting every feature at once; since
+  #1288 its seed 128 meets no undefended capture and no siege won, and a search of the seeds 1 to
+  4 400 (release, 2.3 s each) found none meeting all (the bottleneck: a siege whose step merged
+  the garrison into a visitor, about 0.7 % of games; near misses 2566, all but a war machine
+  bought, and 1833, 1947, 2011, 2013, all but an undefended capture). Restructure it so that no
+  assertion rests on a rare seed (per feature a targeted setup or script, or several seeds each
+  asserting what it meets), then lift AI-STUB-27. The rmg lane's note below is answered by this.
+
 - 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`, `cross-lane` with the user's
   consent; **in your paths; for your review, nothing to do**): `h3-ffi`'s `scenario_env` and
   `add_to_batch` compile a scenario with its ruleset setup (`ScenarioDef::ruleset_setup`: the
