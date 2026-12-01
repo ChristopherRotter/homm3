@@ -17,7 +17,7 @@ use crate::choose::Chosen;
 use crate::choose::tests::{generators, limits, plain, reads};
 use crate::generators::{NewObject, ObjectGenerators, Reward};
 use crate::guards::{
-    GuardCreature, SITE_GUARD_COUNT_MINUS, SITE_GUARD_COUNT_PLUS, SITE_GUARD_CREATURE,
+    GuardCreature, NewMonster, SITE_GUARD_COUNT_MINUS, SITE_GUARD_COUNT_PLUS, SITE_GUARD_CREATURE,
 };
 use crate::objects::SITE_PROTOTYPE_CHOICE;
 use crate::objects::tests::{line, settings};
@@ -109,7 +109,7 @@ fn treasure(prototype: usize) -> Item {
 }
 
 /// A guard monster of `prototype`.
-const fn monster(prototype: usize) -> NewMonster {
+pub(crate) const fn monster(prototype: usize) -> NewMonster {
     NewMonster {
         prototype,
         serial: 7,
@@ -130,7 +130,7 @@ fn pile_of(o: &mut Objects, items: &[(usize, [i32; 2])]) -> Pile {
 /// [`Pile::guard`] with `m`, seeded with `seed`: whether it guarded and the draws.
 fn guard(pile: &mut Pile, o: &mut Objects, m: NewMonster, seed: u32) -> (bool, Vec<(u32, u32)>) {
     let mut log = Log::default();
-    let guarded = pile.guard(&mut Stream::new(seed, &mut log), o, m);
+    let guarded = pile.guard(&mut Stream::new(seed, &mut log), o, Item::Guard(m));
     (guarded, log.draws)
 }
 
@@ -699,8 +699,9 @@ fn a_commit_off_the_map_skips_those_cells() {
 }
 
 // covers: RMG-TRS-008
-/// Each object's placed hook in order: a Keymaster's Tent's and a quest artifact's recorded (T5e
-/// runs them), the other objects' and the guard's none; no draw (the commit has no stream).
+/// Each object's placed hook in order, by its placed index: a Keymaster's Tent's (its value) and a
+/// quest artifact's (its hut's prototype and generator) listed for the step to run, the other
+/// objects' and the guard's none; no draw (the commit has no stream).
 #[test]
 fn the_commit_records_the_placed_hooks_in_order() {
     let mut o = objects();
@@ -723,11 +724,55 @@ fn the_commit_records_the_placed_hooks_in_order() {
     let placed = pile.commit(&mut grass(16), &mut o, [0, 0, 0]);
     assert_eq!(
         placed.hooks,
-        [(0, Hook::Keymaster), (2, Hook::QuestArtifact)]
+        [
+            (0, Hook::Keymaster { value: 5_000 }),
+            (
+                2,
+                Hook::QuestArtifact {
+                    hut: BUILD,
+                    generator: 0
+                }
+            )
+        ]
     );
     let objects: Vec<usize> = placed.objects.iter().map(|c| c.object).collect();
     assert_eq!(objects, [0, 1, 2, 3]);
     assert_eq!(placed.objects[3].item, Item::Guard(monster(MON)));
+}
+
+// covers: RMG-TRS-009, RMG-TRS-010
+/// A failed hook's object removed from the step's records: its treasure dropped, every later
+/// object's index less 1 (treasures, monsters, seer huts and their artifacts, Border Guards),
+/// the earlier ones kept.
+#[test]
+fn a_removed_object_moves_the_records_down() {
+    let treasure = |object| Treasure {
+        object,
+        generator: 0,
+        content: Content::Plain(GeneratorKind::Plain),
+    };
+    let mut out = Treasured {
+        treasures: vec![treasure(0), treasure(2), treasure(3)],
+        monsters: vec![Monster {
+            object: 4,
+            serial: 1,
+            count: 1,
+        }],
+        seers: vec![SeerHut {
+            hut: 6,
+            artifact: 3,
+            quest: 7,
+        }],
+        border_guards: vec![1, 5],
+        piles: 1,
+    };
+    out.removed(2);
+    let objects: Vec<usize> = out.treasures.iter().map(|t| t.object).collect();
+    assert_eq!(objects, [0, 2]);
+    assert_eq!(out.monsters[0].object, 3);
+    assert_eq!((out.seers[0].hut, out.seers[0].artifact), (5, 2));
+    assert_eq!(out.border_guards, [1, 4]);
+    assert_eq!(out.piles, 1);
 }
 
 /// What a build reads: the objects, a generator, the creature 0 (neutral, level 1, AI 50, counts
@@ -919,8 +964,10 @@ fn step(
     let gens = [b.zg];
     let input = TreasureInput {
         zones: &zones,
+        connections: &[],
         gens: &gens,
         pile: Build::input(&b.gens, &b.creatures, &lim),
+        quests: &[],
     };
     let mut log = Log::default();
     let r = treasures(

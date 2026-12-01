@@ -340,6 +340,122 @@ fn placing_marks_the_footprint_and_lists_the_object() {
     assert_eq!((o.count_by_type()[5], o.zone_count(0)[5]), (4, 3));
 }
 
+// covers: RMG-TRS-009, RMG-TRS-010
+/// A removal (`rmg_generator_remove_object`): the object out of the placed ones, the later ones'
+/// indices less 1 on every cell; its type counted one less, in its entrance's zone too; its
+/// blocked and entrance cells unlisted (passable ones and those off the map skipped), their
+/// distance 32 700, bit 22 cleared and 25 set once empty, a shared cell keeping its other
+/// object; its prototype's use kept. A Border Guard's colour unmarked. A retyped object keeps
+/// its counts and cells and is counted out by its new class.
+#[test]
+fn a_removed_object_leaves_its_cells_and_counts() {
+    let mut t = line(5, 0);
+    // Row 0: the anchor an entrance, (1, 0) blocked, (2, 0) passable; row 1: (0, 1) blocked.
+    t.passability = MASK48 & !bits(&[[0, 0], [1, 0], [0, 1]]);
+    t.actions = bits(&[[0, 0]]);
+    t.width = 3;
+    t.height = 2;
+    let door = |class, subclass| ObjectTemplate {
+        actions: 1,
+        ..line(class, subclass)
+    };
+    let lines = [t, door(5, 1), door(9, 0), door(10, 0), door(6, 0)];
+    let mut o = objects(&lines, 1);
+    let mut cells = grass(5, 1);
+    let [big, small, guard, _, other] = [0, 1, 2, 3, 4];
+    o.created(big);
+    assert_eq!(o.add(&mut cells, small, [2, 3, 0]), 0);
+    assert_eq!(o.add(&mut cells, big, [3, 3, 0]), 1);
+    assert_eq!(o.add(&mut cells, small, [4, 4, 0]), 2);
+    // The second's anchor runs off the top and left edges.
+    assert_eq!(o.add(&mut cells, big, [1, 0, 0]), 3);
+    let at = |cells: &Cells, x, y| *cells.get(x, y, 0).unwrap();
+    o.remove(&mut cells, 1);
+    let positions: Vec<[i32; 3]> = o.placed().iter().map(|p| p.position).collect();
+    assert_eq!(positions, [[2, 3, 0], [4, 4, 0], [1, 0, 0]]);
+    // The shared cell keeps the first's entrance, its distance reset.
+    assert_eq!(cells.objects_at(2, 3, 0), [0]);
+    assert_eq!(at(&cells, 2, 3).tile_data & ENTRANCE, ENTRANCE);
+    assert_eq!(at(&cells, 2, 3).zone & 0xFFFF, 32_700);
+    assert_eq!(cells.objects_at(3, 3, 0), []);
+    assert_eq!(at(&cells, 3, 3).tile_data & (ENTRANCE | FREE), FREE);
+    assert_eq!(at(&cells, 3, 3).zone & 0xFFFF, 32_700);
+    assert_eq!(cells.objects_at(3, 2, 0), []);
+    assert_eq!(at(&cells, 3, 2).tile_data & FREE, FREE);
+    assert_eq!(cells.objects_at(4, 4, 0), [1]);
+    assert_eq!(cells.objects_at(1, 0, 0), [2]);
+    assert_eq!((o.count_by_type()[5], o.zone_count(0)[5]), (3, 3));
+    assert_eq!(o.prototypes()[big].used, 1);
+    o.remove(&mut cells, 2);
+    assert_eq!(cells.objects_at(0, 0, 0), []);
+    assert_eq!(o.zone_count(0)[5], 2);
+    assert_eq!(o.take_fault(), None);
+    o.keymaster_placed(0);
+    let g = o.add(&mut cells, guard, [0, 4, 0]);
+    o.remove(&mut cells, g);
+    assert_eq!((o.keymasters(), o.keymaster()), (&[false][..], Some(0)));
+    let k = o.add(&mut cells, small, [1, 1, 0]);
+    o.retype(k, other);
+    assert_eq!((o.placed()[k].class, o.prototypes()[small].used), (6, -1));
+    o.remove(&mut cells, k);
+    assert_eq!((o.count_by_type()[5], o.count_by_type()[6]), (3, -1));
+    assert_eq!((o.zone_count(0)[5], o.zone_count(0)[6]), (3, -1));
+    assert_eq!(o.take_fault(), None);
+}
+
+// covers: RMG-TRS-009, RMG-TRS-010
+/// A removal's faults: an entrance off the map; a zone byte past the zone generators (not
+/// counted out), one of no zone (not counted, no fault); a footprint past the masks' bits; a
+/// level the map has not.
+#[test]
+fn a_removals_faults_are_kept() {
+    let mut o = post();
+    let p = o.group(5)[0];
+    let mut cells = grass(3, 1);
+    let mut wide = line(5, 0);
+    wide.actions = 1;
+    wide.height = 7;
+    let mut w = objects(&[wide], 1);
+    let mut big = grass(8, 1);
+    let q = w.group(5)[0];
+    let k = w.add(&mut big, q, [0, 7, 0]);
+    assert_eq!(w.take_fault(), Some(ObjectFault::MaskBit));
+    w.remove(&mut big, k);
+    assert_eq!(w.take_fault(), Some(ObjectFault::MaskBit));
+    let k = o.add(&mut cells, p, [1, 1, 1]);
+    assert_eq!(o.take_fault(), Some(ObjectFault::Outside));
+    o.remove(&mut cells, k);
+    assert_eq!(o.take_fault(), Some(ObjectFault::Outside));
+    cell(&mut cells, 0, 0).mark(4, true);
+    let k = o.add(&mut cells, p, [0, 0, 0]);
+    o.take_fault();
+    o.remove(&mut cells, k);
+    assert_eq!(o.take_fault(), Some(ObjectFault::Zone));
+    cell(&mut cells, 2, 2).mark(0xFF, true);
+    let k = o.add(&mut cells, p, [2, 2, 0]);
+    o.remove(&mut cells, k);
+    assert_eq!((o.take_fault(), o.placed().len()), (None, 0));
+    assert_eq!(o.zone_count(0)[5], 0);
+}
+
+// covers: RMG-TRS-010
+/// The seer huts' state: +0xF58 from 0, moved modulo the hut prototypes by each hut placed, its
+/// artifact asked for (an id past them left); +0x10B4 set for good.
+#[test]
+fn the_seer_huts_state_moves_with_each_hut() {
+    let mut o = objects(&[line(83, 0), line(83, 1), line(83, 2)], 1);
+    assert_eq!((o.seer_prototype(), o.seers_blocked()), (0, false));
+    assert_eq!(o.quests().len(), ARTIFACT_IDS);
+    for (a, next) in [(4, 1), (7, 2), (ARTIFACT_IDS, 0)] {
+        o.seer_placed(a);
+        assert_eq!(o.seer_prototype(), next);
+    }
+    let asked: Vec<usize> = (0..ARTIFACT_IDS).filter(|&a| o.quests()[a]).collect();
+    assert_eq!(asked, [4, 7]);
+    o.block_seers();
+    assert!(o.seers_blocked());
+}
+
 // covers: RMG-OBJ-009
 /// The dump: per cell its objects' count and the first three's indices (-1 none, or not among
 /// the placed objects given), the objects' six words, the places past the third.

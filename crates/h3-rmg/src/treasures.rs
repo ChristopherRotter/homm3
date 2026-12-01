@@ -1,23 +1,24 @@
 //! Step 10, the treasures (survey `docs/rules/surveys/E14-generator.md` §1.5's step 10, §2.4,
-//! "The guard", "Placing it", "The pile ring (T5a)"; §3.2.10, RMG-TRS-001, -006 to -008; E14
-//! T5d): per zone generator its bands ([`treasures`], `rmg_zone_treasures_place` 0x547360) and
-//! their piles built, guarded, placed and committed: `rmg_pile_build` 0x5466E0 as a whole
-//! ([`Pile::build`]: the pile emptied, its target, its fill, its guard, its ring marked), the
-//! guard (`rmg_pile_guard_place` 0x535110, [`Pile::guard`]), the placing in a zone
-//! (`rmg_pile_place_in_zone` 0x5470D0 and `rmg_pile_fits_at` 0x546C70, [`Pile::place_in_zone`])
-//! and the commit (`rmg_pile_commit` 0x5469B0): the objects placed on the map through the
-//! generator's slot 1, the marks under the pile, then each object's placed hook (its vtable's
-//! slot 2) in order. A pile that cannot be placed is released ([`Pile::release`]).
+//! "The guard", "Placing it", "The pile ring (T5a)", "The placed hooks"; §3.2.10, RMG-TRS-001,
+//! -006 to -011; E14 T5d, T5e): per zone generator its bands ([`treasures`],
+//! `rmg_zone_treasures_place` 0x547360) and their piles built, guarded, placed and committed:
+//! `rmg_pile_build` 0x5466E0 as a whole ([`Pile::build`]: the pile emptied, its target, its fill,
+//! its guard, its ring marked), the guard (`rmg_pile_guard_place` 0x535110, [`Pile::guard`]),
+//! the placing in a zone (`rmg_pile_place_in_zone` 0x5470D0 and `rmg_pile_fits_at` 0x546C70,
+//! [`Pile::place_in_zone`]) and the commit (`rmg_pile_commit` 0x5469B0): the objects placed on
+//! the map through the generator's slot 1, the marks under the pile, then each object's placed
+//! hook (its vtable's slot 2) in order. A pile that cannot be placed is released
+//! ([`Pile::release`]).
 //!
 //! The placed hooks that do something are the Keymaster's Tent's (`rmg_keymaster_object_placed`
 //! 0x5338E0) and the quest artifact's (`rmg_quest_artifact_object_placed` 0x533A50); every other
-//! object's slot 2 (0x484620, the monsters' too) returns true and does nothing. T5d ports neither
-//! hook (RMG-TRS-009 to -011, E14 T5e): the commit records each one in order ([`Placement::hooks`])
-//! where T5e runs it, and the step reports each to the trace ([`Trace::hook`], stub RMG-STUB-4):
-//! in `faithful` the original's hook draws there, so from it on the stream is not the original's.
+//! object's slot 2 (0x484620, the monsters' too) returns true and does nothing. The commit lists
+//! them in order ([`Placement::hooks`]) and the step runs them right after it
+//! (`Treasuring::committed`, [`crate::hooks`]): each places a pile of its own in a near zone,
+//! committed in turn, so the hooks chain depth first as the original's calls nest.
 //!
-//! Where the quirks act (decision 21: T5d ports `faithful` only, T5e adds the flags): RMG-QUIRK-15
-//! in [`Pile::build`] (a guard value without a monster: unguarded), RMG-QUIRK-20 in
+//! Where the quirks act (decision 21: T5d ports `faithful` only, a later task adds the flags):
+//! RMG-QUIRK-15 in [`Pile::build`] (a guard value without a monster: unguarded), RMG-QUIRK-20 in
 //! [`Pile::place_in_zone`] (the offsets' ends); the three T5a candidates (the ledger's "Open"
 //! table) in [`Pile::guard`] (the ring's repeats weigh the draw), [`Pile::fits_at`] (the way in's
 //! zone not tested) and `rmg_map_outline_clear` over the ring ([`Pile::fits_at`], its repeats).
@@ -27,14 +28,16 @@ use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES, RING};
 use crate::choose::{ChoiceZone, ChooseInput};
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::generators::Content;
-use crate::guards::{GuardInput, Monster, NewMonster, create, guard_value};
+use crate::guards::{GuardInput, Monster, create, guard_value};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
 use crate::objects::{
-    MONSTERS, NEIGHBOURS, ObjectFault, Objects, PlaceZone, footprint_blocked, outline_clear,
+    BORDER_GUARDS, MONSTERS, NEIGHBOURS, ObjectFault, Objects, PlaceZone, footprint_blocked,
+    outline_clear,
 };
 use crate::painter::{ROCK, WATER};
 use crate::part::{GUARD_STRENGTHS, Zone};
-use crate::pile::{BORDER_GUARDS, Goal, Item, Pile, free, from_above, target};
+use crate::pile::{Goal, Item, Pile, free, from_above, target};
+use crate::template::KeptConnection;
 
 /// The call site of a guard's cell (`rmg_pile_guard_place`, `rmg_pile_guard_cell_draw`): `rand()
 /// %` the ring's cells kept, repeats counted (unsigned), per pile whose guard finds one.
@@ -65,10 +68,29 @@ const TRIES: usize = 3;
 pub(crate) struct TreasureInput<'a> {
     /// The template's zones (step 2's water zones appended).
     pub zones: &'a [Zone],
+    /// The template's connections (step 2's appended): each zone's list (+0xC4), which the near
+    /// zones' hops walk.
+    pub connections: &'a [KeptConnection],
     /// The zone generators.
     pub gens: &'a [ZoneGenerator],
     /// What every pile's build reads.
     pub pile: PileInput<'a>,
+    /// Per artifact id 0 to 143, whether a seer hut may ask for it ([`crate::quest_artifacts`]:
+    /// the treasure artifacts not disabled).
+    pub quests: &'a [bool],
+}
+
+impl<'a> TreasureInput<'a> {
+    /// Zone generator `index` as a pile's zone (its index is its zone's id: the template zones'
+    /// ids are their indices, `KeptTemplate::new`).
+    pub(crate) fn zone(&self, index: usize) -> PileZone<'a> {
+        let generator = &self.gens[index];
+        PileZone {
+            index,
+            generator,
+            zone: &self.zones[generator.zone],
+        }
+    }
 }
 
 /// A treasure step 10 placed.
@@ -82,15 +104,49 @@ pub struct Treasure {
     pub content: Content,
 }
 
+/// A seer hut step 10 placed for a quest artifact (RMG-TRS-010).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SeerHut {
+    /// The hut, by its index among the placed objects.
+    pub hut: usize,
+    /// Its quest artifact's object (a [`Treasure`]'s, whose content is the reward).
+    pub artifact: usize,
+    /// The quest: the artifact's id (the hut's +0x1C), the artifact object's subclass.
+    pub quest: u32,
+}
+
 /// Step 10's treasures and their guards.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Treasured {
-    /// The treasures placed, in placing order (pile by pile, each pile's in its order).
+    /// The treasures placed, in placing order (pile by pile, each pile's in its order; a failed
+    /// hook's replacement after the piles its object's pile placed before it), less those a
+    /// failed hook removed.
     pub treasures: Vec<Treasure>,
     /// The piles' guard monsters, in placing order.
     pub monsters: Vec<Monster>,
-    /// The piles placed.
+    /// The seer huts placed for quest artifacts, in placing order.
+    pub seers: Vec<SeerHut>,
+    /// The Keymaster's Tents' Border Guards, by their index among the placed objects, in placing
+    /// order (none in `faithful`, RMG-QUIRK-27).
+    pub border_guards: Vec<usize>,
+    /// The piles the bands placed (the hooks' piles not counted).
     pub piles: usize,
+}
+
+impl Treasured {
+    /// The placed object `index` removed (a failed hook's, [`Objects::remove`]): its treasure
+    /// dropped, every later object's index less 1.
+    pub(crate) fn removed(&mut self, index: usize) {
+        self.treasures.retain(|t| t.object != index);
+        let less = |o: &mut usize| *o -= usize::from(*o > index);
+        self.treasures.iter_mut().for_each(|t| less(&mut t.object));
+        self.monsters.iter_mut().for_each(|m| less(&mut m.object));
+        for s in &mut self.seers {
+            less(&mut s.hut);
+            less(&mut s.artifact);
+        }
+        self.border_guards.iter_mut().for_each(less);
+    }
 }
 
 /// Step 10 (`rmg_zone_treasures_place` 0x547360 per zone generator in order, water zones
@@ -110,56 +166,46 @@ pub(crate) fn treasures<T: Trace>(
     objects: &mut Objects,
     banned: &mut [bool],
 ) -> Result<Treasured, GenerateError> {
-    let mut out = Treasured::default();
-    for (index, generator) in input.gens.iter().enumerate() {
-        let zone = PileZone {
-            index,
-            generator,
-            zone: &input.zones[generator.zone],
-        };
-        Banding {
-            stream: &mut *stream,
-            input: &input.pile,
-            zone: &zone,
-            pile: Pile::new(),
-            cells: &mut *cells,
-            objects: &mut *objects,
-            banned: &mut *banned,
-            out: &mut out,
-        }
-        .zone_treasures();
+    let mut step = Treasuring {
+        stream,
+        input: *input,
+        cells,
+        objects,
+        banned,
+        out: Treasured::default(),
+    };
+    for index in 0..input.gens.len() {
+        step.zone_treasures(&input.zone(index), &mut Pile::new());
     }
+    let out = step.out;
     objects.take_fault().map_or(Ok(out), |fault| {
         Err(GenerateError::Objects { step: 10, fault })
     })
 }
 
-/// One zone generator's bands.
-struct Banding<'s, 'a, 't, T: Trace> {
-    stream: &'s mut Stream<'t, T>,
-    input: &'s PileInput<'a>,
-    zone: &'s PileZone<'a>,
-    /// The zone generator's pile (`rmg_map_init` 16, 16, 1 and `rmg_pile_reset`), each build
-    /// emptying it.
-    pile: Pile,
-    cells: &'s mut Cells,
-    objects: &'s mut Objects,
-    banned: &'s mut [bool],
-    out: &'s mut Treasured,
+/// Step 10's work: the stream, what it reads, the map, the objects and the heroes it changes,
+/// what it placed.
+pub(crate) struct Treasuring<'s, 'a, 't, T: Trace> {
+    pub stream: &'s mut Stream<'t, T>,
+    pub input: TreasureInput<'a>,
+    pub cells: &'s mut Cells,
+    pub objects: &'s mut Objects,
+    pub banned: &'s mut [bool],
+    pub out: Treasured,
 }
 
-impl<T: Trace> Banding<'_, '_, '_, T> {
-    /// `rmg_zone_treasures_place` 0x547360 (RMG-TRS-001): the zone's bands that count (high 100
-    /// or more, density d positive), their sum S (none: done, no pile) and product P (32-bit);
-    /// the spacing r = trunc(sqrt(800 / S)) (1600 for a water zone, terrain +0xC 8; the division
-    /// integer, `crt_sqrt` and `crt_ftol` exact: [`trunc_sqrt`]); per band its step P / d and its
-    /// key 0. Repeatedly the band not exhausted with the least key (the first on ties) adds its
-    /// step to its key and tries a pile ([`Banding::pile`]) three times without the density
-    /// filter, then three times with it, up to the first placed; none placed: the band is
-    /// exhausted. Ends when every band is.
+impl<T: Trace> Treasuring<'_, '_, '_, T> {
+    /// `rmg_zone_treasures_place` 0x547360 for `zone` with its `pile` (RMG-TRS-001): the zone's
+    /// bands that count (high 100 or more, density d positive), their sum S (none: done, no
+    /// pile) and product P (32-bit); the spacing r = trunc(sqrt(800 / S)) (1600 for a water
+    /// zone, terrain +0xC 8; the division integer, `crt_sqrt` and `crt_ftol` exact:
+    /// [`trunc_sqrt`]); per band its step P / d and its key 0. Repeatedly the band not exhausted
+    /// with the least key (the first on ties) adds its step to its key and tries a pile
+    /// ([`Treasuring::pile`]) three times without the density filter, then three times with it,
+    /// up to the first placed; none placed: the band is exhausted. Ends when every band is.
     // rule: RMG-TRS-001
-    fn zone_treasures(&mut self) {
-        let bands = self.zone.zone.treasure;
+    fn zone_treasures(&mut self, zone: &PileZone<'_>, pile: &mut Pile) {
+        let bands = zone.zone.treasure;
         let mut exhausted = [true; BANDS];
         let (mut sum, mut product) = (0i32, 1i32);
         for (k, &[_, high, density]) in bands.iter().enumerate() {
@@ -172,7 +218,7 @@ impl<T: Trace> Banding<'_, '_, '_, T> {
         if sum == 0 {
             return;
         }
-        let numerator = if self.zone.generator.terrain == i32::from(WATER) {
+        let numerator = if zone.generator.terrain == i32::from(WATER) {
             WATER_SPACING
         } else {
             SPACING
@@ -193,25 +239,25 @@ impl<T: Trace> Banding<'_, '_, '_, T> {
         {
             key[k] = key[k].wrapping_add(step[k]);
             let [low, high, _] = bands[k];
-            let placed = [false, true]
-                .into_iter()
-                .any(|density| (0..TRIES).any(|_| self.pile(Band { low, high, density }, spacing)));
+            let placed = [false, true].into_iter().any(|density| {
+                (0..TRIES).any(|_| self.pile(zone, pile, Band { low, high, density }, spacing))
+            });
             if !placed {
                 exhausted[k] = true;
             }
         }
     }
 
-    /// One try of [`Banding::zone_treasures`] (0x547574 to 0x547655, 0x54766C to 0x547747): a
-    /// pile built for `band` ([`Pile::build`]; not built: false) and placed at `spacing`
-    /// ([`Pile::place_in_zone`]); not placed: released ([`Pile::release`]), false. Placed: its
-    /// treasures and guard kept, each placed hook reported ([`Trace::hook`]), true.
+    /// One try of [`Treasuring::zone_treasures`] (0x547574 to 0x547655, 0x54766C to 0x547747):
+    /// a pile built for `band` ([`Pile::build`]; not built: false) and placed at `spacing`
+    /// ([`Pile::place_in_zone`]); not placed: released ([`Pile::release`]), false. Placed: kept
+    /// and its hooks run ([`Treasuring::committed`]), true.
     // rule: RMG-TRS-001
-    fn pile(&mut self, band: Band, spacing: i32) -> bool {
-        if !self.pile.build(
+    fn pile(&mut self, zone: &PileZone<'_>, pile: &mut Pile, band: Band, spacing: i32) -> bool {
+        if !pile.build(
             self.stream,
-            self.input,
-            self.zone,
+            &self.input.pile,
+            zone,
             band,
             self.objects,
             self.banned,
@@ -219,13 +265,22 @@ impl<T: Trace> Banding<'_, '_, '_, T> {
             return false;
         }
         let Some(placement) =
-            self.pile
-                .place_in_zone(self.stream, self.cells, self.objects, self.zone, spacing)
+            pile.place_in_zone(self.stream, self.cells, self.objects, zone, spacing)
         else {
-            self.pile.release(self.objects, self.banned);
+            pile.release(self.objects, self.banned);
             return false;
         };
         self.out.piles += 1;
+        self.committed(placement);
+        true
+    }
+
+    /// A pile committed (`rmg_pile_commit`'s end): its treasures, guard monster and Border Guard
+    /// kept in its order (a seer hut is its hook's), then each placed hook run in order
+    /// ([`Treasuring::hook`], `rmg_pile_commit` 0x546C3B to 0x546C59, the results not read): a
+    /// hook that removed its object moves the later hooks' objects down by one.
+    // rule: RMG-TRS-008, RMG-TRS-009, RMG-TRS-010
+    pub(crate) fn committed(&mut self, placement: Placement) {
         for c in placement.objects {
             match c.item {
                 Item::Treasure(chosen) => self.out.treasures.push(Treasure {
@@ -238,13 +293,14 @@ impl<T: Trace> Banding<'_, '_, '_, T> {
                     serial: m.serial,
                     count: m.count,
                 }),
+                Item::BorderGuard(_) => self.out.border_guards.push(c.object),
+                Item::Hut(_) => {}
             }
         }
-        // stub: RMG-STUB-4 (E14 T5e runs the hooks here, with their draws)
-        for _ in &placement.hooks {
-            self.stream.hook(10);
+        let mut removed = 0;
+        for (object, hook) in placement.hooks {
+            removed += usize::from(self.hook(object - removed, hook));
         }
-        true
     }
 }
 
@@ -273,7 +329,7 @@ pub(crate) struct PileZone<'a> {
 
 impl PileZone<'_> {
     /// What the fill's choices read of it.
-    fn choice(&self) -> ChoiceZone {
+    pub(crate) fn choice(&self) -> ChoiceZone {
         ChoiceZone::new(self.index, self.generator, self.zone)
     }
 
@@ -298,14 +354,23 @@ pub(crate) struct Band {
     pub density: bool,
 }
 
-/// A placed hook that does something (an object's vtable slot 2; E14 T5e ports them).
+/// A placed hook that does something (an object's vtable slot 2) and what it reads of its
+/// object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Hook {
     /// A Keymaster's Tent's (`rmg_keymaster_object_placed` 0x5338E0, RMG-TRS-009).
-    Keymaster,
+    Keymaster {
+        /// The tent's value (+0x20, its generator's).
+        value: i32,
+    },
     /// A seer hut's quest artifact's (`rmg_quest_artifact_object_placed` 0x533A50 →
     /// `rmg_seer_hut_place`, RMG-TRS-010).
-    QuestArtifact,
+    QuestArtifact {
+        /// The seer hut's prototype (+0x20's).
+        hut: usize,
+        /// The seer hut's object generator (+0x24), by its index.
+        generator: usize,
+    },
 }
 
 /// One of a committed pile's objects.
@@ -325,8 +390,8 @@ pub(crate) struct Placement {
     pub offset: [i32; 3],
     /// The pile's objects in its order (the guard last), placed.
     pub objects: Vec<Committed>,
-    /// Per object whose placed hook does something, in order: its index in
-    /// [`Placement::objects`] and the hook (run by E14 T5e, with its draws; T5d records it).
+    /// Per object whose placed hook does something, in order: its index among the placed
+    /// objects and the hook ([`Treasuring::committed`] runs them).
     pub hooks: Vec<(usize, Hook)>,
 }
 
@@ -379,7 +444,7 @@ impl Pile {
                     value,
                     zone.zone,
                     zone.generator.town_type,
-                ) && !self.guard(stream, objects, monster)
+                ) && !self.guard(stream, objects, Item::Guard(monster))
                 {
                     self.release(objects, banned);
                     objects.deleted(monster.prototype);
@@ -392,17 +457,18 @@ impl Pile {
         true
     }
 
-    /// `rmg_pile_guard_place` 0x535110 with `monster` (RMG-TRS-006): the ring traced round the
+    /// `rmg_pile_guard_place` 0x535110 with `guard`, a guard monster or a Keymaster's Tent's
+    /// Border Guard (RMG-TRS-006): the ring traced round the
     /// objects ([`Pile::trace`]). The marks: per object in order, per neighbour of its entrance
     /// from the last down (all eight, NE to E, when its type's object settings +1 is set, else W,
     /// SW, S, SE, E) that is passable (bit 25), not rock and no entrance (bit 22): bit 26 set and
     /// 27 cleared, and every passable cell of its 3 × 3 that is not rock and no entrance loses bit
     /// 27. The ring filtered in place from its last cell to its first: a cell stays when it now
-    /// has bit 26 and [`Pile::site_fits`] takes the monster there (the cell as its position),
+    /// has bit 26 and [`Pile::site_fits`] takes the guard there (the cell as its position),
     /// **its order and repeats kept**; none: false, no draw. Else `rand() %` them (0x5353B9,
-    /// unsigned) and the monster placed there ([`Pile::place`], listed last). Then round e, that
+    /// unsigned) and the guard placed there ([`Pile::place`], listed last). Then round e, that
     /// cell **less the last treasure's template's entrance offsets** (+0x2C, +0x30: the marks'
-    /// loop's template register, never set to the monster's): per neighbour of e in order (E to
+    /// loop's template register, never set to the guard's): per neighbour of e in order (E to
     /// NE) that is passable and not rock (for a Border Guard (9) without bit 26 too): bit 26
     /// cleared and 27 set, and beyond it (the same way when orthogonal, the way and its two
     /// neighbours when diagonal) a cell on the pile, passable, not rock, without bits 26 and 27
@@ -418,7 +484,7 @@ impl Pile {
         &mut self,
         stream: &mut Stream<'_, T>,
         objects: &mut Objects,
-        monster: NewMonster,
+        guard: Item,
     ) -> bool {
         self.trace();
         for i in 0..self.objects.len() {
@@ -433,7 +499,7 @@ impl Pile {
                 self.mark(objects, u, v);
             }
         }
-        let prototype = monster.prototype;
+        let prototype = guard.prototype();
         // From the last cell down: the first fault met is the original's.
         let mut i = self.ring.len();
         while i > 0 {
@@ -462,7 +528,7 @@ impl Pile {
             objects.prototypes()[o.prototype()].shape.entrance
         });
         let class = objects.prototypes()[prototype].shape.class;
-        self.place(objects, Item::Guard(monster), [x, y, 0]);
+        self.place(objects, guard, [x, y, 0]);
         let e = [x.wrapping_sub(offsets[0]), y.wrapping_sub(offsets[1])];
         for (k, [dx, dy]) in NEIGHBOURS.into_iter().enumerate() {
             let (u, v) = (e[0].wrapping_add(dx), e[1].wrapping_add(dy));
@@ -743,7 +809,8 @@ impl Pile {
     /// free), becomes an obstacle cell (bit 26). **A guarded pile's ways in are so closed but
     /// the guard's.** The pile cell then takes the map cell's former bit 27, and its former bit
     /// 26 unless that had bit 27 too (nothing reads the pile after: the next build resets it).
-    /// Last each object's placed hook (its vtable's slot 2) in order ([`Placement::hooks`]).
+    /// Last each object's placed hook (its vtable's slot 2) in order ([`Placement::hooks`], run
+    /// by the caller: [`Treasuring::committed`]).
     // rule: RMG-TRS-008
     pub(crate) fn commit(
         &mut self,
@@ -798,8 +865,7 @@ impl Pile {
         }
         let hooks = placed
             .iter()
-            .enumerate()
-            .filter_map(|(i, c)| hook(&c.item).map(|h| (i, h)))
+            .filter_map(|c| hook(&c.item).map(|h| (c.object, h)))
             .collect();
         Placement {
             offset,
@@ -827,11 +893,14 @@ impl Pile {
 fn hook(item: &Item) -> Option<Hook> {
     match item {
         Item::Treasure(chosen) => match chosen.object.content {
-            Content::Tent { .. } => Some(Hook::Keymaster),
-            Content::Seer { .. } => Some(Hook::QuestArtifact),
+            Content::Tent { value } => Some(Hook::Keymaster { value }),
+            Content::Seer { hut, .. } => Some(Hook::QuestArtifact {
+                hut,
+                generator: chosen.generator,
+            }),
             _ => None,
         },
-        Item::Guard(_) => None,
+        _ => None,
     }
 }
 

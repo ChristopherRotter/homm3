@@ -7,7 +7,7 @@
 //! connections since T4d1 (by land, by a shipyard, by gates, by monoliths), their Border Guards
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
 //! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
-//! with T5e); steps 11 to 15 and the writer's content come with increments 5 to 7.
+//! since T5e); steps 11 to 15 and the writer's content come with increments 5 to 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -26,6 +26,7 @@ use crate::cells::Cells;
 use crate::choose::ChooseInput;
 use crate::generators::{GeneratorInput, ObjectGenerators, generator_spells};
 use crate::guards::{GuardInput, guard_creatures};
+use crate::hooks::quest_artifacts;
 use crate::junctions::{JunctionFault, JunctionInput, junctions};
 use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::mines::{MineInput, Mined, mines};
@@ -88,11 +89,6 @@ pub trait Trace {
     fn zone_memory(&mut self, _kind: MemoryZone, _index: usize) -> Option<ZoneMemory> {
         None
     }
-    /// Step `step` placed an object whose placed hook the port does not run yet (step 10's
-    /// Keymaster's Tent or quest artifact, its vtable's slot 2; stub RMG-STUB-4, E14 T5e): in
-    /// `faithful` the original's hook draws here, so the stream from here on is not the
-    /// original's.
-    fn hook(&mut self, _step: u8) {}
 }
 
 /// The trace that keeps nothing.
@@ -227,7 +223,7 @@ impl fmt::Display for GenerateError {
 }
 
 /// A generated map: so far what the frame and steps 1 to 10 make (stub RMG-STUB-1: steps 11 to
-/// 15 and the writer's content come with increments 5 to 7; RMG-STUB-4: step 10's placed hooks).
+/// 15 and the writer's content come with increments 5 to 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -282,10 +278,6 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace.zone_memory(kind, index)
     }
 
-    pub(crate) fn hook(&mut self, step: u8) {
-        self.trace.hook(step);
-    }
-
     /// A stream seeded with `seed` reporting to `trace` (the steps' unit tests).
     #[cfg(test)]
     pub(crate) fn new(seed: u32, trace: &'t mut T) -> Self {
@@ -319,7 +311,8 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// (inline, no draw); step 9, the zones' free cells joined again (`rmg_zone_paths_connect`
 /// 0x5405D0 once more, its carves placing the pending Border Guards they cross); step 10, the
 /// treasures (`rmg_zone_treasures_place` 0x547360 per zone generator: the bands, the piles built,
-/// guarded, placed and committed; a placed hook reported to the trace and not run, RMG-STUB-4).
+/// guarded, placed and committed, their placed hooks run: the seer huts and the Keymaster's
+/// Tents' guarded piles in near zones).
 ///
 /// # Errors
 ///
@@ -609,23 +602,22 @@ pub fn generate<T: Trace>(
             },
         );
         let limits = tables.type_limits();
+        let quests = quest_artifacts(core);
         treasures(
             &mut stream,
             &TreasureInput {
                 zones: &template.zones,
+                connections: &template.connections,
                 gens: &zones,
                 pile: PileInput {
                     choose: ChooseInput {
                         generators: &generators,
                         limits: &limits,
                         towns: &town_counts,
-                        // +0xF58 and +0x10B4 are the constructor's 0 and false until a quest
-                        // artifact's placed hook (`rmg_seer_hut_place`, E14 T5e) writes them.
-                        seer_prototype: 0,
-                        seers_blocked: false,
                     },
                     guards,
                 },
+                quests: &quests,
             },
             &mut cells,
             &mut objects,
