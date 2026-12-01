@@ -6411,8 +6411,8 @@ user's noted option (BAT-Q18, the ledger's Class line): nothing to read.
 
 **The creature bit `0x800`** (creatures 35, 74, 75) has one reader: shot_animation 0x43F523,
 which draws a ray instead of a projectile (E17 design §7.12). No rule reads it: §5 is corrected;
-`h3-harvest` leaves it out as "unidentified" (`UNHARVESTED_BITS`): out of scope for the rules
-(the clients'), the harvest's wording fix candidate D-6.
+`h3-harvest` leaves it out (`UNHARVESTED_BITS`): out of scope for the rules (the clients'). Its
+report and doc called it "unidentified" until 2026-12-01 (D-6: "a ray shooter").
 
 **The Faerie Dragon's F key under the Orb (BAT-Q32 (1)).** spell_target_cursor 0x59F700, the
 key path's aim, refuses Chain Lightning (19) at a hex whose stack's own side (+0xF4) is the
