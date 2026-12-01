@@ -1175,3 +1175,39 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
 - **The user's classes** (decision 26): the Overlap values are RMG-QUIRK-21's sixth item; the bit-27
   ring measured in T6b; the dry flood measured at T6d; four harmless.
 
+## T6b — steps 11 to 13: the rock underground, the shores, the obstacles (2026-12-01)
+
+- **Sandbox:** the VM restarted twice in the session (the setup's baseline lost after its tests had
+  passed, before coverage; CI's `master` stands for it, red only on `h3-sim`'s
+  `the_env_plays_the_town_map_to_its_end_of_days`, in the ai and battle lanes' inboxes). One oracle
+  run, `corpus --phases`, in two parts (the VM cut the first after 16 cases; the other 9 with
+  `--only`): 25 of 25 as `phases.txt`, the whole logs and dumps kept for the workers. The main
+  clone switched to the branch after T6a (one target dir: the disk).
+- **Worker 2** (`rock.rs`; RMG-TER-004, RMG-OBS-003): step 11 (`rmg_underground_rock_paint`
+  0x5439E0, two levels only) paints the underground's cells left for obstacles (free, not kept free,
+  no entrance, not rock) rock, one rectangle a cell, then per level-1 zone generator its rock cells
+  kept free or under an object its terrain, the painter flushed to the first such zone's terrain at
+  once; each cell tested on the map as painted so far. Step 12 (`rmg_map_shores_mark` 0x531310)
+  marks land beside water (bit 21). Equal at the first run: the 8 two-level cases' step 11 (2 892 to
+  45 701 draws), every case's step 12 dump. Survey §1.5's row and §2.4 corrected (the test is free,
+  not kept free, no entrance, not rock; the first level-1 zone's flush). `h3-pack-rmg`'s tests 230 s
+  before, 244 s after.
+- **Worker 3** (`obstacles.rs`; RMG-OBS-004 to -007): step 13 whole (`rmg_obstacles_fill` 0x537970,
+  `rmg_obstacle_fill_from` 0x5373A0, `rmg_obstacle_score` 0x536BC0, the depth grid 0x532E40, the
+  weight draw 0x5376AA); the 45 types a const table at 0x6408EC; each prototype's row and depth grid
+  computed up front. **Equal on 25 of 25 at the first run** (142 to 3 940 draws). A first straight
+  port cost 55 s per debug corpus pass; three exact shortcuts (the score's −5000 refusals and the
+  lands summed before its flags; prototypes whose +0x14 refuses the popped cell's land dropped; the
+  flags as bit sets, pass 2 over the flagged cells only) brought it to 15.8 s: `h3-pack-rmg`'s tests
+  238 s before, 302 s after. RMG-QUIRK-21's sixth item: off, the store at 0x536D34 skipped (a
+  blocking cell keeps flags 2 and 4: its Overlap value, its depth compared;
+  `the_overlap_column_is_read_only_with_the_cosmetic_flag_off`). Survey corrections: with no bit-26
+  cell the final pass does not run; the final pass makes cells kept free (27 set, 26 cleared); the
+  format tests refuse nothing (`rmg_objects_read` filtered the types before); the start cell and a
+  pending guard's keep bit 26; anchors may lie right of or below the map (tens a case, the oracle's
+  too: increment 7's writer, `TRAPS.md`).
+- **The bit-27 sea ring measured** (decision 26): the corpus 161 of 34 209 obstacles in 9 cases on
+  250 of 3 751 ring cells, 3 seas split (`m2-4p` 1 799 cells into 1 613, 169 and 2); 98 port-only
+  runs 9 seas split in 7 runs, 3 cutting off 10 cells or more. **The user:** RMG-QUIRK-31,
+  fix-optional, its own flag at T6d (decision 27).
+
