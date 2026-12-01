@@ -223,7 +223,7 @@ fn a_later_obstacle_keeps_off_an_earlier_ones_anchor() {
         }
     }
     // An obstacle that blocks its own anchor is no other's: the check holds it apart.
-    let own = |hexes: std::vec::Vec<u8>, anchor| h3_contracts::Obstacle {
+    let own = |hexes: Vec<u8>, anchor| h3_contracts::Obstacle {
         hexes,
         anchor: Some(anchor),
         kind: None,

@@ -197,12 +197,15 @@ fn casting_details(r: &BattleRuleset, rng: &mut Rng) -> HeroDetails {
 }
 
 // covers: BAT-MAG-034, BAT-GEO-003, BAT-GEO-004
-/// E04b T11b review (F-robust-2) on a battlefield the engine generates (grass, the obstacle
+/// E04b T11b review (F-robust-2) on a battlefield of the engine's obstacles (grass, the obstacle
 /// stream of seed 472; seed 888 until the E04c T10b review changed the generator): its first
 /// obstacle blocks hexes 60 and 61 from its anchor 59, which it does not block; the second is a
 /// one-hex obstacle placed on 59. In the default profile (quirk BAT-QUIRK-3 on) the removal of
 /// the first clears hex 59 too, so no hex leads to the second any more: once the others are
-/// removed, Remove Obstacle has no target and is not castable (it was, without a target).
+/// removed, Remove Obstacle has no target and is not castable (it was, without a target). Since
+/// the battle inbox's D-5 the generator keeps a piece off an earlier one's anchor (the original's
+/// 0x4660BD): it lays the second on 58, and the setup moves it (and the third) back, as a
+/// caller's setup may (BAT-GEO-003).
 #[test]
 fn remove_obstacle_keeps_a_target_while_it_is_castable() {
     let r = h3_pack_battle::compile(
@@ -217,13 +220,29 @@ fn remove_obstacle_keeps_a_target_while_it_is_castable() {
     let remove = r.spell_by_key("base:remove_obstacle").unwrap();
     let grass = r.terrain_by_key("base:grass").unwrap();
     let mut stream = Rng::for_stream(472, StreamId::OBSTACLES);
-    let obstacles = generate_obstacles(&r, grass, &mut stream);
+    let mut obstacles = generate_obstacles(&r, grass, &mut stream);
     let piece = |hexes: &[u8], anchor| (hexes.to_vec(), Some(anchor));
-    assert_eq!(
+    let layout = |obstacles: &[h3_contracts::Obstacle]| {
         obstacles
             .iter()
             .map(|o| (o.hexes.clone(), o.anchor))
-            .collect::<Vec<_>>(),
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        layout(&obstacles),
+        [
+            piece(&[60, 61], 59),
+            piece(&[58], 58),
+            piece(&[110, 111], 110)
+        ]
+    );
+    // The second and the third one hex to the left, each of its type's shape.
+    for (o, hexes) in obstacles[1..].iter_mut().zip([vec![59], vec![109, 110]]) {
+        o.anchor = Some(hexes[0]);
+        o.hexes = hexes;
+    }
+    assert_eq!(
+        layout(&obstacles),
         [
             piece(&[60, 61], 59),
             piece(&[59], 59),
