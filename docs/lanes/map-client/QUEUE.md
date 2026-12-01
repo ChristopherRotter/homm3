@@ -20,7 +20,7 @@ in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
 T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
-since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick.
+since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guards' fights).
 
 ### E24 M5 T6e — the guards' fights in play
 
@@ -35,15 +35,6 @@ since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick
   player's battles as recorded (`drawn`); the scoped verify.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
   were T4c's notices). **Status:** queued.
-
-### E24 M5 T6d — Auto Combat in play
-
-- **Scope:** `CLT-STUB-4`: the battle panel's Auto Combat in a live battle, the host playing the
-  human's side by the battle AI (the seat's request: this lane's change in `h3-battle-client`, a
-  `cross-lane` pull request with the user's consent of 2026-11-28).
-- **Acceptance:** a battle played under Auto Combat to its end in a hot-seat game; the scoped
-  verify.
-- **Depends on:** T6a. **Status:** queued.
 
 ### E24 M5 T7 — a whole game
 

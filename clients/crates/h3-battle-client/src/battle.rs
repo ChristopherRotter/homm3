@@ -98,6 +98,34 @@ pub trait Remote: core::fmt::Debug {
     fn turn_opening(&self) -> Option<&Observation> {
         None
     }
+    /// Whether the seat's other side plays its side's turns under Auto Combat on request (E24 M5
+    /// T6d: a host's seat of one human, `GameSeat`); a server's seat does not (its button
+    /// disabled, as when both players are human).
+    fn takes_auto(&self) -> bool {
+        false
+    }
+    /// Asks for the computer's command for the turn as Auto Combat plays it (E24 M5 T6d), `cast`
+    /// its hero's cast first; it waits for its answer as a command sent does.
+    ///
+    /// # Errors
+    /// The seat takes none ([`Remote::takes_auto`]) or no battle is open.
+    fn auto(&mut self, cast: bool) -> Result<(), String> {
+        let _ = cast;
+        Err("this seat plays no Auto Combat".into())
+    }
+    /// Auto Combat's question or offer asked instead of the command (E24 M5 T6d), waiting for
+    /// the human's answer.
+    fn question(&self) -> Option<crate::live::Question> {
+        None
+    }
+    /// The human's answer `ok` to the question or offer waiting (E24 M5 T6d).
+    ///
+    /// # Errors
+    /// None waits.
+    fn reply(&mut self, ok: bool) -> Result<(), String> {
+        let _ = ok;
+        Err("no question waits for an answer".into())
+    }
 }
 
 /// The battle sides a human plays at the battle seat `seat`: its own alone.
@@ -830,6 +858,13 @@ pub struct Battle<'g> {
     /// The index in the record of the server's `YourTurn` whose turn the mouse and the book have
     /// (E17 M5 T6b1: [`Battle::turned`]'s last; none while the seat has no turn to play).
     served: Option<usize>,
+    /// A seat's turn whose start Auto Combat's choice was made at (E24 M5 T6d): the index of its
+    /// `YourTurn` and whether Auto Combat handed it to the seat's host ([`Battle::auto_request`]);
+    /// a turn not handed over waits for the human's command.
+    decided: Option<(usize, bool)>,
+    /// The battle's turn (its index among the timeline's starts) whose hero's cast a seat asked
+    /// its host for under Auto Combat (E24 M5 T6d): once a turn.
+    cast_asked: Option<usize>,
     /// How many of the record's messages were events when [`Battle::turned`]'s last turn was
     /// served: a turn served again with none since (a re-join's `YourTurn`) replaces it.
     served_events: Option<usize>,
@@ -1221,6 +1256,8 @@ impl<'g> Battle<'g> {
             fight,
             served: None,
             served_events: None,
+            decided: None,
+            cast_asked: None,
             entered: None,
             head,
             panels: Panels::new(snapshot, &[], Vec::new()),
@@ -1467,8 +1504,17 @@ impl<'g> Battle<'g> {
     /// the press is that turn's), nor playing the computer's cast for its hero (E17 M6 T5b1: the
     /// original reads no stop on that turn, the key reaching the turn after the cast; here it is
     /// dropped, as a press while an action plays on a human's turn).
+    /// E24 M5 T6d: a host's seat the same ([`Remote::takes_auto`]), its human's turn the one
+    /// whose start Auto Combat left to the human ([`Battle::auto_request`]).
     pub fn auto_on(&self) -> bool {
-        if !matches!(self.fight, Some(Fight::Here(_))) || self.waiting() {
+        let human_waits = match &self.fight {
+            Some(Fight::Here(_)) => self.waiting(),
+            Some(Fight::Server(_)) if self.takes_auto() => {
+                (self.served).is_some_and(|index| self.decided == Some((index, false)))
+            }
+            _ => return false,
+        };
+        if human_waits {
             return false;
         }
         let timeline = self.played.timeline();
@@ -1529,6 +1575,21 @@ impl<'g> Battle<'g> {
         let auto = self.auto();
         let plays = auto.plays(turn, at);
         let cast = switched && auto.asks_cast_at(turn, at, self.boxes_at(usize::MAX), Bugs::Fixed);
+        // A host's seat (E24 M5 T6d): the host plays the turn, its hero's cast first when asked
+        // (in the client's profile only on a turn Auto Combat plays, CLT-Q62).
+        if let Some(Fight::Server(remote)) = &self.fight {
+            let remote = *remote;
+            if plays {
+                remote.borrow_mut().auto(cast)?;
+                if cast {
+                    self.cast_asked = Some(turn);
+                }
+                self.decided = self.served.map(|index| (index, true));
+                self.served = None;
+            }
+            self.panels = self.panel()?;
+            return Ok(true);
+        }
         if let Some(live) = Fight::here(self.fight.as_mut()) {
             live.set_auto(plays);
             if cast {
@@ -1564,13 +1625,14 @@ impl<'g> Battle<'g> {
     /// it; whether it opened (none waits, or a box is open: [`Battle::poll`] opens it once that
     /// one closed). Without the text tables or the side's view it cannot be shown: the question
     /// is answered Cancel (the battle fights on; never a battle waiting on a box it cannot
-    /// show); the offer's gold, its DEF not loaded, is left out. *Not built* for a seat on a
-    /// server: it plays no Auto Combat (`Battle::takes_auto`), so asks no question.
+    /// show); the offer's gold, its DEF not loaded, is left out. A server's seat plays no Auto
+    /// Combat (`Battle::takes_auto`), so asks no question; a host's seat's question is its host's
+    /// (E24 M5 T6d, [`Remote::question`]), the box over the seat's battle idling at its end.
     ///
     /// # Errors
     /// The answer's, played (`Battle::answer`).
     fn open_question(&mut self, at: u32) -> Result<bool, String> {
-        let Some(question) = Fight::here_ref(self.fight.as_ref()).and_then(Live::question) else {
+        let Some(question) = self.question() else {
             return Ok(false);
         };
         if self.message.is_some() {
@@ -1614,6 +1676,17 @@ impl<'g> Battle<'g> {
     /// since the question opened (`Growing::hold`: its outline kept, no idle step, the loop's one
     /// tick at the answer; recorded); or the offer's box opens at once. Whether anything changed.
     pub fn answer(&mut self, at: u32, ok: bool) -> Result<bool, String> {
+        // A host's seat (E24 M5 T6d): the answer goes to the host, whose command (or offer) comes
+        // with the seat's next messages.
+        if let Some(Fight::Server(remote)) = &self.fight {
+            let remote = *remote;
+            if remote.borrow().question().is_none() {
+                return Ok(false);
+            }
+            remote.borrow_mut().reply(ok)?;
+            self.asked_at = None;
+            return Ok(true);
+        }
         let (Some(live), Played::Waiting(..)) = (Fight::here(self.fight.as_mut()), &self.played)
         else {
             return Ok(false);
@@ -1665,14 +1738,20 @@ impl<'g> Battle<'g> {
     }
 
     /// Whether the battle takes Auto Combat's switch at all: fought here (not on a server, E17 M5
-    /// T6b1, *provisional*: the M5 review list), not both sides human (0x46BB40). Its button is
-    /// drawn disabled otherwise (T8b2, R5c-7).
+    /// T6b1, *provisional*: the M5 review list) or by a host's seat of one human (E24 M5 T6d:
+    /// [`Remote::takes_auto`], the host playing the turns), not both sides human (0x46BB40). Its
+    /// button is drawn disabled otherwise (T8b2, R5c-7).
     fn takes_auto(&self) -> bool {
         let both = self
             .turned
             .last()
             .is_some_and(|t| t.observation.sides.iter().all(|s| s.human));
-        matches!(self.fight, Some(Fight::Here(_))) && !both
+        let seat = match &self.fight {
+            Some(Fight::Here(_)) => true,
+            Some(Fight::Server(remote)) => remote.borrow().takes_auto(),
+            None => false,
+        };
+        seat && !both
     }
 
     /// A key or a mouse button pressed at `at` while Auto Combat is on (E17 M5 T4c1): it stops as
@@ -1808,11 +1887,8 @@ impl<'g> Battle<'g> {
         // Auto Combat's question come while another box was open (a held popup): opens once none
         // is, not before its own time (E17 M6 T5b2a's review: never a battle waiting on a box
         // not shown).
-        if self.message.is_none()
-            && Fight::here_ref(self.fight.as_ref())
-                .and_then(Live::question)
-                .is_some()
-        {
+        // A host's seat's the same (E24 M5 T6d).
+        if self.message.is_none() && self.question().is_some() {
             let end = self.timeline().end;
             return self.open_question(at.max(end));
         }
@@ -1826,10 +1902,54 @@ impl<'g> Battle<'g> {
         }
         let mut changed = grew && self.take_served(Some(at))?;
         changed |= self.serve_turn();
+        changed |= self.auto_request(at)?;
         if changed {
             self.follow()?;
         }
         Ok(changed)
+    }
+
+    /// Auto Combat's question or offer waiting for the human's answer (E17 M6 T5b2a): the battle
+    /// fought here's, a host's seat's (E24 M5 T6d).
+    fn question(&self) -> Option<crate::live::Question> {
+        match self.fight.as_ref()? {
+            Fight::Here(live) => live.question(),
+            Fight::Server(remote) => remote.borrow().question(),
+        }
+    }
+
+    /// Auto Combat's choice for a host's seat's turn as it starts (E24 M5 T6d, design §5.36 of
+    /// E24; [`Battle::play_next`]'s for a battle fought here): once the clock `at` reaches the
+    /// served turn's start (its last action's end), once a turn, Auto Combat playing it (switched
+    /// on, no stop read by then, its stack playing itself) hands it to the host
+    /// ([`Remote::auto`]: its hero's cast first when the turn's start asks it, once a turn), the
+    /// turn the seat's no longer; else it waits for the human's command. Whether it was handed.
+    ///
+    /// # Errors
+    /// The seat's ([`Remote::auto`]); the panel's.
+    fn auto_request(&mut self, at: u32) -> Result<bool, String> {
+        let (Some(Fight::Server(remote)), Some(index)) = (&self.fight, self.served) else {
+            return Ok(false);
+        };
+        let remote = *remote;
+        let decided = self.decided.is_some_and(|(i, _)| i == index);
+        if decided || !self.takes_auto() || at < self.played.timeline().end {
+            return Ok(false);
+        }
+        let (plays, cast) = self.auto_turn(false);
+        self.decided = Some((index, plays));
+        if !plays {
+            return Ok(false);
+        }
+        let k = self.played.timeline().turns.len();
+        let cast = cast && self.cast_asked != Some(k);
+        remote.borrow_mut().auto(cast)?;
+        if cast {
+            self.cast_asked = Some(k);
+        }
+        self.served = None;
+        self.panels = self.panel()?;
+        Ok(true)
     }
 
     /// The seat's record's messages not taken yet join the battle's (E17 M5 T6b1): each one's
@@ -1965,10 +2085,12 @@ impl<'g> Battle<'g> {
     fn own_view(&self) -> Option<Observation> {
         match self.fight.as_ref()? {
             Fight::Here(live) => live.own_view(),
-            Fight::Server(_) => self
-                .served
-                .and_then(|_| self.turned.last())
-                .map(|t| t.observation.clone()),
+            // E24 M5 T6d: also while the host's question waits (the turn handed over).
+            Fight::Server(remote) => (self.served.is_some()
+                || remote.borrow().question().is_some())
+            .then(|| self.turned.last())
+            .flatten()
+            .map(|t| t.observation.clone()),
         }
     }
 
@@ -2175,16 +2297,18 @@ impl<'g> Battle<'g> {
     /// The panel over the record so far, its log through the mouse's hints and the scrolls once
     /// the mouse moved (else the timeline's own), Auto Combat as the window switched it (E17 M5
     /// T4c1), its button disabled on a server's seat (T8b2, R5c-7: the window takes no switch
-    /// there, review item 55, as the original's when both players are human).
+    /// there, review item 55, as the original's when both players are human) but a host's seat
+    /// of one human's (E24 M5 T6d).
     fn panel(&self) -> Result<Panels, String> {
         let mut panels = self.logged_panel()?;
         if let Some(snapshot) = self.record.first_snapshot() {
             panels = panels.with_auto(snapshot, self.auto(), Bugs::Fixed);
         }
-        // A whole game's battle played live (E17 M7 T3b2) the same: the computer's choices for
-        // the human's side need the battle's state, which only the host's game holds.
-        // stub: CLT-STUB-4
-        if matches!(self.fight, Some(Fight::Server(_))) {
+        // A whole game's battle played live (E17 M7 T3b2) takes it since E24 M5 T6d: its host,
+        // which holds the battle's state, plays the human's side under Auto Combat on request.
+        if let Some(Fight::Server(remote)) = &self.fight
+            && !remote.borrow().takes_auto()
+        {
             panels = panels.without_switch();
         }
         Ok(panels)
