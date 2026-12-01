@@ -1427,7 +1427,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases draw their mines' prototypes as the port; with the drawn mine's own width every case's resource coins diverge at its first sawmill (5 wide), with the class's last template's they all equal the oracle's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases draw their mines' prototypes as the port; with the drawn mine's own width every case's resource coins diverge at its first mine wider than 3 (a sawmill is 5 wide), with the class's last template's they all equal the oracle's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
   confidence = "high"
 
 [[rule]]

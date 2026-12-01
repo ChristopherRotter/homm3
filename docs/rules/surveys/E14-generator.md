@@ -1381,8 +1381,36 @@ empties the list; one drawn. The cell below the entrance is made free; **its gua
 + the map's (+0x10BC) − 3, clamped 0 to 5), none when the zone's strength is 0 (n) or the value under
 2000, by `rmg_guard_monster_create` on the cell below the entrance when it is empty. Then a resource
 prototype of the same resource (type 79) and, per cell of the row below the footprint from x − width
-to x + 1, while at most 2 are placed, `rand() & 1`: on 0 a resource where `rmg_map_can_place` allows
+(the class's last template's, (d) below) to x + 1, while at most 2 are placed, `rand() & 1`: on 0 a resource where `rmg_map_can_place` allows
 (at most 3). After all zones: progress +3900; then the towns are counted (§1.5) and step 9 runs.
+
+**Step 8 as ported (T5b; `h3-rmg`'s `mines.rs`, RMG-MIN-001 to -006).** Read again where the port
+needed it: (a) the near flag is a byte the first try of wood and of ore sets; a success clears it, a
+failure ends the resource there (no try away from the town). (b) The candidates' terrain test is
+`std::bitset<10>::test` 0x5166E0 on +0x18 alone (no page-4/5 exception, unlike
+`rmg_prototype_draw`). (c) The object (0x1C bytes, `rmg_dwelling_object_vtable`) is made before the
+site search, its prototype's use count +1; a mine without a site is deleted (the count back, slot 0
+`rmg_object_derived_delete`). (d) **The template the rest reads is stale:** both candidate loops write
+`[ebp-0x14]` per prototype of the class (0x5459F5, 0x545A5D) and the draw never updates it, so the
+entrance offsets of the cell kept free and guarded (0x545B7E) and the width of the resources' row
+(0x545CA9) are the class's last prototype's, not the drawn mine's. In SoD's table the last is a
+sulfur mine (`AVMsulf0`, 3 wide) and every mine's entrance is (1, 0): only the width differs, the
+row spanning x − 3 to x + 1 below every mine (a sawmill is 5 wide; the oracle confirms it, every
+case's coins diverging at its first mine wider than 3 with the drawn width). (e) The site search:
+the box from the least corner plus the footprint's width and height less 1; the cell's zone byte tested
+before `rmg_map_can_place`, the near test after it; a nearer squared distance resets the greatest
+count and distance so far to 0 (not to the spacing; near tries have spacing 0); the object
+distance is the anchor's (+0x20 bits 0-15), not the entrance's; the outline (computed first) counts
+cells on the map with dy ≤ 0. (f) The guard's cell's monster is made for the zone generator of that
+cell's zone byte (+0x10E4, unchecked; the zone's own where the stale entrance is the drawn one's,
+the cell `rmg_map_can_place` tested). (g) The resources: one prototype drawn for the zone
+generator's terrain (none: no coin); rows y + 1 up to min(height, y + 2), columns max(0, x − width)
+up to min(the map's width, x + 2), both ends excluded, the count tested
+before each coin (the coin is `rand() % 2`'s signed form). Faults reachable only with other data: a
+mine line without an entrance (offsets 8, 6) keeps free a cell off the map (RMG-QUIRK-4's class);
+a footprint past the masks' 48 bits throws in `rmg_prototype_outline` before any test. The guard
+values are the code's immediates (0x5DC, 0x1B58, 0xDAC), kept as code like step 5's 82944 until the
+harvest writes the generator's immediates to the packs.
 
 **Step 10, treasures** (per zone generator, water zones included; progress 6900 / zones each). The
 zone's three bands (low, high, density: columns 67-75) count when high ≥ 100 and density > 0;
@@ -1634,6 +1662,14 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   does not test its map cell's zone, where `rmg_map_outline_clear` counts a cell of another zone
   closed: the way in may be a kept-free cell of a neighbouring zone (the only one when the zone's own
   cells beside that entrance are closed).
+- *(T5b, not classified yet.)* `rmg_mine_place` reads the entrance offsets and the width of the
+  class's last mine prototype (its stale `[ebp-0x14]`), not the drawn mine's: the cell kept free and
+  guarded below the entrance, and the resources' row (x − width to x + 1), follow that template. In
+  SoD's table (last a sulfur mine, 3 wide; every mine's entrance at (1, 0)) only the row differs:
+  below a 4- or 5-wide mine (sawmills, some crystal and gold mines) the resources go on its right
+  part only, never below its leftmost one or two columns. Every corpus case has such a mine (the
+  oracle's coins confirm the stale width); a table whose mines' entrances differ would guard and
+  keep free a cell beside the entrance instead.
 
 **Not read:** the increments of `rmg_prototype_depth_grid`'s values (only that they order two
 obstacles); what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
@@ -2558,12 +2594,12 @@ Reads: step 6's passage points. Floats: lengths. Limits: one pass per point.
 
 | Id | Rule | Draws (sites, in order) | § |
 |---|---|---|---|
-| RMG-MIN-001 | Per zone, resources 0–6: least mines at spacing 0 until a failure; a start zone's first wood and ore near its town. | MIN-003's | §2.4 |
+| RMG-MIN-001 | Per zone, resources 0–6: least mines at spacing 0 until a failure; a start zone's first wood and ore near its town (a failure there ends the resource). | MIN-003's | §2.4 |
 | RMG-MIN-002 | Then by density as TWN-004 (82944 / S). | MIN-003's | §2.4 |
-| RMG-MIN-003 | A mine: prototypes (53) of the resource allowed on the terrain, else all; one drawn; site, guard, resources. | 0x545AA8 %prototypes | §2.4 |
-| RMG-MIN-004 | Site: box row by row, placeable; near the town entrances 4..200 away (squared ≤ 144 as 144), the least; skipped below the best distance so far (first the spacing) or best obstacle-outline count (≤ 5); a better one empties the list; cell below the entrance freed. *(QC: running best)* | 0x54591A %kept | §2.4 |
+| RMG-MIN-003 | A mine: prototypes (53) of the resource allowed on the terrain (+0x18 alone), else all; one drawn; site; then the class's last template's entrance and width read, not the drawn one's: the cell below kept free, guard, resources. *(QC: stale template, T5b)* | 0x545AA8 %prototypes | §2.4 |
+| RMG-MIN-004 | Site: box row by row, placeable; near the town entrances 4..200 away (squared ≤ 144 as 144), the least, a nearer one resetting the bests to 0; skipped below the best anchor distance so far (first the spacing) or best obstacle-outline count (≤ 5, dy ≤ 0); a better one empties the list. *(QC: running best)* | 0x54591A %kept | §2.4 |
 | RMG-MIN-005 | Guard: value 1500 (wood, ore), 7000 (gold), 3500, index zone + map strength − 3 (0..5); none at strength 0 or < 2000; monster below the entrance. *(QC: index differs from connections')* | CON-021's | §2.4 |
-| RMG-MIN-006 | Resources: a prototype (79) drawn; per cell of the row below, x − width..x + 1, while ≤ 2 placed, a coin: 0 places one. | 0x546154; per cell 0x545D0C &1 | §2.4 |
+| RMG-MIN-006 | Resources: a prototype (79) drawn; per cell of the row below, x − width (the class's last template's: 3)..x + 1, while ≤ 2 placed, a coin: 0 places one. | 0x546154; per cell 0x545D0C &1 | §2.4 |
 | RMG-CON-022 | Then the towns counted; step 9 runs CON-009–011 once more. | CON-011's | §1.5, §2.3 |
 
 Reads: least mines, densities, strengths, town entrances. Floats: trunc(sqrt(f64(82944 / S))).
