@@ -6283,5 +6283,27 @@ unless the user decided it.
   - The other human's hero two tiles away is not drawn (Blue's day 7, Red's day 8, at the start
     and after a walk): `SRV-STUB-3` as T7a's fold found, seen.
   - Blue's day 8, its hero beaten in Red's turn: the cover came and went with no "Blue's turn."
-    box (GENRLTXT 14), straight to the week's box; every other turn showed it. Not read yet: for
-    T8 (its queue entry).
+    box (GENRLTXT 14), straight to the week's box; every other turn showed it. Read and fixed at
+    T8 (§5.40).
+
+### 5.40 M5's closure (M5 T8)
+
+Kept whole by the user at its start (2026-12-01): the box T7b found, six fresh reviewers one area
+at a time, their findings fixed or asked, M5's review list; the user's checkpoint (the list and the
+hand test) waits for the client lane's "Begin calls play" (the user, at T8's start), so the hand
+test starts from the shell's Begin. *Provisional* below unless the user decided it.
+
+- **A live view's input is the player's alone.** T7b's Blue on day 8 (week 2's first day) saw its
+  cover with no box. Not the beaten hero: a live view is set up as a record's (`paint::for_live`
+  through `for_played`), whose director (`h3_map_view::director`, E24 M4 T4c) answers every box
+  the record's start opens with Enter when no command answers it: the new week's message at
+  402 ms (press) and 462 ms (release). In play the hot seat's cover box opens first
+  (`Painter::play_seat`), so that Enter closed "Blue's turn." (Red's day 8 too: T7b's file pressed
+  Return once more there, closing the week's box, and its next Return fell on the map). Read with
+  the window's own report (`--check`'s headless loop agreed with the window: the director's input
+  is the replay's) and a scratch build printing the box's closes. **Fixed:** `for_live` drops the
+  director's input (a live view's record since its last leave holds none of the viewer's
+  commands, so the only input it made was such an answer; `live_after` no longer waits for it
+  either). The test `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Blue's day-8 view
+  on the shipped map; skipped without the installation) fails without it.
+  `judgement-day.window.txt` presses Return for Blue's day-8 cover box (one line).
