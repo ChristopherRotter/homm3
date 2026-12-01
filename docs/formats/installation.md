@@ -6308,8 +6308,9 @@ cast one first.
 or hero_offense 0x4E42B0, 0 without the skill) times `f32(base)` plus `f32(B)`, truncated
 (crt_ftol, 0x443759), then the Bless specialist's bonus (0x443776). At a rate of 0 the sum `B`
 still goes through an `f32`, which changes it only above 2^24. `Strike::staged_one` (Q-0005's
-staged arithmetic, BAT-DMG-002, BAT-HER-004) skips the step at a rate of 0. Fix candidate D-2
-(only past 2^24: a stack's summed base damage above about 3.7 million).
+staged arithmetic, BAT-DMG-002, BAT-HER-004) skipped the step at a rate of 0 (only past 2^24: a
+stack's summed base damage above about 3.7 million); since 2026-12-01 (D-2) it runs it whenever
+the striker's controller has a hero (`Strike::hero`).
 
 **Rolls at 0 and 100, and the orders (r1).** `random_between` 0x50B230 draws one `rand()` for
 `a < b` and none for equal bounds (0x50B236). The original draws these whatever the chance:

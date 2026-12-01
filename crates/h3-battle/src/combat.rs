@@ -327,6 +327,7 @@ fn strike_inputs(
     let heroes = &state.heroes;
     let own = hero::damage(heroes, striker.controller());
     inputs.hero_bonus = if ranged { own.ranged } else { own.melee };
+    inputs.hero = heroes[striker.controller().index()].is_some();
     inputs.hero_reduction = hero::damage(heroes, victim.controller()).reduction;
     (inputs, flags)
 }
