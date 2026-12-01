@@ -2075,3 +2075,215 @@ duration = 1
 sound = true
 seed = 1
 why = "a two-minute turn's first warnings: 1.5 minutes at a quarter of it (GENRLTXT 630), 59 seconds at a minute left"
+
+# A human's attack on another human in a hot seat (E24 M5 T6b, design §5.34; played since T6c):
+# Red and Blue humans, no computer, Red's turn on day 1; no box and no cover, the map's fade out
+# and the battle at once (a switch, as a monster's from beside); the battle played by a plan of
+# both sides (`h3adv.fight`'s table: Auto Combat plays no battle of two humans; each turn's screen
+# kept apart as `<out>/turn<ms>-<k>-<side>.npz`, the panel in the acting side's colours). Two runs
+# gave the same timeline, samples and kept frames, and live parts the same but for
+# `river_cycles` once (no water on the map: the palette's phase changes no pixel). The engine's
+# script plays both sides to the same outcome by its own hexes (Red wins without losses, the
+# recording's experience); the record played is Red's view.
+
+[[sequence]]
+id = "seat-human-hero"
+situation = "seq-seat-human-hero"
+ms = 2800
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+hero_speed = 3
+battle = { attack = "Skeleton", by = "attacker", then = "attack" }
+why = "Red's hero attacks Blue's in Red's turn of a hot seat: a click on Blue's hero shows the route ending in the attack's cross, a second walks it (two steps); no box and no cover, the map's fade out and the battle at once; the battle played by both humans (the Wights fly, the Skeleton defends, the panel in the acting side's colours, Auto Combat disabled) and won without losses; the result window, Red's only (Red's colours, 506 experience); its Enter, the return to Red's view, Blue's hero fading out (the hero lost), Red's hero at the walk's end"
+inputs = [
+    { at = 100, click = [312, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [312, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+script = [
+    "0 move 0 9,12,0 10,12,0 11,12,0",
+    "0 battle move 90",
+    "1 battle defend",
+    "0 battle move 94",
+    "1 battle defend",
+    "0 battle attack 1 99",
+]
+
+[[sequence]]
+id = "seat-human-town"
+situation = "seq-seat-human-town"
+ms = 2100
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+hero_speed = 3
+battle = { attack = "Skeleton", by = "attacker", then = "attack" }
+why = "Red's hero besieges Blue's town that no hero defends in Red's turn of a hot seat: a click on its entrance shows the route, a second walks it (one step, then the entrance's visit from beside); no box and no cover, the map's fade out and the siege at once; played by both humans (the Catapult by itself, the Wraiths fly over the walls, the Skeletons defend, the panel in the acting side's colours, Auto Combat and Surrender disabled) and won without losses; the result window, Red's only (Red's colours, 512 experience, the Skeleton's portrait for the defender); its Enter, the return to Red's view: the town taken (Red's flags, minimap and town list), no town screen, Red's hero beside the entrance"
+inputs = [
+    { at = 100, click = [280, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [280, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+script = [
+    "0 move 0 12,13,0 12,12,0",
+    "0 battle move 93",
+    "1 battle defend",
+    "0 battle attack 2 82",
+]
+
+# A computer's attack on a human in a hot seat (E24 M5 T6b, design §5.34; played since T6c): Red
+# and Blue humans, Tan the computer, Red the defender (not Blue, the last human shown and the
+# highest human colour: whose colours the cover, the box and the result window take); each battle
+# played by `battle = "auto"` (Auto Combat plays Red's side, the computer its own). A second run's
+# live part differs from the first's in its palette steps at 0 alone (`cycles`, `river_cycles`:
+# the load's real time, the lane's trap). The engine's script plays Red's and Blue's End Turns,
+# Tan's walk (in moves its explored tiles allow) and both sides of the battle to the recording's
+# outcome by its own hexes (`seat-defend-level`'s seed draws the recording's level-up; since T6c's
+# frames Tan's 20 Archers split as the original's computer split them before the siege and the
+# garrison's battle, `army split` into seven stacks of 3, 3, 3, 2, 3, 3, 3: the battle's start
+# the recording's `[[battle]]` start, its Peasants shot dead by the first three or two); the record
+# played is Red's view, the start, the turns and the computer's walk the recording's (a hot seat's
+# record whose recording hands the seat over: the record is one human's).
+
+[[sequence]]
+id = "seat-defend-hero"
+situation = "seq-seat-defend-hero"
+ms = 14000
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "Tan, the computer, attacks Red's hero after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with Red's crest; its OK, the battle played by Auto Combat and lost, the result window; the return to the computer's screen (Red's hero gone), Tan's turn's end and Red's hand-over on day 2, its cover and box"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+]
+script = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 move 2 4,29,0 4,28,0 4,27,0 4,26,0",
+    "2 move 2 4,25,0 4,24,0 4,23,0",
+    "2 move 2 4,22,0 4,21,0 4,20,0",
+    "2 battle move 91",
+    "0 battle defend",
+    "2 battle move 96",
+    "0 battle defend",
+    "2 battle attack 1 99",
+    "2 answer level-up first",
+    "2 end-turn",
+]
+
+[[sequence]]
+id = "seat-defend-town"
+situation = "seq-seat-defend-town"
+ms = 17200
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "Tan besieges Red's town that no hero defends after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with the word 49 \"Town\" and Red's crest; its OK, the siege played by Auto Combat and lost in its first round (the Archers' shots), the result window; the return to the computer's screen, the town Tan's (town_visit after the return), Tan's turn's end and Red's hand-over on day 2, its cover and box; its OK, Red's screen on Red's island hero: the town's new flag"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+    { at = 12800, keydown = "Return" }, { at = 12860, keyup = "Return" },
+]
+script = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 army split 2:0 2:1 3",
+    "2 army split 2:0 2:2 3",
+    "2 army split 2:0 2:3 2",
+    "2 army split 2:0 2:4 3",
+    "2 army split 2:0 2:5 3",
+    "2 army split 2:0 2:6 3",
+    "2 move 2 4,32,0 4,31,0 4,30,0 4,29,0",
+    "2 move 2 4,28,0 4,27,0 4,26,0 4,25,0",
+    "2 move 2 4,24,0 4,23,0 4,22,0 4,21,0 4,20,0",
+    "2 battle shoot 8 100",
+    "2 battle shoot 8 100",
+    "2 battle shoot 8 100",
+    "2 end-turn",
+]
+
+[[sequence]]
+id = "seat-defend-garrison"
+situation = "seq-seat-defend-garrison"
+ms = 17200
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "Tan attacks Red's garrison object (class 33) on its way to Red's town after Blue's End Turn (its walk out of the viewer's sight, in that millisecond): the cover, NewWeek.wav and GENRLTXT 48's box with the word 430 \"garrison\" and Red's crest; its OK, the battle played by Auto Combat and lost in its first round (the Archers' shots), the result window; the return to the computer's screen, Tan's turn's end and Red's hand-over on day 2, its cover and box; its OK, Red's screen on Red's island hero: the garrison's new flag"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+    { at = 12800, keydown = "Return" }, { at = 12860, keyup = "Return" },
+]
+script = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 army split 2:0 2:1 3",
+    "2 army split 2:0 2:2 3",
+    "2 army split 2:0 2:3 2",
+    "2 army split 2:0 2:4 3",
+    "2 army split 2:0 2:5 3",
+    "2 army split 2:0 2:6 3",
+    "2 move 2 4,23,0 4,22,0 4,21,0 4,20,0",
+    "2 move 2 4,19,0 4,18,0 4,17,0 4,16,0 4,15,0",
+    "2 battle shoot 7 100",
+    "2 battle shoot 7 100",
+    "2 answer close",
+    "2 end-turn",
+]
+
+[[sequence]]
+id = "seat-defend-level"
+situation = "seq-seat-defend-level"
+ms = 14600
+hot_seat = ["Red", "Blue"]
+sound = true
+seed = 1
+computer_speed = 3
+blackout = 0
+battle = "auto"
+why = "seat-defend-hero's attack lost by the computer: Red's hero wins and reaches level 2, its level-up dialog over the uncovered map in Tan's turn (the left offer taken by its key 1, the OK by Enter); Tan's hero gone, Tan's turn's end and Red's hand-over on day 2, its cover and box"
+inputs = [
+    { at = 100, keydown = "e" }, { at = 160, keyup = "e" },
+    { at = 300, keydown = "Return" }, { at = 360, keyup = "Return" },
+    { at = 7440, keydown = "e" }, { at = 7500, keyup = "e" },
+    { at = 7700, keydown = "Return" }, { at = 7760, keyup = "Return" },
+    { at = 12300, keydown = "Return" }, { at = 12360, keyup = "Return" },
+    { at = 12800, keydown = "1" }, { at = 12860, keyup = "1" },
+    { at = 13000, keydown = "Return" }, { at = 13060, keyup = "Return" },
+]
+engine_seed = 55
+script = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 move 2 4,29,0 4,28,0 4,27,0 4,26,0",
+    "2 move 2 4,25,0 4,24,0 4,23,0",
+    "2 move 2 4,22,0 4,21,0 4,20,0",
+    "0 battle shoot 0 86",
+    "2 battle defend",
+    "0 battle shoot 0 86",
+    "2 battle defend",
+    "0 battle shoot 0 86",
+    "0 answer level-up first",
+    "2 end-turn",
+]

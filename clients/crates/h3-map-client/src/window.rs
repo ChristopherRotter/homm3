@@ -972,7 +972,7 @@ pub(crate) fn window(
     }
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
-        for n in start.finds.iter().flat_map(Found::battles) {
+        for n in start.fights() {
             if let Some(k) = list.began(n)
                 && let Some(screen) = battles::first_frame(list, k, &mut lines)?
             {
@@ -1971,7 +1971,9 @@ pub(crate) fn window(
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
-            let (sound, shown) = battles::host(&mut *win, list, k, sound, run, &mut lines)?;
+            let viewing = start.viewing(n);
+            let (sound, shown) =
+                battles::host(&mut *win, list, (k, viewing), sound, run, &mut lines)?;
             // A plain cut's return (an answer's battle, a walk's no switch handed over) plays the
             // loops and the map's track again (E24 M5 T6a, design §5.24, §5.33); a switch's the
             // map's return does.

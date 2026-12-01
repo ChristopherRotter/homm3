@@ -423,6 +423,24 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "TWN-VEW-005"
+title    = "The views of the town's trades: the windows with their place, the stock in its window alone"
+context  = "town"
+status   = "implemented"
+summary  = "A town's market window and its University are the window's player's open decisions (TWN-MKT-002, TWN-UNI-001), seen by that player alone as E08's: the market's view (GAM-DEC-011's `MarketView`) gives the window's hero (a town's visitor, its garrison hero with `TWN-QUIRK-15`'s flag off, or none at an own town's Marketplace), its place (`MarketSeen::Town`: the town by its id, a map market by type and anchor), what the window offers at the trader's count (the screens, the count, the lots, the Artifact Merchants' stock with its prices, the artifact sale's places) and the transfer's recipients; the University's view (GAM-DEC-006's) its place (`UniversityPlace::Town`), the student, the skills it offers and the price. The stock is seen only there, by the window's owner while the decision is open: no event tells another player that a purchase emptied an entry. `MarketOpened` and `UniversityOpened` name their place to the window's player alone; a trade, a sale, a purchase, a war machine, a boat and a transformation tell their changes with E08's events to whom E08 tells them (`ResourceGained` to a transfer's recipient alone, `BoatBuilt` by the fog, `StackChanged` and `HeroChanged` to the owner and the viewers who see the army or the hero), so the protocol's fold gate covers each. The town view (TWN-VEW-004) is unchanged: the buildings that trade are its standing ones. At an ally's visit (E10 T3c2) the window and its view are the visiting player's. E09 T58a1 (the market's place), T58b (the sale's places), T59b1 (the University's place): `h3_game`'s `town::market::open` and `town::university::open` open the decisions whose views `h3_game::observe` builds."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T52; survey E09-trades.md sections 2.2 and 3.3): the town's three market entries (town_artifact_merchants_trade 0x5E9D20, town_marketplace_trade 0x5E9FE0, town_freelancers_guild_trade 0x5E9EA0) open the map's market window (market_window_run 0x5EA130) with the game's one stock (+0x1F664) as market_artifacts, shown on screen 2 to the current player alone; the University's town entry runs the map's dialog (survey section 6)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 101 (call 6: the stock seen only in its window) and 114 (the views and events), E09 decisions 209, 210 and 213; ADR-0016's town amendment (E09 T55); docs/06-security.md's town lines"
+  confidence = "high"
+
+[[rule]]
 id       = "TWN-SET-001"
 title    = "A player's factions at the start"
 context  = "town"

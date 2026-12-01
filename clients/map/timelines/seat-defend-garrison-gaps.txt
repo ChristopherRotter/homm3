@@ -1,0 +1,59 @@
+# The record's gaps from the original's timeline (E24 M5 T6c, design §5.34): `h3-map-view
+# sequences seat-defend-garrison --record` plays the sequence from its script's engine record and lists
+# its timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in
+# order; they must be these.
+# MCL-Q81: the palettes' first step after the battle's return, 20 ms after the map is back in the
+# viewer (`battle-*`'s), came 40 ms after it here (the harness's battle runs on real time, its
+# pending step written back), and every step after it 20 ms later than ours.
+# MCL-Q82: the walk group a hot seat's start leaves (Blue's first start keeps the one before,
+# ours its selected hero's; Red's day-2 start or its hand-over after the computer's turn sets it):
+# not read.
++ 4360 walk 2 0 0 0
+- 12550 cycles 61 61
++ 12530 cycles 61 61
+- 12750 cycles 62 62
++ 12730 cycles 62 62
+- 12950 cycles 63 63
+- 13150 cycles 64 64
+- 13350 cycles 65 65
+- 13550 cycles 66 66
+- 13750 cycles 67 67
+- 13950 cycles 68 68
+- 14150 cycles 69 69
+- 14350 cycles 70 70
+- 14550 cycles 71 71
+- 14750 cycles 72 72
+- 14950 cycles 73 73
+- 15150 cycles 74 74
+- 15350 cycles 75 75
+- 15550 cycles 76 76
+- 15750 cycles 77 77
+- 15950 cycles 78 78
+- 16150 cycles 79 79
+- 16350 cycles 80 80
+- 16550 cycles 81 81
+- 16750 cycles 82 82
++ 12930 cycles 63 63
++ 13130 cycles 64 64
++ 13330 cycles 65 65
++ 13530 cycles 66 66
++ 13730 cycles 67 67
++ 13930 cycles 68 68
++ 14130 cycles 69 69
++ 14330 cycles 70 70
++ 14530 cycles 71 71
++ 14730 cycles 72 72
++ 14930 cycles 73 73
++ 15130 cycles 74 74
++ 15330 cycles 75 75
++ 15530 cycles 76 76
++ 15730 cycles 77 77
++ 15930 cycles 78 78
++ 16130 cycles 79 79
++ 16330 cycles 80 80
++ 16530 cycles 81 81
++ 16730 cycles 82 82
+- 16950 cycles 83 83
++ 16930 cycles 83 83
+- 17150 cycles 84 84
++ 17130 cycles 84 84

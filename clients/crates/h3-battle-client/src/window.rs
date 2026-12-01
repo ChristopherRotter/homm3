@@ -2230,6 +2230,19 @@ impl<'g> Hosted<'g> {
         &self.battle
     }
 
+    /// The battle's screen before its first turn where its defender is a player's (E24 M5 T6c:
+    /// [`Battle::list_before_first_turn`], composed as at 0): what a map's switch fades in; none
+    /// where the defender is no player's.
+    ///
+    /// # Errors
+    /// The list or its composition fails.
+    pub fn before_first_turn(&mut self) -> Result<Option<Screen>, String> {
+        let Some(list) = self.battle.list_before_first_turn()? else {
+            return Ok(None);
+        };
+        self.battle.compose(0, &list).map(Some)
+    }
+
     /// Frames passed over because a later one was due already.
     pub fn skipped(&self) -> usize {
         self.skipped
