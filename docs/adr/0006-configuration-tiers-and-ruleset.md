@@ -85,6 +85,23 @@ Runtime scripting for all rules (flexible, slow, hard to test/secure); hard-code
   value in content data is an override gated by its quirk flag, applied in the core compile
   (ADR-0007, amendment E04b T8e). Profile-level Tier-2 parameters stay deferred.
 
+## Amendment — E18: the extension shape (2026-12-01, ADR-0031, Q61)
+
+- **The load order's tie-break:** between packs that do not depend on each other, the setup's
+  **ranking** decides (`RulesetSetup::with_ranking`; a ranked pack loads once every pack ranked
+  before it has); packs it leaves out keep the tie-break by pack id, so an empty ranking is the
+  order above. Recorded through the packs' load order in the hash and the replay header.
+- **Overrides by independent packs:** two packs that override the same entity of their closures
+  both apply, in load order, field by field; the compile lists the fields two packs both set
+  (`Ruleset::overlaps`).
+- **Game options** beside Tier 2: typed, declared by packs (`options.toml`), chosen once per game
+  at setup, compiled to dense values and hashed only when declared (ADR-0031 point 5).
+- **Rule switches** are how a pack changes a rule: a closed registry per context in code, a
+  variant per edition or extension, resolved by load order and toggle (ADR-0031 point 4).
+- **No Cargo feature per extension:** an extension's primitives and variants are always
+  compiled in, inert unless a pack's data uses them; "Cargo features/registration" above is
+  replaced (ADR-0031 point 10).
+
 ## Revision history
 
 - 2026-09-30: Accepted.
@@ -95,3 +112,4 @@ Runtime scripting for all rules (flexible, slow, hard to test/secure); hard-code
 - 2026-10-11: Amended by E04b T8e (data quirks through gated overrides; ADR-0007).
 - 2026-11-03: E09 T4b: the E08 amendment's pack file line names `towns.toml` (presentation only,
   the decision is ADR-0028 point 5's).
+- 2026-12-01: Amended by E18 (the setup's ranking, overrides by independent packs, game options, switches, always compiled in; ADR-0031).

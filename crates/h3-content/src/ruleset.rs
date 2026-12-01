@@ -20,10 +20,12 @@ use crate::heroes::{
     SkillId, Spell, SpellId, SpellSchool,
 };
 use crate::key::{ContentKey, is_valid_part};
+use crate::options::{GameOption, OptionHandle, OptionRegistry, OptionValue};
 use crate::overlap::{FieldSetters, Overlap};
 use crate::pack::{ContentPack, CreaturePatch};
 use crate::quirks::{DATA_QUIRK_PREFIX, QuirkRegistry, Quirks, REGISTRY};
 use crate::setup::RulesetSetup;
+use crate::switches::{self, CORE_SWITCHES, ResolvedSwitches};
 
 /// Engine limit for army slots per side (the original uses 7, a ruleset parameter). The battle
 /// context sizes its fixed-capacity state from this.
@@ -150,6 +152,9 @@ pub struct Ruleset {
     creature_index: BTreeMap<String, CreatureTypeId>,
     hero: HeroContent,
     overlaps: Vec<Overlap>,
+    options: OptionRegistry,
+    option_values: Vec<i32>,
+    switches: ResolvedSwitches,
     hash: u64,
 }
 
@@ -328,6 +333,18 @@ impl Ruleset {
                 })?;
             quirks = quirks.with(f, *on);
         }
+        // The game options (ADR-0031 point 5), chosen before the switches, whose toggles they
+        // are.
+        let options = OptionRegistry::compile(&order, &closures)?;
+        let option_values = options.choose(&pack_ids, setup.options())?;
+        // The switches (ADR-0031 point 4): resolved by name, a toggle by the game's value of its
+        // option; the core's own read through its registry, so the flags their variants subsume
+        // read as off in the compile (the profile's bits are kept as they are).
+        let switches = switches::resolve(&order, &options, &option_values)?;
+        let profile_quirks = quirks;
+        let quirks = switches
+            .for_registry(&CORE_SWITCHES)?
+            .effective_quirks(quirks);
 
         let mut resources: Vec<ResourceInfo> = Vec::new();
         let mut resource_index = BTreeMap::new();
@@ -472,7 +489,7 @@ impl Ruleset {
         let mut ruleset = Self {
             packs: pack_ids,
             profile: selected.key.clone(),
-            quirks,
+            quirks: profile_quirks,
             resources,
             factions,
             terrains,
@@ -482,6 +499,9 @@ impl Ruleset {
             creature_index,
             hero,
             overlaps: setters.overlaps(),
+            options,
+            option_values,
+            switches,
             hash: 0,
         };
         ruleset.hash = h3_kernel::hash::hash_of(&ruleset);
@@ -677,6 +697,38 @@ impl Ruleset {
     /// classes, artifact slots); not hashed.
     pub fn overlaps(&self) -> &[Overlap] {
         &self.overlaps
+    }
+
+    /// The game options of the enabled packs, in registry order (load order, then declaration
+    /// order; E18 T4).
+    pub fn options(&self) -> &[GameOption] {
+        self.options.options()
+    }
+
+    /// The handle of the game option `key` (`option.<pack>.<name>`), or `None` when no enabled
+    /// pack declares it: the rule reading it is absent. A ruleset part binds it once, at its
+    /// compile.
+    pub fn option(&self, key: &str) -> Option<OptionHandle> {
+        self.options.handle(key)
+    }
+
+    /// The game's value of an option (a bool's 0 or 1, a choice's index, an integer), if the
+    /// handle belongs to this ruleset.
+    pub fn option_value(&self, option: OptionHandle) -> Option<i32> {
+        self.option_values.get(option.index()).copied()
+    }
+
+    /// The options whose value differs from their default, as (key, value), in key order: what a
+    /// replay header records (E18 design §4) and a setup's `with_options` takes back.
+    pub fn options_differing(&self) -> Vec<(String, OptionValue)> {
+        self.options.differing(&self.option_values)
+    }
+
+    /// The switches the enabled packs provide variants of, resolved (ADR-0031 point 4): the
+    /// rows `(switch key, variant name)`; a context's part maps its own through its registry
+    /// ([`ResolvedSwitches::for_registry`]).
+    pub fn switches(&self) -> &ResolvedSwitches {
+        &self.switches
     }
 }
 
@@ -913,6 +965,14 @@ impl CanonicalHash for Ruleset {
     /// the creatures' attack, defense, damage, hit points, shots, casts and abilities, the battle
     /// parameters, and the spells' polarity, battle magic, counters, dispels, spares, `tests_as`
     /// and `summons`. The versions before v43 are described in this comment's git history.
+    ///
+    /// A trailing section without a version bump (E18 T4, ADR-0031 point 6): the game options,
+    /// written **only when the enabled packs declare at least one** (`options::OptionRegistry::
+    /// hash_section`: the count, then per option in registry order its key, kind with its bounds
+    /// or choices, default, requirements and the game's value), so a ruleset without options
+    /// keeps its hash. After it, the same way, the switches (E18 T5, ADR-0031 point 6), written
+    /// only when some enabled pack provides a variant: the count of provided switches, then per
+    /// switch by key its key and the resolved variant's name (`ResolvedSwitches`' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RULESET_HASH_VERSION);
         h.write_len(self.packs.len());
@@ -965,6 +1025,10 @@ impl CanonicalHash for Ruleset {
             info.abilities.hash_into(h);
         }
         self.hero.hash_into(h);
+        self.options.hash_section(&self.option_values, h);
+        if !self.switches.is_empty() {
+            self.switches.hash_into(h);
+        }
     }
 }
 

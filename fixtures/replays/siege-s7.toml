@@ -147,15 +147,15 @@ commands = [
     "A move 111",
 ]
 checkpoints = [
-    "0x4507609403284e56",
-    "0x86dbda96a3441bc9",
-    "0xae4f57b58f978eed",
-    "0x9f63c8f8bb54df68",
-    "0xf22fd9761b39c915",
+    "0x34dbe7e45bfc4f23",
+    "0x8cc8f1ad7e3d17f8",
+    "0xe16eba3cdea401e4",
+    "0xe7e743f2b484ce69",
+    "0xce2106773209c80c",
 ]
 
 [replay]
-format = 32
+format = 33
 engine = "0.1.0"
 scenario = "siege"
 seed = "7"
@@ -170,7 +170,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-battle_state_hash_version = 56
+battle_state_hash_version = 57
 checkpoint_every = 25
 
 [setup]
@@ -244,4 +244,4 @@ count = 15
 
 [result]
 winner = "defender"
-final_hash = "0x87f24b6f46e22723"
+final_hash = "0x6435a4cf44540db2"

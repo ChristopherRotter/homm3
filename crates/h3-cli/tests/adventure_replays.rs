@@ -1042,6 +1042,16 @@
 //!   (TWN-UNI-001).
 //! - `town-trades-transformer-s1`: the Necromancer's dragons to Bone Dragons, his Pikemen and Bone
 //!   Dragons to Skeletons, the garrison's Zombies to Skeletons (TWN-TRF-001).
+//!
+//! The battle lane's D-5 (2026-12-01, `cross-lane`: a usual obstacle keeps off an earlier one's
+//! anchor, BAT-GEO-004) moved some battles' obstacles. `economy-s935-d60`, `garrisons-s1205-d28`,
+//! `garrisons-s1468-d28`, `taverns-retreats-s1` and `trades-s1390-d28` were re-recorded from
+//! their commands (checkpoints only). Where a recorded battle move went to a hex the new obstacles
+//! block, it was replaced: by the nearest reachable hex in `banks-s804-d28` (one command),
+//! `duel-s1308-strict-d28` (four), `duel-s4749-d28` (one) and `economy-s1451-d60` (four); in
+//! `economy-s792-d60` its two such battles were played again by the random agent (agent seed 1;
+//! 1 124 commands, was 1 034). Every map command is unchanged and accepted: each game keeps its
+//! days, moves and answers.
 
 use std::path::PathBuf;
 

@@ -1313,3 +1313,227 @@ fn the_harvested_level_data_and_the_elementalists_intervals() {
         }
     }
 }
+
+// ---- Game options (`options.toml`, E18 T4) on synthetic inline packs ----
+
+/// The design note's example (E18 design §5).
+const OPTIONS: &str = r#"
+[[option]]
+name = "stack_experience"
+kind = "bool"
+default = false
+requires = [{ option = "option.base.commanders", is = true }]
+
+[[option]]
+name = "neutral_growth"
+kind = "choice"
+choices = ["none", "weekly", "daily"]
+default = "weekly"
+requires = [{ option = "option.base.guard", is = 100 }, { option = "option.base.pace", is = "fast" }]
+
+[[option]]
+name = "bank_guard_percent"
+kind = "int"
+min = 50
+max = 200
+default = 100
+"#;
+
+#[test]
+fn options_files_parse() {
+    let decls = parse_options(OPTIONS).unwrap();
+    let req = |option: &str, is: OptionValue| OptionRequirement {
+        option: option.into(),
+        is,
+    };
+    assert_eq!(
+        decls,
+        [
+            OptionDecl {
+                name: "stack_experience".into(),
+                kind: OptionKind::Bool,
+                default: OptionValue::Bool(false),
+                requires: vec![req("option.base.commanders", OptionValue::Bool(true))],
+            },
+            OptionDecl {
+                name: "neutral_growth".into(),
+                kind: OptionKind::Choice(vec!["none".into(), "weekly".into(), "daily".into()]),
+                default: OptionValue::Choice("weekly".into()),
+                requires: vec![
+                    req("option.base.guard", OptionValue::Int(100)),
+                    req("option.base.pace", OptionValue::Choice("fast".into())),
+                ],
+            },
+            OptionDecl {
+                name: "bank_guard_percent".into(),
+                kind: OptionKind::Int { min: 50, max: 200 },
+                default: OptionValue::Int(100),
+                requires: vec![],
+            },
+        ]
+    );
+    assert_eq!(parse_options("").unwrap(), []);
+}
+
+#[test]
+fn options_files_are_strict() {
+    let syntax = |text: &str| matches!(parse_options(text), Err(PackError::Syntax(_)));
+    for text in [
+        // Unknown tables and fields, a kind's fields on another kind.
+        "[pack]\nid = \"x\"\n",
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = true\nlabel = \"O\"\n",
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = true\nchoices = [\"a\"]\n",
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = true\nmin = 0\n",
+        // Unknown kind, missing fields.
+        "[[option]]\nname = \"o\"\nkind = \"float\"\ndefault = 1\n",
+        "[[option]]\nname = \"o\"\nkind = \"choice\"\ndefault = \"a\"\n",
+        "[[option]]\nname = \"o\"\nkind = \"int\"\nmin = 0\ndefault = 0\n",
+        "[[option]]\nkind = \"bool\"\ndefault = true\n",
+        // A default of another kind, bounds beyond `i32`, a float.
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = 1\n",
+        "[[option]]\nname = \"o\"\nkind = \"int\"\nmin = 0\nmax = 3000000000\ndefault = 0\n",
+        "[[option]]\nname = \"o\"\nkind = \"int\"\nmin = 0\nmax = 3\ndefault = 1.5\n",
+        // Requirements: unknown fields, a float.
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = true\nrequires = [{ option = \"option.a.b\", is = true, not = 1 }]\n",
+        "[[option]]\nname = \"o\"\nkind = \"bool\"\ndefault = true\nrequires = [{ option = \"option.a.b\", is = 1.5 }]\n",
+    ] {
+        assert!(syntax(text), "{text}");
+    }
+}
+
+#[test]
+fn options_compile_with_the_core_files() {
+    let base = "[pack]\nid = \"base\"\nversion = \"1\"\n\n[[profile]]\nid = \"p\"\n";
+    let ext = "[pack]\nid = \"ext-a\"\nversion = \"1\"\ndepends = [\"base\"]\n";
+    let mut base_pack = parse_pack(base).unwrap();
+    base_pack.options = parse_options(
+        "[[option]]\nname = \"commanders\"\nkind = \"bool\"\ndefault = false\n\n\
+         [[option]]\nname = \"guard\"\nkind = \"int\"\nmin = 50\nmax = 200\ndefault = 100\n\n\
+         [[option]]\nname = \"pace\"\nkind = \"choice\"\nchoices = [\"slow\", \"fast\"]\n\
+         default = \"slow\"\n",
+    )
+    .unwrap();
+    let mut ext_pack = parse_pack(ext).unwrap();
+    ext_pack.options = parse_options(OPTIONS).unwrap();
+    let r = Ruleset::compile(&[ext_pack.clone(), base_pack.clone()], "base:p").unwrap();
+    let keys: Vec<&str> = r.options().iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            "option.base.commanders",
+            "option.base.guard",
+            "option.base.pace",
+            "option.ext-a.stack_experience",
+            "option.ext-a.neutral_growth",
+            "option.ext-a.bank_guard_percent",
+        ]
+    );
+    let growth = r.option("option.ext-a.neutral_growth").unwrap();
+    assert_eq!(r.option_value(growth), Some(1));
+    assert!(r.options_differing().is_empty());
+    // Declaring options changes the hash; the same packs without them keep the plain one.
+    base_pack.options.clear();
+    ext_pack.options.clear();
+    let plain = Ruleset::compile(&[ext_pack.clone(), base_pack.clone()], "base:p").unwrap();
+    assert_ne!(plain.content_hash(), r.content_hash());
+    assert_eq!(
+        plain.content_hash(),
+        Ruleset::compile(
+            &[parse_pack(ext).unwrap(), parse_pack(base).unwrap()],
+            "base:p"
+        )
+        .unwrap()
+        .content_hash()
+    );
+    // A requirement on an option no enabled pack declares.
+    ext_pack.options = parse_options(OPTIONS).unwrap();
+    assert_eq!(
+        Ruleset::compile(&[ext_pack, base_pack], "base:p").map_err(PackError::from),
+        Err(PackError::Compile(CompileError::UnknownReference {
+            kind: "option",
+            key: "option.base.commanders".into(),
+        }))
+    );
+}
+
+#[test]
+fn the_switch_rows_parse_and_resolve() {
+    // E18 T5 (ADR-0031 point 4): `[[switch]]` rows, with and without a toggle, on inline packs;
+    // the toggle is a bool option of the pack's `options.toml`.
+    let base = r#"
+[pack]
+id = "base"
+version = "1"
+
+[[profile]]
+id = "faithful"
+
+[[switch]]
+switch = "battle.rule"
+variant = "base"
+"#;
+    let ext = r#"
+[pack]
+id = "ext-a"
+version = "1"
+depends = ["base"]
+
+[[switch]]
+switch = "battle.rule"
+variant = "hota"
+toggle = "option.ext-a.rule"
+
+[[switch]]
+switch = "town.rule"
+variant = "hota"
+"#;
+    let options = "[[option]]\nname = \"rule\"\nkind = \"bool\"\ndefault = true\n";
+    let mut ext_pack = parse_pack(ext).unwrap();
+    assert_eq!(
+        ext_pack.switches,
+        [
+            SwitchDef {
+                switch: "battle.rule".into(),
+                variant: "hota".into(),
+                toggle: Some("option.ext-a.rule".into()),
+            },
+            SwitchDef {
+                switch: "town.rule".into(),
+                variant: "hota".into(),
+                toggle: None,
+            },
+        ]
+    );
+    assert!(parse_pack(SYNTHETIC_CORE).unwrap().switches.is_empty());
+    // Without its options file the toggle names no option.
+    assert_eq!(
+        compile(&[ext, base], "base:faithful"),
+        Err(PackError::Compile(CompileError::UnknownReference {
+            kind: "option",
+            key: "option.ext-a.rule".into(),
+        }))
+    );
+    ext_pack.options = parse_options(options).unwrap();
+    let packs = [ext_pack, parse_pack(base).unwrap()];
+    let r = Ruleset::compile(&packs, "base:faithful").unwrap();
+    assert_eq!(
+        r.switches().rows().collect::<Vec<_>>(),
+        [("battle.rule", "hota"), ("town.rule", "hota")]
+    );
+    let setup = h3_content::RulesetSetup::new("base:faithful")
+        .with_options([("option.ext-a.rule", OptionValue::Bool(false))]);
+    let off = Ruleset::compile_setup(&packs, &setup).unwrap();
+    assert_eq!(
+        off.switches().rows().collect::<Vec<_>>(),
+        [("battle.rule", "base"), ("town.rule", "hota")]
+    );
+    assert_ne!(off.content_hash(), r.content_hash());
+    // Unknown fields are refused; the names are the compiler's to check.
+    let unknown = format!("{base}when = 1\n");
+    assert!(matches!(parse_pack(&unknown), Err(PackError::Syntax(_))));
+    let twice = format!("{base}\n[[switch]]\nswitch = \"battle.rule\"\nvariant = \"sod\"\n");
+    assert!(matches!(
+        compile(&[&twice], "base:faithful"),
+        Err(PackError::Compile(CompileError::SwitchProvidedTwice { .. }))
+    ));
+}

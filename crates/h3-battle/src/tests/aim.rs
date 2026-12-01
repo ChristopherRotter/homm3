@@ -418,6 +418,72 @@ fn a_dead_defender_s_place_counts_within_one_turn() {
     assert_eq!(turns(&s, (&r, f), None, StackId(0)), None);
 }
 
+/// A battle away from a town of the attacker's flyer (speed 7) on (2, 5) and the defender's slow
+/// on `defender`, rocks on `rocks`.
+fn flight(r: &BattleRuleset, defender: Hex, rocks: &[Hex]) -> BattleState {
+    let mut setup = setup(r, &[(0, "flyer", 10)], &[(0, "slow", 10)]);
+    setup.obstacles = blocked(rocks.iter().map(|h| h.0).collect());
+    let mut s = fresh(r, &setup);
+    s.stacks.as_mut_slice()[0].hex = at(r, 2, 5);
+    s.stacks.as_mut_slice()[1].hex = defender;
+    s
+}
+
+/// The neighbours of `hex` at hex distance `d` from `from`.
+fn neighbours_at(f: Field, (from, hex): (Hex, Hex), d: u32) -> Vec<Hex> {
+    f.neighbors(hex)
+        .into_iter()
+        .flatten()
+        .filter(|&n| f.distance(from, n) == d)
+        .collect()
+}
+
+// covers: BAT-SIE-022
+#[test]
+fn a_flyer_in_line_counts_its_pass_over_the_enemy() {
+    // `installation.md` §7.67 (b): the pathfinder marks the defender from the flyer's position
+    // before it (D - 1) and then passes over its hex, which raises the cell to D; only another
+    // mark at no more restores it, from a second neighbour at D - 1, which only a defender off
+    // the six lines through the flyer's hex has. 8 hexes along the flyer's row: 2 turns (the
+    // free position beside it at 7: 1 before E-1); 8 hexes off the lines: 1.
+    let r = rules();
+    let f = field(&r);
+    let from = at(&r, 2, 5);
+    let line = at(&r, 10, 5);
+    assert_eq!(neighbours_at(f, (from, line), 7).len(), 1);
+    let s = flight(&r, line, &[]);
+    assert_eq!(turns(&s, (&r, f), None, StackId(0)), Some(2));
+    let off = (0u8..)
+        .take(f.hex_count())
+        .map(Hex)
+        .find(|&h| {
+            let (x, _) = f.coords(h);
+            (1..16).contains(&x)
+                && f.distance(from, h) == 8
+                && neighbours_at(f, (from, h), 7).len() == 2
+        })
+        .unwrap();
+    let s = flight(&r, off, &[]);
+    assert_eq!(turns(&s, (&r, f), None, StackId(0)), Some(1));
+}
+
+// covers: BAT-SIE-022
+#[test]
+fn a_flyer_marks_an_enemy_closed_in_on_its_near_side() {
+    // §7.67 (a): a flyer marks the defender from a hex it passes over. The defender 7 hexes
+    // along the flyer's row, rocks on its three neighbours nearer the flyer (at 6, 7, 7): the
+    // mark from the rock at 6, raised to 7 by the pass over the defender, 1 turn; the free
+    // positions on its far side cost 8 (2 turns before E-1).
+    let r = rules();
+    let f = field(&r);
+    let (from, defender) = (at(&r, 2, 5), at(&r, 9, 5));
+    let mut rocks = neighbours_at(f, (from, defender), 6);
+    rocks.extend(neighbours_at(f, (from, defender), 7));
+    assert_eq!(rocks.len(), 3);
+    let s = flight(&r, defender, &rocks);
+    assert_eq!(turns(&s, (&r, f), None, StackId(0)), Some(1));
+}
+
 /// A Castle siege with a damaging moat, players `human`, the wall of row 4 (target 2, hex 78)
 /// broken, the attacker's stack 0 at `walker` and the defender's at hex 80 (row 4, column 12),
 /// just inside; the moat's hex on row 4 is 77 (column 9).
@@ -455,6 +521,24 @@ fn a_computer_s_weak_walker_keeps_out_of_the_moat() {
     assert_eq!(turns(&human, (&r, f), None, StackId(0)), Some(2));
     let computer = through_the_wall(&r, (0, "fixed", 1), [false, true], 4 * 17 + 6);
     assert_eq!(turns(&computer, (&r, f), None, StackId(0)), None);
+}
+
+// covers: BAT-SIE-022, BAT-AI-005
+#[test]
+fn the_spell_contexts_records_of_a_human_sides_weak_walker_cross_the_moat() {
+    // §7.67: 0x4B3400's prologue asks 0x474BF0 for the record's stack, so the computer's spell
+    // context keeps a stack of the other side out of its stops only when its player is no human.
+    // The human attacker's walker of 10 hit points (within 4 times the moat's damage) wades
+    // through the moat to the defender, 2 turns (none before E-1); in its own side's context
+    // the computer plays it and it keeps out: none.
+    let r = rules();
+    let s = through_the_wall(&r, (0, "fixed", 1), [true, false], 4 * 17 + 6);
+    let record = |side| {
+        let ctx = crate::computer::context(&s, &r, side);
+        crate::computer::threat(&s, &r, &ctx, StackId(0)).map(|t| t.turns)
+    };
+    assert_eq!(record(BattleSide::Defender), Some(2));
+    assert_eq!(record(BattleSide::Attacker), None);
 }
 
 // covers: BAT-SIE-022

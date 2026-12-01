@@ -362,24 +362,24 @@ commands = [
     "D attack 1 31",
 ]
 checkpoints = [
-    "0x4d246f9e56de1400",
-    "0x1a8991ff22542cab",
-    "0xbab3a82a65e8fb1b",
-    "0xa8961801c19d8a72",
-    "0x54ba4255949f05d0",
-    "0x41f10406f0da2707",
-    "0xd3d14b8e99de12b5",
-    "0x237a4c0bf2122ea0",
-    "0x6af89d8ffe46e3dd",
-    "0x996c0c973beab8d8",
-    "0x74b5bc7dd3ae206f",
-    "0x719d98ce4464b5eb",
-    "0xe4ec739dc8ec6265",
-    "0x8386408f6d760517",
+    "0x40bef9ca90e2cf7b",
+    "0xcfa44d83909dc404",
+    "0xbddd9221d52342cc",
+    "0x7df2df77f260eaf5",
+    "0x5a96edadb67a8da7",
+    "0x38e345fe0090b0c8",
+    "0xfa52a45d33ae1462",
+    "0x3cbd823d595a6777",
+    "0xeb5f39af87420612",
+    "0x277dcb0f20c430ef",
+    "0xa72f8f5b218d0c10",
+    "0x9aa1a508a28e0474",
+    "0xe2aa35861dd68b86",
+    "0x3258466b43470ee8",
 ]
 
 [replay]
-format = 32
+format = 33
 engine = "0.1.0"
 scenario = "field"
 seed = "5"
@@ -394,7 +394,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-battle_state_hash_version = 56
+battle_state_hash_version = 57
 checkpoint_every = 25
 
 [setup]
@@ -481,4 +481,4 @@ count = 15
 
 [result]
 winner = "defender"
-final_hash = "0x681a8accc8ec1462"
+final_hash = "0x9833aec704a69e29"

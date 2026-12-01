@@ -6,18 +6,68 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`,
 decisions 4 to 8, CLT-Q79 to CLT-Q83; the clips: `E27-design.md` §1). M1 closed 2026-11-13 (T3),
-M2 2026-11-16 (T8), M3 2026-11-19 (T7), M4 2026-11-21 (T6, decision 78). **No task is queued:**
-M5 (in play: the system menu and Options, Save from play, Restart, the end screens) is refined
-with the user once E24 M5 hosts play; its prerequisites are in the epic's "M5" section. Until
-then the lane's next work is the user's choice (E28 after E27, the website E21 first; E29
-refined, after E27: `docs/epics/E29-hd-mod.md`). The original files: stage them from the user's
-`original-data/install/` (one large file per staging call; the user's computer must be online);
-never from the installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate
-`cargo run -p h3-battle-client -- gate` from `clients/`; the harness's runbook:
+M2 2026-11-16 (T8), M3 2026-11-19 (T7), M4 2026-11-21 (T6, decision 78). M5 (in play: the system
+menu and Options, Save from play, Restart, the end screens) is refined with the user once the
+shell hosts play; its prerequisites are in the epic's "M5" section. Before it, E24 M5 T2b's ask of
+this lane (the shell's own crate, calling play; the API agreed by the user for the lane at T2b, the
+archive's entry of 2026-11-25), cut by the user in two on 2026-12-01: the crate (done 2026-12-01,
+`client/e27-shell-crate`: `h3-client`), then the call below. The original files: stage them from
+the user's `original-data/install/` (one large file per staging call; the user's computer must be
+online); never from the installation. The client's gates: `clients/scripts/check.sh`, the
+real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the harness's runbook:
 `clients/capture/README.md`.
+
+### E27 — Begin calls play (the second half of E24 M5 T2b's ask)
+
+- **Scope:** the shell's Begin hands its game to the map client's play
+  (`h3_map_client::play::play`, the API in the archive's entry of 2026-11-25): `h3-client` depends
+  on `h3-map-client`; `begin::Game` converted into `play::Game` (the map's path, the validated
+  setup, the names by colour, the advanced options' duration, a seed the shell draws), the window
+  and the sound lent after the loading screen's fade, the cursor, key repeats and text input set
+  again when play returns; play's `End` routed through the shell's `Ended::Play` (Main Menu, Load
+  to the load menu, Restart begins the same game again, Quit); an `Err` the notice
+  `shell.stub.play-refused`. `CLT-STUB-11` lifted (the session's clock takes the duration) and
+  `CLT-STUB-13` narrowed to Load (play takes no loaded game yet: `save::Loaded` with
+  `save::Humans` needs play's entry for it and the engine's step that sets a loaded game's humans,
+  asked of both lanes on 2026-11-21: the epic's M5 prerequisites). The replay (`--steps`) keeps stopping at play (no capture of play's
+  screens in the shell's recipes), so `drawn` stays as recorded.
+- **Acceptance:** a game begun in the window plays on the adventure map and returns to the main
+  menu, by hand under Xvfb; the shell's tests and `drawn` as recorded; the map-client lane told
+  (its E24 M5 T7 plays a game from the shell's Begin).
+- **Depends on:** the shell's own crate (done 2026-12-01). **Status:** queued.
 
 ## Inbox
 
+- 2026-12-01 (the map-client lane, E24 M5 T7a, `map-client/e24-m5-t7a`; **for you to act on: the
+  shell's own crate, first**): the user at T7's start chose that you move the shell out of
+  `h3-battle-client` into a crate of its own (its binary the player's program, calling
+  `h3_map_client::play::play`; the API in the 2026-11-25 entry below), in a session of your lane,
+  beside E24 M5 T7. T7b (the whole game in the window by hand) starts from the shell's Begin if
+  the shell hosts play by then, else from `h3-map-view play`, and the Begin leg follows your move.
+  Since T7a `play` also takes `--script` (a human's command a line, headless) and `--replay` (the
+  game's adventure replay): `h3_map_client::script`, design §5.38.
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
+  chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
+  automatic Ballista's turn (its hero without Artillery; never the Tent's, the Catapult's or a
+  tower's: `installation.md` §7.68) as a decision: `BattleState::automatic_turn()`, the legal
+  commands `Automatic { ask_no_more: false }`, `Automatic { ask_no_more: true }`, `Retreat` and
+  `Surrender` where allowed; anything else is `AutomaticOnly`. The original's flow for a human
+  (0x477EE0, `E17-design.md` §12.19): ask `h3_battle_ai::Decision::human()`'s `retreat_test`; on
+  no send `Automatic { ask_no_more: false }`; on yes, while the side's
+  `Observation::leave_question` is set, the question GENRLTXT 414: Cancel sends `Automatic {
+  ask_no_more: true }`, OK goes on to `Decision::leaving` (the offer GENRLTXT 130: Surrender or
+  Retreat). On the wire: `Command::Automatic`, `RejectCode::AutomaticOnly`/`NotAutomatic`,
+  `SideView::leave_question` (protocol v93). Your call sites compile with the new variant
+  (matched where the build asked); the client marks no side yet, so nothing changes until it
+  marks its human seats (with the server's setup) and shows the question.
 - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
   design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In
@@ -113,30 +163,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   `RECORD_FORMAT_VERSION`); what you read on top (a battle's opening, a whole game's battles)
   stays yours.
 
-- 2026-11-25 (the map-client lane, E24 M5 T2b, `map-client/e24-m5-t2b`; **for you to act on:
-  the shell's own crate, calling play**; the API below agreed by the user for you at T2b): play's
-  entry is `h3_map_client::play::play(game: &play::Game, rules: &GameRuleset, window: &mut
-  h3_sdl::Window, sound: &mut Option<HostSound>, folders: &play::Folders) -> Result<play::End,
-  String>`. **`play::Game`** `{ map: PathBuf, setup: GameSetup, names: [Option<String>; 8],
-  duration: u8, seed: u64 }` is play's own type (your `begin` would sit above `h3-map-client` once
-  the shell moves): your `begin::Game` converts into it (`begin::map_path(install, file)` the map,
-  the setup validated under the same `rules` play is given, the seed yours to draw). **`Folders`**
-  `{ install, map, keys, bugs }` (`Folders::new(install)`: the map client's folder beside its
-  package, no key file, the client's drawing; a Windows build passes its own `map`, the map
-  client lane's TRAPS). **`End`** `{ MainMenu, Load, Restart, Quit }`. **The window** lent at its
-  800 × 600 frame, at your scale: play sets its cursor and key repeats and turns text input off,
-  so set yours again once it returns. **The sound** lent: the map's streams added on your
-  `HostSound` and removed before play returns, an error's return too (none lent: silent). An
-  `Err` (the map, the client's files, the engine refusing the game) shows nothing: your notice
-  (as `shell.stub.play-refused`); the window's report goes to standard error. Until E24 M5 T3
-  play shows the game's first human's start standing (the game started in-process), the quit key
-  ending it with `MainMenu` and the window closed with `Quit`; `Load` and `Restart` come with your
-  E27 M5 system menu. **Your move:** the shell out of `h3-battle-client` into a crate of its own on
-  top (its binary the player's program, depending on `h3-map-client`), calling `play` where play's
-  start now shows `CLT-STUB-13`'s notice; `h3-battle-client` back to the battle. Meanwhile
-  `h3-map-view play <map.h3m> [--seed <n>] [--humans <c>,...]` begins and plays a game as the shell
-  will. T2c (one record reader for both lanes) is this lane's next task: its place is asked of you
-  there.
 - 2026-11-24 (the map-client lane, E24 M5 T0, `map-client/e24-m5-t0`, docs only; **for your
   planning: the shell's own crate, to do once E24 M5 T2 gives you the API**): E24 M5 (hot seat on
   the adventure map) is refined (`docs/epics/E24-map-client.md`, M5). The user's decisions that
@@ -165,15 +191,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   runs used to fail as "main_menu did not appear"). The message names the ballast file's size to
   write; `H3_NO_DISK_CHECK=1` skips the check. `clients/capture/README.md`, "Traps", says it for
   every lane.
-
-- 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **a small fix of yours**):
-  a hosted battle prints `sound: not found: BUTTON.WAV` (`h3-map-view window --record` of
-  `sea-landing-guards-s1`'s record): `window.rs`'s `Library::load` passes the layout's `[options]
-  sound = "button.wav"` (`layouts/battle.toml` line 982), which `audio::Library::load` upper-cases
-  with its extension, while `Heroes3.snd`'s entry is `BUTTON` (`SndArchive::find` compares whole
-  names; the shell's `BUTTON_ENTRY` and the test's `"BUTTON"` have it right). So the combat
-  options dialog's buttons press silently, hosted and probably in `h3-view window` too (not run).
-  The stem's the fix (`sounds::stem`'s way in `h3-map-view`).
 
 - 2026-11-23 (the adventure lane, E08 T141a, `adventure/e08-t141a`, `cross-lane`; **in your
   paths, nothing else to do**): the wire's `GameObservation` gained `hero_list` (protocol v81: the

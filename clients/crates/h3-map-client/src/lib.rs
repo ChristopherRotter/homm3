@@ -12,7 +12,7 @@
 //!   screen), [`sequences`] (the recorded sequences replayed), [`records`] (a whole game's record
 //!   played headless), [`situation`] (a situation's map written), [`window`] (the map in a window:
 //!   the loop, the keys, the mouse, the frames), [`play`] (a game begun on a map file and played
-//!   as the shell will play it).
+//!   as the shell will play it; since E24 M5 T7a headless by a script too, [`script`]).
 //! - **Their parts:** `paint` (a map set up to play and its drawing), `audio` and `sounds` (the
 //!   map's sound and its files), `battles` (a record's battles hosted through `h3-battle-client`),
 //!   `texts` (the texts the panels show), `files` (the files the commands read).
@@ -31,6 +31,7 @@ mod paint;
 pub mod play;
 pub mod records;
 pub mod render;
+pub mod script;
 pub mod sequences;
 pub mod situation;
 mod sounds;

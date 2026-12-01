@@ -43,7 +43,8 @@
 //! weighs the hero's worth, the predictions of both sides' runs and the side's share of the
 //! battle's Fight Value: the hero's cast asks it before its choice (a yes makes the choice
 //! desperate), the stack's action again outside the tactics phase (a yes is a retreat; the
-//! computer never surrenders).
+//! computer never surrenders), the automatic Ballista's turn handed to a side its setup marks too
+//! (BAT-WAR-009: on a no the machine acts, `Command::Automatic`; BAT-AI-027).
 //!
 //! The original's slips in its own estimates (survey `E23-battle-ai.md` §4) follow the quirk
 //! BAT-QUIRK-25 (`quirk.battle.original_ai_slips`, ADR-0027 point 9): on in `faithful`, off in
@@ -109,7 +110,7 @@ pub use retreat::Leaving;
 /// The policy's behaviour version (ADR-0027 point 12): bumped with every change of a choice, so
 /// that a training record names its opponent (the AI lane's engine identity includes it).
 /// Replays store commands and do not change with it.
-pub const POLICY_VERSION: u32 = 20;
+pub const POLICY_VERSION: u32 = 21;
 
 /// The command the original's computer gives for `side`, the side to act in `state` (the active
 /// stack's controller, BAT-MAG-026), whatever `BattleSetup.human` says (ADR-0027 point 8):
@@ -191,7 +192,8 @@ fn fair(
 /// context's, its retreat test's and its choice's draws from `rng`), then the stack's action
 /// (0x477EE0, 0x4221F0; BAT-AI-001): the commanded Catapult's shot and First Aid Tent's heal;
 /// for any other stack the retreat test ([`retreat::test`], BAT-AI-024: a yes is Retreat), then
-/// a stack that can shoot now ([`computer::shoots`]; the original's Ballista always can) shoots
+/// at the automatic Ballista's turn handed to its side the machine's own turn ([`automatic`],
+/// BAT-AI-027), else a stack that can shoot now ([`computer::shoots`]; the original's Ballista always can) shoots
 /// ([`shooter::shoot`], BAT-AI-002 to BAT-AI-004: the Cyclops's wall shot draws from `rng`); any
 /// other is a walker ([`walker::turn`], BAT-AI-005, BAT-AI-006: its candidates draw from `rng`).
 // rule: BAT-AI-001
@@ -264,8 +266,9 @@ fn acting(state: &BattleState, side: BattleSide) -> Option<StackId> {
 
 /// The stack's action outside the tactics phase (0x477EE0, 0x4221F0; BAT-AI-001): the commanded
 /// Catapult's shot and First Aid Tent's heal; for any other stack, with `retreat`, the retreat
-/// test first ([`retreat::test`], BAT-AI-024: a yes is Retreat), then a shooter's shot or a
-/// walker's turn, a creature's cast among them only with `casts`. Without `retreat` the test is
+/// test first ([`retreat::test`], BAT-AI-024: a yes is Retreat), then at the automatic Ballista's
+/// turn handed to its side the machine's own turn ([`automatic`], BAT-AI-027), else a shooter's
+/// shot or a walker's turn, a creature's cast among them only with `casts`. Without `retreat` the test is
 /// not asked (its draws not made): [`Decision`]'s action, the test its caller's.
 fn stack(
     state: &BattleState,
@@ -284,6 +287,9 @@ fn stack(
     if retreat && retreat::test(state, ruleset, side, rng, false).retreat {
         return Command::Retreat;
     }
+    if state.automatic_turn() {
+        return automatic();
+    }
     if computer::shoots(state, ruleset, id) {
         return shooter::shoot(state, ruleset, id, casts, rng);
     }
@@ -291,7 +297,8 @@ fn stack(
 }
 
 /// `command` when the engine accepts it from `side`, else Defend, in the tactics phase Wait,
-/// which ends no turn there (ADR-0027 point 3).
+/// which ends no turn there (ADR-0027 point 3), at the automatic Ballista's turn handed to its
+/// side the machine's own turn ([`automatic`]; ADR-0027 point 15).
 fn checked(
     state: &BattleState,
     ruleset: &BattleRuleset,
@@ -302,9 +309,20 @@ fn checked(
         command
     } else if state.tactics().is_some() {
         Command::Wait
+    } else if state.automatic_turn() {
+        automatic()
     } else {
         Command::Defend
     }
+}
+
+/// The computer at the automatic Ballista's turn handed to its side once its retreat test said
+/// no (0x477EE0 to 0x4221F0; BAT-AI-027, BAT-WAR-009; ADR-0027 point 15): the machine acts as the
+/// engine's automatic Ballista, whose target is the computer's shooter's (0x41F060, BAT-WAR-008);
+/// the computer is asked again at the next such turn.
+// rule: BAT-AI-027
+const fn automatic() -> Command {
+    Command::Automatic { ask_no_more: false }
 }
 
 /// The commanded First Aid Tent's heal (0x473EA0; BAT-AI-022): the patient the battle's

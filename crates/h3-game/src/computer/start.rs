@@ -132,7 +132,8 @@ type Threats = (Vec<(HeroId, i32)>, Vec<(TownId, u8)>);
 /// each of `player`'s towns whose entrance's place node it reaches (`ai_reach_fold_towns` 0x4282B0,
 /// node +4 bit 0 of the place slot) and that it would take
 /// ([`fight::captures`]), the hero's threat 5 000 000 over `player`'s count of towns and the
-/// town's count one more (a byte). The engine has no defeated player before E10.
+/// town's count one more (a byte). A defeated player adds none: its heroes leave the map for the
+/// pool (E10 T4).
 // rule: CPU-STA-004
 fn threats(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Threats {
     let own: Vec<TownId> = towns_of(state, player).collect();

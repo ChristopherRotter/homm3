@@ -348,7 +348,6 @@ dependencies = [
  "h3-protocol",
  "h3-render",
  "h3-sdl",
- "h3-sim",
  "h3-smacker",
  "h3-towns",
  "h3-ui",
@@ -368,6 +367,30 @@ name = "h3-bink"
 version = "0.1.0"
 dependencies = [
  "proptest",
+]
+
+[[package]]
+name = "h3-client"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "h3-assets",
+ "h3-battle-client",
+ "h3-bink",
+ "h3-content",
+ "h3-contracts",
+ "h3-files",
+ "h3-formats",
+ "h3-game",
+ "h3-map",
+ "h3-render",
+ "h3-sdl",
+ "h3-sim",
+ "h3-smacker",
+ "h3-ui",
+ "h3-view",
+ "serde",
+ "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]
@@ -405,10 +428,12 @@ dependencies = [
  "h3-game",
  "h3-kernel",
  "h3-map",
+ "h3-pack",
  "h3-pack-adventure",
  "h3-pack-battle",
  "h3-pack-towns",
  "h3-sim",
+ "h3-towns",
  "serde",
  "toml 0.8.23",
 ]
@@ -475,6 +500,7 @@ dependencies = [
  "h3-protocol",
  "h3-render",
  "h3-sdl",
+ "h3-sim",
  "h3-ui",
  "h3-view",
  "nanomp3",

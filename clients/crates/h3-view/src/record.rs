@@ -188,6 +188,7 @@ pub(crate) mod tests {
             forbids_casting: false,
             spell_level_limit: None,
             human: false,
+            leave_question: false,
             colour: None,
             hero: None,
         };

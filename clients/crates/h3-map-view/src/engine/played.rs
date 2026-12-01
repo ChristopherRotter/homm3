@@ -58,7 +58,7 @@ use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat, GameCommand, GameEvent, GameObservation, Month,
     Pos as WirePos, PrimarySkill, SystemCommand, Week,
 };
-use h3_protocol::wire::{ServerMessage, WireU64};
+use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
 use super::visits::winner;
@@ -353,6 +353,11 @@ pub struct Battled {
     /// The tile it is fought at (its `BattleStarted`'s: the defender's, E24 M5 T6a: a guarding
     /// monster's whose zone the walk entered); none off the map.
     pub tile: Option<Pos>,
+    /// The defender's first stack's creature (by the original's number) and the defender's whole
+    /// count, as the battle's first snapshot shows them (E24 M5 T6e3, design §5.37,
+    /// *provisional*: a dwelling's guards' question in a record, whose `OfferOpened` names no
+    /// guards); none without a snapshot.
+    pub guards: Option<(u16, u32)>,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -478,6 +483,11 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
     let mut answering = false;
     // The visit whose battle is under way (E24 M4 T5b2).
     let mut fighting: Option<usize> = None;
+    // The visit whose battle ended and whose rest waits for the winner's level-ups (E24 M5 T6e2,
+    // design §5.37: the engine gives a won guards' battle's reward, a mine's flag, a dwelling's
+    // hire after them, GAM-DEC-007): its level-ups' answers' events are its battle's end's.
+    let mut resting: Option<usize> = None;
+    let mut rested = false;
     // The battles the viewer defends, and the one under way (E24 M5 T6c).
     let mut defended: Vec<Defended> = Vec::new();
     let mut defending: Option<usize> = None;
@@ -496,6 +506,16 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     commands.push(command_of(command));
                 }
                 answering = matches!(command, GameCommand::Answer { .. });
+                // A level-up's answer (or the army dialog the rest opened) keeps the rest going:
+                // its events (the next batch) the rest's.
+                let levelling = matches!(
+                    command,
+                    GameCommand::Answer {
+                        answer: Answer::LevelUp { .. }
+                    }
+                ) || (army && matches!(command, GameCommand::Manage { .. }));
+                resting = resting.filter(|_| levelling);
+                rested = resting.is_some();
                 match command {
                     GameCommand::Adventure {
                         command: AdventureCommand::MoveHero { hero, path },
@@ -606,8 +626,21 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                         .position(|e| matches!(e, GameEvent::BattleEnded { .. }))
                     && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
                 {
-                    battle.ended = events[end..].to_vec();
+                    // Its creatures by the original's numbers (E24 M5 T6e2: a bank's joined).
+                    battle.ended = events[end..]
+                        .iter()
+                        .map(|e| loaded.creatures.event(e))
+                        .collect();
                     fighting = None;
+                    ended = Some(k);
+                    resting = Some(k);
+                } else if let Some(k) = resting.filter(|_| core::mem::take(&mut rested))
+                    && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
+                {
+                    // Its rest after a level-up's answer (E24 M5 T6e2): the reward's events.
+                    battle
+                        .ended
+                        .extend(events.iter().map(|e| loaded.creatures.event(e)));
                     ended = Some(k);
                 }
                 // A battle the viewer defends ended (E24 M5 T6c): its winner and what its end
@@ -684,6 +717,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                                     started: *n,
                                     ended: Vec::new(),
                                     tile: tile(at.x, at.y, at.level),
+                                    guards: None,
                                 });
                                 fighting = Some(visits.len() - 1);
                             }
@@ -813,6 +847,18 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                 observation: snapshot,
                 ..
             } => observation = snapshot.clone(),
+            // A visit's battle's first snapshot (E24 M5 T6e3, design §5.37): its guards.
+            ServerMessage::Snapshot {
+                observation: battle,
+                ..
+            } => {
+                if let Some(b) = fighting
+                    .and_then(|k| visits.get_mut(k))
+                    .and_then(|v| v.battle.as_mut())
+                {
+                    b.guards = b.guards.or_else(|| guards(battle, &loaded.creatures));
+                }
+            }
             _ => {}
         }
     }
@@ -1314,6 +1360,17 @@ fn close(
     });
     ends.push(walk.end);
     walkers.push(walk.hero);
+}
+
+/// The guards a battle's `snapshot` shows (E24 M5 T6e3, [`Battled::guards`]): the defender's
+/// first stack by its slot, its creature numbered by `creatures`, and every defender's stack
+/// counted (as the engine's offer of a dwelling's guards names them); none without a defender.
+fn guards(snapshot: &Observation, creatures: &Creatures) -> Option<(u16, u32)> {
+    let defenders = || snapshot.stacks.iter().filter(|s| s.side == Side::Defender);
+    let count = defenders().map(|s| s.count).sum();
+    defenders()
+        .min_by_key(|s| s.slot)
+        .map(|first| (creatures.number(first.creature), count))
 }
 
 /// Kind 5's value the record gives none for (MCL-Q43): 1 000, the panel's own part.

@@ -380,6 +380,15 @@ fn the_generators_tables_are_checked_and_replaced() {
             "dwelling_creatures = [0, 2]",
             "dwelling_creatures = [-1, 2]",
         ),
+        // An object generator's type past the types (step 10's counts and limits, E14 T5d).
+        (
+            "{ kind = \"plain\", type = 2,",
+            "{ kind = \"plain\", type = 232,",
+        ),
+        (
+            "{ kind = \"plain\", type = 2,",
+            "{ kind = \"plain\", type = -1,",
+        ),
     ] {
         let text = SYNTHETIC_RMG.replacen(from, to, 1);
         assert_eq!(

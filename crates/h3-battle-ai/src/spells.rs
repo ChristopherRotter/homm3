@@ -452,7 +452,7 @@ impl<'a> SpellContext<'a> {
     pub(crate) fn cells(&self) -> Option<Map> {
         self.searched
             .take()
-            .or_else(|| last_searched(self.state, self.ruleset))
+            .or_else(|| last_searched(self.state, self.ruleset, self.first.side))
     }
 
     /// The side's half on the battle (the context the casts ask).
@@ -579,12 +579,15 @@ pub(crate) fn records_after(
     out
 }
 
-/// The map the computer's pathfinder holds after the threat records of both sides (0x436ABA;
-/// survey slip 22): the last searched stack's ([`computer::last_searched`]) for its side, none
-/// when no record searched.
-pub(crate) fn last_searched(state: &BattleState, ruleset: &BattleRuleset) -> Option<Map> {
-    computer::last_searched(state, ruleset)
-        .map(|id| computer::map(state, ruleset, id, state.stacks()[id.index()].side))
+/// The map the computer's pathfinder holds after the threat records of both sides in `side`'s
+/// context (0x436ABA; survey slip 22): the last searched stack's ([`computer::last_searched`],
+/// its record's map [`computer::threat_map`]), none when no record searched.
+pub(crate) fn last_searched(
+    state: &BattleState,
+    ruleset: &BattleRuleset,
+    side: BattleSide,
+) -> Option<Map> {
+    computer::last_searched(state, ruleset).map(|id| computer::threat_map(state, ruleset, id, side))
 }
 
 /// A half of the spell context on a state: the battle's, or a copy with spells ended (a

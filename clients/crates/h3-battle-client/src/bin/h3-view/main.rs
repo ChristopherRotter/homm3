@@ -10,9 +10,7 @@ mod situation;
 
 use std::process::ExitCode;
 
-use h3_battle_client::{
-    account, connect, gate, render, saves, sequences, shell, sprite, text, video, window,
-};
+use h3_battle_client::{account, connect, gate, render, sequences, sprite, text, video, window};
 
 const USAGE: &str = "\
 usage: h3-view <command> [options]
@@ -215,34 +213,6 @@ commands:
           first unless its key is kept here, then the new one): the key so far stays due at
           every server in the pins file (default pins.txt), where `connect` and `window
           --server` re-key the account at their next login.
-  save --map <file> --difficulty <0-4> [--day <n>] [--player <p>]... [--duration <0-10>]
-       --name <name> --out <file> [--install <dir>]
-          a saved game of the shell (E27 M4 T4b1: the harness's made saves): a single game
-          begun on the installation's map <file> at the difficulty (0 easy to 4 impossible),
-          the single player's colour the map's, each player's turn ended until day <n>
-          (default 1) begins; written to <file> as the load mode lists it. Each --player
-          <colour>:<name>:<town>:<hero>:<bonus> a hot seat's human instead (E27 M4 T5b1: the
-          town's faction and the hero's type by index or `random`; the bonus artifact, gold,
-          resource or random), every other colour the computer's; --duration the turn's
-          (turndur.txt's record, default 10: unlimited).
-  shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
-        | --window [--scale <n>] [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
-        [--install <dir>]
-          the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the
-          start's clips, or with --no-intro the main menu), the task that builds it and the
-          words it takes; each word read (a line of standard input, or of <file>, echoed) ends
-          the screen and prints the next, until the end (Quit). A word the screen does not take
-          is refused; in a script it ends the run with exit code 1. --steps: a capture recipe's
-          steps (clients/capture/shell/, a step a line) played on the shell's own clock from
-          the pointer at <x>,<y> (default 400,300), each input followed by <ms> (default 100):
-          each shot written as <dir>/<shot>.565, each clip's changed frame as
-          <dir>/<clip>/t<ms>.565 (5-6-5, little-endian), listed in <dir>/replay.txt with the
-          step the viewer cannot take (h3shell.py drawn compares them with the original's).
-          --window: the built screens drawn in a window (the others black), the words still
-          read from standard input; High Scores' tables from the scores file (default
-          scores.toml here; E27 M4 T1b), written as Reset resets them. The load mode lists
-          the saves of --games (default games here; E27 M4 T4b1). The assets from <dir>
-          (default $H3_INSTALL, then original-data/install).
   help    show this message
 ";
 
@@ -278,14 +248,6 @@ fn main() -> ExitCode {
             },
             "sequences" => match sequences::Options::parse(rest) {
                 Ok(options) => sequences::run(&options),
-                Err(message) => usage_error(&message),
-            },
-            "save" => match saves::Options::parse(rest) {
-                Ok(options) => saves::run(&options),
-                Err(message) => usage_error(&message),
-            },
-            "shell" => match shell::Options::parse(rest) {
-                Ok(options) => shell::run(&options),
                 Err(message) => usage_error(&message),
             },
             "situation" => match situation::Options::parse(rest) {

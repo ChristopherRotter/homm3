@@ -21,7 +21,7 @@ game's first read, each recipe recorded twice and the two compared.
   h3shell.py list    The recipes and their shots.
   h3shell.py drawn [--group <g>[,<g>...]] [--only <id>[,<id>...]] [--record] [--out <dir>]
       The viewer's side, without the original (no Wine; E27 M2 T4): each recipe's steps played
-      by `h3-view shell --steps` on the shell's own clock (the release build of clients/; a
+      by `h3-client shell --steps` on the shell's own clock (the release build of clients/; a
       recipe's `Show Intro` and `Bink Video` as `--no-intro` and `--video-quality`), each
       shot and clip of the viewer against the original's kept line (`exact`: the same pixels at
       the same time; else what differs, by pixel count and box when the original's frames of a
@@ -50,7 +50,7 @@ A recipe (a `[[recipe]]` of shell/<group>.toml): `id`, `what` (the catalogue's s
             recipe) and `file` (one of its `makes`), taken from clients/out/shell/games/<by>/;
             the maker is played first when the file is not there or its recipe changed since.
             `drawn` gives the viewer the client's saves of the same names (E27 M4 T4b1,
-            `h3-view save`), made on the maker's first map with its `viewer` table
+            `h3-client save`), made on the maker's first map with its `viewer` table
   viewer    a maker's save as the client makes it (E27 M4 T4b1): `difficulty` (0 to 4) and `day`
             (the day it is made on, default 1); a hot seat's (E27 M4 T5b1) its `players` (tables
             of `colour`, `name`, `town` and `hero` by index, Random without, `bonus`) and the
@@ -100,7 +100,7 @@ OUT = ROOT / "clients" / "out" / "shell"
 # The viewer's frames of `drawn` and its record (E27 M2 T4).
 DRAWN_OUT = ROOT / "clients" / "out" / "shell-drawn"
 DRAWN = SHELL / "drawn.txt"
-H3VIEW = ROOT / "clients" / "target" / "release" / "h3-view"
+H3CLIENT = ROOT / "clients" / "target" / "release" / "h3-client"
 DATA = ROOT / "original-data"
 # The clock's time at the game's first read (xdd.dll's H3FROZEN): any value; times are counted
 # from it.
@@ -319,7 +319,7 @@ def recipe_by_id(ident):
 
 
 def client_save(made, folder):
-    """The client's save matching a maker's (E27 M4 T4b1, `made_games` for `drawn`): `h3-view
+    """The client's save matching a maker's (E27 M4 T4b1, `made_games` for `drawn`): `h3-client
     save` on the maker's map with its `viewer` table's `difficulty` and `day` (default 1), its hot
     seat's `players` and `duration` (E27 M4 T5b1), named and written as the maker's file in
     `folder`."""
@@ -328,7 +328,7 @@ def client_save(made, folder):
     viewer = maker.get("viewer")
     if viewer is None or not maker.get("maps"):
         raise RuntimeError(f"`{by}` has no `viewer` table or map: no client's save of {name}")
-    args = [str(H3VIEW), "save", "--map", maker["maps"][0], "--difficulty",
+    args = [str(H3CLIENT), "save", "--map", maker["maps"][0], "--difficulty",
             str(viewer["difficulty"]), "--day", str(viewer.get("day", 1)), "--name",
             Path(name).stem, "--out", str(folder / name)]
     for p in viewer.get("players", []):
@@ -1018,7 +1018,7 @@ def run_command(rest):
 
 # -- the viewer's side (E27 M2 T4) ---------------------------------------------------------------
 def load_565(path):
-    """A frame the viewer wrote (`h3-view shell --frames`): 800 × 600 pixels of 5-6-5."""
+    """A frame the viewer wrote (`h3-client shell --frames`): 800 × 600 pixels of 5-6-5."""
     return np.fromfile(path, dtype="<u2").reshape(h3drive.HEIGHT, h3drive.WIDTH)
 
 
@@ -1067,7 +1067,7 @@ def drawn_recipe(recipe, out):
     # The masks are the digests' (Python's), not the viewer's steps: left out, their places kept.
     index = [k for k, s in enumerate(recipe["steps"]) if s.split(":")[0] not in ("mask", "unmask")]
     (here / "steps.txt").write_text("".join(recipe["steps"][k] + "\n" for k in index))
-    args = [str(H3VIEW), "shell", "--steps", str(here / "steps.txt"), "--frames", str(frames)]
+    args = [str(H3CLIENT), "shell", "--steps", str(here / "steps.txt"), "--frames", str(frames)]
     if int(recipe.get("registry", {}).get("Show Intro", 0)) == 0:
         args.append("--no-intro")
     # E27 M2 T5a: Bink Video 0 (Video Quality Low) plays the start's Smacker copies.
@@ -1193,8 +1193,8 @@ def drawn_command(rest):
             i += 1
         else:
             sys.exit(__doc__)
-    if not H3VIEW.exists():
-        sys.exit(f"no {H3VIEW}: `cargo build --release -p h3-battle-client` in clients/ first")
+    if not H3CLIENT.exists():
+        sys.exit(f"no {H3CLIENT}: `cargo build --release -p h3-client` in clients/ first")
     # E34 M1 T1c: the viewer draws SoD's screens; another executable's recipes (HotA's) have
     # no drawn side yet.
     recipes = [r for r in all_recipes()

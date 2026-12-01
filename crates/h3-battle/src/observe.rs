@@ -181,6 +181,10 @@ pub struct Observation {
     /// Whether each side's player is human, indexed by [`BattleSide::index`] (public; ADR-0023
     /// point 7, BAT-SIE-023).
     pub human: [bool; 2],
+    /// Each side still asked at its automatic Ballista's turn whether to leave the battle,
+    /// indexed by [`BattleSide::index`] (public; `BattleSetup.leave_question`, cleared by the
+    /// side's `Automatic { ask_no_more: true }`, BAT-WAR-009).
+    pub leave_question: [bool; 2],
     /// The battlefield picture's variant, 0 to 2 (public, for viewers: CLT-Q4; `None` not known).
     pub background: Option<u8>,
     /// Each side's player colour, 0 red to 7 pink, indexed by [`BattleSide::index`] (public, for
@@ -289,6 +293,8 @@ pub fn observe_as(state: &BattleState, ruleset: &BattleRuleset, viewer: Viewer) 
         anti_magic: state.anti_magic,
         difficulty: state.difficulty,
         human: state.human,
+        // rule: BAT-WAR-009
+        leave_question: state.leave_question,
         background: state.background,
         colours: state.colours,
         // rule: BAT-SIE-024
