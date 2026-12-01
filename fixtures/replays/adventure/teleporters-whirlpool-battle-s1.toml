@@ -15,7 +15,7 @@ commands = [
 ]
 checkpoints = [
     "0x50a322962c925cf7",
-    "0x60e0eb6916c8abb3",
+    "0x336428dbc7d542bd",
 ]
 
 [replay]
@@ -38,7 +38,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

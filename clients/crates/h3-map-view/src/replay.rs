@@ -367,6 +367,13 @@ impl Replay {
         self.again_from(asked.at.max(1));
     }
 
+    /// The rest of the answer whose battle is `battle` laid out again after the winner's level-ups
+    /// (E24 M5 T6e2, [`Loop::add_rest`]), given before the last level-up's answer
+    /// ([`Replay::add_level`]), which runs the loop again from before it.
+    pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
+        self.each(|l| l.add_rest(battle, answer));
+    }
+
     /// `f` done to every loop kept: the first, the changes', the running one.
     fn each(&mut self, mut f: impl FnMut(&mut Loop)) {
         f(&mut self.first);

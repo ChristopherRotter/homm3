@@ -24,9 +24,9 @@ pub(crate) const PRICED_RECORDS: usize = 20;
 /// 32-bit integers; the sum times the ruleset's surrender share, truncated (the original
 /// halves), as an `f32`, times one minus the hero's surrender discount (an `f32` under quirk
 /// Q-0005, as the price's rule takes it, BAT-FLE-002), truncated. 0 when the ruleset prices no
-/// surrender. Unlike the battle's price (BAT-FLE-002) it leaves the temporary creatures out and
-/// takes the share before the discount (BAT-Q28 row 7: the original's price, which the
-/// computer's estimate is).
+/// surrender. Unlike the battle's price (BAT-FLE-002, the same steps) it counts the turrets and
+/// sums the original's wrapping 32-bit integers over the first records only (the original's
+/// price, which the computer's estimate is).
 // rule: BAT-AI-024
 pub(crate) fn price(state: &BattleState, ruleset: &BattleRuleset, side: BattleSide) -> i32 {
     let Some(params) = ruleset.battle().surrender else {

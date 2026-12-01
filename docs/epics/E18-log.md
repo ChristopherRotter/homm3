@@ -61,3 +61,79 @@ The full record of each done task (the epic file keeps one line per task).
 - **Notes:** a pack ranked alone orders nothing (unranked packs keep the order by id), as §2
   says. `packs/README.md` ("ties broken by pack id") is still true; the ranking's sentence goes
   to the battle lane's inbox at T6 (`packs/` is theirs).
+
+## T4 — The game options (2026-12-01, `shared/e18-t4`, `cross-lane`)
+
+- **Done** (a worker sub-agent in two phases, the design note §4 and §5): `h3-content`'s
+  `options.rs` (`OptionDecl`, `OptionKind`, `OptionValue`, `GameOption`, the registry in load
+  order then declaration order, dense `i32` values), `ContentPack.options`,
+  `h3_pack::parse_options` for `options.toml`; the compile's checks (a default that does not fit,
+  a requirement that does not fit or names an option outside the closure, invalid names,
+  duplicate choices) and the setup's (`RulesetSetup::with_options`: unknown, a pack not enabled,
+  wrong kind, out of range, twice, a broken requirement), mostly as eight new `CompileError`
+  variants, some reusing `DuplicateKey`, `UnknownReference`, `ReferenceOutsideDependencies`,
+  `TooManyEntries`. `Ruleset::option`, `option_value`, `options_differing` (typed, key order).
+  The hash's trailing section only when an option is declared.
+- **Recording** (cross-lane, Q61): both `ReplayHeader`s carry `options` (compared in `check`);
+  the replay files write `[replay.options]` only when an option differs, so every file written
+  before reads and writes byte-identically; reading passes the header's pack order as the
+  ranking. Scenario files take optional `ranking` and `options` in `[scenario]`;
+  `h3-files::load_scenario` takes them out before `h3_pack_battle::parse_scenario` (which refuses
+  unknown fields: the battle lane's inbox). `h3-files` compiles the core once from the setup
+  (`load_ruleset_setup`, `adventure::load_rules_setup`) and the parts on it with their public
+  `parse_*` and `compile(core, …)`; the profile-only `load_ruleset` and `load_rules` stay as
+  wrappers. `h3-files` now depends on `h3-pack` and `h3-towns` (`arch.toml`).
+- **Callers still compiling with a profile only** (through the `h3-pack-*` adapters): the
+  server's new games and replay load (`h3-server` `record.rs`, `game.rs`, `whole.rs`), `h3-cli`'s
+  new games and benches, `h3-ffi`'s scenarios, the clients, `h3-harvest`; and test fixtures.
+  They play no ranking and no options until their lanes pass a `RulesetSetup` (T6's inboxes).
+
+## T5 — The switches (2026-12-01, `shared/e18-t5`)
+
+- **Done** (a worker sub-agent in two phases, the design note §6): `h3-content`'s `switches.rs`:
+  `SwitchRegistry` (a closed list per context, index = position; entries `<context>.<name>` with
+  variants by source name, the first the default, each with the quirk flags it subsumes;
+  `SWITCH_CONTEXTS` = content, battle, adventure, town, rmg), `CORE_SWITCHES` (context `content`,
+  empty). `ContentPack.switches` from `[[switch]]` rows of `core.toml` (`switch`, `variant`,
+  optional `toggle`). The core resolves by name: of the enabled packs providing a variant, the
+  last in load order whose toggle is on (or that has none) wins, else the default; a toggle must
+  be a bool option of the providing pack (T4's registry; its value the setup's choice or the
+  default). `Ruleset::switches()` (`ResolvedSwitches`: rows, `variant(key)`,
+  `for_registry(&registry) -> SwitchValues` with dense ids and `effective_quirks`); the core
+  reads its own quirks through `CORE_SWITCHES` (a no-op while it is empty), `Ruleset::quirks()`
+  and the hash keep the profile's bits. Errors: `InvalidSwitchKey`, `SwitchProvidedTwice`,
+  `ToggleOutsidePack`, `ToggleNotBool`, `UnknownSwitch`, `UnknownSwitchVariant`. The hash's
+  trailing section after the options' only when a variant is provided.
+- **Notes:** `for_registry` checks every provision of its prefix, not only the winner's, so a bad
+  name behind a toggle that is off is refused too; rows of a context with no registry yet pass
+  the core unchecked until its lane adds one. The options now compile right after the profile's
+  quirks (before the content), so an option error is reported before a content error.
+- **Tests:** editions `base`/`ab`/`sod` (the last loaded wins); `ext-a`/`ext-b` with `hota`/`era`
+  decided by the ranking; a subsumed flag reads off under its variant; toggles off leave the
+  switch to a lower pack or the default; a toggle must be a bool option of the pack's own; every
+  compile error; the hash unchanged without switches; `h3-pack`'s `[[switch]]` with an
+  `options.toml`.
+
+## T6 — Closure (2026-12-01, `shared/e18-t5`)
+
+- **ADR-0006 amended** (the setup's ranking, overrides by independent packs, game options,
+  switches, always compiled in) and **ADR-0007** (profiles set flags only; a variant subsumes
+  flags). ADR-0031's working-detail comment points to the code's docs.
+- **The inboxes** (one item per lane): battle (its count rows, `packs/README.md` for the
+  ranking, `options.toml` and `[[switch]]`, the scenario's `ranking` and `options` into
+  `ScenarioDef`, its profile-only compiles in `h3-cli` and `h3-ffi`, E11's T4 to ADR-0031 point
+  4), adventure, town (CT-1 with CT-66 as a `shared/` PR), rmg, ai, server (the protocol's part
+  of point 6: the ranking and the options in the manifest and the lobby, `h3-server`'s
+  profile-only compiles), hota and wog (E18's block lifted; the wog draft amended by the lane).
+  Exit criterion 1's "the wog draft and E11 point to it" is theirs, from these items.
+- **The design note** `docs/epics/E18-design.md` is deleted: what was built is in this log and
+  the code's docs (`h3_pack::parse_options`, `h3-pack`'s module doc, `h3-content`'s
+  `switches.rs`, `options.rs`, `setup.rs`); what is unbuilt (the parts' registries, the editions'
+  rows) is in the lanes' items.
+- **The process:** T3 and T4 ran in parallel as worker sub-agents against the design note, T5
+  stacked on both; each PR squash-merged in turn, the next rebased with `--onto` past the
+  squashed commits. Two catches: the clients' lockfile (`h3-files`' new dependencies; CI's
+  Clients job) and the parts' adapters compiling the core from a profile only (resolved by
+  `h3-files` compiling the core once).
+- **Closing checkpoint** (the user, 2026-12-01): E18 closes with this pull request.
+

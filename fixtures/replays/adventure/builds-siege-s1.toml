@@ -24,16 +24,16 @@ checkpoints = [
     "0x00be0c3f1f160af6",
     "0xd24342eb27a1ed05",
     "0xd49ac3a2cb61dac3",
-    "0xe68c77870a3deb73",
-    "0x1e1095ee33b36a93",
-    "0xe27580125547fd75",
+    "0x52b2101b24bd3671",
+    "0xae0fba27839172ab",
+    "0x5d4e01a9f99ec939",
     "0x27f1937b5e065a23",
-    "0x1dde58e693488265",
-    "0x74ad0340e6e56b5c",
-    "0x96a0d077106de5bc",
-    "0x8bdd3bf3c31412d1",
-    "0x301281b0db3ce6cb",
-    "0xa506848427a3eeae",
+    "0x31dd041ff694c228",
+    "0x40a9391daa3d19df",
+    "0x7c696e6b4cf8c9ae",
+    "0x0d7c33028b1ff0d5",
+    "0x41366618ec69bb0e",
+    "0x8ecd2f6b1bb61856",
     "0xe5ad885b91e542e4",
     "0x71bb3c0fecbecfe8",
     "0xae8ad69e5638072e",
@@ -59,7 +59,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

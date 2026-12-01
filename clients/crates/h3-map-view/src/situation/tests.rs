@@ -1343,6 +1343,8 @@ fn questions_bodies_and_words() {
     { def = "box.def", at = [5, 8], rewards = { resources = [0, 0, 0, 0, 0, 0, 1500] } },
     { def = "peas.def", at = [5, 10], monster = { count = 10, disposition = 0, never_flees = true } },
     { def = "chest.def", at = [7, 7] },
+    { def = "box.def", at = [5, 12], rewards = { mana = 1 }, guards = { army = [[0, 1]] } },
+    { def = "event.def", at = [5, 14], rewards = { mana = 1 }, guards = { army = [[0, 1]], text = "Ambush" } },
 ]
 visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
     );
@@ -1404,6 +1406,60 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         ((5, 10), 10, 0, true)
     );
     assert!(!monster.fixed_count && monster.treasure.is_none());
+    // E24 M5 T6e2 (design §5.37): Pandora's Box's and an event's guards in their message.
+    let mut one = [None; 7];
+    one[0] = Some((0, 1));
+    let mana = Rewards {
+        mana: 1,
+        ..Rewards::default()
+    };
+    let bodies: Vec<&RewardBody> = map
+        .objects
+        .iter()
+        .filter_map(|o| match o {
+            MapObject::Reward(r) => Some(&r.body),
+            _ => None,
+        })
+        .collect();
+    let guarded = bodies
+        .iter()
+        .find(|b| {
+            matches!(
+                b,
+                RewardBody::Pandora {
+                    message: Some(_),
+                    ..
+                }
+            )
+        })
+        .unwrap();
+    assert_eq!(
+        **guarded,
+        RewardBody::Pandora {
+            message: Some(Message {
+                text: String::new(),
+                guards: Some(one),
+            }),
+            rewards: mana.clone(),
+        }
+    );
+    let Some(RewardBody::Event(event)) = bodies
+        .iter()
+        .find(|b| matches!(b, RewardBody::Event(_)))
+        .copied()
+    else {
+        panic!("the guarded event");
+    };
+    assert_eq!(
+        (&event.message, &event.rewards),
+        (
+            &Some(Message {
+                text: "Ambush".into(),
+                guards: Some(one),
+            }),
+            &mana
+        )
+    );
     let refused = |rest: &str| {
         Situation::parse(&text(rest))
             .and_then(|s| s.build(&BTreeMap::new(), &templates).map(|_| ()))
@@ -1434,16 +1490,6 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         ),
         ("shrine.def", "spell = 1, guards = { army = [[0, 1]] }", 88),
         ("hut.def", "skills = [1], guards = { army = [[0, 1]] }", 113),
-        (
-            "event.def",
-            "rewards = { mana = 1 }, guards = { army = [[0, 1]] }",
-            26,
-        ),
-        (
-            "box.def",
-            "rewards = { mana = 1 }, guards = { army = [[0, 1]] }",
-            6,
-        ),
         ("art.def", "amount = 3", 5),
     ] {
         assert_eq!(

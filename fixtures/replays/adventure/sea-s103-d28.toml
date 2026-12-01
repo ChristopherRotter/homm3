@@ -352,11 +352,11 @@ checkpoints = [
     "0x536874493ce657e2",
     "0xa3d3c5a6219c7880",
     "0xed8d85236d5de13d",
-    "0xd28454985f6f4e8d",
-    "0xbc77abceb8bf97ec",
-    "0x64711ebd0866234b",
-    "0x4878ff94af8c080c",
-    "0x14b84f8f0d0813e6",
+    "0x89403f7780978379",
+    "0xb8c2c9ce42079b64",
+    "0xa7de608b930239d5",
+    "0x48aee1efe15ec01f",
+    "0x7e97d06ba41cd0b7",
     "0x277c91e275a56be5",
 ]
 
@@ -381,7 +381,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

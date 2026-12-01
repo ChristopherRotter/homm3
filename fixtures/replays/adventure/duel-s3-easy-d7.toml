@@ -313,17 +313,17 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x7897c680928568c0",
-    "0x3d73dd858a438a87",
-    "0x53a80e1460c4abc3",
-    "0x8338013d3e2387ad",
-    "0xd8e2a7a5c1daf587",
-    "0xaedfa6b98049747a",
-    "0x521b02eef8f439ac",
-    "0xde6b8f55b1b24f08",
-    "0xc9be0a280c4db740",
-    "0xcd78b27cc69a4c9b",
-    "0x7e1737798028cef8",
+    "0xf1e985fa18870905",
+    "0x3bd70d8ce8f69cf9",
+    "0x2d14e66a13b8f020",
+    "0x46de8bb1225b2b41",
+    "0x70ce14a5edcafb1c",
+    "0x40dfb51b0b6d5489",
+    "0x846a86e169812c5a",
+    "0x03492c882926248d",
+    "0x613ac199beacdfff",
+    "0xc2aaeff322dca5b7",
+    "0x3619394039ad3d57",
     "0x2e783840fe51f517",
 ]
 
@@ -348,7 +348,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

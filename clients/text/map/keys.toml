@@ -5,8 +5,8 @@
 #
 # The screens' notice (MCL-STUB-7): a box of style 1 in play over the adventure map where a screen
 # of M6 or M7 (the hero screen, the town screen, the spell book; the kingdom overview, the quest
-# log, the adventure options), a visit's window or a battle (M5 T6) is not built yet; a decision's
-# notice closes it through the host (h3_map_view::notice).
+# log, the adventure options) or a visit's window is not built yet; a decision's notice closes it
+# through the host (h3_map_view::notice). The guards' fights are asked since E24 M5 T6e1.
 [[key]]
 id = "map.stub.hero"
 
@@ -54,6 +54,3 @@ id = "map.stub.army"
 
 [[key]]
 id = "map.stub.garrison"
-
-[[key]]
-id = "map.stub.battle"

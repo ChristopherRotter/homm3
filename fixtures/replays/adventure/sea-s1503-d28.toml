@@ -335,11 +335,11 @@ commands = [
 checkpoints = [
     "0x2e09d0462777c20c",
     "0xb2618343b256e68c",
-    "0x62535f880d155d38",
-    "0x6d419f49367ebdda",
-    "0x7c1fd4e61211746b",
-    "0x542352bab7c934ca",
-    "0x73acbc5c769dc1d8",
+    "0xc024c4cab2659f37",
+    "0x2f747bb7fa2e13d3",
+    "0xf908266212c0e108",
+    "0xb32c88e8c2215e24",
+    "0x0eff5a05ac0d02f4",
     "0x32f53f4892c31afa",
     "0x94b08098944560b2",
     "0x64cb5ab98f358739",
@@ -369,7 +369,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

@@ -766,3 +766,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: as the original in every profile
 - Regression test: `crates/h3-game/src/tests/end.rs`, `the_games_first_turn_start_runs_no_check`
 - Decided by / date: the user 2026-11-27 (ADV-Q65, E10 decision 13); built and recorded by E10 T4
+
+### ADV-QUIRK-62 — A human defeated in its own turn keeps its map until its End Turn
+- Class: harmless, accepted (no flag; E10 decision 30; A-58)
+- Context / rules affected: game, GAM-END-003 (a defeated player's turn), GAM-END-001; the clients' screens
+- Original behavior: a human that loses its last hero in its own turn while holding no town is told GENRLTXT 96 and is out of the game, but its turn does not pass: its map stays open (it is still the current player) until it presses End Turn; then the next player's turn starts as usual (batch GAM-1 row GAM-1-7, both runs).
+- Intended/expected behavior: the engine ends the defeated player's turn at once (E10 decision 19: nothing is left for it to do but End Turn; the env and the server never wait on a defeated seat). The clients keep the original's flow: after `PlayerDefeated` told to the acting human (GENRLTXT 96), they leave its map with End Turn alone before showing the next turn.
+- Impact: none on play: the same state; only who triggers the pass to the next player.
+- Community status: not documented.
+- Sources: observation, `experiments/results/E10-batch-GAM-1d.md` and `-run2.md`, GAM-1-7 (survey `E10-teams.md` §10.1).
+- Flag: none (the clients' rule)
+- Defaults: the engine's in every profile; the clients as the original
+- Regression test: `crates/h3-game/src/tests/end.rs`, `a_player_whose_last_hero_leaves_in_its_own_turn_is_out_and_the_turn_passes_on`
+- Decided by / date: the user 2026-12-01 (E10 decision 30); recorded by E10 T5

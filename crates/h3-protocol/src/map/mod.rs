@@ -129,6 +129,7 @@ pub fn command_to_engine(command: Command) -> h3_battle::Command {
             target: target_to_engine(target),
         },
         Command::ShootWall { part } => C::ShootWall { part },
+        Command::Automatic { ask_no_more } => C::Automatic { ask_no_more },
     }
 }
 
@@ -330,6 +331,7 @@ pub(crate) fn observation(o: &h3_battle::Observation) -> Observation {
         anti_magic,
         difficulty,
         human,
+        leave_question,
         background,
         colours,
         siege,
@@ -347,6 +349,7 @@ pub(crate) fn observation(o: &h3_battle::Observation) -> Observation {
             forbids_casting: forbids_casting[i],
             spell_level_limit: spell_level_limit[i],
             human: human[i],
+            leave_question: leave_question[i],
             colour: colours[i],
             hero: heroes[i].map(hero),
         }

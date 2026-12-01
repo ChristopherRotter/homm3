@@ -96,7 +96,7 @@ commands = [
     "0 battle move 168",
     "0 battle move 98",
     "1 battle shoot 3 97",
-    "0 battle move 72",
+    "0 battle move 55",
     "0 battle move 47",
     "0 battle move 149",
     "1 battle move 134",
@@ -592,25 +592,25 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x7ffeebd38bf2e9f9",
-    "0x520543c06c1727a3",
-    "0xd0cdc30ae7afe48b",
-    "0x3e5b948fea86eb91",
+    "0xb46d1f8d24b12fbb",
+    "0xe32a13bba6491cde",
+    "0x1a80db61bda08f90",
+    "0xcb5f312e487a9e13",
     "0x6c7a0a2fa6e70301",
     "0xacc36bc35474a9c4",
     "0xfe9faa90e08d7cbe",
     "0x959bae030a7bbd23",
     "0xa2f09190c286ffa1",
     "0x590a8c163760d8fc",
-    "0x5bb77e2c2872c5a4",
-    "0x6eb7e7e4828c573d",
-    "0xda1e1766e11c613b",
-    "0x97d27877c25ea35d",
-    "0x383f11c2ab3af23b",
-    "0x47d0f348d5cc85cb",
-    "0x2730081f7441ee96",
-    "0x4d7a993993a922aa",
-    "0xca04bca256e722fe",
+    "0x2cfcdb7b51481df0",
+    "0xe12b217f780b07e4",
+    "0x3fd6b8c330d447a3",
+    "0x0ee8fa80ccb1a2db",
+    "0x45b8a6f992d80663",
+    "0x4fd48b889516cea5",
+    "0x8716932d59e6b4bb",
+    "0xc7301c63fef945f2",
+    "0x7eb573afb49c8ef9",
     "0x6a4d226b7fcaa21f",
     "0x0d605dfb687c78af",
     "0xd8e5799bf636c2a4",
@@ -638,7 +638,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

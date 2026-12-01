@@ -21,18 +21,44 @@ resumes (the epic file); its tasks are cut then.
 2026-12-01** (T2k, AI-Q44, AI-Q45); their tasks in `QUEUE-ARCHIVE.md`, their records in
 `E31-log.md`.
 
-- **E31: increment 2's checkpoint and increment 3's refinement** (next; with the user). The
-  checkpoint: increment 2 as closed (`E31-archive.md`), its stubs (`docs/stubs.toml`: AI-STUB-3,
-  -4, -12, -24 to -26), the slips ported as read waiting for AI-QUIRK-1 (increment 4). Then cut
-  increment 3, the towns (the epic file: the middle, the town visit, the artifact exchange, the
-  defence recruits, the join without room; exit: trace T-C's days 1 to 7). It needs the
-  original's building ids (0 to 43) on the town pack's buildings (AI-STUB-26: the Grail's building
-  in the demand; the build choice keys on the ids): a seam with the town lane (`cross-lane`, the
-  user's consent). Trace T-A's harness carries over (`clients/capture/README.md`, "The computer's
-  trace (E31 T2k)"); T-C's map can no longer keep the middle idle.
+- **E31 increment 3, the towns** (refined 2026-12-01, AI-Q46; the epic file's "Increment 3",
+  its record `E31-log.md` T3): seven tasks by dependency, about one session each, T3a and T3b
+  small enough to pair. **Next: T3a** the trades (`ai_pay_with_trades` 0x42A470 and its four:
+  Marketplaces bought, the Marketplace's trades; first compare the computer's rounding with the
+  human's `TownCommand::Market` trade, a rule row for the town lane and the user if they differ)
+  and the army plan's real purchases (`ai_army_plan_run` 0x42D690 with the trades, the formation
+  `ai_army_arrange` 0x42D8E0) as recruit, army-move and formation commands, from a command queue
+  that spans calls as the walk does. Then T3b the defence recruits (AI-STUB-12) and the join
+  without room; T3c the build choice (its first pull request the original's building ids on the
+  town pack's buildings, harvested, `cross-lane` with the user's consent: the town and battle
+  lanes told; AI-STUB-26 lifted); T3d the hires, the allies' shares, the middle whole (AI-STUB-3
+  lifted); T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
+  artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
+  Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
+  the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
+  buildings idle).
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "ai": hard CT-99, CT-103, CT-104; soft CT-100 to
+  CT-102, CT-105, CT-106, CT-108; port CT-107 (O1 accepted); §3 (lines and steps); L8, L9.
+  Fixed with your current work (Q60 decision 4).
+  (b) **Informational:** both `ReplayHeader`s in `h3-sim` carry `options` (the game options that
+  differ from their defaults, compared in `check`; E18 T4, `cross-lane`); a header without them is
+  unchanged. Profile-only compiles: `h3-cli/src/ai/bench.rs:199`, `:208`, `ai/census.rs:254`,
+  `:261`, `:263` (fine until a workload plays an extension).
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **in your paths; for
+  your review, nothing to do while the env marks no side**): `BattleSetup.leave_question` (per
+  side, default off) hands a marked side's automatic Ballista's turn to it (BAT-WAR-009:
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender`). The env leaves it off, so the
+  action space, the observation encoding and the speed are as before; `h3-sim`'s `encode_entry`
+  maps `Automatic` to no entry, and the observation's `leave_question` is not encoded (encode
+  it with an entry if the env ever marks a side). Replay format **v33** (`REPLAY_FORMAT_VERSION`:
+  the setup's `leave_question` key and the `automatic` command text); battle state hash v57.
+  `POLICY_VERSION` stays 20: the policy's choices on unmarked sides are unchanged (BAT-AI-027
+  answers only at a marked side's handed turn).
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): E09 increment 7 is designed (`docs/epics/E09-design.md` Part I). For the env
   (`cross-lane` at T70): 14 `TOWN_UPGRADE` entries (a town's two rows by seven slots, the town's
@@ -42,33 +68,6 @@ resumes (the epic file); its tasks are cut then.
   assumed it only grows. AI-STUB-19's buildings and marks are built by T67 (the marks are E08's
   object marks of the town's object, decision 246), AI-STUB-17's Amplifier by T69
   (`h3_heroes::necromancy`'s towns input, decision 249).
-- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
-  your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
-  one with heroes and no town after seven of its own turns; conquest, no human left; every command
-  refused after `GameOver`). Until E10 T6 gives the env its terminal, `AdventureEnv` builds its games
-  endless (`GameState::endless`, E10 decision 26: the checks run and keep the days, nobody is
-  defeated), so no env game ends; T6 removes that and reports the result. Your
-  `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) and `computer/walk/tests.rs`
-  (`a_hero_walks_to_a_pile…`, E31 T2j's, merged from `master`) make their games endless (decision
-  27: a one-team game ends at its first check; a blue with no hero and no town is out at the first
-  command's); `examples/original_data.rs` builds its games endless (with the end on, Adventures
-  of Jared Haret's games stopped on day 7, its red out, and Island of Fire's on day 1, one team).
-  For E31: a defeated player's hero list is
-  empty (its heroes in the pool); the comments "none is defeated before E10" at
-  `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
-  holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
-- 2026-12-01 (the town lane, E09 T61, `town/e09-t61`, docs and rule markers; **the answer to
-  your E31 T1b question, for your planning**): a town's creature upgrade (survey `E31-computer-player.md` §3.3,
-  §3.6) is E09's increment 7 (E09 decision 234), beside the buildings a hero visits once
-  (`AI-STUB-19`'s) and the other buildings for heroes and the map; its survey is T62, its commands
-  and env entries come with its build tasks. Rows 5 (the Castle Gate) and 7 (the computer's
-  merchants' price) stay E09's increment 8 and E10. **Optional, seen by T61's audit:** no env
-  rollout accepts `TOWN_BOAT` (170): `adventure/tests/towns.rs` asserts `boats == 0` (the town
-  map has no boat spot, E09 T59a); the trades map `fixtures/maps/e09-trades-36.h3m` has one (the
-  Ossuary's, on a lake) if you want a rollout to play it. Also seen: `verify --with-original-data`
-  runs the `original_data` examples in debug, where `h3-sim`'s passed 50 minutes and was stopped
-  (your queue notes about 19 in release).
-
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
   `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
   cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
@@ -79,16 +78,6 @@ resumes (the epic file); its tasks are cut then.
   `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
   `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
   increment 3.
-- 2026-12-01 (the rmg lane, E14 T5b): **`cargo xtask verify --with-original-data` now takes over an
-  hour in any lane's scope.** Its `original-data` step runs every crate's `original_data` example,
-  `h3-sim`'s too (E31 T2a: the computer player on all 160 shipped maps at five difficulties to day 7,
-  five to day 28), in a debug build: 59 minutes and unfinished in a cloud sandbox after E31 T2j (the
-  walk). Either make it fast enough for every lane's local verify (a release build, fewer maps or
-  days outside the ai scope) or run it only in the ai lane's scope (`xtask`'s
-  `original_data_examples`, a `shared/` change). Until then the rmg lane runs its own check directly
-  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`). The town lane saw the
-  same (its note above).
-
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
@@ -108,24 +97,7 @@ resumes (the epic file); its tasks are cut then.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
-- 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
-  for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
-  tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a
-  Corpse's and a Lean To's the player's own; ADV-VIS-006; the pack's `team = true`, adventure
-  ruleset part v27): your `h3-game/src/computer/objects/tests.rs`' two `Find` literals pass `team:
-  false`; no class or score changed. Also new for a game with teams: `GameEvent::HeroStackSeen` (an
-  ally's hero's army slot) and `AdventureEventKind::ObjectKnown` (what an ally's visit taught), and
-  `HeroInfo::army` for every ally's hero (GAM-TEM-004); none occurs without teams.
-- 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane`; **in your paths,
-  for your review; nothing to do now**): the teams. `PlayerSetup::team` is new (the map's teams,
-  else each its own; `h3-cli`'s `src/ai/census.rs` literal gained `team: 0`); `h3_adventure::allied`
-  (the free function) is now `AdventureState::allied(&self, a, b)`, read by `h3-game`'s
-  `computer/` (start, objects' visits and fights) through the state; `AdventureState::explored(p)`
-  is its team's layer (one a team, adventure state hash v31). No encoding moved (v23); the
-  adventure part's hash did not move, so the bots tables stay. `AI-STUB-18` (the computer's ally
-  values) stays yours with the teams now readable (`StaticMap::team`, `GameState::team`).
-
+- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for your planning; the env's
   change comes `cross-lane` at E10 T6**): E10 increment 1 (the teams and the game's end) is
   designed (`docs/epics/E10-design.md` §12, §14, §16). The env's step will report the game's
@@ -137,87 +109,14 @@ resumes (the epic file); its tasks are cut then.
   (`SystemCommand::HandOver`, decision 15): E31's computer player will play such a colour; until
   then the host ends its turns. The teams become readable (`AdventureState::allied`), which
   `AI-STUB-18`'s ally values need (stays yours).
-- 2026-11-27 (the rmg lane, E14 T4b, `shared/e14-t4b`, `cross-lane` with the user's consent, E14 decision 12; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7d6081fbb0552a2f` to `0x810a2c4eb5a0373f` (two `quirk.rmg` flags registered, positions 60 and 61; `strict-fixed`'s unchanged). The two bot reports' `core` lines were substituted by hand (no report regenerated). A branch of yours regenerating them before this merges carries the new hash.
+
 Sorted by destination at E06's audit (T9a, 2026-10-27; E05's at its T9a, 2026-10-19); the
 origin stays in brackets. Moved to `QUEUE-ARCHIVE.md` as done or informational: the notices of
 E08 T45, T51b, T52, T58 (folded into T55b's below), T70, E23 T4c and T6's last part, the battle
 lane's turret preview (its open point below), the baselines, AI-Q7 and E26 T5's fair system actor
 (folded into T14); at E25 T37 (2026-11-18) every other lane's informational notice of E08 T63a
-to T127b, E09 T8c to T39a and E16 M5 T14.
-
-**From the town lane** (E09 T53, `town/e09-t53`, docs only; **for your planning, nothing to do
-now**):
-
-- 2026-11-28 (E09 T59b2, `town/e09-t59b2`, `cross-lane` with the user's consent, E09 decision
-  229; **in your paths, for your review; adventure action encoding v26 taken**): `legal_commands`
-  lists a town's transformations at its Skeleton Transformer (`TownCommand::Transform { town,
-  army, slot }`, TWN-TRF-001: each stack that changes, the actor's visitor's army first, then the
-  upper bar's, the garrison hero's or the town's garrison, no hero needed) after its University;
-  `adventure/action.rs` appends **`TOWN_TRANSFORM` (173) and its 13 next** (`TOWN_ARMIES` 2 times
-  `ARMY_SLOTS` 7: army, then slot, by the town's entrance, building 0; `ENTRY_COUNT` 187). A town
-  without a hero or a boat spot is now asked of the town part where its record has a Transformer
-  (`h3_towns::may_transform`). A new test (`tests/towns.rs`) makes the town map's random town a
-  Necropolis for the entries. The replay format is v31.
-- 2026-11-28 (E09 T59b1, `town/e09-t59b1`, `cross-lane` with the user's consent, E09 decision
-  228; **in your paths, for your review; adventure action encoding v25 taken**): `legal_commands`
-  lists a town's Magic University's openings (`TownCommand::University { town, hero }`,
-  TWN-UNI-001: for its visitor, then its garrison hero, the actor's, where a skill taught has a slot
-  open and the treasury holds the price) after its boat; `adventure/action.rs` appends
-  **`TOWN_UNIVERSITY` (171) and its next** (`TOWN_STUDENTS` 2: the town's visitor, then its
-  garrison hero, any player's, by the town's entrance, building 0; `ENTRY_COUNT` 173); the
-  University's purchases stay E08's `UNIVERSITY_SLOTS`. `UniversityVisit` names its place (`place`,
-  the game state hash v42). The town map's games are unchanged (no University stands there); a new
-  test (`tests/towns.rs`) makes its random town a Conflux for the entries. The replay format is
-  v30.
-- 2026-11-27 (E09 T59a, `town/e09-t59a`, `cross-lane` with the user's consent, E09 decision
-  227; **in your paths, for your review; adventure action encoding v24 taken**): `legal_commands`
-  lists a town's war machines' purchases (`TownCommand::BuyWarMachine`, TWN-SMT-001, each standing
-  seller in the record's order) and its boat (`TownCommand::BuildBoat`, TWN-SHY-001) after its
-  market window; `adventure/action.rs` appends **`WAR_MACHINE` (168) and its next** (the first and
-  the second of the town's record's buildings with a `war_machine`, in the record's order, standing
-  or not: a Stronghold's Blacksmith, then its Ballista Yard) and **`TOWN_BOAT` (170)**, each by the
-  town's entrance in the tile head, building 0 (`ENTRY_COUNT` 171); `tileless` ends the sale's
-  range at `WAR_MACHINE`. **The town map's seed moved** (`tests/towns.rs`): 864 met no siege won
-  once the agent bought machines; a search over the seeds 1 to 3 000 found four meeting every
-  feature, **128** the one that buys machines (1 223 steps, 4 machines; the map has no boat spot);
-  `Played` counts the machines and the boats. The fork test's seed 6 held. The replay format is
-  v29.
-- 2026-11-27 (E09 T58b, `town/e09-t58b`, `cross-lane` with the user's consent, E09 decision
-  226; **in your paths, for your review; adventure action encoding v23 taken**): a town's window
-  with the Artifact Merchants sells its hero's artifacts (`MarketAnswer::SellArtifact { place,
-  take }`, TWN-MKT-005), and `legal_commands` lists one sale for the cost resource per place that
-  sells; `adventure/action.rs` appends the **22 entries from `MARKET_SELL_ARTIFACT` (146)**: worn
-  positions 0 to 13 (`SALE_WORN`), then backpack indices 0 to 7 (`SALE_BACKPACK`), tileless
-  (`ENTRY_COUNT` 168); `answer_entry`, `listed_only` (the resource the listing's) and
-  `service_answer` (the place's sale for the cost resource) know them. The town map's seeds and
-  the env's tests held; the replay format is v28 (`adventure/replay.rs`, `tests/hiring.rs`).
-- 2026-11-27 (E09 T58a2, `town/e09-t58a2`, `cross-lane` with the user's consent, E09 decision
-  225; **in your paths, for your review; adventure action encoding v22 taken**): `legal_commands`
-  lists `TownCommand::Market` (TWN-MKT-002) for each own town after its spell book's purchase,
-  where the window opens and offers an answer; `adventure/action.rs` appends **`TOWN_MARKET`
-  (145)** after the casts, by the town's entrance in the tile head, building 0 (`ENTRY_COUNT`
-  146; `tileless` stops the casts at it); the masks, `decode`, `encode`, `Action::town_market`;
-  the window's answers are the market's 56 entries, its `Leave` `DECLINE`. The random agent draws
-  it as every listed command (`rollout.rs`' docs), so every random game with an owned
-  Marketplace changed course: the town map's end-of-days seed is **864** (`tests/towns.rs`, a
-  search over 1 to 3 000; `Played` counts the windows and their answers), the fork's 6 still
-  holds. The weight of a window in the draw (an agent inside it trades lot by lot until it draws
-  `Leave`) is yours to choose.
-- 2026-11-26 (E09 T58a1, `town/e09-t58a1`, `cross-lane`; **nothing to do**): a town's market
-  window (`TownCommand::Market`) is E08's market decision with `MarketVisit::hero` an `Option`
-  and a `place` (`MarketPlace::Object` or `Town`); your entries read neither, so the encoding did
-  not move. It is not listed yet (`TWN-STUB-22`): T58a2 lists it and appends the opening's entry
-  in your `adventure/action.rs` (`cross-lane`), the market's 56 entries serving its answers.
-- 2026-11-25: increment 6 (the town's trades) appends **42 entries** to the action encoding,
-  `cross-lane` in your paths at T58a to T59b (design note `docs/epics/E09-design.md` §115; E09
-  decision 216): the market's opening (1), the artifact sale by place for gold (22: worn positions
-  0 to 13, backpack places 0 to 7; yours to trim at its task), the Blacksmith's machine (2), the
-  boat (1), the University's opening (2: the visitor, the garrison hero), the transformation (14:
-  the visitor's and the upper bar's seven slots); a town's window reuses the market's 56 entries
-  and the University's four, each `Leave` the closing role. Your E31 note's row 7 (the computer's
-  merchants' price) stays E10's.
-
-**From the adventure lane** (E08 T137b, `adventure/e08-t137b`, docs only; **planned, nothing to do now**; E08 T140, `shared/e08-t140`, `cross-lane`; E08 T142a, `adventure/e08-t142a`, `cross-lane`; **in your paths, nothing to do**):
+to T127b, E09 T8c to T39a and E16 M5 T14; at E31 T3 (2026-12-01) those increment 3's cut absorbed
+or for review only (E08 T133b to T142a, E09 T49a2 to T61, E10 T3a to T4, E14 T4b to T5c).
 
 - 2026-11-26 (the adventure lane, E08 T144a2, `adventure/e08-t144a2`, `cross-lane` with the
   user's consent; **adventure action encoding v21 taken, for your review; the draw's weight
@@ -241,56 +140,6 @@ now**):
   book, the five spells, Knowledge 20), the mask property's kind 5 and its routing of the cast
   entries (`casts::check_cast`). The `random-play-*` workloads: see E08 T144a2's record in
   `E08-log.md` (re-baselined there with their reasons).
-- 2026-11-24 (the adventure lane, E08 T142a, `cross-lane` with the user's consent; **in your
-  paths, nothing to do**): `h3_game::GameCommand::Cast` exists; `h3-sim`'s `tileless_entry`
-  (`adventure/action.rs`) gives it no entry, and `legal_commands` lists no cast until E08 T144a,
-  which brings the encoding's entries (v21, `cross-lane`). The adventure replay format is v26
-  (`replay.rs`: the word `cast`); the bot reports' `engine.adventure` line moved (part v26).
-- 2026-11-21: E08 increment 15 (design note `docs/epics/E08-design.md` §17, decision 407) gives
-  the adventure env's action encoding **v18** at T144a, `cross-lane` in your paths: three casts
-  without a target (Summon Boat, Fly, Water Walk) and two 19 × 17 target windows around the hero
-  (Dimension Door, Scuttle Boat), masked by `legal_commands` (up to 323 targets each: the random
-  workloads' weights and step cap are yours); the own hero's observation gains its day spells.
-  Under `strict-fixed` a flight's move may end early at hidden rock (its rest dropped, as an
-  event's stop); four new fix-optional flags make `faithful`'s legal moves read hidden tiles.
-- 2026-11-22 (E08 T140): increment 15's six fix-optional flags joined the core's profiles
-  (`ADV-QUIRK-15`, `-51` to `-55`, `QuirkFlag(45)` to `(50)`, on in `faithful`), so the base
-  faithful ruleset hash moved `0x36b98ea152b4db95` to `0x0ee6066a4c802530`: `bots-report-v1.json`
-  and `bots-neutral-v1.json` regenerated (only `engine.core` moved). The E25 ceiling records
-  (`python/records/ceiling/*.json`) keep the old `core` as the record of their runs (no test reads
-  it); nothing reads the flags until E08 T142 and T143.
-
-- 2026-11-23 (E08 T141a, `adventure/e08-t141a`, `cross-lane` in your paths with the user's
-  consent, E08 decision 413; **adventure action encoding v20 taken (v19 the town lane's E09 T49b), for your review**): a
-  player's hero slots are now its list of heroes' first eight places
-  (`AdventureState::listed_hero`; GAM-HER-003: the start list by hero type, then each hero that
-  joins the map at the end, each that leaves closing up), not its heroes by id; no entry moves
-  (`hero_in_slot`, `revisit_entry`; the test checks the slots against `hero_list`). The casts'
-  planned encoding is v21. The adventure part's hash moved (the Prison and the Market of Time):
-  `bots-report-v1.json` and `bots-neutral-v1.json` regenerated (only `engine.adventure` moved;
-  the ceiling records keep theirs). The observation's `hero_list` is new (protocol v81).
-
-**From the town lane** (E09 T43, `town/e09-t43`, docs only; **planned, nothing to do now**):
-
-- 2026-11-22 (E09 T49a2, `town/e09-t49a2`, `cross-lane` in your paths with the user's consent,
-  E09 decision 193; **adventure action encoding v18 taken, for your review**): `TOWN_OPEN` = 103,
-  appended after E08 T135a's entries rather than beside the taverns' (so that no entry moves;
-  `ENTRY_COUNT` 104): a town screen's opening by its town's entrance in the tile head, building
-  0, one action per `Open` `legal_commands` lists, which it lists only where the opening would
-  give the Mana Vortex or a spell (the random games on the town map met none: `h3-sim`'s
-  town-map seeds and their counts unchanged). The module's table and docs, `tileless` (its
-  answers' range now ends before it), `tile_mask`, `decode`, `encode`, `Action::town_open`, the
-  layout test and the mask property's `check_town_heroes`. The adventure lane's v18 above
-  (E08 T144a) becomes **v19**, its entries from 104. `SPELL_BOOK` (T49b) is still to come.
-
-- 2026-11-20: E09 increment 5 (the mage guild; design note `docs/epics/E09-design.md` §95, accepted
-  at `TWN-Q33`) appends two entries to the adventure env's action encoding, `cross-lane` in your
-  paths: `TOWN_OPEN` (T49a; the town by its entrance in the tile head; one action per `Open` the
-  legal commands list, only where it would change something) and `SPELL_BOOK` (T49b; the same head;
-  listed where the town's guild stands, its hero lacks a book and the treasury holds the price),
-  each the next version at merge (one bump when they land together). `h3-sim`'s town-map tests and
-  the `*-towns-36` workloads move with them; the guild's draw from the towns' stream (T47a, decision
-  179) moves every later towns' draw, so the town-map seeds may move there too.
 
 **From the battle lane** (CLT-Q40, BAT-Q64; `claude/keen-cori-oaahgi`, `cross-lane`; for your
 information and one choice):
@@ -304,48 +153,6 @@ information and one choice):
   (the computer's Fortune value reads it, E23 T4c) or nothing.
 
 **The adventure env** (yours since E08 T45):
-
-- 2026-11-21 (the adventure lane, E08 T135a, `adventure/e08-t135a`, `cross-lane` with the
-  user's consent, E08 decisions 372, 389; **your paths changed, for your review; adventure action
-  encoding v17 taken**): 66 entries appended after the taverns' (`ENTRY_COUNT` 37 to 103): a
-  market's `MARKET_TRADE` (one lot of each of 42 pairs, `trade_entry`, `market_pair`),
-  `MARKET_SELL` (one lot of a slot's stack for the cost resource) and `MARKET_BUY` (an entry in
-  it), an Altar's `ALTAR_ARTIFACTS` and `ALTAR_CREATURES` (its two alls), a Hill Fort's
-  `HILL_FORT_UPGRADE` (by slot) and `HILL_FORT_ALL`, each legal where `legal_commands` now lists
-  the answer (the module's docs and table, `answer_entry`, `encode`'s listed-only sale, purchase
-  and sacrifice, `decode`'s `service_answer`). The decoder's revisit and hire places are bounded by
-  their counts (they read every later entry as theirs). Tests: `adventure/tests.rs` (the layout,
-  the mask's literal now built from `ENTRY_COUNT`, the property test's ranges), two in
-  `adventure/tests/decisions.rs`. An amount head (more lots, a transfer) stays yours. The bots
-  tables did not move; random games on maps with a market, an Altar or a Hill Fort now trade,
-  sacrifice and upgrade (no fixture map holds one until E08 T135b).
-- 2026-11-20 (the adventure lane, E08 T134b1, `adventure/e08-t134b1`, `cross-lane` with the
-  user's consent, E08 decision 387; **your paths changed, for your review; adventure action
-  encoding v16 taken**): a Hill Fort's decision (GAM-DEC-013) is a new
-  `h3_game::Answer::HillFort`, so `answer_entry` maps its `Leave` onto the closing role
-  (`DECLINE`) and its `Upgrade` and `All` onto none, no new entry (the module's docs, the test in
-  `adventure/tests.rs`); `legal_commands` lists its `Leave` alone until E08 T135a. Also the
-  adventure replay format v23 (`adventure/replay.rs`, `answer hill-fort …`); the bots tables did
-  not move. Random games now open a Hill Fort's decision on the maps with one and leave it.
-- 2026-11-20 (the adventure lane, E08 T134a, `adventure/e08-t134a`, `cross-lane` with the user's
-  consent, E08 decision 385; **your paths changed, for your review; adventure action encoding
-  v15 taken**): an Altar of Sacrifice's decision (GAM-DEC-012) is a new `h3_game::Answer::Altar`,
-  so `answer_entry` maps its `Leave` onto the closing role (`DECLINE`) and its two sacrifices onto
-  none, no new entry (the module's docs, the test in `adventure/tests.rs`); `legal_commands` lists
-  its `Leave` alone until E08 T135a (encoding the next free then). Also the adventure replay format
-  v22 (`adventure/replay.rs`, `answer altar …`); the bots tables did not move. Random games now
-  open an Altar's decision on the maps with one and leave it.
-- 2026-11-20 (the adventure lane, E08 T133b, `adventure/e08-t133b`, `cross-lane` with the user's
-  consent, E08 decision 384; **your paths changed, for your review; adventure action encoding
-  v14 taken**): a market's decision (GAM-DEC-011) is a new `h3_game::Answer::Market`, so
-  `adventure/action.rs`' `answer_entry` maps its `Leave` onto the closing role (`DECLINE`) and
-  its trade, transfer, sale and purchase onto none, no new entry (the module's docs, the test in
-  `adventure/tests.rs`); `legal_commands` lists a market's `Leave` alone until E08 T135a appends
-  the 67 entries (design note §18, decision 372: v15 then). Also the adventure replay format v21
-  (`adventure/replay.rs`, `answer market …`; after the client lane's v20) and the adventure ruleset part v24 (ADV-Q60 (a):
-  `[params.market]`'s `cost`): the bots tables' `engine.adventure` lines (`python/records/
-  bots-report-v1.json`, `bots-neutral-v1.json`) regenerated. Random games now open a market's
-  decision on the maps with one and answer it with its `Leave`.
 
 - 2026-11-07 (the adventure lane, E08 T103b, `adventure/e08-t103b`; **for when you regenerate
   `census-v1.toml`**): `h3 ai census original-data/install/Maps` counts 1 of the 159 maps on

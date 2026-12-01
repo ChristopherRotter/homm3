@@ -347,6 +347,8 @@ fn state_hash_is_pinned() {
         attacker_ground: h3_content::ContentKey::parse("t:holy").ok(),
         background: Some(1),
         colours: [Some(3), None],
+        // The sides asked at their automatic Ballista's turn (v57, BAT-Q65 (b)).
+        leave_question: [true, false],
         siege: Some(h3_contracts::Siege {
             faction: r.faction_by_key("t:castle").unwrap(),
             fort: h3_contracts::FortLevel::Citadel,
@@ -376,12 +378,13 @@ fn state_hash_is_pinned() {
     // battlefield picture's variant, each side's colour and a hero's sex (CLT-Q4, CLT-Q6). v55:
     // the heroes' morale and luck effects with their sources, a town's morale and luck buildings
     // and each stack's unclamped morale and luck (CLT-Q40). v56: the creature bank flag and
-    // each side's bank supply (E08 T124a).
-    assert_eq!(crate::BATTLE_STATE_HASH_VERSION, 56);
+    // each side's bank supply (E08 T124a). v57: the sides still asked at their automatic
+    // Ballista's turn (BAT-Q65 (b)).
+    assert_eq!(crate::BATTLE_STATE_HASH_VERSION, 57);
     assert_eq!(
         s.siege.unwrap().turret(7),
         Some(StackId(u8::try_from(s.stacks().len() - 1).unwrap()))
     );
 }
 
-const GOLDEN: u64 = 0x81c9_2640_f48b_1994;
+const GOLDEN: u64 = 0x5cf3_a543_353e_f2f6;

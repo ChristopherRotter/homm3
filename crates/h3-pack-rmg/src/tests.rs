@@ -19,11 +19,11 @@ depends = []
 
 [[profile]]
 id = "on"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true, "quirk.rmg.neutral_town_value" = true, "quirk.rmg.town_count_by_zone" = true }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true, "quirk.rmg.neutral_town_value" = true, "quirk.rmg.town_count_by_zone" = true, "quirk.rmg.pile_unguarded" = true, "quirk.rmg.pile_guard_shift" = true, "quirk.rmg.pile_way_in_other_zone" = true }
 
 [[profile]]
 id = "off"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false, "quirk.rmg.neutral_town_value" = false, "quirk.rmg.town_count_by_zone" = false }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false, "quirk.rmg.neutral_town_value" = false, "quirk.rmg.town_count_by_zone" = false, "quirk.rmg.pile_unguarded" = false, "quirk.rmg.pile_guard_shift" = false, "quirk.rmg.pile_way_in_other_zone" = false }
 "#;
 
 /// An `objects.txt` line of `picture` with `extra` fields first (`before = 1, `).
@@ -379,6 +379,15 @@ fn the_generators_tables_are_checked_and_replaced() {
         (
             "dwelling_creatures = [0, 2]",
             "dwelling_creatures = [-1, 2]",
+        ),
+        // An object generator's type past the types (step 10's counts and limits, E14 T5d).
+        (
+            "{ kind = \"plain\", type = 2,",
+            "{ kind = \"plain\", type = 232,",
+        ),
+        (
+            "{ kind = \"plain\", type = 2,",
+            "{ kind = \"plain\", type = -1,",
         ),
     ] {
         let text = SYNTHETIC_RMG.replacen(from, to, 1);

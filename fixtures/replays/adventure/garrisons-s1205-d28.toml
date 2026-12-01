@@ -503,14 +503,14 @@ commands = [
 ]
 checkpoints = [
     "0x63a0390f69daa669",
-    "0x44fb8dd5fe10b3fb",
-    "0x7c5ec269bf87537b",
-    "0xfe8b4ea9249db4e3",
-    "0x43570b999211d502",
-    "0x8b7562dd5f10411a",
-    "0x0c28fa71d6ddf49c",
-    "0x2d96be2d8bd04b5a",
-    "0xc0299c98dcf4a734",
+    "0x9600afdd04f53403",
+    "0x225f855fbd133146",
+    "0x3b35a1fb73900d05",
+    "0x20ff2b3dcddd2619",
+    "0x24b68dd5616f875a",
+    "0x99cae28c0755f99b",
+    "0x8df0ebd82859063d",
+    "0x8a8378edb5b14646",
     "0x47467c8492164eaf",
     "0xe41c6a6b992dcbbe",
     "0x2aa8644aa1c7c5c0",
@@ -518,9 +518,9 @@ checkpoints = [
     "0xaba3cfd97163a945",
     "0xbb4141299b192652",
     "0xd9d81bee55a2fe80",
-    "0xe6f63e265ce58062",
-    "0x6e8074e5c5cb2031",
-    "0x98b3eb40c360f4a3",
+    "0x074af4a1d8120262",
+    "0x8d882c2df0684207",
+    "0x702ef0817b1958ea",
     "0xf7d542c54294978f",
 ]
 
@@ -545,7 +545,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

@@ -4,22 +4,20 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 27, the next 28; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 29, the next 30; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T5 — batch GAM-1** (round 5; design note `E10-design.md` §19; decision 18)
+**E10 T6 — the hand-over, the env's terminal, the end's replays** (round 6; design note `E10-design.md`
+§14, §16, §17; decisions 15, 28, 30; **in progress** on `adventure/e10-t6`, 2026-12-01)
 
-- **T5a** (`adventure/e10-t5a`; `h3-experiment`'s writer, `cross-lane` if a field is needed, the
-  battle lane's consent asked): the batch's maps, an allied hot seat with the eight rows' layouts
-  (§19: rows GAM-1-1 to -6 as survey §10, -7 a human losing its last hero in its own turn, -8 the
-  siege of an ally's visitor), colours started without a town or a hero where the rows need them;
-  the recipes for the capture harness.
-- **T5b** (needs the user's PC and the original): the run on the harness, two runs a row, scored
-  against the readings (survey §2 to §4, §6.1); a verdict against a reading moves its rule in T6.
-- **Inputs:** the design note §19, the survey §10; `docs/experiments/README.md`; the adventure
-  lane's `TRAPS.md` (an experiment's map and template from one compile, explored tiles).
-- **Depends on:** T4 merged. **Then:** T6 (the hand-over, the env's terminal with the env no longer
-  endless, the end's replays on the three shipped maps without a starting town, batch GAM-1's
-  outcome), T7 (the audit).
+- **T6a**: `SystemCommand::HandOver` (GAM-END-008), protocol v93 (`cross-lane`), the replay word
+  `hand-over` and adventure replay format v33.
+- **T6b**: the env's terminal (`h3-sim`, `cross-lane`; the env no longer endless but for the
+  fixtures' workloads), the end's golden replays on the three shipped maps without a starting town
+  (checked against batch GAM-1's row 1: survey `E10-teams.md` §10.1), an allied, a conquest and a
+  no-human replay, §17's properties, a game played to its end baselined; batch GAM-1's rules marked
+  `verified` (T5's outcome: GAM-TEM-001 to -004, GAM-END-001 to -006, ADV-OWN-004).
+- **Then:** T7 (the audit against the ten exit criteria; the ADR amendments as built, `shared/`;
+  increment 1 closed; increment 2's survey queued).
 
 ## Inbox
 
@@ -30,6 +28,40 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   dismisses a hero's last stack, so the engine fixes it by construction; the town lane named it
   quirk candidate T-33 and leaves its ledger entry, if you want one, to you (ADV-QUIRK).
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "adventure": hard CT-33 to CT-37, CT-44 to CT-46,
+  CT-48, CT-50 to CT-62, CT-65; soft CT-38 to CT-43, CT-47, CT-49, CT-63; port CT-64 (O1
+  accepted); §3, the town tree as lines and steps in every context (O2 accepted); O4 accepted
+  (an unknown map format or object class is refused, never skipped: CT-44, CT-59, CT-60); L5, L6,
+  L7. Fixed with your current work (Q60 decision 4).
+  (b) **Informational:** `h3-files/src/adventure/` changed in E18 T4 (`cross-lane`):
+  `load_rules_setup` compiles the core once from a `RulesetSetup` and the parts on it; the
+  adventure replay file writes `[replay.options]` when an option differs, and its header's pack
+  order replays as the ranking.
+  (c) **Profile-only compiles:** `h3-pack-adventure`'s compile, and `h3-adventure/src/testing.rs`
+  (test fixtures, fine as they are). The adventure part's `SwitchRegistry` (context
+  `adventure`) comes with its first switch.
+- 2026-12-01 (the map-client lane, E24 M5 T6e2, **MCL-Q85**; **yours: a fact for a bank's
+  win**): a creature bank's win (ADVEVENT 34, `bank_battle_reward` 0x4ABDC0) names the strongest
+  guard beaten (by its AI value), which no event or view tells the map client (it shows the word
+  for creatures meanwhile). Asked: the bank's reward's events (or the battle's end) name that
+  creature and whether the guards counted one, additive on the wire. No deadline; blocks nothing.
+- 2026-12-01 (the map-client lane, E24 M5 T6e1, **MCL-Q84**; **yours: a fact for a guards'
+  question**): a guarded artifact's question without a text (GENRLTXT 421) names its guards' first
+  stack, but `OfferKind::Fight {}` carries none (a dwelling's `Guarded { creature, count_word }`
+  does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
+  survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
+  wire (the server lane's projection after yours). No deadline; blocks nothing.
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **yours when you
+  choose: mark the game's battle sides**): `BattleSetup.leave_question` (per side, default off)
+  hands a side's automatic Ballista's turn (its hero without Artillery) to it: legal are
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender` (BAT-WAR-009). The game's setup
+  (`h3-game` `state/battle.rs`) leaves it off, as before. Marking a computer player's side (its
+  `human` false and a hero) makes the original's computer ask its retreat test there:
+  `h3_battle_ai::choose`/`choose_fair` answer it (BAT-AI-027), so `h3_sim::computer` and the
+  server's computer need nothing more; a human's side only once its client asks the question
+  (the client lane's CLT-Q63 (a)). It moves the battles of the game's replays where a computer
+  hero has a Ballista and no Artillery (re-record them; the AI lane's bot reports too).
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
   planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
   designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey
@@ -57,7 +89,9 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
   `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
   `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
-  46607828009, job `coverage`.
+  46607828009, job `coverage`. **Again on `master`** (the rmg lane, E14 T5d): 9b74c2c's CI (#1270's
+  merge) failed its coverage job on it, `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`
+  (an RoE plan, side 11, viewer `PlayerId(1)`); Actions run 46622119720.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
@@ -90,7 +124,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
-- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). Your 131 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
+- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). Your 131 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player

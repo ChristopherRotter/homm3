@@ -28,11 +28,13 @@ mod error;
 mod flags;
 mod heroes;
 mod key;
+mod options;
 mod overlap;
 mod pack;
 mod quirks;
 mod ruleset;
 mod setup;
+mod switches;
 
 pub use ability::{
     CompiledCreatureAbility, CreatureAbility, CreatureAbilityDef, MAX_CREATURE_ABILITIES,
@@ -54,12 +56,15 @@ pub use heroes::{
     SpellId, SpellSchool, StartingStack,
 };
 pub use key::{ContentKey, KeyError};
+pub use options::{
+    GameOption, OptionDecl, OptionHandle, OptionKind, OptionRequirement, OptionValue,
+};
 pub use overlap::Overlap;
 pub use pack::{
     ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureDef, CreatureInfoDef,
     CreatureOverride, CreaturePatch, FactionDef, HeroClassDef, HeroClassOverride, HeroClassPatch,
     HeroOverride, HeroParamsDef, HeroPatch, HeroTypeDef, PackManifest, ProfileDef, ResourceDef,
-    SecondarySkillDef, SpellDef, SpellSchoolDef, StartingStackDef, TerrainDef,
+    SecondarySkillDef, SpellDef, SpellSchoolDef, StartingStackDef, SwitchDef, TerrainDef,
 };
 pub use quirks::{
     AURORA_IGNORES_MAP_BANS, BERSERK_WALKS_TO_POSITION_HEX, BREATH_SKIPS_SIDE_COLUMNS,
@@ -76,7 +81,8 @@ pub use quirks::{
     RAISE_BY_REAR_HEX, REGISTRY, RETALIATION_AT_A_DEAD_STRIKER, RMG_8XM8_ZONE_IDS,
     RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_FILL_START_ON_BORDER,
     RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
-    RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
+    RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED,
+    RMG_PILE_WAY_IN_OTHER_ZONE, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
     RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_TOWN_COUNT_BY_ZONE,
     RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL,
     ROE_WITCH_HUT_MASK, ROLAND_CRUSADER_SPECIALTY, SACRIFICE_TESTS_AS_RESURRECTION,
@@ -90,3 +96,7 @@ pub use ruleset::{
     override_applies,
 };
 pub use setup::RulesetSetup;
+pub use switches::{
+    CORE_SWITCHES, ResolvedSwitches, SWITCH_CONTEXTS, SwitchEntry, SwitchId, SwitchRegistry,
+    SwitchValues, VariantEntry, VariantId,
+};

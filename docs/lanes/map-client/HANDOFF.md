@@ -9,44 +9,34 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its adapters and the
   `h3-map-view` binary, since M5 T2a); 56 situations and every sequence and scripted game as
   recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
-  needs"; `--bugs original` the comparisons' profile); the 66 golden player records play to
-  their end. **M5 refined 2026-11-24 at T0** (hot seat on the adventure map; M6 the hero's
-  screens, M7 the town screen, M8 live play sketched): the user's rules there bind every task,
-  above all **the engine and the server the only authority** (no rules table or map text read in
-  play; the pictures from the map file until an ADR) and **the shell on top** (`h3-map-client`
-  this lane's adapters library, the shell's own crate the client lane's). **T1** to **T5** done
-  2026-11-24 to 28, each cut at its start by the user (the epic's M5 task line, the log's entries):
-  `h3-map-client` the adapters library, `play` the shell's entry, `hot_seat` the session
-  in-process, each human's view in turn, the walks and the boxes through the engine (`reach`,
-  `picks`), the screens' notice, the facts audit, T4's game, the covered hand-over and the turn's
-  clock (`timeline::hand`, `h3_map_view::clock`, the 14 `seat-*` sequences). **T6** cut in four by
-  the user (2026-11-28; a fifth, T6e, at T6a's end). **T6a done** 2026-11-28 (three parts, design
-  §5.33): a human's attack played live in play's window (the host's seat and battle AI, the clock
-  held: MCL-Q75 (b); `Loop::battle_asked`, the record laid out again after it), the terrain's music
-  asked again at the walk's end after a battle (MCL-Q47 read: `Cue::Again`) and a plain cut's
-  loops again. **T6b done** 2026-11-28 (kept whole, design §5.34): the defended battle's cover read
-  (a computer's attack on a human only) and the two humans' one combat screen, six sequences
-  recorded twice under Wine. **T6c done** 2026-12-01 (kept whole, six workers in turn, design
-  §5.35): one battle seat over both humans (`h3-battle-client`, `cross-lane`: `CLT-STUB-5`
-  lifted), the map's side of a player's defeat (`AfterBattle::Beaten`, `Captured`), the record
-  player's defended battle (`MCL-STUB-3` lifted; `timeline/defend.rs`), a situation's town
-  garrison in the map, the harness's level-up hero; the six `seat-defend-*` and `seat-human-*`
-  in `sequences.toml`, their original's frames compared under Wine. **T6d done** 2026-12-01 (kept
-  whole, design §5.36): Auto Combat in play's battles, the host playing the human's side on the
-  seat's requests (`h3-battle-client`, `cross-lane`: `CLT-STUB-4` lifted; the question waits on
-  `ADV-STUB-9`). **Next:** T6e (the guards' fights), in this session. Open
-  questions: MCL-Q29 to MCL-Q46, MCL-Q48, MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q83 (none
-  blocks; MCL-Q83 asks the server's record to keep a scripted computer a computer). Stubs:
-  `MCL-STUB-1` (a random artifact's picture), `-4` (no days without a town on a record, E10), `-5`
-  (a computer's turn ended at once, E31's increment 2), `-7` (an M6/M7 screen or a guards' fight:
-  its notice, T6e), `-8` (no timed event's box in play), `-9` (a battle no find tells, T6e), `-10`
-  (an answer's battle's boxes, T6e), `-11` (the track's kept place at a battle's return,
-  MCL-Q78), `-12` (a draw against a player's side), `-13` (play's battle against a computer's
-  side, with `-5`). Next ids **MCL-Q84**, **MCL-STUB-14**.
-- **Open pull requests** (2026-12-01): T6d's **#1277** (`map-client/e24-m5-t6d`, label
-  `cross-lane`; T6c's #1266 merged): check it first. The review branches
-  `map-client/e24-m3-t7-review`, `-m4-t6-review` are not for merging. Merged branches are the
-  user's to delete (the proxy refuses it).
+  needs"; the scripted ones need `h3` and `h3-server` built in the root's `target/debug`); the
+  66 golden player records play to their end. **M5 refined 2026-11-24 at T0** (hot seat on the
+  adventure map; M6 the hero's screens, M7 the town screen, M8 live play sketched): the user's
+  rules there bind every task, above all **the engine and the server the only authority** (no
+  rules table or map text read in play; the pictures from the map file until an ADR) and **the
+  shell on top** (`h3-map-client` this lane's adapters library, the shell's own crate the client
+  lane's). **T1** to **T5** done 2026-11-24 to 28, each cut at its start by the user (the epic's
+  M5 task line, the log's entries). **T6** (the battles in play) **done** 2026-11-28 to 12-01 in
+  five tasks (design §5.33 to §5.37): T6a a human's attack played live, T6b and T6c the defended
+  and the two humans' battles (`h3-battle-client`, `cross-lane`), T6d Auto Combat, T6e the
+  guards' fights (three parts: the questions and an OK that fights, each object's rest after the
+  battle, the record player's battles by the switch as play's; each kind played under Xvfb with
+  `--check` exact). **T7** (a whole game) cut in two by the user at its start (2026-12-01; day 8;
+  the shell's move into its own crate the client lane's, first): **T7a done** 2026-12-01 (design
+  §5.38: `h3_map_client::script`, `play --script` and `--replay`, `Judgement Day` to day 8 in
+  `clients/map/games/`). **Next: T7b** (the same game in the window by hand), then T8 (M5's
+  closure). Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
+  mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q85 (none blocks; MCL-Q83 asks the
+  server's record to keep a scripted computer a computer). Stubs: `MCL-STUB-1` (a random
+  artifact's picture), `-4` (no days without a town on a record, E10), `-5` (a computer's turn
+  ended at once, E31's increment 2), `-7` (an M6/M7 screen or window: its notice), `-8` (no
+  timed event's box in play), `-11` (the track's kept place at a battle's return, MCL-Q78),
+  `-12` (a draw against a player's side), `-13` (play's battle against a computer's side, with
+  `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards' question not
+  shown by the record player), `-16` (a hot seat's defended battle not shown by the record
+  player). Next ids **MCL-Q86**, **MCL-STUB-17**.
+- **Open pull requests** (2026-12-01): T7a's, PR #1289 (`map-client/e24-m5-t7a`). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`
+  are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
 - **From E17** (`clients/README.md`; ADR-0020, ADR-0024): the decoders, the compositor, the SDL 3 adapter, the string catalogue, the gate, the harness (the original under Wine, `h3mem.py`, `h3map.py`: the runbook `clients/capture/README.md`).
@@ -70,10 +60,22 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-01, E24 M5 T6d** (kept whole by the user; one worker under the runner, after T6c's
-  #1266 merged): Auto Combat in play (design §5.36), the seat's requests in `h3-battle-client`
-  and the host's computer in `hot_seat`; checked under Xvfb (an attended `play`, A on Red's
-  first turn) and in the record player. No new id. PR #1277. T6e follows in this session.
+- **2026-12-01, E24 M5 T7a** (one session; the user cut T7 in two, day 8, the shell's move the
+  client lane's first). Built `h3_map_client::script` (a human's command a line, `to` and `auto`,
+  battles through the seat), `HotSeat::replay`, `play --script`/`--replay`; `Judgement Day` played
+  to day 8 by `clients/map/games/judgement-day.txt` (118 commands, 2 battles), its replay verified
+  and its records equal to `h3-server record`'s; `MCL-STUB-16` (the record player's defended
+  battle). The PC was needed only for the first minutes (58 originals staged, sums checked).
+  PR #1289.
+
+- **2026-12-01, E24 M5 T6d and T6e** (one runner session, four workers in turn: T6d kept whole,
+  T6e cut in three by the user). T6d: Auto Combat in play (design §5.36), PR #1277 merged. T6e
+  (design §5.37): the guards' questions asked in play and their OK the battle (MCL-Q84), each
+  object's rest after it and an event's guards as a find (MCL-Q85, `MCL-STUB-14`), the record
+  player's guards', events' and zone entries' battles by the switch as play's (`MCL-STUB-15`; a
+  guarded Pandora's Box left drawn after its rewards found under Xvfb and fixed; MCL-Q48 added
+  to). Each kind played under Xvfb with `--check` exact; `drawn` as recorded. The VM restarted
+  once (T6e2's worker resumed). PR #1285.
 
 - **2026-11-30 to 12-01, E24 M5 T6c** (kept whole by the user; one runner, six workers in turn,
   about twelve hours; 58 originals staged at the start). Built the defended and the two humans'
@@ -83,11 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   start: RUSTSEC-2026-0620 failed `master`'s scheduled advisories job (PR #1234, merged). The
   user's usage limit stopped a worker once; the server and the VM restarted three times (workers
   resumed from their transcripts, one Wine run lost). PR #1266.
-
-- **2026-11-28, E24 M5 T6b** (kept whole by the user at its start, "use a subagent efficiently if
-  necessary"; one runner, a reading sub-agent, three recording workers in turn, about seven hours):
-  the reading (design §5.34) and six `seat-defend-*` and `seat-human-*` sequences recorded twice
-  (`to-record.toml`); a situation's garrison object with its army and a town of any owner with a
-  garrison; the harness keeps each battle's result and planned turns' screens; MCL-Q79, MCL-Q80;
-  two traps. PR #1233. The PC up only at the start (58 originals, sums checked); the session's
-  server and the VM restarted twice (a worker resumed from its transcript; a run lost).

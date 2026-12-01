@@ -1,8 +1,8 @@
 # E14 — The original's random map generator
 
-Status: **in progress** since 2026-11-23; increments 1 to 4 **closed** (2026-11-24, RMG-Q2;
-2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; `E14-archive.md`);
-increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5c done); next T5d · Lane: **rmg** (opened
+Status: **in progress** since 2026-11-23; increments 1 to 5 **closed** (2026-11-24, RMG-Q2;
+2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; 2026-12-01, decision 24;
+`E14-archive.md`); increments 6 and 7 cut; next: increment 6 refined with the user · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -132,6 +132,28 @@ objects' values and the guards' strengths read from the original rather than gue
    measures their reach: the creature rewards of 0 Azure or Crystal Dragons and T5a's three ring
    candidates (asked with recommendations, not yet answered). T5a to T5c in one session with
    worker sub-agents; T5c's harvest `cross-lane`.
+21. **T5d then T5e, the flags at T5e** (the user, 2026-12-01): T5d and T5e in one session with
+   worker sub-agents (the building workers one at a time). RMG-QUIRK-15's and -20's flags, and any
+   T5d's measurements add, are registered at T5e in increment 5's one re-hash: T5d ports
+   `faithful`'s behaviour (the lane's branch `rmg/e14-t5d`), T5e the flags, their `strict-fixed`
+   behaviour and the re-hash.
+22. **Step 10's quirk candidates, one by one** (the user, 2026-12-01, T5d; measured on the corpus
+   before each case's first hook and over 200 port-only runs): the guard's freed cells shifted by
+   the last treasure's entrance (0x535405; a treasure reached round its guard in a fifth of them) is
+   **RMG-QUIRK-29** and a pile's way in from another zone **RMG-QUIRK-30**, both fix-optional, their
+   flags at T5e with RMG-QUIRK-15's; **RMG-QUIRK-20 retired** (both boxes' greatest are + 1: never
+   past the zone's, 0 of 52 432); harmless, no flag: the ring's repeats weighing the guard's draw
+   and refusing an offset, the creature rewards of 0 dragons (never kept; T5e checks the
+   replacements) and a pile totalling 0 (no shipped band reaches it).
+23. **T5e's two candidates** (the user, 2026-12-01): harmless, no flag: a removed quest artifact
+   counted out under class 5 where it was counted in under 65 (no shipped limit reads either), and
+   a seer hut that blocks the huts and then fails getting no replacement (not in the corpus).
+24. **The checkpoint after increment 5** (the user, 2026-12-01): increment 5 closed (its exit (a) to
+   (e) met at T5e: steps 8 to 10 equal on 25 of 25; its 27 rules catalogued and tested; RMG-QUIRK-15,
+   -28, -29 and -30 flagged with both sides tested, -20 retired; RMG-QUIRK-3's cases typed);
+   **RMG-QUIRK-1's form final**: the model's own bytes (23 of 25 to step 10, the two cases its
+   limit); RMG-QUIRK-15's fixed side the pile not placed; increment 6 refined with the user in a
+   later session.
 
 **Agent decisions** (change freely):
 
@@ -168,20 +190,9 @@ the survey; (f) the checkpoint with the user.
 | 2 (closed) | **Templates, the stream, the start:** the crates, `CrtRand`, the three tables harvested, the rmg part, the settings, the template's choice, the positions | SET-001 to -009, TPL-001 to -008 (17) | -6; -11 (the tables' half); -22 | none | the 21 cases' kept and drawn templates (`kept.txt`'s names) and the draws before step 1 equal; the harvested tables equal the text tables (with the original data) |
 | 3 (closed) | **Zones and terrain:** steps 1 to 3, the terrain painter (§2.7.1 to §2.7.3) | ZON-001 to -014, TER-001 to -003, TER-005 to -018 (31) | -1 (the measurement, the model); -3 (its steps' cases); -12; -14; -21 (the painter's) | ZON-009's triangulation, ZON-012's clip corners, ZON-013's fill tail, ZON-014's water test; whether a divide by zero reaches code 1 | first the harness records each step's draw count and digest and RMG-QUIRK-1's bytes (`phases.txt` again); the control word read; the cells after steps 1 to 3 (the terrain layer) equal |
 | 4 (closed) | **Towns and connections:** steps 4 to 7 (the guards' creation, the gates, monoliths, shipyards and Border Guards) | TWN-001 to -005, OBJ-009 to -011, CON-001 to -021, OBS-001, -002 (31) | -1 (the form, decision 11); -3, -4, -5 (their cases); -7; -8; -9; -10; -11 (the guards' half); -13; -19; -23 (the towns' half); -25 (the fix); -26 (decision 12); the ledger's two open items (6LM10's self-connection, Ownership 0 starts) | OBJ-011's `rmg_map_can_place` branches (tents on water), CON-008's heightmap quadrants, CON-017's one-way monolith pairing, OBJ-008's null prototype, OBJ-009's masks | the cells after steps 4 to 7 equal |
-| 5 | **Mines and treasures:** steps 8 to 10, the object generators | OBJ-001 to -008, MIN-001 to -006, CON-022, TRS-001 to -012 (27) | -3 (the density filter); -15; -18; -20 | the pile ring (§2.4) | the cells after steps 8 to 10 equal; the generators' constants in `packs/sod/rmg.toml` |
+| 5 (closed) | **Mines and treasures:** steps 8 to 10, the object generators | OBJ-001 to -008, MIN-001 to -006, CON-022, TRS-001 to -012 (27) | -3 (the density filter); -15; -18; -20 | the pile ring (§2.4) | the cells after steps 8 to 10 equal; the generators' constants in `packs/sod/rmg.toml` |
 | 6 | **Rock, shores, obstacles, roads, rivers:** steps 11 to 15, the road and river painter (§2.7.4), the teams' draw | TER-004, OBS-003 to -007, RDR-001 to -014, WRT-004 (21) | -2; -17; -21 (the roads' and rivers') | OBS-006's depth grid, RDR-010's river strokes | the cells after steps 11 to 15 and the whole stream (`draws=`, `log=`) equal |
 | 7 | **The file and the game:** the writer (`h3_map::generated`), the census, `strict-fixed`, a game on a generated map | WRT-001 to -003, WRT-005 to -010 (9) | -16; -21 (the description); -23 (the player block) | WRT-007's settings +0xC types | the uncompressed `.h3m` equal on 21 of 21 (`kept.txt`) through `h3_map::writer` (survey §3.3.3's seven gaps closed), the game from the bytes read and imported; a census over more seeds and choices (RoE and AB formats among them); `strict-fixed` over the census without a failure; a game set up on a generated map (CLI, `GameSetup`); the benchmark; the client's and server's inboxes; the closure |
-
-**Increment 5's tasks** (refined at increment 4's checkpoint, decision 19; in this order, each
-about one session, the oracle's set staged from the PC for each):
-
-| Task | What | Out |
-|---|---|---|
-| T5a | Exit (e), the item not read, into the survey (code reading only): the pile ring (`rmg_pile_outline_trace` 0x535EE0, `rmg_pile_bounds_compute` 0x535DF0; §2.4) | the survey, TRS-003 to -008 rewritten where it moves them, `map.toml` |
-| T5b | Steps 8 and 9, the mines (RMG-MIN-001 to -006, RMG-CON-022: the towns counted, step 9's joining again with the carves' pending Border Guards); the ledger's deferred cost-1 cell carved again (decision 19) | the cells after steps 8 and 9 and the draws to them equal |
-| T5c | The object generators (RMG-OBJ-001 to -008): their 29 groups and constants harvested into `packs/sod/rmg.toml` (likely `cross-lane`, as T4d2's harvest), the creature rewards, the values by zone, creating (Pandora's Box, the prison's hero, the scroll's spell); RMG-QUIRK-18 | the generators' constants in `packs/sod/rmg.toml`; their values and creations unit-tested |
-| T5d | Step 10's piles (RMG-TRS-001 to -008, -012): the bands, the pile's target and fill, `rmg_object_choose`, the guard, the placing and the commit; RMG-QUIRK-3's density filter, -15, -20 | the cells after step 10 and the draws to it equal on the cases without a hook's object |
-| T5e | Step 10's hooks (RMG-TRS-009 to -011): the Keymaster's Tents (none in `faithful`, RMG-QUIRK-27), the seer huts and quest artifacts, the near zones; RMG-QUIRK-1's form (decision 19); the increment's exit (a) to (e) | the cells after step 10 and the draws to it equal on the corpus |
 
 ## Risks
 
@@ -208,21 +219,9 @@ about one session, the oracle's set staged from the PC for each):
 ## Tasks done
 
 The full records: `E14-log.md`. Increment 1's tasks (T1a1 to T1c3), increment 2's (T2a to T2c,
-its checkpoint), increment 3's (T3a to T3e, its checkpoint) and increment 4's (T4a to T4e):
-`E14-archive.md`.
+its checkpoint), increment 3's (T3a to T3e, its checkpoint), increment 4's (T4a to T4e) and
+increment 5's (T5a to T5e): `E14-archive.md`.
 
-- Increment 4's checkpoint (2026-11-30, decision 19): increment 4 closed, increment 5 cut into T5a
-  to T5e; RMG-QUIRK-1's form until step 10; the ledger's eight open items classified or deferred;
-  log `## Increment 4's checkpoint`.
-- T5a (2026-12-01): the pile ring read (`rmg_pile_outline_trace`, `rmg_pile_bounds_compute`, their
-  users; `rmg_map_outline_clear` refuses nothing the ring needs) into survey §2.4, TRS-003, -006,
-  -007 rewritten; three quirk candidates; log `## T5a`.
-- T5b (2026-12-01): steps 8 and 9 (RMG-MIN-001 to -006, RMG-CON-022; `mines.rs`, the towns'
-  count, step 9's joining again): draws and cells equal the phase oracle on 25 of 25 to step 9;
-  the cost-1 cell measured; two quirk candidates; log `## T5b`.
-- T5c (2026-12-01): the object generators (RMG-OBJ-001 to -008; `h3-rmg`'s `generators.rs`):
-  126 generators and their constants harvested from the executable into SoD's `[generator]`
-  (`h3_formats::exe::rmg_generators`), values and creations unit-tested; RMG-QUIRK-18 and -28's
-  flags (68, 69), `RMG_RULESET_HASH_VERSION` 7, `faithful`'s core hash `0x7cb49b851afd2cea`
-  (131 replays re-recorded); decision 20; log `## T5c`.
+- Increment 5's checkpoint (2026-12-01, decision 24): increment 5 closed; RMG-QUIRK-1's form final;
+  increment 6 to be refined with the user; log `## Increment 5's checkpoint`.
 

@@ -470,3 +470,46 @@ reading: survey `E10-teams.md` §2 to §4 had read every path.
   `state/tests/freed.rs` (4), the protocol's mappings and fold, the CLI's flag and key.
 - **Left:** the hand-over, the env's terminal and the end's replays on the shipped maps (T6); batch
   GAM-1 (T5); `docs/06-security.md`'s lines (T7).
+
+### Increment 1, round 5: T5, batch GAM-1 (2026-12-01, `adventure/e10-t5`, `cross-lane`)
+
+Decisions 28 (the user, at T5's start: T5 and T6 in two streams by sub-agents), 29 (`h3-experiment`
+may change, `cross-lane`; in the event no field was needed) and 30 (at the scoring: row 7, below).
+The originals staged from the PC at the start (58 files, equal to the sums of 2026-11-25); the PC
+was not needed after that: the harness runs under Wine in the cloud sandbox.
+
+- **T5a** (a worker): the eight rows of design note §19 and survey §10 in five maps written by
+  `h3-experiment` as it stands (36×36 grass, hot seat, Easy, Red and Blue human, Tan the computer):
+  1a GAM-1-1 (a rock wall keeps Tan's town apart; End Turn alone to Blue's day 8); 1b GAM-1-2 and
+  GAM-1-3 (Red's 10 Archangels against Tan's only hero; Tan's sawmill, Lighthouse, Guardhouse,
+  garrison and Shipyard; the hero then offered in Blue's tavern, the pool narrowed as in TWN-4b);
+  1c GAM-1-4 and GAM-1-5 (Red and Blue allied, Red without a town); 1d GAM-1-7 then GAM-1-6 (no
+  teams, neither human with a town, each losing its only hero to Tan's 20 Archangels); 1e GAM-1-8
+  (Blue's hero on Red's garrisoned town, Tan's a day away: the computer besieged it on its day-1
+  turn in both runs, so Tan stayed the computer). Specs, recipes, results templates.
+- **The harness** (`clients/capture/`, the common path): `player:<colour>` (heroes, towns, the
+  days without a town, out of the game, human), `current`, `game:ended`, an offer's pool state; an
+  End Turn step records the boxes before the next human's turn and plays a battle the computer
+  opens against a human side, and stops at a date change (one human left); `only_if = { current }`;
+  a walk that ends the game stops on the won or lost screen; ArrayTxt 128, 129 by name; Town
+  Portal's town list read; `popup_dump`. The game's disk check (free bytes modulo 4 GiB) beside a
+  parallel build: a second instance on a 1.5 GiB tmpfs instead of a ballast (the README's trap).
+  Setup about 14.5 minutes; a part's run 49 to 95 s.
+- **T5b** (the runner): run 2 of every part; `h3adv.py compare` against run 1: every reading the
+  same, the differences the draws (the week's name, the tavern's offers, the guild's spells, the
+  computer's walk, a random artifact of Tan's hero); the ally's popup's count read from the dump
+  (3, a number) in both. The outcome: survey `E10-teams.md` §10.1.
+- **Verdicts:** rows 1 to 6 and 8 as read. Row 3's detail: a defeated player's offer slots are not
+  cleared by the original (the heroes freed in the pool); the engine empties them, told to the
+  defeated player alone: no difference in play, no change. Row 8's incidentals: GENRLTXT 48 (a town
+  under attack) before the siege; Blue, without a town, eliminated by its hero's loss. **Row 7
+  against the engine (A-58):** the defeated human's map stays until its End Turn; decision 30 (the
+  user, as recommended): the engine as built (decision 19), the clients' rule `ADV-QUIRK-62`.
+- **For T6:** the rows' rules marked `verified` with the results as sources (GAM-TEM-001 to -004,
+  GAM-END-001 to -006, ADV-OWN-004); the town lane's TWN-SIE-001, -002 and TWN-VEW-004 by its
+  inbox. The engine's replay of the shipped maps checks GAM-1-1's timeline (Red's days 6 to 1, its
+  defeat at its seventh End Turn).
+- **Other lanes' inboxes:** town (the hygiene seed `cc ce1cd3b1…` of `master`'s red coverage; the
+  rows' sources for its rules; Town Portal listing an ally's town), map-client and client
+  (`ADV-QUIRK-62`; GENRLTXT 48 before a computer's siege).
+- **Index row:** `docs/experiments/README.md`'s batch table (the battle lane's file, `cross-lane`).

@@ -528,3 +528,54 @@ fn a_predicted_walker_leaves_its_sides_records_by_stack_id() {
     assert_eq!((t.enemy, t.turns, t.mask), (gogs, 1, 1 << gogs.index()));
     assert!(records[gogs.index()].is_none());
 }
+
+/// `attacker` with the hero's Ballista, the hero without Artillery, its side marked to be asked
+/// at the automatic Ballista's turn (BAT-WAR-009), against `defender`; the Ballista active.
+fn handed(armies: super::Armies<'_>, facts: RetreatFacts) -> BattleState {
+    let r = ruleset();
+    let mut s = led(armies, facts, 10_000, 2);
+    s.heroes[0].as_mut().unwrap().war_machines.ballista = None;
+    s.war_machines[0] = vec![super::creature(BALLISTA)];
+    s.leave_question = [true, false];
+    let mut state = BattleState::new(&r, &s, 1).unwrap();
+    while !state.automatic_turn() {
+        play(&mut state, &r, Command::Defend);
+    }
+    assert_eq!(active(&state), BALLISTA);
+    state
+}
+
+/// At the automatic Ballista's turn handed to its side the computer asks its retreat test and
+/// leaves on a yes, else lets the machine act (0x477EE0; ADR-0027 point 15).
+// covers: BAT-AI-027, BAT-AI-024
+#[test]
+fn at_the_handed_ballista_s_turn_the_computer_retreats_or_lets_it_act() {
+    let r = ruleset();
+    let automatic = Command::Automatic { ask_no_more: false };
+    // Hopeless and worth keeping: Retreat, the fair actor alike; the parts as a human's.
+    let state = handed((&[(IMP, 1)], &[(GOG, 20)]), KEEPER);
+    assert_eq!(decide(&state, &r), Command::Retreat);
+    let fair = crate::choose_fair(&state, &r, ATTACKER, &mut Rng::from_seed(5));
+    assert_eq!(fair, Command::Retreat);
+    let human = decision(&state, &r, ATTACKER, true);
+    let mut stream = Rng::from_seed(5);
+    assert!(human.retreat_test(&mut stream));
+    assert_eq!(human.hero_cast(&mut stream), None);
+    assert_eq!(human.action(&mut stream), automatic);
+    // A hero not worth keeping: the machine acts, and the computer is asked again next turn.
+    let state = handed((&[(IMP, 1)], &[(GOG, 20)]), RetreatFacts::default());
+    assert_eq!(decide(&state, &r), automatic);
+    assert_eq!(
+        crate::choose_fair(&state, &r, ATTACKER, &mut Rng::from_seed(5)),
+        automatic
+    );
+    // A choice the battle refuses there falls back to the machine's own turn, not Defend.
+    assert_eq!(
+        crate::checked(&state, &r, ATTACKER, Command::Defend),
+        automatic
+    );
+    assert_eq!(
+        crate::checked(&state, &r, ATTACKER, Command::Retreat),
+        Command::Retreat
+    );
+}

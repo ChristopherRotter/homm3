@@ -12,7 +12,7 @@ fn texts() -> Catalogue {
         r#""8": "a legion of" }, "#,
         r#""artifact": "{{size}} {{creature}} keep it. Attack the {{creature}}?", "#,
         r#""guarded": "{{size}} {{creature}} keep the {{dwelling}}.", "#,
-        r#""mine": "MINE", "bank": "A {{bank}} is here.", "#,
+        r#""mine": "MINE", "mine-owned": "OWNED MINE", "bank": "A {{bank}} is here.", "utopia": "UTOPIA", "#,
         r#""bank-looted": "once a {{bank}}", "derelict-ship": "SHIP", "crypt": "CRYPT", "#,
         r#""shipwreck": "WRECK", "tree-gold": "2000 gold", "tree-gems": "10 gems", "#,
         r#""tree-visited": "TREE0", "tree-poor-gold": "TREE POOR: gold", "#,
@@ -34,7 +34,8 @@ fn texts() -> Catalogue {
         r#""8_other": "Monks", "139_one": "Peasant", "139_other": "Peasants" }, "#,
         r#""artifact": { "70": "Equestrian's Gloves" }, "#,
         r#""bank": { "0": "Cyclops Stockpile" }, "#,
-        r#""dwelling1": { "35": "Monastery", "56": "Guardhouse" } }"#,
+        r#""dwelling1": { "35": "Monastery", "56": "Guardhouse" }, "#,
+        r#""dwelling4": { "1": "Golem Factory" } }"#,
     );
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -307,7 +308,8 @@ fn a_dwellings_guards() {
             guards: Stack {
                 creature: 8,
                 count: 9
-            }
+            },
+            several: false,
         }
     );
     assert!(guarded.asks() && guarded.chooses() && !guarded.beside());
@@ -324,6 +326,28 @@ fn a_dwellings_guards() {
     ));
     assert!(!guarded.flags());
     assert_eq!(ask(&seen(17, 56, 0)), None);
+    // E24 M5 T6e1 (design §5.37): a dwelling of class 20 named by CrGen4 (play's, the engine's
+    // question); Dragon Utopia's question, its plain text.
+    let golems = Ask::Guarded {
+        dwelling: 1,
+        guards: Stack {
+            creature: 8,
+            count: 10,
+        },
+        several: true,
+    };
+    assert_eq!(
+        golems.told(&texts()).text,
+        "a pack of Monks keep the Golem Factory."
+    );
+    let utopia = Ask::Utopia;
+    assert_eq!(utopia.told(&texts()).text, "UTOPIA");
+    assert_eq!((utopia.style(), utopia.asks()), (Style::OkCancel, true));
+    assert!(utopia.chooses() && !utopia.beside() && !utopia.flags());
+    assert_eq!(utopia.yes(&tables().map.finds, &texts()), None);
+    assert_eq!(utopia.no(), Some(Reply::default()));
+    // E24 M5 T6e2: another player's mine's guards, ADVEVENT 187.
+    assert_eq!(Ask::MineOwned.told(&texts()).text, "OWNED MINE");
 }
 
 #[test]
@@ -960,16 +984,16 @@ fn a_notice_s_box_and_its_answers() {
         packs: vec![
             Pack::from_json(
                 "en",
-                r#"{ "map": { "stub": { "battle": "{Battle}\n\nNot yet." } } }"#,
+                r#"{ "map": { "stub": { "market": "{Market}\n\nNot yet." } } }"#,
             )
             .unwrap(),
         ],
     };
-    let notice = Ask::Notice(Notice::Battle);
+    let notice = Ask::Notice(Notice::Market);
     let told = notice.told(&texts);
     assert_eq!(
         (told.text.as_str(), told.pictures.len()),
-        ("{Battle}\n\nNot yet.", 0)
+        ("{Market}\n\nNot yet.", 0)
     );
     assert_eq!((notice.style(), notice.asks()), (Style::Ok, false));
     assert!(!notice.chooses() && !notice.beside() && !notice.flags());

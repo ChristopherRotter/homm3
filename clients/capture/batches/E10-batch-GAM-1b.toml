@@ -1,0 +1,152 @@
+# E10 batch GAM-1, part b, played by the capture harness (E10 T5a; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-1b.toml as steps, on Easy, hot seat, Red and Blue human (Tan the
+# computer's), the starting bonus Gold. Day 1, Red: GAM-1-3's battle and reads. Blue: GAM-1-2's
+# capture of R, GAM-1-3's hire at B (the pool narrowed to GAM-1-3t's type, batch TWN-4b's write).
+# Then End Turn on every turn, Red's turn starts recorded; day 4 Red takes N and steps off; day 5
+# Blue takes N; Red's day-6 start ends it.
+#
+# The reads (E10 T5a): `player:<colour>[:<part>]` a player's standing (`heroes 1; towns 0; days 7;
+# out 0; human 1`), `current`, an end-turn step's `end_messages` (the boxes before the next human's
+# turn); `mine:x,y`, `dwelling:x,y`, `garrison:x,y` the records by entrance, `tile:x,y` the
+# Shipyard's entrance word (its owner), `offers:<colour>`, `hero[<name>]:offer`, `pool:<name>`
+# (E09 T34).
+
+spec = "experiments/specs/E10-batch-GAM-1b.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- day 1, Red: GAM-1-3 ---------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-3"
+hero = "GAM-1-3"
+record = { "before: Tan's record and offers (their pool states; the pool); the five objects (owner, guards, army)" = ["text:tan: ", "player:tan", "text:offers: ", "offers:tan", "text:their pool states: ", "offer:tan:0:pool", "offer:tan:1:pool", "text:the pool: ", "pool", "text:sawmill: ", "mine:19,16", "text:Lighthouse: ", "mine:24,16", "text:Guardhouse: ", "dwelling:29,16", "text:garrison: ", "garrison:19,22", "text:Shipyard: ", "tile:27,22"] }
+note = { "the game's version; the difficulty; the teams" = ["map_kind", "difficulty", "teams"] }
+
+[[step]]
+encounter = "GAM-1-3"
+hero = "GAM-1-3"
+walk = [13, 18]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the stacks at the start and the end; the winner" = ["stacks:start", "text:end: ", "stacks:end", "text:winner: ", "winner"], "after the battle: the boxes in order (records, pictures)" = ["order", "text:messages: ", "messages", "text:pictures: ", "message_pictures"] }
+note = { "the level-ups" = "level_up_dialogs" }
+
+[[step]]
+encounter = "GAM-1-3"
+hero = "GAM-1-3"
+record = { "after the battle: Tan's record and offers (their pool states; the pool); out of the game" = ["text:tan: ", "player:tan", "text:offers: ", "offers:tan", "text:their pool states: ", "offer:tan:0:pool", "offer:tan:1:pool", "text:the pool: ", "pool", "text:current: ", "current"], "after the battle: the five objects (owner, guards, army)" = ["text:sawmill: ", "mine:19,16", "text:Lighthouse: ", "mine:24,16", "text:Guardhouse: ", "dwelling:29,16", "text:garrison: ", "garrison:19,22", "text:Shipyard: ", "tile:27,22"], "after the battle: GAM-1-3t's record (owner, army, artifacts); its pool state; GAM-1-3's artifacts" = ["hero[GAM-1-3t]:offer", "text:owner: ", "hero[GAM-1-3t]:owner", "text:worn: ", "hero[GAM-1-3t]:artifacts", "text:backpack: ", "hero[GAM-1-3t]:backpack", "text:pool: ", "pool:GAM-1-3t", "text:GAM-1-3 worn: ", "hero:artifacts", "text:GAM-1-3 backpack count: ", "hero:backpack_count"] }
+
+[[step]]
+encounter = "GAM-1-3"
+end_turn = true
+note = { "Red's End Turn of day 1: the boxes" = "end_messages", "Blue's day-1 start: the boxes" = "messages" }
+
+# --- day 1, Blue: GAM-1-2's capture, GAM-1-3's hire --------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+hero = "GAM-1-2b"
+record = { "day 1, Blue: R captured: the boxes; R's owner; Red's record (before; after)" = ["text:before: red: ", "player:red", "text:R: ", "town:8,7:owner"] }
+
+[[step]]
+encounter = "GAM-1-2"
+hero = "GAM-1-2b"
+walk = [8, 7]
+expect = { battle = false }
+record = { "+day 1, Blue: R captured: the boxes; R's owner; Red's record (before; after)" = ["text:after: the boxes: ", "messages", "text:town screen: ", "town_screen", "text:R: ", "town:8,7:owner", "text:red: ", "player:red"] }
+
+[[step]]
+encounter = "GAM-1-3"
+town = [8, 33]
+narrow_pool = ["GAM-1-3t"]
+[[step.actions]]
+tavern = true
+record = { "Blue's day 1, B's Tavern: Blue's offers before; after the hire: Blue's offers; the offer drawn (its record)" = ["text:before: ", "offers:blue", "text:the dialog: ", "tavern"] }
+[[step.actions]]
+click = ["offer:0"]
+[[step.actions]]
+click = ["recruit"]
+record = { "+Blue's day 1, B's Tavern: Blue's offers before; after the hire: Blue's offers; the offer drawn (its record)" = ["text:after: ", "offers:blue", "text:slot 0: ", "offer:blue:0", "text:worn: ", "offer:blue:0:artifacts", "text:backpack: ", "offer:blue:0:backpack", "text:pool: ", "pool:GAM-1-3t"] }
+
+# --- day 2 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+record = { "day 2 | the boxes (records)" = ["messages", "message_pictures"], "day 2 | Red's record" = ["player:red", "text:date: ", "date"] }
+note = { "Blue's End Turn before Red's day 2: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+note = { "Red's End Turn of day 2: the boxes" = "end_messages", "Blue's day-2 start: the boxes" = "messages" }
+
+# --- day 3 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+record = { "day 3 | the boxes (records)" = ["messages", "message_pictures"], "day 3 | Red's record" = ["player:red", "text:date: ", "date"] }
+note = { "Blue's End Turn before Red's day 3: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+note = { "Red's End Turn of day 3: the boxes" = "end_messages", "Blue's day-3 start: the boxes" = "messages" }
+
+# --- day 4 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+record = { "day 4 | the boxes (records)" = ["messages", "message_pictures"], "day 4 | Red's record" = ["player:red", "text:date: ", "date"] }
+note = { "Blue's End Turn before Red's day 4: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+hero = "GAM-1-2"
+walk = [27, 7]
+expect = { battle = false }
+record = { "day 4, Red: N taken: the boxes; N's owner; Red's record" = ["messages", "text:town screen: ", "town_screen", "text:N: ", "town:27,7:owner", "text:red: ", "player:red"] }
+
+[[step]]
+encounter = "GAM-1-2"
+hero = "GAM-1-2"
+walk = [25, 10]
+expect = { battle = false }
+note = { "GAM-1-2 off N's gate: its tile; N's visitor" = ["hero:tile", "town:27,7:visitor"] }
+
+# --- day 5 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+note = { "Red's End Turn of day 4: the boxes" = "end_messages", "Blue's day-4 start: the boxes" = "messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+record = { "day 5, Red's turn start: the boxes; Red's record" = ["messages", "text:red: ", "player:red", "text:date: ", "date"] }
+note = { "Blue's End Turn before Red's day 5: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+note = { "Red's End Turn of day 5: the boxes" = "end_messages", "Blue's day-5 start: the boxes" = "messages" }
+
+[[step]]
+encounter = "GAM-1-2"
+hero = "GAM-1-2c"
+walk = [27, 7]
+expect = { battle = false }
+record = { "day 5, Blue: N captured: the boxes; N's owner; Red's record" = ["messages", "text:town screen: ", "town_screen", "text:N: ", "town:27,7:owner", "text:red: ", "player:red"] }
+
+# --- day 6 ----------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-2"
+end_turn = true
+record = { "day 6, Red's turn start: the boxes; Red's record" = ["messages", "message_pictures", "text:red: ", "player:red", "text:date: ", "date"] }
+note = { "Blue's End Turn before Red's day 6: the boxes" = "end_messages" }

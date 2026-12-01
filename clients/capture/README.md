@@ -1239,6 +1239,33 @@ pool marked reserved but the named heroes' types: a map that allows no other typ
 screen's `click = ["dismiss"]` (129) asks GENRLTXT 23; `answer = "yes"` dismisses. A record's
 field `<encounter>|<field>` fills another encounter's field (one step's reads for two rows).
 
+**Players, eliminations and the game's end** (E10 T5a, batch GAM-1; `docs/rules/surveys/E10-teams.md`
+§2 to §6). `player:<colour>[:<part>]` reads a player's standing (`heroes 1; towns 0; days 7; out 0;
+human 1`: the heroes on the map +0x1, the towns +0x3E, the days without a town +0x3D, -1 with a
+town, out of the game game +0x1F636 + colour, the human flag +0xE2; a part one number),
+`current` the current player, `game:ended` the scenario's end flag 0x6972B8 with its result
+0x699510 (`yes (result 1)`, `no`), `offer:<colour>:<slot>:pool` an offered type's pool state. An
+end-turn step keeps the boxes before the next human's turn (`end_messages`,
+`end_message_pictures`: the turn's end's GENRLTXT 7, a computer's turn's boxes) apart from the new
+turn's (`messages`); with one human left End Turn comes back to it the next day with the
+computer's turn played inside (its colour never current), so the wait also ends at the date's
+change; a battle a computer's hero opens against a human side during the step is played by its
+`battle` (auto combat; recorded as a walk's battles: `opening:sides`, `stacks:start`), one without
+a plan stops the batch. `only_if = { current = "<colour>" }` ends the turn only while that colour
+plays (else `not played`). A walk whose check ends the scenario passes the boxes (GENRLTXT 6, 96,
+660) and, 3 s after the map gave way to the won or lost screen with the flag set, ends the step
+(`ended`: `result 1 (the display: <out>/ended.xwd)`): the recipe's last step. `h3lod.identify`
+names ARRAYTXT records too (the days' boxes ArrayTxt 128 and 129, `%s, you only have %d days
+left…`). Town Portal's town list (vtable 0x642E30, `town_gate_dialog_create` 0x5C1AB0), which a
+`cast` takes for a spell's view and closes with Escape (no cast), is read first: `cast:town_gate`
+its texts labelled (`[TOWNNAME:9] / [GENRLTXT:687] / [SPTRAITS:14]`: one town), `cast:town_gate_items`
+its items' ids, the screen dumped (`town-gate.xwd`). A hero's popup draws its army's counts
+outside its text items: a step's `popup_dump = "<name>"` dumps the screen while the window shows.
+Observed (GAM-1a to -1e): the hot seat's turn box is GENRLTXT 14 (`%s's turn.`, the player's
+crest), before the days' box; a capture opens the new owner's town screen; a human eliminated in
+its own turn keeps its map until End Turn; the computer's siege comes with GENRLTXT 48 (`%s's %s
+is under attack!`) first.
+
 **The town's trades** (E09 T54, batch TWN-6; survey `docs/rules/surveys/E09-trades.md` §2 to
 §6). A town screen's `building = <id>` clicks where the status line (item 151) names the
 building (its faction's names; the centre, then a grid 8 pixels apart from the middle out: the
@@ -1808,7 +1835,7 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   (`[[recipe.made_games]]`: `by`, the maker, and `file`: the run's saves from there, the maker
   played first when they are missing or its recipe changed; a save's bytes differ from run to
   run, so none is kept or committed; since E27 M4 T4b1 `drawn` gives the viewer the client's saves
-  of the same names, made by `h3-view save` on the maker's first map with its `viewer` table,
+  of the same names, made by `h3-client save` (`h3-view save` until E27's shell crate) on the maker's first map with its `viewer` table,
   `difficulty` and `day`, left out of the maker's digest, into the run's own `--games` folder,
   empty without them), `tz` (the run's time zone, default UTC: Wine's local time is
   `TZ`'s, the load and save lists show a save's local time; a zone without daylight saving time,
@@ -1865,8 +1892,8 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   `unmask`: what the machine draws, TCP/IP's address in `mp-tcp`. A mask changes the recipe's
   kept digests: record it again.
 - **The viewer's side** (E27 M2 T4; from `clients/` after `cargo build --release -p
-  h3-battle-client`): `drawn` gives each recipe's steps (the masks left out) to `h3-view shell
-  --steps <file> --frames <dir>` (`--no-intro` unless the recipe sets `Show Intro`; since M2 T5a
+  h3-client`, `h3-battle-client` until E27's shell crate): `drawn` gives each recipe's steps (the
+  masks left out) to `h3-client shell --steps <file> --frames <dir>` (`--no-intro` unless the recipe sets `Show Intro`; since M2 T5a
   `--video-quality low` for its `Bink Video = 0`), which plays
   them on the shell's own clock as `run` passes the original's (an input then 100 ms, `until` and
   clips in 10 ms steps) and writes each shot's 5-6-5 frame (`.565`); each shot and clip is then
@@ -2431,7 +2458,12 @@ creature's cast it holds the background alone outside the caster).
   4 GiB lie outside 5 MiB to 2 GiB fails every run at the main menu. Since E24 M4 T6 `Game.start`
   checks it first and fails before the game starts, naming a ballast file's size that brings them
   to 1 GiB (`h3drive.disk_check_fault`; `H3_NO_DISK_CHECK=1` leaves it out); the free space
-  changes with every build, so size the ballast again before a long run.
+  changes with every build, so size the ballast again before a long run. In a sandbox shared
+  with another worker no ballast (E10 T5a: a ballast sized at one moment grew to 8 GB as the other
+  build freed space and starved it): a second instance (`H3_RUN`, `WINEPREFIX`; setup.sh, 15 s
+  with the packages there) whose run directory is a small tmpfs (`mount -t tmpfs -o size=1536m
+  tmpfs <H3_RUN>` before the setup, then its `Data` files made symlinks to the first instance's)
+  reads that tmpfs's free space, about 1.5 GiB, and reserves no disk.
 - A battle plan that ends in auto combat hands over at a human side's turn (E08 T120, batch E13's
   third run): the key `a` pressed during the computer's turn can be lost while the turn's own
   change looks like auto combat starting, and the battle then waits at the next human turn. A

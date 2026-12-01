@@ -1,10 +1,14 @@
 //! Adapter: parses the core part of human-editable content packs (`core.toml`, pack format v35,
 //! R01) into content definitions (ADR-0006): the `[pack]` manifest, resources, factions,
 //! terrains, creatures (their core data), spell schools, spells (their core data), the hero
-//! content and the profiles. The battle part (`battle.toml`, the battle scenarios) is
-//! `h3-pack-battle`'s, the adventure part (`adventure.toml`) `h3-pack-adventure`'s. Pack text is
-//! untrusted input: parsing is strict (unknown fields are errors, numbers must fit their types)
-//! and every definition is validated again by the `Ruleset` compiler.
+//! content, the profiles and the switch variants the pack provides (`[[switch]]` rows: `switch`
+//! = `"<context>.<name>"`, `variant` = a source name, optional `toggle` = `"option.<pack>.<name>"`,
+//! a bool option of the pack's own; ADR-0031 point 4, E18 T5); and a pack's optional game
+//! options (`options.toml`, E18 T4, [`parse_options`]). The battle part (`battle.toml`, the
+//! battle scenarios) is `h3-pack-battle`'s, the adventure part (`adventure.toml`)
+//! `h3-pack-adventure`'s. Pack text is untrusted input: parsing is strict (unknown fields are
+//! errors, numbers must fit their types) and every definition is validated again by the
+//! `Ruleset` compiler.
 //!
 //! Formats: `packs/README.md`; examples: `packs/synthetic/`.
 
@@ -16,9 +20,10 @@ use h3_content::{
     ContentKey, ContentPack, CreatureAbility, CreatureAbilityDef, CreatureDef, CreatureFlag,
     CreatureInfoDef, CreatureOverride, CreaturePatch, CreatureSelector, CreatureStat, FactionDef,
     HeroClassDef, HeroClassOverride, HeroClassPatch, HeroEffect, HeroEffectDef, HeroOverride,
-    HeroParamsDef, HeroPatch, HeroTypeDef, KeyError, PackManifest, ProfileDef, RAISED_LEVELS,
-    RaisedCreature, ResourceDef, Ruleset, SecondarySkillDef, SpellCategory, SpellDef, SpellGrant,
-    SpellSchoolDef, SpellScope, StartingStackDef, TerrainDef,
+    HeroParamsDef, HeroPatch, HeroTypeDef, KeyError, OptionDecl, OptionKind, OptionRequirement,
+    OptionValue, PackManifest, ProfileDef, RAISED_LEVELS, RaisedCreature, ResourceDef, Ruleset,
+    SecondarySkillDef, SpellCategory, SpellDef, SpellGrant, SpellSchoolDef, SpellScope,
+    StartingStackDef, SwitchDef, TerrainDef,
 };
 use serde::{Deserialize, Serialize};
 
@@ -108,6 +113,8 @@ struct PackFile {
     artifact: Vec<ArtifactDto>,
     #[serde(default)]
     profile: Vec<ProfileDto>,
+    #[serde(default)]
+    switch: Vec<SwitchDto>,
 }
 
 #[derive(Deserialize)]
@@ -1039,6 +1046,16 @@ struct ProfileDto {
     quirks: BTreeMap<String, bool>,
 }
 
+/// A `[[switch]]` row: a variant of a switch the pack provides, optionally behind a toggle (a bool
+/// option of the pack's own), ADR-0031 point 4. The names are checked by the compiler.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SwitchDto {
+    switch: String,
+    variant: String,
+    toggle: Option<String>,
+}
+
 /// Parses a pack's `core.toml`.
 pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
     let file: PackFile = toml::from_str(text).map_err(|e| PackError::Syntax(e.to_string()))?;
@@ -1344,8 +1361,133 @@ pub fn parse_pack(text: &str) -> Result<ContentPack, PackError> {
         artifacts,
         profiles,
         hero_params,
+        switches: file
+            .switch
+            .into_iter()
+            .map(|s| SwitchDef {
+                switch: s.switch,
+                variant: s.variant,
+                toggle: s.toggle,
+            })
+            .collect(),
         ..ContentPack::new(manifest)
     })
+}
+
+/// `options.toml`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OptionsFile {
+    #[serde(default)]
+    option: Vec<OptionDto>,
+}
+
+/// One `[[option]]`: `kind` plus that kind's fields.
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum OptionDto {
+    Bool {
+        name: String,
+        default: bool,
+        #[serde(default)]
+        requires: Vec<RequirementDto>,
+    },
+    Choice {
+        name: String,
+        choices: Vec<String>,
+        default: String,
+        #[serde(default)]
+        requires: Vec<RequirementDto>,
+    },
+    Int {
+        name: String,
+        min: i32,
+        max: i32,
+        default: i64,
+        #[serde(default)]
+        requires: Vec<RequirementDto>,
+    },
+}
+
+/// `{ option = "option.<pack>.<name>", is = <value> }`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RequirementDto {
+    option: String,
+    is: ValueDto,
+}
+
+/// A value whose kind the required option gives: a bool, an integer or a choice's name.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ValueDto {
+    Bool(bool),
+    Int(i64),
+    Choice(String),
+}
+
+impl From<ValueDto> for OptionValue {
+    fn from(v: ValueDto) -> Self {
+        match v {
+            ValueDto::Bool(on) => Self::Bool(on),
+            ValueDto::Int(i) => Self::Int(i),
+            ValueDto::Choice(name) => Self::Choice(name),
+        }
+    }
+}
+
+/// Parses a pack's `options.toml` (optional beside `core.toml`; E18 T4, ADR-0031 point 5) into
+/// its option declarations, for `ContentPack::options`. The keys (`option.<pack>.<name>`) are
+/// formed and every declaration is checked by the `Ruleset` compiler.
+pub fn parse_options(text: &str) -> Result<Vec<OptionDecl>, PackError> {
+    let file: OptionsFile = toml::from_str(text).map_err(|e| PackError::Syntax(e.to_string()))?;
+    let requirements = |list: Vec<RequirementDto>| {
+        list.into_iter()
+            .map(|r| OptionRequirement {
+                option: r.option,
+                is: r.is.into(),
+            })
+            .collect()
+    };
+    Ok(file
+        .option
+        .into_iter()
+        .map(|o| match o {
+            OptionDto::Bool {
+                name,
+                default,
+                requires,
+            } => OptionDecl {
+                name,
+                kind: OptionKind::Bool,
+                default: OptionValue::Bool(default),
+                requires: requirements(requires),
+            },
+            OptionDto::Choice {
+                name,
+                choices,
+                default,
+                requires,
+            } => OptionDecl {
+                name,
+                kind: OptionKind::Choice(choices),
+                default: OptionValue::Choice(default),
+                requires: requirements(requires),
+            },
+            OptionDto::Int {
+                name,
+                min,
+                max,
+                default,
+                requires,
+            } => OptionDecl {
+                name,
+                kind: OptionKind::Int { min, max },
+                default: OptionValue::Int(default),
+                requires: requirements(requires),
+            },
+        })
+        .collect())
 }
 
 /// Parses `core.toml` texts (any order) and compiles them with the profile `profile` into the

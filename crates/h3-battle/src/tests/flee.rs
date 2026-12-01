@@ -303,6 +303,51 @@ fn the_discount_enters_as_a_single_precision_rate_under_q_0005() {
     assert!(state.may_surrender(&r, Attacker));
 }
 
+// The original halves the sum toward 0 before the discount and truncates again after it
+// (0x47506B to 0x47507F, installation.md §7.64), in every profile; the computer's estimate
+// (BAT-AI-024) takes the same steps.
+// covers: BAT-FLE-002
+#[test]
+fn the_price_halves_before_the_discount() {
+    for profile in ["t:faithful", "t:single"] {
+        let r = ruleset_with(profile, |_| {});
+        for (discount, price) in [(1000, 10u16), (0, 12)] {
+            // One Pixie (25 gold): ½ × 25 = 12, × 0.9 = 10 (one rounding would give 11).
+            let mut diplomat = hero(&r);
+            diplomat.surrender_discount_bp = discount;
+            let s = BattleSetup {
+                heroes: [Some(diplomat), Some(hero(&r))],
+                ..setup(&r, &[(0, "flyer", 1)], &[(0, "slow", 10)])
+            };
+            let state = BattleState::new(&r, &s, 1).unwrap();
+            assert_eq!(
+                state.surrender_price(&r, Attacker),
+                Some(u32::from(price)),
+                "{profile} {discount}"
+            );
+            let expected = crate::computer::retreat_price(&state, &r, Attacker);
+            assert_eq!(expected, i32::from(price), "{profile} {discount}");
+        }
+        // Under Q-0005 the share is stored as an `f32`: 1 342 178 Pixies, ½ × 33 554 450 =
+        // 16 777 225, a tie between two `f32` values, to the even 16 777 224.
+        let s = BattleSetup {
+            heroes: [Some(hero(&r)), Some(hero(&r))],
+            ..setup(&r, &[(0, "flyer", 1_342_178)], &[(0, "slow", 10)])
+        };
+        let state = BattleState::new(&r, &s, 1).unwrap();
+        let price = if profile == "t:single" {
+            16_777_224
+        } else {
+            16_777_225
+        };
+        assert_eq!(
+            state.surrender_price(&r, Attacker),
+            Some(price),
+            "{profile}"
+        );
+    }
+}
+
 // covers: BAT-FLE-002
 #[test]
 fn surrender_needs_an_enemy_hero_no_shackles_and_a_priced_ruleset() {

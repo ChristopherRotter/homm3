@@ -419,17 +419,17 @@ commands = [
 ]
 checkpoints = [
     "0xeff401fbfe1f8b82",
-    "0xb5e0e2fc2d93efb1",
-    "0xb8446473720abdda",
-    "0x0fdce24a8d2803d3",
-    "0x5cad227c0ffcc870",
-    "0x3d0373754d47c849",
-    "0x9b356280763b5739",
-    "0x39e0189358c7b7e7",
-    "0x106a20477ae8b567",
-    "0x769543c7a32ef02b",
-    "0x947032ce520a8b07",
-    "0xaec5f85ab263496e",
+    "0x4906d4a0606ac090",
+    "0xc9f3b9f16c40940b",
+    "0x2758b669f29c331e",
+    "0x3843a55a22a2a19c",
+    "0x4150c3e35c7f3410",
+    "0x771acc702caea589",
+    "0xc64c85c037450098",
+    "0x7a17ee988bda6540",
+    "0xdc59a2cd3e637ae2",
+    "0x097e39cb32e0efef",
+    "0x3a64d32ae3b05de7",
     "0x5f8c9600663aa34d",
     "0x22e5f62d29838308",
     "0x4df03804c03ed798",
@@ -457,7 +457,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

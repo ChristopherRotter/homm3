@@ -1,0 +1,52 @@
+# E10 batch GAM-1, part d, played by the capture harness (E10 T5a; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-1d.toml as steps, on Easy, hot seat, Red and Blue human (no team;
+# Tan the computer's), the starting bonus Gold. Day 1, Red: GAM-1-7 loses its only hero to Tan's
+# (auto combat); End Turn only if Red's map stays (`only_if = { current = "red" }`, E10 T5a).
+# Blue: GAM-1-6 loses its only hero to Tan's: no human left, the game ends (settle's `ended`), the
+# last step.
+#
+# The reads (E10 T5a): `player:<colour>` a player's standing (`heroes 1; towns 0; days 7; out 0;
+# human 1`), `current`, `game:ended` (0x6972B8, the result 0x699510), `ended` (the step that ended
+# the scenario), an end-turn step's `end_messages`.
+
+spec = "experiments/specs/E10-batch-GAM-1d.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- day 1, Red: GAM-1-7 ---------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-7"
+hero = "GAM-1-7"
+record = { "before: the players' records (Red; Blue; Tan); the current player" = ["text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:current: ", "current", "text:teams: ", "teams"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-1-7"
+hero = "GAM-1-7"
+walk = [9, 10]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the stacks at the start and the end; the winner" = ["stacks:start", "text:end: ", "stacks:end", "text:winner: ", "winner"], "after the battle: the boxes in order (records, pictures); the current player then" = ["order", "text:messages: ", "messages", "text:pictures: ", "message_pictures", "text:current: ", "current", "text:red: ", "player:red", "text:the end: ", "game:ended"] }
+
+[[step]]
+encounter = "GAM-1-7"
+end_turn = true
+only_if = { current = "red" }
+record = { "Red's map left open: End Turn pressed (its boxes), or not played" = ["end_messages", "text:the next turn's start: ", "messages"] }
+
+[[step]]
+encounter = "GAM-1-7"
+hero = "GAM-1-6"
+record = { "Blue's turn: the players' records (Red; Blue; Tan); the current player; the date; the scenario's end" = ["text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:current: ", "current", "text:date: ", "date", "text:the end: ", "game:ended"] }
+
+# --- day 1, Blue: GAM-1-6 -----------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-6"
+hero = "GAM-1-6"
+walk = [21, 10]
+battle = "auto"
+expect = { battle = true }
+record = { "the battle: the stacks at the start and the end; the winner" = ["stacks:start", "text:end: ", "stacks:end", "text:winner: ", "winner"], "after the battle: the boxes in order (records, pictures)" = ["order", "text:messages: ", "messages", "text:pictures: ", "message_pictures"], "after the battle: the players' records (Red; Blue; Tan); the scenario's end and result; the screen" = ["text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:the end: ", "game:ended", "text:the step: ", "ended"] }

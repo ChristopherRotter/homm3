@@ -6046,3 +6046,192 @@ both sides human, the button disabled, 0x46BB40, §5.34).
   host's seat handing its turns over until a press, the stop's turn then the human's; the
   element's unattended `--auto` presses), the host's (`hot_seat`: a battle won under Auto Combat,
   the record the seat's; the question's Cancel and OK with the host's yes put in by hand).
+
+### 5.37 The guards' fights in play (M5 T6e)
+
+T6e cut in three by the user at its start (2026-12-01): T6e1 the guards' questions asked in play and
+an OK that fights; T6e2 each object's boxes and flag after the battle (Pandora's Box's rewards,
+`MCL-STUB-10`) and an event's guards told as a find (`MCL-STUB-9`); T6e3 the record player's walks'
+and answers' battles by the switch as play's, the sequences `drawn`, each kind played in a
+hot-seat game under Xvfb. No new reading for T6e1: the boxes are the record player's (§5.4's
+table, §5.21's mine), their facts the engine's offer.
+
+- **The questions** (T6e1; `engine::visits::opened`, *provisional*; `MCL-STUB-7` narrowed, no notice
+  of a fight now: `Notice::Battle` and its text gone): the engine's offer held open after the walk
+  is asked as the original's box, its OK and Cancel the host's (§5.27's path). A mine's
+  `Fight {}` ADVEVENT 84 (`Ask::Mine`); a creature bank's ADVEVENT 32 with its kind's name, the
+  subclass (`Ask::Bank`); Dragon Utopia's ADVEVENT 47 (`Ask::Utopia`, new: its status window
+  chosen as a bank's, not read); a search kind's `Search {}` its class's first text
+  (`Ask::Search`: the Derelict Ship's, the Crypt's, the Shipwreck's; before, no question and the
+  hero held); a dwelling's `Guarded { creature, count_word }` GENRLTXT 422 (`Ask::Guarded`: the
+  creature numbered by `engine::Creatures::decision` in `paint::live_walks`, the count the word's
+  first count; a class-20 dwelling named by CrGen4, `several`, which table 422's name comes from not
+  read); every other object's `Fight {}` (a guarded pile's, scroll's, artifact's) the map's text
+  (`Ask::Text`, filled by `paint::guards_ask` from the map file as Pandora's: MCL-Q62), else a
+  guarded artifact's GENRLTXT 421 with the map's first stack (MCL-Q84: the offer names none).
+- **The OK fights** (`window::wire_answer`): an offer's OK its acceptance, its Cancel its refusal,
+  as every asked offer's; the engine opens the battle in the answer's events, so the visit laid
+  out again gives the OK's reply the battle (`paint::answer_fight`, §5.33): its switch at the box's
+  close, hosted by the host's battle seat (Auto Combat as §5.36), its result the host's. The
+  aftermath is a monster's until T6e2 (`MCL-STUB-10`: no box, no flag after the battle).
+- **Not built:** another player's guarded mine's question (ADVEVENT 187: `opened` has no owner;
+  in play no mine keeps guards while Leave Guards is a notice closed without any) asks as a neutral
+  one's (built at T6e2: below); a random dwelling's guards (216 to 218 as the view loads them)
+  named by nothing.
+- **Checked** (T6e1): the tests (the view's question per kind and decision, numbered, none a notice;
+  a mine's question live, open, then answered by its OK with the battle its OK's; each of a mine's,
+  a dwelling's, a creature bank's and a guarded pile's questions played through the host:
+  `wire_answer`'s OK, the battle through the host's seat to its end, the record laid out again as
+  its question answered by its OK and the battle won); `h3-map-view`'s coverage 100 % (no region
+  missed). Under Xvfb (`play --humans 0 --check 100`, one key's step north, Enter, A): a neutral
+  abandoned mine's ADVEVENT 84 box, its OK, the battle hosted under Auto Combat and won (232
+  frames), the level-up it reaches after it; a guarded pile's question in the map's own text, its
+  OK, the battle won, the pile taken. Every frame read back exact and as afresh, but **one change
+  not as the headless loop's** at the answer's battle's close (the switch's `ended` false shown,
+  true headless, in that millisecond), as for a monster's join offer declined and fought on the
+  same build (T6a's path, reported exact at T6a): not T6e1's, left for T6e3's `--check` runs.
+
+T6e2 (one worker; no new reading: each object's rest is its plain visit's or §5.21's mine's, the
+engine's facts after the battle):
+
+- **The rest after the battle** (`engine::visits::Spoils`, `spoils`, *provisional*; `MCL-STUB-10`
+  lifted): an answer's battle against an object's guards ends as a mine's (`AfterBattle::of_guards`,
+  `paint::answer_fight` by the object's class: a monster's offers keep `of_fight`): won, the
+  answer's rest; else the hero gone or nothing. The rest by class from the record's events after
+  the battle's own part (`rest_at`: `BattleEnded` and the adventure's part, then the winner's
+  hero changes, raised creatures and levels; the engine gives the rest after the winner's levels,
+  GAM-DEC-007): a mine's ADVEVENT 85 and MINEEVNT boxes and its flag (`Painter::mine_beaten`, the
+  record player's own); a creature bank's, Dragon Utopia's or a search kind's ADVEVENT 34 with its
+  reward (`finds::bank_won`: the creatures, the artifacts by ADVEVENT 45, the resources gained,
+  listed as the hints' lists, their pictures; the guards named by the word for creatures,
+  **MCL-Q85**: the strongest guard by AI value is no fact of the view; the list's helpers not read),
+  what it gives the panels; a guarded pile's kind 6 (`Answer::found`, new) and an artifact's box,
+  what they give, the object taken with a pickup's sound (`visit_resource_pile` 0x4A4BE0 is the
+  guarded pile's handler; the artifact's rest *provisional*, `visit_guarded_artifact` 0x49F070's not
+  read); a scroll taken alone (the record player's); a dwelling's flag, its hire the engine's next
+  decision (a notice in play, `MCL-STUB-7`; the reply's `then` from `window::fought_after`);
+  Pandora's Box's rewards, the question's own reply (`grant_rewards` without the map's text: its
+  rewards the battle's rest's, not the battle's experience or spell points). The flag is the
+  reply's, raised past its boxes, no longer the find's before the question.
+- **The order** (`timeline::After::Rest`, `Loop::rest_after`): the winner's level-ups first, then
+  the answer's boxes, flag and object (`adventure_battle` 0x4AE324 gives a human's levels before it
+  returns to the handler, §5.21; before, the boxes came first). Live, the engine holds the rest
+  until the levels are answered: the window lays the battle's rest out again after the last
+  hosted level-up (`fought_after` again, `Start::add_rest`, `Loop::add_rest`, `Replay::add_rest`:
+  the host's answer, the switch's rest and the rest waiting take it); `engine::played` gives a
+  visit's battle the batches of its level-ups' answers (their events, flag and levels the visit's).
+- **An event's guards** (`MCL-STUB-9` lifted; `visits::fighting`): live, an event's battle (its
+  guards fight at once, no question) is a find's fight on its own tile, ended or not: the switch,
+  the battle hosted, the hero's aftermath as a monster's (nothing drawn attacking, nothing taken
+  off: an event shows none); its rewards after it not told, as an unguarded event's
+  (**`MCL-STUB-14`**, new). The record player's events stay its plain cut (T6e3).
+- **Another player's mine** (`asks::Ask::MineOwned`, ADVEVENT 187; `visits::owned`): its guards'
+  question by the view's flag on the tile (the offer names no owner).
+- **The battle's close at its hand-over** (T6e1's difference): a late window showed the latest
+  change due (`window`'s "a later one shown instead") past a battle asked of the host, so the
+  switch's battle whole was shown open in the millisecond whose headless state, given the host's
+  close there, has it closed. Now no change at or past an asked battle's hand-over is shown before
+  it is hosted. Checked under Xvfb: a monster's join declined and fought, 494 of 494 changes as the
+  headless loop's (T6e1: 492 of 493); the abandoned mine's OK under Auto Combat, its level-up's
+  offer clicked, then ADVEVENT 85's box, MINEEVNT's and the flag (the rest laid out again after the
+  level), 294 of 294, every frame read back exact.
+- *Provisional:* the rest's boundary in the batch; a bank's box's text and list; the artifact's
+  take as a plain pickup's; the event's aftermath; the levels before the rest for Pandora's Box too
+  (its rewards' own experience may reach levels the original shows after its boxes).
+
+T6e3 (one worker; no new reading: the switch is §5.21's, the rest §5.37's T6e2 part):
+
+- **The record player's battles by the switch, as play's** (design §5.33: `battle_start` 0x462A20
+  fades every shown battle; §5.20's plain cut was no reading). A record holds no offer (its
+  `OfferOpened` names no kind), so a guards' question whose OK began the visit's battle is play's
+  by the object's class (`engine::visits::told`'s `guards_asked`, *provisional*): a creature
+  bank's, Dragon Utopia's, a search kind's, a dwelling's (`Ask::Guarded`: its guards the battle's
+  first snapshot's defender, `engine::Battled::guards`, the first stack's creature numbered and
+  the whole count read as its word's first count) and every other object's (`Ask::Text`, the
+  map's text by `paint::guards_ask`); Pandora's Box's its own question (its rewards the battle's
+  rest's); a mine's its own (`Told::Guarded`, ADVEVENT 187 for another player's by the view's
+  flag). Their OK's reply (none of Part A's: a placeholder with the record's gain), its fight and
+  its rest are play's (`paint::answer_fight`, `Painter::spoiled`). An event's guards' battle is a
+  fight on its tile (`visits::shown`), a savage monster's zone entered a fight placed on the
+  fought monster where the walk stopped (`paint::placed`), each by the switch: a walk's battle a
+  find's switch hands over is no plain cut at the walk's end (`Loop::fights_here`, live or not);
+  a record's monster's and event's fight is from beside as the engine's walk says
+  (`Placed::beside`, as play's). A plain cut is left only for a battle no find tells (another
+  player's garrison attacked, as in play).
+- **Pandora's Box taken after its guards** (found under Xvfb): live, the answer's own events hold
+  no removal (its battle's rest does), so the Box stayed drawn after its rewards; now its rest
+  takes it with a pickup's sound, as its unguarded opening and the record player's (Part A's
+  reply).
+- **Not built:** a record's guards' question declined (**`MCL-STUB-15`**, new: no battle, so no
+  dwelling's guards; the record names no offer); the record player asks no monster's question
+  (a join or a flight: no offer in the record), so a declined offer's battle is the monster's
+  attack from beside, by the switch.
+- **The mine's box** (T6e2's note): MINEEVNT record 7's text over a wood picture is MCL-Q48's
+  meanwhile (type 7, which `resour82.def`'s 7 frames lack, drawn as frame 0 by the DEF item's
+  fallback, 0x456940); added to MCL-Q48.
+- **Checked:** the tests (a record's guards' question per class as play's; a real session's
+  Monastery guards by the battle's snapshot, Monks; play's and the record player's question of
+  each kind the same, their spoils; an event's fight on its tile); `drawn`: 56 situations and
+  every sequence as recorded (nothing recorded again). Under Xvfb (`play --humans 0 --check`, a
+  key's step north, Enter, Auto Combat by A, Enter for each box): a mine's, a dwelling's (its
+  hire's notice after the flag), an Imp Cache's (ADVEVENT 34: 3 Mercury, 1 500 gold), a guarded
+  pile's, Pandora's Box's (its map text, the battle, the rewards' box, the Box taken), an event's
+  and a guarded artifact's battles hosted and won, every frame read back exact and every change
+  the headless loop's; each run's record played to its end by `h3-map-view record` (the battle by
+  the switch) and by `window --record --check` (every frame read back exact, every change the headless loop's).
+
+### 5.38 A whole game by a script (M5 T7a)
+
+The user's cut of T7 at its start (2026-12-01): **T7a** the two-human game headless by a script
+(this), **T7b** the same game in the window by hand (from the shell's Begin if it hosts play by
+then, else from `h3-map-view play`); the shell's move into its own crate is the client lane's, done
+first and beside them (its inbox); the game played to **day 8** (each human's turns of days 1 to
+8). *Provisional* below unless the user decided it.
+
+- **The script** (`h3_map_client::script`): a human's command a line, played through the hosted
+  session as play plays it (`HotSeat::play`, `HotSeat::end_turn`): an adventure replay's command
+  line (`h3_files::adventure::parse_command`; the player the setup's index), or one of two lines
+  of the player's own, `<player> to <hero> <x,y,z>` (the walk a click on the tile gives: the
+  engine's path of today's reach, `GameQuery::Moves`, as play's click, §5.26) and `<player> auto`
+  (its battle by Auto Combat, the host playing each turn as the panel's switch asks it, §5.36, the
+  hero's cast asked first as Combat Auto Spells' first run sets it, a question's Cancel); `#` a
+  comment. A line's player must be the human whose turn runs; the engine's refusal is a line's
+  outcome and the game goes on. The system actor's lines are refused: the computers' End Turns,
+  the unowned battle side's turns and the clock's are the host's. **A battle** (a walk's or an
+  answer's) is played through the battle client's seat as the window plays it (`HotSeat::battle`,
+  `HotSeat::serve`): while the host holds it only its humans' battle lines play (`<player> battle
+  <command>`, the player the side's that acts; `HotSeat::fighters`) or Auto Combat's; at its end
+  it is handed back. `script::Run` steps a script line by line (a battle's seat kept between
+  lines). `h3-map-view play <map> --script <file>` plays it, a line for each.
+- **The game's replay** (`HotSeat::replay`, `play --replay <file>`): the session's journal (every
+  command it accepted, with its actor: the humans', the computers' End Turns, the unowned side's
+  and the clock's system commands) over the map file, the seed, the difficulty and the players'
+  choices of the game begun, its day and state hash: an adventure replay that `h3 adventure
+  verify` checks and `h3-server record` records.
+- **The game** (`clients/map/games/judgement-day.txt`): the shipped `Judgement Day.h3m` (36 × 36,
+  one level; Red and Blue the humans, Purple the computer's, never met), seed 0, unlimited turns.
+  103 lines: the finds, mines and dwellings within reach (each human's flagged by the other too,
+  creatures joining and hired), chests' gold, an Idol of Fortune, a key's step into the town
+  refused, Space's revisit of a dwelling (its question, then its hire window closed), Blue's
+  Griffins (a monster zone's walk) by Auto Combat on day 4, Red's hero attacking Blue's on day 8
+  (the two humans' battle, 24 lines of each side's commands, the attacker winning: Blue has no hero
+  left). Report: `103 lines: 118 commands accepted, 1 refused, 2 battles; day 8`; replay 138
+  commands. The lines were written with a scratch policy's help (the nearest find, mine, dwelling
+  or monster in today's reach through the same `script::Run`, the answers' first acceptance; from
+  day 7 the heroes toward each other, the host's knowledge choosing the target) and edited by hand
+  (the refused step, the revisit); the policy is not kept. A test plays the game where the
+  installation's copy is (skipped without it, as on CI): its report, its replay verified, each
+  human's record read by the record player's reader.
+- **Checked:** `h3 adventure verify` of the replay (ok, day 8, the final hash
+  0x11570cd944fee196); `h3-server record` of it gives each human's record as the hot seat's, but
+  the refused step's `GameRejected` (only the hot seat's) and the commands' numbers (the host's one
+  sequence, the server's per player); both records played to their end by `h3-map-view record`.
+  Each seat's folded view against the engine's projection after every line out of a battle: the
+  differences are the server's registered stubs only (a hero sighted without a reveal
+  `SRV-STUB-3`, an open offer's view `SRV-STUB-5`, the mana a new day restores `SRV-STUB-6`,
+  joined creatures `SRV-STUB-9`, a flagged mine's production `SRV-STUB-10`): for T7b to watch on
+  screen (the army panel after a hire, the other human's hero when it comes into sight).
+- **Gap placed:** the record player of the defender's record (Blue's) shows no battle of Red's
+  attack: it hands over the viewer's walks' and answers' battles only, the other human's turn
+  passing as a computer's, and the beaten hero is gone at Blue's next start; play shows it (§5.34).
+  **`MCL-STUB-16`** (new).

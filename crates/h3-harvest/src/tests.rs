@@ -871,7 +871,7 @@ fn harvests_three_packs_that_compile_and_are_deterministic() {
     assert_eq!(roe_only.abilities(u2).len(), 1);
 
     let report = h.report.join("\n");
-    assert!(report.contains("unit_7`: unidentified flag bit 0x800"));
+    assert!(report.contains("unit_7`: flag bit 0x800 (a ray shooter) not harvested"));
     assert!(report.contains("`unit_0`: attribute column says const_jousting, gap-fill lacks"));
     assert!(!report.contains("`unit_1`: attribute column says const_jousting"));
     assert!(report.contains("`unit_8`: ability text changed"));

@@ -23,8 +23,10 @@
 //! would (the import's humans, or those `--humans` names; the turn's duration `--duration`'s) and
 //! plays it in a window and on a sound of its own, until the shell calls [`play`] (the client
 //! lane's move, its inbox); or, with `--turns`, headless: that many End Turns of the humans in turn
-//! through the hosted session (E24 M5 T3a), a line for each. `--records` writes each human's record
-//! at the end, as `h3-server record` names them, for the record player (`h3-map-view record`).
+//! through the hosted session (E24 M5 T3a), a line for each; or, with `--script`, headless: a
+//! script's lines played in turn (E24 M5 T7a, `crate::script`). `--records` writes each human's
+//! record at the end, as `h3-server record` names them, for the record player (`h3-map-view
+//! record`); `--replay` the game's adventure replay ([`HotSeat::replay`]).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -467,6 +469,10 @@ pub struct Options {
     run: Option<(u32, bool)>,
     /// Headless: this many End Turns of the humans in turn, no window.
     turns: Option<u32>,
+    /// Headless: the script's file (E24 M5 T7a, `crate::script`), no window.
+    script: Option<PathBuf>,
+    /// Where the game's adventure replay is written at the end (E24 M5 T7a).
+    replay: Option<PathBuf>,
     /// Where each human's record is written at the end.
     records: Option<PathBuf>,
     /// Where each view's cues are written (E24 M5 T6a: the window's `--cues`, the view's number
@@ -477,7 +483,8 @@ pub struct Options {
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
-    /// | --measure <s> | --turns <n>] [--records <dir>] [--cues <file>]`.
+    /// | --measure <s> | --turns <n> | --script <file>] [--records <dir>] [--replay <file>]
+    /// [--cues <file>]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -486,7 +493,7 @@ impl Options {
         let (mut keys, mut bugs, mut install, mut folder, mut run) =
             (None, Bugs::Fixed, None, None, None);
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
-        let mut cues = None;
+        let (mut cues, mut script, mut replay) = (None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -515,6 +522,8 @@ impl Options {
                 }
                 "--turns" => turns = Some(small(&value()?)?),
                 "--records" => records = Some(PathBuf::from(value()?)),
+                "--script" => script = Some(PathBuf::from(value()?)),
+                "--replay" => replay = Some(PathBuf::from(value()?)),
                 "--cues" => cues = Some(PathBuf::from(value()?)),
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scale" => scale = Some(small(&value()?)?.clamp(1, 16)),
@@ -540,6 +549,9 @@ impl Options {
         if turns.is_some() && run.is_some() {
             return Err("play: --turns runs no window (no --check or --measure)".into());
         }
+        if script.is_some() && (run.is_some() || turns.is_some()) {
+            return Err("play: --script runs no window and no --turns".into());
+        }
         Ok(Self {
             map: map.ok_or("play: needs a map file")?,
             seed,
@@ -555,6 +567,8 @@ impl Options {
             },
             run,
             turns,
+            script,
+            replay,
             records,
             cues,
         })
@@ -635,9 +649,9 @@ pub fn run(options: &Options) -> ExitCode {
     }
 }
 
-/// The command: the game begun and hosted; played headless (`--turns`) or in a window and on a
-/// sound of its own lent to play as the shell lends its own; each human's record written where
-/// `--records` says.
+/// The command: the game begun and hosted; played headless (`--turns`, `--script`) or in a window
+/// and on a sound of its own lent to play as the shell lends its own; each human's record written
+/// where `--records` says, the game's replay where `--replay` does.
 fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
     let rules = h3_battle_client::maps::rules()?;
     let game = begin(
@@ -647,12 +661,22 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         &rules,
     )?;
     let mut hot = HotSeat::start(&game, &rules)?;
-    let (mut lines, ok, end) = match options.turns {
-        Some(turns) => (headless(&mut hot, turns)?, true, End::MainMenu),
-        None => in_window(options, &game, &rules, &mut hot)?,
+    let (mut lines, ok, end) = match (options.turns, &options.script) {
+        (Some(turns), _) => (headless(&mut hot, turns)?, true, End::MainMenu),
+        (None, Some(file)) => {
+            let text = fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+            let lines =
+                crate::script::parse(&text).map_err(|e| format!("{}: {e}", file.display()))?;
+            let played = crate::script::play(&mut hot, &lines)?;
+            (played.lines, true, End::MainMenu)
+        }
+        (None, None) => in_window(options, &game, &rules, &mut hot)?,
     };
     if let Some(dir) = &options.records {
         lines.extend(write_records(&hot, &options.map, dir)?);
+    }
+    if let Some(file) = &options.replay {
+        lines.push(write_replay(&hot, &game, file)?);
     }
     Ok((lines, ok, end))
 }
@@ -712,7 +736,7 @@ pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String
 }
 
 /// Whose turn runs in `hot`, and its day, as its seat's view has it.
-fn in_turn(hot: &HotSeat<'_>) -> String {
+pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
     let Some(seat) = hot.turn().and_then(|p| hot.seat(p)) else {
         return "no human's turn runs".into();
     };
@@ -722,6 +746,25 @@ fn in_turn(hot: &HotSeat<'_>) -> String {
         .as_deref()
         .map_or_else(String::new, |n| format!(" ({n})"));
     format!("colour {}{name}'s turn, day {day}", seat.colour)
+}
+
+/// The game `hot` hosts so far written to `file` as an adventure replay (E24 M5 T7a,
+/// [`HotSeat::replay`]; its map named by its file's name, so `h3 adventure verify --root` names the
+/// map's folder); a line for it.
+///
+/// # Errors
+/// [`HotSeat::replay`]'s; the replay does not write.
+pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<String, String> {
+    let replay = hot.replay(game)?;
+    let text = h3_files::adventure::replay_to_toml(&replay).map_err(|e| e.to_string())?;
+    fs::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+    Ok(format!(
+        "replay: {} ({} commands, day {}, final hash {:#018x})",
+        file.display(),
+        replay.commands.len(),
+        replay.final_day,
+        replay.final_hash
+    ))
 }
 
 /// Each human's record so far in `hot` written into `dir` as `h3-server record` names a game's on
@@ -959,6 +1002,65 @@ pub(crate) mod tests {
         assert_eq!((o.turns, o.records), (Some(6), Some(PathBuf::from("r"))));
         let o = Options::parse(&args(&["m.h3m", "--cues", "c.txt"])).unwrap();
         assert_eq!(o.cues, Some(PathBuf::from("c.txt")));
+        assert_eq!((o.script, o.replay), (None, None));
+        let o =
+            Options::parse(&args(&["m.h3m", "--script", "s.txt", "--replay", "g.toml"])).unwrap();
+        assert_eq!(
+            (o.script, o.replay),
+            (Some(PathBuf::from("s.txt")), Some(PathBuf::from("g.toml")))
+        );
+    }
+
+    #[test]
+    fn a_script_plays_headless_and_writes_the_records_and_the_replay() {
+        // E24 M5 T7a: `play <map> --script <file> --records <dir> --replay <file>`.
+        let file = MapFile::new("command-script", TWO);
+        let script = file.0.with_extension("txt");
+        fs::write(&script, "# both humans pass\n0 end-turn\n1 end-turn\n").unwrap();
+        let (dir, replay) = (file.0.with_extension("rec"), file.0.with_extension("toml"));
+        let mut options = Options::parse(&args(&["m"])).unwrap();
+        options.map.clone_from(&file.0);
+        options.script = Some(script.clone());
+        options.records = Some(dir.clone());
+        options.replay = Some(replay.clone());
+        let (lines, ok, end) = play_command(&options).unwrap();
+        assert!(ok);
+        assert_eq!(end, End::MainMenu);
+        assert_eq!(
+            lines[..4],
+            [
+                "start: colour 0's turn, day 1".to_owned(),
+                "line 2 (colour 0): End Turn; colour 1's turn, day 1".into(),
+                "line 3 (colour 1): End Turn; colour 0's turn, day 2".into(),
+                "2 lines: 2 commands accepted, 0 refused, 0 battles; day 2".into(),
+            ]
+        );
+        assert!(lines[6].starts_with("replay: ") && lines[6].contains("(2 commands, day 2"));
+        let text = fs::read_to_string(&replay).unwrap();
+        let read = h3_files::adventure::parse_replay(&text).unwrap();
+        assert_eq!((read.commands.len(), read.final_day), (2, 2));
+        assert_eq!(read.map.path, "command-script.h3m");
+        for k in 0..2 {
+            assert!(
+                dir.join(format!("command-script.player-{k}.jsonl"))
+                    .exists()
+            );
+        }
+        // A script that does not read, or stops, is the command's error.
+        fs::write(&script, "0 fly\n").unwrap();
+        assert!(
+            play_command(&options)
+                .unwrap_err()
+                .contains("line 1 `0 fly`")
+        );
+        fs::write(&script, "1 end-turn\n").unwrap();
+        assert!(play_command(&options).unwrap_err().contains("not its turn"));
+        options.script = Some(file.0.with_extension("none"));
+        assert!(play_command(&options).is_err());
+        fs::remove_dir_all(&dir).unwrap();
+        for path in [script, replay] {
+            fs::remove_file(path).unwrap();
+        }
     }
 
     #[test]
@@ -1046,6 +1148,11 @@ pub(crate) mod tests {
             (&["m", "--bugs", "some"][..], "fixed or original"),
             (&["m", "--duration", "11"][..], "bad duration `11`"),
             (&["m", "--turns", "2", "--check", "1"][..], "runs no window"),
+            (
+                &["m", "--script", "s", "--check", "1"][..],
+                "--script runs no window",
+            ),
+            (&["m", "--script", "s", "--turns", "1"][..], "no --turns"),
             (&["m", "--fast"][..], "unknown option `--fast`"),
             (&["m", "n"][..], "unexpected `n`"),
         ] {

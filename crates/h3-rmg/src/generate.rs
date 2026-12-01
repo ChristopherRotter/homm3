@@ -6,8 +6,8 @@
 //! walls, the cells of no zone, the islets, the joining, the shores' seal) since T4c, its
 //! connections since T4d1 (by land, by a shipyard, by gates, by monoliths), their Border Guards
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
-//! step 9, the joining again, since T5b; steps 10 to 15 and the writer's content come with
-//! increments 5 to 7.
+//! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
+//! since T5e); steps 11 to 15 and the writer's content come with increments 5 to 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -16,15 +16,18 @@ use core::fmt;
 use h3_content::{
     RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_FILL_START_ON_BORDER,
     RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
-    RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
+    RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED,
+    RMG_PILE_WAY_IN_OTHER_ZONE, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
     RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_TOWN_COUNT_BY_ZONE,
     RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL, Ruleset,
 };
 use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
+use crate::choose::ChooseInput;
 use crate::generators::{GeneratorInput, ObjectGenerators, generator_spells};
 use crate::guards::{GuardInput, guard_creatures};
+use crate::hooks::quest_artifacts;
 use crate::junctions::{JunctionFault, JunctionInput, junctions};
 use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::mines::{MineInput, Mined, mines};
@@ -39,6 +42,7 @@ use crate::settings::{COLOURS, Settings, SettingsError, Water};
 use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, positions};
 use crate::terrain::{TerrainFault, TerrainInput, paint};
 use crate::towns::{Placed, TownCounts, TownInput, counted, towns};
+use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
 
 /// The generator's version (ADR-0029 point 7): bumped whenever the same rmg part, profile,
 /// settings and seed can give another map.
@@ -219,7 +223,7 @@ impl fmt::Display for GenerateError {
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 9 make (stub RMG-STUB-1: steps 10 to
+/// A generated map: so far what the frame and steps 1 to 10 make (stub RMG-STUB-1: steps 11 to
 /// 15 and the writer's content come with increments 5 to 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
@@ -234,7 +238,7 @@ pub struct GeneratedMap {
     pub template_name: String,
     /// Each start position's colour.
     pub positions: [Option<u8>; COLOURS],
-    /// Each hero's ban, by id (RMG-SET-008).
+    /// Each hero's ban, by id (+0xF88: RMG-SET-008's, then step 10's prisons' heroes).
     pub banned_heroes: Vec<bool>,
     /// The generator's map after the last step ported.
     pub cells: Cells,
@@ -254,6 +258,8 @@ pub struct GeneratedMap {
     pub town_counts: TownCounts,
     /// The object generators (+0x10F0) step 10 chooses among (E14 T5c).
     pub generators: ObjectGenerators,
+    /// Step 10's treasures and their guard monsters.
+    pub treasured: Treasured,
 }
 
 /// The stream: `CrtRand` seeded once, each draw reported with its call site.
@@ -304,7 +310,10 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// 0x5446A0), reported to the trace whether a junction zone ran or not (the phase oracle records
 /// step 7 only when one did); step 8, the mines (`rmg_mines_place` 0x545F60); the towns counted
 /// (inline, no draw); step 9, the zones' free cells joined again (`rmg_zone_paths_connect`
-/// 0x5405D0 once more, its carves placing the pending Border Guards they cross).
+/// 0x5405D0 once more, its carves placing the pending Border Guards they cross); step 10, the
+/// treasures (`rmg_zone_treasures_place` 0x547360 per zone generator: the bands, the piles built,
+/// guarded, placed and committed, their placed hooks run: the seer huts and the Keymaster's
+/// Tents' guarded piles in near zones).
 ///
 /// # Errors
 ///
@@ -313,7 +322,7 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
-/// empty cell before any had one (RMG-QUIRK-5) and its object faults.
+/// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -358,7 +367,7 @@ pub fn generate<T: Trace>(
     if kept.is_empty() {
         return Err(GenerateError::NoTemplate);
     }
-    let banned_heroes = tables.banned_heroes(run.format);
+    let mut banned_heroes = tables.banned_heroes(run.format);
     // `rand()` is at most 0x7FFF; the kept indices are of the part's table.
     let index = kept[stream.draw(SITE_TEMPLATE) as usize % kept.len()];
     let source = &part.templates()[index];
@@ -583,11 +592,47 @@ pub fn generate<T: Trace>(
             quirks.is_enabled(RMG_TOWN_COUNT_BY_ZONE),
         );
         rejoin(&mut stream, &zones, &mut objects, &mut cells).map(|()| (mined, town_counts))
-    });
-    // stub: RMG-STUB-1
-    done.map(|(mined, town_counts)| {
+    })
+    .and_then(|(mined, town_counts)| {
         stream.trace.step_end(
             9,
+            StepState {
+                cells: &cells,
+                zones: &zones,
+                objects: objects.placed(),
+            },
+        );
+        let limits = tables.type_limits();
+        let quests = quest_artifacts(core);
+        treasures(
+            &mut stream,
+            &TreasureInput {
+                zones: &template.zones,
+                connections: &template.connections,
+                gens: &zones,
+                pile: PileInput {
+                    choose: ChooseInput {
+                        generators: &generators,
+                        limits: &limits,
+                        towns: &town_counts,
+                    },
+                    guards,
+                    pile_unguarded: quirks.is_enabled(RMG_PILE_UNGUARDED),
+                    pile_guard_shift: quirks.is_enabled(RMG_PILE_GUARD_SHIFT),
+                    pile_way_in_other_zone: quirks.is_enabled(RMG_PILE_WAY_IN_OTHER_ZONE),
+                },
+                quests: &quests,
+            },
+            &mut cells,
+            &mut objects,
+            &mut banned_heroes,
+        )
+        .map(|treasured| (mined, town_counts, treasured))
+    });
+    // stub: RMG-STUB-1
+    done.map(|(mined, town_counts, treasured)| {
+        stream.trace.step_end(
+            10,
             StepState {
                 cells: &cells,
                 zones: &zones,
@@ -610,6 +655,7 @@ pub fn generate<T: Trace>(
             mined,
             town_counts,
             generators,
+            treasured,
         }
     })
 }

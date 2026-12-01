@@ -605,23 +605,23 @@ checkpoints = [
     "0xb26d3f460a768c4f",
     "0xe72518829a18f9c8",
     "0x733778330ea8fcf6",
-    "0xf16aa71a17f73450",
-    "0xa69e55d4e3699191",
-    "0xe11026cb0f5aede6",
-    "0x4919df17d5bec657",
-    "0x31448379a707986e",
+    "0x2f6b1913efab8a0c",
+    "0xd6718b0a1e3724d0",
+    "0xa33c7e161ef65754",
+    "0xfe478d2c8d345912",
+    "0x8d6c4e8f6afd7b1c",
     "0x99121b578629b501",
     "0xf236d9447c5742c0",
     "0x55a9025b4a1b58cc",
     "0xf7ffeea61759487e",
     "0xcb8b88d1a327c8ff",
-    "0x139d7acd496ef4c1",
-    "0xbf4a315a6f789a4a",
-    "0xada0b40a580bae60",
-    "0xd100627cc3540fa1",
-    "0xa144c78dbf5d6ed6",
-    "0x76719745d2ec138c",
-    "0x94855dd2d2679355",
+    "0x19cc829dda5e576c",
+    "0x9b05e4c2d585e1c9",
+    "0x2cb8b66cab310bdf",
+    "0x0caf63bddd823407",
+    "0x96904fb21bf5f093",
+    "0xb222298b3f8e311e",
+    "0xa5cb201fd6bd1e28",
     "0x5351f04682cfc4ab",
 ]
 
@@ -646,7 +646,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x7cb49b851afd2cea"
+ruleset_hash = "0xcc3e7f05f5f9ac47"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"

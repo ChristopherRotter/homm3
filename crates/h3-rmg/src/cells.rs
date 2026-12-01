@@ -12,6 +12,8 @@ use crate::objects::{Object, ObjectFault, Shape};
 const LAND: u32 = 1 << 28;
 /// +0x28 bit 22: an object's entrance.
 pub(crate) const ENTRANCE: u32 = 1 << 22;
+/// +0x28 bit 23: a pile's cell on its ring (`rmg_pile_build`; the piles' own maps only).
+pub(crate) const RING: u32 = 1 << 23;
 /// +0x28 bit 25: free (cleared under an object's blocked cells).
 pub(crate) const FREE: u32 = 1 << 25;
 /// +0x28 bit 26: to be filled with obstacles.
@@ -154,6 +156,11 @@ impl Cells {
         &self.cells
     }
 
+    /// The cells in the map's order, to change (their object lists kept).
+    pub(crate) fn cells_mut(&mut self) -> &mut [Cell] {
+        &mut self.cells
+    }
+
     /// The cell at (x, y) on level z, none outside the map.
     pub fn get(&self, x: i32, y: i32, z: i32) -> Option<&Cell> {
         self.index(x, y, z).map(|i| &self.cells[i])
@@ -214,6 +221,63 @@ impl Cells {
             }
         }
         Ok(())
+    }
+
+    /// `rmg_generator_remove_object` 0x54BD86 to 0x54BEF5, [`Cells::place`] undone for object
+    /// `object` of `shape` at (x, y, z): per footprint cell (x − c, y − r), rows r and columns c
+    /// from 0, those on the map (the level unchecked) that are not passable or are an entrance
+    /// (the masks' bit 8r + c): when the object is on the cell's list it is taken off, the cell's
+    /// object distance (+0x20 bits 0-15) becomes 32 700 and, the list now empty, the cell loses
+    /// bit 22 and gets bit 25 (bits 26 and 27 kept; the flood's other cells kept).
+    ///
+    /// # Errors
+    ///
+    /// [`ObjectFault::MaskBit`] past the masks' bits, [`ObjectFault::Outside`] on a level the
+    /// map has not (the original stops there, its cells written so far kept).
+    // rule: RMG-TRS-009, RMG-TRS-010
+    pub(crate) fn lift(
+        &mut self,
+        object: u32,
+        shape: &Shape,
+        [x, y, z]: [i32; 3],
+    ) -> Result<(), ObjectFault> {
+        for r in 0..shape.height {
+            let v = y.wrapping_sub(r);
+            if !(0..self.height).contains(&v) {
+                continue;
+            }
+            for c in 0..shape.width {
+                let u = x.wrapping_sub(c);
+                if !(0..self.width).contains(&u) {
+                    continue;
+                }
+                let (passable, entrance) = shape.cell(c, r).ok_or(ObjectFault::MaskBit)?;
+                if passable && !entrance {
+                    continue;
+                }
+                let i = self.index(u, v, z).ok_or(ObjectFault::Outside)?;
+                let list = &mut self.objects[i];
+                if let Some(k) = list.iter().position(|&o| o == object) {
+                    list.remove(k);
+                    let cell = &mut self.cells[i];
+                    if list.is_empty() {
+                        cell.tile_data = (cell.tile_data & !ENTRANCE) | FREE;
+                    }
+                    cell.zone = (cell.zone & 0xFFFF_0000) | 32_700;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Placed object `removed` taken out of the placed objects: every later object's index on
+    /// the cells' lists less 1 (the original's lists hold pointers).
+    pub(crate) fn renumber(&mut self, removed: u32) {
+        for list in &mut self.objects {
+            for o in list.iter_mut().filter(|o| **o > removed) {
+                *o -= 1;
+            }
+        }
     }
 
     /// The cell at (x, y, z) clamped to the map on each axis.

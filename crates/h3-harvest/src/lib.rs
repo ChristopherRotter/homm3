@@ -324,8 +324,9 @@ impl Row {
     }
 }
 
-/// Executable flag bits and the pack flag names (`h3_content::CreatureFlag`). Bit `0x800` is
-/// unidentified and not harvested (docs/formats/installation.md §5).
+/// Executable flag bits and the pack flag names (`h3_content::CreatureFlag`). Bit `0x800` marks
+/// the ray shooters (shot_animation 0x43F523), a presentation fact no rule reads: not harvested
+/// (docs/formats/installation.md §5, §7.66).
 pub const FLAG_BITS: [(u32, &str); 20] = [
     (0x1, "two_hex"),
     (0x2, "flying"),
@@ -579,7 +580,7 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
             flags(rec.flags).map_err(|e| format!("creature {id} `{}`: {e}", row.name))?;
         if rec.flags & UNHARVESTED_BITS != 0 {
             report.push(format!(
-                "creature `{key}`: unidentified flag bit 0x800 not harvested"
+                "creature `{key}`: flag bit 0x800 (a ray shooter) not harvested"
             ));
         }
         for token in row
@@ -1084,6 +1085,9 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.keymaster_colour_unset\" = true, \
          \"quirk.rmg.neutral_town_value\" = true, \
          \"quirk.rmg.town_count_by_zone\" = true, \
+         \"quirk.rmg.pile_unguarded\" = true, \
+         \"quirk.rmg.pile_guard_shift\" = true, \
+         \"quirk.rmg.pile_way_in_other_zone\" = true, \
          \"quirk.town.visitor_only_trades\" = true, \
          \"quirk.town.university_ignores_map_bans\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-18, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-28\n",
     );
@@ -1153,6 +1157,9 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.keymaster_colour_unset\" = false, \
          \"quirk.rmg.neutral_town_value\" = false, \
          \"quirk.rmg.town_count_by_zone\" = false, \
+         \"quirk.rmg.pile_unguarded\" = false, \
+         \"quirk.rmg.pile_guard_shift\" = false, \
+         \"quirk.rmg.pile_way_in_other_zone\" = false, \
          \"quirk.town.visitor_only_trades\" = false, \
          \"quirk.town.university_ignores_map_bans\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-18, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-28\n",
     );

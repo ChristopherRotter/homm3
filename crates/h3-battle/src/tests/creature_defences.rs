@@ -246,13 +246,13 @@ fn sultans_reflect(r: &BattleRuleset, count: u32, mastery: Option<u8>) -> Vec<(u
 
 // covers: BAT-MAG-058, BAT-MAG-018
 #[test]
-fn an_efreet_sultans_shield_reflects_unless_the_spell_reflects_more() {
+fn an_efreet_sultans_shield_reflects_unless_the_spell_is_cast_on_it() {
     let r = ruleset();
     // 25 % of the 100 hit points: 25, two Fixed and 5 hit points.
     assert_eq!(sultans_reflect(&r, 1, None), [(0, 25, 2)]);
-    // The spell at Basic (20 %) reflects less: the Sultan's own 25 %.
-    assert_eq!(sultans_reflect(&r, 1, Some(1)), [(0, 25, 2)]);
-    // At Expert (30 %) the spell's.
+    // The cast spell comes first, whatever its value (the original's 0x443130): at Basic
+    // (20 %) it reflects less than the Sultan's own 25 %, at Expert (30 %) more.
+    assert_eq!(sultans_reflect(&r, 1, Some(1)), [(0, 20, 2)]);
     assert_eq!(sultans_reflect(&r, 1, Some(3)), [(0, 30, 3)]);
     // Two Sultans lose 150: 37 of them. With quirk Q-0010 the first stage, 200: 50; in the
     // original's single precision too.

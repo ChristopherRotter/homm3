@@ -1,0 +1,177 @@
+# Experiment batch GAM-1, part c (E10 T5a; design note docs/epics/E10-design.md §19, survey
+# docs/rules/surveys/E10-teams.md §10 rows GAM-1-4 and GAM-1-5): what two allied humans share (the
+# meeting and its gifts, the ally's town, the popup, the fog, Town Portal) and the team's victory.
+# SoD on Easy, hot seat (Red and Blue human, one team; Tan the computer, alone). Parts: a to e
+# (`E10-batch-GAM-1a.toml` …). Build: docs/experiments/README.md. Predictions are for the agent
+# who evaluates the results; the template never shows them. "The reading" is the survey's code
+# reading of Heroes3.exe (§6, §4.2); VCMI's is VCMI 1.7.5 as the survey summarises it (§8).
+#
+# | row     | settles           | the reading                              | otherwise                |
+# | GAM-1-4 | §6, D-82          | the meeting: a stack into Blue's empty   | VCMI (D-82): the merge   |
+# |         |                   | slot, a merge and a take refused, an     | into an ally's stack     |
+# |         |                   | artifact given; Blue's town's screen,    | allowed                  |
+# |         |                   | its guild's spells learned, Build        |                          |
+# |         |                   | refused; the popup exact; Blue's fog     |                          |
+# |         |                   | grown by Red's walk; Blue's town listed  |                          |
+# | GAM-1-5 | §4.2              | GENRLTXT 6 for Tan, then GENRLTXT 660,   | VCMI: the team's win     |
+# |         |                   | the won screen                           | (its own screens)        |
+#
+# **The map** (36 x 36, grass). `teams = [["red", "blue"]]`; Tan alone. Red holds no town (so
+# Town Portal finds only its ally's: none of the team would refuse it, GENRLTXT 125). Blue's
+# Castle BT (entrance (12, 14)) with Mage Guild 1 (Magic Arrow and Haste required); Blue's hero
+# GAM-1-4b at (9, 18) with three Archangels in slot 0; Red's GAM-1-4 at (8, 18): Expert Earth
+# Magic, Expert Logistics, Boots of Speed, a spell book with Town Portal, knowledge 5, a Centaur's
+# Axe in its right hand, two Archangels (slot 0) and one Angel (slot 1). The east (columns 21 to
+# 32, rows 12 to 22) is explored by neither at the start (`[[map.hidden]]`). Tan's Castle TT
+# (entrance (28, 30), garrison empty) and its only hero GAM-1-5t (one Peasant) at (32, 31); Blue's
+# GAM-1-5 (five Archangels) at (28, 33).
+
+[map]
+name = "E10 batch GAM-1c"
+description = "Engine-generated experiment map (E10, batch GAM-1, part c): two allied humans share, then win as a team. Hot seat, Red and Blue human and allied, Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "blue"]]
+instructions = [
+    "Copy `E10-batch-GAM-1c.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human (Tan is the computer's), difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Order: day 1, Red: GAM-1-4 (the popup, the meeting, Blue's town, the walk east, Town Portal); End Turn. Blue: GAM-1-5 (Tan's town, then Tan's hero). The game ends there.",
+    "Each battle by auto combat; a level-up's dialog after it: take the left skill.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-1c.toml`, E10 T5a): the heroes' armies, artifacts and spells, the exchange's slots as it shows them, the popup's texts as the records they were written from, the players' explored tiles (the tiles' vision words), a town's owner and buildings, a player's record (game +0x20AD0 + 0x168 x colour), the players out of the game (game +0x1F636), the scenario's end (0x6972B8) and result (0x699510).",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.hidden]]  # the east, explored by neither ally at the start
+from = [21, 12]
+to = [32, 22]
+player = "blue"
+
+[[map.hidden]]
+from = [21, 12]
+to = [32, 22]
+player = "red"
+
+[[map.town]]  # BT: Blue's, Mage Guild 1
+entrance = [12, 14]
+faction = "castle"
+owner = "blue"
+buildings = ["mage guild 1"]
+required_spells = ["Magic Arrow", "Haste"]
+garrison = []
+
+[[map.town]]  # TT: Tan's, empty
+entrance = [28, 30]
+faction = "castle"
+owner = "tan"
+buildings = []
+garrison = []
+
+# --- GAM-1-4: what the allies share --------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-4"
+title = "Two allied humans: the meeting and its gifts, the ally's town and its guild, the ally's hero's popup, the shared fog, Town Portal to the ally's town (§6)"
+questions = ["GAM-1-4", "D-82", "GAM-TEM-002", "GAM-TEM-003", "GAM-TEM-004", "TWN-VIS-002"]
+procedure = [
+    "Red's turn, day 1. Note the teams, GAM-1-4's and GAM-1-4b's armies and artifacts, GAM-1-4's spells, and the tiles of the east box (21, 12) to (32, 22) Blue has explored.",
+    "Right-click Blue's GAM-1-4b at (9, 18): note the window's lines (its army's counts as numbers or as words).",
+    "GAM-1-4 steps east onto GAM-1-4b (the meeting: the exchange opens, GAM-1-4 on the left). (1) Click GAM-1-4's Angel (slot 1), then GAM-1-4b's empty slot 1: note both armies as shown. (2) Click GAM-1-4's Centaur's Axe (right hand), then GAM-1-4b's right hand: note both heroes' worn artifacts. (3) Click GAM-1-4b's Archangels (slot 0), then GAM-1-4's empty slot 2: note both armies. (4) Click GAM-1-4's Archangels (slot 0), then GAM-1-4b's Archangels (slot 0): note both armies. Close the exchange; note both heroes' armies and artifacts.",
+    "GAM-1-4 walks onto BT's entrance (12, 14): note whether the town screen opens; open the hall, click the Tavern's slot and press Build: note the button's state and BT's buildings. Close; note GAM-1-4's spells. Walk GAM-1-4 off the gate to (12, 16).",
+    "GAM-1-4 walks east to (26, 17): note the east box's tiles Blue has explored now.",
+    "GAM-1-4 casts Town Portal (Expert): note what opens (the town list and its entries, or a refusal); close the list without choosing (Escape: no cast) and note GAM-1-4's tile and spell points. End Turn (note the boxes).",
+]
+record = [
+    { field = "before: the teams; GAM-1-4 (army, artifacts, spells); GAM-1-4b (army, artifacts); the east box explored by Blue" },
+    { field = "GAM-1-4b's popup for Red: its lines; its army's counts (numbers or words)" },
+    { field = "the meeting (1): the Angel into GAM-1-4b's empty slot 1: both armies shown" },
+    { field = "the meeting (2): the axe given: both heroes' worn artifacts" },
+    { field = "the meeting (3): GAM-1-4b's Archangels clicked, then GAM-1-4's empty slot: both armies shown" },
+    { field = "the meeting (4): the merge onto GAM-1-4b's Archangels: both armies shown" },
+    { field = "after the meeting: both heroes' armies and artifacts" },
+    { field = "BT: the town screen; the Tavern's Build button; BT's buildings; GAM-1-4's spells before and after" },
+    { field = "the walk east: the east box explored by Blue after it" },
+    { field = "Town Portal: what opened (the list's entries); the messages; GAM-1-4's tile and spell points after it" },
+    { field = "Red's End Turn: the boxes" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§6): the teams `red 0, blue 0, tan 1`. The popup at its top level for the
+  viewer's team (`hero_popup` 0x4166BB: level 2): GAM-1-4b's **three Archangels as a number**
+  (an enemy's would be a word). The meeting (`visit_hero`: an ally's hero met; the exchange): (1)
+  **the Angel moves into the empty slot 1** (`swap_army_move` 0x5B0DA0); (2) **the axe goes to
+  GAM-1-4b's right hand** (`swap_worn_click`); (3) **GAM-1-4b's Archangels are not picked up**
+  (only the local player's stacks: `swap_army_click`), nothing moves; (4) **no merge**: GAM-1-4's
+  Archangels stay two, GAM-1-4b's three. BT: a step onto an ally's gate is no siege: **the town
+  screen**, the guild's level-1 spells **learned** (Magic Arrow, Haste and the rest shown,
+  0x5BE030); **Build greyed** (the owner test 0x5D5AE2; TWN-2-2's reading). The walk east: every
+  reveal goes to the team: **Blue's explored tiles grow** with Red's. Town Portal (Expert,
+  `hero_relocate_spell`): the towns of the hero's team with no visitor: **the list opens with BT
+  its only entry** (Red holds none: without the team GENRLTXT 125 instead); closed unchosen, the
+  spell is not cast (the hero stays, its spell points kept). Red's End Turn: Red
+  holds no town: **GENRLTXT 7** (§2; not this row's reading, noted).
+- **VCMI** (§8, D-82): the merge (4) **allowed** (`arrangeStacks`), the rest the same; its Town
+  Portal not checked. The wiki: nothing on teams.
+"""
+[encounter.hero]
+type = "Loynis"
+specialty = "spell Prayer"
+at = [8, 18]
+primary = [1, 1, 1, 5]
+skills = [["Earth Magic", 3], ["Logistics", 3]]
+army = [["Archangel", 2], ["Angel", 1]]
+artifacts = { "spell book" = "Spell Book", "right hand" = "Centaurs Axe", "feet" = "Boots of Speed" }
+spells = ["Town Portal"]
+[[encounter.also]]
+type = "Adela"
+specialty = "spell Bless"
+name = "GAM-1-4b"
+owner = "blue"
+at = [9, 18]
+primary = [1, 1, 1, 1]
+army = [["Archangel", 3]]
+
+# --- GAM-1-5: the team's victory ------------------------------------------------------------------
+
+[[encounter]]
+id = "GAM-1-5"
+title = "The team's victory: Tan's town and last hero taken by Blue (§4.2)"
+questions = ["GAM-1-5", "GAM-END-004", "GAM-END-006"]
+procedure = [
+    "Blue's turn, day 1 (after Red's End Turn). Note the players' records. GAM-1-5 at (28, 33) walks onto Tan's TT entrance (28, 30) (empty: TT becomes Blue's). Note every box, TT's owner and Tan's record.",
+    "GAM-1-5 steps onto Tan's GAM-1-5t at (32, 31): auto combat. Note every box after the battle in order (text, picture), Tan's record, whether the scenario ended and the screen that follows.",
+]
+record = [
+    { field = "before: the players' records (Red; Blue; Tan)" },
+    { field = "TT taken: the boxes; TT's owner; Tan's record" },
+    { field = "the battle: the stacks at the start and the end; the winner" },
+    { field = "after the battle: the boxes in order (records, pictures); Tan's record; the scenario's end and result; the screen" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§4.2): TT's capture: Tan keeps a hero (no box; its count set silently, 7).
+  The battle's check: Tan with no hero and no town, **defeated: GENRLTXT 6** (Tan's name and
+  crest) for Blue; the verdict for the viewing player (Blue): the enemies are the colours not
+  defeated and not on Blue's team: none left, **the standard victory: GENRLTXT 660**, the
+  scenario ended with **result 1** (won), then **the won screen** (Red, Blue's ally, wins with it:
+  no box of its own).
+- **VCMI** (§8): the players still in the game all of one team: the team wins; its screens are
+  its own.
+"""
+[encounter.hero]
+type = "Caitlin"
+specialty = "resource gold"
+owner = "blue"
+at = [28, 33]
+primary = [5, 5, 1, 1]
+army = [["Archangel", 5]]
+[encounter.opponent.hero]
+type = "Sylvia"
+specialty = "skill Navigation"
+name = "GAM-1-5t"
+owner = "tan"
+at = [32, 31]
+primary = [0, 0, 1, 1]
+army = [["Peasant", 1]]

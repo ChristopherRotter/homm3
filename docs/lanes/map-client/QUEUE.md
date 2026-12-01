@@ -20,40 +20,56 @@ in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
 T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
-since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guards' fights).
+since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted; PR #1277, merged), T6e (the guards'
+fights) 2026-12-01 in three parts cut by the user at its start (`MCL-STUB-15` since T6e3). T7
+cut in two by the user at its start (2026-12-01; the day limit day 8; the shell's move into its
+own crate the client lane's, first: its inbox): T7a (the game headless by a script) done
+2026-12-01 (`MCL-STUB-16` since T7a). Next: T7b.
 
-### E24 M5 T6e — the guards' fights in play
+### E24 M5 T7b — the whole game in the window by hand
 
-- **Scope:** the guards' questions T4c left notices (`MCL-STUB-7`'s fights: a mine's, a
-  dwelling's, a bank's, a guarded pile's question asked in play, Part A's questions in
-  `visits::opened`, an OK that fights in `wire_answer`), their battles hosted as T6a's, each
-  object's boxes and flag after the battle (Pandora's Box's rewards, `MCL-STUB-10`); an event's
-  guards told as a find (`MCL-STUB-9`); the record player's walks' and answers' battles by the
-  switch as play's (design §5.33: `battle_start` fades every shown battle; §5.20's plain cut was
-  no reading).
-- **Acceptance:** each kind played in a hot-seat game under Xvfb, `--check` exact; the record
-  player's battles as recorded (`drawn`); the scoped verify.
-- **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
-  were T4c's notices). **Status:** queued.
-
-### E24 M5 T7 — a whole game
-
-- **Scope:** a two-human hot-seat game on a shipped map played from the shell's Begin to a day
-  limit: headless by a script of commands (its records kept) and in the window by hand; the
-  gaps found placed (a question, a stub or a fix).
-- **Acceptance:** the game played both ways with every command the engine's; no rules table or
-  map text read in play.
-- **Depends on:** T6a to T6e. **Status:** queued.
+- **Scope:** T7a's game (`clients/map/games/judgement-day.txt` on the shipped `Judgement
+  Day.h3m`, design §5.38) played in play's window under Xvfb by xdotool from a command file, the
+  script's lines as the plan (each walk a click on its tile, `auto` the panel's switch or A, each
+  battle line a click on its hex, Space's revisit, the refused step a key's), from the shell's Begin
+  if it hosts play by then (the client lane's move), else from `h3-map-view play <map>
+  --check <s> --records <dir> --replay <file>`; every view's frames read back exact; the records
+  played to their end; the replay the same as T7a's (`h3 adventure verify`, its final hash); what
+  the window shows that the script did not see placed (a question, a stub or a fix): watch the
+  army panel after a hire (`SRV-STUB-9`) and the other human's hero coming into sight
+  (`SRV-STUB-3`).
+- **Acceptance:** the game played in the window with every command the engine's, its replay
+  T7a's; no rules table or map text read in play.
+- **Depends on:** T7a. **Status:** queued.
 
 ### E24 M5 T8 — M5's closure
 
 - **Scope:** fresh reviewers (one per area), their findings fixed or asked, M5's review list for
   the user, the epic's M5 archived, a hand-test kit on the user's machine (`clients/out/win/`).
 - **Acceptance:** the exit (the epic's M5); the user's checkpoint.
-- **Depends on:** T7. **Status:** queued.
+- **Depends on:** T7b. **Status:** queued.
 
 ## Inbox
 
+- 2026-12-01 (the client lane, E27, `client/e27-shell-crate`; **the first half of your T2b ask
+  done; nothing breaks for you**): the game shell has its own crate on top, `clients/crates/h3-client`
+  (its binary `h3-client` the player's program; `h3-view shell` and `h3-view save` are `h3-client
+  shell` and `h3-client save` now, and the common harness's `h3shell.py` runs the release
+  `h3-client`: build `-p h3-client` before its `drawn`). `h3-battle-client` keeps `maps` (your
+  play's `maps::rules`); its `begin`, `save`, `saves` and `shell` moved, so your `play.rs`'s doc
+  line on `begin` names `h3_battle_client::begin`, now `h3_client::begin` (yours to change). The
+  second half, Begin calling your `play::play` (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to
+  Load), is the client lane's next queued task; your T7's game from the shell's Begin waits on it.
+  Also your report of 2026-11-23 is fixed: the combat options dialog's press sample is looked up
+  as `BUTTON` (`h3_battle_client::audio::stem`), so a hosted battle no longer prints `sound: not
+  found: BUTTON.WAV`.
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): from E09 T69 a team's explored tiles can be lost (the Cover of Darkness hides a disc
   of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
