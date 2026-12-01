@@ -263,3 +263,79 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
         assert_eq!(loaded.first().unwrap().viewer, k);
     }
 }
+
+#[test]
+fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
+    // E24 M5 T8 (design §5.40): T7b's Blue on day 8 (week 2's first day, its last hero beaten in
+    // Red's turn) saw its cover with no "Blue's turn." box. A live view was set up with the record
+    // player's input, whose Enter at 402 ms for the new week's message closed the cover's box,
+    // which opens first in play. On the shipped map (skipped without the installation).
+    let install = crate::files::default_install();
+    let map = install.join("Maps/Judgement Day.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, UNLIMITED), &rules).unwrap();
+    let text = std::fs::read_to_string(crate::files::default_map().join("games/judgement-day.txt"))
+        .unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut run = Run::start(&hot);
+    let blue = PlayerId::new(1);
+    // Blue's view as play leaves it at each End Turn of Blue's: the last at day 7's.
+    let mut left = None;
+    for line in &parse(&text).unwrap() {
+        let before = hot.turn();
+        run.step(&mut hot, line).unwrap();
+        if before == Some(blue) && hot.turn() != Some(blue) {
+            left = hot.leave(blue, Vec::new());
+        }
+    }
+    assert_eq!(hot.turn(), Some(blue));
+    let dir = crate::files::default_map();
+    let mut tables = crate::files::load_tables(&dir).unwrap();
+    let layout = crate::files::load_layout(&dir).unwrap();
+    let bytes = crate::files::read_archives(&install).unwrap();
+    let archives = crate::files::parse_archives(&bytes).unwrap();
+    tables.texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    let assets = crate::paint::Assets {
+        tables: &tables,
+        layout: &layout,
+        archives: &archives,
+        templates: &templates,
+        bugs: h3_render::Bugs::default(),
+    };
+    let (record, live) = hot.since(blue, left.as_ref()).unwrap();
+    let label = "Blue's day 8".to_owned();
+    let (mut setup, _) =
+        crate::paint::for_live(&assets, &map, (record, &rules, live), label, 3_600_000).unwrap();
+    assert!(setup.actions.is_empty(), "{:?}", setup.actions);
+    let seated = crate::paint::Seated {
+        names: hot
+            .seats()
+            .iter()
+            .filter(|s| s.human)
+            .map(|s| (s.colour, s.name.clone()))
+            .collect(),
+        sample: None,
+        timed: false,
+        computers: false,
+        framed: Some(0),
+    };
+    setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+    let date = setup.start.turns[0].turn.kingdom.date;
+    assert_eq!((date.week, date.day), (2, 1), "a week's first day");
+    let mut start = setup.start;
+    start.live = true;
+    let rules = h3_map_view::timeline::Rules::new(&tables, &layout, h3_render::Bugs::default());
+    let mut map = h3_map_view::timeline::Loop::start(rules, &start).unwrap();
+    // The cover's box waits for the player's OK.
+    for t in [0, 402, 462, 2_000] {
+        map.run(t, &[]).unwrap();
+        assert!(
+            map.drawn().message.is_some() && map.drawn().cover.is_some(),
+            "{t} ms"
+        );
+    }
+}

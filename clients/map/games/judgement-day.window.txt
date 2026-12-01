@@ -478,8 +478,10 @@ key e
 wait 1.5
 key Return
 wait 4
+# day 8, colour 1: no hero left; its cover's box (T8: the record player's Enter had closed it)
+key Return
 wait 3
-# day 8, colour 1: no hero left; the week's box (no "Blue's turn." box comes)
+# the week's box
 shot blue-day-8-week-box
 key Return
 wait 2

@@ -520,7 +520,10 @@ pub fn for_record<'a>(
 /// view was last left (`record`, its first
 /// message a snapshot of the view then), its rules and the facts its host saw (`live`), on the map
 /// file `map`; with the map's hero each of the start's heroes is (by id: `turn::record_heroes`,
-/// what the host keeps of the facings as it leaves the view), named `label` in messages.
+/// what the host keeps of the facings as it leaves the view), named `label` in messages. Its
+/// input is the player's alone (E24 M5 T8, design §5.40): the record player's answers to the
+/// boxes its start opens (a new week's message at 402 ms, `h3_map_view::director`) are not given,
+/// a hot seat's cover's box opening first.
 ///
 /// # Errors
 /// The map file does not read; the record is not of it or of `rules` (`engine::live`); its start
@@ -535,7 +538,8 @@ pub fn for_live<'a>(
     let (bytes, raw) = read_map(map)?;
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
-    let (setup, _) = for_played(assets, &raw, &played, limit)?;
+    let (mut setup, _) = for_played(assets, &raw, &played, limit)?;
+    setup.actions.clear();
     let heroes = turn::record_heroes(&played.shown, &setup.painter.live.heroes);
     Ok((setup, heroes))
 }
