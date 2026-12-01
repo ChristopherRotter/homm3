@@ -263,8 +263,11 @@ class Code:
     @staticmethod
     def _switch_base(window: list[tuple[int, int, str, str]]) -> tuple[int | None, str | None]:
         """The offset the switch subtracts from its value before the range check, and where the
-        value comes from: `lea eax, [edx - 0xa]` / `add eax, -0x16` / `sub eax, 0x16` before the
-        `cmp` (MSVC); the value's register is the one loaded just before that."""
+        value comes from: `lea eax, [edx - 0xa]` / `add eax, -0x16` / `sub eax, 0x16` / `dec eax`
+        / `inc eax` before the `cmp` (MSVC; several add up, as `dec` after a `sub`; across a `jmp`
+        or `ret` only through a jump to the instruction after it); the value's register is the
+        one loaded just before that (a mask `and eax, 0xff` passed over; a `call` loads `eax`). Any
+        other change of the register: no offset (`None`)."""
         cmp_at = None
         for j in range(len(window) - 1, -1, -1):
             if window[j][2] == "cmp" and CMP_RE.search(window[j][3]):
@@ -273,19 +276,41 @@ class Code:
         if cmp_at is None:
             return None, None
         reg = CMP_RE.search(window[cmp_at][3]).group(1)
-        for j in range(cmp_at - 1, -1, -1):
+        adjust = None  # what the add, sub, inc and dec seen so far subtract
+        j = cmp_at - 1
+        while j >= 0:
             _, _, mnem, op = window[j]
-            m = re.fullmatch(rf"{reg}, \[(e[a-z]{{2}}) ([-+]) (0x[0-9a-f]+|\d+)\]", op)
-            if mnem == "lea" and m:
-                base = int(m.group(3), 0) * (1 if m.group(2) == "-" else -1)
-                return base, Code._value_source(window[:j], m.group(1))
+            if mnem in ("jmp", "ret"):
+                # The code before it flows here only through a jump to the next instruction.
+                after = hex(window[j + 1][0])
+                into = [k for k in range(j) if window[k][2].startswith("j") and window[k][3] == after]
+                if not into:
+                    break
+                j = into[-1] - 1
+                continue
+            j -= 1
+            if mnem in ("inc", "dec") and op == reg:
+                adjust = (adjust or 0) + (1 if mnem == "dec" else -1)
+                continue
             m = re.fullmatch(rf"{reg}, (-?0x[0-9a-f]+|-?\d+)", op)
             if mnem in ("add", "sub") and m:
                 imm = int(m.group(1), 0)
-                return (-imm if mnem == "add" else imm), Code._value_source(window[:j], reg)
-            if mnem == "mov" and op.startswith(f"{reg}, "):
-                return 0, op.split(", ", 1)[1]
-        return None, None
+                imm -= 1 << 32 if imm >= 1 << 31 else 0  # `add eax, 0xfffffdf0` adds -0x210
+                adjust = (adjust or 0) + (-imm if mnem == "add" else imm)
+                continue
+            m = re.fullmatch(rf"{reg}, \[(e[a-z]{{2}}) ([-+]) (0x[0-9a-f]+|\d+)\]", op)
+            if mnem == "lea" and m:
+                base = int(m.group(3), 0) * (1 if m.group(2) == "-" else -1)
+                return base + (adjust or 0), Code._value_source(window[: j + 1], m.group(1))
+            if mnem in ("mov", "movzx", "movsx") and op.startswith(f"{reg}, "):
+                return adjust or 0, op.split(", ", 1)[1]
+            if mnem == "call" and reg == "eax":
+                return adjust or 0, f"the return value of {op}"
+            if mnem == "and" and re.fullmatch(rf"{reg}, (0x[0-9a-f]+|\d+)", op):
+                continue  # a mask leaves the offset as it is
+            if op.startswith(f"{reg}, ") and mnem not in ("cmp", "test"):
+                return None, None  # changed in a way this does not follow (`or eax, -1`, `sub eax, ecx`)
+        return adjust, None
 
     @staticmethod
     def _value_source(window: list[tuple[int, int, str, str]], reg: str) -> str | None:

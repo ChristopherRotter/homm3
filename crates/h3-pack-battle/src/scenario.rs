@@ -1452,6 +1452,8 @@ impl ScenarioDef {
             attacker_ground: self.attacker_ground.clone(),
             background: self.background,
             colours: self.colours,
+            // The scenario and replay keys follow with the battle's rule (BAT-Q65 (b)).
+            leave_question: [false; 2],
         })
     }
 }

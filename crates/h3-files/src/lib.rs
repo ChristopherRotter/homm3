@@ -735,6 +735,8 @@ impl ReplayDoc {
                     .map_err(|e| FileError::Format(e.to_string()))?,
                 background: f.setup.background,
                 colours: [f.setup.attacker_colour, f.setup.defender_colour],
+                // The replay key follows with the battle's rule (BAT-Q65 (b)).
+                leave_question: [false; 2],
             },
             commands: f
                 .commands
