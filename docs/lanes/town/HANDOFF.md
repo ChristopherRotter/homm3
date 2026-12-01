@@ -16,7 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   lane's inbox), `-13` (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss
   condition), `-17` (increment 8), `-18` (E13).
 - **Open pull requests:** T65's **#1294** (`shared/e09-t65`, `cross-lane`; merge first) and T64's
-  **#PR64** (`town/e09-t64`; the harness, the batch, the docs, four lanes' inbox notes); watch
+  **#1295** (`town/e09-t64`; the harness, the batch, the docs, four lanes' inbox notes); watch
   both until they merge. `master`'s CI is red since #1288 in an `h3-sim` test (the AI lane's).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
