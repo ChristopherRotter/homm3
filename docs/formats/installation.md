@@ -6349,14 +6349,22 @@ Eagle Eye before the Mirror, and the Mirror's target with one draw among the liv
 random stream differs: no outcome's chance moves (BAT-MAG-006 to BAT-MAG-008, BAT-MAG-022,
 BAT-MAG-040, BAT-MOR-003, BAT-MOR-004). Not read: the strike spells' own chance draws and the
 other creature abilities' (after_strike's `chance < 100` tests), Fear's guards, Land Mine's and
-Fire Wall's triggers. Fix candidate D-3 (re-hashes every replay that casts or rolls morale).
+Fire Wall's triggers. Fix candidate D-3 (re-hashes every replay that casts or rolls morale): **not
+built** (2026-12-01). The battle's draws are not meant to follow the original's stream: the fidelity
+target leaves differences to the random seed and rollouts and makes no bit-exact replay a goal
+(`docs/04-rules-and-sources.md` §1), the engine draws from its own generator (ADR-0003 §7; the
+original's `CrtRand` only for the map generator's port, ADR-0029 point 3), the obstacles' generator
+draws once where the original draws until a type fits (BAT-GEO-004), and draw-exactness is a non-goal
+of the computer's policy (ADR-0027 point 5, E23). No chance moves, so nothing is changed.
 
 **One candidate, no draw.** catapult_turn's automatic aim calls `random_between(1, k)` among the
 k weakest standing walls (0x473DA0), and Earthquake `random_between(1, k)` per hit
 (0x5A7DD8): for k = 1 nothing is drawn. `siege::aim_with` (BAT-SIE-011, and the policy's
 BAT-AI-021 on its own stream) and `siege::earthquake` (BAT-SIE-015) call
 `Rng::range_inclusive(1, n)`, which draws one value for n = 1 (`below(1)` takes a `next_u32`).
-Same target, one draw more. Fix candidate D-4.
+Same target, one draw more. Fix candidate D-4: **not built** (2026-12-01), as D-3 above (the stream
+alone; BAT-AI-021 documents the policy's draw for one). The berserk turn's draw among its nearest
+(0x50B230, `control::draw`) already draws only for several, as the original.
 
 **The obstacles' anchors (BAT-GEO-004, ADV-QUIRK-5).** place_usual_obstacles 0x466010 tests the
 anchor's hex flags against `0x3F` (0x4660BD) and every blocked hex's (0x46612B); placing
