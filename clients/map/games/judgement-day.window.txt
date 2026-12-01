@@ -1,0 +1,488 @@
+# E24 M5 T7b (design §5.39): `judgement-day.txt`'s game played by hand in play's window, as a
+# player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
+# harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
+# --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
+# (128 commands, day 8, final hash 0x4848a783813540f6); every view's frames read back exact.
+#
+# The points are the window's at scale 1. Play centres the view on the selected hero: its tile at
+# (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy) (the layout's view origin
+# (0, 8), tile 32, middle (9, 8)). A walk: a click on its tile (the engine's reach asked, the path
+# shown), a second click there (walked), then its steps' time. A box: Enter (its OK), a chest's
+# gold its picture (337, 376) and its OK (399, 478). End Turn: E, then Enter for the move
+# reminder's question; each human's turn: its cover's box, Enter. A battle: each command's point
+# (the battle's own frame, the harness's hex points; a strike's the slot of the target's hex toward
+# where it strikes from), Auto Combat the panel's button (179, 578), the result window's OK
+# (582, 542) awaited (`await`: its pixel's colour). The waits leave room: a walk 0.6 s a step and
+# 2 s, a battle's command 15 s (a Harpy's strike and return takes about 10). Each comment names the
+# script's command its lines give.
+
+# day 1, colour 0: the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# 0 move 0 3,34,0 (a key's step east into the town: refused)
+key Right
+wait 1.5
+# 0 to 0 3,29,0 (the hero at 2,34: the first click shows the path, the second walks it)
+click 336 120
+wait 1.5
+click 336 120
+wait 6.8
+# 0 to 0 2,29,0
+click 272 248
+wait 1.5
+click 272 248
+wait 2.6
+# 0 to 0 1,30,0 (Gnoll dwelling)
+click 240 280
+wait 1.5
+click 240 280
+wait 3.2
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 to 0 1,29,0
+click 304 248
+wait 1.5
+click 304 248
+wait 3.2
+# 0 end-turn (E, the move reminder's OK)
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 28,34,0
+click 176 312
+wait 1.5
+click 176 312
+wait 4.4
+# 1 to 1 28,33,0
+click 272 248
+wait 1.5
+click 272 248
+wait 2.6
+# 1 to 1 27,33,0
+click 240 248
+wait 1.5
+click 240 248
+wait 3.2
+# 1 to 1 27,32,0 (the mine at 28,32)
+click 272 216
+wait 1.5
+click 272 216
+wait 3.2
+key Return
+wait 1.5
+# 1 to 1 26,33,0
+click 272 312
+wait 1.5
+click 272 312
+wait 2.6
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 2,27,0 (the Sawmill at 3,27)
+click 304 184
+wait 1.5
+click 304 184
+wait 3.8
+key Return
+wait 1.5
+# 0 to 0 8,30,0
+click 496 376
+wait 1.5
+click 496 376
+wait 6.8
+# 0 to 0 9,30,0
+click 368 280
+wait 1.5
+click 368 280
+wait 3.2
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 28,30,0
+click 336 216
+wait 1.5
+click 336 216
+wait 4.4
+# 1 to 1 30,30,0 (the Idol of Fortune)
+click 336 248
+wait 1.5
+click 336 248
+wait 2.6
+# 1 to 1 31,27,0
+click 336 184
+wait 1.5
+click 336 184
+wait 4.4
+# 1 to 1 32,28,0
+click 368 280
+wait 1.5
+click 368 280
+wait 3.2
+# 1 to 1 32,26,0 (the Sawmill at 33,26)
+click 336 216
+wait 1.5
+click 336 216
+wait 3.2
+key Return
+wait 1.5
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 10,30,0 (an Idol of Fortune)
+click 368 280
+wait 1.5
+click 368 280
+wait 3.2
+# 0 to 0 10,31,0
+click 304 312
+wait 1.5
+click 304 312
+wait 2.6
+# 0 to 0 10,32,0
+click 304 344
+wait 1.5
+click 304 344
+wait 3.2
+# 0 to 0 9,33,0
+click 272 344
+wait 1.5
+click 272 344
+wait 3.2
+# 0 to 0 8,33,0
+click 240 312
+wait 1.5
+click 240 312
+wait 3.2
+# 0 to 0 8,32,0 (the Ore Pit at 9,32)
+click 272 248
+wait 1.5
+click 272 248
+wait 2.6
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 32,27,0
+click 304 312
+wait 1.5
+click 304 312
+wait 2.6
+# 1 to 1 33,28,0
+click 336 344
+wait 1.5
+click 336 344
+wait 3.2
+# 1 to 1 25,25,0 (the Ogre Fort)
+click 80 216
+wait 1.5
+click 80 216
+wait 6.2
+# 1 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 10,25,0 (a Treasure Chest)
+click 368 56
+wait 1.5
+click 368 56
+wait 8.0
+# 0 answer chest gold (the gold picture, then OK)
+click 337 376
+wait 1
+click 399 478
+wait 2
+# 0 to 0 8,23,0 (the Lizard Den)
+click 272 216
+wait 1.5
+click 272 216
+wait 3.2
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 22,22,0 (the Griffins' zone: a battle)
+click 208 184
+wait 1.5
+click 208 184
+wait 5.0
+wait 2
+# 1 auto (the panel's Auto Combat once enabled at the first human turn; the battle to its
+# result window, its OK)
+await 179 578 fff7de 60
+click 179 578
+await 582 542 e7cb6b 600
+wait 1
+click 582 542
+wait 3
+# 1 to 1 21,20,0 (the mine at 22,20)
+click 272 216
+wait 1.5
+click 272 216
+wait 3.2
+key Return
+wait 1.5
+# 1 to 1 21,17,0 (a Treasure Chest)
+click 304 184
+wait 1.5
+click 304 184
+wait 5.0
+# 1 answer chest gold (the gold picture, then OK)
+click 337 376
+wait 1
+click 399 478
+wait 2
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 9,21,0 (a Treasure Chest)
+click 336 216
+wait 1.5
+click 336 216
+wait 3.8
+# 0 answer chest gold (the gold picture, then OK)
+click 337 376
+wait 1
+click 399 478
+wait 2
+# 0 to 0 10,18,0 (the Sulfur Dune at 11,18)
+click 336 152
+wait 1.5
+click 336 152
+wait 4.4
+key Return
+wait 1.5
+# 0 to 0 12,22,0 (the Warren)
+click 368 408
+wait 1.5
+click 368 408
+wait 5.0
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 24,17,0 (the Alchemist's Lab at 25,17)
+click 368 248
+wait 1.5
+click 368 248
+wait 3.2
+key Return
+wait 1.5
+# 1 to 1 27,20,0 (the Sawmill at 28,20)
+click 400 376
+wait 1.5
+click 400 376
+wait 6.8
+key Return
+wait 1.5
+# 1 to 1 29,20,0 (a Treasure Chest)
+click 368 280
+wait 1.5
+click 368 280
+wait 3.2
+# 1 answer chest gold (the gold picture, then OK)
+click 337 376
+wait 1
+click 399 478
+wait 2
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 16,24,0 (the Crystal Cavern at 17,24)
+click 432 344
+wait 1.5
+click 432 344
+wait 4.4
+key Return
+wait 1.5
+# 0 to 0 20,26,0 (the Orc Tower)
+click 432 344
+wait 1.5
+click 432 344
+wait 4.4
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 revisit 0 (Space)
+key space
+wait 2
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 32,19,0 (the Mercenary Camp at 33,19)
+click 432 216
+wait 1.5
+click 432 216
+wait 4.4
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 0 to 0 25,24,0 (toward Blue's hero)
+click 464 216
+wait 1.5
+click 464 216
+wait 6.2
+# 0 to 0 25,25,0 (the Ogre Fort)
+click 304 312
+wait 1.5
+click 304 312
+wait 3.2
+# 0 answer offer decline (the Recruit notice's OK)
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+# 1 to 1 23,23,0 (toward Red's hero; the tile at the view's left edge, clicked 8 px into it)
+click 24 408
+wait 1.5
+click 24 408
+wait 7.4
+shot blue-day-7-red-in-sight
+# 1 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+key Return
+wait 3
+shot red-day-8-week-box
+# the week's box (week 2)
+key Return
+wait 2
+shot red-day-8-blue-in-sight
+# 0 to 0 23,23,0 (attack Blue's hero: a battle of the two humans)
+click 240 216
+wait 1.5
+shot red-attack-path
+click 240 216
+wait 12
+# 0 battle move 144 (the hex's point)
+click 410 448
+wait 15
+# 1 battle shoot 0 35
+click 102 196
+wait 15
+# 0 battle move 23
+click 300 154
+wait 15
+# 1 battle move 28
+click 520 154
+wait 15
+# 0 battle attack 2 29
+click 520 154
+wait 15
+# 1 battle shoot 0 23
+click 300 154
+wait 15
+# 0 battle attack 2 44 (a point of hex 28 toward 44)
+click 519 156
+wait 15
+# 0 battle attack 2 29
+click 520 154
+wait 15
+# 0 battle attack 3 168 (a point of hex 152 toward 168)
+click 717 450
+wait 15
+# 1 battle shoot 0 29
+click 564 154
+wait 15
+# 0 battle move 116
+click 674 364
+wait 15
+# 0 battle attack 3 168 (a point of hex 152 toward 168)
+click 717 450
+wait 15
+# 1 battle shoot 0 116
+click 674 364
+wait 15
+# 0 battle attack 3 168 (a point of hex 152 toward 168)
+click 717 450
+wait 15
+# the result window's OK
+await 582 542 e7cb6b 120
+wait 1
+click 582 542
+wait 3
+# 0 to 0 21,20,0 (Blue's Gold Mine at 22,20)
+click 208 152
+wait 1.5
+click 208 152
+wait 4.4
+key Return
+wait 1.5
+# 0 end-turn
+key e
+wait 1.5
+key Return
+wait 4
+wait 3
+# day 8, colour 1: no hero left; the week's box (no "Blue's turn." box comes)
+shot blue-day-8-week-box
+key Return
+wait 2
+shot blue-day-8-end
+wait 5
+quit
