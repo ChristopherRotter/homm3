@@ -144,16 +144,25 @@ commands:
           --check also reads every frame back and compares it with the frame composed, compares
           each frame made with the screen's own pixels widened one by one, and plays every
           action headless to check each change shown (exit 1 on a difference).
-  play <map.h3m> [--seed <n>] [--humans <c>,...] [--keys <file>] [--scale <n>] [--mute]
-       [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s> | --measure <s>]
+  play <map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
+       [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>]
+       [--check <s> | --measure <s> | --turns <n> | --script <file>] [--records <dir>]
+       [--replay <file>] [--cues <file>]
           begins a game on a map file as the game shell's Begin makes it (E24 M5 T2b): the map
           imported, its humans the import's or only the colours --humans names (0 red to 7), the
-          setup validated by the engine, the game's seed --seed (default 0); and plays it as the
-          shell will (`h3_map_client::play::play`), in a window and on a sound of its own lent to
-          play: until E24 M5 T3 the game started in-process and its first human's start shown
-          standing, with the map's keys and mouse as `window`'s. It prints the window's report
-          and how play ended (MainMenu: the quit key or the unattended run's end; Quit: the
-          window closed). --check and --measure as `window`'s.
+          setup validated by the engine, the game's seed --seed (default 0), the turn's duration
+          --duration (turndur.txt's record, 0 to 10, default 10 unlimited); and plays it as the
+          shell will (`h3_map_client::play::play`), hosted in-process with a seat per player, in
+          a window and on a sound of its own lent to play, with the map's keys and mouse as
+          `window`'s. It prints the window's report and how play ended (MainMenu: the quit key or
+          the unattended run's end; Quit: the window closed). --check and --measure as
+          `window`'s. Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
+          T3a); --script, a script's lines played in turn (E24 M5 T7a): a human's command a line,
+          `<player> <command>` as `h3 adventure run --script` reads it, `<player> to <hero>
+          <x,y,z>` (a walk as a click on the tile gives it) or `<player> auto` (its battle by
+          Auto Combat), `#` a comment; a line for each. --records writes each human's record at
+          the end (`<stem>.player-<k>.jsonl`, for `record`), --replay the game's adventure replay
+          (for `h3 adventure verify` and `h3-server record`).
 ";
 
 fn main() -> ExitCode {

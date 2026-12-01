@@ -513,6 +513,8 @@ capture harness's frozen clock does; the client lane, E17 M2 T3).
 | E09 TWN-4 (`E09-batch-4a`, `-4b`, `-4c`) | increment 4's Tavern (E09 T34, decisions 103 to 107, 117, 118; survey `E09-tavern.md` §9, §13; design §78), eight rows in three maps: 4a the two players' offers over eight weeks with the taverns' draws and their ranges (TWN-4-1, TWN-4-8: the Conflux classes' weight), a hire from each slot and its replacement (TWN-4-2), the Recruit button with a visitor and at 5, 7 and 8 heroes on the map beside a garrison hero (TWN-4-6); 4b a retreat in the owner's turn and one in another's, a surrender and a loss (TWN-4-3, TWN-4-4: TD-18), a dismissed hero with artifacts drawn again from a narrowed pool (TWN-4-5, T-14); 4c the Thieves' Guild at one to five taverns and at the Den of Thieves (TWN-4-7: TD-23, T-17) | **run** (2026-11-16, twice each, by the capture harness; scored in the survey's §9) |
 | E09 TWN-5 (`E09-batch-5a`, `-5b`) | increment 5's mage guild (E09 T44, decisions 167 to 171; survey `docs/rules/surveys/E09-guild.md` §9, §18; design §97), five rows in two maps: 5a a spell both required and banned by its town (TWN-5-1, TD-25), the Aurora Borealis against the town's and the map's bans (TWN-5-2, TD-26, T-18), the Library built with a visitor (TWN-5-3), a main town's hero on day 1 (TWN-5-4, TD-10); 5b the Mana Vortex with a garrison hero and a visitor over three weeks (TWN-5-5, TD-27) | **evaluated** (2026-11-20), **run by an agent** (the capture harness, E09 T44: two runs of each part, Easy, hot seat; `experiments/results/E09-batch-5a.md`, `-5a-run2.md`, `-5b.md`, `-5b-run2.md`; scored in the survey's §21): every row as the code reading in both runs: the ban wins over the requirement; the Aurora teaches the map's ban (T-18 confirmed) but not the town's; the Library's spares shown and learned at once (5, 4, 3, 2, 1 to 6, 5, 4, 3, 2); the main town's hero knows the guild's spells on day 1; the Vortex at the screen's opening, the garrison hero first, never at a turn's start; VCMI's refuted on TD-10, TD-25, TD-26 and TD-27 |
 | E09 TWN-6 (`E09-batch-6a`, `-6b`, `-6c`, `-6d`) | increment 6's trades (E09 T54, decisions 201 to 206, 218; survey `docs/rules/surveys/E09-trades.md` §11; design §117), eight rows in four maps: 6a the Marketplaces' count at 2, 4 and 8 (TWN-6-1, D-70), the artifact sale after the backpack's arrow (TWN-6-3, T-20), Ring of the Magi's price (TWN-6-4), a garrison hero at the merchants, the Freelancer's Guild, the Blacksmith and the Ballista Yard (TWN-6-5, TD-28); 6b an ally's merchants at a count of 0 (TWN-6-2, TD-29, T-19); 6c the merchants' stock on day 1 and day 29 with 18 of the 21 minors placed (TWN-6-8, D-32); 6d a Fortress's second boat on its docked one (TWN-6-6, TD-31, T-21) and the Conflux's University on a map banning Fire Magic (TWN-6-7, TD-30, T-23) | **evaluated** (2026-11-25), **run by an agent** (the capture harness, E09 T54: two runs of each part, Easy, hot seat; `experiments/results/E09-batch-6a.md` to `-6d.md` and their `-run2.md`; scored in the survey's §14): every row as the code reading in both runs: 37, 62, 112; the visitor only (GENRLTXT 274); free at an ally's merchants with no Marketplace; the price of backpack place 0 for the artifact shown; 600 for Ring of the Magi; a second boat on the one spot through the dock's pixel; a banned school taught; the unplaced minors on day 1, all seven redrawn on day 29; T-19, T-20, T-21, T-23 and T-28 confirmed, VCMI's refuted on D-70, TD-28 to TD-31 and D-32 |
+| 2i (`E04b-batch-2i-a` to `-c`) | the battle lane's inbox (2026-12-01; "Batch 2i" below, three maps): the controller against the owner (CO-1, CO-2: BAT-Q67, BAT-Q68), Blind and Berserk on the active or a berserk stack (TU-2, TU-4, BE-1: BAT-Q71, BAT-Q73, BAT-Q75), Defend by a war machine and a reborn Phoenix (WM-1, TU-1: BAT-Q69, BAT-Q70), the breath by the facing (TU-3, BAT-Q72), BAT-Q28 rows 1, 3, 5, 6, 11, 12 and 13's knights (CH-1, DB-1, QS-1, RT-1, OV-1, OV-2, DA-1, KC-1), BAT-Q32's key path (FD-1 to FD-3), S-26 and S-27 (OB-1, WB-1), the Angelic Alliance on another hero (AA-0 to AA-2, BAT-Q66) | **written** (2026-12-01; not played: by hand from the section's set-ups, or from specs an agent compiles) |
+| E10 GAM-1 (`E10-batch-GAM-1a` to `-1e`) | E10 increment 1's teams and the game's end (E10 T5, decisions 18, 28 to 30; survey `docs/rules/surveys/E10-teams.md` §10, §10.1; design `E10-design.md` §19), eight rows in five maps, the capture harness, two runs each: 1a seven days without a town to the defeat (GAM-1-1); 1b a town lost and taken back (GAM-1-2), the computer's defeat and its objects freed (GAM-1-3); 1c the allies' meeting, town, popup, fog and Town Portal (GAM-1-4), a conquest by the team (GAM-1-5); 1d a human defeated in its own turn (GAM-1-7) and no human left (GAM-1-6); 1e the siege of an ally's visitor (GAM-1-8). All as read but GAM-1-7 (the original keeps the defeated human's map until its End Turn: ADV-QUIRK-62, a clients' rule) |
 
 **How the user plays** (2026-10-03): the Complete edition's `Heroes3.exe` started through a HotA
 installation's HD Mod launcher (HD Mod 5.6 R9). The HD Mod's always-on changes are crash fixes; its
@@ -609,7 +611,7 @@ its own hypnotized stack (the spell's side is tested by the stack's owner), whil
 by its controller (BAT-MAG-063); the original's cursor there is not read. From E04b T11a: a stack
 whose blindness ends in the wait phase is not checked for bad morale (BAT-MOR-004, the code).
 
-**From the E04b review** (T11b, 2026-10-12; none staged: "batch 2g" in the battle queue's inbox).
+**From the E04b review** (T11b, 2026-10-12; batch 2g played rows 4, 7 to 10 and BAT-Q62; batch 2i, below, stages rows 1, 3, 5, 6, 11, 12, 13's knights, BAT-Q32's key path, S-26 and S-27).
 The review's code readings that stand against VCMI or the wiki, or alone (OPEN-QUESTIONS BAT-Q28, BAT-Q32 and BAT-Q33; BAT-Q29 to BAT-Q31 are answered and the engine follows the readings there, so their rows are confirmations only; the quirk candidates S-23 to S-27 of `docs/rules/surveys/E04b-magic.md` §16), grouped by
 set-up ("row" is a row of BAT-Q28). *One Faerie Dragon session* (dragons led by a hero; the F key
 casts the drawn spell, the cursor is the control; it joins T7b2a's candidates above): F at a stack
@@ -773,34 +775,249 @@ the wiki's 20 % too.
 two-hex attacker's rear hex when its head then has room, else as its head; a control planned
 "from (14, 5)" went to the tail there, so batch 2g's attacks from the left instead.
 
-**From the battle queue's inbox, 2026-11-30** (moved verbatim at the battle lane's triage before
-it paused, the user; none staged). Most need a code reading of `Heroes3.exe` first
-(`docs/exe/README.md`), then a batch row. Two open points come with them: the bank battle's
-two-hex guard on hexes 172, 2 or 87 (D-69, batch E13's E13-4: which hexes it covers under
-BAT-SET-001's footprint rule; VCMI keeps a second table, 171, 1, 86), and the original battle
-AI's reading of the bank flag (+0x53C5, unread; E08 design §21). The consolidated list's note:
-Consolidated on 2026-10-19 (the user): the entries from E01 to E04c's closure are merged below by kind, done and duplicate parts dropped; the origin stays in brackets (an epic and task, a review report such as r3 or F-r2b-2). History: git. Items for other lanes went into their inboxes; the First Aid Tent became BAT-Q51. The addresses are readings of the executable, the reviews' not read a second time. Where the readings stand: `installation.md` §7.8–§7.33; the reviews' reports stay on `battle/e04b-t11b-review-reports` and `battle/e04c-t10b-review-reports`; their experiment candidates are in `docs/experiments/README.md` ("From the battle queue's inbox", "From the E04b review", "From E04c").
-
-- 2026-11-05 (the client lane, E17 M6 T5b1; informational unless you take it): **a walk of the
-  original's computer the engine's chooses differently.** In `clients/situations/seq-auto-cast.toml`
-  (`seq-cast.toml`'s battle: the attacker's Champions first, speed 9, Orrin with Bless only;
-  `sequences.toml`'s `auto-cast`, recorded 2026-11-05) the original's computer, playing the
-  human's side under Auto Combat (Combat Auto Creatures and Spells set; a human side takes the
-  branches marked for Hard, ADR-0027 point 8), walked the Champions to hex 62 at the opening
-  turn; `h3_battle_ai::choose` and `choose_fair` (seed 1) walk them to 45. Its casts agree (none
-  at the Champions' turn, Bless at the Marksmen's). Not compared further: the recording's
-  commands are the original's. A candidate for E23's divergence checks if the walker's scoring
-  should match here.
-- **For E23 (the original's battle AI), to read with it:** the original's pathfinder 0x4B3400 is read (§7.40, §7.41) and built (`pathfinder.rs`, E23 T1c): the walks and the berserk turn follow it. `aim.rs`'s threat records (0x422B20, the turrets' and the Ballista's turns) still search on their own (flyers by hex distance, no marks, no first-in-first-out): move them onto `pathfinder::Search`'s marks (BAT-Q53) with the computer's walker (T3). T1b's readings at risk from T1c: S-11's three outcomes, a berserk flyer ending on a hex it passed over, the war machine aimed at by its front, a walk beyond the speed into its side's seen pit (`E23-log.md`). The automatic Catapult's aim with Ballistics (the computer's and hidden battles': the gate first, §7.29) is not modelled: the agent aims. The moat avoidance's further "automatic" cases (0x474BF0: a hidden battle, an options flag, a remote turn; BAT-SIE-022). BAT-Q33 (who commands a side) decides with it.
-- **The controller against the owner** (the engine mostly reads the owner; a hypnotized stack's morale and luck are the controller's since batch 2g HM): a hypnotized shooter's bows, which the original looks for on the controller's hero for the walls' halving (0x46751A to 0x46753A, BAT-SIE-008) and the distance's (0x467600, BAT-RNG-002), where the engine sets traits from the owner's hero at the start (`hero::trait_effects`; F-r2b-2); Hypnotize ending on the active stack mid-turn keeps the acting side until the next activation (0x4653AE), the engine hands the turn to the owner at once (r3); the battle's end with only hypnotized stacks left (unread; the engine counts them for their owner).
-- **War machines:** the original sets up none with the battle's bank flag (+0x53C5; 0x463758 to 0x46375D): built for a bank by E08 T124a (`BattleSetup::creature_bank`: none set up, a listed cart's supply kept; a side without a hero brings none since 2026-10-24, BAT-WAR-001); the Ammo Cart's test is "the shooter's side's hero wears artifact 5" (0x43F9E1) without a test that the cart stands (BAT-WAR-004; r3); the original's Defend gives a war machine no bonus, nor any stack in the tactics phase (0x479722; does the engine?); the Genie's and the Enchanters' usefulness tests count a Ballista without shots as a shooter only under Q-0004, the original always (0x4428F0).
-- **Turns** (batch 2g aligned the wait phase, the freeze's tie-break and the wait phase's turn start, and recorded the good morale before a re-entry, BAT-MOR-003): a `rebirth` creature a mine or Fire Wall kills on its way walks on and attacks after its rebirth (the original probably too, 0x478900; r5b); an active Phoenix killed by its own hero's cast and reborn stays the active stack (unread; r1); an active stack hit by a redirected Blind in its own turn finishes it (r2b); every routine that turns a stack (0x446720: the strike, the melee attack's struck stack, a walk's steps, the creature's cast, the flight, the teleporting move, the raise; §7.25) may measure at its turned front hex: the breath's second hex and the attack patterns are leads, the placement and the berserk shooter's distance (#150's call 2) unread.
-- **The surrender's price:** the halving before the discount (0x47506B; one Pixie at 10 %: 10, not 11) is not observed; the temporary creatures are left out since batch 2g SP (BAT-FLE-002).
-- **Numbers and draws:** BAT-MAG-058 takes the larger of a cast Fire Shield and the creature's own, the original the cast one first (no difference with the base values; r2b); the physical damage's stage 1 runs its hero step also at a rate of 0, rounding through `f32` (0x44371C; a difference only above 2^24; r2a); the original rolls also at a chance of 0 or 100 and walks an area's stacks from the last to the first (only the random stream differs; r1); the automatic Catapult's tie among one weakest wall draws `range_inclusive(1, 1)`, one value, where the original's `random_between` 0x50B230 draws nothing for equal bounds (0x50B236; the adventure lane, 2026-11-06: the outcome the same); the obstacle generator is not draw-exact (BAT-GEO-004 is VCMI's: the original draws one `rand()` per tried type and anchor, 91 usual types, 34 absolute, 151 anchors, through the C runtime's generator; its Stronghold siege branch 0x466147 is not modelled; does it keep an obstacle off another's free anchor? ADV-QUIRK-5's "layouts match the original's" needs both).
-- **Other readings:** the corpse limit of 14 per hex (not modelled; it also bounds the Pit Lord's search); the stack bit `0x4000000` set after a creature's cast; a `rebirth` creature with several casts (data only); BAT-QUIRK-17's later variant, a sacrificed Phoenix reborn right after the sacrifice (BAT-Q18); the creature flag bit `0x800` (Arch Mage, Beholder, Evil Eye; `h3-harvest`); the Faerie Dragon's key path under the Orb refuses a Chain Lightning at the caster's side's stacks, which the engine offers (BAT-Q32 (1)); the knights' Curse stays at 25 % and mastery 0 until a statistics batch (BAT-Q28 row 13); Q43 (the sprite offset). From E04c's security review: whether the turrets' counts (BAT-SIE-016) show the town's building count where the original does not (its tower window is unread), and how long one command runs with many rounds of turret turns inside it (no bound measured).
-
-- **The walk's stops: whose pits** (the sources' rewording, 2026-11-30): §7.58 says the stops (0x4B3290 from 0x4B353E) are the pits the stack's controller sees, §7.16 reads them by the stack's own side; one of the two is wrong. Re-read the side argument (+0xF4 against +0x288) before a hypnotized walker's stop is tested.
-- **A batch for what batch 2g left** (from the list's tooling line): BAT-Q28 rows 1, 3, 5, 6, 11, 12 and 13's statistics, BAT-Q32's key path, the survey's S-26, S-27.
+**From the battle queue's inbox, 2026-11-30** (moved at the battle lane's triage before it
+paused, the user; every point read in `installation.md` §7.63 to §7.67, 2026-11-30, which keep
+what each found; the block's earlier text: git). Settled: the conflicts of sources are OPEN-QUESTIONS BAT-Q67
+to BAT-Q76, their rows and what batch 2g left are batch 2i (below), and the differences the code
+settles were built in the fix pass, 2026-12-01 (A-1, B-1, B-2, D-1, D-2, D-5 to D-8, E-1, E-2;
+D-3 and D-4 not built: the battle's random stream is not the original's, §7.66). The computer's
+action 0x477EE0 for an automatic stack is read in §7.68 (BAT-Q65, BAT-Q77); for a berserk stack
+whose walk finds no path it stays unread (BAT-Q75 (b)). Still open from it: Q43 (the sprite
+offset in Chain Lightning's jumps, OPEN-QUESTIONS).
 
 The smoke map is generated by `cargo run -p h3-map --example smoke_map --
 original-data/extracted/H3bitmap/Objects.txt experiments/out/E04a-smoke.h3m`.
+
+## Batch 2i (the battle inbox, 2026-12-01)
+
+The battle lane's inbox, read in `installation.md` §7.63 to §7.67 (2026-11-30), and what batch 2g
+left: 24 rows for the user to play by hand in the original game, grouped into three sessions (one
+map each) by what they need. Named 2i because `E04b-batch-2h` is batch 2g's second map. No spec is
+written yet: an agent with cargo may turn each map into `experiments/specs/E04b-batch-2i-a.toml`
+to `-c.toml` (the format above) instead of the editor steps. "The reading" is the code reading the
+row names, "the engine" `h3-battle`'s faithful profile at `master` of 2026-12-01.
+
+**Every map.** SoD format, 36 × 36, sand (native to no town: no native bonus, BAT-TER-001). Each row
+is a pair: a Red hero one tile west of its Blue hero, pairs at least two tiles apart (a player has
+at most eight heroes). Heroes at level 1 with attack and defense 0 unless given, the power named,
+knowledge 10 for a caster (full mana), only the secondary skills, spells (in a Spell Book),
+artifacts and war machines listed, and the army in the order listed (k stacks start on these rows
+of column 1, Red, or 15, Blue: 1 [5], 2 [2, 8], 3 [2, 5, 8]; a two-hex stack's hex is its rear
+one, BAT-SET-001). Play in hot seat, Red and Blue human, both starting bonuses set to gold (a
+random one may add an artifact); a Red hero steps east into its Blue hero, so Red attacks and you
+command both sides. **Save on the adventure map before each battle**: the game cannot save inside
+one, and a try replays the battle from that save. A stack the procedure does not name Defends,
+also on a good-morale turn. Hexes are (column, row): columns 0 to 16 from the left, rows 0 to 10
+from the top; in an odd row the upper neighbours of (c, r) are (c − 1, r − 1) and (c, r − 1), in
+an even row (c, r − 1) and (c + 1, r − 1), below likewise; distances as `Field::distance`
+(BAT-GEO-001). An obstacle on a named hex or across a named path: move the pair to another tile
+(the obstacles come from it). **Record** in `experiments/results/E04b-batch-2i.md`: one heading per
+row with what its "read" names and anything odd, and the set-up (the user's game: SoD Complete 4.0
+through the HD Mod launcher, plain HD).
+
+### Session 1 (map `2i-a`): Hypnotize, Blind and Berserk (seven pairs)
+
+- **CO-1** (BAT-Q67: the bows of a hypnotized shooter; two pairs). Red: power 10, Expert Air
+  Magic, Hypnotize; 20 Archers. Blue: 20 Harpy Hags F, 20 Archers, 20 Harpy Hags G. Pair 1: Red's
+  hero wears the Golden Bow; pair 2: Blue's does, Red's not. *Play:* round 1, F flies left (two
+  rounds to (4, 2), 12 hexes from Blue's Archers on (15, 5)); at Red's Archers' turn Red's hero
+  hypnotizes Blue's Archers. Round 2: F lands on (4, 2); Red's Archers shoot G on (15, 8), 16 hexes
+  away (the control); Blue's Archers, commanded by Red, shoot F. *Read:* both shots' damage (the
+  log; 6 against 6, factor 1). *Means:* pair 1: control full (40 to 60); the hypnotized shot full:
+  the controller's bow (the reading, BAT-Q67 (b)), half (20 to 30): the owner's (the engine and
+  VCMI, (a)). Pair 2 the mirror image (control half; half: the reading; full: the engine). One
+  read (+0x288) decides the walls' and the adjacent shot's sites too.
+- **CO-2** (BAT-Q68: who commands the rest of a turn whose Hypnotize ends in it; two pairs). Red:
+  power 10, Hypnotize, Dispel; pair 1 Advanced Water Magic, pair 2 Expert; 10 Pikemen. Blue: Magic
+  Arrow; 10 Pikemen N, 5 Swordsmen S, 10 Peasants. *Play:* round 1, N walks to (15, 4), S's upper
+  right neighbour; at Red's Pikemen's turn Red's hero hypnotizes S. Round 2, S's turn (Red
+  commands): Red's hero casts Dispel at S (pair 2: Expert, every stack). *Read*, before S acts: the
+  cursor over N (an attack?); the spell book button (whose book, and may Blue cast: Blue has not
+  this round); the retreat and surrender buttons (whose dialog; cancel it). Then S Defends.
+  *Means:* an attack on N, Red's book, no Blue cast: the controller keeps the turn (the reading,
+  (b)); Blue's book with Magic Arrow castable, no attack on N: the owner commands at once (the
+  engine and VCMI, (a)).
+- **TU-2** (BAT-Q71: a Blind on the active stack in its own turn; one pair). Red: power 10, Expert
+  Air Magic, Hypnotize, Blind; 10 Pikemen alone (no war machine). Blue: Expert Air Magic, Magic
+  Mirror; 5 Swordsmen alone. *Play (a):* round 1, at the Pikemen's turn Red's hero hypnotizes the
+  Swordsmen; round 2, the Swordsmen's turn (Red commands): Red's hero casts Blind at them. *(b),
+  from the save:* round 1, at the Swordsmen's turn Blue's hero casts Magic Mirror on them; at the
+  Pikemen's turn Red's hero casts Blind at the Swordsmen; a try counts when the mirror sends it to
+  the Pikemen (else reload). *Read:* whether the blinded active stack can still be ordered to move
+  or attack, or the next stack's turn begins. *Means:* it acts: the reading and the engine ((a));
+  its turn ends: VCMI ((b)). If the cursor refuses Red's Blind at the stack it controls in (a), (b)
+  alone decides (that cursor is not read: BAT-MAG-063's note).
+- **TU-4** (BAT-Q73: a berserk shooter's nearest stacks; one pair, two placements). Red: 5 Archers
+  alone, on (1, 5). Blue: Berserk; 2 Green Dragons, 20 Harpy Hags. *Play:* round 1, the Dragons
+  fly onto (6, 5) and (7, 5) (the front hex five hexes from the Archers, the rear hex, their
+  position, six); the Harpy Hags fly towards (5, 3) (five from the Archers). Round 2: the Harpy
+  Hags land on (5, 3); at their turn Blue's hero casts Berserk at the Archers. Then every Blue
+  stack Defends and each Archers' turn is a try (cast Berserk again if it ends): ten rounds.
+  Placement 2, from the save: the Harpy Hags on (6, 3), six away. *Read:* each shot's target.
+  *Means:* placement 1 only the Harpy Hags ten times: the positions (the reading, (b)); both
+  stacks: the front hexes (the engine and VCMI, (a); ten of one under an even draw: 1 in 1 024).
+  Placement 2 both: the reading; only the Dragons: the engine.
+- **BE-1** (BAT-Q75: a berserk flyer's walk that finds no path; one pair). Red: Advanced Fire
+  Magic, Berserk; Griffins alone, on (1, 5) and (2, 5). Blue: Force Field; 10 Sprites T (speed 9,
+  before the Griffins). *Play:* round 1, T's turn: Blue's hero casts Force Field at (11, 5) (it
+  covers (11, 5) and (11, 4)); T flies to (12, 5). The Griffins' turn: Red's hero casts Berserk at
+  a free hex beside them (Advanced: its area takes them, BAT-MAG-025); note whether Red can still
+  command them in this turn (a Blind's case, BAT-Q71) or they act at once; if commanded, Defend.
+  Round 2, the Griffins' turn (T beyond their speed; their search ends on (11, 5), which they cannot
+  take). *Read:* whether the game waits for Red's command on the berserk Griffins and takes it,
+  they do nothing, or they fly towards T; then, from the save, the same with Auto Combat pressed at
+  that point (the options' Auto Combat Creatures on): what they do. *Means:* Red's command taken:
+  the reading (handed to its side's control; BAT-Q75 (c), an exploit, or (b)); nothing: the engine
+  ((a)); towards T: VCMI. The Auto Combat answer is what 0x477EE0 does with a berserk stack ((b)).
+
+### Session 2 (map `2i-b`): Defend, turns and strikes (eight pairs)
+
+- **DB-1, DA-1, WM-1** (BAT-Q28 rows 3 and 12, BAT-Q69; one pair). Red: power 1, Expert Earth
+  Magic, Basic Water Magic, Basic Artillery, Basic First Aid, Stone Skin, Dispel; Ballista, First
+  Aid Tent; 5 Crusaders (defense 12), 10 Pikemen, 100 Peasants. Blue: 1 Rust Dragon. *Play:*
+  round 1, the Rust Dragon strikes the Peasants (Acid Breath: defense 1 to 0, right-click); the
+  Crusaders Defend (right-click: 14); at the Pikemen's turn Red's hero casts Stone Skin (Expert,
+  +6) at the Crusaders; the Peasants Defend (1); at the Ballista's and the Tent's turns press
+  Defend. Round 2: the Rust Dragon strikes the defending Peasants; at the Crusaders' turn choose
+  Dispel and hold it over the Peasants, then the Crusaders, and cast nothing. *Read:* the defense
+  the stats dialog shows for the Crusaders after the Stone Skin, the Ballista and the Tent after
+  their Defend (and whether the log says they defend), the Peasants after the second strike and at
+  their next turn; the Dispel cursor on each. *Means:* DB-1: 20, and the Peasants 0: the bonus
+  sits inside the defense (the reading); 21 and 1: recomputed at each strike (the engine). WM-1:
+  Ballista 10, Tent 0, no log line: no bonus (the reading, BAT-Q69 (b)); 12 and 1 with the line:
+  VCMI and the engine ((a)); the Crusaders' 14 is the control. DA-1: refused on the Peasants (only
+  Acid Breath), offered on the Crusaders: the reading; offered on both: the engine.
+- **TU-1** (BAT-Q70: a reborn active Phoenix's Defend; one pair). Red: power 40, Death Ripple; 5
+  Phoenixes. Blue: power 10, Implosion; 50 Pikemen. *Play:* round 1, the Phoenixes Defend
+  (right-click: 18 to 21, the control); at the Pikemen's turn Blue's hero casts Implosion at them
+  (about 850: one wounded Phoenix left; else reload). Round 2, the Phoenix's turn: Red's hero
+  casts Death Ripple (about 210): it dies and one comes back (the log), still the active stack;
+  press Defend. *Read:* its defense and whether the log says it defends. *Means:* 18, no line: no
+  bonus for a stack marked acted (the reading, (b)); 21 with the line: the engine and VCMI ((a)).
+  Decided with WM-1 (one routine).
+- **TU-3** (BAT-Q72: the breath by the striker's facing; one pair). Red: 2 Green Dragons. Blue:
+  three stacks of 10 Harpy Hags, T, U, V. *Play:* round 1, the Dragons fly into the right half, off
+  the Harpies' way (e.g. (12, 9) and (13, 9)); the Harpy Hags fly towards T (6, 5), U (5, 4),
+  V (6, 4). Round 2: the Harpies land; everyone Defends. Round 3: the Dragons fly leftwards and
+  strike T from below, landing on (5, 6) and (6, 6) (T is above their middle; a landing elsewhere
+  voids the try: the trap under "From BAT-Q62"). Control, from the save: the Dragons stay where
+  they start in rounds 1 and 2 and in round 3 fly rightwards onto (5, 6) and (6, 6). *Read:* which
+  of U and V the breath strikes. *Means:* V after the leftward flight and U in the control: the
+  facing (the reading, (b)); U both times: by side (the engine and VCMI, (a)).
+- **RT-1** (BAT-Q28 row 6: a raised stack's turn; one pair). Red: Resurrection; 1 Royal Griffin X,
+  1 Pikeman Y, 10 Peasants Z. Blue: 20 Marksmen, 20 Marksmen. *Play:* round 1, X flies to the
+  middle (it acts); the first Marksmen shoot X dead, the second Y (before its turn). Round 2: at Z's
+  turn Red's hero casts Resurrection at X's corpse. *Read:* whether X gets a turn in round 2 or round
+  3 begins (the Marksmen act). Control, from the save: raise Y instead (a turn in round 2 by every
+  source). *Means:* no turn for X: a dead stack's round state frozen (the reading); a turn: reset
+  (VCMI and the engine).
+- **QS-1** (BAT-Q28 row 5: a two-hex walker on a pit; one pair). Red: Expert Earth Magic,
+  Quicksand; 5 Cavaliers. Blue: 10 Peasants. *Play:* round 1, at the Cavaliers' turn Red's hero
+  casts Quicksand (eight pits at random, shown to Red); pick a pit P with its left neighbour free
+  and three free hexes right of it in its row, reachable without crossing another pit, and move
+  the Cavaliers so that their front (right) hex stands on P (reload when none suits). Round 2:
+  order them three hexes right. Control, from the save: three hexes left. *Read:* how far they walk
+  each time. *Means:* one hex right and three left: stopped by the pit hex they keep covering (the
+  reading); three both ways: the hexes a stack starts on never stop it (the engine and VCMI).
+- **KC-1** (BAT-Q28 row 13: the knights' Curse; one pair). Red: no Luck; 2 Black Knights. Blue: 50
+  Swordsmen. *Play:* the Knights walk to the Swordsmen (two rounds) and strike them once a round;
+  the Swordsmen only Defend. *Read:* the strikes until the log names a Curse; the Swordsmen's count
+  N after that strike and their retaliation's damage (the curse lands before it, `installation.md`
+  §7.20). *Means:* N × 6 × 0.85 (about 255 at 50; Swordsmen 10 against 16): Curse at mastery 0,
+  the minimum damage (the reading, the engine); N × 5 × 0.85: Advanced, the minimum − 1 (the wiki
+  and VCMI, BAT-MAG-011). The 25 % against 20 % needs about 1 000 strikes by hand: the harness, below.
+- **CH-1** (BAT-Q28 row 1: Chain Lightning's tie; one pair). Red: power 10, Chain Lightning; 20
+  Swordsmen. Blue: 30 Harpy Hags A, 20 Swordsmen, 10 Peasants. *Play:* round 1, A flies to (8, 5);
+  the two Swordsmen stacks walk to (6, 5) (Red's) and (10, 5) (Blue's), both two hexes from A (one
+  creature type: Q43's offset cancels). Round 2: at Red's Swordsmen's turn Red's hero casts Chain
+  Lightning at A. *Read:* each Swordsmen stack's losses (the second target takes half the first's
+  damage, about 137, the third a quarter). *Means:* Red's struck second: the attacker's stacks
+  searched first (the reading); Blue's: the engine (BAT-MAG-006).
+- **OV-1** (BAT-Q28 row 11 (a): a chain under the other hero's Orb of Vulnerability; one pair).
+  Red: power 10, Chain Lightning; 2 Black Dragons. Blue's hero wears the Orb of Vulnerability; 30
+  Harpy Hags A alone. *Play:* round 1, the Dragons fly onto (6, 5) and (7, 5); A flies to (8, 5),
+  beside them. Round 2: at the Dragons' turn Red's hero casts Chain Lightning at A. *Read:* whether
+  the Black Dragons lose hit points. *Means:* struck: either hero's Orb counts in a chain (the
+  reading); not: only the caster's Orb at its own stacks (the engine).
+
+### Session 3 (map `2i-c`): the aura, the Faerie Dragons' key, two crash rows, the Alliance
+
+Six Red heroes and two Red towns without a hero; Red's armies here are of one town or neutral, so
+the Alliance changes no other row. Red's turn: OV-2, FD-1 and FD-2, OB-1, WB-1, AA-0, AA-1; end the
+turn; Blue's turn: AA-2, then FD-3 (it may crash). **The control pass:** load the day's first save,
+put Red's Orb of Vulnerability and H1's Angelic Alliance into their backpacks (the hero screen),
+play OV-2 and AA-1, end the turn, play AA-2.
+
+- **OV-2** (BAT-Q28 row 11 (b): the Unicorns' aura under the Orb, with its control). Batch 2e's UA
+  (`experiments/specs/E04b-batch-2e.toml`): Red with Expert Earth Magic, Slow, the Orb of
+  Vulnerability and 10 Pikemen; Blue with 2 Unicorns, 5 Centaurs, 5 Gnolls, 5 Pikemen, 20 Peasants
+  and 5 Goblins, its hero with Expert Water Magic and Dispel. *Play:* round 1, Blue's five other
+  stacks go next to the Unicorns (UA's procedure). Rounds 2 to 7: at Red's Pikemen's turn Red's
+  hero casts Slow (every Blue stack); at Blue's Peasants' turn (after the Pikemen) Blue's hero
+  casts Dispel (every stack clean). *Read:* per cast, the stacks that resist (the log; a
+  right-click shows Slow). *Means:* with the Orb no resist in 30 rolls beside the Unicorns: the Orb
+  lifts the aura (BAT-MAG-066, the user's call in BAT-Q27, the wiki); about six: the reading
+  (0x5A8592; 0.8^30 = 0.1 % under the rule). The control pass must show about one in five
+  resisting, else the set-up proves nothing.
+- **FD-1, FD-2** (BAT-Q32 (1): the Faerie Dragon's F key; one pair). Red: Magic Arrow; wears the
+  Orb of Tempestuous Fire; 1 Faerie Dragon. Blue: 20 Pikemen, 20 Pikemen. *Play:* round 1, the
+  Dragon Waits (its spell is drawn again at each turn); the Pikemen walk to (14, 4) and (14, 6),
+  leaving (14, 5) free between them. At each Dragon turn the log names the drawn spell; Wait or
+  Defend until it is Fireball or Frost Ring. FD-1: press F and click (14, 5). FD-2, at a later such
+  turn: Red's hero first casts Magic Arrow at a Pikemen stack, then press F. *Read:* FD-1 whether
+  the spell is cast at the free hex and, for a Fireball, the damage per stack; FD-2 whether F does
+  anything (the cursor on a stack still casts?). *Means:* FD-1 cast: the key aims area spells as a
+  hero's (the reading; BAT-Q32's wider targets); refused: the engine's targets; 120 per stack: row
+  2 as built, 80: VCMI. FD-2 nothing: the key path returns once the side's hero has cast (0x59EC76).
+- **FD-3** (BAT-Q32 (1), the heroless corner; Blue's turn, last). Red's town T1 (no Fort, no hero)
+  with 1 Faerie Dragon; a Blue hero with 10 Pikemen attacks it. At the Dragon's turn (Red commands)
+  press F. *Read:* a crash, nothing, or a cast (at which strength). *Means:* the key path reads the
+  side's hero without a test (0x59ECB4): a crash or nonsense is the reading's guess, a normal cast
+  says it is safe; either way the engine needs a rule for a heroless side's key (BAT-Q32).
+- **OB-1** (S-26: an obstacle removed twice; may crash). Red: power 5, Fire Wall, Force Field; 10
+  Swordsmen. Blue: Expert Water Magic, Dispel; 10 Pikemen. *Play:* first the control: round 1,
+  Red's hero casts Fire Wall at (13, 5) (it covers (13, 5) and (13, 4)): it is gone in round 3
+  (batch 2c). Then, from the save: round 1, the Fire Wall; at the Pikemen's turn Blue's hero casts
+  Dispel (Expert: the Fire Wall goes). Round 2: Red's hero casts Force Field at (13, 5) (the same
+  two hexes). Round 3: order the Pikemen (on (15, 5)) onto (13, 5). *Read:* whether the Force Field
+  still stands and blocks them, is gone, or the game crashes. *Means:* gone or a crash: the round
+  start removes the dispelled Fire Wall again, S-26 confirmed (an exploit-fix: the engine stays,
+  BAT-MAG-030); it stands to round 4: refuted.
+- **WB-1** (S-27: a stack summoned in the wait phase and blinded before its turn; may hang). Red:
+  power 5, Summon Water Elemental; 20 Peasants. Blue: Blind; 10 Pikemen. *Play:* round 1, both
+  stacks Wait. The wait phase, slowest first: at the Peasants' turn Red's hero summons Water
+  Elementals; at the Pikemen's turn Blue's hero casts Blind at them. *Read:* whether round 2 begins
+  or the battle hangs at the elementals' pick (end the game then). *Means:* a hang: S-27 confirmed
+  (an exploit-fix: the engine passes a blind stack, BAT-TRN-001); round 2: refuted.
+- **AA-0, AA-1, AA-2** (BAT-Q66: the Angelic Alliance worn by another hero of the player). Red's H1
+  wears the Angelic Alliance; H1 and H2 each have 10 Pikemen, 10 Centaurs and 10 Gremlins (Castle,
+  Rampart, Tower), no Leadership and no morale artifacts. Red's town T2 (Castle, no Fort, no
+  Tavern) holds the same three stacks and no hero. AA-0: H1 attacks a Blue hero with 1 Peasant
+  (the wearer's army: +1 by every source, a check of the set-up; H1 must survive). AA-1: H2 attacks
+  a Blue hero with 1 Peasant. AA-2 (Blue's turn): a Blue hero attacks T2. *Read:* the morale a Red
+  stack's stats dialog shows at the battle's start. *Means* (BAT-HER-007: the three towns join
+  under the Alliance): AA-1 and AA-2 +1: any hero of the player wearing it counts (the reading,
+  BAT-Q66 (b)); −1 (three alignments): the wearer's army only (VCMI, the wiki, the engine, (a)).
+  The control pass gives −1 for both.
+
+### The capture harness and what is not staged
+
+The harness (`clients/capture/README.md`, "Forced rolls") could force a draw where these rows
+count or reload: **KC-1** with a site `curse` added to `xdd.dll`'s table at 0x44070C
+(strike_spell_choice's `random(1, 100) <= 25`; `docs/exe/map.toml`'s `curse_draw`, not in the
+table yet: the client foundation's, a common path): `roll:curse:25` cursed by the
+code's 25 %, not by 20 %, controls `roll:curse:20` and `roll:curse:26`, and Mummies with
+`roll:curse:40` (VCMI's 50 %); the Rust Dragon's extra damage with the existing `acid` site,
+`roll:acid:25` (none by the code's 20 %, VCMI's 30 %); **TU-4** through berserk_candidates'
+draw (0x445490 through `random_between` 0x50B230; its call's address to map), two forced shots
+instead of ten rounds; **FD-1 to FD-3** through the Faerie Dragon's spell draw (0x447510's
+`rand() mod` the weights' sum; to map); **TU-2 (b)** through the Magic Mirror's chance (to map).
+`fail = ["good_morale", "bad_morale"]` keeps every row's turn order. A harness run plays hot seat
+without the HD mod (record that in the source).
+
+Not staged: row 13's other points (a blinded stack retaliating at half, Age, Poison, the Dragon
+Flies, the Rust Dragon's 20 % and the Mummies' 25 % by hand: the wiki sides with the reading;
+Stone Gaze against Dwarves and Chain Lightning's roll per jump: on record, no decision waits);
+row 11's Pendant of Negativity and Dragon Father lines (BAT-MAG-063, 064: the wiki agrees);
+BAT-Q32 (2) and D-7 under the Orb of Inhibition (built; the fix pass); BAT-Q74 and BAT-Q76 (no
+row); the survey's E23 row 4a P1 (the reading agrees).

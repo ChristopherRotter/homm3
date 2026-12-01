@@ -92,6 +92,100 @@ pub enum CompileError {
         /// A pack it depends on, ranked after it.
         depends: String,
     },
+    /// A declared game option's name or kind is invalid (E18 T4).
+    InvalidOption {
+        /// The option's key.
+        key: String,
+        /// What is wrong.
+        reason: &'static str,
+    },
+    /// A declared game option's default does not fit its kind (E18 T4).
+    OptionDefaultMisfit {
+        /// The option's key.
+        key: String,
+        /// How it does not fit.
+        reason: &'static str,
+    },
+    /// A game option's requirement names a value that does not fit the required option
+    /// (E18 T4).
+    OptionRequirementMisfit {
+        /// The requiring option's key.
+        key: String,
+        /// The required option's key.
+        requires: String,
+        /// How the value does not fit.
+        reason: &'static str,
+    },
+    /// The setup chooses an option no enabled pack declares (E18 T4).
+    UnknownOption(String),
+    /// The setup chooses an option of a pack that is not enabled (E18 T4).
+    OptionPackNotEnabled(String),
+    /// The setup chooses a value that does not fit the option (E18 T4).
+    OptionValueMisfit {
+        /// The option's key.
+        key: String,
+        /// How it does not fit.
+        reason: &'static str,
+    },
+    /// The setup chooses the same option twice (E18 T4).
+    DuplicateOption(String),
+    /// The setup sets an option away from its default while one of its requirements does not
+    /// hold (E18 T4).
+    BrokenOptionRequirement {
+        /// The option's key.
+        key: String,
+        /// The required option's key.
+        requires: String,
+    },
+    /// A pack's `[[switch]]` row names a switch whose key is not `<context>.<name>` with a known
+    /// context (ADR-0031 point 4, E18 T5).
+    InvalidSwitchKey {
+        /// The providing pack.
+        pack: String,
+        /// The key.
+        switch: String,
+    },
+    /// A pack provides a switch twice (a pack provides at most one variant per switch).
+    SwitchProvidedTwice {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+    },
+    /// A switch's toggle is not an option of the providing pack (`option.<pack>.<name>`).
+    ToggleOutsidePack {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The toggle.
+        toggle: String,
+    },
+    /// A pack provides a switch its context's registry does not know.
+    UnknownSwitch {
+        /// The first pack providing it.
+        pack: String,
+        /// The switch.
+        switch: String,
+    },
+    /// A pack provides a variant its switch does not know.
+    UnknownSwitchVariant {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The variant.
+        variant: String,
+    },
+    /// A switch's toggle is an option of the providing pack that is not a bool.
+    ToggleNotBool {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The toggle.
+        toggle: String,
+    },
 }
 
 impl fmt::Display for CompileError {
@@ -143,6 +237,65 @@ impl fmt::Display for CompileError {
             Self::RankingContradictsDependencies { pack, depends } => write!(
                 f,
                 "the ranking puts `{pack}` before `{depends}`, which `{pack}` depends on"
+            ),
+            Self::InvalidOption { key, reason } => write!(f, "option `{key}`: {reason}"),
+            Self::OptionDefaultMisfit { key, reason } => {
+                write!(f, "option `{key}`: the default is {reason}")
+            }
+            Self::OptionRequirementMisfit {
+                key,
+                requires,
+                reason,
+            } => write!(
+                f,
+                "option `{key}` requires a value of `{requires}` that is {reason}"
+            ),
+            Self::UnknownOption(key) => write!(f, "unknown option `{key}`"),
+            Self::OptionPackNotEnabled(key) => {
+                write!(f, "option `{key}` belongs to a pack that is not enabled")
+            }
+            Self::OptionValueMisfit { key, reason } => {
+                write!(f, "option `{key}`: the chosen value is {reason}")
+            }
+            Self::DuplicateOption(key) => write!(f, "option `{key}` is chosen twice"),
+            Self::BrokenOptionRequirement { key, requires } => write!(
+                f,
+                "option `{key}` is set away from its default while its requirement on \
+                 `{requires}` does not hold"
+            ),
+            Self::InvalidSwitchKey { pack, switch } => write!(
+                f,
+                "pack `{pack}` provides `{switch}`, which is no `<context>.<name>` switch key"
+            ),
+            Self::SwitchProvidedTwice { pack, switch } => {
+                write!(f, "pack `{pack}` provides switch `{switch}` twice")
+            }
+            Self::ToggleOutsidePack {
+                pack,
+                switch,
+                toggle,
+            } => write!(
+                f,
+                "pack `{pack}` toggles switch `{switch}` with `{toggle}`, which is no option of its own"
+            ),
+            Self::UnknownSwitch { pack, switch } => {
+                write!(f, "pack `{pack}` provides unknown switch `{switch}`")
+            }
+            Self::UnknownSwitchVariant {
+                pack,
+                switch,
+                variant,
+            } => write!(
+                f,
+                "pack `{pack}` provides unknown variant `{variant}` of switch `{switch}`"
+            ),
+            Self::ToggleNotBool {
+                pack,
+                switch,
+                toggle,
+            } => write!(
+                f,
+                "pack `{pack}` toggles switch `{switch}` with `{toggle}`, which is no bool option"
             ),
         }
     }

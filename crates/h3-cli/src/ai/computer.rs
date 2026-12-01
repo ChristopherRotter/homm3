@@ -56,7 +56,12 @@ pub fn run(options: &ComputerOptions) -> Result<ComputerReport, String> {
     let start = Instant::now();
     for game in 0..options.games {
         let seed = options.seed + u64::from(game);
-        let state = GameState::new(&rules, &setup, seed).map_err(|e| format!("build: {e}"))?;
+        // E10 T4 (decisions 26, 27): the workload plays its days, not the game's end; the town
+        // map's games ended on day 7 (a player out), and the computer's `choose` has nothing to
+        // play after `GameOver`.
+        let state = GameState::new(&rules, &setup, seed)
+            .map_err(|e| format!("build: {e}"))?
+            .endless();
         let played = play(&rules, state, seed, options.days, options.checked)
             .map_err(|e| format!("game {seed}: {e:?}"))?;
         let sum = &mut report.played;

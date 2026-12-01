@@ -62,6 +62,9 @@ pub(crate) struct Strike {
     pub hate_percent: u16,
     /// The striker's hero's Offense or Archery (BAT-HER-004).
     pub hero_bonus: Rate,
+    /// The striker's controller's side has a hero: the executable's stage 1 then runs the hero's
+    /// step whatever its rate (0x44371C to 0x443759, `installation.md` §7.66).
+    pub hero: bool,
     /// The striker's hero's specialty in the striker's Bless: its bonus of the base joins the
     /// first stage (BAT-MAG-020).
     pub blessing: Option<Specialist>,
@@ -99,6 +102,7 @@ impl Strike {
             defense,
             hate_percent: 0,
             hero_bonus: Rate::bp(0),
+            hero: false,
             blessing: None,
             death_blow: false,
             double_damage: false,
@@ -273,8 +277,9 @@ impl Strike {
             sum = b.times(rate).plus(stored(sum, DOUBLE_BITS)).trunc();
         }
         sum = sum.saturating_add(mul_div_floor(base, self.hate_percent.into(), 100).unwrap_or(0));
-        let bonus = hero_rate(true, self.hero_bonus);
-        if bonus > 0 {
+        // With a hero the step runs at a rate of 0 too: the sum passes through an `f32`.
+        if self.hero {
+            let bonus = hero_rate(true, self.hero_bonus);
             sum = X87::fixed(bonus)
                 .times(stored(base, SINGLE_BITS))
                 .plus(stored(sum, SINGLE_BITS))

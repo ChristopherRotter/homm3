@@ -554,6 +554,57 @@ fn a_drawn_spell_is_aimed_at_any_stack_but_the_caster_that_it_can_affect() {
     assert_eq!(applied(&events), vec![(1, spell(&r, "haste"), Some(10))]);
 }
 
+/// A Faerie Dragon that draws only Chain Lightning (BAT-MAG-049, BAT-MAG-061).
+const CHAIN_FAERIE: [Creature; 1] = [(
+    "chainfaerie",
+    10,
+    10,
+    2,
+    2,
+    100,
+    5,
+    &[
+        "alive",
+        "casts=2",
+        "random_spell_caster=2:5",
+        "drawn_spell=chain:1",
+        "ignores_magic_block",
+    ],
+)];
+
+// Under a magic block only the original's F-key path is open (0x41F890 closes the mouse path),
+// whose aim refuses Chain Lightning at a stack of the acting side (0x59F7BF to 0x59F7FE,
+// installation.md §7.66; BAT-Q32 (1)): the dragon aims it at the enemies only; without a block
+// at its own side's stacks too.
+// covers: BAT-MAG-049, BAT-MAG-061
+#[test]
+fn under_the_orb_a_faerie_dragon_aims_no_chain_lightning_at_its_own_side() {
+    let r = ruleset_with_creatures("t:faithful", &CHAIN_FAERIE);
+    let mut s = arena(
+        &r,
+        [None, None],
+        &[("chainfaerie", 1, 3, 5), ("fixed", 3, 3, 7)],
+        &[("fixed", 3, 13, 5), ("fixed", 3, 13, 9)],
+        1,
+    );
+    drawing(&mut s, &r, 0);
+    assert_eq!(targets(&s, &r, BattleSide::Attacker), [1, 2, 3]);
+    // The Orb of Inhibition (no casting) or Cursed Ground (no creature casts).
+    for (orb, cursed) in [(true, false), (false, true)] {
+        let mut blocked = s.clone();
+        blocked.limits.no_casting = orb;
+        blocked.limits.no_creature_casts = cursed;
+        assert_eq!(targets(&blocked, &r, BattleSide::Attacker), [2, 3]);
+        let before = blocked.clone();
+        assert_eq!(
+            act(&mut blocked, &r, at_stack(1)),
+            Err(CommandError::InvalidSpellTarget)
+        );
+        assert_eq!(blocked, before);
+        act(&mut blocked, &r, at_stack(2)).unwrap();
+    }
+}
+
 // covers: BAT-MAG-049
 #[test]
 fn a_drawn_area_spell_is_aimed_at_a_hex_of_a_stack_and_may_hit_the_caster() {

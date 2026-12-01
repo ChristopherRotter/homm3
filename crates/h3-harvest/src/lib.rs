@@ -324,8 +324,9 @@ impl Row {
     }
 }
 
-/// Executable flag bits and the pack flag names (`h3_content::CreatureFlag`). Bit `0x800` is
-/// unidentified and not harvested (docs/formats/installation.md §5).
+/// Executable flag bits and the pack flag names (`h3_content::CreatureFlag`). Bit `0x800` marks
+/// the ray shooters (shot_animation 0x43F523), a presentation fact no rule reads: not harvested
+/// (docs/formats/installation.md §5, §7.66).
 pub const FLAG_BITS: [(u32, &str); 20] = [
     (0x1, "two_hex"),
     (0x2, "flying"),
@@ -579,7 +580,7 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
             flags(rec.flags).map_err(|e| format!("creature {id} `{}`: {e}", row.name))?;
         if rec.flags & UNHARVESTED_BITS != 0 {
             report.push(format!(
-                "creature `{key}`: unidentified flag bit 0x800 not harvested"
+                "creature `{key}`: flag bit 0x800 (a ray shooter) not harvested"
             ));
         }
         for token in row

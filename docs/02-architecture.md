@@ -46,11 +46,11 @@ Rules:
 crates/
   h3-kernel/       handles, FixedVec, PRNG + streams, canonical state hashing, kernel::num, order, arith; modifier primitives (ADR-0012)
   h3-contracts/    seam types: BattleSide, Army, BattleSetup, BattleOutcome, ...
-  h3-content/      the core ruleset every context reads: keys, packs, profiles and quirks, resources, factions, terrains, creature identity, spells' rows, the hero content (pure; R01)
+  h3-content/      the core ruleset every context reads: keys, packs, profiles and quirks, game options (E18), resources, factions, terrains, creature identity, spells' rows, the hero content (pure; R01)
   h3-content-battle/  the battle's ruleset part on top of the core: battle stats, abilities, obstacles, battle magic, battle parameters (pure; R01)
   h3-battle/       battle context
   h3-heroes/       the hero model (shared layer since E08 T18a): HeroDetails, their validation, war machines, what a hero has from its details, the translation to BattleHero (E04a T4)
-  h3-pack/         packs/*/core.toml → the core's definitions (adapter, E01; split by R01)
+  h3-pack/         packs/*/core.toml (and options.toml, E18) → the core's definitions (adapter, E01; split by R01)
   h3-pack-battle/  packs/*/battle.toml and the battle scenarios → the battle part's definitions / BattleSetup (adapter, R01)
   h3-adventure/    adventure context: map, heroes on the map, movement, objects, fog of war; its ruleset part (E08, ADR-0015/0016)
   h3-towns/        town context: every town's record, the store of towns, their rules and derivations; its ruleset part (E09, ADR-0028; a skeleton since T4b)
@@ -67,7 +67,7 @@ crates/
   h3-experiment/   experiment compiler: spec → SoD .h3m + results template (tool, E04a T2, Q28)
   h3-sim/          RL environment API (batched, fork/clone, masks, observations)
   h3-ffi/          C ABI
-  h3-files/        the files on disk: packs, scenarios, maps, replay files
+  h3-files/        the files on disk: packs, scenarios, maps, replay files (the core compiled once from a RulesetSetup, the parts on it; E18)
   h3-cli/          headless runner, replay tool
   h3-protocol/ h3-server/   wire protocol and hosting (adapters, server lane, E16)
 xtask/             verify, check-arch, check-rules, coverage, bench gates, check-lane

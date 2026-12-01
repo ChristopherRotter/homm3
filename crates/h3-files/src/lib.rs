@@ -14,7 +14,7 @@
 //! engine = "0.1.0"
 //! scenario = "skirmish"
 //! seed = "7"                      # u64 as a decimal string
-//! packs = [["synthetic", "0.1.0"]]
+//! packs = [["synthetic", "0.1.0"]] # in load order (verifying passes them as the ranking, E18)
 //! profile = "synthetic:faithful"
 //! ruleset_hash = "0x…"             # the core ruleset's content hash
 //! battle_ruleset_hash = "0x…"      # the battle part's (format 22, the content split)
@@ -24,6 +24,10 @@
 //! hash_version = 1
 //! battle_state_hash_version = 15
 //! checkpoint_every = 25
+//!
+//! [replay.options]                # the game options that differ from their defaults, by key
+//! "option.synthetic.growth" = "daily"  # (E18 T4; omitted when none, no format bump): a bool,
+//! "option.synthetic.guard" = 150  #   an integer or a choice's name, as the option's kind
 //!
 //! [setup]                         # the rest of the setup (fields default when absent)
 //! terrain = "base:grass"          # the battlefield's terrain (omitted when none)
@@ -108,15 +112,38 @@
 //!                                 # attacker-retreated | defender-surrendered | … (format 9)
 //! final_hash = "0x…"
 //! ```
+//!
+//! A scenario file (`h3_pack_battle::parse_scenario`'s format) may also choose its ruleset's
+//! setup in its `[scenario]` table (E18 T4), read here and taken out before the battle adapter
+//! parses the rest ([`load_scenario`]); a file without them loads as before, its `packs` order
+//! no ranking:
+//!
+//! ```toml
+//! [scenario]
+//! ranking = ["ext-b", "ext-a"]     # pack ids, the later applied last (ADR-0031 point 2)
+//!
+//! [scenario.options]               # game options by key, typed as the option's kind
+//! "option.ext-a.stack_experience" = true
+//! ```
+//!
+//! A pack directory holds `core.toml`, and optionally `options.toml` (its game options,
+//! `h3_pack::parse_options`) and `battle.toml`; the loaders compile the core once from a
+//! `RulesetSetup` and the parts on it.
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use h3_battle::{CastTarget, Command, Hex, StackId};
-use h3_content::{ContentKey, CreatureTypeId, SpellId};
+use h3_content::{
+    ContentKey, ContentPack, CreatureTypeId, OptionValue, Ruleset, RulesetSetup, SpellId,
+};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{Army, ArmyStack, BattleHero, BattleResult, BattleSetup, BattleSide};
 use h3_kernel::{Rng, StreamId};
+use h3_pack::PackError;
 use h3_pack_battle::{
     BattlePackError, HeroEntry, ObstacleEntry, RetreatEntry, ScenarioDef, SiegeEntry,
 };
@@ -158,44 +185,166 @@ fn read(path: &Path) -> Result<String, FileError> {
     std::fs::read_to_string(path).map_err(|e| FileError::Io(path.to_path_buf(), e))
 }
 
-/// Loads `<packs_dir>/<id>/core.toml` and, where it exists, `<id>/battle.toml` for each id and
-/// compiles them with `profile`. Ids come from scenario and replay files, so they must be valid
-/// pack ids (no paths).
+/// A file's text, or `""` when it does not exist (a pack's optional files).
+fn read_optional(path: &Path) -> Result<String, FileError> {
+    if path.is_file() {
+        read(path)
+    } else {
+        Ok(String::new())
+    }
+}
+
+/// A pack's core definitions: its `core.toml` with the game options of its `options.toml` (`""`
+/// when it has none; E18 T4).
+pub(crate) fn core_pack(core: &str, options: &str) -> Result<ContentPack, PackError> {
+    let mut pack = h3_pack::parse_pack(core)?;
+    pack.options = h3_pack::parse_options(options)?;
+    Ok(pack)
+}
+
+/// Loads `<packs_dir>/<id>/core.toml` and, where they exist, `<id>/options.toml` and
+/// `<id>/battle.toml` for each id and compiles them with `profile` (no ranking, every option at
+/// its default): [`load_ruleset_setup`] with `RulesetSetup::new(profile)`. Ids come from scenario
+/// and replay files, so they must be valid pack ids (no paths).
 pub fn load_ruleset(
     packs_dir: &Path,
     ids: &[String],
     profile: &str,
+) -> Result<BattleRuleset, FileError> {
+    load_ruleset_setup(packs_dir, ids, &RulesetSetup::new(profile))
+}
+
+/// Like [`load_ruleset`] with a game's ruleset `setup` (E18 T4): the core compiled once from the
+/// packs' core and options files with the setup's profile, ranking and options, then the battle
+/// part on it.
+pub fn load_ruleset_setup(
+    packs_dir: &Path,
+    ids: &[String],
+    setup: &RulesetSetup,
 ) -> Result<BattleRuleset, FileError> {
     let mut texts = Vec::new();
     for id in ids {
         ContentKey::new(id, "pack")
             .map_err(|_| FileError::Format(format!("invalid pack id `{id}`")))?;
         let dir = packs_dir.join(id);
-        let battle = dir.join("battle.toml");
-        let battle = if battle.is_file() {
-            read(&battle)?
-        } else {
-            String::new()
-        };
-        texts.push((read(&dir.join("core.toml"))?, battle));
+        let battle = read_optional(&dir.join("battle.toml"))?;
+        let core = read(&dir.join("core.toml"))?;
+        texts.push([core, read_optional(&dir.join("options.toml"))?, battle]);
     }
-    let refs: Vec<(&str, &str)> = texts
+    compile_battle(&texts, setup).map_err(|e| FileError::Pack(packs_dir.to_path_buf(), e))
+}
+
+/// Compiles `[core.toml, options.toml, battle.toml]` texts with `setup`: the core ruleset, then
+/// the battle part on it (what `h3_pack_battle::compile` does with a profile alone).
+fn compile_battle(
+    texts: &[[String; 3]],
+    setup: &RulesetSetup,
+) -> Result<BattleRuleset, BattlePackError> {
+    let core_packs = texts
         .iter()
-        .map(|(c, b)| (c.as_str(), b.as_str()))
-        .collect();
-    h3_pack_battle::compile(&refs, profile).map_err(|e| FileError::Pack(packs_dir.to_path_buf(), e))
+        .map(|[core, options, _]| core_pack(core, options))
+        .collect::<Result<Vec<_>, _>>()?;
+    let battle_packs = core_packs
+        .iter()
+        .zip(texts)
+        .map(|(core, [_, _, battle])| h3_pack_battle::parse_battle(&core.manifest, battle))
+        .collect::<Result<Vec<_>, _>>()?;
+    let core = Arc::new(Ruleset::compile_setup(&core_packs, setup)?);
+    Ok(BattleRuleset::compile(core, &battle_packs)?)
+}
+
+/// A game option's value in a file (E18 T4): a TOML bool, integer or string (a choice's name),
+/// as the option's kind takes it ([`OptionValue`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum OptionEntry {
+    Bool(bool),
+    Int(i64),
+    Choice(String),
+}
+
+/// The options of a header or a setup as a file's table, by key.
+pub(crate) fn option_entries(options: &[(String, OptionValue)]) -> BTreeMap<String, OptionEntry> {
+    options
+        .iter()
+        .map(|(key, value)| {
+            let entry = match value {
+                OptionValue::Bool(on) => OptionEntry::Bool(*on),
+                OptionValue::Int(v) => OptionEntry::Int(*v),
+                OptionValue::Choice(name) => OptionEntry::Choice(name.clone()),
+            };
+            (key.clone(), entry)
+        })
+        .collect()
+}
+
+/// A file's options table as (key, value), in key order.
+pub(crate) fn option_values(entries: &BTreeMap<String, OptionEntry>) -> Vec<(String, OptionValue)> {
+    entries
+        .iter()
+        .map(|(key, entry)| {
+            let value = match entry {
+                OptionEntry::Bool(on) => OptionValue::Bool(*on),
+                OptionEntry::Int(v) => OptionValue::Int(*v),
+                OptionEntry::Choice(name) => OptionValue::Choice(name.clone()),
+            };
+            (key.clone(), value)
+        })
+        .collect()
+}
+
+/// The ruleset choices a scenario file may give in its `[scenario]` table beside the battle
+/// adapter's fields (E18 T4): an explicit `ranking` and the game `options`.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScenarioRules {
+    #[serde(default)]
+    ranking: Vec<String>,
+    #[serde(default)]
+    options: BTreeMap<String, OptionEntry>,
+}
+
+/// Takes `ranking` and `options` out of a scenario file's `[scenario]` table: the choices and the
+/// text the battle adapter parses, the file itself when it has neither (or is no TOML document
+/// with a `[scenario]` table: the adapter reports that).
+fn scenario_rules(text: &str) -> Result<(ScenarioRules, Cow<'_, str>), String> {
+    let mut doc = text.parse::<toml::Table>().unwrap_or_default();
+    let mut rules = toml::Table::new();
+    if let Some(toml::Value::Table(scenario)) = doc.get_mut("scenario") {
+        for key in ["ranking", "options"] {
+            if let Some(value) = scenario.remove(key) {
+                rules.insert(key.to_owned(), value);
+            }
+        }
+    }
+    if rules.is_empty() {
+        return Ok((ScenarioRules::default(), Cow::Borrowed(text)));
+    }
+    let rules: ScenarioRules = rules
+        .try_into()
+        .map_err(|e: toml::de::Error| e.to_string())?;
+    Ok((rules, Cow::Owned(doc.to_string())))
 }
 
 /// Loads a scenario file, its packs and its setup. A scenario with `random_obstacles` gets
-/// obstacles generated for its terrain from stream `OBSTACLES` of `seed` (BAT-GEO-004).
+/// obstacles generated for its terrain from stream `OBSTACLES` of `seed` (BAT-GEO-004). Its
+/// `[scenario]` table may rank the packs (`ranking`, pack ids, the later applied last) and choose
+/// game options (`[scenario.options]`, by key; E18 T4): the ruleset is compiled with them, the
+/// listed `packs` order is no ranking.
 pub fn load_scenario(
     path: &Path,
     packs_dir: &Path,
     seed: u64,
 ) -> Result<(ScenarioDef, BattleRuleset, BattleSetup), FileError> {
-    let def = h3_pack_battle::parse_scenario(&read(path)?)
+    let text = read(path)?;
+    let (rules, text) = scenario_rules(&text)
+        .map_err(|e| FileError::Pack(path.to_path_buf(), BattlePackError::Syntax(e)))?;
+    let def = h3_pack_battle::parse_scenario(&text)
         .map_err(|e| FileError::Pack(path.to_path_buf(), e))?;
-    let ruleset = load_ruleset(packs_dir, &def.packs, &def.profile)?;
+    let setup = RulesetSetup::new(def.profile.as_str())
+        .with_ranking(rules.ranking)
+        .with_options(option_values(&rules.options));
+    let ruleset = load_ruleset_setup(packs_dir, &def.packs, &setup)?;
     let mut setup = def
         .resolve(&ruleset)
         .map_err(|e| FileError::Pack(path.to_path_buf(), e))?;
@@ -230,6 +379,10 @@ struct Meta {
     seed: String,
     packs: Vec<[String; 2]>,
     profile: String,
+    /// The game options that differ from their defaults, by key (E18 T4); written only when
+    /// there are some, absent: none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    options: BTreeMap<String, OptionEntry>,
     ruleset_hash: String,
     battle_ruleset_hash: String,
     rng: String,
@@ -524,6 +677,7 @@ pub fn replay_to_toml(
                 .map(|(id, v)| [id.clone(), v.clone()])
                 .collect(),
             profile: h.profile.clone(),
+            options: option_entries(&h.options),
             ruleset_hash: hex64(h.ruleset_hash),
             battle_ruleset_hash: hex64(h.battle_ruleset_hash),
             rng: h.rng_algorithm.clone(),
@@ -624,6 +778,20 @@ impl ReplayDoc {
         &self.file.replay.profile
     }
 
+    /// The game options the replay records (those that differ from their defaults), in key
+    /// order (E18 T4).
+    pub fn options(&self) -> Vec<(String, OptionValue)> {
+        option_values(&self.file.replay.options)
+    }
+
+    /// The ruleset setup the replay was recorded with (E18 T4): its profile, its packs' load
+    /// order as the ranking (which reproduces it) and its options.
+    pub fn setup(&self) -> RulesetSetup {
+        RulesetSetup::new(self.profile())
+            .with_ranking(self.pack_ids())
+            .with_options(self.options())
+    }
+
     /// The scenario id.
     pub fn scenario(&self) -> &str {
         &self.file.replay.scenario
@@ -669,6 +837,7 @@ impl ReplayDoc {
             engine_version: m.engine,
             packs: m.packs.into_iter().map(|[id, v]| (id, v)).collect(),
             profile: m.profile,
+            options: option_values(&m.options),
             ruleset_hash: parse_hex64(&m.ruleset_hash)?,
             battle_ruleset_hash: parse_hex64(&m.battle_ruleset_hash)?,
             rng_algorithm: m.rng,
@@ -779,10 +948,11 @@ pub struct Verified {
     pub final_hash: u64,
 }
 
-/// Loads a replay file, its packs from `packs_dir`, and verifies it.
+/// Loads a replay file, its packs from `packs_dir` with the setup it records
+/// ([`ReplayDoc::setup`]: its load order and options), and verifies it.
 pub fn verify_file(path: &Path, packs_dir: &Path) -> Result<Verified, FileError> {
     let doc = ReplayDoc::parse(&read(path)?)?;
-    let ruleset = load_ruleset(packs_dir, &doc.pack_ids(), doc.profile())?;
+    let ruleset = load_ruleset_setup(packs_dir, &doc.pack_ids(), &doc.setup())?;
     let scenario = doc.scenario().to_owned();
     let replay = doc.into_replay(&ruleset)?;
     replay.verify(&ruleset).map_err(FileError::Replay)?;
@@ -791,6 +961,34 @@ pub fn verify_file(path: &Path, packs_dir: &Path) -> Result<Verified, FileError>
         commands: replay.commands.len(),
         final_hash: replay.final_hash,
     })
+}
+
+/// A temporary folder for a test's files, removed at the end of the test.
+#[cfg(test)]
+pub(crate) struct TempDir(pub(crate) PathBuf);
+
+#[cfg(test)]
+impl TempDir {
+    pub(crate) fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("h3-files-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+
+    pub(crate) fn write(&self, path: &str, text: &str) -> PathBuf {
+        let file = self.0.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, text).unwrap();
+        file
+    }
+}
+
+#[cfg(test)]
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 #[cfg(test)]
@@ -963,5 +1161,180 @@ mod tests {
                 format!("replay format: invalid pack id `{id}`")
             );
         }
+    }
+
+    const SYNTHETIC_OPTIONS: &str = "[[option]]\nname = \"growth\"\nkind = \"choice\"\n\
+        choices = [\"none\", \"weekly\", \"daily\"]\ndefault = \"weekly\"\n\n\
+        [[option]]\nname = \"guard\"\nkind = \"int\"\nmin = 50\nmax = 200\ndefault = 100\n";
+
+    /// Packs `synthetic` (with game options) and `zeta` (independent, one option) in a temporary
+    /// folder.
+    fn option_packs(name: &str) -> TempDir {
+        let dir = TempDir::new(name);
+        dir.write("synthetic/core.toml", h3_pack::SYNTHETIC_CORE);
+        dir.write("synthetic/battle.toml", h3_pack_battle::SYNTHETIC_PACK.1);
+        dir.write("synthetic/options.toml", SYNTHETIC_OPTIONS);
+        dir.write("zeta/core.toml", "[pack]\nid = \"zeta\"\nversion = \"1\"\n");
+        dir.write(
+            "zeta/options.toml",
+            "[[option]]\nname = \"fast\"\nkind = \"bool\"\ndefault = false\n",
+        );
+        dir
+    }
+
+    /// E18 T4: a scenario's ranking and options reach the ruleset, the replay records the options
+    /// (typed, by key) and its load order, and verifying gives both back; a file without them
+    /// loads as before.
+    #[test]
+    fn options_and_the_ranking_round_trip_through_the_battle_files() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let dir = option_packs("battle-options");
+        let packs = dir.0.clone();
+        let skirmish = read(&root.join("packs/synthetic/scenarios/skirmish.toml")).unwrap();
+        let chosen = skirmish.replacen(
+            "packs = [\"synthetic\"]\n",
+            "packs = [\"synthetic\", \"zeta\"]\nranking = [\"zeta\", \"synthetic\"]\n\
+             options = { \"option.synthetic.growth\" = \"daily\", \"option.zeta.fast\" = true, \
+             \"option.synthetic.guard\" = 100 }\n",
+            1,
+        );
+        let scenario = dir.write("skirmish.toml", &chosen);
+        let (def, ruleset, setup) = load_scenario(&scenario, &packs, 7).unwrap();
+        assert_eq!(def.packs, ["synthetic", "zeta"]);
+        let order: Vec<&str> = ruleset.packs().iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(order, ["zeta", "synthetic"]);
+        let differing = vec![
+            (
+                "option.synthetic.growth".to_owned(),
+                OptionValue::Choice("daily".into()),
+            ),
+            ("option.zeta.fast".to_owned(), OptionValue::Bool(true)),
+        ];
+        assert_eq!(ruleset.options_differing(), differing);
+        let replay = Replay::record_random(&ruleset, setup, 7, 1, 30, 10).unwrap();
+        assert_eq!(replay.header.options, differing);
+        let text = replay_to_toml(&replay, "skirmish", &ruleset).unwrap();
+        assert!(
+            text.contains(
+                "[replay.options]\n\"option.synthetic.growth\" = \"daily\"\n\"option.zeta.fast\" = true\n"
+            ),
+            "{text}"
+        );
+        let doc = ReplayDoc::parse(&text).unwrap();
+        assert_eq!(doc.options(), differing);
+        let expected = RulesetSetup::new("synthetic:faithful")
+            .with_ranking(["zeta", "synthetic"])
+            .with_options(differing.clone());
+        assert_eq!(doc.setup(), expected);
+        assert_eq!(doc.into_replay(&ruleset).unwrap(), replay);
+        let file = dir.write("skirmish-replay.toml", &text);
+        let verified = verify_file(&file, &packs).unwrap();
+        assert_eq!(verified.final_hash, replay.final_hash);
+        // Without its options the replay is another ruleset's.
+        let start = text.find("[replay.options]").unwrap();
+        let end = start + text[start..].find("\n\n").unwrap() + 2;
+        let bare = format!("{}{}", &text[..start], &text[end..]);
+        let file = dir.write("bare.toml", &bare);
+        assert!(matches!(
+            verify_file(&file, &packs),
+            Err(FileError::Replay(ReplayError::Incompatible("ruleset_hash")))
+        ));
+        // A scenario without the fields: the listed order is no ranking, every option at its
+        // default, and its replay has no options table.
+        let plain = dir.write(
+            "plain.toml",
+            &skirmish.replacen("[\"synthetic\"]", "[\"synthetic\", \"zeta\"]", 1),
+        );
+        let (_, ruleset, setup) = load_scenario(&plain, &packs, 7).unwrap();
+        let order: Vec<&str> = ruleset.packs().iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(order, ["synthetic", "zeta"]);
+        let replay = Replay::record_random(&ruleset, setup, 7, 1, 30, 10).unwrap();
+        let text = replay_to_toml(&replay, "skirmish", &ruleset).unwrap();
+        assert!(!text.contains("options"), "{text}");
+        assert!(ReplayDoc::parse(&text).unwrap().options().is_empty());
+    }
+
+    /// E18 T4: the scenario's choices, the options files and each step of the battle loader's
+    /// compile report their errors.
+    #[test]
+    fn the_battle_loader_reports_its_errors() {
+        let dir = option_packs("battle-errors");
+        let packs = dir.0.clone();
+        let skirmish = "[scenario]\nid = \"s\"\npacks = [\"synthetic\"]\n\
+                        profile = \"synthetic:faithful\"\n";
+        let scenario = |name: &str, extra: &str| {
+            let text = skirmish.replacen("\n", &format!("\n{extra}"), 1);
+            load_scenario(&dir.write(name, &text), &packs, 1).map(|_| ())
+        };
+        for (name, extra) in [
+            ("ranking.toml", "ranking = 3\n"),
+            (
+                "options.toml",
+                "options = { \"option.synthetic.guard\" = 1.5 }\n",
+            ),
+        ] {
+            let syntax = matches!(
+                scenario(name, extra),
+                Err(FileError::Pack(_, BattlePackError::Syntax(_)))
+            );
+            assert!(syntax, "{name}");
+        }
+        let err = scenario(
+            "range.toml",
+            "options = { \"option.synthetic.guard\" = 300 }\n",
+        );
+        let misfit = matches!(
+            err,
+            Err(FileError::Pack(
+                _,
+                BattlePackError::Compile(h3_content::CompileError::OptionValueMisfit { .. })
+            ))
+        );
+        assert!(misfit, "{err:?}");
+        let err = scenario("unknown.toml", "ranking = [\"nope\"]\n");
+        let unknown = matches!(
+            err,
+            Err(FileError::Pack(
+                _,
+                BattlePackError::Compile(h3_content::CompileError::UnknownRankedPack(_))
+            ))
+        );
+        assert!(unknown, "{err:?}");
+        // Not a scenario: the adapter says so, as before.
+        for (name, text) in [("bad.toml", "[["), ("other.toml", "x = 1\n")] {
+            assert!(matches!(
+                load_scenario(&dir.write(name, text), &packs, 1),
+                Err(FileError::Pack(_, BattlePackError::Syntax(_)))
+            ));
+        }
+        dir.write("zeta/options.toml", "[[option]]\nname = 1\n");
+        let ids = ["zeta".to_owned()];
+        assert!(matches!(
+            load_ruleset(&packs, &ids, "x:y"),
+            Err(FileError::Pack(_, BattlePackError::Syntax(_)))
+        ));
+        // Each step of the compile.
+        let core = h3_pack::SYNTHETIC_CORE.to_owned();
+        let battle = h3_pack_battle::SYNTHETIC_PACK.1.to_owned();
+        let setup = RulesetSetup::new("synthetic:faithful");
+        let compile = |texts: [&str; 3], setup: &RulesetSetup| {
+            compile_battle(&[texts.map(str::to_owned)], setup).unwrap_err()
+        };
+        assert!(matches!(
+            compile(["x", "", ""], &setup),
+            BattlePackError::Syntax(_)
+        ));
+        assert!(matches!(
+            compile([&core, "", "x = 1"], &setup),
+            BattlePackError::Syntax(_)
+        ));
+        assert!(matches!(
+            compile([&core, "", &battle], &RulesetSetup::new("synthetic:nope")),
+            BattlePackError::Compile(_)
+        ));
+        assert!(matches!(
+            compile([&core, "", ""], &setup),
+            BattlePackError::Battle(_)
+        ));
     }
 }

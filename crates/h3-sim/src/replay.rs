@@ -10,6 +10,7 @@ use h3_battle::{
     BATTLE_STATE_HASH_VERSION, BattleState, Command, CommandError, LegalCommands, NoopSink,
     SetupError, apply,
 };
+use h3_content::OptionValue;
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{BattleResult, BattleSetup, BattleSide};
 use h3_kernel::hash::{HASH_ALGORITHM, HASH_VERSION};
@@ -44,6 +45,10 @@ pub struct ReplayHeader {
     pub packs: Vec<(String, String)>,
     /// Profile key.
     pub profile: String,
+    /// The game options that differ from their defaults, in key order (E18 T4,
+    /// `Ruleset::options_differing`); empty for a game at the defaults, as every replay before
+    /// the options.
+    pub options: Vec<(String, OptionValue)>,
     /// The content hash of the core ruleset (`Ruleset::content_hash`).
     pub ruleset_hash: u64,
     /// The content hash of the battle part compiled on it (`BattleRuleset::content_hash`).
@@ -68,6 +73,7 @@ impl ReplayHeader {
             engine_version: env!("CARGO_PKG_VERSION").to_owned(),
             packs: ruleset.packs().to_vec(),
             profile: ruleset.profile().as_str().to_owned(),
+            options: ruleset.options_differing(),
             ruleset_hash: ruleset.core_hash(),
             battle_ruleset_hash: ruleset.content_hash(),
             rng_algorithm: RNG_ALGORITHM.to_owned(),
@@ -81,10 +87,11 @@ impl ReplayHeader {
     /// Checks that this build and `ruleset` can verify a replay with this header.
     pub fn check(&self, ruleset: &BattleRuleset) -> Result<(), ReplayError> {
         let now = Self::current(ruleset);
-        let fields: [(&'static str, bool); 9] = [
+        let fields: [(&'static str, bool); 10] = [
             ("format_version", self.format_version == now.format_version),
             ("packs", self.packs == now.packs),
             ("profile", self.profile == now.profile),
+            ("options", self.options == now.options),
             ("ruleset_hash", self.ruleset_hash == now.ruleset_hash),
             (
                 "battle_ruleset_hash",
@@ -363,6 +370,10 @@ mod tests {
                 (|h: &mut ReplayHeader| h.format_version += 1) as fn(&mut ReplayHeader),
             ),
             ("packs", |h| h.packs.clear()),
+            ("options", |h| {
+                h.options
+                    .push(("option.synthetic.x".into(), OptionValue::Bool(true)))
+            }),
             ("ruleset_hash", |h| h.ruleset_hash ^= 1),
             ("battle_ruleset_hash", |h| h.battle_ruleset_hash ^= 1),
             ("rng", |h| h.rng_version += 1),

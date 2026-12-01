@@ -1,0 +1,114 @@
+# E10 batch GAM-1, part a, played by the capture harness (E10 T5a; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-1a.toml as steps, on Easy, hot seat, Red and Blue human (Tan the
+# computer's), the starting bonus Gold. No hero moves: End Turn from Red's day 1 to Blue's day 8.
+#
+# The reads (E10 T5a): `player:<colour>[:<part>]` a player's standing (`heroes 1; towns 0; days 7;
+# out 0; human 1`: the heroes +0x1, the towns +0x3E, the days without a town +0x3D, out of the game
+# game +0x1F636, the human flag +0xE2), `current` the current player, `game:ended`; an end-turn
+# step's `end_messages` (and `end_message_pictures`) the boxes before the next human's turn (the
+# turn's end's: GENRLTXT 7; the computer's turn's), `messages` those of the new turn's start
+# (the hot seat's turn box first).
+
+spec = "experiments/specs/E10-batch-GAM-1a.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-1-1"
+hero = "GAM-1-1"
+record = { "day 1, Red's turn: the players' records (Red; Blue; Tan)" = ["text:red: ", "player:red", "text:blue: ", "player:blue", "text:tan: ", "player:tan", "text:teams: ", "teams", "text:date: ", "date"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+# --- Red's first End Turn --------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "Red's first End Turn: the boxes before Blue's turn (records, pictures); Red's record after it" = ["text:the turn's end: ", "end_messages", "text:pictures: ", "end_message_pictures", "text:Blue's start: ", "messages", "text:current: ", "current", "text:red: ", "player:red"] }
+
+# --- day 2 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 2 | the boxes (records)" = ["messages", "message_pictures"], "day 2 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 2: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+note = { "Red's End Turn of day 2: the boxes" = "end_messages", "Blue's day-2 start: the boxes" = "messages" }
+
+# --- day 3 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 3 | the boxes (records)" = ["messages", "message_pictures"], "day 3 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 3: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+note = { "Red's End Turn of day 3: the boxes" = "end_messages", "Blue's day-3 start: the boxes" = "messages" }
+
+# --- day 4 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 4 | the boxes (records)" = ["messages", "message_pictures"], "day 4 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 4: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+note = { "Red's End Turn of day 4: the boxes" = "end_messages", "Blue's day-4 start: the boxes" = "messages" }
+
+# --- day 5 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 5 | the boxes (records)" = ["messages", "message_pictures"], "day 5 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 5: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+note = { "Red's End Turn of day 5: the boxes" = "end_messages", "Blue's day-5 start: the boxes" = "messages" }
+
+# --- day 6 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 6 | the boxes (records)" = ["messages", "message_pictures"], "day 6 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 6: the boxes" = "end_messages" }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+note = { "Red's End Turn of day 6: the boxes" = "end_messages", "Blue's day-6 start: the boxes" = "messages" }
+
+# --- day 7 ---------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "day 7 | the boxes (records)" = ["messages", "message_pictures"], "day 7 | Red's days without a town" = ["player:red:days", "text:date: ", "date"] }
+note = { "Blue's End Turn and Tan's turn before Red's day 7: the boxes" = "end_messages" }
+
+# --- Red's End Turn of day 7, Blue's day 7 and day 8 -------------------------------------------------
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "Red's End Turn of day 7: the boxes; Red's record" = ["end_messages", "text:red (at Blue's start): ", "player:red"], "Blue's turn start of day 7: the boxes (records, pictures); Red's record; GAM-1-1 on the map" = ["messages", "text:pictures: ", "message_pictures", "text:red: ", "player:red", "text:GAM-1-1 on the map: ", "hero[GAM-1-1]:on_map", "text:current: ", "current", "text:date: ", "date", "text:ended: ", "game:ended"] }
+
+[[step]]
+encounter = "GAM-1-1"
+end_turn = true
+record = { "Blue's turn of day 8: the boxes since Blue's day 7; the current player; Red's record" = ["end_messages", "text:Blue's start: ", "messages", "text:current: ", "current", "text:date: ", "date", "text:red: ", "player:red", "text:tan: ", "player:tan", "text:ended: ", "game:ended"] }
+note = { "the computer's turns passed" = "ai_turns" }

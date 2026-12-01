@@ -17,6 +17,10 @@
 //! A search may leave the stacks of one side unmarked (the walker's map of the original's battle
 //! AI asks with its own side, 0x4217BE; the berserk turn with none, side −1).
 //!
+//! A search may stop at the pits both sides see in place of its controller's (the turns of the
+//! computer's threat records, `aim::turns`, for the automatic turrets and Ballista and every
+//! computer shooter: BAT-MAG-031, a choice both sides are told reads no hidden pit).
+//!
 //! A search may count with a turn's speed other than the stack's (the walker's hex scores ask
 //! each enemy's reach with its speed + 1 as range and speed, 0x420260): a stop then costs up to
 //! that speed's next multiple and a mark from a stop that speed more; with the range within the
@@ -110,6 +114,10 @@ pub(crate) struct Query {
     /// The original's tactics flag (0x4B34DE): the range and the turn's speed are both
     /// [`TACTICS_RANGE`], for a bound stack or one without speed too.
     pub(crate) tactics: bool,
+    /// Whether the stops are the pits both sides see in place of those the stack's controller
+    /// sees (the turns of the computer's threat records for the automatic turrets and Ballista
+    /// and every computer shooter, BAT-MAG-031: a choice both sides are told reads no hidden pit).
+    pub(crate) public_pits: bool,
 }
 
 /// The queue: a bucket per cost, first in first out within one.
@@ -224,9 +232,12 @@ impl Search {
                     own.insert(h);
                     own
                 });
-            obstacles::seen_pits(state, side)
-                .union(siege::stops(state, side))
-                .without(own)
+            let pits = if query.public_pits {
+                obstacles::public_pits(state)
+            } else {
+                obstacles::seen_pits(state, side)
+            };
+            pits.union(siege::stops(state, side)).without(own)
         };
         // A walk's search reads no marks (its target is a free position): none are made.
         let (ends, occupant) = match query.goal {
@@ -393,7 +404,8 @@ impl Search {
     }
 
     /// Whether `hex` is one of the walk's stops (the pathfinder's +0x68, 0x4B3290): a pit its
-    /// controller sees or a town's moat, not under the stack at its start; none for a flyer.
+    /// controller sees (the original's its own side's, Q-0002's fix) or a town's moat, not under
+    /// the stack at its start; none for a flyer.
     pub(crate) const fn is_stop(&self, hex: Hex) -> bool {
         self.stops.contains(hex)
     }
@@ -426,9 +438,10 @@ impl Search {
 }
 
 /// The stops of a search for `mover` (the pathfinder's +0x68, which 0x4B3290 marks at every
-/// search's start for its stack): none for a flyer; else the pits its controller sees and a town's
-/// moat (BAT-MAG-032, BAT-SIE-004), not under the stack at its start. [`Search::run`] keeps its
-/// own copy of this code (a call there costs its searches 5 %); `h3-battle-ai`'s test
+/// search's start for its stack): none for a flyer; else the pits its controller sees (0x4B3290
+/// takes its own side's or revealed ones: the controller's are Q-0002's fix) and a town's moat by
+/// its controller (BAT-MAG-032, BAT-SIE-004), not under the stack at its start. [`Search::run`]
+/// keeps its own copy of this code (a call there costs its searches 5 %); `h3-battle-ai`'s test
 /// `the_search_stops_are_the_searchs_own` holds the two together.
 // rule: BAT-MAG-032, BAT-SIE-004
 pub(crate) fn stops(state: &BattleState, field: Field, mover: &Stack) -> HexSet {

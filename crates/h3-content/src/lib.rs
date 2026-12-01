@@ -28,11 +28,13 @@ mod error;
 mod flags;
 mod heroes;
 mod key;
+mod options;
 mod overlap;
 mod pack;
 mod quirks;
 mod ruleset;
 mod setup;
+mod switches;
 
 pub use ability::{
     CompiledCreatureAbility, CreatureAbility, CreatureAbilityDef, MAX_CREATURE_ABILITIES,
@@ -54,12 +56,15 @@ pub use heroes::{
     SpellId, SpellSchool, StartingStack,
 };
 pub use key::{ContentKey, KeyError};
+pub use options::{
+    GameOption, OptionDecl, OptionHandle, OptionKind, OptionRequirement, OptionValue,
+};
 pub use overlap::Overlap;
 pub use pack::{
     ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureDef, CreatureInfoDef,
     CreatureOverride, CreaturePatch, FactionDef, HeroClassDef, HeroClassOverride, HeroClassPatch,
     HeroOverride, HeroParamsDef, HeroPatch, HeroTypeDef, PackManifest, ProfileDef, ResourceDef,
-    SecondarySkillDef, SpellDef, SpellSchoolDef, StartingStackDef, TerrainDef,
+    SecondarySkillDef, SpellDef, SpellSchoolDef, StartingStackDef, SwitchDef, TerrainDef,
 };
 pub use quirks::{
     AURORA_IGNORES_MAP_BANS, BERSERK_WALKS_TO_POSITION_HEX, BREATH_SKIPS_SIDE_COLUMNS,
@@ -91,3 +96,7 @@ pub use ruleset::{
     override_applies,
 };
 pub use setup::RulesetSetup;
+pub use switches::{
+    CORE_SWITCHES, ResolvedSwitches, SWITCH_CONTEXTS, SwitchEntry, SwitchId, SwitchRegistry,
+    SwitchValues, VariantEntry, VariantId,
+};
