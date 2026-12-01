@@ -443,7 +443,22 @@ reading: survey `E10-teams.md` §2 to §4 had read every path.
   lines moved; the bot reports unchanged; `h3-server`'s two record hashes updated.
 - **Benchmarks:** the env's games endless, so no workload's arguments changed;
   `random-play-duel-36` measured +0.04 % on `master` in the same sandbox (1 295 873 250 against
-  1 295 323 452 Ir): the check after every command costs next to nothing.
+  1 295 323 452 Ir): the check after every command costs next to nothing. Five workloads
+  re-baselined, each measured against `master` 0b3d01d in the same sandbox (`master` itself +1.31 %
+  to +1.98 % over their old baselines, the allocator): `day-start-guild-36` +1.06 % and
+  `day-start-towns-36` +0.80 % (the check at the turns' ends and human starts: `holds_town`,
+  `check_end`), `fork-boxes-xl-144` +0.72 %, `fork-rewards-36` +0.67 %, `fork-stones-xl-144`
+  +0.72 % (`AdventureEnv::fork` alone, 19 Ir a fork: the new fields). Tried and dropped: the
+  holders in one pass over the towns and heroes (bit sets) cost more than the per-player scans,
+  which stop at the first town or hero (+20 700 against +12 000 Ir on `day-start-towns-36`).
+- **The original data's census** (`h3-map`'s `original_data`): its games played to day 29 (the
+  stock, growth, taverns, town events) are endless: four shipped maps' games ended before day 29
+  and the stock's draws fell from 320 to 316.
+- **ADV-OWN-004 written** (the id E08's survey and ADR-0016 reserved for a defeated player's
+  ownables; the catalog never held it).
+- **Found, not T4's:** the hygiene property met a seed (`cc 698a15ef…`) where a seen town's Mage
+  Guild differs between the two compared games; `master` fails it the same way (the town lane's
+  inbox).
 - **Other lanes' files (`cross-lane`):** the town lane's `tavern.rs`, `pool.rs`, `thieves.rs` and its
   ally tests' builder (`learn::game`, one-team games endless); the AI lane's `env.rs`, `h3-sim` tests
   and `computer/plan/tests.rs` (one test's game endless); the server lane's `h3-protocol` and
