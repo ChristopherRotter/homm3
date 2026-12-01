@@ -42,6 +42,16 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
+### 2026-12-01 — T62 then T63 (in progress)
+
+Baseline defa5b8 (#1267 merged; CI green on `master`; the setup's light gates only, CI's
+fingerprint on the engine code). 58 files staged from the PC, SHA-256 as its sums; the maps and
+tables untarred. The user chose T62 then T63 in one session, sub-agents two at a time (decision
+238). Branch `town/e09-t62`. Notes of the sub-agents in the sandbox's `/home/claude/notes/`
+(lost with the sandbox: a resumed session re-runs the missing jobs). Done: the Thieves' Guild
+tie-break re-read (0x5DE07A to 0x5DE0DA: player +0x8's list in order, `jle` the first of
+equals). Next: merge the jobs into the survey, the checkpoint `TWN-Q39`, then T63.
+
 ### 2026-12-01 — T61: the audit, increment 6 closed, increment 7 refined
 
 Baseline fce4940 (#1259 merged): the setup's full verify with the original data passes every step
@@ -61,14 +71,3 @@ map with its eight tests, the replays recorded from scripts, the goldens to 138 
 replays, `h3-protocol`'s and `h3-server`'s suites pass), the workload `legal-trades-36` (99 996 769
 Ir, master's engine code). §117's Bone Dragon read against TWN-TRF-001 (it becomes a Skeleton).
 No engine code changed; no sub-agents. PR **#1259**.
-
-### 2026-11-30 — T60b: the plans meet every service (`cross-lane`)
-
-Baseline 0bb6cad (#1233; the setup's full run stopped after its test step: CI had verified the
-engine code). The user chose T60b whole (decision 231) and to keep `master`'s advisory failure.
-The service towns drawn apart from `plan()`, the hygiene's `vary` keeping the towns' spots, a
-cover test of their own with the trades' oracles (256 cases, 7.7 s release). The play block at
-ten times its cases and the view block at five, every plan with two to four service towns: three
-oracle gaps met and closed (`check_timed`'s garrison views after a Tavern, the University's
-garrison hero twice), then three clean rounds. Three engine mutations caught by the cover test.
-The queue's informational inbox notes archived. No sub-agents. PR #1242.
