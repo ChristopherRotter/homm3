@@ -15,6 +15,14 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T6a, decision 26; the answer to your E35 T1f check; **yours at
+  E35's increment 13**): the Subterranean Gate between terrains. SoD draws one gate prototype for
+  both ends of a gate connection and tests neither end's land against its terrains (only water);
+  SoD's one gate line (`AvTCave`) allows every land but water, so SoD's data never show it. The
+  port does the same (`h3-rmg` `plan/connect.rs` `by_gate`). Recorded as harmless, no flag
+  (`docs/rules/quirks-rmg.md`, "Considered, not quirks"). ERA 2.150's fix matters only with
+  terrain-specific gate lines: when ERA's data reach the generator (increment 13), add the flag
+  then (on in `faithful`, off in `strict-fixed` and both ERA profiles).
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18 no longer blocks increment 2: ADR-0031 is accepted (Q61) and the shared
   core is built (the setup's ranking, game options, switches); the building still waits for the
   base game's epics (decision 4). **Amend the draft** `adr-drafts/wog-extension.md`: its points 3,

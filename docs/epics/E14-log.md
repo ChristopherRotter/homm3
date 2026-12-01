@@ -1151,3 +1151,27 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   E18's audit rows in passing, the rest at increment 7. The flags at T6d's one re-hash, as
   decision 21's pattern.
 
+## T6a — the depth grid, the river strokes, bit 27 on walled water, the gates (2026-12-01)
+
+- **Worker 1** (code reading only, `scripts/exe.py`): `rmg_prototype_depth_grid` 0x532E40 read whole
+  (per footprint column leftward, rows upward: a running value from the passable mask, reset by a
+  passable cell to the left neighbour's depth when that one is blocked; stored for the visible
+  cells; the overlay byte +0x28 starts it at 0 and keeps it), `rmg_obstacle_score` 0x536BC0 whole
+  (the depths compared only where a visible passable cell of the candidate lies on another object's
+  blocked cell; both orders on one object: −5000; **the Overlap column never read**, 0x536D34), the
+  river courses' paint-back (`rmg_river_to_source` 0x548500, `rmg_river_to_mouth` 0x548DF0, the
+  river view's set 0x532520: one painter per course after its flood's draws, one stroke, the delta's
+  extra cell; every river cell bit 31, so a later lower course never ends on an earlier river;
+  **a dry flood paints from a refused end**, 0x54887A, 0x5492A7). Survey §2.1, §2.3, §2.4, §2.5,
+  §2.7.4, §3.2 (OBS-006, RDR-008, RDR-010, §3.2.15) and `map.toml` (0x532E40 read; three new sites);
+  `structs.toml`'s three stale fields corrected.
+- **The deferred candidate** (decision 19): step 13's score reads bit 27, so a rock's or reef's
+  blocking cell (`rand_trn.txt` rows 147, 161 allow water) may stand on the sea ring a wall took the
+  bit from; the step's last pass gives it back to a cell left uncovered. Steps 11 (level 1 only) and
+  12 do not read it.
+- **The wog lane's check:** SoD's gates draw one prototype for both ends and test neither end's land;
+  never with SoD's one gate line; the port as SoD (`plan/connect.rs` `by_gate`); the answer in the wog
+  lane's inbox.
+- **The user's classes** (decision 26): the Overlap values are RMG-QUIRK-21's sixth item; the bit-27
+  ring measured in T6b; the dry flood measured at T6d; four harmless.
+
