@@ -11,18 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T64** (queued, increment 7's second round; design note §136, §138; decision 251; its cut
-confirmed at its start): batch TWN-7, the survey's nine rows (`E09-hero-buildings.md` §14 but
-TWN-7-10): the specs `experiments/specs/E09-batch-7*.toml` and templates, the harness's reads (a
-hero's primary skills, experience and points, the sea points, the explored tiles, the raised
-counts, the treasury), the recipes, the runs, the scoring. Needs the original data and the client
-lane's harness (`cross-lane` in `h3-experiment` and `docs/experiments/README.md` with consent).
-
-**E09 T65** (queued, after T64): `shared/` (`cross-lane`): the five drafts
-(`docs/lanes/town/adr-drafts/*-increment-7.md`) applied with T64's verdicts, the glossary (the
-marks, the visit, the towns' sea points, the hide), `docs/06-security.md`'s lines (a team's lost
-tiles), `TWN-QUIRK-24`'s flag once row TWN-7-6 confirms it (the quirk flags 56).
-
 **E09 T66** (queued): the town part v11 (TWN-HBL-001; §122): the roles and parameters, the packs,
 the harvest where it writes them (`cross-lane`, the battle lane told).
 

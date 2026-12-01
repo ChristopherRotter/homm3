@@ -732,6 +732,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
         // `crate::asks`' *Not built*), told as nothing.
         DWELLINGS => None,
+        // stub: MCL-STUB-17 (a visit of a class no find is built for tells nothing: the Idol of
+        // Fortune's mark, the Mercenary Camp's skill)
         _ => None,
     }
 }

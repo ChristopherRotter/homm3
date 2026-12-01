@@ -225,7 +225,10 @@ clock and the battles as the original's.
   to, `MCL-STUB-15`); T7, a whole game, cut in two by the user at its start (2026-12-01; day 8; the
   shell's move the client lane's, first): T7a the game headless by a script (**done** 2026-12-01:
   the log's "M5 T7a", design §5.38; `h3_map_client::script`, `clients/map/games/judgement-day.txt`,
-  `MCL-STUB-16`), T7b the same game in the window by hand;
+  `MCL-STUB-16`), T7b the same game in the window by hand (kept whole by the user at its start;
+  **done** 2026-12-01: the log's "M5 T7b", design §5.39; the game re-made with every dwelling's
+  offer declined, the user's choice; `play --by-hand`, `h3play.py`,
+  `clients/map/games/judgement-day.window.txt`; two fixes, `MCL-STUB-17`, `-18`);
   T8, M5's closure. A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

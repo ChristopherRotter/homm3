@@ -1,0 +1,144 @@
+# E09 batch TWN-7, part b, played by the capture harness (E09 T64; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-7b.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold; Red's days 1 to 8, Blue ending each turn at once. TWN-7-3's Stables in C1
+# (20, 8) on land and at sea, TWN-7-6's sea points with three Castle Lighthouses none of them
+# Red's, TWN-7-1e in C2's (9, 8) garrison and TWN-7-1f's entry there on day 8.
+#
+# The reads (README, the reads table): `hero:points` (+0x4D, the points left), `hero:day_points`
+# (+0x49, the day's maximum), `hero:in_boat`, `hero:bit:1` (+0x105 bit 1, the Stables' mark),
+# `movement_table` (MOVEMENT.TXT as the game loaded it); `message_gains` each message with the
+# heroes' primary skills and points that changed as it showed (since the step's start: a walk's
+# own cost shows in the first one), `order`. An end-turn step with `to_day` ends turns until
+# Red's day n and reads after it (`hero[<name>]:…`).
+
+spec = "experiments/specs/E09-batch-7b.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- day 1: TWN-7-3 at C1 (20, 8) ---------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-3"
+[step.record]
+"day 1 before: TWN-7-3's points left; day's maximum; Stables mark; MOVEMENT.TXT's Stables" = ["text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:mark: ", "hero:bit:1", "text:MOVEMENT.TXT: ", "movement_table"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-3"
+walk = [20, 8]
+expect = { question = "none", battle = false }
+[step.record]
+"day 1 at C1: the messages; points left; day's maximum; Stables mark" = ["text:town screen: ", "town_screen", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:mark: ", "hero:bit:1"]
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-6"
+
+[[step]]
+encounter = "TWN-7-3"
+town = [20, 8]
+[step.record]
+"day 1, C1 opened again: the messages; points left" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:points: ", "hero[TWN-7-3]:points", "text:maximum: ", "hero[TWN-7-3]:day_points", "text:mark: ", "hero[TWN-7-3]:bit:1"]
+
+# --- day 1: TWN-7-6 boards B1 (26, 14) ---------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-6"
+hero = "TWN-7-6"
+[step.record]
+"day 1: the Lighthouses' towns and owners; MOVEMENT.TXT's Lighthouse; TWN-7-6's points left and day's maximum" = ["text:B (9, 30): ", "town:9,30:owner", "text:built: ", "town:9,30:built", "text:N1 (20, 30): ", "town:20,30:owner", "text:built: ", "town:20,30:built", "text:N2 (31, 30): ", "town:31,30:owner", "text:built: ", "town:31,30:built", "text:MOVEMENT.TXT: ", "movement_table", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points"]
+
+[[step]]
+encounter = "TWN-7-6"
+hero = "TWN-7-6"
+walk = [26, 14]
+expect = { question = "none", battle = false }
+[step.record]
+"day 1 after boarding: points left; day's maximum; in a boat" = ["text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:in a boat: ", "hero:in_boat", "text:tile: ", "hero:tile"]
+
+# --- day 1: TWN-7-1e into C2's (9, 8) garrison --------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-1e"
+hero = "TWN-7-1e"
+walk = [9, 8]
+expect = { question = "none", battle = false }
+actions = [{ hero_in = true }]
+[step.record]
+"day 1 at C2: the messages; TWN-7-1e's points left, day's maximum, Stables mark" = ["text:town screen: ", "town_screen", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:mark: ", "hero:bit:1", "text:C2's garrison hero after: ", "town:9,8:garrison_hero"]
+
+# --- day 2 ---------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-3"
+end_turn = true
+to_day = 2
+[step.record]
+"day 2 (land): points left; day's maximum" = ["text:points: ", "hero[TWN-7-3]:points", "text:maximum: ", "hero[TWN-7-3]:day_points", "text:mark: ", "hero[TWN-7-3]:bit:1"]
+"TWN-7-6|day 2 (in the boat): points left; day's maximum" = ["text:points: ", "hero[TWN-7-6]:points", "text:maximum: ", "hero[TWN-7-6]:day_points", "text:in a boat: ", "hero[TWN-7-6]:in_boat"]
+"TWN-7-1e|day 2: TWN-7-1e's points left and day's maximum" = ["text:points: ", "hero[TWN-7-1e]:points", "text:maximum: ", "hero[TWN-7-1e]:day_points", "text:C2's garrison hero: ", "town:9,8:garrison_hero"]
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-3"
+walk = [25, 10]
+expect = { question = "none", battle = false }
+note = { "day 2, at (25, 10) before boarding: points left" = "hero:points" }
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-3"
+walk = [26, 10]
+expect = { question = "none", battle = false }
+[step.record]
+"day 2 after boarding: points left; day's maximum; in a boat" = ["text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:in a boat: ", "hero:in_boat", "text:tile: ", "hero:tile"]
+
+# --- day 3 ---------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-3"
+end_turn = true
+to_day = 3
+[step.record]
+"day 3 (in the boat): TWN-7-3's points left, day's maximum, Stables mark; TWN-7-6's points left and day's maximum" = ["text:TWN-7-3 points: ", "hero[TWN-7-3]:points", "text:maximum: ", "hero[TWN-7-3]:day_points", "text:mark: ", "hero[TWN-7-3]:bit:1", "text:in a boat: ", "hero[TWN-7-3]:in_boat", "text:TWN-7-6 points: ", "hero[TWN-7-6]:points", "text:maximum: ", "hero[TWN-7-6]:day_points", "text:in a boat: ", "hero[TWN-7-6]:in_boat"]
+"TWN-7-6|day 3 (in the boat): points left; day's maximum" = ["text:points: ", "hero[TWN-7-6]:points", "text:maximum: ", "hero[TWN-7-6]:day_points", "text:in a boat: ", "hero[TWN-7-6]:in_boat"]
+
+[[step]]
+encounter = "TWN-7-3"
+hero = "TWN-7-3"
+walk = [25, 10]
+expect = { question = "none", battle = false }
+[step.record]
+"day 3 after landing: points left; day's maximum" = ["text:points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:in a boat: ", "hero:in_boat", "text:tile: ", "hero:tile"]
+
+# --- day 4 ---------------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-3"
+end_turn = true
+to_day = 4
+[step.record]
+"day 4 (land): points left; day's maximum" = ["text:points: ", "hero[TWN-7-3]:points", "text:maximum: ", "hero[TWN-7-3]:day_points", "text:mark: ", "hero[TWN-7-3]:bit:1"]
+
+# --- day 8 (week 2) ------------------------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-3"
+end_turn = true
+to_day = 8
+[step.record]
+"day 8 (week 2): points left; day's maximum; Stables mark" = ["text:points: ", "hero[TWN-7-3]:points", "text:maximum: ", "hero[TWN-7-3]:day_points", "text:mark: ", "hero[TWN-7-3]:bit:1", "text:date: ", "date"]
+"TWN-7-1e|day 8 before: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks; C2's garrison hero and visitor" = ["text:TWN-7-1e points: ", "hero[TWN-7-1e]:points", "text:maximum: ", "hero[TWN-7-1e]:day_points", "text:mark: ", "hero[TWN-7-1e]:bit:1", "text:TWN-7-1f points: ", "hero[TWN-7-1f]:points", "text:maximum: ", "hero[TWN-7-1f]:day_points", "text:mark: ", "hero[TWN-7-1f]:bit:1", "text:C2 garrison hero: ", "town:9,8:garrison_hero", "text:visitor: ", "town:9,8:visitor"]
+
+[[step]]
+encounter = "TWN-7-1e"
+hero = "TWN-7-1f"
+walk = [9, 8]
+expect = { question = "none", battle = false }
+[step.record]
+"day 8, TWN-7-1f's entry: the messages in order, whose each" = ["text:town screen: ", "town_screen", "text:messages: ", "message_gains", "text:order: ", "order"]
+"day 8 after: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks" = ["text:TWN-7-1e points: ", "hero[TWN-7-1e]:points", "text:maximum: ", "hero[TWN-7-1e]:day_points", "text:mark: ", "hero[TWN-7-1e]:bit:1", "text:TWN-7-1f points: ", "hero:points", "text:maximum: ", "hero:day_points", "text:mark: ", "hero:bit:1"]

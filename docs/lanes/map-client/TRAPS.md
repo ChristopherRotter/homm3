@@ -250,6 +250,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battle unchanged); a siege's first frame probably already shows the Catapult's first shot (the
   engine's opening snapshot comes after it; inferred). The two humans' seat relies on the
   session's order: the acceptance first, each player's events with its snapshot, then the turns.
+- **A path's arrows: the engine's keep their order** (M5 T7b): `timeline::chain` orders a set of
+  arrows by each one's single neighbour and gives none for a path turning back beside its start
+  (east, then north-west onto the tile north of the start); the host's reach is ordered
+  (`in_order`), the start's paths are `chain`'s.
 - **Play centres on the selected hero, not the situation's `view`**: compute click points from
   play's own view under Xvfb (`seat-human-hero`: the hero (408, 280), the town's entrance
   (312, 216)).
@@ -351,6 +355,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   drawn and hinted from the file, a click shows no path, a key's step onto it is refused) and
   monsters' zones (a battle ends play, MCL-STUB-6); `tesseract` on the status bar's crop (white
   text thresholded) names what is under the pointer, which finds the tiles to click.
+  Under `--check` a hosted battle's human turns are pressed by the battle client's presser 400 ms
+  into each (E17 M5 T2b), whatever the mouse does: a battle by hand needs `play --by-hand` (M5
+  T7b). A game by hand: `h3play.py` (the runbook, "A game by hand in play"); End Turn asks the
+  move reminder's question while a hero may move, and a new week's box follows the cover's.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

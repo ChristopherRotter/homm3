@@ -1,0 +1,147 @@
+# Experiment batch TWN-7, part c (E09 T64; design note §136, survey
+# docs/rules/surveys/E09-hero-buildings.md §14 rows TWN-7-4 and TWN-7-5): the Rampart's Treasury on
+# the week's first day with one and two Treasuries, and the Mystic Pond built mid-week, paid on
+# day 8 with no visit and again after the Fountain of Fortune; in SoD on Easy, hot seat, from Red's
+# day 1 to Red's day 15. Parts a, b, d and e: `E09-batch-7a.toml`, `-7b.toml`, `-7d.toml`,
+# `-7e.toml`. Build: docs/experiments/README.md. Predictions are for the agent who evaluates the
+# results; the template never shows them. "The reading" is the survey's code reading of
+# Heroes3.exe; VCMI's is VCMI 1.7.5 as the survey summarises it (§12).
+#
+# | row       | settles           | the reading                          | otherwise                   |
+# | TWN-7-4   | §4.1              | day 8: 12 345 + 1 234 + 500 = 14 079 | after the income: 14 129;   |
+# |           |                   | (the tenth before the income); day   | compounded on day 15:       |
+# |           |                   | 15, two Treasuries: + 2 468 + 1 000  | 15 936                      |
+# |           |                   | = 15 813                             |                             |
+# | TWN-7-5   | §4.2              | GENRLTXT 678 on days 1 and 7; day 8  | a draw at the build: 679 in |
+# |           |                   | the week's 1 to 4 of one rare        | week 1; payment only at a   |
+# |           |                   | resource paid with no visit, 679;    | visit; none after the       |
+# |           |                   | paid again on day 15 after the       | Fountain                    |
+# |           |                   | Fountain                             |                             |
+#
+# **The map** (36 x 36, grass): Red owns R1 (10, 8), a Rampart with the Treasury (custom: its
+# Miners' Guild not needed for a set; the Pond built on day 1, the Fountain on day 8). R2 (25, 8)
+# is a neutral Rampart with the Treasury and an empty garrison: TWN-7-4 takes it on day 8, after
+# the day's reads (no battle), so week 2 ends with two Treasuries. Blue owns B (10, 28), a Castle
+# with nothing (a town for each player over the fifteen days). Red's only income is its towns'
+# Village Halls (500 gold each); no hero has a resource specialty or Estates. Red's resources are
+# written on days 1, 7, 8 and 14 (the rare ones 0 before each payment).
+
+[map]
+name = "E09 batch TWN-7c"
+description = "Engine-generated experiment map (E09, batch TWN-7, part c): the Rampart's Treasury on day 8 and with two on day 15, the Mystic Pond built on day 1 and paid on days 8 and 15. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E09-batch-7c.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E09-batch-7c.toml`, E09 T64): the players' treasuries, a town's owner and buildings (standing and every built), its Mystic Pond's draw of the week (town +0x34 the amount, +0x38 the resource), the messages a click brings with the numbers they show (as the records they were written from, `GENRLTXT:679`, never their text), the date. Played by hand they show on the resource bar and the town screen.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Each day Red plays the steps below (none on most days), then ends the turn; Blue ends its turn at once.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+# --- the towns ------------------------------------------------------------------------------------
+
+[[map.town]]  # R1: Red's, the Treasury
+entrance = [10, 8]
+faction = "rampart"
+owner = "red"
+buildings = ["treasury"]
+garrison = []
+
+[[map.town]]  # R2: neutral, the Treasury, taken on day 8
+entrance = [25, 8]
+faction = "rampart"
+owner = "neutral"
+buildings = ["treasury"]
+garrison = []
+
+[[map.town]]  # B: Blue's
+entrance = [10, 28]
+faction = "castle"
+owner = "blue"
+buildings = []
+garrison = []
+
+# --- TWN-7-5: the Pond ------------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-5"
+title = "The Mystic Pond built on day 1 (§4.2): its message in week 1, the payment on day 8 with no visit, and again after the Fountain of Fortune"
+questions = ["TWN-PND-001"]
+procedure = [
+    "Red's turn, day 1. Set Red's resources to 10 wood, 10 mercury, 10 ore, 10 sulfur, 10 crystal, 10 gems and 10 000 gold. Open R1 (10, 8) from the town list, its hall, the Mystic Pond and Build. Note R1's buildings and its Pond's draw (amount, resource). Click the Mystic Pond: note the message with its numbers. Close the town. (TWN-7-5 stands at (3, 20) and never moves.)",
+    "Red's day 7: open R1, click the Mystic Pond: note the message and the Pond's draw. Close the town. (TWN-7-4's write and the turn's end follow.)",
+    "Red's day 8 (week 2), after TWN-7-4's first read: note R1's Pond draw. Open R1 and click the Mystic Pond: note the message with its numbers. Set Red's resources to 10 wood, 0 mercury, 10 ore, 0 sulfur, 10 crystal, 0 gems and 5 000 gold; open R1's hall, the Fountain of Fortune and Build. Note R1's buildings. Click the Fountain of Fortune: note the message with its numbers. Close the town.",
+    "Red's day 15, after TWN-7-4's read: note R1's Pond draw. Open R1 and click the Fountain of Fortune: note the message with its numbers. Close the town.",
+]
+record = [
+    { field = "day 1: R1's buildings after the build; the Pond's draw; the click's message" },
+    { field = "day 7: the click's message; the Pond's draw" },
+    { field = "day 8: the Pond's draw; the Pond's click: the message" },
+    { field = "day 8: R1's buildings after the Fountain; the Fountain's click: the message" },
+    { field = "day 15: the Pond's draw; the Fountain's click: the message" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§4.2: the draw on a week's first day for every town with 17 in its every-built
+  set, none at the build; the owner paid the same day in `player_daily_income`; the click on 17
+  or the Fountain's description shows 678 while the amount is 0, else 679; 21 supersedes 17 in the
+  standing set only): day 1 R1 gains the Pond (17), the draw **none** (amount 0, resource −1), the
+  click **GENRLTXT 678** (no numbers); day 7 the same. Day 8: the draw **1 to 4 of mercury,
+  sulfur, crystal or gems**; Red's treasury holds exactly that amount of it (written 0 on day 7:
+  TWN-7-4's read), **paid with no visit**; the click **679** with the amount. After the Fountain
+  the Fountain's click **679** with the same (the fields kept for the week). Day 15: a new draw,
+  **paid again** (Red's rare resources written 0 on day 14), the Fountain's click 679 with it.
+- **VCMI** (§12): the same payment and the Fountain (only owned towns draw: R1 is Red's).
+  Otherwise: a draw at the build (679 in week 1), a payment only at a visit, none after the
+  Fountain.
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+at = [3, 20]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+
+# --- TWN-7-4: the Treasury ------------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-4"
+title = "The Rampart's Treasury on the week's first day (§4.1): one Treasury on day 8, two on day 15"
+questions = ["TWN-TRS-001"]
+procedure = [
+    "Red's turn, day 1: note Red's resources and R1's and R2's owners and buildings.",
+    "Red's day 7, after TWN-7-5's click: set Red's resources to 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 0 gems and 12 345 gold; note them; end Red's turn (Blue's day 7 ends at once).",
+    "Red's day 8 (week 2), before any action: note Red's resources and the date.",
+    "After TWN-7-5's day-8 steps: TWN-7-4 stands at (25, 19), 11 tiles south of R2: walk onto the entrance (25, 8) (neutral, an empty garrison: taken without a battle, the town screen opens). Close the town. Note R2's owner and buildings.",
+    "Red's day 14: set Red's resources to 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 0 gems and 12 345 gold; note them; end the turn.",
+    "Red's day 15, before any action: note Red's resources and the date.",
+]
+record = [
+    { field = "day 1: Red's resources; R1's and R2's owners and buildings" },
+    { field = "day 7: Red's resources as written" },
+    { field = "day 8: Red's resources; the date" },
+    { field = "day 8: R2 taken: its owner and buildings" },
+    { field = "day 14: Red's resources as written" },
+    { field = "day 15: Red's resources; the date" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§4.1: on a week's first day each owned Rampart with 22 in its every-built set
+  adds trunc(G / 10) of the treasury as day 7 left it, before the day's income, each of the same
+  G, not scaled): day 8 gold **12 345 + 1 234 + 500 = 14 079** (R1's Village Hall 500); day 15
+  with R1 and R2 **12 345 + 2 × 1 234 + 2 × 500 = 15 813**. The wood and ore stay 10; the rare
+  ones are the Pond's (TWN-7-5).
+- **Otherwise:** the tenth after the income: 14 129 on day 8 (12 345 + 500 + 1 284); compounded
+  on day 15 (1 234 + 1 357): 15 936; one Treasury per player: 14 579 on day 15. **VCMI** (§12):
+  the same amounts here (no handicap, a human).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [25, 19]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]

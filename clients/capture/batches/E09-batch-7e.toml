@@ -1,0 +1,166 @@
+# E09 batch TWN-7, part e, played by the capture harness (E09 T64; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-7e.toml as steps, on Easy, hot seat, Red and Blue human and
+# allied (Tan the computer's), the starting bonus Gold; Red's day 1, then Blue's; the batch ends
+# before Tan's turn. TWN-7-9a's Angels upgraded in C1 (8, 8) from the town screen, C2's (18, 8)
+# garrison from the Kingdom Overview, Gelu's Archers in C3 (28, 8) from both, Blue's hero in
+# Red's C4 (8, 20), Blue's last stack in B (28, 20) and the overview's Dismiss.
+#
+# Since E09 T64 (README, "The town's upgrade and the Kingdom Overview"): on the town screen
+# `click = ["visitor:<n>", "visitor:<n>"]` (or `garrison:<n>`) opens a stack's creature dialog;
+# `screen = "kingdom"` opens the Kingdom Overview, `click = ["towns"]` its towns page,
+# `["garrison:<x>,<y>:<n>"]` and `["visitor:<x>,<y>:<n>"]` a town's stack (its creature dialog);
+# the dialog's `upgrade` and `dismiss`. The reads: `creature:upgrade`, `creature:dismiss` (the
+# buttons' states), `creature:offered` (the stack and the creature the Upgrade offers),
+# `question_pictures` (the question's pictures: the price), `shown:garrison` (the counts the town
+# screen's upper bar shows).
+
+spec = "experiments/specs/E09-batch-7e.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- TWN-7-9a: 2 Angels in C1 (8, 8) ----------------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-9a"
+hero = "TWN-7-9a"
+resources = { red = [10, 0, 10, 0, 0, 10, 10000] }
+[step.record]
+"before: Red's resources; TWN-7-9a's army; C1's buildings" = ["text:Red: ", "treasury:red", "text:army: ", "hero:slots", "text:C1 built: ", "town:8,8:built"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+
+[[step]]
+encounter = "TWN-7-9a"
+hero = "TWN-7-9a"
+walk = [8, 8]
+expect = { question = "none", battle = false }
+[[step.actions]]
+click = ["visitor:0", "visitor:0"]
+record = { "the creature dialog: the Upgrade button; the creature offered" = ["text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered", "text:dismiss: ", "creature:dismiss"] }
+[[step.actions]]
+click = ["upgrade"]
+answer = "yes"
+record = { "Upgrade pressed: the question; its pictures" = ["text:question: ", "questions", "text:pictures: ", "question_pictures"], "after yes: Red's resources; TWN-7-9a's army" = ["text:Red: ", "treasury:red", "text:army: ", "hero:slots", "text:screen: ", "screen"] }
+
+# --- TWN-7-9b: C2's (18, 8) garrison from the Kingdom Overview ---------------------------------------------
+
+[[step]]
+encounter = "TWN-7-9b"
+hero = "TWN-7-9b"
+[step.record]
+"before: Red's gold; C2's garrison and visitor" = ["text:gold: ", "resource:gold:red", "text:garrison: ", "town:18,8:garrison", "text:visitor: ", "town:18,8:visitor"]
+
+[[step]]
+encounter = "TWN-7-9b"
+screen = "kingdom"
+[[step.actions]]
+click = ["towns"]
+[[step.actions]]
+click = ["garrison:18,8:0"]
+record = { "the overview's creature dialog: the Upgrade button; the creature offered; the question" = ["text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered", "text:dismiss: ", "creature:dismiss"] }
+[[step.actions]]
+click = ["upgrade"]
+answer = "yes"
+record = { "+the overview's creature dialog: the Upgrade button; the creature offered; the question" = ["text:question: ", "questions", "text:pictures: ", "question_pictures"], "after yes: Red's gold; C2's garrison" = ["text:gold: ", "resource:gold:red", "text:garrison: ", "town:18,8:garrison", "text:screen: ", "screen"] }
+
+# --- TWN-7-9c: Gelu's Archers in C3 (28, 8), on the town screen and in the overview ---------------------
+
+[[step]]
+encounter = "TWN-7-9c"
+hero = "TWN-7-9c"
+[step.record]
+"before: Red's gold; TWN-7-9c's army" = ["text:gold: ", "resource:gold:red", "text:army: ", "hero:slots"]
+
+[[step]]
+encounter = "TWN-7-9c"
+hero = "TWN-7-9c"
+walk = [28, 8]
+expect = { question = "none", battle = false }
+[[step.actions]]
+click = ["visitor:0", "visitor:0"]
+record = { "the town screen's dialog: the Upgrade button; the creature offered" = ["text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered", "text:dismiss: ", "creature:dismiss"] }
+[[step.actions]]
+click = ["upgrade"]
+answer = "yes"
+record = { "after yes: Red's gold; TWN-7-9c's army" = ["text:gold: ", "resource:gold:red", "text:army: ", "hero:slots", "text:question: ", "questions", "text:pictures: ", "question_pictures"] }
+
+[[step]]
+encounter = "TWN-7-9c"
+screen = "kingdom"
+[[step.actions]]
+click = ["towns"]
+[[step.actions]]
+click = ["visitor:28,8:1"]
+record = { "the overview's dialog: the Upgrade button; the creature offered" = ["text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered", "text:dismiss: ", "creature:dismiss"] }
+[[step.actions]]
+click = ["upgrade"]
+answer = "yes"
+record = { "after yes: Red's gold; TWN-7-9c's army#2" = ["text:gold: ", "resource:gold:red", "text:army: ", "hero[TWN-7-9c]:slots", "text:question: ", "questions", "text:pictures: ", "question_pictures"] }
+
+# --- TWN-7-9d: Blue's hero in Red's C4 (8, 20) -------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-9d"
+end_turn = true
+note = { "Blue's turn: the date" = "date" }
+
+[[step]]
+encounter = "TWN-7-9d"
+hero = "TWN-7-9d"
+resources = { blue = [10, 0, 10, 0, 0, 0, 1000] }
+[step.record]
+"before: Red's and Blue's gold; the teams; TWN-7-9d's army" = ["text:Red: ", "resource:gold:red", "text:Blue: ", "resource:gold:blue", "text:teams: ", "teams", "text:army: ", "hero:slots"]
+
+[[step]]
+encounter = "TWN-7-9d"
+hero = "TWN-7-9d"
+walk = [8, 20]
+expect = { question = "none", battle = false }
+[[step.actions]]
+record = { "C4's screen: the garrison row; the creature dialog: the Upgrade button; the creature offered" = ["text:garrison row shown: ", "shown:garrison", "text:C4's garrison: ", "town:8,20:garrison", "text:garrison hero: ", "town:8,20:garrison_hero", "text:visitor row: ", "shown:visitor"] }
+[[step.actions]]
+click = ["visitor:0", "visitor:0"]
+record = { "+C4's screen: the garrison row; the creature dialog: the Upgrade button; the creature offered" = ["text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered", "text:dismiss: ", "creature:dismiss"] }
+[[step.actions]]
+click = ["upgrade"]
+answer = "yes"
+record = { "after yes: Red's and Blue's gold; TWN-7-9d's army" = ["text:Red: ", "resource:gold:red", "text:Blue: ", "resource:gold:blue", "text:army: ", "hero:slots", "text:question: ", "questions", "text:pictures: ", "question_pictures"] }
+[step.note]
+"C4's screen opened (an ally's town)" = "town_screen"
+
+# --- TWN-7-9e: Blue's last stack in B (28, 20) -------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-9e"
+hero = "TWN-7-9e"
+[step.record]
+"before: TWN-7-9e's army" = "hero:slots"
+
+[[step]]
+encounter = "TWN-7-9e"
+hero = "TWN-7-9e"
+walk = [28, 20]
+expect = { question = "none", battle = false }
+[[step.actions]]
+click = ["visitor:0", "visitor:0"]
+record = { "the town screen's dialog: the Dismiss button" = ["text:dismiss: ", "creature:dismiss", "text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered"] }
+
+[[step]]
+encounter = "TWN-7-9e"
+screen = "kingdom"
+[[step.actions]]
+click = ["towns"]
+[[step.actions]]
+click = ["visitor:28,20:0"]
+record = { "the overview's dialog: the Dismiss button" = ["text:dismiss: ", "creature:dismiss", "text:upgrade: ", "creature:upgrade", "text:offered: ", "creature:offered"] }
+[[step.actions]]
+click = ["dismiss"]
+answer = "yes"
+record = { "Dismiss pressed: the messages; TWN-7-9e's army" = ["text:question: ", "questions", "text:messages: ", "messages", "text:army: ", "hero[TWN-7-9e]:slots", "text:screen: ", "screen"] }
+
+[[step]]
+encounter = "TWN-7-9e"
+hero = "TWN-7-9e"
+[step.note]
+"TWN-7-9e selected on the map after the dismissal: its army, tile, points; B's visitor" = ["hero:slots", "text:on the map: ", "hero:on_map", "text:tile: ", "hero:tile", "text:points: ", "hero:points", "text:B's visitor: ", "town:28,20:visitor"]
