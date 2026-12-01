@@ -1,12 +1,14 @@
 # ADR-0031: The extension shape — what an extension adds and changes, the packs' ranking, switches, game options
 
-- Status: Proposed (E18 T2, 2026-12-01; the user's checkpoint)
+- Status: Accepted (the user, 2026-12-01, Q61: as drafted, with the agent defaults of points 5, 6
+  and 10 and the audit's proposals in points 7 and 9)
 - Date: 2026-12-01
-- Deciders: the user (Q60, E18 decisions 1 to 7), the E18 T2 session
+- Deciders: the user (Q60, E18 decisions 1 to 7; Q61), the E18 T2 session
 
 <!-- Longer than the 80-line aim: the epic's scope names eleven points. Working detail: the
      counts audit's rows in the survey `docs/rules/surveys/E18-extensions.md`; the pack syntax of
-     options and switch variants and the hash encoding in E18's design note, written at T3. -->
+     options and switch variants and the hash encoding in E18's design note
+     (`docs/epics/E18-design.md`). -->
 
 ## Context
 
