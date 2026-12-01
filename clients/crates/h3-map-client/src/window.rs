@@ -113,6 +113,9 @@ pub struct Options {
     /// A whole game's record played without a recording (E24 M4 T4c): the record, its map file
     /// and the packs' folder.
     record: Option<(PathBuf, PathBuf, PathBuf)>,
+    /// Play's battles by hand in an unattended run (E24 M5 T7b, play's `--by-hand`,
+    /// *provisional*): a live battle's humans take the window's mouse and keys, no presses.
+    pub(crate) by_hand: bool,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -183,6 +186,7 @@ impl Options {
         Ok(Self {
             id,
             record,
+            by_hand: false,
             keys,
             scale,
             vsync,
@@ -493,6 +497,7 @@ impl Options {
             mute,
             cues: None,
             record: None,
+            by_hand: false,
         }
     }
 }
@@ -1848,6 +1853,7 @@ pub(crate) fn window(
             });
             let run = battles::Run {
                 unattended,
+                by_hand: options.by_hand,
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
@@ -1991,6 +1997,7 @@ pub(crate) fn window(
             });
             let run = battles::Run {
                 unattended,
+                by_hand: false,
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };

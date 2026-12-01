@@ -588,6 +588,8 @@ pub fn live_walks(
 ) -> Result<(Vec<Move>, Vec<Found>), String> {
     let assets = painter.assets;
     let (bytes, raw) = read_map(map)?;
+    // stub: MCL-STUB-18 (the objects of tiles a walk reveals are the map file's until the next
+    // view: the reveal's own objects not laid over them)
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
@@ -757,14 +759,16 @@ fn taken_by<'e>(
 /// A live visit's first answer `answer` (its boxes and pictures the client's) with the record's
 /// facts (E24 M5 T4c, design §5.29, the facts audit): the hero's army's slots as the record's
 /// `StackChanged` tell them, the object taken only where the record's `ObjectRemoved` says
-/// ([`taken_by`]), on the mouse-over `hover`, `events` the answer's.
-fn as_recorded(answer: &mut Answer, events: &[GameEvent], hover: &Hover) {
+/// ([`taken_by`]), on the mouse-over `hover`, `events` the answer's and `walked` the visit's own
+/// (E24 M5 T7b: the engine takes a treasure chest off the map at the walk's end, before its
+/// choice opens, so the choice's answer tells no removal of its own).
+fn as_recorded(answer: &mut Answer, (events, walked): (&[GameEvent], &[GameEvent]), hover: &Hover) {
     let told = engine::visits::gain(events);
     if told.slotted {
         answer.gain.army = told.army;
         answer.gain.slotted = true;
     }
-    answer.taken = taken_by(hover, std::iter::once(events));
+    answer.taken = taken_by(hover, [events, walked].into_iter());
 }
 
 /// Where a record's `visit` is told and on what object (`engine::visits::lay`'s `object_at`; E24
@@ -2412,13 +2416,14 @@ impl<'a> Painter<'a> {
                     // Live, every reply kept, its facts the record's answer's (E24 M5 T4c: the
                     // slots joined, the object taken).
                     if open.is_some()
-                        && let Some((_, events)) = visit.and_then(|v| v.answers.first())
+                        && let Some(v) = visit
+                        && let Some((_, events)) = v.answers.first()
                     {
                         for kept in [&mut question.yes, &mut question.second, &mut question.no]
                             .into_iter()
                             .flatten()
                         {
-                            as_recorded(kept, events, hover);
+                            as_recorded(kept, (events, &v.events), hover);
                         }
                     }
                     // The battle the record's answer began (E24 M5 T6a, design §5.33; the record

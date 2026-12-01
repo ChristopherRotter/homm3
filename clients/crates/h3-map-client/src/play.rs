@@ -24,7 +24,9 @@
 //! plays it in a window and on a sound of its own, until the shell calls [`play`] (the client
 //! lane's move, its inbox); or, with `--turns`, headless: that many End Turns of the humans in turn
 //! through the hosted session (E24 M5 T3a), a line for each; or, with `--script`, headless: a
-//! script's lines played in turn (E24 M5 T7a, `crate::script`). `--records` writes each human's
+//! script's lines played in turn (E24 M5 T7a, `crate::script`). `--by-hand` (E24 M5 T7b) lets an
+//! unattended run's battles take the window's mouse and keys (a game played by hand under
+//! `--check`), not the unattended presses. `--records` writes each human's
 //! record at the end, as `h3-server record` names them, for the record player (`h3-map-view
 //! record`); `--replay` the game's adventure replay ([`HotSeat::replay`]).
 
@@ -467,6 +469,9 @@ pub struct Options {
     folders: Folders,
     /// Unattended for this many seconds; whether each frame is read back.
     run: Option<(u32, bool)>,
+    /// An unattended run's battles played by hand (E24 M5 T7b, *provisional*): their humans take
+    /// the window's mouse and keys, not the unattended presses.
+    by_hand: bool,
     /// Headless: this many End Turns of the humans in turn, no window.
     turns: Option<u32>,
     /// Headless: the script's file (E24 M5 T7a, `crate::script`), no window.
@@ -483,8 +488,8 @@ pub struct Options {
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
-    /// | --measure <s> | --turns <n> | --script <file>] [--records <dir>] [--replay <file>]
-    /// [--cues <file>]`.
+    /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--records <dir>]
+    /// [--replay <file>] [--cues <file>]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -493,7 +498,7 @@ impl Options {
         let (mut keys, mut bugs, mut install, mut folder, mut run) =
             (None, Bugs::Fixed, None, None, None);
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
-        let (mut cues, mut script, mut replay) = (None, None, None);
+        let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -528,6 +533,7 @@ impl Options {
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scale" => scale = Some(small(&value()?)?.clamp(1, 16)),
                 "--mute" => mute = true,
+                "--by-hand" => by_hand = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -552,6 +558,9 @@ impl Options {
         if script.is_some() && (run.is_some() || turns.is_some()) {
             return Err("play: --script runs no window and no --turns".into());
         }
+        if by_hand && run.is_none() {
+            return Err("play: --by-hand is for an unattended run (--check or --measure)".into());
+        }
         Ok(Self {
             map: map.ok_or("play: needs a map file")?,
             seed,
@@ -566,6 +575,7 @@ impl Options {
                 bugs,
             },
             run,
+            by_hand,
             turns,
             script,
             replay,
@@ -589,7 +599,7 @@ fn colours(list: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The game a map file begins under `rules`, as the shell's Begin makes it
-/// (`h3_battle_client::begin`): the map read and imported, its humans the import's or, given, only
+/// (`h3_client::begin`): the map read and imported, its humans the import's or, given, only
 /// those of `humans` (a colour the map gives the computer alone refused), validated by the engine;
 /// no names, the turn's duration `duration` (`turndur.txt`'s record).
 ///
@@ -707,6 +717,7 @@ fn in_window(
     let mut window_options =
         window::Options::for_play(game, &options.folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
+    window_options.by_hand = options.by_hand;
     let (mut lines, ok, end) = played(game, rules, hot, (&mut win, &mut sound), &window_options)?;
     // The sound handed back (the shell's to use again), as play promises.
     lines.push(format!(
@@ -1008,6 +1019,14 @@ pub(crate) mod tests {
         assert_eq!(
             (o.script, o.replay),
             (Some(PathBuf::from("s.txt")), Some(PathBuf::from("g.toml")))
+        );
+        assert!(!o.by_hand);
+        // E24 M5 T7b: an unattended run's battles by hand.
+        let o = Options::parse(&args(&["m.h3m", "--check", "60", "--by-hand"])).unwrap();
+        assert_eq!((o.run, o.by_hand), (Some((60, true)), true));
+        assert_eq!(
+            Options::parse(&args(&["m.h3m", "--by-hand"])),
+            Err("play: --by-hand is for an unattended run (--check or --measure)".into())
         );
     }
 

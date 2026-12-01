@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""A game played by hand in play's window (E24 M5 T7b, *provisional*; the runbook, "A game by hand
+in play"): `h3-map-view play` under Xvfb with --check and --by-hand, driven by xdotool from a
+command file, as a player's mouse and keys would drive it.
+
+  h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
+                [--upto <n>] [--keep]
+      Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
+      Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
+      <out> --replay <out>/game.toml` (the release build of clients/), its report in
+      <out>/play.txt (default clients/out/play; local, never in git); waits for its window and
+      plays the command file's lines in order (up to line <n> with --upto). Without --keep it
+      waits for play's end (the file's last `quit`, or the run's seconds) and prints the report's
+      last lines; with --keep play and the display are left running for `do`.
+  h3play.py do <command> [--append <commands>]
+      One command's line played in the running play's window (the next step found by looking at
+      it), and with --append written at the end of the command file.
+  h3play.py shot <name> [--out <dir>]
+      The display's screen as <out>/<name>.png.
+  h3play.py stop
+      Play and the display stopped.
+
+A command file's line (`#` starts a comment to the line's end; blank lines skipped):
+  click <x> <y>    the pointer moved to the window's point (x, y) at scale 1, then the left
+                   button pressed and released (SDL takes no synthetic click: `mousemove
+                   --window`, then a plain `mousedown`/`mouseup`, TRAPS "Driving the window")
+  move <x> <y>     the pointer moved there only
+  key <name>       the key (xdotool's name) held 0.3 s
+  wait <s>         that many seconds (a walk's steps, a box's opening, a hand-over's fade)
+  await <x> <y> <rrggbb> <s>
+                   until the window's point shows that colour, at most <s> seconds (an end the
+                   file cannot time: Auto Combat's button enabled, a battle's result window)
+  shot <name>      the screen as <out>/<name>.png
+  quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+
+Each command finds the window again first: play opens a new one for each view (TRAPS, "Driving
+the window"). Times are a player's: each line waits for what it starts to end before the next
+(the file's `wait`s), so a slower machine needs longer waits, never other commands.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+CLIENTS = HERE.parent
+DISPLAY = ":77"
+TITLE = "h3-map-view play"
+STATE = Path("/tmp/h3play.state")
+
+
+def env():
+    e = dict(os.environ)
+    e["DISPLAY"] = DISPLAY
+    return e
+
+
+def xdo(*args, check=True):
+    return subprocess.run(["xdotool", *args], env=env(), check=check, capture_output=True,
+                          text=True)
+
+
+def window(timeout=60.0):
+    """The window of play's current view: the last one of play's title on the display."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        found = xdo("search", "--onlyvisible", "--name", TITLE, check=False).stdout.split()
+        if found:
+            return found[-1]
+        time.sleep(0.5)
+    raise RuntimeError(f"no window `{TITLE}` on {DISPLAY} after {timeout} s")
+
+
+def display_up():
+    if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
+        return
+    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(50):
+        if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
+            return
+        time.sleep(0.2)
+    raise RuntimeError(f"Xvfb {DISPLAY} did not start")
+
+
+# Each verb and its arguments' count.
+VERBS = {"click": 2, "move": 2, "key": 1, "wait": 1, "await": 4, "shot": 1, "quit": 0}
+
+
+def parse(line):
+    """A command file's line as (verb, arguments), none for a blank or comment line; a point
+    outside the 800 × 600 window, a bad number or an unknown verb refused (ValueError)."""
+    text = line.split("#", 1)[0].strip()
+    if not text:
+        return None
+    verb, *args = text.split()
+    if VERBS.get(verb) != len(args):
+        raise ValueError(f"`{text}`: the verbs are {', '.join(VERBS)} with their arguments")
+    if verb in ("click", "move"):
+        x, y = (int(a) for a in args)
+        if not (0 <= x < 800 and 0 <= y < 600):
+            raise ValueError(f"`{text}`: outside the window")
+    if verb == "wait" and float(args[0]) < 0:
+        raise ValueError(f"`{text}`: a negative wait")
+    if verb == "await":
+        x, y = (int(a) for a in args[:2])
+        if not (0 <= x < 800 and 0 <= y < 600 and len(args[2]) == 6 and float(args[3]) > 0):
+            raise ValueError(f"`{text}`: a point, a colour rrggbb and a timeout")
+        int(args[2], 16)
+    return verb, args
+
+
+def pixel(x, y):
+    """The window's pixel at (x, y) as `rrggbb` (ImageMagick's `import` of one pixel)."""
+    out = subprocess.run(["import", "-window", window(), "-crop", f"1x1+{x}+{y}", "-depth", "8",
+                          "txt:-"], env=env(), capture_output=True, text=True).stdout
+    found = re.search(r"#([0-9A-Fa-f]{6})", out)
+    return found.group(1).lower() if found else None
+
+
+def command(line, out):
+    """One command file's line played; whether it was one (not blank)."""
+    parsed = parse(line)
+    if parsed is None:
+        return False
+    verb, args = parsed
+    text = " ".join([verb, *args])
+    if verb in ("click", "move"):
+        x, y = (int(a) for a in args)
+        xdo("mousemove", "--window", window(), str(x), str(y))
+        time.sleep(0.2)
+        if verb == "click":
+            xdo("mousedown", "1")
+            time.sleep(0.1)
+            xdo("mouseup", "1")
+            time.sleep(0.2)
+    elif verb in ("key", "quit"):
+        name = args[0] if verb == "key" else "Escape"
+        w = window()
+        xdo("keydown", "--window", w, name)
+        time.sleep(0.3)
+        # Quit's window is gone by its release: the release goes to the display.
+        if xdo("keyup", "--window", w, name, check=False).returncode != 0:
+            xdo("keyup", name, check=False)
+        time.sleep(0.2)
+    elif verb == "wait":
+        time.sleep(float(args[0]))
+    elif verb == "await":
+        # Until the window's point shows the colour (a button enabled, a result window open): an
+        # end whose time is not the file's to know (Auto Combat's battle, a computer's turns).
+        x, y, colour, timeout = int(args[0]), int(args[1]), args[2].lower(), float(args[3])
+        end = time.monotonic() + timeout
+        while pixel(x, y) != colour:
+            if time.monotonic() > end:
+                raise RuntimeError(f"({x}, {y}) not #{colour} after {timeout} s")
+            time.sleep(0.5)
+    elif verb == "shot":
+        out.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["import", "-window", "root", str(out / f"{args[0]}.png")], env=env(),
+                       check=True)
+    return True
+
+
+def run(opts):
+    out = Path(opts.out)
+    out.mkdir(parents=True, exist_ok=True)
+    binary = CLIENTS / "target/release/h3-map-view"
+    if not binary.exists():
+        sys.exit(f"{binary}: build it first (cargo build --release -p h3-map-client)")
+    lines = Path(opts.commands).read_text(encoding="utf-8").splitlines()
+    if opts.upto:
+        lines = lines[: opts.upto]
+    display_up()
+    args = [str(binary), "play", opts.map, "--install", opts.install, "--mute", "--scale", "1",
+            "--check", str(opts.seconds), "--by-hand", "--records", str(out),
+            "--replay", str(out / "game.toml")]
+    report = open(out / "play.txt", "w", encoding="utf-8")
+    play = subprocess.Popen(args, env=env(), stdout=report, stderr=subprocess.STDOUT,
+                            cwd=CLIENTS, start_new_session=True)
+    STATE.write_text(f"{play.pid}\n{out}\n", encoding="utf-8")
+    window(120.0)
+    time.sleep(3.0)
+    for k, line in enumerate(lines, 1):
+        if play.poll() is not None:
+            sys.exit(f"play ended before line {k}: {out / 'play.txt'}")
+        try:
+            command(line, out)
+        except Exception as e:
+            sys.exit(f"line {k} `{line}`: {e}")
+    if opts.keep:
+        print(f"play left running (pid {play.pid}); `h3play.py do <command>`, `h3play.py stop`")
+        return
+    try:
+        play.wait(timeout=opts.seconds + 60)
+    except subprocess.TimeoutExpired:
+        play.kill()
+    report.close()
+    text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
+    print("\n".join(text[-25:]))
+    sys.exit(play.returncode)
+
+
+def do(opts):
+    if not command(" ".join(opts.command), Path(opts.out)):
+        return
+    if opts.append:
+        with open(opts.append, "a", encoding="utf-8") as f:
+            f.write(" ".join(opts.command) + "\n")
+
+
+def stop(_opts):
+    if STATE.exists():
+        pid = int(STATE.read_text(encoding="utf-8").split()[0])
+        try:
+            os.killpg(pid, 15)
+        except ProcessLookupError:
+            pass
+    # The display's own Xvfb, its arguments matched whole (no `pkill -f`: it matches callers).
+    ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
+    for line in ps.splitlines():
+        pid, _, args = line.strip().partition(" ")
+        if args.split()[:2] == ["Xvfb", DISPLAY]:
+            os.kill(int(pid), 15)
+
+
+def main():
+    install = ROOT / "original-data/install"
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="what", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("commands")
+    r.add_argument("--map", default=str(install / "Maps/Judgement Day.h3m"))
+    r.add_argument("--install", default=str(install))
+    r.add_argument("--out", default=str(CLIENTS / "out/play"))
+    r.add_argument("--seconds", type=int, default=7200)
+    r.add_argument("--upto", type=int)
+    r.add_argument("--keep", action="store_true")
+    d = sub.add_parser("do")
+    d.add_argument("command", nargs="+")
+    d.add_argument("--append")
+    d.add_argument("--out", default=str(CLIENTS / "out/play"))
+    s = sub.add_parser("shot")
+    s.add_argument("name")
+    s.add_argument("--out", default=str(CLIENTS / "out/play"))
+    sub.add_parser("stop")
+    opts = parser.parse_args()
+    if opts.what == "shot":
+        command(f"shot {opts.name}", Path(opts.out))
+    else:
+        {"run": run, "do": do, "stop": stop}[opts.what](opts)
+
+
+if __name__ == "__main__":
+    if shutil.which("xdotool") is None or shutil.which("Xvfb") is None:
+        sys.exit("h3play.py needs xdotool and Xvfb")
+    main()

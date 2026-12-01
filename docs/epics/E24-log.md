@@ -4321,3 +4321,53 @@ coverage step, as the lane's notes say.
   End Turns with the replay verified, a line out of turn or reach, a battle by its commands then
   Auto Combat, a side that does not act, the shipped game; the command's script and replay), clippy,
   fmt, the map-client scope's verify (below).
+
+### M5 T7b — the whole game by hand in the window (2026-12-01)
+
+On `map-client/e24-m5-t7b`, from `master` at a39bc45 (#1288; T7a's #1289 merged). Original data
+staged from the user's repo folder at the start (58 files, all matching
+`sync/staged-sums-2026-11-25.txt`; the four manuals and three help files); the PC not needed after
+that. The setup's baseline passed fmt, clippy, the doc tests and deny and was stopped at its
+coverage step. The VM restarted once (a build lost, run again).
+
+- **Asked at the start** (the user): T7b kept whole (rejected: cut by mechanism, by days). Then, the
+  window found unable to hire (a dwelling's recruit question and hire window M7's notice,
+  `MCL-STUB-7`, its OK the offer declined), the game re-made with every dwelling's offer declined
+  (rejected: the recruit window built now, the divergence accepted). From `h3-map-view play`: the
+  shell's Begin does not host play yet (the client lane's PR #1290, then its "Begin calls play").
+- **Built** (design §5.39): `play --by-hand` (`battles::Run::by_hand`: an unattended run's live
+  battles take the window's mouse and keys, no presses); `clients/capture/h3play.py` (`run`, `do`,
+  `shot`, `stop`; `await` for a pixel's colour) and its `test_h3play.py`; the runbook's "A game
+  by hand in play"; `clients/map/games/judgement-day.window.txt` (the game's input, 486 lines);
+  `judgement-day.txt` re-made (88 lines played: 103 commands accepted, 1 refused, 2 battles; the
+  replay 128 commands, day 8, 0x4848a783813540f6; the day-8 battle's 14 lines a plain player's,
+  written with a scratch planner, not kept, which also gave each battle command's point by
+  `h3_view::mouse::click`); T7a's test's counts.
+- **Played** under Xvfb by hand from the command file, written a line at a time on the live
+  window (`h3play.py do --append`): 16 views, every frame read back exact, made afresh the same,
+  every change the headless loop's; the window's replay the script's byte for byte (`h3 adventure
+  verify`: ok), both humans' records byte for byte the headless script's; both played to their
+  end by `h3-map-view record` (Blue's: 1 of 2 battles handed over, `MCL-STUB-16`). Then, after
+  `master` was merged in (#1288's battle policy, #1290, #1291: the game's final hash unchanged,
+  the ruleset's hash new), the file played again alone from a fresh start: the same replay and
+  records as the headless script's, 16 views exact. Two first attempts failed for their waits (an
+  Auto Combat click before the human's turn, a Harpy's strike and return longer than 8 s): hence
+  `await` and 15 s a battle command.
+- **Found and fixed:** a click showed no path where the engine's path turns back beside its start
+  (`timeline::chain` finds two neighbours; the reach's paths now `in_order`, a unit test); a
+  treasure chest left drawn after its choice (the engine takes it at the walk's end, before the
+  choice: `paint::as_recorded` takes the visit's own events too; seen gone in the run again).
+- **Found and placed:** `MCL-STUB-17` (the Idols of Fortune's and the Mercenary Camp's visits tell
+  nothing: no box, the Camp's Attack on the panel only at the next view, the hint "not visited";
+  the record's `OnceMarkChanged`, `GainPrimary` unread), `MCL-STUB-18` (a walk's revealed tiles
+  show the map file's objects until the next view: a random monster's placeholder "MON 3", the
+  Griffins Blue beat still in Red's view; the engine's `GameReveal` names the objects); Blue's
+  day-8 cover with no "Blue's turn." box after its last hero was beaten (not read: T8's queue
+  entry). Watched: `SRV-STUB-3` (the other human's hero two tiles away not drawn, both humans);
+  `SRV-STUB-9` not (no hire left).
+- **Gates:** h3-map-view 589 and its integration tests (1 new: an engine path's order; the
+  hosted click falls back to `chain` for the tests' unordered paths), its coverage 100 % (32 452
+  lines, 18 516 regions, none missed, `H3_INSTALL` unset); h3-map-client 65 (the parse of
+  `--by-hand`; the shipped game's test with its new counts); `test_h3play` 2; clippy, fmt; the
+  map-client scope's verify (exit 2, no failing step). `--with-original-data` skipped (no engine
+  code changed).
