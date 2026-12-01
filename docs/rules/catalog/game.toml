@@ -1617,3 +1617,149 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E10-design.md section 6 (the views for the team; each PlayerView gains its team); ADR-0016 point 6; the command-end diff of SRV-Q26 (b)"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-END-001"
+title    = "A player with no hero and no town is defeated at a check"
+context  = "game"
+status   = "implemented"
+summary  = "At each check (GAM-END-006), every player not defeated is counted in id order by its heroes (on the map, a town's visitor too, and its towns' garrison heroes; a prisoner is nobody's, a tavern's heroes the pool's) and its towns: with no hero and no town it is defeated (`Defeat { day, why: NoHeroNoTown }`, GAM-END-003), whatever its days. A player with a town is never eliminated by the check (its days cleared, GAM-END-002); one with towns and no hero plays on. The original tells GENRLTXT 96 to the viewing player, else GENRLTXT 6 with the colour's crest: the clients' boxes from `PlayerDefeated` (design note §15). The fixtures' switch (`GameState::endless`, E10 decision 26) runs the check but defeats nobody. E10 T4 (`GameState::check_end`, `holds_town`, `has_hero`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 2; docs/exe/map.toml): scenario_condition_met 0x4F2CE0's colours' loop 0x4F2D87 to 0x4F2FA2 reads the player record's hero count (+0x1; a garrison hero not counted, its town held) and town count (+0x3E) for each colour not defeated (game +0x1F636): 0 and 0 calls player_defeated 0x4F11A0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Victory and Loss Conditions: the standard loss is losing the last hero while holding no town, or every town for seven days"
+  url        = "https://heroes.thelazy.net/index.php/Victory_conditions"
+  retrieved  = "2026-11-27"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp checkVanquished: no hero and no town (survey E10-teams.md section 8)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-11-27"
+  confidence = "medium"
+
+[[rule]]
+id       = "GAM-END-002"
+title    = "Seven of its own turns without a town defeat a player"
+context  = "game"
+status   = "implemented"
+summary  = "A player not defeated with heroes and no town at a check whose days were not counting has them set to 7 (`days_without_town`, the original's record +0x3D; `LastTownLost` told to it: the clients show GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`); at each of its turn ends, after that end's check, its days are lowered by one when above 0 (every player's, a computer's too; none once the game is over); at each of its turn starts with days counting, after its timed and town events, `DaysLeft { days }` is told to it (the clients' ArrayTxt 128, 129 at 1); at a check with its days at 0 and still no town it is defeated (`DaysOut`; the clients' GENRLTXT 8 or 9, in practice 9 with its own name, A-56, `ADV-QUIRK-60`). A town held at a check clears the days (a reset tells nothing). So a start without a town sets 7 at the first End Turn's check and shows 6 to 1, a town lost in an enemy's turn sets 7 silently and shows 7 to 1: seven of its own turns either way, the defeat at the first check after the seventh turn's end (D-80: the original's moment, VCMI defeats at that turn's end). The days are the player's own in the observation (`GameObservation::days_without_town`). The fixtures' switch keeps the days but defeats nobody. E10 T4 (`DAYS_WITHOUT_TOWN`, `count_down`, `tell_days_left`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 2): the check's table (+0x3D set to 7, cleared to -1 by a town, 0 defeats); next_player_turn 0x4C6FE0 lowers the outgoing player's +0x3D after its own check (0x4C7019, 0x4C7133 to 0x4C7147); player_turn_start 0x4CC7D0's box ArrayTxt 128 or 129 after the turn's events (0x4CC8DA to 0x4CCA87); recorded: the map client lane's game-week (Blue banished on day 8)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/processors/NewTurnProcessor.cpp onPlayerTurnEnded: daysWithoutCastle raised at each turn end without a town and checked at once, so the seventh turn's end defeats (survey E10-teams.md section 8; D-80, the original's moment followed)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-11-27"
+  confidence = "medium"
+
+[[rule]]
+id       = "GAM-END-003"
+title    = "A defeated player's things go neutral and it leaves every loop"
+context  = "game"
+status   = "implemented"
+summary  = "A player defeated at a check (GAM-END-001, -002) has, in the original's order: its defeat set (the day, why; public in `PlayerView::defeated`) and `PlayerDefeated` told to every player; its own open decisions and held rests dropped (*agent's call*: a level-up it won in an enemy's turn would hold the game); its Shipyards, then its mines and Lighthouses (their guards kept), dwellings (the towns' dwelling counts following, ADV-OWN-004) and map garrisons (their armies kept) made neutral, each in object order and told as `ObjectFreed` to the players that see it and to the old owner, each freed garrison's view told as after a capture; its heroes from the last of its list to the first off the map into the pool by E09's leave (`HeroRemoved`, a boat freed, one creature of the first starting stack, spell points full, artifacts kept); its two tavern offers freed into the pool (a returned hero too; `TavernOffered` with none for each slot emptied). Not touched: its treasury, its marks, its artifacts on the map, its towns (it holds none). When its turn is running it ends at once (`TurnEnded`), the group's turn going on with the others; when nobody of the group acts the turn passes on in the same command. From then it acts no more (`NotYourTurn`; a system command for it `Defeated`) and is in no loop over the players: the turn order, the day's income, the week's tavern heroes, the Thieves' Guild's rows (`ThievesGuildView::of` lists the players shown), the market's recipients (a transfer to it refused, `MarketError::Recipient`). The computer's own readers are E31's. E10 T4 (`GameState::defeat`, `defeat::steps`, `AdventureState::free_owned`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 3, player_defeated 0x4F11A0 read whole): battle_retreated and battle_surrendered cleared, the defeated byte set (game +0x1F636 + colour), set_shipyard_owner 0x4C6A30, set_mine_owner 0x4C66E0, set_dwelling_owner 0x4C67B0, garrison_set_owner 0x4C6960 with -1, hero_leave_game 0x4D9EC0 from the list's last, the two tavern offers (+0x28, +0x2C) freed; the defeated bytes' readers next_player_turn 0x4C70BB, player_daily_income 0x4B8B03, new_day_week_events 0x4C8A85, thieves_guild_fill 0x5DDDB9, market_window_run 0x5EA315"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/GameStatePackVisitor.cpp, server/CGameHandler.cpp: a defeated player's heroes removed, then every object it owns made neutral, towns included (survey E10-teams.md section 8; D-81: the same for the standard defeat)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/CGameHandler.cpp"
+  retrieved  = "2026-11-27"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md section 11; ADR-0017 point 3 (a player that left the game); E10 T4's agent's calls (a defeated player's decisions and rests dropped; the turn passed on in the same command)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-END-004"
+title    = "The game ends by conquest when one team is left with a human"
+context  = "game"
+status   = "implemented"
+summary  = "After a check's eliminations, with `left` the players not defeated: when `left` is one team and a human is among it, the game is over (`GameResult { winner: Some(team), why: Conquest }`; the clients show GENRLTXT 660 to its humans; a defeated ally is of the winning team, the clients decide what it shows). A game built with one team (one player alone, or every player allied) ends so at its first check (E10 decision 27, the original's verdict). A game built with no human player (a flag of the build, so a hand-over's cleared flags do not count) plays to one team, which wins by conquest without a human (*agent's call*, design note §12). Increment 2's special conditions come before it. The fixtures' switch gives no verdict. E10 T4 (`verdict`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.2): the verdict 0x4F2FF4 to 0x4F3299, no enemy of the viewing player's team left: victory_by_conquest 0x69951C, the end with the result 1, GENRLTXT 660"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/gameState/CGameState.cpp: the standard victory when the players still in the game are all of one team, its allies winning too (survey E10-teams.md section 8)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/gameState/CGameState.cpp"
+  retrieved  = "2026-11-27"
+  confidence = "medium"
+
+[[rule]]
+id       = "GAM-END-005"
+title    = "The game ends when no human is left"
+context  = "game"
+status   = "implemented"
+summary  = "After a check's eliminations, when no player among `left` (those not defeated) is human, the game is over (`GameResult { winner, why: NoHumanLeft }`), the winner the one team left when `left` is one team (computers only), else none; nobody left ends any game without a winner (*agent's call*). The original's end once no colour a human plays is in the game, whatever computer teams remain (D-84; the human's screen the original's loss either way). A game built with no human never ends by this rule (GAM-END-004). E10 T4 (`verdict`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.2): with no colour not defeated a human here, the end with the result 0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 14 (D-84: the original's end; the result naming the team left when the players left are one team)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-END-006"
+title    = "The game checks its end at the original's moments"
+context  = "game"
+status   = "implemented"
+summary  = "The check (eliminations in id order, GAM-END-001 and -002, then the verdict, GAM-END-004 and -005) runs (1) after every command and system command the game accepted but `EndTurn` (the player's and the system's), whatever the sink, after the command's rests and the command-end tells, so `GameOver` is its last event; (2) at each turn's end after `TurnEnded` and before the outgoing player's count-down; (3) at a human player's turn start after `TurnStarted` and before the turn's timed events, never at the game's first turn (A-57, `ADV-QUIRK-61`: a start without a town is warned at the first End Turn); a computer's turn start runs none. It is idempotent, does nothing once the game is over, and none while a battle decision is open (*agent's call*: the engine's battle spans several commands where the original's is one action, which its check follows; the command that ends it is checked). So a days' defeat lands at the first check after the seventh turn's end: the next player's turn end, a human's turn start, or the next player's first command. A game made endless (the fixtures' switch, E10 decision 26: `GameState::endless`, `h3 adventure run --endless`, replay format v32's `endless`) runs every check and keeps the days but defeats nobody and gives no verdict; a hosted or shipped map's game never is. E10 T4 (`check_end`; `apply`, `end_turn`, `start_group`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.1): scenario_condition_met 0x4F2CE0's 37 calls, after everything that can change a hero's or a town's count or an owner, at each turn's end in next_player_turn 0x4C6FE0 (0x4C7019) and at a human's turn start in player_turn_start 0x4CC7D0 (0x4CC831); play_run 0x4EFC58 runs no check at the first turn's start"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decisions 11 and 13 (D-80, A-57); E10 decision 26 (the fixtures' switch); E10 T4's agent's call (no check while a battle is open)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-END-007"
+title    = "After the end every command is refused"
+context  = "game"
+status   = "implemented"
+summary  = "The check that ends the game sets its result (public: `GameObservation::result`), ends every running turn without `TurnEnded`, drops every open decision and held rest (a level-up, the capture's town: the original shows no town screen after a capture's check), then tells `GameOver { result }` to every player; the command that ended it keeps its events up to the check. From then every command and system command is refused (`GameCommandError::GameOver`, checked first, nothing changed), `legal_commands` is empty for every actor, the game waits for nobody (`waiting_for` none), no turn, day or count-down advances, and `events_today` is empty. E10 T4 (`end`, `is_over`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.3): scenario_ended 0x6972B8's 36 readers stop the adventure manager, the town visit after a capture's check (0x4AB1DC, 0x4AB389), new_day's week and month, next_player_turn after its checks, the computer's turn"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md section 13 (every open decision dropped: agent's call); ADR-0004 (a rejected command changes nothing)"
+  confidence = "high"

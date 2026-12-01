@@ -52,6 +52,18 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
+  your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
+  one with heroes and no town after seven of its own turns; conquest, no human left; every command
+  refused after `GameOver`). Until E10 T6 gives the env its terminal, `AdventureEnv` builds its games
+  endless (`GameState::endless`, E10 decision 26: the checks run and keep the days, nobody is
+  defeated), so no env game ends; T6 removes that and reports the result. Your
+  `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) makes its one-player game endless
+  (decision 27: a one-team game ends at its first check). For E31: a defeated player's hero list is
+  empty (its heroes in the pool); the comments "none is defeated before E10" at
+  `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
+  holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
+
 - 2026-11-30 (the battle lane, E26's checkpoint and closure, `battle/e26-closure`, `cross-lane`
   for your records; **yours: re-baseline `batch-system-neutral-v1`**): `h3_battle_ai::POLICY_VERSION`
   is 20. A hypnotized shooter leaves itself out of its targets (BAT-STUB-18), and the fair actor

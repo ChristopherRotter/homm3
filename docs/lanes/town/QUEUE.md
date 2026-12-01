@@ -30,6 +30,18 @@ increment 6 closed, increment 7 refined.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
+  E10 decisions 17, 25; **in your paths, for your review; please say here if it crosses your
+  plans**): a defeated player (GAM-END-003) leaves your loops: `town/tavern.rs` (the week's fill
+  skips it, draws nothing for it; `free_offers`: its two tavern offers freed into the pool, a returned
+  hero too, `TavernOffered` with none told per emptied slot), `town/pool.rs` (the offers' release),
+  `town/thieves.rs` (`ThievesGuildView::of`: the players shown, places and players now by position in
+  `of`, a defeated player not a row; on the wire `ThievesGuild::of`, protocol v92), and its heroes
+  leave by your `town::leave::leave` with `Leave::Gone` (called, not changed). Tests: your
+  `town/tests/hire/map.rs` adapted, the ally tests' games made one-team endless
+  (`learn::game`: E10 decision 27, a one-team game ends at its first check; decision 26, the
+  fixtures' switch `GameState::endless`). Your `TWN-TAV-002`, `-006`, `-008` sites name GAM-END-003.
+
 - 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
   T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an

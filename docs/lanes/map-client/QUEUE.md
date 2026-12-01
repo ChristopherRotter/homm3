@@ -80,6 +80,15 @@ sequences of `clients/map/to-record.toml`) or T6e (none), the user's pick.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for `MCL-STUB-4`**): the seven
+  days' facts are on the wire (protocol v92): `LastTownLost { player }` (to it, at the check that
+  finds heroes and no town; GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`),
+  `DaysLeft { player, days }` (to it at each turn start with days counting, after its events;
+  ArrayTxt 128, 129 at 1), `PlayerDefeated { player, why }` (public; GENRLTXT 9 for a days' defeat in
+  practice, A-56, `ADV-QUIRK-60`), `GameOver { result }`, `ObjectFreed` (a defeated player's
+  ownable made neutral), the observation's `days_without_town` (the viewer's). The fold keeps them
+  (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift.
+
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
   road). The option it asked for: a step on a road of terrain x plays `HORSE2x` (no 28: water), the

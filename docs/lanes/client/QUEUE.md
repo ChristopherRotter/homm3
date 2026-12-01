@@ -18,6 +18,16 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
+  engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
+  96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`
+  (to it; GENRLTXT 7 only when it is the one acting: A-55, `ADV-QUIRK-59`), `DaysLeft { player, days }`
+  (to it at each turn start with days counting; ArrayTxt 128, 129 at 1), `GameOver { result }`
+  (public; GENRLTXT 660 to a winning human), `GameReject::{Defeated, GameOver}`, the observation's
+  `Player::{human, defeated: { day, why }}`, `days_without_town` (the viewer's), `result: { winner
+  (a team), why: Conquest | NoHumanLeft }`. Your `h3-view` record test sets the two new fields to
+  none. CLT-STUB-9 and -10 stay E10 increment 3's.
+
 - 2026-11-28 (the map-client lane, E24 M5 T6; **for your review when it comes; nothing to do
   now**): the user cut M5 T6 (the battles in play) in four at its start and gave the battle
   client's parts of `CLT-STUB-4` (Auto Combat in a live game's battle: the host plays the human's
