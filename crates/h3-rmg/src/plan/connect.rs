@@ -1071,7 +1071,7 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// RMG-QUIRK-4; the original's row wraps), passed. Whether a guard was placed.
     // rule: RMG-CON-019
     fn monolith_border_guard(&mut self, [x, y, z]: [i32; 3], tent: usize) -> bool {
-        if let Err(zone) = join(self.stream, self.input, self.cells) {
+        if let Err(zone) = join(self.stream, self.input.gens, self.input.objects, self.cells) {
             self.input.objects.fail(ObjectFault::NoEmptyCell { zone });
         }
         // The anchor is on the map, its zone generator's box's.

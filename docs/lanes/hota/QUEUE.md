@@ -14,4 +14,13 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
+- *(2026-12-01, shared, E18's refinement, Q60)* **E18 is refined** (`docs/epics/E18-extensions.md`):
+  the ADR (ADR-0031) and the shared core (the packs' ranking, game options, switches) are built
+  now on synthetic packs; toggles are game options at setup; editions and extensions share one
+  switch mechanism.
+  M2's E18 block now means E18's T3 (the ranking) and T4 (the options) for T2b; T2a needs
+  nothing of E18's. E34 decision 3's "reading to confirm" is settled: each alone stays truthful to
+  its original, and WoG's features are **absent** on HotA's content (decision 1). Amend E34's
+  decision 3 and the queue's block notes at the lane's next session.
+
 - *(2026-11-30, from the wog lane, E35 T1e, WOG-Q4)* **HotA's column of the switch table, and the user's precedence model; for E18's refinement.** E35's survey `docs/rules/surveys/E35-wog.md` §5.2 lists 13 proposed switches (`switch.battle.luck`, `.shackles`, `switch.game.starting_army`, `switch.town.starting_dwellings`, `switch.adventure.dwelling_growth`, `.hill_fort`, `.specialist_upgrades`, …) with SoD's rule ids and ERA's variant; **HotA's column** comes from your survey (HT-42, -47, -52, -54, -60, -61, -62) and is yours to confirm or correct. The user's answer (E35 decision 14): **E18 settles the mechanism**; the user envisions **an override precedence for expansions**: when two packs change the same game aspect the last applied wins; the user ranks WoG and HotA in a game with both; a higher pack's feature behind a toggle that is off in the profile lets the lower pack's be used, then SoD's. WoG's requirements for E18: §5.1 (W1 to W19, cross-referenced to your (1) to (8); W18 and W19 the combined game's ids and content gaps). Q-0003 (no luck without a hero) is subsumed by HotA's luck variant.
