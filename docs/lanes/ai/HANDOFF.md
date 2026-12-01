@@ -38,7 +38,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (T2j), #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f), #1197 (T2e), #1192,
   #1190 (T2d), #1184 (T2c), #1177 (T2b), #1172 (T2a), #1163 (the shared module PR).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
-  block), replay format v32 (CLT-Q40), the adventure env's action encoding v24 (E09 T59a), C ABI
+  block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 2 and memory
   encoding v6 (`MEMORY_ENCODING_VERSION`, E31 T2j: the walk, the selection and its kept danger map) (`docs/08-work-process.md`,
   "Versions"). Next ids: AI-Q47, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-27;
