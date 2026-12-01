@@ -1904,7 +1904,8 @@ pub(crate) mod tests {
             played.visits.into_iter().find(|v| v.walk == 0).unwrap()
         };
         for (name, object, template, class, rest) in kinds {
-            let file = MapFile::with(name, &guarded(&object), &[&template]);
+            // A file of its own (the question's test writes the same names alongside).
+            let file = MapFile::with(&format!("rest-{name}"), &guarded(&object), &[&template]);
             let bytes = std::fs::read(&file.0).unwrap();
             let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
             let mut hot = HotSeat::start(&game, &rules).unwrap();
@@ -1981,7 +1982,7 @@ pub(crate) mod tests {
              { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\n\
              view = [0, 0, 0]\nobjects = [{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
              guards = { army = [[13, 30]], text = \"Fight?\" } }]\n";
-        let file = MapFile::with("lost", weak, &[&gold]);
+        let file = MapFile::with("rest-lost", weak, &[&gold]);
         let bytes = std::fs::read(&file.0).unwrap();
         let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
@@ -1999,7 +2000,7 @@ pub(crate) mod tests {
         assert_eq!((lost.winner, lost.after), (1, AfterBattle::Lost));
         // An event's guards: fought at once on its tile, no question; told as a find's fight.
         let object = format!("{{ def = \"AVZevnt0.def\", at = [5, 4], {gold_reward}, {bare} }}");
-        let file = MapFile::with("event", &guarded(&object), &[&event]);
+        let file = MapFile::with("rest-event", &guarded(&object), &[&event]);
         let bytes = std::fs::read(&file.0).unwrap();
         let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
