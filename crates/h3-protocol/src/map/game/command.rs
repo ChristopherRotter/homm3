@@ -136,7 +136,7 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     player: player.raw(),
                     command: from_engine::command(command),
                 },
-                // E10 T6a (v93).
+                // E10 T6a (v94).
                 EngineSystem::HandOver { player } => SystemCommand::HandOver {
                     player: player.raw(),
                 },
@@ -453,7 +453,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 player: PlayerId::new(player),
                 command: battle_to_engine(command),
             },
-            // E10 T6a (v93).
+            // E10 T6a (v94).
             SystemCommand::HandOver { player } => EngineSystem::HandOver {
                 player: PlayerId::new(player),
             },
@@ -781,7 +781,7 @@ pub fn reject(error: GameCommandError) -> GameReject {
             player: player.raw(),
         },
         E::GameOver => GameReject::GameOver {},
-        // E10 T6a (v93).
+        // E10 T6a (v94).
         E::NotHuman(player) => GameReject::NotHuman {
             player: player.raw(),
         },

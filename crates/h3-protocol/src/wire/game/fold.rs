@@ -521,7 +521,7 @@ impl GameObservation {
                 self.decision = None;
                 self.battle = None;
             }
-            // E10 T6a (v93, GAM-END-008): the player a computer from then; its turn, decisions
+            // E10 T6a (v94, GAM-END-008): the player a computer from then; its turn, decisions
             // and pieces stay.
             GameEvent::PlayerHandedOver { player } => {
                 if let Some(view) = self.players.get_mut(usize::from(player)) {

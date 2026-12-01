@@ -363,7 +363,7 @@ pub enum GameEvent {
     GameOver {
         result: GameResult,
     },
-    // E10 T6a (v93): a human player's colour handed to the computer (GAM-END-008, public).
+    // E10 T6a (v94): a human player's colour handed to the computer (GAM-END-008, public).
     PlayerHandedOver {
         player: u8,
     },

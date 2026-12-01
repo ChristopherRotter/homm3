@@ -250,7 +250,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
                 player,
                 command: h3_battle::Command::Defend,
             },
-            // E10 T6a (v93): the host's hand-over.
+            // E10 T6a (v94): the host's hand-over.
             SystemCommand::HandOver { player },
         ]
         .map(GameCommand::System),
@@ -495,7 +495,7 @@ fn every_rejection() -> Vec<GameCommandError> {
     errors.push(E::AllyHero(HeroId::new(6)));
     // E10 T4 (v92): a system command for a defeated player; the game over.
     errors.extend([E::Defeated(PlayerId::new(2)), E::GameOver]);
-    // E10 T6a (v93): a hand-over of a player that is not human.
+    // E10 T6a (v94): a hand-over of a player that is not human.
     errors.push(E::NotHuman(PlayerId::new(3)));
     errors
 }

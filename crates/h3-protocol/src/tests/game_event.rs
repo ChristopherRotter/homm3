@@ -1857,7 +1857,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 why: EndReason::NoHumanLeft,
             },
         },
-        // E10 T6a (v93): the host's hand-over, public.
+        // E10 T6a (v94): the host's hand-over, public.
         GameEvent::PlayerHandedOver { player: P0 },
     ]);
     events.extend(
@@ -2259,7 +2259,7 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
         // E10 T4 (v92): public.
         "PlayerDefeated",
         "GameOver",
-        // E10 T6a (v93): public.
+        // E10 T6a (v94): public.
         "PlayerHandedOver",
     ]
     .map(String::from)
