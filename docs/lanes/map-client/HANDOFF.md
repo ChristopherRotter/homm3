@@ -63,6 +63,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-01, E24 M5 T8** (in progress; kept whole by the user; the checkpoint waits for the
+  client lane's "Begin calls play"). Done: T7b's missing cover box fixed (a live view took the
+  record player's Enter for a new week's message, design §5.40); reviewers R1, R2, R3, R5 (their
+  findings in the branch's review notes once committed; until then the session's sandbox).
+  Next: R6, R4; fixers F1 (session) under way, then F2 (input), F3 (boxes), F5 (battles), F6, F4;
+  the review list; the window game again under Xvfb; `drawn`; the checks. Branch
+  `map-client/e24-m5-t8`.
+
 - **2026-12-01, E24 M5 T7b** (one session; kept whole by the user). The window cannot hire (the
   recruit question an M7 notice): the user chose the game re-made with every dwelling's offer
   declined (new day-8 battle lines). `play --by-hand` (a `--check` run's battles take the mouse),
@@ -78,12 +86,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   and its records equal to `h3-server record`'s; `MCL-STUB-16` (the record player's defended
   battle). The PC was needed only for the first minutes (58 originals staged, sums checked).
   PR #1289.
-
-- **2026-12-01, E24 M5 T6d and T6e** (one runner session, four workers in turn: T6d kept whole,
-  T6e cut in three by the user). T6d: Auto Combat in play (design §5.36), PR #1277 merged. T6e
-  (design §5.37): the guards' questions asked in play and their OK the battle (MCL-Q84), each
-  object's rest after it and an event's guards as a find (MCL-Q85, `MCL-STUB-14`), the record
-  player's guards', events' and zone entries' battles by the switch as play's (`MCL-STUB-15`; a
-  guarded Pandora's Box left drawn after its rewards found under Xvfb and fixed; MCL-Q48 added
-  to). Each kind played under Xvfb with `--check` exact; `drawn` as recorded. The VM restarted
-  once (T6e2's worker resumed). PR #1285.
