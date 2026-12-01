@@ -20,8 +20,9 @@
 //! cells of no zone, the islets, the zones' free cells joined, the water shores sealed; E14 T4c);
 //! step 6's connections by land, by a shipyard and by gates with their guard monsters
 //! ([`Connected`], [`Monster`], E14 T4d1), by monoliths and their Border Guards (E14 T4d2);
-//! step 7, the junction zones' paths (E14 T4e). The other steps come with increments 5 and 6,
-//! the writer's content with 7.
+//! step 7, the junction zones' paths (E14 T4e); step 8, the mines with their guards and
+//! resources ([`Mined`], E14 T5b). The other steps come with increments 5 and 6, the writer's
+//! content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -48,6 +49,7 @@ mod generate;
 mod guards;
 mod junctions;
 mod layout;
+mod mines;
 mod objects;
 mod painter;
 mod part;
@@ -72,6 +74,9 @@ pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
+};
+pub use mines::{
+    Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
 };
 pub use objects::{
     NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, SITE_PROTOTYPE_CHOICE, Shape,
