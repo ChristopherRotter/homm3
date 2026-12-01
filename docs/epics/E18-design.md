@@ -61,7 +61,7 @@ inbox note), not in E18.
 - **Recording (T4, cross-lane by the user's consent, Q61):** the replay header (`h3-sim`'s
   `ReplayHeader`, the adventure's in `h3-sim/src/adventure/replay.rs`), the replay and scenario
   files (`h3-files`, its `adventure/` part) get the chosen options that differ from their
-  defaults, as `(key, value as text)` in key order. Absent means none: every file written
+  defaults, as `(key, OptionValue)` in key order (typed: TOML bool, integer, string). Absent means none: every file written
   today reads unchanged and every golden replay stays byte-identical (no format bump, no
   re-record). Loading passes the header's pack ids as the ranking and its options to
   `RulesetSetup`. The server's manifest and lobby (`h3-protocol`) are the server lane's: an inbox

@@ -28,6 +28,7 @@ mod error;
 mod flags;
 mod heroes;
 mod key;
+mod options;
 mod overlap;
 mod pack;
 mod quirks;
@@ -54,6 +55,9 @@ pub use heroes::{
     SpellId, SpellSchool, StartingStack,
 };
 pub use key::{ContentKey, KeyError};
+pub use options::{
+    GameOption, OptionDecl, OptionHandle, OptionKind, OptionRequirement, OptionValue,
+};
 pub use overlap::Overlap;
 pub use pack::{
     ArtifactDef, ArtifactSlotDef, ArtifactSlotOverride, ContentPack, CreatureDef, CreatureInfoDef,
