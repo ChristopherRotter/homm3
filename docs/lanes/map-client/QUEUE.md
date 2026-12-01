@@ -73,7 +73,11 @@ since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick
   (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift. **In your paths (`cross-lane`):**
   `h3-map-view`'s `tests/engine.rs` `session_records` hosts its game by `GameSession::start_endless`
   (the fixtures' switch, E10 decision 26: the map's players hold no town, so the game would end
-  after seven of their turns), one line.
+  after seven of their turns), one line; `h3-map-client`'s hot seat test
+  `two_humans_battle_is_played_by_both_through_one_seat` (your E24 M5 T6c, merged from `master`)
+  now expects no turn to run on after the battle: on the duel map the loser holds no town and loses
+  its only hero, so it is out at the battle's check and the game is over (a hosted game ends by the
+  rules; `HotSeat::returned` is `None`). Your end screens and boxes come with that.
 
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
