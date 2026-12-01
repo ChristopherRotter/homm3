@@ -626,8 +626,8 @@ same record (the day's construction, the available creatures, the guild's spells
    the next at merge: 92 → 93) and the env's action encoding (the AI lane's, 26 → 27), each
    `cross-lane` (ADR-0017 points 8, 9); `h3-harvest`'s roles and parameters (the battle lane's,
    `cross-lane`). `shared/` (E09 T65): `TWN-QUIRK-24`'s flag
-   `quirk.town.lighthouse_every_owner` (`QuirkFlag(70)`, the registry's next position, its 71st
-   since the rmg lane's flags 56 to 69; the profiles' ruleset hashes move), added by E09 T65 once
+   `quirk.town.lighthouse_every_owner` (`QuirkFlag(73)`, the registry's next position, 73, after
+   the rmg lane's 56 to 72; the profiles' ruleset hashes move), added by E09 T65 once
    batch TWN-7's TWN-7-6 confirmed T-30 (E09 T64); no new stream. Each number is the
    next at merge, in merge order with the adventure lane's open work (E10 T4, the game state hash
    v43): the second to merge rebases and bumps again.
