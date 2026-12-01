@@ -56,12 +56,14 @@ pub struct TurnArt {
 
 /// The string catalogue's keys the turn shows (`clients/text/keys.toml`); the names are the
 /// `week-name`, `month-name` and `creature` families' ([`week_key`], [`month_key`]).
-pub const KEYS: [&str; 8] = [
+pub const KEYS: [&str; 10] = [
+    "map.turn.attacked",
     "map.turn.end",
     "map.turn.hand-over",
     "map.turn.month",
     "map.turn.month-creature",
     "map.turn.plague",
+    "map.turn.under-attack",
     "map.turn.week",
     "map.turn.week-creature",
     "map.turn.week-deity",
@@ -117,6 +119,34 @@ pub fn question(texts: &Catalogue) -> String {
 #[must_use]
 pub fn hand_over(texts: &Catalogue, name: &str) -> String {
     texts.text("map.turn.hand-over", &Args::new().text("player", name))
+}
+
+/// What a computer's attack on a hot seat's human attacks (E24 M5 T6c, design §5.34: the word of
+/// `adventure_battle` 0x4AE1C5 to 0x4AE1ED).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Attacked {
+    /// A town (a siege, whoever defends it).
+    Town,
+    /// A hero (on the map, or a town's visitor fought alone).
+    Hero,
+    /// Anything else: a garrison, a human's guarded mine (MCL-Q80).
+    Garrison,
+}
+
+/// A computer's attack on a hot seat's human's text (E24 M5 T6c, design §5.34: GENRLTXT 48 at
+/// 0x4AE21D with the defender's owner's `name` and the word of what is attacked).
+#[must_use]
+pub fn under_attack(texts: &Catalogue, name: &str, kind: Attacked) -> String {
+    let context = match kind {
+        Attacked::Town => "town",
+        Attacked::Hero => "hero",
+        Attacked::Garrison => "garrison",
+    };
+    let word = texts.text("map.turn.attacked", &Args::new().context(context));
+    texts.text(
+        "map.turn.under-attack",
+        &Args::new().text("player", name).text("kind", &word),
+    )
 }
 
 /// A hot seat's human's name as its hand-over shows it (E24 M5 T5, design §5.31:
@@ -271,16 +301,18 @@ pub fn placed(
 
 /// A computer player's walks in the turn `turns[at]` (E24 M4 T1b2, *provisional*: M4's scripted
 /// walks; Part B the engine's moves): none unless its window is another player's (kind 5). Its one
-/// hero (the map's only hero of its colour, its kingdom's selected one) and its steps, the
-/// recording's `hero` lines (`lines`, [`crate::sequence::Sequence::heroes`]) from the turn's
-/// millisecond to the next turn's.
+/// walking hero (its kingdom's selected one: the map's only hero of its colour; since E24 M5 T6c
+/// with several, the one of the selected hero's type by `types`, each map hero's type, the
+/// mouse-over's facts') and its steps, the recording's `hero` lines (`lines`,
+/// [`crate::sequence::Sequence::heroes`]) from the turn's millisecond to the next turn's.
 ///
 /// # Errors
-/// A computer's turn with other than one hero, or none selected.
+/// A computer's turn with none selected, or with a selected hero the map does not hold by its
+/// colour (and its type among several).
 pub fn walks(
     turns: &[Turn],
     at: usize,
-    map: &[LiveHero],
+    (map, types): (&[LiveHero], &[u8]),
     lines: &[(u32, Hero)],
 ) -> Result<Vec<Steps>, String> {
     let Some(turn) = turns
@@ -295,12 +327,20 @@ pub fn walks(
         .filter(|(_, h)| h.owner == turn.player)
         .map(|(i, _)| i)
         .collect();
-    let (&[hero], 1, Selected::Hero(slot)) =
-        (&own[..], turn.kingdom.heroes.len(), turn.kingdom.selected)
-    else {
+    let walking = match (turn.kingdom.selected, &own[..]) {
+        (Selected::Hero(slot), &[hero]) if turn.kingdom.heroes.len() == 1 => Some((hero, slot)),
+        (Selected::Hero(slot), _) => turn.kingdom.heroes.get(slot).and_then(|chosen| {
+            own.iter()
+                .copied()
+                .find(|&i| types.get(i) == Some(&chosen.portrait))
+                .map(|hero| (hero, slot))
+        }),
+        _ => None,
+    };
+    let Some((hero, slot)) = walking else {
         return Err(format!(
             "the computer's turn at {} ms: {} heroes of its colour on the map, {} in its \
-             kingdom (one hero, selected, is built)",
+             kingdom (its selected one by its type is built)",
             turn.at,
             own.len(),
             turn.kingdom.heroes.len()
@@ -320,6 +360,7 @@ pub fn walks(
         sea: Vec::new(),
         ends: Vec::new(),
         seen: None,
+        defend: None,
     }])
 }
 
@@ -444,6 +485,7 @@ pub fn record_walks(
                 sea,
                 ends,
                 seen: Some(chosen),
+                defend: None,
             })
         })
         .collect()

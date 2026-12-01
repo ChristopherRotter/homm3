@@ -2,6 +2,20 @@
 //! element's side of a host's whole game (an in-process `h3_protocol::session::game::GameSession`,
 //! the map client's), as a seat on a server is the window's side of a server ([`crate::online`]).
 //!
+//! - **Two humans** (E24 M5 T6c, `CLT-STUB-5` lifted; the map client lane's design §5.34): a
+//!   battle between two of a hot seat's humans is one combat screen played by both
+//!   ([`GameSeat::both`]): the host hands the seat each player's messages in the order it
+//!   delivered them ([`GameSeat::receive`] the record's player's, the attacker's, the original's
+//!   viewing player in a hot seat; [`GameSeat::receive_other`] the other's). The record shown is
+//!   the first player's, the other player's turns, acceptances and refusals read into it in their
+//!   place, so each turn is the acting side's, its command sent as that side's player's
+//!   ([`ToHost`]'s `side`), its queries asked for that side; the turn's own view (its hero's
+//!   spell book) is that side's player's opening ([`Remote::turn_opening`]). Both sides are human
+//!   here ([`Remote::humans`]): the panel in the acting side's colours, Auto Combat disabled,
+//!   Surrender and Retreat by the acting side's rights, the winner's result window alone.
+//!   *Provisional*: the events drawn are the record's player's (a side's hidden obstacles and a
+//!   Faerie Dragon's drawn spell as that player sees them).
+//!
 //! - **In:** the host hands the seat its player's messages as they come ([`GameSeat::receive`]),
 //!   from the game's start or from the `GameEvents` whose `BattleStarted` begins the battle. The
 //!   seat follows the last battle that opened in them (E17 M7 T4, R3-3: the battles done before
@@ -11,8 +25,8 @@
 //!   the seat: one seat for each battle a host shows), it stays on that battle: past the message
 //!   right after its end (its last snapshot, once the game sends it) it reads nothing more.
 //! - **Out:** what the battle sends goes to the host ([`GameSeat::take_outgoing`]): its human
-//!   side's commands, as the player's `GameCommand::Battle` numbered by the seat (the host plays
-//!   each as that player's with its number, which the game's answer echoes), and each turn's
+//!   side's commands, as the side's player's `GameCommand::Battle` numbered by the seat (the host
+//!   plays each as that player's with its number, which the game's answer echoes), and each turn's
 //!   queries of its casts' targets, which the host answers ([`GameSeat::answer`]: an in-process
 //!   host from its battle's state, `h3_protocol::map::query`; the whole game's protocol has no
 //!   query yet). A turn is played once every query it asked was answered, as a server's seat's.
@@ -27,7 +41,7 @@
 use std::collections::BTreeMap;
 
 use h3_protocol::wire::game::{GameCommand, GameRecordHeader};
-use h3_protocol::wire::{Command, Query, Seat, ServerMessage, Target};
+use h3_protocol::wire::{Command, Observation, Query, Seat, ServerMessage, Side, Target};
 use h3_view::game_record::{Battles, GameBattle, InGame};
 use h3_view::record::Record;
 
@@ -36,29 +50,41 @@ use crate::battle::Remote;
 /// What the seat sends its host ([`GameSeat::take_outgoing`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToHost {
-    /// The player's `command` for its battle's turn, numbered `seq`: the host plays it as the
-    /// player's (`GameSession::play`), whose `GameAccepted` or `GameRejected` echoes the number.
+    /// The `command` of the battle side `side`'s player for its turn, numbered `seq`: the host
+    /// plays it as that player's (`GameSession::play`), whose `GameAccepted` or `GameRejected`
+    /// echoes the number.
     Command {
         /// The seat's number of it.
         seq: u32,
         /// The command (`GameCommand::Battle`).
         command: GameCommand,
+        /// The battle side whose turn it is (the seat's player's; either, a battle of two
+        /// humans: E24 M5 T6c).
+        side: Side,
     },
-    /// The targets the game's rules allow the player's battle side for `query` now, which the
-    /// host answers with [`GameSeat::answer`] and `seq`.
+    /// The targets the game's rules allow the battle side `side` for `query` now, which the host
+    /// answers with [`GameSeat::answer`] and `seq`.
     Query {
         /// The seat's number of it.
         seq: u32,
         /// What is asked.
         query: Query,
+        /// The battle side whose turn it is ([`ToHost::Command`]'s).
+        side: Side,
     },
 }
 
 /// The element's side of a host's whole game (the module's text).
 #[derive(Debug, Clone)]
 pub struct GameSeat {
-    /// The battles the player's messages show it, read as they came.
+    /// The battles the player's messages show it, read as they came (in a battle of two humans
+    /// the other's turns, acceptances and refusals too: [`GameSeat::receive_other`]).
     battles: Battles,
+    /// The battles the other human's messages show it, a seat over both sides of a battle of two
+    /// humans (E24 M5 T6c, [`GameSeat::both`]); none: a seat of one player.
+    other: Option<Battles>,
+    /// The side of the last turn read: the other human's after its `GameTurn`, else the player's.
+    other_acts: bool,
     /// The seat's last number given (its commands' and queries' one sequence).
     seq: u32,
     /// What waits for the host.
@@ -74,8 +100,9 @@ pub struct GameSeat {
     /// The battle record's length at the last poll.
     polled: usize,
     /// The battle loaded ([`GameSeat::follow`]), by the order they opened from 0: the seat stays
-    /// on it; none, the last opened.
+    /// on it; none, the last opened. The other human's, by its own order.
     follows: Option<usize>,
+    other_follows: Option<usize>,
     /// The message right after the battle loaded ended was read: nothing more is.
     closed: bool,
 }
@@ -87,6 +114,8 @@ impl GameSeat {
     pub fn new(header: &GameRecordHeader) -> Self {
         Self {
             battles: Battles::new(header),
+            other: None,
+            other_acts: false,
             seq: 0,
             outgoing: Vec::new(),
             asked: None,
@@ -95,27 +124,76 @@ impl GameSeat {
             answers: BTreeMap::new(),
             polled: 0,
             follows: None,
+            other_follows: None,
             closed: false,
+        }
+    }
+
+    /// A seat over both sides of a battle between two of the host's humans (E24 M5 T6c, the
+    /// module's "Two humans"): `header`'s player's record shown (the attacker's, the original's
+    /// viewing player in a hot seat), the turns of `other`'s player played here too; no message
+    /// read yet.
+    #[must_use]
+    pub fn both(header: &GameRecordHeader, other: &GameRecordHeader) -> Self {
+        Self {
+            other: Some(Battles::new(other)),
+            ..Self::new(header)
         }
     }
 
     /// The player's next message from the host.
     pub fn receive(&mut self, message: &ServerMessage) {
-        // Loaded, the seat reads its battle's messages up to the one right after its end (its
-        // last snapshot), no later battle (E17 M7 T4, R3-3, *provisional*); else it keeps the
-        // battle opened last alone.
-        let read = match self.follows {
-            Some(_) if self.over() => !core::mem::replace(&mut self.closed, true),
-            _ => true,
-        };
-        if read {
+        if self.reads() {
             self.battles.read(message);
         }
         if self.follows.is_none() {
             self.battles.keep_last();
         }
-        // The command answered (a refusal by another code than the battle's too: the record
-        // holds none of it) or the battle over: the next turn may be played.
+        if battle_turn(message) {
+            self.other_acts = false;
+        }
+        self.answered(message);
+    }
+
+    /// The other human's next message from the host, in its place among the player's (a seat
+    /// over both sides, [`GameSeat::both`]; a seat of one player reads none): read into the
+    /// other's battles (its own view of the turn), and its battle's turns, acceptances and
+    /// refusals into the record shown, so that its turns are played here.
+    pub fn receive_other(&mut self, message: &ServerMessage) {
+        let Some(other) = self.other.as_mut() else {
+            return;
+        };
+        other.read(message);
+        if self.follows.is_none() {
+            other.keep_last();
+        }
+        let turn = battle_turn(message);
+        let answer = matches!(
+            message,
+            ServerMessage::GameAccepted { .. } | ServerMessage::GameRejected { .. }
+        );
+        if (turn || answer) && self.reads() {
+            self.battles.read(message);
+        }
+        if turn {
+            self.other_acts = true;
+        }
+        self.answered(message);
+    }
+
+    /// Whether the next message is read into the record shown: loaded, the seat reads its
+    /// battle's messages up to the one right after its end (its last snapshot), no later battle
+    /// (E17 M7 T4, R3-3, *provisional*); else it keeps the battle opened last alone.
+    fn reads(&mut self) -> bool {
+        match self.follows {
+            Some(_) if self.over() => !core::mem::replace(&mut self.closed, true),
+            _ => true,
+        }
+    }
+
+    /// The command answered (a refusal by another code than the battle's too: the record holds
+    /// none of it) or the battle over: the next turn may be played.
+    fn answered(&mut self, message: &ServerMessage) {
         let answered = match message {
             ServerMessage::GameAccepted { seq, .. } | ServerMessage::GameRejected { seq, .. } => {
                 self.asked == Some(*seq)
@@ -152,6 +230,26 @@ impl GameSeat {
     /// The battle followed now stays the seat's (E17 M7 T4, R3-3): `Ground::load_game` loads it.
     pub(crate) fn follow(&mut self) {
         self.follows = self.battles.opened().checked_sub(1);
+        self.other_follows = (self.other.as_ref()).and_then(|o| o.opened().checked_sub(1));
+    }
+
+    /// The other human's own record of the battle followed (a seat over both sides): the one
+    /// loaded, else the one opened last.
+    fn other_battle(&self) -> Option<&GameBattle> {
+        let other = self.other.as_ref()?;
+        match self.other_follows {
+            Some(index) => other.get(index),
+            None => other.last(),
+        }
+    }
+
+    /// The battle side the turn is for, as the protocol's sides go.
+    fn acting_side(&self) -> Side {
+        if self.acting() == Seat::Defender {
+            Side::Defender
+        } else {
+            Side::Attacker
+        }
     }
 
     /// What waits for the host, in the order the battle gave it.
@@ -195,13 +293,20 @@ impl GameSeat {
             .collect();
         self.queries.clear();
         self.answers.clear();
+        let side = self.acting_side();
         for (spell, query) in asks {
             let seq = self.next_seq();
-            self.outgoing.push(ToHost::Query { seq, query });
+            self.outgoing.push(ToHost::Query { seq, query, side });
             self.queries.push((spell, seq));
         }
         self.queried = Some(len);
     }
+}
+
+/// Whether `message` is a turn of a battle's (a `GameTurn` with a battle command).
+fn battle_turn(message: &ServerMessage) -> bool {
+    matches!(message, ServerMessage::GameTurn { legal, .. }
+        if legal.iter().any(|c| matches!(c, GameCommand::Battle { .. })))
 }
 
 impl Remote for GameSeat {
@@ -238,9 +343,11 @@ impl Remote for GameSeat {
             return Err("a command while no battle is open".into());
         }
         let seq = self.next_seq();
+        let side = self.acting_side();
         self.outgoing.push(ToHost::Command {
             seq,
             command: GameCommand::Battle { command },
+            side,
         });
         self.asked = Some(seq);
         Ok(())
@@ -248,6 +355,31 @@ impl Remote for GameSeat {
 
     fn seat(&self) -> Seat {
         self.record().map_or(Seat::Spectator, |r| r.header.seat)
+    }
+
+    /// The seat's own side; both, a seat over a battle of two humans (E24 M5 T6c).
+    fn humans(&self) -> [bool; 2] {
+        if self.other.is_some() {
+            return [true, true];
+        }
+        crate::battle::seat_humans(self.seat())
+    }
+
+    /// The side of the last turn read: the other human's after its turn (E24 M5 T6c).
+    fn acting(&self) -> Seat {
+        match (self.seat(), self.other_acts) {
+            (Seat::Attacker, true) => Seat::Defender,
+            (Seat::Defender, true) => Seat::Attacker,
+            (seat, _) => seat,
+        }
+    }
+
+    /// The other human's own opening on its turns (E24 M5 T6c): its hero's private part.
+    fn turn_opening(&self) -> Option<&Observation> {
+        self.other_battle()
+            .filter(|_| self.other_acts)?
+            .record
+            .first_snapshot()
     }
 
     fn over(&self) -> bool {

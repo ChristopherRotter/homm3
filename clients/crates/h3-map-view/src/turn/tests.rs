@@ -7,6 +7,8 @@ use h3_ui::text::pack::Pack;
 fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map": { "turn": { "end": "End?", "hand-over": "{{player}}'s turn.", "#,
+        r#""under-attack": "{{player}}'s {{kind}} is under attack!", "attacked_town": "Town", "#,
+        r#""attacked_hero": "Hero", "attacked_garrison": "garrison", "#,
         r#""month": "Month of the {{name}}.", "#,
         r#""month-creature": "Month of the {{creature}}: {{creature}}!", "plague": "PLAGUE", "#,
         r#""week": "Week of the {{name}}.", "#,
@@ -241,6 +243,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(1, Sea::Board(1))],
                 ends: vec![taken(3)],
                 seen: Some(true),
+                defend: None,
             },
             Steps {
                 hero: 1,
@@ -250,6 +253,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(0, Sea::Land(boat))],
                 ends: vec![taken(1)],
                 seen: Some(true),
+                defend: None,
             },
         ]
     );
@@ -372,4 +376,15 @@ fn a_hot_seat_s_hand_over_names_its_human() {
     assert_eq!(seat_name(&t, 1, Some("Bob")), "Bob");
     assert_eq!(seat_name(&t, 1, Some("PLAYER")), "Blue");
     assert_eq!(seat_name(&t, 1, None), "Blue");
+}
+
+#[test]
+fn a_computer_s_attack_names_its_defender() {
+    // E24 M5 T6c (design §5.34): GENRLTXT 48 with the defender's owner's name and the word of
+    // what is attacked (49, 50, 430).
+    let t = texts();
+    let told = |kind| under_attack(&t, "Red", kind);
+    assert_eq!(told(Attacked::Town), "Red's Town is under attack!");
+    assert_eq!(told(Attacked::Hero), "Red's Hero is under attack!");
+    assert_eq!(told(Attacked::Garrison), "Red's garrison is under attack!");
 }

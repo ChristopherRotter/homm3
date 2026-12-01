@@ -150,7 +150,7 @@ fn refused(rules: &GameRuleset, game: &mut GameState, player: PlayerId, error: T
     assert_eq!(result, Err(GameCommandError::Town(error)));
 }
 
-// covers: TWN-MKT-002, TWN-MKT-001, TWN-MKT-003, GAM-DEC-011
+// covers: TWN-MKT-002, TWN-MKT-001, TWN-MKT-003, GAM-DEC-011, TWN-VEW-005
 #[test]
 fn a_marketplace_opens_the_window_without_a_hero_for_trades_and_transfers() {
     let rules = rules();
@@ -249,7 +249,7 @@ fn a_marketplace_opens_the_window_without_a_hero_for_trades_and_transfers() {
     assert_eq!(game.market(RED), None);
 }
 
-// covers: TWN-MKT-004, TWN-MKT-002, TWN-MKT-001, TWN-STK-001
+// covers: TWN-MKT-004, TWN-MKT-002, TWN-MKT-001, TWN-STK-001, TWN-VEW-005
 #[test]
 fn the_merchants_sell_the_stock_to_the_visitor_and_an_entry_empties_for_everyone() {
     let rules = rules();

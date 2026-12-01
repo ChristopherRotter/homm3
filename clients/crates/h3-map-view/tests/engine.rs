@@ -819,6 +819,54 @@ fn a_hero_off_its_file_tile_shows_its_type_s_portrait() {
     assert_eq!(row[..3], [0, 0, 8]);
 }
 
+/// Red's town with a garrison the situation gives (E24 M5 T6c, design §5.34: a siege's
+/// defenders), selected.
+const GARRISONED: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [{ at = [12, 12], class = 5 }, { at = [33, 33], owner = 1, class = 6 }]
+towns = [{ at = [16, 8], faction = 0, owner = 0, buildings = "fort", garrison = [[139, 5], [-1, 0], [0, 50]] }]
+select = { town = [16, 8] }
+view = [0, 0, 0]
+"#;
+
+/// A situation's town garrison in the engine's game (E24 M5 T6c, design §5.34): the writer puts
+/// it in the map (the original's numbers, as the harness writes them into the original's
+/// memory), the import gives its creatures their handles (AB's Peasants, 139: not the handle
+/// 139) by slot, and the town's status window shows them by the original's numbers again.
+#[test]
+fn a_situation_s_town_garrison_in_the_engine_s_game() {
+    let g = game_on(map_file(GARRISONED));
+    let stacks: Vec<(u8, u16, u32)> = g.observation.towns[0]
+        .garrison
+        .army
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|s| (s.slot, s.creature, s.count))
+        .collect();
+    assert_eq!(
+        stacks,
+        [
+            (0, handle("ab:peasant"), 5),
+            (2, handle("base:pikeman"), 50)
+        ]
+    );
+    assert_ne!(handle("ab:peasant"), 139);
+    let start = start(&g, &g.observation).unwrap();
+    let town = &start.table["chosen"]["towns"].as_array().unwrap()[0];
+    let army: Vec<Vec<i64>> = town["status"]["army"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(numbers)
+        .collect();
+    assert_eq!(
+        army[..4],
+        [vec![139, 5], vec![-1, 0], vec![0, 50], vec![-1, 0]]
+    );
+}
+
 #[test]
 fn what_differs_in_the_panels() {
     let g = panels_game(None);
@@ -2663,6 +2711,163 @@ fn a_record_s_other_players_turns() {
 }
 
 #[test]
+fn a_record_s_battles_the_viewer_defends() {
+    // E24 M5 T6c (design §5.34): a `BattleStarted` in another player's turn is a battle the
+    // viewer defends, its attacker's colour, its tile and its defending hero; its end's winner,
+    // the heroes it takes off (by their tiles), the objects it flags (a town taken, a garrison)
+    // and the viewer's level-ups after it.
+    use h3_map_view::engine::Defended;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Answer, GameCommand, GameEvent, Pos, PrimarySkill, SkillOffer,
+    };
+    use h3_protocol::wire::{Outcome, Side};
+    let g = game();
+    let hero = |owner| {
+        g.observation
+            .adventure
+            .heroes
+            .iter()
+            .find(|h| h.owner == owner)
+            .unwrap()
+            .id
+    };
+    let (red, blue) = (hero(0), hero(1));
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let ended = |side| GameEvent::BattleEnded {
+        heroes: [Some(blue), Some(red)],
+        result: Outcome::Victory { side },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            // In the viewer's own turn, with no walk and no answer: none.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(red), None],
+                tile: pos(11, 10),
+            }]),
+            accepted(GameCommand::EndTurn {}),
+            events(vec![
+                GameEvent::TurnEnded { player: 0 },
+                GameEvent::TurnStarted { player: 1 },
+            ]),
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), Some(red)],
+                tile: pos(10, 10),
+            }]),
+            // A batch of it without its end.
+            events(vec![event(AdventureEvent::MovementChanged {
+                hero: blue,
+                movement: 0,
+                max_movement: 1500,
+            })]),
+            events(vec![
+                ended(Side::Attacker),
+                event(AdventureEvent::HeroRemoved {
+                    hero: blue,
+                    pos: pos(12, 10),
+                }),
+                event(AdventureEvent::TownCaptured {
+                    town: 0,
+                    anchor: pos(6, 10),
+                    owner: 1,
+                }),
+                event(AdventureEvent::ObjectFlagged {
+                    object_type: 33,
+                    anchor: pos(300, 10),
+                    owner: 1,
+                }),
+                event(AdventureEvent::HeroRemoved {
+                    hero: blue,
+                    pos: pos(300, 10),
+                }),
+                event(AdventureEvent::TilesRevealed {
+                    object_type: 0,
+                    count: 0,
+                }),
+            ]),
+            // A garrison's (no defending hero), won by the viewer: its hero's level-up.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), None],
+                tile: pos(300, 10),
+            }]),
+            events(vec![
+                ended(Side::Defender),
+                event(AdventureEvent::ObjectFlagged {
+                    object_type: 33,
+                    anchor: pos(6, 10),
+                    owner: 0,
+                }),
+                GameEvent::LevelUpOpened {
+                    player: 0,
+                    hero: red,
+                    level: 2,
+                    primary: PrimarySkill::Attack,
+                    offers: [22, 0],
+                },
+            ]),
+            accepted(GameCommand::Answer {
+                answer: Answer::LevelUp {
+                    offer: SkillOffer::First,
+                },
+            }),
+            events(vec![GameEvent::LevelGained {
+                player: 0,
+                hero: red,
+                level: 2,
+                primary: PrimarySkill::Attack,
+                skill: Some(22),
+            }]),
+            // One the record does not end.
+            events(vec![GameEvent::BattleStarted {
+                heroes: [Some(blue), Some(red)],
+                tile: pos(10, 10),
+            }]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, &g.art, rules()).unwrap();
+    let tile = |x, y| h3_map::model::Pos { x, y, z: 0 };
+    assert_eq!(
+        played.defended,
+        [
+            Defended {
+                player: 1,
+                started: 51,
+                tile: Some(tile(10, 10)),
+                hero: Some(red),
+                winner: Some(0),
+                lost: vec![tile(12, 10)],
+                flagged: vec![(tile(6, 10), 1)],
+                levels: Vec::new(),
+            },
+            Defended {
+                player: 1,
+                started: 51,
+                tile: None,
+                hero: None,
+                winner: Some(1),
+                lost: Vec::new(),
+                flagged: vec![(tile(6, 10), 0)],
+                levels: vec![0],
+            },
+            Defended {
+                player: 1,
+                started: 51,
+                tile: Some(tile(10, 10)),
+                hero: Some(red),
+                winner: None,
+                lost: Vec::new(),
+                flagged: Vec::new(),
+                levels: Vec::new(),
+            },
+        ]
+    );
+    assert_eq!(played.levels[0].chosen, Some(0));
+}
+
+#[test]
 fn what_a_record_s_visits_tell() {
     use h3_map_view::asks::Ask;
     use h3_map_view::engine::visits::{self, Answered, Told};
@@ -4346,6 +4551,7 @@ fn what_a_record_s_battles_tell() {
                 taken,
                 lost,
                 experience,
+                ..
             }) => Some((battle, winner, taken, lost, experience)),
             _ => None,
         };
@@ -5521,6 +5727,8 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         taken,
         lost,
         experience: 0,
+        beaten: false,
+        captured: None,
     };
     // Not ended: live its fight with no result, from beside or where the walk stopped.
     let open = visit(Vec::new(), Vec::new());
@@ -5599,5 +5807,156 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         lay(&unended, Some(&[]), false)
             .iter()
             .all(|l| !matches!(l.told, Told::Fight { .. }))
+    );
+}
+
+#[test]
+fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
+    // E24 M5 T6c (design §5.34): another player's hero fought on its tile (on no object, its
+    // class a hero's) or town, a record's and live alike, is a fight as a monster's: the defending
+    // hero beaten where the battle's end takes another hero than the visitor off the map, the
+    // visitor lost where it takes the visitor; a town captured at its `TownCaptured`, as the town
+    // list shows it (the object's faction, the last `TownChanged` of that town: Fort, built).
+    use h3_map_view::engine::visits::{self, HERO, Laid, NO_OBJECT, Told};
+    use h3_map_view::live::KingdomTown;
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange, Pos};
+    use h3_protocol::wire::{Outcome, Side};
+    let at = h3_map::model::Pos { x: 11, y: 12, z: 0 };
+    let anchor = Pos {
+        x: 11,
+        y: 12,
+        level: 0,
+    };
+    let won = GameEvent::BattleEnded {
+        heroes: [Some(0), Some(1)],
+        result: Outcome::Victory {
+            side: Side::Attacker,
+        },
+    };
+    let removed = |hero| GameEvent::Adventure {
+        event: AdventureEvent::HeroRemoved { hero, pos: anchor },
+    };
+    let gained = GameEvent::HeroChanged {
+        player: 0,
+        hero: 0,
+        change: HeroChange::GainExperience { amount: 506 },
+    };
+    let changed = |town, fort, built| GameEvent::TownChanged {
+        player: 0,
+        town,
+        owner: Some(0),
+        fort,
+        capitol: false,
+        built_today: built,
+        level: 3,
+        slots: true,
+        hall: None,
+        garrison_hero: false,
+        buildings: None,
+    };
+    let captured = GameEvent::Adventure {
+        event: AdventureEvent::TownCaptured {
+            town: 1,
+            anchor,
+            owner: 0,
+        },
+    };
+    let visit = |ended: Vec<GameEvent>| engine::Visit {
+        at,
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        events: Vec::new(),
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        flag: None,
+        battle: Some(engine::Battled {
+            started: 4,
+            ended,
+            tile: Some(at),
+        }),
+    };
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    )
+    .unwrap();
+    let tables = tables::load(&[tables::parse(&text).unwrap()], "base").unwrap();
+    let told = |v: &engine::Visit, open: Option<&[_]>, (object, class)| {
+        let laid = visits::lay(
+            core::slice::from_ref(v),
+            open,
+            |v| Some(placed(v, object, class, true)),
+            &tables.map.finds,
+            |_| String::new(),
+        );
+        let [Laid { told, blocks, .. }] = &laid[..] else {
+            panic!("its fight");
+        };
+        assert!(*blocks, "from beside");
+        told.clone()
+    };
+    let hero = (NO_OBJECT, [HERO, 0]);
+    let town = (3, [98, 2]);
+    let fight = |winner, lost, beaten, captured| Told::Fight {
+        battle: 4,
+        winner,
+        taken: false,
+        lost,
+        experience: if winner == 0 { 506 } else { 0 },
+        beaten,
+        captured,
+    };
+    // Live before the battle's end: its fight with no result.
+    for placed in [hero, town] {
+        assert_eq!(
+            told(&visit(Vec::new()), Some(&[]), placed),
+            fight(-1, false, false, None)
+        );
+    }
+    // Ended: the defending hero beaten, or the visitor lost.
+    let beaten = visit(vec![won.clone(), removed(1), gained.clone()]);
+    assert_eq!(told(&beaten, None, hero), fight(0, false, true, None));
+    let lost = GameEvent::BattleEnded {
+        heroes: [Some(0), Some(1)],
+        result: Outcome::Victory {
+            side: Side::Defender,
+        },
+    };
+    let fled = visit(vec![lost.clone(), removed(0)]);
+    assert_eq!(told(&fled, Some(&[]), hero), fight(1, true, false, None));
+    // A town captured, as its last `TownChanged` (another town's left out) shows it; with none,
+    // no Fort and nothing built.
+    let taken = visit(vec![
+        won.clone(),
+        gained.clone(),
+        changed(1, 1, false),
+        captured.clone(),
+        changed(1, 1, true),
+        changed(2, 0, false),
+    ]);
+    let list = KingdomTown {
+        faction: 2,
+        fort: true,
+        built: true,
+    };
+    assert_eq!(told(&taken, None, town), fight(0, false, false, Some(list)));
+    let bare = visit(vec![won, gained, captured]);
+    assert_eq!(
+        told(&bare, None, town),
+        fight(
+            0,
+            false,
+            false,
+            Some(KingdomTown {
+                faction: 2,
+                ..KingdomTown::default()
+            })
+        )
+    );
+    assert_eq!(
+        told(&visit(vec![lost, removed(0)]), None, town),
+        fight(1, true, false, None)
     );
 }

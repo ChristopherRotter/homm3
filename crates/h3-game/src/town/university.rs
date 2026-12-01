@@ -44,7 +44,7 @@ use crate::{GameRuleset, GameState};
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the refusal.
-// rule: TWN-UNI-001
+// rule: TWN-UNI-001, TWN-VEW-005
 pub(crate) fn open<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,

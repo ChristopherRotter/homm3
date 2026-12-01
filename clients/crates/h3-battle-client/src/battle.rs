@@ -82,6 +82,28 @@ pub trait Remote: core::fmt::Debug {
     fn seat(&self) -> Seat;
     /// Whether the seat's record holds the battle's end.
     fn over(&self) -> bool;
+    /// The battle sides a human plays here (E24 M5 T6c): the seat's own ([`seat_humans`]); both,
+    /// a host's seat over a battle of two of its humans (`GameSeat::both`).
+    fn humans(&self) -> [bool; 2] {
+        seat_humans(self.seat())
+    }
+    /// The battle side the turn is played for (E24 M5 T6c): the seat's own, but in a battle of
+    /// two humans the acting one's.
+    fn acting(&self) -> Seat {
+        self.seat()
+    }
+    /// The opening snapshot of the side the turn is for where it is not the record's (E24 M5
+    /// T6c: the other human's own view in a battle of two humans, its hero's private part);
+    /// none: the record's.
+    fn turn_opening(&self) -> Option<&Observation> {
+        None
+    }
+}
+
+/// The battle sides a human plays at the battle seat `seat`: its own alone.
+pub(crate) fn seat_humans(seat: Seat) -> [bool; 2] {
+    let index = usize::from(seat == Seat::Defender);
+    [index == 0, index == 1]
 }
 
 impl Remote for Online {
@@ -289,10 +311,13 @@ pub struct Ground {
     /// beside the fight's ruleset; none: a record file's, or a server's game whose packs do not
     /// compile here.
     towns: Option<TownRuleset>,
-    /// The sides a human plays here ([`Source::humans`]).
-    humans: [bool; 2],
+    /// The sides a human plays here ([`Source::humans`]; a host's seat's, [`Remote::humans`]).
+    pub(crate) humans: [bool; 2],
     /// Who plays the computer's sides ([`Source::computer`]).
     computer: Computer,
+    /// The colour whose view the screen shows when its host names it (E24 M5 T6c, MCL-Q79 (a):
+    /// a hot seat's battle in a computer's turn, the highest human's; [`Ground::view_as`]).
+    viewing: Option<u8>,
     /// The samples' lengths once the window plays the battle's sounds (E17 M5 T5b2,
     /// [`Ground::play_sounds`]): the battle waits for them; unset, no sound and no waits.
     lengths: std::cell::OnceCell<Lengths>,
@@ -300,14 +325,15 @@ pub struct Ground {
 
 /// The opening of the battle `remote`'s seat plays (E17 M5 T6b1; a host's game's, E17 M7 T3b2):
 /// its record's first snapshot, with the seat's side the one a human plays here (`remote_turn`:
-/// the other seat's player is the network's, or the host's game's).
+/// the other seat's player is the network's, or the host's game's); both sides, a host's seat
+/// over a battle of two of its humans (E24 M5 T6c, [`Remote::humans`]).
 fn seat_opening(remote: &dyn Remote) -> Result<Record, String> {
     let mut record = remote.record().cloned().ok_or("no record")?;
     record.messages.truncate(1);
-    let index = usize::from(remote.seat() == Seat::Defender);
+    let humans = remote.humans();
     if let Some(ServerMessage::Snapshot { observation, .. }) = record.messages.first_mut() {
-        for (i, side) in observation.sides.iter_mut().enumerate() {
-            side.human = i == index;
+        for (side, &human) in observation.sides.iter_mut().zip(&humans) {
+            side.human = human;
         }
     }
     Ok(record)
@@ -412,6 +438,13 @@ impl Ground {
         let _ = self.lengths.set(lengths);
     }
 
+    /// The screen shows `colour`'s view (E24 M5 T6c, MCL-Q79 (a): the map's host names it for a
+    /// hot seat's battle in a computer's turn, `viewing_player` 0x4CEA20 the highest human
+    /// colour): the result window's and the boxes' colours, the stats' view.
+    pub fn view_as(&mut self, colour: u8) {
+        self.viewing = Some(colour);
+    }
+
     /// Reads what the battle of `source` is drawn from: a record file, or a scenario's opening
     /// (its battle is fought as it is played: every magic animation and spell read for it, as its
     /// events are not known yet).
@@ -437,8 +470,9 @@ impl Ground {
     /// the one human here, its packs compiled from `source.packs`, the archives read from
     /// `source.install` (its other fields as a record's: the speed, the seed of the viewer's own
     /// fidgets). The seat stays on that battle (E17 M7 T4, R3-3): a host makes one for each
-    /// battle it shows. Only the seat's player's side is played here: a hot-seat battle between
-    /// two of the host's humans is not (CLT-STUB-5, the user at E17 M7 T4: with E24 M5).
+    /// battle it shows. The seat's player's side is played here; both sides, a seat over a
+    /// hot-seat battle between two of the host's humans (E24 M5 T6c, `GameSeat::both`: one combat
+    /// screen, each turn its side's player's).
     ///
     /// # Errors
     /// The battle not open, the game's packs absent here, or as [`Ground::load`].
@@ -456,14 +490,12 @@ impl Ground {
         let mut game = None;
         let (record, fight) = if let Given::Seat(mut seat) = given {
             // A whole game's battle played live (E17 M7 T3b2): as a server's seat, its record's
-            // opening, its player the one human here (the other side's is the host's game's).
-            // The seat stays on that battle (E17 M7 T4, R3-3).
+            // opening, its player the one human here (the other side's is the host's game's);
+            // both, a battle of two of the host's humans (E24 M5 T6c). The seat stays on that
+            // battle (E17 M7 T4, R3-3).
             let record = seat_opening(&*seat).map_err(|_| "the game's battle has not opened")?;
             seat.follow();
-            let index = usize::from(seat.seat() == Seat::Defender);
-            // stub: CLT-STUB-5 (a hot-seat battle between two of the host's humans: one side
-            // human here, the seat's player's; the other's turns would need the host's UI)
-            humans = [index == 0, index == 1];
+            humans = seat.humans();
             let manifest = &record.header.manifest;
             let ruleset = crate::scenario::ruleset(&source.packs, manifest).ok();
             let own = ruleset.as_ref().map(h3_protocol::map::manifest);
@@ -617,6 +649,7 @@ impl Ground {
             towns,
             humans,
             computer: source.computer,
+            viewing: None,
             lengths: std::cell::OnceCell::new(),
         })
     }
@@ -1868,9 +1901,14 @@ impl<'g> Battle<'g> {
         if index.is_none() || self.served == index {
             return false;
         }
-        let Some(snapshot) = self.record.first_snapshot() else {
+        // The turn's own view: the acting side's opening (E24 M5 T6c: the other human's in a
+        // battle of two, its hero's private part), else the record's.
+        let Some(snapshot) =
+            (online.turn_opening().cloned()).or_else(|| self.record.first_snapshot().cloned())
+        else {
             return false;
         };
+        let snapshot = &snapshot;
         let events = self.events();
         let timeline = self.played.timeline();
         let ruleset = self.ground.rules();
@@ -3160,6 +3198,9 @@ impl<'g> Battle<'g> {
     /// (*provisional*: the client knows no adventure map's turn, and the executable falls back on
     /// the game's highest human colour, not the battle's).
     fn viewing_player(&self) -> u8 {
+        if let Some(colour) = self.ground.viewing {
+            return colour;
+        }
         match self.ground.humans {
             [true, _] => self.side_colour(0),
             [false, true] => self.side_colour(1),
@@ -3730,7 +3771,7 @@ impl<'g> Battle<'g> {
                     })
                 });
                 let width = self.record.header.manifest.field.width;
-                cast.or_else(|| crate::connect::plain(legal, online.seat(), width))
+                cast.or_else(|| crate::connect::plain(legal, online.acting(), width))
             }
         }
     }
@@ -3808,6 +3849,27 @@ impl<'g> Battle<'g> {
     /// Whether the log's scroll buttons take a click at `t` (E17 M3 T9b, the reviewer).
     pub fn scrolls(&self, t: u32) -> bool {
         self.panels.scrolls(&self.timeline().turns, t)
+    }
+
+    /// The battle's draw list before its first turn where its defender is a player's (E24 M5
+    /// T6c; the map client lane's design §5.34): as it stands behind the tactics phase's message
+    /// (no stack outlined, the heroes' flags at their start frames, the panel as built for the
+    /// defender, 0x462D24), what `battle_start` fades in before the first activation (recorded:
+    /// a hot seat's battle of two humans, the panel in the defender's colours and its spell book
+    /// lit at the fade in's end, the acting side's from the first turn). None where the defender
+    /// is no player's (a neutral's: the panel built in the game's player's colours, not read).
+    ///
+    /// # Errors
+    /// As [`Battle::list_at`]'s.
+    pub fn list_before_first_turn(&mut self) -> Result<Option<Vec<Draw>>, String> {
+        let defender = self.record.first_snapshot().map(|o| o.sides[1].colour);
+        if !matches!(defender, Some(Some(_))) {
+            return Ok(None);
+        }
+        let opening = core::mem::replace(&mut self.opening, true);
+        let list = self.list_at(0);
+        self.opening = opening;
+        list.map(Some)
     }
 
     /// The draw list of the battle at `t` (the playhead's moment: going back starts it over; the

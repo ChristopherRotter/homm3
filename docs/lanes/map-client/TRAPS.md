@@ -225,11 +225,40 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   morale and luck (MCL-Q36) or a revisit to a once-per-hero object (MCL-Q42) are gaps, and a
   click's pointer left over the map gives the original's reach cursor after a box (MCL-Q37):
   move it off the map in the same millisecond.
-- **A level-up in another player's turn names the wrong hero** (M5 T6b, design §5.34):
-  `Mem.level_up_box` takes its `hero` and `level` from the current player's selected hero, so a
-  defending hero's level-up in a computer's turn is written as the computer's hero's
-  (`seat-defend-level`'s `[[level_up]]`: `hero = 98`, Tan's, while the dialog shows Red's Yog).
-  Read the dialog's own hero, or the battle's defender, before a build matches it.
+- **A level-up in another player's turn** (M5 T6b, T6c): `Mem.level_up_box` takes `hero` and
+  `level` from the current player's selected hero; since T6c `h3map.py`'s `level_up_of` names the
+  battle's winning hero (and its level) when it is not the current player's (provisional: the
+  hero comes from the battle, not the dialog). Every recorded level-up's portrait (`hpl<hero>`)
+  names its hero: a test checks them all, a cheap check after a recording.
+- **Write a sequence's start fully** (M5 T6c): without `explored = "start"` and `resources` the
+  original's map is all explored and its gold bonus random run to run (20 600 to 21 300, `seed`
+  or not; its digits are compared in the resource bar), while the engine's start explores only
+  the heroes' sight: every frame differs. A town's random name differs too: give it a `name`
+  (MCL-Q67). A situation's garrison count must fit the map (at most 65 535) since T6c writes it.
+- **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
+  humans from the situation's hero owners too, and the record player takes a hot seat's start,
+  turns and computer walks from the recording when its live part hands the seat over
+  (`[[seat]]`); the record gives Red's walks and the battle Red defends.
+- **A scripted computer** (M5 T6c): its walk must be cut into moves its explored tiles allow
+  ("goes to an unexplored tile" otherwise); a computer turn's start places its heroes where the
+  recorded walk ends (a fixture without it gets the facing wrong); the original's computer splits
+  its army before a battle (`army split` commands for its player, `seat-defend-*`); a seed search
+  over a battle needs adaptive commands (the damage follows the seed). Every scripted player is
+  recorded as human (MCL-Q83: Auto Combat greyed).
+- **A battle's switch fades in the battle before its first activation** (M5 T6c): the first frame
+  is the battle as built, in the defender's colours (a player's defender only; a monster's
+  battle unchanged); a siege's first frame probably already shows the Catapult's first shot (the
+  engine's opening snapshot comes after it; inferred). The two humans' seat relies on the
+  session's order: the acceptance first, each player's events with its snapshot, then the turns.
+- **Play centres on the selected hero, not the situation's `view`**: compute click points from
+  play's own view under Xvfb (`seat-human-hero`: the hero (408, 280), the town's entrance
+  (312, 216)).
+- **The water after a return is run to run** (M5 T6c): its frames after a battle's return depend
+  on the palette's phase at 0 (`seat-defend-town`, `-garrison` at 16 860 and 17 040: 0 px at one
+  phase, 30k to 38k at another); a new `frames` run may show those two lines changed (MCL-Q81).
+- **`frames --reuse`** compares the original's kept screens again without Wine, but replaces the
+  kept live part with that run's. `cargo build -p h3-map-view` does not rebuild the `h3-map-view`
+  binary (it is `h3-map-client`'s).
 - **A battle plan's attack mark is a turn late, a war machine unplayed** (M5 T6b): the mark the
   plan reads at +0x4A follows the last pointer over the battlefield, so a table plan's first
   strike lands a turn after it was ordered (the same every run: plan for it); a hero's Ballista

@@ -135,6 +135,10 @@ pub struct Covered {
     /// The start's first steps done (`minimap_redraw` 0x4C786C over the shield, sleep, cast and
     /// End Turn enabled 0x4C787C, move hero as it stood): what a start's box shows over the cover.
     pub started: bool,
+    /// The lists drawn over it (E24 M5 T6c, design §5.34: a computer's attack's cover after its
+    /// box and the wait, `covered_view_new_week` 0x4CA9A4 to 0x4CA9D0, recorded reaching the
+    /// screen): the kingdom's slots, not empty.
+    pub lists: bool,
 }
 
 /// A spell cast on the map through the spell book (E24 M4 T2d3, design §5.8, *provisional*): a
