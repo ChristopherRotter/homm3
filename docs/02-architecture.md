@@ -67,7 +67,7 @@ crates/
   h3-experiment/   experiment compiler: spec → SoD .h3m + results template (tool, E04a T2, Q28)
   h3-sim/          RL environment API (batched, fork/clone, masks, observations)
   h3-ffi/          C ABI
-  h3-files/        the files on disk: packs, scenarios, maps, replay files
+  h3-files/        the files on disk: packs, scenarios, maps, replay files (the core compiled once from a RulesetSetup, the parts on it; E18)
   h3-cli/          headless runner, replay tool
   h3-protocol/ h3-server/   wire protocol and hosting (adapters, server lane, E16)
 xtask/             verify, check-arch, check-rules, coverage, bench gates, check-lane

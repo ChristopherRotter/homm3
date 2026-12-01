@@ -1273,39 +1273,33 @@ mod tests {
                 "options = { \"option.synthetic.guard\" = 1.5 }\n",
             ),
         ] {
-            assert!(
-                matches!(
-                    scenario(name, extra),
-                    Err(FileError::Pack(_, BattlePackError::Syntax(_)))
-                ),
-                "{name}"
+            let syntax = matches!(
+                scenario(name, extra),
+                Err(FileError::Pack(_, BattlePackError::Syntax(_)))
             );
+            assert!(syntax, "{name}");
         }
         let err = scenario(
             "range.toml",
             "options = { \"option.synthetic.guard\" = 300 }\n",
         );
-        assert!(
-            matches!(
-                err,
-                Err(FileError::Pack(
-                    _,
-                    BattlePackError::Compile(h3_content::CompileError::OptionValueMisfit { .. })
-                ))
-            ),
-            "{err:?}"
+        let misfit = matches!(
+            err,
+            Err(FileError::Pack(
+                _,
+                BattlePackError::Compile(h3_content::CompileError::OptionValueMisfit { .. })
+            ))
         );
+        assert!(misfit, "{err:?}");
         let err = scenario("unknown.toml", "ranking = [\"nope\"]\n");
-        assert!(
-            matches!(
-                err,
-                Err(FileError::Pack(
-                    _,
-                    BattlePackError::Compile(h3_content::CompileError::UnknownRankedPack(_))
-                ))
-            ),
-            "{err:?}"
+        let unknown = matches!(
+            err,
+            Err(FileError::Pack(
+                _,
+                BattlePackError::Compile(h3_content::CompileError::UnknownRankedPack(_))
+            ))
         );
+        assert!(unknown, "{err:?}");
         // Not a scenario: the adapter says so, as before.
         for (name, text) in [("bad.toml", "[["), ("other.toml", "x = 1\n")] {
             assert!(matches!(
