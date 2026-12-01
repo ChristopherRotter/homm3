@@ -16,8 +16,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   increments 7 and 8. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13` (Visions'
   reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment 8), `-18`
   (E13).
-- **Open pull requests:** T61's `town/e09-t61` and `shared/e09-t61` (README's row, ADR-0028
-  point 6); watch them until they merge (T60c's #1259 merged 2026-11-30).
+- **Open pull requests:** T61's `town/e09-t61` (docs and TWN-VEW-005's markers); watch it until it
+  merges (its `shared/e09-t61`, #1263, merged 2026-12-01).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -44,13 +44,14 @@ In `TRAPS.md`.
 
 ### 2026-12-01 — T61: the audit, increment 6 closed, increment 7 refined
 
-Baseline fce4940 (#1259 merged; the setup's full run with the original data, below). The user
-chose T61 whole with sub-agents, the town's creature upgrade in increment 7, the survey then the
-drafts, both review notes into increment 7 (`TWN-Q38`, decisions 233–236). The twelve criteria
-hold; TWN-VEW-005 (planned, never entered) entered with its markers; two notes (no env rollout
-builds a town boat, the AI lane told; the plans' cover test counts no war machine, T63's cut).
-Increment 6's section archived, the inbox passed. One read-only sub-agent (criteria 10–12).
-**In progress:** the verify, the PRs.
+Baseline fce4940 (#1259 merged): the setup's full verify with the original data passes every step
+but the harvest check (`H3sprite.lod` not staged; the PC disconnected later), the census and the
+other checks run by hand. The user chose T61 whole with sub-agents, the town's creature upgrade
+in increment 7, the survey then the drafts, both review notes into increment 7 (`TWN-Q38`,
+decisions 233–236). The twelve criteria hold; TWN-VEW-005 (planned, never entered) entered with
+its markers; two notes (no env rollout builds a town boat, the AI lane told; the plans' cover
+test counts no war machine, T63's cut). Increment 6 archived, the inbox passed, the README's
+row in #1263. One read-only sub-agent (criteria 10–12).
 
 ### 2026-11-30 — T60c: the town trades map, its replays, its workload (`cross-lane`)
 

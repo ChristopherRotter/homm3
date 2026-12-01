@@ -7481,8 +7481,11 @@ rules' tests were listed by a script over the `covers:` markers.
     `E09-trades.md` §14: every row as the reading, in both runs). The properties: the plans'
     `check_town_market`, `-machine`, `-boat`, `-university` and `-transform` (from
     `check_town_builds`), `check_stock`, `check_trade_answer`, `check_trades`, and the trades'
-    cover test `the_plans_use_the_towns_services` (T60b's counts). The gates on `master`'s code:
-    VERIFY. **The gap fixed** (below). **Holds.** *Noted:* the cover test counts no town war
+    cover test `the_plans_use_the_towns_services` (T60b's counts). The gates on `master`'s code
+    (below): coverage (312 gated files in the twelve logic crates); determinism (debug in the
+    test and coverage steps, release and native; the 138 golden adventure replays among them);
+    the census (criterion 11); the properties at their default cases; the benchmarks (the 46
+    workloads inside their gates, `legal-trades-36` −0.09 % against T60c's baseline). **The gap fixed** (below). **Holds.** *Noted:* the cover test counts no town war
     machine (picked and checked, not shown to occur there): T63's cut places the count.
 
 **The gap.** Criterion 12 wants every new rule with its id: TWN-VEW-005, the views of the trades
@@ -7509,7 +7512,22 @@ their work went (`QUEUE-ARCHIVE.md`); the AI lane's E31 T1b note answered in pla
 Lighthouse's, the Necromancy's and the Cover of Darkness's kept for increment 7. The queue holds
 T62 and T63.
 
-**Verify:** VERIFYRUN
+**Verify:** the setup's baseline, `scripts/verify-once.sh engine -- --with-original-data` on
+`master`'s code at fce4940 (the full verify; CI's run of that commit was cancelled by the next
+merge): every step passes (fmt, clippy, deny, check-arch, check-rules, check-stubs, check-docs,
+check-exe-map, clients-lock, test, coverage 58.6 minutes, determinism 8.6, ffi-smoke, bench-check
+18.3: every workload inside its gate, from −1.64 % `day-start-dwellings-xl-144` to +1.98 %
+`fork-boxes-xl-144` and `fork-stones-xl-144`, the forks' `master`'s as at T60c; doc-drift) but
+`original-data`, whose harvest check needs `H3sprite.lod`, not staged (the user's computer was no
+longer connected to stage it; the harvest is unchanged since T56). The step's other parts were
+run by hand on the same code: `scripts/exe.py check` (the map agrees), `h3-map`'s
+`original_data` (all 160 maps import and play; criterion 11's counts), `h3-pack-adventure`'s and
+`h3-pack-rmg`'s (pass); `h3-sim`'s (the AI lane's computer player: 800 games of the 160 maps, 28 350
+turns, every command legal) in release, 16 minutes (in debug, as the step runs it, it passed 50
+minutes and was stopped; the AI lane's inbox told). On the
+branch: `check-docs`, `check-rules` (747 rules), `check-stubs`, `doc-drift --base origin/master`
+and `check-lane --base origin/master`; on `shared/e09-t61` (#1263, merged) `check-docs` and
+`check-lane`. CI on the pull requests is the record.
 
 **The queue:** T61 out; T62 next, T63 queued. Ids: decisions next 238, questions `TWN-Q39`, quirk
 candidates T-30 (T-29 named by decision 236).
