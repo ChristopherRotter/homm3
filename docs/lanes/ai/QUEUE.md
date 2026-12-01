@@ -47,6 +47,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
+  `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
+  cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
+  groups, §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's
+  behaviour for each; where `faithful` should keep it, add a flag (on in `faithful`, off in
+  `strict-fixed`; E35's increment 3 adds the two ERA profiles' columns, both off), else record the
+  engine's behaviour in the ledger; an ambiguous class is the user's. ERA's wording: its
+  `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
+  `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
+  increment 3.
 - 2026-12-01 (the rmg lane, E14 T5b): **`cargo xtask verify --with-original-data` now takes over an
   hour in any lane's scope.** Its `original-data` step runs every crate's `original_data` example,
   `h3-sim`'s too (E31 T2a: the computer player on all 160 shipped maps at five difficulties to day 7,

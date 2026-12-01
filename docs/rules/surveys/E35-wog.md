@@ -1208,7 +1208,8 @@ fix read against the entry) when its lane builds the profiles.
 | BAT-QUIRK-8, -17, -20, -22; AI-QUIRK-2, -4; ADV-QUIRK-56 | none (fixed in every profile) | fixed too | – |
 
 **New flags** (ERA fixes a SoD bug no ledger holds; the owning lane checks whether the engine
-reproduces it, adds a `faithful`-on flag if it should, off in both ERA profiles): the Ballista's and the Dread
+reproduces it, adds a `faithful`-on flag if it should, off in both ERA profiles; sent to the
+lanes' inboxes at T1f, E35 decision 17): the Ballista's and the Dread
 Knight's double damage, the damage against a low Defense (Q-0005's staging), a counter-strike's
 active side, a two-hex creature's step back, Berserk's saved extra round, clones in the battle's
 results and Vampirism on a clone (battle); stale maximum movement points and route lengths, the

@@ -12,4 +12,13 @@ Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-
 
 ## Inbox
 
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: a SoD generator bug ERA fixes, a check for
+  `faithful`**): the Subterranean Gate placed between terrains. ERA 2.304 fixes each (survey
+  `docs/rules/surveys/E35-wog.md` §4.3's first groups, §5.3 "New flags"); no ledger holds them.
+  Check whether the engine reproduces SoD's behaviour for each; where `faithful` should keep it, add
+  a flag (on in `faithful`, off in `strict-fixed`; E35's increment 3 adds the two ERA profiles'
+  columns, both off), else record the engine's behaviour in the ledger; an ambiguous class is the
+  user's. ERA's wording: its `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC
+  in `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
+  increment 3.
 - **The corpus tests' time** (found in T4c, `TRAPS.md`, "The port's code"): step 6's seal makes the islands maps' generation slow in debug and coverage builds (the transition pass per flush over the whole level). T4c made the pass 3.5 times faster with two exact shortcuts; after T4d1 (25 cases, the connections) `h3-pack-rmg`'s tests take 127 s in a debug build (138 s after T5b's steps 8 and 9), `xl2-8p-t4-islands` 55 % of a corpus pass, 577 s under the local coverage. If CI's coverage job nears its 60 minutes again, two more ways, either measured on the corpus: the tests that check steps up to 5 stop there (a `Trace` hook), or the transition pass skips the cells whose last evaluation kept everything and whose 5×5 terrain and own tile are unchanged since (the corpus proves the draws and writes unchanged). Status: `ready` (when needed).
