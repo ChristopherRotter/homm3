@@ -536,12 +536,7 @@ fn heroes(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Casters {
             state.hero(on_map.id).map(|details| {
                 let hero = Fighter { on_map, details };
                 let record = spells::record(state, rules, hero);
-                let mana = i32::from(i16::from_ne_bytes(details.mana.to_ne_bytes()));
-                let values = HeroValues {
-                    experience: experience_weight(rules, hero),
-                    spells: spells::gains(rules, &record, mana),
-                };
-                (on_map.id, (values, record))
+                (on_map.id, (values_of(rules, hero, &record), record))
             })
         })
         .collect();
@@ -550,6 +545,24 @@ fn heroes(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Casters {
         .into_iter()
         .map(|(hero, (values, record))| ((hero, values), (hero, record)))
         .unzip()
+}
+
+/// `hero`'s values per unit on its caster record `record` (`ai_hero_effectiveness` 0x527760;
+/// CPU-STA-006, CPU-STA-007): its experience weight ([`experience_weight`]) and its spell gains
+/// (`spells::gains`, its spell points left as the hero's signed word).
+fn values_of(rules: &GameRuleset, hero: Fighter<'_>, record: &CasterRecord) -> HeroValues {
+    let mana = i32::from(i16::from_ne_bytes(hero.details.mana.to_ne_bytes()));
+    HeroValues {
+        experience: experience_weight(rules, hero),
+        spells: spells::gains(rules, record, mana),
+    }
+}
+
+/// `hero`'s values per unit now (`ai_hero_effectiveness` 0x527760 for one hero, as `ai_hero_step`
+/// 0x42FC50 recomputes them after a visit, 0x42FEB2; CPU-WLK-003): [`values_of`] on its caster
+/// record now.
+pub(super) fn hero_values(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> HeroValues {
+    values_of(rules, hero, &spells::record(state, rules, hero))
 }
 
 /// The heroes' values per unit and their caster records, each by hero in id order.

@@ -525,7 +525,7 @@ fn a_start_without_ownership_marks_the_eighth_human_start() {
 // covers: RMG-TPL-008
 #[test]
 fn positions_outside_the_arrays_are_refused() {
-    use ZoneKind::{ComputerStart as C, HumanStart as H};
+    use ZoneKind::{ComputerStart as C, HumanStart as H, Junction as J, Treasure as T};
     let humans = [true; COLOURS];
     for (ownership, position) in [(9, 8), (-1, -2), (i32::MIN, i32::MAX)] {
         let zones = starts(&[(H, 1), (C, ownership)]);
@@ -533,6 +533,25 @@ fn positions_outside_the_arrays_are_refused() {
             positions(&zones, &humans, 1, 1, true),
             Err(PositionError::Outside { zone: 1, position })
         );
+    }
+    // A treasure or junction zone's position counts only with colour towns or castles, and only
+    // above 7 (step 1 leaves one below 0 alone).
+    for (kind, ownership, towns, refused) in [
+        (T, 9, [1, 0], true),
+        (J, 20, [0, 2], true),
+        (T, 9, [0, 0], false),
+        (J, -5, [1, 1], false),
+        (T, 8, [1, 0], false),
+    ] {
+        let mut zones = starts(&[(H, 1), (C, 2), (kind, ownership)]);
+        zones[2].player_towns[..2].copy_from_slice(&towns);
+        let given = positions(&zones, &humans, 1, 1, true);
+        let outside = Err(PositionError::Outside {
+            zone: 2,
+            position: ownership - 1,
+        });
+        assert_eq!(given == outside, refused, "{kind:?} {ownership}");
+        assert_eq!(given.is_ok(), !refused, "{kind:?} {ownership}");
     }
 }
 
