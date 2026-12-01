@@ -115,6 +115,12 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(rows(table)["d1.h7.1.s1"], "different")
         self.assertEqual(by_key["d1.h7.1.s1.draws"][3:5],
                          ("3 draws; only here: (4, 9)", "different"))
+        # The same candidates in another order.
+        search["draws"] = search["draws"][1::-1]
+        by_key = {r[0]: r for r in h3trace.compare_turn(1, ours, theirs, {}).rows}
+        self.assertEqual(by_key["d1.h7.1.s1.draws"][2:5],
+                         ("2 draws (2 forced); in another order", "2 draws; in another order",
+                          "different"))
 
     def test_a_search_is_noise_bound_within_100_over_76(self):
         self.assertTrue(h3trace.noise_bound({"scored": [[0, 0, 0, 1300], [1, 0, 0, 1000]]}))

@@ -538,17 +538,21 @@ def forced_search(search):
 
 def draws_cells(a, b):
     """The two sides' noise draws of a search: their counts (the original's forced ones), the
-    tiles of the candidates only one side scored; and whether they are equal."""
-    tiles = lambda e: Counter(tuple(d[:3]) for d in e["draws"])
-    ta, tb = tiles(a), tiles(b)
+    tiles of the candidates only one side scored (or, the same ones, in another order); and
+    whether they are equal: the same candidates drawn for in the same order."""
+    order = lambda e: [tuple(d[:3]) for d in e["draws"]]
+    ta, tb = Counter(order(a)), Counter(order(b))
+    same = order(a) == order(b)
 
     def cell(e, only):
         text = f"{len(e['draws'])} draws" + (f" ({e['forced']} forced)" if "forced" in e else "")
         if only:
             text += "; only here: " + ", ".join(
                 tile_text(t) + (f" x{n}" if n > 1 else "") for t, n in sorted(only.items()))
+        elif not same:
+            text += "; in another order"
         return text
-    return cell(a, ta - tb), cell(b, tb - ta), ta == tb
+    return cell(a, ta - tb), cell(b, tb - ta), same
 
 
 def compare_turn(day, ours, theirs, notes):
