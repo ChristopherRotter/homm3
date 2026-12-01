@@ -159,7 +159,10 @@ pub(super) fn visit_under_garrison(rules: &GameRuleset, game: &mut GameState) {
 
 /// The game of `setup` with red holding 10 000 gold.
 pub(super) fn game(rules: &GameRuleset, setup: &GameSetup) -> GameState {
-    let mut game = GameState::new(rules, setup, 9).unwrap();
+    // E10 decision 27: an allied pair's game would end at its first check.
+    let mut game = GameState::new(rules, setup, 9)
+        .unwrap()
+        .endless_if_one_team();
     game.set_resource(RED, h3_content::ResourceId::from_raw(0), 10_000);
     game
 }

@@ -190,8 +190,9 @@ fn the_games_frames_and_records_keep_their_bounds_on_the_xl_fixtures() {
         let setup = h3_map::import(&m, rules).unwrap();
         let mut out = Vec::new();
         let start = manifest(rules, identity);
+        // The env's game is endless until E10 T6 (E10 decision 26), and so is the session's.
         let mut session =
-            GameSession::start(rules, &setup, seed, start, options, &mut out).unwrap();
+            GameSession::start_endless(rules, &setup, seed, start, options, &mut out).unwrap();
         check(&session, &out, name, &mut l);
         let mut env = AdventureEnv::new(rules.clone(), Arc::new(setup), seed, 28).unwrap();
         let mut rng = Rng::for_stream(seed, StreamId::AGENT);

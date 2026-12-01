@@ -135,16 +135,18 @@ fn game_with(rules: &GameRuleset, events: Vec<TimedEventSetup>) -> GameState {
     GameState::new(rules, &setup, 7).unwrap()
 }
 
-/// Ends both players' turns until day `day` starts; the last day's events.
+/// Ends both players' turns until day `day` starts; the last day's events but the days without a
+/// town (E10 T4: the players, which hold none, kept in the game by [`keep_days`]; [`undated`]).
 fn until(state: &mut GameState, rules: &GameRuleset, day: u32) -> Vec<GameEvent> {
     let mut events = Vec::new();
     while state.day() < day {
         events.clear();
         for player in [RED, BLUE] {
+            keep_days(state);
             state.end_turn(rules, player, &mut events).unwrap();
         }
     }
-    events
+    undated(events)
 }
 
 /// The gold a day's events gave each player.
@@ -451,7 +453,7 @@ fn timed_events_fire_at_their_players_turn_start_in_the_maps_order_floored_at_0(
     let mut told = Vec::new();
     state.end_turn(&rules, RED, &mut told).unwrap();
     assert_eq!(
-        told,
+        undated(told),
         [
             GameEvent::TurnEnded { player: RED },
             GameEvent::TurnStarted { player: BLUE },
@@ -472,6 +474,7 @@ fn timed_events_fire_at_their_players_turn_start_in_the_maps_order_floored_at_0(
     // start; blue's are not today's before its own turn starts.
     let mut day = Vec::new();
     state.end_turn(&rules, BLUE, &mut day).unwrap();
+    let day = undated(day);
     assert_eq!(
         day[day.len() - 3..],
         [
@@ -543,6 +546,7 @@ fn a_timed_event_and_the_days_list_are_its_players_alone() {
     let mut state = game_with(&rules, vec![event(&[BLUE], (true, false), (1, 0), 40, 3)]);
     let mut told = Vec::new();
     state.end_turn(&rules, RED, &mut told).unwrap();
+    let told = undated(told);
     let fired = told.last().unwrap();
     assert!(matches!(fired, GameEvent::TimedEventFired { .. }));
     assert_eq!(project(fired, Viewer::Player(BLUE)), Some(*fired));

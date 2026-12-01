@@ -54,7 +54,8 @@ impl GameState {
     ///   GAM-RES-001; the product in 64 bits);
     /// - a transfer (ADV-MKT-004): the screen
     ///   ([`h3_adventure::AdventureState::check_screen`]), the recipient another player of the
-    ///   game (every player until E10's elimination), the amount from 1 to the treasury's, then
+    ///   game not defeated (since E10 T4 a defeated one leaves the recipients, GAM-END-003:
+    ///   `Recipient`), the amount from 1 to the treasury's, then
     ///   paid (`ResourcePaid`, to the actor) and gained 1 : 1 by the recipient (`ResourceGained`,
     ///   to it alone, saturating), ally or enemy; no event names the giver to the recipient
     ///   (*agent's call*, design note §13);
@@ -115,7 +116,8 @@ impl GameState {
                 window
                     .and_then(|w| w.check_screen(MarketScreen::Transfer))
                     .map_err(refused)?;
-                if to == player || to.index() >= self.players.len() {
+                // rule: GAM-END-003
+                if to == player || to.index() >= self.players.len() || self.defeated(to).is_some() {
                     return Err(refused(MarketError::Recipient));
                 }
                 if amount == 0 || amount > self.held(player, resource) {
@@ -339,7 +341,8 @@ impl GameState {
     /// by its id), what its window offers ([`h3_adventure::AdventureState::market_offers`]: the
     /// screens, the count, the trades' lots, the stacks' lots, the stock with its prices, since E09
     /// T58b the hero's places that sell with their prices) and with
-    /// the transfer's screen the recipients, every other player of the game in order. The
+    /// the transfer's screen the recipients, every other player of the game not defeated in order
+    /// (GAM-END-003, since E10 T4: the original's `market_window_run` 0x5EA315). The
     /// treasury is the owner's own observation's, so no most shows: a client draws the slider.
     pub(crate) fn market_view(
         &self,
@@ -360,7 +363,7 @@ impl GameState {
         let recipients: Vec<PlayerId> = (0..=u8::MAX)
             .take(self.players.len())
             .map(PlayerId::new)
-            .filter(|&other| transfers && other != player)
+            .filter(|&other| transfers && other != player && self.defeated(other).is_none())
             .collect();
         MarketView {
             hero: visit.hero,

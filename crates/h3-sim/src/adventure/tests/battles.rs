@@ -241,13 +241,14 @@ fn a_replay_records_a_battle_with_its_actors() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
+        endless: true, // the env's game (endless until E10 T6)
         commands,
         checkpoint_every: 7,
         checkpoints: Vec::new(),
         final_day: env.day(),
         final_hash: env.state_hash(),
     };
-    let mut state = GameState::new(&FAITHFUL, &setup, 1).unwrap();
+    let mut state = replay.new_game(&FAITHFUL, &setup).unwrap();
     let mut checkpoints = Vec::new();
     for (i, (actor, command)) in replay.commands.iter().enumerate() {
         apply(

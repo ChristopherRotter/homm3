@@ -15,7 +15,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 
-use super::play::{FAITHFUL, Step, at_sea, options, resolve};
+use super::play::{FAITHFUL, Step, at_sea, endless_without_towns, options, resolve};
 use super::sea_map::{
     ADMIRALS_HAT, CAPTAINS_HAT, HEAD, NAVIGATION, NECK, NECKLACE, boat, bottle, hero, lines, plain,
     template, wearing,
@@ -197,7 +197,7 @@ fn the_sea_xl_map_plays_and_forks() {
     );
     let rules = &*FAITHFUL;
     let setup = import(&committed(), rules).unwrap();
-    let mut state = GameState::new(rules, &setup, 1).unwrap();
+    let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
     let steps = steps.new_tree(&mut runner).unwrap().current();
     let (played, rest) = steps.split_at(400);
     let (mut boardings, mut landings) = (0, 0);

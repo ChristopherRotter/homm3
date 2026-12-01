@@ -31,7 +31,8 @@ fn play(
         result.is_ok() || events.is_empty(),
         "a rejected command emitted events"
     );
-    result.map(|()| events)
+    // E10 T4: but the days without a town (`undated`), told after the movement.
+    result.map(|()| undated(events))
 }
 
 // covers: ADV-MOV-007

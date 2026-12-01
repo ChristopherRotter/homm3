@@ -302,7 +302,8 @@ pub(super) fn valued(profile: &str) -> GameRuleset {
 }
 
 /// Plays red's battle to its end: the system actor for the monster's side, red for its own, each
-/// the last legal command that stays in the battle; the events of the last command.
+/// the last legal command that stays in the battle; the events of the last command but the days
+/// without a town (E10 T4: [`undated`]).
 pub(super) fn fight_out(state: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent> {
     for _ in 0..2000 {
         let actor = if state.unowned_battle().is_some() {
@@ -316,7 +317,7 @@ pub(super) fn fight_out(state: &mut GameState, rules: &GameRuleset) -> Vec<GameE
         let mut events = Vec::new();
         apply(state, rules, actor, command, &mut events).unwrap();
         if state.battle(RED).is_none() {
-            return events;
+            return undated(events);
         }
     }
     panic!("the battle did not end");

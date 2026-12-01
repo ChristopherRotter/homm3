@@ -54,12 +54,13 @@ use crate::{GameRuleset, GameState, OpenBattle};
 /// casts are given per hero by their targets ([`legal_cast_targets`]), as the moves are. Empty for
 /// a player whose turn is not running or who is not in the game, by `apply`'s own checks
 /// (ADR-0017's consequence). The moves are [`legal_moves`]; a meeting's, an army dialog's and an
-/// exchange's management commands [`legal_management`]'s.
+/// exchange's management commands [`legal_management`]'s. None for any actor once the game is
+/// over (GAM-END-007, E10 T4: `apply` refuses every command).
 // rule: GAM-DEC-001, GAM-DEC-002, GAM-DEC-003, GAM-DEC-004, GAM-DEC-005, GAM-DEC-006, GAM-BAT-001
 // rule: GAM-DEC-008, GAM-DEC-009, ADV-SHY-003, ADV-TEL-008, TWN-BLD-001, TWN-TAV-003
-// rule: GAM-DEC-010, GAM-DEC-011, GAM-DEC-012, GAM-DEC-013, GAM-SPL-001
+// rule: GAM-DEC-010, GAM-DEC-011, GAM-DEC-012, GAM-DEC-013, GAM-SPL-001, GAM-END-007
 pub fn legal_commands(state: &GameState, rules: &GameRuleset, actor: Actor) -> Vec<GameCommand> {
-    if state.check_held(actor).is_err() {
+    if state.is_over() || state.check_held(actor).is_err() {
         return Vec::new();
     }
     let player = match actor {

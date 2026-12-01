@@ -23,11 +23,15 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
                 colour: 0,
                 team: 0,
                 acting: true,
+                human: true,
+                defeated: None,
             },
             PlayerView {
                 colour: 1,
                 team: 1,
                 acting: false,
+                human: true,
+                defeated: None,
             },
         ]
     );

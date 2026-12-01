@@ -8,6 +8,7 @@
 
 use super::import::{ROE, SOD};
 use super::limits;
+use super::play::endless_without_towns;
 use crate::model::{Body, RawMap};
 use crate::writer as w;
 use crate::{ImportError, import, read};
@@ -340,7 +341,7 @@ fn a_step_onto_a_land_bank_asks_by_its_kind_and_a_yes_fights_its_guards() {
         );
         let mut setup = setup.clone();
         setup.heroes[0].pos = Pos::new(entrance.x, entrance.y + 1, 0);
-        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
         let hero = state.adventure().heroes()[0].id;
         let reach = state
             .adventure()

@@ -48,6 +48,7 @@ extern crate alloc;
 
 mod command;
 pub mod computer;
+mod end;
 mod garrisons;
 mod legal;
 mod manage;
@@ -68,6 +69,7 @@ pub use command::{
     GameEvent, HillFortAnswer, HireAnswer, MapCastError, MarketAnswer, NoopSink, SchoolChoice,
     Sink, SkillOffer, TavernAnswer, UniversityAnswer, apply,
 };
+pub use end::{Defeat, DefeatReason, EndReason, GameResult};
 pub use garrisons::MapGarrisonView;
 /// A map Tavern's visit (E09 T39a; `h3_adventure`'s type): what [`GameState::tavern`] gives.
 pub use h3_adventure::TavernVisit;
@@ -218,5 +220,7 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// before the place's fields (0: a map object's index, type and anchor; 1: a town's id). v41 (E10
 /// T3a, E10 design note §2): each player's team after its human flag (GAM-TEM-001). v42 (E09
 /// T59b1, the town lane's, `cross-lane`; GAM-DEC-006 amended): a University's decision writes its
-/// place's tag before the place's fields (0: a map object's type and anchor; 1: a town's id).
-pub const GAME_STATE_HASH_VERSION: u32 = 42;
+/// place's tag before the place's fields (0: a map object's type and anchor; 1: a town's id). v43
+/// (E10 T4, design note §8): each player's defeat and days without a town after its acting flag,
+/// the game's result after the players (GAM-END-001 to -007).
+pub const GAME_STATE_HASH_VERSION: u32 = 43;

@@ -22,6 +22,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
 use crate::command::GameEvent;
+use crate::end::{Defeat, GameResult};
 use crate::garrisons::{MapGarrisonView, garrison_views, revealed};
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
@@ -96,6 +97,11 @@ pub struct GameObservation {
     /// (`h3_battle::observe`, ADR-0013 point 9; GAM-BAT-001, E08 T19a); other players' battles
     /// never show.
     pub battle: Option<h3_battle::Observation>,
+    /// The turns the viewer's heroes have left to take a town (GAM-END-002; E10 T4, design note
+    /// §8), if they are counting down: the viewer's own, never another player's.
+    pub days_without_town: Option<u8>,
+    /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
+    pub result: Option<GameResult>,
 }
 
 /// An open decision as its owner sees it (E08 T30): a battle is [`GameObservation::battle`].
@@ -258,8 +264,8 @@ pub struct MarketView {
     pub place: MarketSeen,
     /// What the window offers (`h3_adventure::AdventureState::market_offers`).
     pub offers: MarketOffers,
-    /// With the transfer's screen, every other player of the game in order (ADV-MKT-004); none
-    /// without it.
+    /// With the transfer's screen, every other player of the game not defeated in order
+    /// (ADV-MKT-004; GAM-END-003, since E10 T4); none without it.
     pub recipients: Vec<PlayerId>,
 }
 
@@ -430,6 +436,12 @@ pub struct PlayerView {
     pub team: u8,
     /// Whether its turn is running: its group's turn has started and it has not ended its turn.
     pub acting: bool,
+    /// Whether it counts as human (GAM-BAT-010; E10 T4, design note §8): public, as the
+    /// original's scenario dialogs show each colour's human or computer seat.
+    pub human: bool,
+    /// Its defeat, if a check found it (GAM-END-003; E10 T4): public, as the original's kingdom
+    /// panel and its messages tell every player.
+    pub defeated: Option<Defeat>,
 }
 
 /// What `viewer` may know of the game: the public facts and the adventure map as it sees it
@@ -455,6 +467,9 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 // rule: GAM-TEM-004
                 team: state.team(p).unwrap_or(u8::MAX),
                 acting: state.is_acting(p),
+                // rule: GAM-END-003
+                human: state.human(p).unwrap_or(false),
+                defeated: state.defeated(p),
             })
             .collect(),
         turn_group: state.turn_group().to_vec(),
@@ -547,6 +562,10 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             open.side_of(player)
                 .map(|side| h3_battle::observe(open.state(), rules.battle(), side))
         }),
+        // rule: GAM-END-002
+        days_without_town: state.days_without_town(player),
+        // rule: GAM-END-007
+        result: state.result(),
     }
 }
 
@@ -763,8 +782,14 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::HillFortOpened { player: owner, .. }
         | GameEvent::DecisionClosed { player: owner }
         | GameEvent::GroupLost { player: owner, .. }
+        // rule: GAM-END-002
+        | GameEvent::LastTownLost { player: owner }
+        | GameEvent::DaysLeft { player: owner, .. }
         | GameEvent::TimedEventFired { player: owner, .. } => (owner == player).then_some(*event),
-        GameEvent::TurnEnded { .. }
+        // rule: GAM-END-003, GAM-END-007
+        GameEvent::PlayerDefeated { .. }
+        | GameEvent::GameOver { .. }
+        | GameEvent::TurnEnded { .. }
         | GameEvent::DayStarted { .. }
         | GameEvent::WeekStarted { .. }
         | GameEvent::MonthStarted { .. }

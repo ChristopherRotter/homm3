@@ -19,7 +19,7 @@ use h3_sim::adventure::replay::Replay;
 use super::game_fold::one;
 use super::game_seats::{OPTIONS, join, same_journal, send, to, token};
 use crate::map::game::{command, manifest};
-use crate::session::game::{GameEntry, GameOutbound, GameSession};
+use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
 use crate::session::{Bot, ConnId, Outbound};
 use crate::wire::game::MapIdentity;
 use crate::wire::{ClientMessage, GoodbyeReason, ServerMessage, WireU64};
@@ -107,8 +107,22 @@ const fn conn(index: usize) -> ConnId {
 
 /// A game of `REPLAY` hosted for connections, every seat taken in turn by its connection (player
 /// 0's first: the host's), so the game runs.
-fn seated<'r>(rules: &'r GameRuleset, setup: &GameSetup, seed: u64) -> GameSession<'r> {
-    let mut s = GameSession::new(rules, setup, seed, manifest(rules, MAP), OPTIONS, token).unwrap();
+fn seated<'r>(
+    rules: &'r GameRuleset,
+    setup: &GameSetup,
+    seed: u64,
+    endless: bool,
+) -> GameSession<'r> {
+    let manifest = manifest(rules, MAP);
+    // The fixtures' switch (E10 decision 26): a game of connections reopened endless from no
+    // entry is the endless game, not started.
+    let mut s = if endless {
+        GameSession::reopen_endless(rules, setup, seed, manifest, OPTIONS, token, &[])
+    } else {
+        GameSession::new(rules, setup, seed, manifest, OPTIONS, token)
+            .map_err(GameRestoreError::Setup)
+    }
+    .unwrap();
     for (index, player) in (0..=u8::MAX).take(s.state().players()).enumerate() {
         send(&mut s, conn(index), join(player, None));
     }
@@ -151,7 +165,9 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
     let (rules, setup, replay) = one(REPLAY);
     let mut twin_out = Vec::new();
     let manifest = || manifest(&rules, MAP);
-    let start = GameSession::start(
+    // The replay's game is endless (E10 decision 26): its players start without a town.
+    assert!(replay.endless);
+    let start = GameSession::start_endless(
         &rules,
         &setup,
         replay.seed,
@@ -160,7 +176,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
         &mut twin_out,
     );
     let mut twin = start.unwrap();
-    let mut net = seated(&rules, &setup, replay.seed);
+    let mut net = seated(&rules, &setup, replay.seed, true);
     let mut out = Vec::new();
     net.computer(std::boxed::Box::new(Scripted::of(&replay, 0)), &mut out);
     assert!(out.is_empty() && net.journal().accepted == 0);
@@ -209,7 +225,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
         )
     });
     assert_eq!(theirs.count(), systems);
-    let reopened = GameSession::reopen(
+    let reopened = GameSession::reopen_endless(
         &rules,
         &setup,
         replay.seed,
@@ -227,14 +243,14 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
 #[test]
 fn a_rejected_choice_is_replaced_by_the_first_legal_command() {
     let (rules, setup, replay) = one(REPLAY);
-    let mut s = seated(&rules, &setup, replay.seed);
+    let mut s = seated(&rules, &setup, replay.seed, false);
     let mut out = Vec::new();
     let first = first_system(&replay);
     for seq in 0..first - 1 {
         seat_command(&mut s, &replay, seq);
     }
     // Without a computer the unowned side waits; the host's legal commands are its.
-    let mut opens = seated(&rules, &setup, replay.seed);
+    let mut opens = seated(&rules, &setup, replay.seed, false);
     for seq in 0..first {
         seat_command(&mut opens, &replay, seq);
     }
@@ -258,7 +274,7 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
     let first = first_system(&replay);
     let answers = systems_from(&replay, first);
     // A game with no computer yet: the battle's unowned side is to act after the player's command.
-    let mut s = seated(&rules, &setup, replay.seed);
+    let mut s = seated(&rules, &setup, replay.seed, false);
     for seq in 0..first {
         seat_command(&mut s, &replay, seq);
     }

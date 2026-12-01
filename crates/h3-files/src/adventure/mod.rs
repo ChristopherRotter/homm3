@@ -2,7 +2,7 @@
 //! adventure-owned, `lanes.toml`): the packs with their adventure, battle and town files and the
 //! `.h3m` maps read from disk, and the adventure replay file format (TOML).
 //!
-//! Replay file format v20 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
+//! Replay file format v32 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
 //! difficulty and the answers, E08 T14b: a v1 file has no difficulty, reads as normal and is
 //! refused by its format version; a later file without one is malformed; v3 added the battle
 //! commands, E08 T19b1, and names each command's actor: a player by its number; v4 the system
@@ -49,7 +49,9 @@
 //! machine bought at the building, and `town boat <town>`, a boat built at its Shipyard, E09 T59a;
 //! v30 `town university <town> <hero>`, a town's Magic University opened for its hero, E09
 //! T59b1; v31 `town transform <town> visitor|garrison <slot>`, a stack of the town's visitor's
-//! army or of its upper bar's transformed at its Skeleton Transformer, E09 T59b2):
+//! army or of its upper bar's transformed at its Skeleton Transformer, E09 T59b2; v32 `endless =
+//! true` in `[replay]`, the game made endless, E10 T4 (decision 26, the fixtures' switch: it
+//! defeats nobody and never ends), absent for a game that ends by the rules):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -87,10 +89,11 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 26
+//! format = 32
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
+//! endless = true                      # the fixtures' switch (format 32); absent: false
 //! packs = [["base", "1.0.0"], ["ab", "1.0.0"], ["sod", "1.0.0"]]
 //! profile = "base:faithful"
 //! ruleset_hash = "0x…"                # the core ruleset's content hash
@@ -994,6 +997,10 @@ struct Meta {
     /// Since format v2 ([`DIFFICULTY_SINCE`]); a v1 file has none.
     #[serde(default)]
     difficulty: Option<u8>,
+    /// Since format v32 (E10 T4, decision 26): the game made endless, the fixtures' switch;
+    /// written only when set, absent: false.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    endless: bool,
     packs: Vec<[String; 2]>,
     profile: String,
     ruleset_hash: String,
@@ -1106,6 +1113,7 @@ pub fn replay_to_toml(replay: &Replay) -> Result<String> {
             engine: h.engine_version.clone(),
             seed: replay.seed.to_string(),
             difficulty: Some(replay.difficulty),
+            endless: replay.endless,
             packs: h
                 .packs
                 .iter()
@@ -1185,6 +1193,7 @@ pub fn parse_replay(text: &str) -> Result<Replay> {
             .parse()
             .map_err(|_| AdventureFileError::Format(format!("bad seed `{}`", m.seed)))?,
         difficulty,
+        endless: m.endless,
         players: f
             .players
             .into_iter()

@@ -379,3 +379,94 @@ none).
 - **Left for T7's `shared/` amendments:** `docs/06-security.md` lines 139, 189, 339 to 340 still
   say an ally's town waits for E10.
 
+
+### Increment 1, round 4: T4, the end (2026-12-01, `adventure/e10-t4`, `cross-lane`)
+
+Decision 25 (the user, at T4's start, against the recommendation of three parts): T4 whole, built
+by sub-agents in parallel. A foundation first (`end.rs`'s `Defeat`, `DefeatReason`, `EndReason`,
+`GameResult`; `PlayerState::defeated`, `days_without_town`, `GameState::result`; game state hash
+v43; the events `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`, the adventure event
+`ObjectFreed`; the errors `Defeated`, `GameOver`; `PlayerView::{human, defeated}`,
+`GameObservation::{days_without_town, result}`), then three workers in worktrees (A: the check,
+elimination, the turns, the verdict and the end; B: a defeated player's steps and loops; C: the
+wire), then two more after the user's decisions 26 and 27 (D: the switch through the replay format,
+the CLI, the env and the session, the replays re-recorded; E: `h3-map`'s tests). No new code
+reading: survey `E10-teams.md` §2 to §4 had read every path.
+
+- **The check** (GAM-END-006; `state/end.rs`'s `check_end`): survey §2's table in id order (a town
+  clears the days; no hero and no town defeats, `NoHeroNoTown`; heroes without a town set 7 and
+  `LastTownLost`; 0 defeats, `DaysOut`; 1 to 7 nothing), then the verdict. After every accepted
+  command and system command but the `EndTurn`s, whatever the sink, after the rests and the
+  command-end tells (`GameOver` the command's last event); at each turn's end after `TurnEnded`,
+  before the count-down; at a human's turn start after `TurnStarted`, before the timed events, never
+  at the game's first turn (A-57, `ADV-QUIRK-61`). `DaysLeft` at each turn start with days
+  counting, after the events. *Agent's calls:* no check while a battle is open (the engine's battle
+  spans commands where the original's is one action); the 7 a constant (`DAYS_WITHOUT_TOWN`);
+  `events_today` empty for a defeated player and after the end.
+- **A defeat** (GAM-END-003): the defeat set, `PlayerDefeated` told, its own open decisions and
+  held rests dropped (*agent's call*: a level-up it won in an enemy's turn would hold the game), its
+  steps (`defeat::steps`: `AdventureState::free_owned` frees its Shipyards, mines and Lighthouses,
+  dwellings and garrisons in that order, each told as `ObjectFreed` to those that see it and the old
+  owner, a freed garrison's view told as after a capture; its heroes from the last of its list by
+  `remove_hero` and E09's `leave(.., Leave::Gone)`; its tavern offers freed, `TavernOffered` with
+  none per emptied slot), its turn ended at once when running; when nobody of the group acts the
+  turn passes on in the same command (`pass_turn`, its movement changes told as an `EndTurn`'s). It
+  leaves the turn order, the day's income, the week's tavern fill, the Thieves' Guild's rows
+  (`ThievesGuildView::of`, the players shown) and the market's recipients (`MarketError::Recipient`);
+  a system command for it is `Defeated`.
+- **The verdict and the end** (GAM-END-004, -005, -007): one team left with a human, a conquest;
+  no human left, the end, the winner the one team if one; nobody left, no winner. A game built with
+  no human (`human_at_build`, hashed; the hand-over's cleared flags do not count) plays to one team.
+  Decision 27 (the user, against worker A's call): a game built with one team ends at its first
+  check. The end sets the result, stops every turn without `TurnEnded`, drops every decision and
+  rest, tells `GameOver`; then `apply` refuses everything first (`GameOver`), `legal_commands` is
+  empty, `waiting_for` none, no turn, day or count-down advances.
+- **The fixtures' switch** (decision 26, the user at the integration): 44 of the 130 golden replays
+  ended early on the E08 fixture maps (players without a town, some with nothing), and the 28-day
+  benchmarks and 11 `h3-map` tests with them. `GameState::endless` (hashed): every check runs and
+  keeps the days, nobody is defeated, no verdict. The adventure replay format v32 records it
+  (`Replay::endless`, `new_game`; the `[replay]` key `endless = true`); `h3 adventure run` and
+  `bench --endless`; the env builds its games endless until T6 gives it the terminal (the AI lane's
+  `env.rs`); `GameSession::start_endless`, `reopen_endless` for the tests that host the fixtures'
+  games (never the server). `h3-map`'s plans make a game endless when a player holds no town
+  (`endless_without_towns`); their oracles skip a command whose check defeated a player or ended the
+  game.
+- **The wire** (protocol v92; `h3-protocol`, the server lane's): the events, the rejections
+  `GameReject::{Defeated, GameOver}`, the types, the fields, `ThievesGuild::of`; the fold keeps the
+  days (7 at `LastTownLost`, 6 when it comes after the viewer's own `TurnEnded` in its group's turn,
+  lowered at the viewer's `TurnEnded`, cleared by its capture), the defeats, the result. A gap: in a
+  simultaneous group, a town lost after the viewer ended its turn shows 6 where the engine has 7
+  until the next `DaysLeft` (a count-down event would close it).
+- **Replays and reports:** the 130 re-recorded from their commands, 44 with `--endless` (every
+  random-play replay on the E08 maps and `bonuses-spring-s1`, `bonuses-stables-s1`,
+  `dwellings-camp-s1`, `economy-windmill-s1`), only the format, version, checkpoint and final hash
+  lines moved; the bot reports unchanged; `h3-server`'s two record hashes updated.
+- **Benchmarks:** the env's games endless, so no workload's arguments changed;
+  `random-play-duel-36` measured +0.04 % on `master` in the same sandbox (1 295 873 250 against
+  1 295 323 452 Ir): the check after every command costs next to nothing. Five workloads
+  re-baselined, each measured against `master` 0b3d01d in the same sandbox (`master` itself +1.31 %
+  to +1.98 % over their old baselines, the allocator): `day-start-guild-36` +1.06 % and
+  `day-start-towns-36` +0.80 % (the check at the turns' ends and human starts: `holds_town`,
+  `check_end`), `fork-boxes-xl-144` +0.72 %, `fork-rewards-36` +0.67 %, `fork-stones-xl-144`
+  +0.72 % (`AdventureEnv::fork` alone, 19 Ir a fork: the new fields). Tried and dropped: the
+  holders in one pass over the towns and heroes (bit sets) cost more than the per-player scans,
+  which stop at the first town or hero (+20 700 against +12 000 Ir on `day-start-towns-36`).
+- **The original data's census** (`h3-map`'s `original_data`): its games played to day 29 (the
+  stock, growth, taverns, town events) are endless: four shipped maps' games ended before day 29
+  and the stock's draws fell from 320 to 316.
+- **ADV-OWN-004 written** (the id E08's survey and ADR-0016 reserved for a defeated player's
+  ownables; the catalog never held it).
+- **Found, not T4's:** the hygiene property met a seed (`cc 698a15ef…`) where a seen town's Mage
+  Guild differs between the two compared games; `master` fails it the same way (the town lane's
+  inbox).
+- **Other lanes' files (`cross-lane`):** the town lane's `tavern.rs`, `pool.rs`, `thieves.rs` and its
+  ally tests' builder (`learn::game`, one-team games endless); the AI lane's `env.rs`, `h3-sim` tests
+  and `computer/plan/tests.rs` (one test's game endless); the server lane's `h3-protocol` and
+  `h3-server`; the client lane's `h3-battle-client` `save.rs` (`Replay::new_game`, one line) and
+  `h3-view`'s record test; the map-client lane's `h3-map-view` engine test (`start_endless`). Each
+  lane's inbox told.
+- **Tests:** `h3-game` `tests/end.rs` (11: the table, the seven turns, the moments, the turn order,
+  the verdicts, after the end, the switch), `tests/defeat.rs` (7), `h3-adventure`
+  `state/tests/freed.rs` (4), the protocol's mappings and fold, the CLI's flag and key.
+- **Left:** the hand-over, the env's terminal and the end's replays on the shipped maps (T6); batch
+  GAM-1 (T5); `docs/06-security.md`'s lines (T7).
