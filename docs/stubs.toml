@@ -176,12 +176,6 @@ epic   = "E16"
 # epic   = "E27"
 #
 # [[stub]]
-# id     = "CLT-STUB-11"
-# where  = "clients/crates/h3-view/src/shell/scenario/advanced.rs::Advanced"
-# reason = "The turn's duration of the advanced options (E27 M3 T3c2, decision 6; design section 27) is chosen with its bar and shown (turndur.txt's eleven texts) but no timer runs it: the engine has no turn timer and the hot seat's clock is E24 M5's. Lifted when the begin (M3 T6) hands it to the hot seat's clock"
-# epic   = "E27"
-#
-# [[stub]]
 # id     = "CLT-STUB-12"
 # where  = "clients/crates/h3-view/src/shell/scenario.rs::Scenario::begin"
 # reason = "Begin with a random map chosen (E27 decision 13, CLT-Q92; M3 T5b, design section 31) shows a notice in the client's words: the engine has no random map generator (the epic's non-goals), so the original's generation into random_maps (random_map_generate 0x5860E0, its window and its failures' messages) is not built, and Show Random Maps lists the client's own random maps, none. Lifted if a generator is ever planned"
@@ -190,7 +184,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-13"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
-# reason = "A game begun from the scenario screen (E27 decision 44, CLT-Q135 (a); M3 T6, design section 32) has its setup built and validated by the engine and kept (h3-client's begin::Game; h3-battle-client's until the shell's own crate, 2026-12-01), or a save loaded by the engine and kept (M4 T4b2, design section 40: save::Loaded), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: nothing hosts the game yet. Lifted by E24 M5 (the hot seat), which starts the game from the kept setup or state"
+# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) has its game loaded by the engine and kept (h3-client's save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: play takes no loaded game yet (a game begun from the scenario screen is played since E27's \"Begin calls play\", 2026-12-01). Lifted when play takes a loaded game (its entry for save::Loaded, and the engine's step that sets a loaded game's humans: E27 M5's prerequisites)"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---

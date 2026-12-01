@@ -22,7 +22,11 @@
 //!   `main_menu_run` and `game_type_menu_run` ask for it (the track playing goes on). High
 //!   Scores' tables are the window's scores file's (E27 M4 T1b: `--scores`, else `scores.toml`
 //!   here; none there: `CampHigh.txt`'s defaults), written whole as Reset's OK resets them; the
-//!   replay starts from the defaults and writes none.
+//!   replay starts from the defaults and writes none. A game begun is played (E27, "Begin calls
+//!   play"): at the loading screen's black the shell hands it to the map client's play
+//!   (`h3_map_client::play::play`, E24 M5 T2b's API) with the window and the sound lent, and
+//!   takes play's end as its own ([`play_ended`]); the replay and the words stop at play as
+//!   before.
 //!
 //! `--no-intro` starts at the main menu (the setting `Show Intro` off); else the start's clips
 //! play first (T5a: `h3_view::shell::start`, read from the video archives, `introrim.pcx` from the
@@ -90,9 +94,10 @@ use h3_view::shell::replay::{self, INPUT_STEP, Replay, Stop, Take};
 use h3_view::shell::scenario::{self, Begun, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
-use h3_view::shell::{Ended, Game, Screen, Shell, text};
+use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
 
 use h3_battle_client::assets;
+use h3_battle_client::audio::HostSound;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
 
@@ -1037,12 +1042,13 @@ fn menus(
     Ok((menus, rules, play, broken))
 }
 
-/// Play's notices in place of the stub's `shell.stub.play` (CLT-STUB-13; the client's own words):
-/// the engine's refusal of the begin's setup (T6), a save loaded, a save the load refuses (E27
-/// M4 T4b2, *provisional*: the original's load and its messages are M5's).
+/// Play's notices in place of the stub's `shell.stub.play` (the client's own words): the
+/// engine's refusal of the begin's setup (T6) or play's of the game (E27, "Begin calls play"), a
+/// save loaded (CLT-STUB-13: play takes no loaded game yet), a save the load refuses (E27 M4 T4b2,
+/// *provisional*: the original's load and its messages are M5's).
 #[derive(Debug, Clone)]
 struct PlayNotices {
-    /// `shell.stub.play-refused`.
+    /// `shell.stub.play-refused`: the setup's refusal, or play's.
     refused: MessageBox,
     /// `shell.stub.loaded`.
     loaded: MessageBox,
@@ -1361,7 +1367,7 @@ fn stopped(k: usize, stop: &Stop) -> String {
         }
         // The network modes' notice (CLT-STUB-6), Begin's with a random map chosen (E27 M3 T5b:
         // the original generates it; CLT-Q92, decision 13), or play's after a begin or a load
-        // (CLT-STUB-13).
+        // (the replay draws no play: CLT-STUB-13's notice).
         Stop::Stub(screen) => {
             let why = match screen {
                 Screen::Scenario(..) => "a random map: CLT-Q92, no generator",
@@ -1515,7 +1521,7 @@ fn in_window(
     let effects = options.effects.unwrap_or(5);
     let music_setting = h3_view::options::Settings::FIRST_RUN.music;
     let mut host = if effects > 0 || music_setting > 0 {
-        match h3_battle_client::audio::HostSound::open(drawer.bugs) {
+        match HostSound::open(drawer.bugs) {
             Ok(host) => Some(host),
             Err(e) => {
                 eprintln!("h3-client shell: no sound ({e})");
@@ -1613,9 +1619,12 @@ fn in_window(
     };
     let (mut pointer, mut dirty, mut cursor_hidden) = (None, true, false);
     let mut cursor_arrow = Arrow::Default;
+    // The cursor to set again whatever was set last (play set its own: E27, "Begin calls play").
+    let mut cursor_stale = false;
     // The inputs given during the start's last fade, the main menu's first (CLT-Q130 (a)).
     let mut kept: Vec<Given> = Vec::new();
-    // The begin's choices (T6) until play's start, and the game it began, kept for E24 M5.
+    // The begin's choices (T6) until play's start, and the game it began until play takes it at
+    // the loading screen's black (E27, "Begin calls play"; a restart's, kept again).
     let mut begun: Option<Begun> = None;
     let mut game: Option<crate::begin::Game> = None;
     // The save the load mode's Load named, and the game it loaded, kept for E24 M5 (E27 M4 T4b2);
@@ -1728,10 +1737,8 @@ fn in_window(
                     to_load = s.loaded().map(|file| drawer.games.join(file));
                     seated = s.seated();
                 }
-                // The game kept for E24 M5 left as play's stub ends.
-                if let (Ended::Play(_), Some(game)) = (ended, game.take()) {
-                    eprintln!("h3-client shell: {} left (E24 M5 hosts it)", game.file);
-                }
+                // The loaded game kept for E24 M5 left as play's stub ends (CLT-STUB-13: play
+                // takes no loaded game yet).
                 if let (Ended::Play(_), Some((loaded, _))) = (ended, loaded.take()) {
                     eprintln!(
                         "h3-client shell: {} left (E24 M5 hosts it)",
@@ -1828,7 +1835,7 @@ fn in_window(
         });
         // Which arrow (CLT-Q137): the adventure map's after the scenario screen's busy cursor.
         let arrow = front.as_ref().map(Front::hovers).unwrap_or_default().arrow;
-        if !drawn && (hidden != cursor_hidden || arrow != cursor_arrow) {
+        if !drawn && (cursor_stale || hidden != cursor_hidden || arrow != cursor_arrow) {
             let image = (!hidden).then(|| match arrow {
                 Arrow::Default => drawer.hardware.clone(),
                 Arrow::Adventure => drawer.adventure_hardware.clone(),
@@ -1836,6 +1843,7 @@ fn in_window(
             win.set_cursor(image)?;
             cursor_hidden = hidden;
             cursor_arrow = arrow;
+            cursor_stale = false;
         }
         // A screen shown anew (the start's end, a menu's, a word's): its menu opened at the
         // pointer, before it is drawn, its music asked for (the track playing goes on:
@@ -1866,7 +1874,7 @@ fn in_window(
                 **s = s.as_ref().clone().with_background(background_draw());
             }
             // Play's start (T6): the loading screen's bar stepped as the begin's work goes, the
-            // setup kept for E24 M5 or its refusal the notice's, then the bar full and the fade.
+            // game kept for play or its refusal the notice's, then the bar full and the fade.
             if matches!(front, Some(Front::Play(_))) {
                 let screen = shell.screen();
                 let mut show = |front: &mut Option<Front>, step: bool| {
@@ -1885,7 +1893,7 @@ fn in_window(
                 match outcome {
                     Some(Ok(begun)) => {
                         eprintln!(
-                            "h3-client shell: {} begun, {} players: the setup kept for E24 M5",
+                            "h3-client shell: {} begun, {} players: played at the fade's black",
                             begun.file,
                             begun.setup.players.len()
                         );
@@ -1953,6 +1961,57 @@ fn in_window(
                 continue;
             }
         }
+        // Play (E27, "Begin calls play"): at the loading screen's black, or at once on a
+        // restart's play (*provisional*: its loading screen, §4.6, is M5's with the system menu
+        // that asks for it), the game begun handed to the map client's play, the window and the
+        // sound lent; play's end the shell's (the main menu, Load Game's menu, the same game
+        // again, the end), play's refusal the client's notice over the main menu (none on a
+        // restart's: the main menu at once).
+        let due = match (&front, shell.screen()) {
+            (Some(Front::Play(p)), _) => p.noticing(),
+            (None, Screen::Play { restart: true }) => true,
+            _ => false,
+        };
+        if due {
+            let ended = match game.take() {
+                Some(begun) => match hosted(&begun, drawer, options, &mut win, &mut host) {
+                    Ok(ended) => {
+                        // A restart begins the same game again (CLT-Q97: a new seed).
+                        if ended == Ended::Play(PlayEnd::Request(Request::Restart)) {
+                            game = Some(begun);
+                        }
+                        Some(ended)
+                    }
+                    Err(e) => {
+                        eprintln!("h3-client shell: play refused the game: {e}");
+                        match front.as_mut() {
+                            Some(Front::Play(p)) => {
+                                p.notice(drawer.play.refused.clone());
+                                None
+                            }
+                            _ => Some(Ended::Play(PlayEnd::Request(Request::MainMenu))),
+                        }
+                    }
+                },
+                // A restart with no game kept (none reaches it): the main menu.
+                None if front.is_none() => Some(Ended::Play(PlayEnd::Request(Request::MainMenu))),
+                None => None,
+            };
+            // Play set its cursor, key repeats and text input: the shell's set again (the
+            // repeats and the input at the loop's top), the screen drawn whole.
+            cursor_stale = true;
+            dirty = true;
+            if let Some(ended) = ended {
+                let _ = shell.end(ended);
+                println!("{}", text::describe(shell.screen()));
+                if shell.screen() == Screen::End {
+                    return Ok(());
+                }
+                on = None;
+                previous = front.take();
+                continue;
+            }
+        }
         if dirty {
             let frame = if shell.screen() == Screen::Start {
                 picture.screen().clone()
@@ -2012,6 +2071,45 @@ fn begun_game(
     crate::begin::validated(&setup, rules)?;
     step();
     Ok(crate::begin::game(setup, begun))
+}
+
+/// `begun` played (E27, "Begin calls play"): handed to the map client's play
+/// (`h3_map_client::play::play`, E24 M5 T2b's API) as play's game ([`crate::begin::Game::for_play`],
+/// a seed drawn from the system's randomness, else the window's clock) under the shell's rules,
+/// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent;
+/// how play ended as the shell's ending ([`play_ended`]).
+///
+/// # Errors
+/// Play's refusal (the map, the client's files, the engine refusing the game).
+fn hosted(
+    begun: &crate::begin::Game,
+    drawer: &Drawer,
+    options: &Options,
+    win: &mut Window,
+    host: &mut Option<HostSound>,
+) -> Result<Ended, String> {
+    let folders = h3_map_client::play::Folders {
+        keys: options.keys.clone(),
+        bugs: drawer.bugs,
+        ..h3_map_client::play::Folders::new(options.install.clone())
+    };
+    let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
+    eprintln!("h3-client shell: {} played, seed {seed}", begun.file);
+    let game = begun.for_play(&options.install, seed);
+    h3_map_client::play::play(&game, &drawer.rules, win, host, &folders).map(play_ended)
+}
+
+/// How play ended (`h3_map_client::play::End`) as the shell's ending (E27, "Begin calls play"):
+/// the request play makes of the menu loop's top (§2.2: Main Menu the main menu, Load Load Game's
+/// menu, Restart play again, Quit the end).
+fn play_ended(end: h3_map_client::play::End) -> Ended {
+    use h3_map_client::play::End;
+    Ended::Play(PlayEnd::Request(match end {
+        End::MainMenu => Request::MainMenu,
+        End::Load => Request::LoadGame,
+        End::Restart => Request::Restart,
+        End::Quit => Request::Quit,
+    }))
 }
 
 /// The game the save at `path` holds (E27 M4 T4b2; `crate::save`): the file read, then loaded by
@@ -2116,8 +2214,8 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{
-        Given, Mode, Options, PARK, loaded_game, merged, refused_word, save_scores, scores_text,
-        skips_start,
+        Given, Mode, Options, PARK, loaded_game, merged, play_ended, refused_word, save_scores,
+        scores_text, skips_start,
     };
     use h3_sdl::{Event, Key, KeyScan};
     use h3_ui::keys::Keys;
@@ -2148,6 +2246,35 @@ mod tests {
         assert!(refused_word(scenario, " begin ").is_some_and(|r| r.contains("Begin")));
         assert_eq!(refused_word(scenario, "back"), None);
         assert_eq!(refused_word(Screen::MainMenu, "begin"), None);
+    }
+
+    /// E27, "Begin calls play": play's ends taken as the menu loop's top takes play's requests
+    /// (Main Menu the main menu, Load Load Game's menu, Restart play again, Quit the end).
+    #[test]
+    fn play_s_ends_are_the_shell_s() {
+        use h3_map_client::play::End;
+        use h3_view::shell::{Choice, Ended, Game, Request, Screen, Shell};
+        for (end, screen) in [
+            (End::MainMenu, Screen::MainMenu),
+            (End::Load, Screen::GameType(Game::Load)),
+            (End::Restart, Screen::Play { restart: true }),
+            (End::Quit, Screen::End),
+        ] {
+            let mut shell = Shell::new(false);
+            for ended in [
+                Ended::MainMenu(Request::NewGame),
+                Ended::GameType(Choice::Single),
+                Ended::Scenario(true),
+            ] {
+                shell.end(ended).unwrap();
+            }
+            assert_eq!(shell.screen(), Screen::Play { restart: false });
+            assert_eq!(shell.end(play_ended(end)), Ok(screen), "{end:?}");
+            // A restart's play ends as a first play's.
+            if screen == (Screen::Play { restart: true }) {
+                assert_eq!(shell.end(play_ended(End::MainMenu)), Ok(Screen::MainMenu));
+            }
+        }
     }
 
     #[test]

@@ -62,7 +62,8 @@
 //! - **The duration** (T3c2; design §27): its bar (338, `h3_ui::scrollbar` on the x axis: 11
 //!   ticks, no page, an arrow's step at the release, the track's drag) reports its value to
 //!   `scenario_duration_scrolled` 0x57C7F0: the duration (`turndur.txt`'s record) and its text, the
-//!   screen redrawn whole; no timer runs it (`CLT-STUB-11`). A right press on the headers, the bar
+//!   screen redrawn whole; play's session's clock runs it (E24 M5 T5; `CLT-STUB-11` lifted when the
+//!   shell called play, E27's "Begin calls play"). A right press on the headers, the bar
 //!   and each colour's items shows their `Help.txt` hints (the screen's `HELPED` and
 //!   `COLOUR_HELPED`); the names, the areas and a single player's handicap (not enabled) none.
 //!
@@ -571,9 +572,8 @@ pub(super) struct Advanced {
     /// Each colour's row while the options show.
     rows: [Option<i32>; 8],
     /// The turn's duration's index (+0x378 and the game's +0x1F843: `turndur.txt`'s record), set
-    /// by its bar (E27 M3 T3c2); no timer runs it yet (decision 6: the engine has none, the hot
-    /// seat's clock is E24 M5's).
-    // stub: CLT-STUB-11
+    /// by its bar (E27 M3 T3c2); the hot seat's clock in play runs it (E24 M5 T5, the game handed
+    /// to play since E27's "Begin calls play").
     duration: u8,
     /// The duration's bar (338: 11 ticks, enabled for a single player and in the hot seat).
     bar: Scrollbar,

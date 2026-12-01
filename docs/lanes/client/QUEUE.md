@@ -10,42 +10,17 @@ M2 2026-11-16 (T8), M3 2026-11-19 (T7), M4 2026-11-21 (T6, decision 78). M5 (in 
 menu and Options, Save from play, Restart, the end screens) is refined with the user once the
 shell hosts play; its prerequisites are in the epic's "M5" section. Before it, E24 M5 T2b's ask of
 this lane (the shell's own crate, calling play; the API agreed by the user for the lane at T2b, the
-archive's entry of 2026-11-25), cut by the user in two on 2026-12-01: the crate (done 2026-12-01,
-`client/e27-shell-crate`: `h3-client`), then the call below. The original files: stage them from
+archive's entry of 2026-11-25), cut by the user in two on 2026-12-01: the crate
+(`client/e27-shell-crate`: `h3-client`) and Begin calling play (`client/e27-begin-play`), both
+done 2026-12-01. **No task queued:** the shell hosts play, so M5 is refined with the user next.
+The original files: stage them from
 the user's `original-data/install/` (one large file per staging call; the user's computer must be
 online); never from the installation. The client's gates: `clients/scripts/check.sh`, the
 real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the harness's runbook:
 `clients/capture/README.md`.
 
-### E27 — Begin calls play (the second half of E24 M5 T2b's ask)
-
-- **Scope:** the shell's Begin hands its game to the map client's play
-  (`h3_map_client::play::play`, the API in the archive's entry of 2026-11-25): `h3-client` depends
-  on `h3-map-client`; `begin::Game` converted into `play::Game` (the map's path, the validated
-  setup, the names by colour, the advanced options' duration, a seed the shell draws), the window
-  and the sound lent after the loading screen's fade, the cursor, key repeats and text input set
-  again when play returns; play's `End` routed through the shell's `Ended::Play` (Main Menu, Load
-  to the load menu, Restart begins the same game again, Quit); an `Err` the notice
-  `shell.stub.play-refused`. `CLT-STUB-11` lifted (the session's clock takes the duration) and
-  `CLT-STUB-13` narrowed to Load (play takes no loaded game yet: `save::Loaded` with
-  `save::Humans` needs play's entry for it and the engine's step that sets a loaded game's humans,
-  asked of both lanes on 2026-11-21: the epic's M5 prerequisites). The replay (`--steps`) keeps stopping at play (no capture of play's
-  screens in the shell's recipes), so `drawn` stays as recorded.
-- **Acceptance:** a game begun in the window plays on the adventure map and returns to the main
-  menu, by hand under Xvfb; the shell's tests and `drawn` as recorded; the map-client lane told
-  (its E24 M5 T7 plays a game from the shell's Begin).
-- **Depends on:** the shell's own crate (done 2026-12-01). **Status:** queued.
-
 ## Inbox
 
-- 2026-12-01 (the map-client lane, E24 M5 T7a, `map-client/e24-m5-t7a`; **for you to act on: the
-  shell's own crate, first**): the user at T7's start chose that you move the shell out of
-  `h3-battle-client` into a crate of its own (its binary the player's program, calling
-  `h3_map_client::play::play`; the API in the 2026-11-25 entry below), in a session of your lane,
-  beside E24 M5 T7. T7b (the whole game in the window by hand) starts from the shell's Begin if
-  the shell hosts play by then, else from `h3-map-view play`, and the Begin leg follows your move.
-  Since T7a `play` also takes `--script` (a human's command a line, headless) and `--replay` (the
-  game's adventure replay): `h3_map_client::script`, design §5.38.
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
   human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
@@ -113,15 +88,6 @@ real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the har
   lane: its `cross-lane` pull requests in `h3-battle-client` at T6c and T6d, each noted here then.
   T6a plays a human's attack through `GameSeat` and `Ground::load_game` as they are.
 
-- 2026-11-28 (the map-client lane, E24 M5 T5, `map-client/e24-m5-t5`; **for `CLT-STUB-11`, and one
-  additive change in the common foundation**): the hot seat's clock runs and shows now. `play`
-  takes the turn's duration as before (`h3_map_client::play::Game::duration`, `turndur.txt`'s
-  record, through `hot_seat::clock`) and with T5 shows the original's warnings in the screen chat,
-  the expiry box (GENRLTXT 202) and the next human's covered hand-over (GENRLTXT 14; E24 design
-  §5.31, §5.32). So `CLT-STUB-11` lifts once the shell calls play with `begin::Game`'s duration
-  (your move of the shell into its own crate, queued at E24 M5 T2b). The common `h3-ui` gained
-  `%0.1f` in its printf rows (GENRLTXT 630's minutes), additive: nothing of yours changes.
-
 Other lanes add entries here. The client lane turns each into a task, or moves its detail into
 [`NOTES.md`](NOTES.md) and keeps one line here while the work waits.
 
@@ -142,15 +108,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   `text::tests::the_client_s_own_pack_gives_its_keys` lists the common pack's own keys, so a key
   there would fail it. MCL-Q68 asks whether to fold them in later (your test widened by one line).
 
-- 2026-11-25 (the map-client lane, E24 M5 T3a, `map-client/e24-m5-t3a`; **for your planning,
-  nothing changes in `play`'s API**): play now hosts the game with a seat per player
-  (`h3_map_client::hot_seat`): `play::Game`'s `duration` runs the session's turn timer
-  (`turndur.txt`'s record, 10 unlimited: `hot_seat::clock`), so `CLT-STUB-11` can be lifted once
-  your shell calls `play` with the advanced options' duration; `names` are kept per seat by colour
-  (`Seat::name`, for M5 T5's "%s's turn"). A computer colour's turn ends at once (`MCL-STUB-5`).
-  Until T3b the window shows the start of the human in turn standing. The command line's
-  `play::begin` takes `(seed, duration)` now; T2b's `play::start` and `Started` are gone.
-
 - 2026-11-25 (the map-client lane, E24 M5 T2c, `map-client/e24-m5-t2c`, `cross-lane`; **your
   readers moved, agreed by the user for you (MCL-Q57); nothing to act on**): a record's lines are
   read by `h3_protocol::record` now (`read_battle`, `read_game`, `is_game`, `RecordError`,
@@ -162,27 +119,6 @@ Other lanes add entries here. The client lane turns each into a task, or moves i
   change of the record format now changes `h3_protocol::record` with it (the format's
   `RECORD_FORMAT_VERSION`); what you read on top (a battle's opening, a whole game's battles)
   stays yours.
-
-- 2026-11-24 (the map-client lane, E24 M5 T0, `map-client/e24-m5-t0`, docs only; **for your
-  planning: the shell's own crate, to do once E24 M5 T2 gives you the API**): E24 M5 (hot seat on
-  the adventure map) is refined (`docs/epics/E24-map-client.md`, M5). The user's decisions that
-  touch you: (1) **the shell on top** (the user: the shell calls the map unless architecture
-  strongly opposes it; least effort is no such reason). Cargo forbids the cycle (the shell in
-  `h3-battle-client`, which the map's battles need), so the map-client lane moves its window,
-  painter, sound and battle hosting into a new adapters library `h3-map-client` (M5 T2) with a
-  play entry (`begin::Game`'s setup and names in, the window and sound lent, play's end handed
-  back: Main Menu, Load, Restart, Quit), and **you move the shell out of `h3-battle-client` into
-  a crate of its own on top**, whose binary is the player's program and which calls
-  `h3-map-client`'s play; `h3-battle-client` goes back to the battle. The API is agreed with you at
-  M5 T2. (2) **One record reader** for both lanes (`h3_view::game_record` and `h3-map-view`'s
-  own), its place agreed at M5 T2 (the common foundation, or beside the server's writer with the
-  server lane). (3) **The engine and the server the only authority for a client** (MCL-Q54):
-  reading a game's facts from files at run time is phased out, facts first, the pictures later by
-  an ADR (a server's generated map reveals its contents only as discovered); for your planning
-  too. (4) The stubs: `CLT-STUB-13` lifted by M5 T3 (the game started from Begin), `CLT-STUB-11`
-  by T5 (the turn's duration on the session's clock), `CLT-STUB-4` and `CLT-STUB-5` by T6 (Auto
-  Combat in a live battle; one seat over both humans' sides: your part agreed then); E27 M5 is
-  refined once M5 T3 hosts play.
 
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **the capture harness,
   common: a change in behaviour**): `h3drive.Game.start` now refuses a start whose run
