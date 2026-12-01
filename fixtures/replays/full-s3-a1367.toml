@@ -317,22 +317,22 @@ commands = [
     "A shoot 11 80",
 ]
 checkpoints = [
-    "0x2f92ec1dacf3802b",
-    "0x6b24836fc893d275",
-    "0xa1a4dd2ccded4370",
-    "0xd33e647ca021510f",
-    "0x5e19c491a15c4f93",
-    "0x9a8082416a1648ab",
-    "0x5c9e78ea7c72f3e4",
-    "0xb72d5e3cee188e81",
-    "0x736b4524e14945e4",
-    "0x59ee171aa8b80bcb",
-    "0xa60406914d9903bd",
-    "0xb46b965f50b6f35d",
+    "0xf93b34fd45b0f7b4",
+    "0x36f628b324f658bc",
+    "0x3f212b013fc7b3bd",
+    "0xcdddd4b9d194e4ca",
+    "0x0d0d7de3da016156",
+    "0xcdff45cbc6936dd6",
+    "0xab65cd453291f415",
+    "0x5fbee902f8af3064",
+    "0x38ca09110eb1bbad",
+    "0xb11f98b8056df22e",
+    "0x8d1b670736b55998",
+    "0x12940dec68f493d8",
 ]
 
 [replay]
-format = 32
+format = 33
 engine = "0.1.0"
 scenario = "full"
 seed = "3"
@@ -347,7 +347,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-battle_state_hash_version = 56
+battle_state_hash_version = 57
 checkpoint_every = 25
 
 [setup]
@@ -718,4 +718,4 @@ count = 4
 
 [result]
 winner = "attacker"
-final_hash = "0x9a3ec17ba6fe4c73"
+final_hash = "0x2d27053926d6776a"

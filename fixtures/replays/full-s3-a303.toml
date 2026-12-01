@@ -483,29 +483,29 @@ commands = [
     "D attack 1 53",
 ]
 checkpoints = [
-    "0xf037303de20ac1f0",
-    "0x967044e19ffe84c9",
-    "0x1a89b4d9964b2975",
-    "0xb8b9d6dcc7603748",
-    "0x981ffd4d82247b31",
-    "0x7d8af665bcd8f3ed",
-    "0x62356236e92da12a",
-    "0xa6b8f8b5addea0da",
-    "0xc2697381feebd97a",
-    "0x45a7076dcbc2e93e",
-    "0x72b27343185aec38",
-    "0x12006bbc940f2d5e",
-    "0x54fbfc18d6397147",
-    "0xe66be33e8af019c5",
-    "0x4025c12af9fd9d0e",
-    "0x26f2199638356662",
-    "0x93b45f5d2b097cb2",
-    "0x9f7f69d3bd743086",
-    "0xfa904d9acf76f38e",
+    "0x4e516d73e5548daf",
+    "0x2be6f65ba1728eae",
+    "0xe626d7df380b60cc",
+    "0x14dca8c0987ea829",
+    "0x02f971482c2ef684",
+    "0x060536c5aecb2868",
+    "0x061af11793d0b563",
+    "0x1313bab4e1efbb63",
+    "0xe86995c9eb6a994b",
+    "0x2f679fd38be6af1f",
+    "0x1205620ef331278d",
+    "0xb23263eec853a54f",
+    "0xda6600911b8f825e",
+    "0x81bdf007f12b88ec",
+    "0x8d7e95fcd1e7a2ab",
+    "0x84e5ed7100369a9b",
+    "0x9da3734b06f30d47",
+    "0xa4ccffa4c1801b87",
+    "0xbc727c35c24285fb",
 ]
 
 [replay]
-format = 32
+format = 33
 engine = "0.1.0"
 scenario = "full"
 seed = "3"
@@ -520,7 +520,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-battle_state_hash_version = 56
+battle_state_hash_version = 57
 checkpoint_every = 25
 
 [setup]
@@ -891,4 +891,4 @@ count = 4
 
 [result]
 winner = "defender"
-final_hash = "0xec1e908141b29a20"
+final_hash = "0x8b1397118daad919"

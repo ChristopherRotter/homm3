@@ -12,6 +12,8 @@ use crate::objects::{Object, ObjectFault, Shape};
 const LAND: u32 = 1 << 28;
 /// +0x28 bit 22: an object's entrance.
 pub(crate) const ENTRANCE: u32 = 1 << 22;
+/// +0x28 bit 23: a pile's cell on its ring (`rmg_pile_build`; the piles' own maps only).
+pub(crate) const RING: u32 = 1 << 23;
 /// +0x28 bit 25: free (cleared under an object's blocked cells).
 pub(crate) const FREE: u32 = 1 << 25;
 /// +0x28 bit 26: to be filled with obstacles.
@@ -152,6 +154,11 @@ impl Cells {
     /// The cells in the map's order.
     pub fn cells(&self) -> &[Cell] {
         &self.cells
+    }
+
+    /// The cells in the map's order, to change (their object lists kept).
+    pub(crate) fn cells_mut(&mut self) -> &mut [Cell] {
+        &mut self.cells
     }
 
     /// The cell at (x, y) on level z, none outside the map.

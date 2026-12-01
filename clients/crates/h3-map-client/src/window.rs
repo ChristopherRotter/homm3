@@ -345,9 +345,11 @@ fn asks(decision: &Decision) -> bool {
 /// second its experience (no Cancel: the original's plain OK takes the gold); the Arena's first
 /// its first skill, its second the second, its Cancel the first (MCL-Q33); a School's the same,
 /// its Cancel leaving. Since E24 M5 T4c (design §5.28) a notice's every button its closing
-/// answer (`notice::closing`: an offer of a fight, a boat or a hire declined, a window left or
-/// closed). None for another decision.
-fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
+/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed).
+/// Since E24 M5 T6e1 (design §5.37) a guards' question is asked: its OK accepts the fight (a
+/// mine's, a bank's, a dwelling's, a guarded pile's), its Cancel declines it. None for another
+/// decision.
+pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
     if let Some(closing) = notice::closing(decision) {
         return Some(closing);
     }
@@ -855,6 +857,8 @@ pub(crate) fn window(
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
     // by the walk whose visit asks them, in order: each question's facts.
     let mut opened: Vec<(usize, Decision)> = Vec::new();
+    // A guards' battle whose rest waits for the winner's level-ups (E24 M5 T6e2).
+    let mut resting: Option<u32> = None;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
     let (setup, what) = match source {
@@ -1703,6 +1707,19 @@ pub(crate) fn window(
                     next
                 }
             };
+            // The last level-up of a guards' battle's winner answered (E24 M5 T6e2, design
+            // §5.37): the battle's rest laid out again from the record, the engine's reward given.
+            if next.is_empty()
+                && let Some(battle) = resting.take()
+                && let Some(answer) = fought_after(&mut painter, s, (&start, &mut opened), battle)?
+                    .and_then(|f| f.answer)
+            {
+                lines.push(format!(
+                    "{t} ms: the battle's rest laid out after its level-ups"
+                ));
+                start.add_rest(battle, &answer);
+                replay.add_rest(battle, &answer);
+            }
             hosted(&mut start)
                 .levels
                 .push(((asked.hero, asked.level), next.clone()));
@@ -1837,7 +1854,7 @@ pub(crate) fn window(
             let mut serve = |seat: &mut GameSeat| s.serve(seat);
             let (sound, shown) =
                 battles::host_game(&mut *win, list, seat, &mut serve, (sound, run), &mut lines)?;
-            // A plain cut's return (MCL-STUB-9's battles) plays the loops and the map's track
+            // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
             if let (Some((library, player)), Some(sound)) = (&mut *audio, sound) {
                 if asked.switch {
@@ -1871,7 +1888,13 @@ pub(crate) fn window(
                 break 'run;
             }
             let runs = s.returned(host_ms(win))?;
-            let mut fought = fought_after(&mut painter, s, (&start, &opened), asked.battle)?;
+            let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
+            // A guards' battle's rest waits for the winner's level-ups (E24 M5 T6e2): laid out
+            // again once the last is answered.
+            resting = fought
+                .as_ref()
+                .filter(|f| f.answer.is_some() && !f.levels.is_empty())
+                .map(|_| asked.battle);
             // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors).
             if let Some(fought) = &mut fought {
                 let creatures = Creatures::new(s.rules());
@@ -2065,7 +2088,12 @@ pub(crate) fn window(
             }
             let ms = hold.map_or(ms, |(_, t)| t);
             let latest = replay.at(ms).map_err(unplayable)?;
-            let change = if latest.t <= d.change.t {
+            // Live, no change at or past a battle's hand-over shown before the host hosted it
+            // (E24 M5 T6e2, design §5.37): a late window's latest skipped past it, showing the
+            // switch's battle whole open where the headless loop, given the host's close in that
+            // millisecond, has it closed (T6e1's one change not as the headless loop's).
+            let handed = replay.battle_asked().is_some_and(|a| latest.t >= a.at);
+            let change = if latest.t <= d.change.t || handed {
                 d.change.clone()
             } else {
                 report.skipped += 1;
@@ -2260,12 +2288,15 @@ fn first_live(
 /// out (`paint::live_walks`, `start`'s mouse-over, the decisions `opened`): the find whose fight
 /// it is (a walk's: a monster attacked, its zone entered), else the hosted answer whose fight it
 /// is with its reply laid out again as the answer's was, its fight apart (a monster's offer
-/// declined, its pursuit); none where neither is.
-// stub: MCL-STUB-9 (a battle no find of the map's begins: the map as the record folds it after it)
+/// declined, its pursuit); none where neither is. Since E24 M5 T6e2 (design §5.37; `MCL-STUB-9`
+/// lifted: an event's guards are a find's fight) the reply's rest after an object's guards (its
+/// boxes, its flag, its object taken) and the question the engine holds open after it (a
+/// dwelling's hire, an army dialog: its notice, `opened` given it), its answers the host's; called
+/// again once the winner's level-ups are answered (the engine's reward after them, GAM-DEC-007).
 fn fought_after(
     painter: &mut Painter<'_>,
     s: &mut dyn Session,
-    (start, opened): (&Start, &[(usize, Decision)]),
+    (start, opened): (&Start, &mut Vec<(usize, Decision)>),
     battle: u32,
 ) -> Result<Option<Fought>, String> {
     let label = format!("play: colour {}'s view", s.colour());
@@ -2298,7 +2329,8 @@ fn fought_after(
         .into_iter()
         .find(|f| f.walk.is_some() && f.walk == walk);
     let levels = found.as_ref().map(|f| f.levels.clone()).unwrap_or_default();
-    let reply = match (key.nth, &start.hover, walk) {
+    let at = found.as_ref().map(|f| f.at);
+    let mut reply = match (key.nth, &start.hover, walk) {
         (0, ..) => found.and_then(|f| f.ask).and_then(|q| match key.pick {
             Pick::Yes => q.yes,
             Pick::Second => q.second,
@@ -2316,6 +2348,21 @@ fn fought_after(
         }
         _ => None,
     };
+    // A question the engine holds open after the battle's rest (E24 M5 T6e2): the reply's next.
+    if let (Some(answer), Some(next), Some(hover), Some(at), Some(w)) = (
+        reply.as_mut(),
+        s.decision().filter(asks),
+        &start.hover,
+        at,
+        walk,
+    ) && let Some(then) =
+        paint::live_question(painter, &next, (hover, at), key.nth.saturating_add(1))?
+    {
+        if !opened.iter().any(|(o, d)| *o == w && *d == next) {
+            opened.push((w, next));
+        }
+        answer.then = Some(Box::new(then));
+    }
     Ok(reply.and_then(|mut answer| {
         let fight = answer.fight.take()?;
         Some(Fought {
@@ -2481,7 +2528,7 @@ mod tests {
     fn a_decision_s_answer_by_its_button() {
         // E24 M5 T4b, T4c (design §5.27, §5.28): an asked offer's OK its consent, any other button
         // its refusal; a choice's pictures; a notice's every button its closing answer; a level-up
-        // not asked here.
+        // not asked here. Since T6e1 (design §5.37) a guards' question's OK its fight.
         let anchor = WirePos {
             x: 5,
             y: 4,
@@ -2543,7 +2590,16 @@ mod tests {
         let school = |choice| WireAnswer::School { choice };
         let cases = [
             (offer(OfferKind::Join {}), [accept, decline, decline]),
-            (offer(OfferKind::Fight {}), [decline; 3]),
+            // The guards' questions (E24 M5 T6e1): the OK fights.
+            (offer(OfferKind::Fight {}), [accept, decline, decline]),
+            (offer(OfferKind::Search {}), [accept, decline, decline]),
+            (
+                offer(OfferKind::Guarded {
+                    creature: 0,
+                    count_word: 2,
+                }),
+                [accept, decline, decline],
+            ),
             (offer(OfferKind::Hire { creatures: vec![0] }), [decline; 3]),
             (
                 choice(ChoiceKind::Chest {

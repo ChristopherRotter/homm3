@@ -33,6 +33,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **in your paths; for
+  your review, nothing to do while the env marks no side**): `BattleSetup.leave_question` (per
+  side, default off) hands a marked side's automatic Ballista's turn to it (BAT-WAR-009:
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender`). The env leaves it off, so the
+  action space, the observation encoding and the speed are as before; `h3-sim`'s `encode_entry`
+  maps `Automatic` to no entry, and the observation's `leave_question` is not encoded (encode
+  it with an entry if the env ever marks a side). Replay format **v33** (`REPLAY_FORMAT_VERSION`:
+  the setup's `leave_question` key and the `automatic` command text); battle state hash v57.
+  `POLICY_VERSION` stays 20: the policy's choices on unmarked sides are unchanged (BAT-AI-027
+  answers only at a marked side's handed turn).
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): E09 increment 7 is designed (`docs/epics/E09-design.md` Part I). For the env
   (`cross-lane` at T70): 14 `TOWN_UPGRADE` entries (a town's two rows by seven slots, the town's

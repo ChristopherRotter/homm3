@@ -999,3 +999,247 @@ fn the_ammo_cart_keeps_shots_full_until_it_is_destroyed_and_never_acts() {
     shoot(&mut s);
     assert_eq!(s.stacks()[0].shots, 11);
 }
+
+// ---------------------------------------------------------------- BAT-WAR-009 the handed turn
+
+/// A battle where the attacker's automatic Ballista (no Artillery) is stack 1: 0 = serf,
+/// 1 = ballista (attacker, a bare hero); 2 = `enemy`, 3 = the defender's ballista (a bare
+/// hero); `marks` the setup's `leave_question`, the attacker's funds `funds`.
+fn handed(enemy: Spec, marks: [bool; 2], funds: u32, seed: u64) -> (BattleRuleset, BattleState) {
+    let r = ruleset();
+    let setup = BattleSetup {
+        leave_question: marks,
+        funds: [funds, 0],
+        ..with_machines(
+            &r,
+            &[(0, "serf", 1)],
+            &[enemy],
+            [&["ballista"], &["ballista"]],
+        )
+    };
+    let s = start(&r, &setup, seed);
+    (r, s)
+}
+
+/// Lets every stack defend until a Ballista's turn is handed to its side; returns the number of
+/// commands.
+fn to_handed(s: &mut BattleState, r: &BattleRuleset) -> usize {
+    let mut n = 0;
+    while !s.automatic_turn() {
+        act(s, r, Command::Defend).unwrap();
+        n += 1;
+    }
+    n
+}
+
+/// The legal commands of `side` now.
+fn legal(s: &BattleState, r: &BattleRuleset, side: BattleSide) -> Vec<Command> {
+    let mut out = crate::LegalCommands::new();
+    crate::legal_commands(s, r, side, &mut out);
+    out.as_slice().to_vec()
+}
+
+// covers: BAT-WAR-009
+#[test]
+fn a_marked_sides_automatic_ballista_awaits_its_decision_and_acts_as_its_own() {
+    let (r, mut s) = handed((0, "tank", 5), [true, false], 0, 1);
+    let (_, mut twin) = handed((0, "tank", 5), [false, false], 0, 1);
+    assert_eq!(s.leave_question(), [true, false]);
+    // The stacks before it defend: the marked side's Ballista waits for its side.
+    let steps = to_handed(&mut s, &r);
+    assert_eq!(s.active(), Some(StackId(1)));
+    assert_eq!(s.side_to_act(), Some(BattleSide::Attacker));
+    assert_eq!(
+        legal(&s, &r, BattleSide::Attacker),
+        [
+            Command::Automatic { ask_no_more: false },
+            Command::Automatic { ask_no_more: true },
+            Command::Retreat,
+        ]
+    );
+    assert!(legal(&s, &r, BattleSide::Defender).is_empty());
+    // Anything else is refused and changes nothing.
+    let before = s.state_hash();
+    let at = s.stacks()[2].footprint(field(&r)).front;
+    for command in [
+        Command::Defend,
+        Command::Wait,
+        Command::Shoot {
+            target: StackId(2),
+            at,
+        },
+        Command::EndTactics,
+    ] {
+        assert_eq!(
+            act(&mut s, &r, command),
+            Err(crate::CommandError::AutomaticOnly)
+        );
+    }
+    assert_eq!(s.state_hash(), before);
+    // Automatic: the shot the unmarked twin's Ballista takes on its own, then the same battle.
+    let events = act(&mut s, &r, Command::Automatic { ask_no_more: false }).unwrap();
+    let mut twin_events = Vec::new();
+    for _ in 0..steps {
+        twin_events = act(&mut twin, &r, Command::Defend).unwrap();
+    }
+    assert_eq!(shots_by(&events, 1), shots_by(&twin_events, 1));
+    assert_eq!(shots_by(&events, 1).len(), 1);
+    assert_eq!(s.stacks(), twin.stacks());
+    assert_eq!(s.active(), twin.active());
+    assert_eq!(s.round(), twin.round());
+    // Asked again next round: the mark stays.
+    assert_eq!(s.leave_question(), [true, false]);
+    // The defender's Ballista (unmarked) shot on its own meanwhile in both.
+    assert_eq!(shots_by(&events, 3), shots_by(&twin_events, 3));
+}
+
+// covers: BAT-WAR-009
+#[test]
+fn the_cancel_ends_the_question_for_the_rest_of_the_battle() {
+    let (r, mut s) = handed((0, "tank", 5), [true, true], 0, 1);
+    to_handed(&mut s, &r);
+    assert_eq!(s.active(), Some(StackId(1)));
+    let events = act(&mut s, &r, Command::Automatic { ask_no_more: true }).unwrap();
+    assert_eq!(shots_by(&events, 1).len(), 1);
+    assert_eq!(s.leave_question(), [false, true]);
+    assert_eq!(
+        crate::observe(&s, &r, BattleSide::Defender).leave_question,
+        [false, true]
+    );
+    // The defender's Ballista is its own side's: still asked.
+    to_handed(&mut s, &r);
+    assert_eq!(s.active(), Some(StackId(3)));
+    act(&mut s, &r, Command::Automatic { ask_no_more: false }).unwrap();
+    // Next round the attacker's Ballista shoots on its own again; the defender's is asked.
+    let round = s.round();
+    let (mut events, mut asked) = (Vec::new(), Vec::new());
+    while s.round() == round {
+        let command = if s.automatic_turn() {
+            asked.extend(s.active());
+            Command::Automatic { ask_no_more: false }
+        } else {
+            Command::Defend
+        };
+        events.extend(act(&mut s, &r, command).unwrap());
+    }
+    assert_eq!(asked, [StackId(3)]);
+    assert_eq!(shots_by(&events, 1).len(), 1);
+}
+
+// covers: BAT-WAR-009, BAT-FLE-001, BAT-FLE-002
+#[test]
+fn a_handed_turn_may_retreat_or_surrender() {
+    let (r, mut s) = handed((0, "tank", 5), [true, false], 0, 1);
+    to_handed(&mut s, &r);
+    let events = act(&mut s, &r, Command::Retreat).unwrap();
+    assert_eq!(
+        s.result(),
+        Some(BattleResult::Retreat(BattleSide::Attacker))
+    );
+    assert!(shots_by(&events, 1).is_empty());
+    // With the funds for it the side may surrender too.
+    let (r, mut s) = handed((0, "tank", 5), [true, false], 1_000_000, 1);
+    to_handed(&mut s, &r);
+    assert_eq!(
+        legal(&s, &r, BattleSide::Attacker),
+        [
+            Command::Automatic { ask_no_more: false },
+            Command::Automatic { ask_no_more: true },
+            Command::Retreat,
+            Command::Surrender,
+        ]
+    );
+    act(&mut s, &r, Command::Surrender).unwrap();
+    assert_eq!(
+        s.result(),
+        Some(BattleResult::Surrender(BattleSide::Attacker))
+    );
+}
+
+// covers: BAT-WAR-009
+#[test]
+fn no_hero_s_cast_at_a_handed_turn() {
+    let r = ruleset();
+    let mut setup = BattleSetup {
+        leave_question: [true, false],
+        ..with_machines(
+            &r,
+            &[(0, "serf", 1)],
+            &[(0, "tank", 5)],
+            [&["ballista"], &[]],
+        )
+    };
+    setup.heroes[0] = Some(super::spells::mage(&r, &["bolt"]));
+    let mut s = start(&r, &setup, 1);
+    assert!(!crate::castable_spells(&s, &r, BattleSide::Attacker).is_empty());
+    to_handed(&mut s, &r);
+    assert!(crate::castable_spells(&s, &r, BattleSide::Attacker).is_empty());
+    let bolt = super::spells::spell(&r, "bolt");
+    let mut targets = crate::CastTargets::new();
+    crate::cast_targets(&s, &r, BattleSide::Attacker, bolt, &mut targets);
+    assert!(targets.is_empty());
+    assert_eq!(
+        act(
+            &mut s,
+            &r,
+            Command::Cast {
+                spell: bolt,
+                target: crate::CastTarget::Stack(StackId(2)),
+                second: crate::CastTarget::None,
+            }
+        ),
+        Err(crate::CommandError::AutomaticOnly)
+    );
+}
+
+// covers: BAT-WAR-009
+#[test]
+fn automatic_is_refused_outside_a_handed_turn() {
+    // Another stack's turn, an unmarked side's Ballista (it acts at once), the commanded one.
+    let (r, mut s) = handed((0, "tank", 5), [false, false], 0, 1);
+    assert!(!s.automatic_turn());
+    assert_eq!(
+        act(&mut s, &r, Command::Automatic { ask_no_more: false }),
+        Err(crate::CommandError::NotAutomatic)
+    );
+    let (r, mut s) = commanded((0, "tank", 5), 1, 0, 1);
+    s.leave_question = [true, true];
+    to_ballista(&mut s, &r);
+    assert!(!s.automatic_turn());
+    assert_eq!(
+        act(&mut s, &r, Command::Automatic { ask_no_more: true }),
+        Err(crate::CommandError::NotAutomatic)
+    );
+    // A marked side's First Aid Tent (1) heals on its own: never handed over.
+    let setup = BattleSetup {
+        leave_question: [true, false],
+        ..with_machines(&r, &[(0, "tank", 3)], &[(0, "tank", 1)], [&["tent"], &[]])
+    };
+    let mut s = start(&r, &setup, 1);
+    s.stacks.as_mut_slice()[0].top_hp = 50;
+    let events = defend_round(&mut s, &r);
+    assert_eq!(healed(&events).len(), 1);
+    assert!(!s.automatic_turn());
+    // In the tactics phase: the phase's refusal.
+    let mut setup = handed_setup(&r);
+    setup.heroes[0].as_mut().unwrap().tactics = 2;
+    let mut s = start(&r, &setup, 1);
+    assert!(s.tactics().is_some());
+    assert_eq!(
+        act(&mut s, &r, Command::Automatic { ask_no_more: false }),
+        Err(crate::CommandError::InTacticsPhase)
+    );
+}
+
+/// [`handed`]'s setup, the attacker marked.
+fn handed_setup(r: &BattleRuleset) -> BattleSetup {
+    BattleSetup {
+        leave_question: [true, false],
+        ..with_machines(
+            r,
+            &[(0, "serf", 1)],
+            &[(0, "tank", 5)],
+            [&["ballista"], &[]],
+        )
+    }
+}

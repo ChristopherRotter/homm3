@@ -628,6 +628,7 @@ fn no_trace_keeps_nothing() {
             objects: &[],
         },
     );
+    t.hook(10);
     assert_eq!(t, NoTrace);
     assert_eq!((SITE_WATER, SITE_TEMPLATE), (0x537C89, 0x549975));
     assert_eq!(RMG_GENERATOR_VERSION, 1);
