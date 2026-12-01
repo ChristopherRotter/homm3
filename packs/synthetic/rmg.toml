@@ -113,3 +113,23 @@ guard_threshold_low = [50000, 2500, 1500, 1000, 500, 0]
 guard_threshold_high = [50000, 7500, 7500, 7500, 5000, 5000]
 guard_factor_low = [0, 2, 3, 4, 6, 6]
 guard_factor_high = [0, 2, 3, 4, 4, 6]
+# The object generators (invented, one of each shape; the original's in packs/sod/rmg.toml, E14
+# T5c) and their methods' constants (the original's but the counts, within the synthetic heroes).
+object_generators = [
+  { kind = "plain", type = 2, subtype = 0, value = 100, density = 20 },
+  { kind = "creature", type = 6, subtype = 0, value = -1, density = 3 },
+  { kind = "spells", type = 6, subtype = 0, value = 5000, density = 2, levels = [1, 1], schools = 15 },
+  { kind = "tent", type = 10, value = 5000, density = 10 },
+  { kind = "dwelling", type = 17, value = -1, density = 40 },
+  { kind = "prison", type = 62, subtype = 0, value = 2500, density = 30, amount = 0 },
+  { kind = "seer_creature", type = 83, value = -1, density = 3 },
+  { kind = "seer_gold", type = 83, value = 2000, density = 10, amount = 5000 },
+  { kind = "scroll", type = 93, subtype = 0, value = 500, density = 30, level = 1 },
+]
+reward_budget = [5000, 7000, 9000, 12000, 16000, 21000, 27000]
+reward_rounding = [50, 12, 5]
+seer_reward_offset = 4000
+reward_creatures = [3, 4]
+dwelling_subtypes = [1, 2]
+prison_heroes = [3, 4]
+dwelling_creatures = [0, 2]

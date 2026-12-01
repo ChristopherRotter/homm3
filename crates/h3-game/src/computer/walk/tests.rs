@@ -480,7 +480,9 @@ fn frame(memory: &mut Memory) -> Turn {
 fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its_visit() {
     let rules = fixture::rules();
     let pile = object(&rules, "t:pile", p(3, 0));
-    let mut state = fixture::game(&rules, vec![pile], |s| s.heroes.truncate(1));
+    // E10 T4 (decisions 26, 27): blue without a hero or a town is out at the first command's check
+    // and red's team wins; the fixtures' switch keeps the walk going.
+    let mut state = fixture::game(&rules, vec![pile], |s| s.heroes.truncate(1)).endless();
     let mut memory = Memory::new();
     let played = red_turn(&mut state, &rules, &mut memory);
     let commands: Vec<GameCommand> = played.iter().map(|(c, _)| c.clone()).collect();

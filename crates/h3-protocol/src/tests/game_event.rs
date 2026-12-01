@@ -13,9 +13,10 @@ use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
 use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
-    ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, GameEvent, GarrisonStackView,
-    GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, GuildSlots, HeroChange, HireSeen,
-    HireTarget, MonthKind, Position, ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
+    ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
+    GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, Position, ThievesGuildView,
+    TownBuildingsView, Viewer, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -241,6 +242,13 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type: ty(object_type),
             anchor: pos_back(anchor),
             owner: PlayerId::new(owner),
+        },
+        A::ObjectFreed {
+            object_type,
+            anchor,
+        } => K::ObjectFreed {
+            object_type: ty(object_type),
+            anchor: pos_back(anchor),
         },
         A::TownCaptured {
             town,
@@ -508,6 +516,7 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
                 places: ranking.places.clone(),
             })
             .collect(),
+        of: view.of.iter().map(|p| p.raw()).collect(),
         players: (view.players.iter())
             .map(|shown| w::GuildPlayer {
                 hero: shown.hero.map(|h| w::GuildHero {
@@ -1162,6 +1171,27 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             town: TownId::new(town),
             event,
         },
+        G::LastTownLost { player } => GameEvent::LastTownLost { player: p(player) },
+        G::DaysLeft { player, days } => GameEvent::DaysLeft {
+            player: p(player),
+            days,
+        },
+        G::PlayerDefeated { player, why } => GameEvent::PlayerDefeated {
+            player: p(player),
+            why: match why {
+                w::DefeatReason::NoHeroNoTown => DefeatReason::NoHeroNoTown,
+                w::DefeatReason::DaysOut => DefeatReason::DaysOut,
+            },
+        },
+        G::GameOver { result } => GameEvent::GameOver {
+            result: GameResult {
+                winner: result.winner,
+                why: match result.why {
+                    w::EndReason::Conquest => EndReason::Conquest,
+                    w::EndReason::NoHumanLeft => EndReason::NoHumanLeft,
+                },
+            },
+        },
     }
 }
 
@@ -1800,6 +1830,32 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             town: TownId::new(1),
             event: 4,
         },
+        // E10 T4 (v92): the game's end: player 0's days, each defeat's reason, each result's.
+        GameEvent::LastTownLost { player: P0 },
+        GameEvent::DaysLeft {
+            player: P0,
+            days: 3,
+        },
+        GameEvent::PlayerDefeated {
+            player: P1,
+            why: DefeatReason::NoHeroNoTown,
+        },
+        GameEvent::PlayerDefeated {
+            player: P0,
+            why: DefeatReason::DaysOut,
+        },
+        GameEvent::GameOver {
+            result: GameResult {
+                winner: Some(0),
+                why: EndReason::Conquest,
+            },
+        },
+        GameEvent::GameOver {
+            result: GameResult {
+                winner: None,
+                why: EndReason::NoHumanLeft,
+            },
+        },
     ]);
     events.extend(
         [
@@ -1969,6 +2025,11 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             anchor: at,
             owner: P1,
+        },
+        // E10 T4 (v92).
+        K::ObjectFreed {
+            object_type: ty,
+            anchor: at,
         },
         K::TownCaptured {
             town: TownId::new(1),
@@ -2166,8 +2227,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
-    // T3b2: `HeroStackSeen`).
-    assert_eq!(distinct.len(), 57, "{distinct:?}");
+    // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`).
+    assert_eq!(distinct.len(), 61, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);
@@ -2191,6 +2252,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
         "BattleEnded",
         "HeroHired",
         "PrisonerFreed",
+        // E10 T4 (v92): public.
+        "PlayerDefeated",
+        "GameOver",
     ]
     .map(String::from)
     .into();
@@ -2225,7 +2289,8 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // E09 T39b2 (v74): a guild at everything for two players, its events as a Den of Thieves'
     // visit tells them (`ThievesGuildView::parts`), map back for its viewer alone and round-trip;
     // seen in order from the told level (`ThievesGuild::see`), the parts make the whole guild's
-    // wire view, which is the query's mapping of it.
+    // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
+    // defeated and left out, the places and the players' parts by their place among them.
     let hero = |ty, skills| {
         Some(GuildHero {
             hero_type: Handle::from_raw(ty),
@@ -2240,6 +2305,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
                 places: vec![k % 2, (k + 1) % 2],
             })
             .collect(),
+        of: vec![P0, PlayerId::new(2)],
         players: vec![
             GuildPlayer {
                 hero: hero(3, Some([1, 2, 3, 99])),
@@ -2273,6 +2339,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
         .for_each(|part| told.see(part));
     assert_eq!(told, guild_wire(&view));
     assert_eq!(told, crate::map::game::thieves_guild(&view));
+    assert_eq!(told.of, [0, 2]);
     round_trips(&told);
 }
 

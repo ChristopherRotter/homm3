@@ -1367,7 +1367,9 @@ pub(crate) mod tests {
         };
         assert_eq!(shown(red), shown(blue));
         assert_eq!(shown(red).iter().filter(|&&s| s).count(), 1);
-        assert_eq!(hot.returned(), Some(red));
+        // E10 T4 (GAM-END-001, -004): the loser, left without a hero or a town on the duel map,
+        // is out at the battle's check and the winner's team has won: no turn runs on.
+        assert_eq!(hot.returned(), None);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
     }
 

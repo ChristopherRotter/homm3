@@ -162,6 +162,35 @@ fn harvest(tables: &Tables, fixes: Vec<RmgZoneIdsFix>) -> Result<(String, String
     Ok((ab.clone(), sod.clone()))
 }
 
+/// Five object generators of four kinds' shapes and the methods' constants.
+fn generators() -> h3_formats::exe::RmgGeneratorData {
+    use h3_formats::exe::{RmgGeneratorData, RmgGeneratorKind as K, RmgGeneratorRecord};
+    let r = |kind, object_type, subtype, value, density, extra| RmgGeneratorRecord {
+        kind,
+        object_type,
+        subtype,
+        value,
+        density,
+        extra,
+    };
+    RmgGeneratorData {
+        generators: vec![
+            r(K::Plain, 2, Some(0), 100, 20, [0; 3]),
+            r(K::Tent, 10, None, 5000, 10, [0; 3]),
+            r(K::Gold, 6, Some(0), 5000, 5, [5000, 0, 0]),
+            r(K::Scroll, 93, Some(0), 500, 30, [1, 0, 0]),
+            r(K::Spells, 6, Some(0), 5000, 2, [1, 5, 15]),
+        ],
+        budget: [1, 2, 3, 4, 5, 6, 7],
+        rounding: [50, 12, 5],
+        seer_offset: 4000,
+        reward_creatures: [118, 145],
+        dwelling_subtypes: [58, 80],
+        prison_heroes: [128, 145],
+        dwelling_creatures: vec![106, 96],
+    }
+}
+
 // covers: RMG-TPL-001, RMG-TPL-002, RMG-TPL-006
 #[test]
 fn the_tables_are_kept_as_read() {
@@ -192,6 +221,7 @@ fn the_tables_are_kept_as_read() {
                 [0, -1, 0, 0, 0, 0],
                 [0, 0, 0, 0, 0, 99],
             ],
+            generators: generators(),
         },
     };
     let (ab, sod) = harvest(&tables, Vec::new()).unwrap();
@@ -218,6 +248,21 @@ fn the_tables_are_kept_as_read() {
     assert!(sod.contains(
         "guard_threshold_low = [1, 2, 3, 4, 5, 6]\nguard_threshold_high = [7, 8, 9, 10, 11, \
          12]\nguard_factor_low = [0, -1, 0, 0, 0, 0]\nguard_factor_high = [0, 0, 0, 0, 0, 99]\n"
+    ));
+    // The object generators, each its kind's fields (no subtype: per prototype), then the
+    // constants (E14 T5c).
+    assert!(sod.contains(
+        "object_generators = [\n  { kind = \"plain\", type = 2, subtype = 0, value = 100, density \
+         = 20 },\n  { kind = \"tent\", type = 10, value = 5000, density = 10 },\n  { kind = \
+         \"gold\", type = 6, subtype = 0, value = 5000, density = 5, amount = 5000 },\n  { kind = \
+         \"scroll\", type = 93, subtype = 0, value = 500, density = 30, level = 1 },\n  { kind = \
+         \"spells\", type = 6, subtype = 0, value = 5000, density = 2, levels = [1, 5], schools = \
+         15 },\n]\n"
+    ));
+    assert!(sod.contains(
+        "reward_budget = [1, 2, 3, 4, 5, 6, 7]\nreward_rounding = [50, 12, 5]\n\
+         seer_reward_offset = 4000\nreward_creatures = [118, 145]\ndwelling_subtypes = [58, \
+         80]\nprison_heroes = [128, 145]\ndwelling_creatures = [106, 96]\n"
     ));
     // Column 6 set after 4: the last set wins; a space is not set; strength by its first letter.
     assert!(ab.contains(

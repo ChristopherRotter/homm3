@@ -1221,6 +1221,14 @@ fn inverse_game(
                 colour: p.colour,
                 team: p.team,
                 acting: p.acting,
+                human: p.human,
+                defeated: p.defeated.map(|d| h3_game::Defeat {
+                    day: d.day,
+                    why: match d.why {
+                        DefeatReason::NoHeroNoTown => h3_game::DefeatReason::NoHeroNoTown,
+                        DefeatReason::DaysOut => h3_game::DefeatReason::DaysOut,
+                    },
+                }),
             })
             .collect(),
         turn_group: g.turn_group.iter().copied().map(PlayerId::new).collect(),
@@ -1234,6 +1242,14 @@ fn inverse_game(
         garrisons: g.garrisons.iter().map(map_garrison_back).collect(),
         tavern: g.tavern.each_ref().map(|t| t.as_ref().map(tavern_back)),
         battle,
+        days_without_town: g.days_without_town,
+        result: g.result.map(|r| h3_game::GameResult {
+            winner: r.winner,
+            why: match r.why {
+                EndReason::Conquest => h3_game::EndReason::Conquest,
+                EndReason::NoHumanLeft => h3_game::EndReason::NoHumanLeft,
+            },
+        }),
     }
 }
 
@@ -1703,15 +1719,23 @@ pub(super) fn every_game_part(
             bonus: 15,
         },
         players: vec![
+            // E10 T4 (v92): a computer defeated by the days, a human not defeated.
             PlayerView {
                 colour: 0,
                 team: 1,
                 acting: false,
+                human: false,
+                defeated: Some(h3_game::Defeat {
+                    day: 12,
+                    why: h3_game::DefeatReason::DaysOut,
+                }),
             },
             PlayerView {
                 colour: 3,
                 team: 0,
                 acting: true,
+                human: true,
+                defeated: None,
             },
         ],
         turn_group: vec![PlayerId::new(1)],
@@ -1788,6 +1812,12 @@ pub(super) fn every_game_part(
             }),
         ],
         battle: Some(h3_battle::observe(&state, &ruleset, BattleSide::Attacker)),
+        // E10 T4 (v92): the viewer's days and a conquest's result.
+        days_without_town: Some(3),
+        result: Some(h3_game::GameResult {
+            winner: Some(0),
+            why: h3_game::EndReason::Conquest,
+        }),
     }
 }
 
@@ -1839,6 +1869,52 @@ fn every_part_of_the_game_maps_back_and_round_trips() {
     round_trips(&wire);
 }
 
+/// The game's end on the wire (E10 T4, v92): each defeat's reason, each result's, with and
+/// without a winner, and none of them; the observation maps back and round-trips.
+#[test]
+fn the_games_end_maps_back_and_round_trips() {
+    let ends = [
+        (
+            Some(h3_game::DefeatReason::NoHeroNoTown),
+            None,
+            Some(h3_game::GameResult {
+                winner: None,
+                why: h3_game::EndReason::NoHumanLeft,
+            }),
+        ),
+        (
+            Some(h3_game::DefeatReason::DaysOut),
+            Some(0),
+            Some(h3_game::GameResult {
+                winner: Some(1),
+                why: h3_game::EndReason::NoHumanLeft,
+            }),
+        ),
+        (None, Some(7), None),
+    ];
+    for (why, days, result) in ends {
+        let mut o = h3_game::GameObservation {
+            battle: None,
+            days_without_town: days,
+            result,
+            ..every_game_part(None, MonthKind::Normal)
+        };
+        o.players[1].defeated = why.map(|why| h3_game::Defeat { day: 40, why });
+        let wire = observation(&o);
+        assert_eq!(
+            (
+                wire.players[1].defeated.map(|d| d.day),
+                wire.days_without_town
+            ),
+            (why.map(|_| 40), days)
+        );
+        in_tile_order(&mut o.adventure.objects);
+        in_place_order(&mut o.garrisons);
+        assert_eq!(inverse_game(&wire, None), o);
+        round_trips(&wire);
+    }
+}
+
 #[test]
 fn the_games_json_is_serdes_default_form() {
     assert_eq!(text(&Month::Plague {}), r#"{"Plague":{}}"#);
@@ -1848,6 +1924,21 @@ fn the_games_json_is_serdes_default_form() {
     );
     assert_eq!(text(&OfferKind::Pass {}), r#"{"Pass":{}}"#);
     assert_eq!(text(&SlotState::NoRoom), r#""NoRoom""#);
+    // E10 T4 (v92).
+    assert_eq!(
+        text(&Defeat {
+            day: 9,
+            why: DefeatReason::DaysOut
+        }),
+        r#"{"day":9,"why":"DaysOut"}"#
+    );
+    assert_eq!(
+        text(&GameResult {
+            winner: None,
+            why: EndReason::NoHumanLeft
+        }),
+        r#"{"winner":null,"why":"NoHumanLeft"}"#
+    );
     assert_eq!(
         text(&HireTarget::Hero { hero: 4 }),
         r#"{"Hero":{"hero":4}}"#

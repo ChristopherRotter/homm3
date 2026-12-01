@@ -995,3 +995,40 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   verify passed every step; its `original-data` step was stopped at `h3-sim`'s example after 59
   minutes (the computer player on 160 maps since E31 T2j: the ai lane's inbox, `TRAPS.md`), the
   lane's own `original_data` check run directly: passed.
+
+## T5c — the object generators (2026-12-01, increment 5)
+
+- **Branch** `shared/e14-t5c`, `cross-lane` (the user's yes, 2026-12-01: `h3-formats`,
+  `h3-harvest`, `h3-content`, `packs/`, the adventure replays, `h3-server`'s pin, the bot reports),
+  stacked on `rmg/e14-t5ab` (#1268, merged during the task; `master` merged in).
+- **Worker 4** (RMG-OBJ-001 to -008): `h3_formats::exe::rmg_generators` harvests the 126 generators
+  by running `rmg_object_generators_create` 0x538B10 and its five constructors over their operands
+  (every number there is an instruction's immediate; an unexpected instruction, call or record
+  shape refused): equal to survey §2.1's table. Into SoD's `[generator]`: the generator list (kind,
+  type, subtype, value, density; amount, level or spell levels and schools), `reward_budget`
+  (0x6824E0), `reward_rounding` 50, 12, 5 (0x5342A1, 0x5342CB, 0x5342EF), `seer_reward_offset`
+  4000 (0x534B70), `reward_creatures` 118 / 145 (0x538BBC, 0x53A4CE), `dwelling_subtypes` 58 / 80
+  (0x539786, 0x539790), `prison_heroes` 128 / 145 (0x54B112, 0x54B14A), `dwelling_creatures`
+  (0x63D570, 80). No text source holds them: `h3-harvest --check` guards them. `h3-rmg`'s
+  `generators.rs`: the generators built after the prototypes (no draw; `GeneratedMap.generators`),
+  each kind's value for a zone (the towns' share from step 9's count) and its creation (Pandora's
+  Box, the prison's hero, the scroll's spell, the seer hut; `create` unused until step 10).
+  RMG-QUIRK-18's flag `quirk.rmg.neutral_town_value` at position 68 (the Troll's reward 15 360 in
+  `faithful`, −1 in `strict-fixed`). **Quirk candidate:** a creature reward's count is the
+  level's budget over the AI value, 0 for the Azure and Crystal Dragons (27 000 / AI): rewards of
+  0 dragons, valued 0 (a seer hut's −1333).
+- **The user** (decision 20, asked one by one): the towns' count RMG-QUIRK-28 fix-optional; the
+  stale mine template and the cost-1 cell harmless; the 0 dragons deferred to T5d.
+- **Worker 5:** RMG-QUIRK-28's flag `quirk.rmg.town_count_by_zone` at position 69 (`strict-fixed`:
+  each town placed in steps 4 and 5 once in all and once under its own object's type), both sides
+  tested, unconfirmed until step 10's oracle reads the counts; the ledger's rows moved. The one
+  re-hash: `RMG_RULESET_HASH_VERSION` 7; `faithful`'s core hash `0x2f61a695365759ba` →
+  `0x7cb49b851afd2cea` (`strict-fixed`'s `0x0bd901a144728cc7` unchanged); 138 adventure replays
+  re-recorded from their commands (release), 131 changed on their `ruleset_hash` line only;
+  `h3-server`'s `record.rs` pin; both bot reports' `core` lines. The branch's diff outside the
+  hash strings: the pin alone. Inbox notes to the adventure, ai and server lanes.
+- **Gates:** `check-lane --cross-lane`, `cargo check --workspace --all-targets`; the scoped verify
+  without `--with-original-data` (`TRAPS.md`): every step but `check-lane` (cross-lane), coverage
+  100 %; `h3-harvest`'s and `h3-pack-rmg`'s `original_data` run directly: passed; the tests of
+  `h3-content`, `h3-formats`, `h3-harvest`, `h3-pack-rmg` (41), `h3-rmg` (150), `h3-server`,
+  `h3-cli` (the golden replays).
