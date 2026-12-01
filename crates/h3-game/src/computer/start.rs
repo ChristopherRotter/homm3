@@ -22,7 +22,7 @@ use h3_battle::estimate::{CasterRecord, EstimateHero};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87};
-use h3_towns::{BuildingId, BuildingSet, CREATURE_INDEXES, Town, index_creature};
+use h3_towns::{BuildingId, BuildingSet, CREATURE_INDEXES, Town, TownRuleset, index_creature};
 
 use super::artifacts;
 use super::fight::{self, Fighter};
@@ -231,7 +231,7 @@ fn short(count: u16) -> i16 {
 }
 
 /// An amount as the original's 32-bit fields hold it.
-fn long(amount: u32) -> i32 {
+pub(super) fn long(amount: u32) -> i32 {
     i32::from_ne_bytes(amount.to_ne_bytes())
 }
 
@@ -342,7 +342,7 @@ fn buildable_now(
 ///   most 10;
 /// - the mean: the first six weights ([`Record::weights`]) summed, each sum truncated, over 5.
 // rule: CPU-STA-003
-fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
+pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
     let (core, part) = (rules.core(), rules.towns());
     let resources = core.resources().len();
     let week_start = state.weekday(rules).get() == 1;
@@ -379,14 +379,8 @@ fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
                     .for_each(|most| *most = (*most).max(long(amount)));
             }
         }
-        // The Marketplace (`town_building_allowed` 0x5C12A0 with building 14): the record's
-        // building of the role (E09 T56), at most one.
-        let market = record.and_then(|r| {
-            r.buildings
-                .iter()
-                .position(|b| b.roles.marketplace)
-                .and_then(BuildingId::from_index)
-        });
+        // The Marketplace (`town_building_allowed` 0x5C12A0 with building 14).
+        let market = marketplace(part, town);
         if market.is_some_and(|market| !town.forbidden().contains(market)) {
             markets = markets.saturating_add(1);
         }
@@ -423,6 +417,18 @@ fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
         });
     record.mean = sum / divisor;
     record
+}
+
+/// `town`'s Marketplace (the original's building 14): its faction's record's building of the role
+/// `marketplace` (E09 T56), the first if several; none for a record without one.
+pub(super) fn marketplace(part: &TownRuleset, town: &Town) -> Option<BuildingId> {
+    part.town(town.faction()).and_then(|record| {
+        record
+            .buildings
+            .iter()
+            .position(|b| b.roles.marketplace)
+            .and_then(BuildingId::from_index)
+    })
 }
 
 /// What the demand's three dearest creatures cost by resource (0x4288A3 to 0x428C06): a list of

@@ -777,7 +777,10 @@ demand) is traded at the market rate for the short resources, Marketplaces bough
    the hero's owner's artifact and weights (the same on its own turn). (d) `ai_buy_marketplaces`
    tests the current player's resources, not the town owner's.
 6. **Not read**: `ai_army_plan_init_creature` 0x42CF50 (`ai_army_plan_init_town_value` 0x42CE30, formerly `ai_army_offers_add`, read at E31 T2g: the own town's plan of its available creatures),
-   `market_trade_factor` 0x5ECD20, `stack_base_morale`'s middle. Read at T1a3c (§3.3):
+   `stack_base_morale`'s middle. Read at E31 T3a: `market_trade_factor` 0x5ECD20 (the computer's
+   units given per unit wanted, never better than the human's lot: map.toml, CPU-TRD-004), and the
+   affordable count's interpolation only when the next breakpoint is more than one above (0x42AAB2;
+   the count is the breakpoint itself else). Read at T1a3c (§3.3):
    `ai_army_exchange_apply` 0x42C3B0, `ai_army_arrange` 0x42D8E0, `ai_army_plan_run`'s town
    callers, `ai_army_plan_init_town` 0x42D1B0, `ai_army_merge_types` 0x42D870.
 

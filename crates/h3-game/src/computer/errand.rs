@@ -1,0 +1,368 @@
+//! The frame's errands (E31 T3a; CPU-TRN-006): a routine the original runs inside one call,
+//! changing the game as it goes (the payment with its trades, `ai_pay_with_trades` 0x42A470; the
+//! army plan's run with its purchases, `ai_army_plan_run` 0x42D690; the formation,
+//! `ai_army_arrange` 0x42D8E0), which the engine takes as a sequence of the human's commands, one
+//! a call. An [`Errand`] is the turn's memory (`super::memory::Turn::errand`, beside the walk): the
+//! frame resumes it first, before an open decision's answer and the passes ([`super::turn::errand`]),
+//! and it gives the next command computed on the state as it stands at that call, or ends. It
+//! keeps only the continuation the original keeps in its locals and plan (the scan's position, the
+//! best so far, the plan's copies, the balance), never a copy of the game, and the short batch of
+//! commands ([`Step`]) one state gave (a payment's trades after its balance, a purchase's recruit
+//! and moves), which only those commands change.
+//!
+//! Every command is one `apply` accepts for the player (ADR-0030 point 3): a batch is computed so
+//! that it is, and an army command (a move, a split, a dismissal) is asked of the engine's legal
+//! listings before it is given (a merge past a stack's most, a hero's last stack): one the engine
+//! refuses is dropped with the rest of the errand. Nothing in a turn starts an errand before E31
+//! T3b (the defence recruits), T3c (the build choice's payment), T3d and T3e (the visit).
+
+use alloc::vec::Vec;
+
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
+use h3_content::{CreatureTypeId, ResourceId};
+use h3_contracts::{HeroId, PlayerId, TownId};
+use h3_towns::{BuildingId, TownCommand};
+
+use super::armies::arrange::Formation;
+use super::armies::run::Run;
+use super::memory::{Reader, write_count};
+use super::start::Record;
+use super::trades::Payment;
+use crate::{
+    Actor, Answer, GameCommand, GameRuleset, GameState, HireAnswer, Manage, MarketAnswer,
+    legal_management, legal_town_management, split_range,
+};
+
+/// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
+/// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`).
+pub(super) struct Ctx<'c> {
+    pub(super) state: &'c GameState,
+    pub(super) rules: &'c GameRuleset,
+    pub(super) player: PlayerId,
+    pub(super) record: &'c mut Record,
+}
+
+/// An errand in progress (CPU-TRN-006): the commands of its last batch not given yet, in order,
+/// and its routine's continuation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Errand {
+    /// The batch's commands left, the next first.
+    pub(super) queue: Vec<Step>,
+    /// The routine.
+    pub(super) routine: Routine,
+}
+
+/// The routine an errand runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Routine {
+    /// A purchase paid with trades (`ai_pay_with_trades` 0x42A470; CPU-TRD-005).
+    Payment(Payment),
+    /// The army plan's run with its purchases (`ai_army_plan_run` 0x42D690; CPU-ARM-006).
+    Run(Run),
+    /// A hero's formation (`ai_army_arrange` 0x42D8E0; CPU-ARM-007).
+    Formation(Formation),
+}
+
+impl Errand {
+    /// An errand of `routine` with no command waiting.
+    pub(super) const fn of(routine: Routine) -> Self {
+        Self {
+            queue: Vec::new(),
+            routine,
+        }
+    }
+
+    /// One call of the errand (CPU-TRN-006): the batch's next command, asked of the engine first
+    /// when it is an army command ([`Step::accepted`]; refused: the errand ends); with none left
+    /// its routine goes on, computing its next batch on the state now, until it gives one or
+    /// ends. None: the errand is over.
+    // rule: CPU-TRN-006
+    pub(super) fn resume(&mut self, ctx: &mut Ctx<'_>) -> Option<GameCommand> {
+        loop {
+            if !self.queue.is_empty() {
+                let step = self.queue.remove(0);
+                if step.accepted(ctx) {
+                    return Some(step.command());
+                }
+                // stub: AI-STUB-27
+                self.queue.clear();
+                return None;
+            }
+            let on = match &mut self.routine {
+                Routine::Payment(payment) => payment.next(ctx, &mut self.queue),
+                Routine::Run(run) => run.next(ctx, &mut self.queue),
+                Routine::Formation(formation) => formation.next(ctx, &mut self.queue),
+            };
+            if !on {
+                return None;
+            }
+        }
+    }
+
+    /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
+    /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation)
+    /// and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`).
+    pub(super) fn encode(&self, out: &mut Vec<u8>) {
+        write_count(out, self.queue.len());
+        self.queue.iter().for_each(|step| step.encode(out));
+        match &self.routine {
+            Routine::Payment(payment) => {
+                out.push(0);
+                payment.encode(out);
+            }
+            Routine::Run(run) => {
+                out.push(1);
+                run.encode(out);
+            }
+            Routine::Formation(formation) => {
+                out.push(2);
+                formation.encode(out);
+            }
+        }
+    }
+
+    /// The errand [`Self::encode`] wrote, if the bytes are one's.
+    pub(super) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let count = reader.word()?;
+        let mut queue = Vec::new();
+        for _ in 0..count {
+            queue.push(Step::decode(reader)?);
+        }
+        let routine = match reader.take()? {
+            [0] => Routine::Payment(Payment::decode(reader)?),
+            [1] => Routine::Run(Run::decode(reader)?),
+            [2] => Routine::Formation(Formation::decode(reader)?),
+            _ => return None,
+        };
+        Some(Self { queue, routine })
+    }
+}
+
+/// An army of the town screen's two bars an errand's command names: a hero's (a visitor's or a
+/// garrison hero's) or a town's garrison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Bar {
+    /// A hero's army.
+    Hero(HeroId),
+    /// A town's garrison, no hero holding it.
+    Garrison(TownId),
+}
+
+/// A slot of a [`Bar`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct At(pub(super) Bar, pub(super) u8);
+
+impl At {
+    /// The engine's slot.
+    const fn slot(self) -> ArmySlot {
+        let army = match self.0 {
+            Bar::Hero(hero) => ArmyRef::Hero(hero),
+            Bar::Garrison(town) => ArmyRef::Garrison(town),
+        };
+        ArmySlot {
+            army,
+            slot: self.1,
+        }
+    }
+
+    /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison) and id
+    /// (u16), then the slot (u8).
+    fn encode(self, out: &mut Vec<u8>) {
+        let (tag, id) = match self.0 {
+            Bar::Hero(hero) => (0, hero.raw()),
+            Bar::Garrison(town) => (1, town.raw()),
+        };
+        out.push(tag);
+        out.extend_from_slice(&id.to_le_bytes());
+        out.push(self.1);
+    }
+
+    /// The slot [`Self::encode`] wrote.
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let [tag] = reader.take()?;
+        let id = u16::from_le_bytes(reader.take()?);
+        let bar = match tag {
+            0 => Bar::Hero(HeroId::new(id)),
+            1 => Bar::Garrison(TownId::new(id)),
+            _ => return None,
+        };
+        let [slot] = reader.take()?;
+        Some(Self(bar, slot))
+    }
+}
+
+/// A command of an errand's batch: the human's, as the engine takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Step {
+    /// Builds a building (`TownCommand::Build`).
+    Build(TownId, BuildingId),
+    /// Opens a town's market window (`TownCommand::Market`).
+    Market(TownId),
+    /// Trades so many lots of the first resource for the second (`MarketAnswer::Trade`).
+    Trade(ResourceId, ResourceId, u32),
+    /// Leaves the market window (`MarketAnswer::Leave`).
+    Leave,
+    /// Opens the hire dialog of a town's building (`TownCommand::Recruit`).
+    Recruit(TownId, BuildingId),
+    /// Buys so many of a creature in the hire dialog (`HireAnswer::Buy`).
+    Buy(CreatureTypeId, u32),
+    /// Closes the hire dialog (`HireAnswer::Close`): a dialog of several creatures stays open.
+    Close,
+    /// Moves a stack (`ArmyCommand::Move`: into an empty slot, onto its creature's stack, else
+    /// the two swap).
+    Move(At, At),
+    /// Splits a stack, leaving so many in the second slot (`ArmyCommand::Split`).
+    Split(At, At, u32),
+    /// Dismisses a stack (`ArmyCommand::Dismiss`).
+    Dismiss(At),
+}
+
+impl Step {
+    /// The engine's command.
+    pub(super) fn command(self) -> GameCommand {
+        match self {
+            Self::Build(town, building) => GameCommand::Town(TownCommand::Build { town, building }),
+            Self::Market(town) => GameCommand::Town(TownCommand::Market { town }),
+            Self::Trade(give, take, lots) => {
+                GameCommand::Answer(Answer::Market(MarketAnswer::Trade { give, take, lots }))
+            }
+            Self::Leave => GameCommand::Answer(Answer::Market(MarketAnswer::Leave)),
+            Self::Recruit(town, building) => {
+                GameCommand::Town(TownCommand::Recruit { town, building })
+            }
+            Self::Buy(creature, amount) => {
+                GameCommand::Answer(Answer::Hire(HireAnswer::Buy { creature, amount }))
+            }
+            Self::Close => GameCommand::Answer(Answer::Hire(HireAnswer::Close)),
+            Self::Move(from, to) => army(ArmyCommand::Move {
+                from: from.slot(),
+                to: to.slot(),
+            }),
+            Self::Split(from, to, count) => army(ArmyCommand::Split {
+                from: from.slot(),
+                to: to.slot(),
+                count,
+            }),
+            Self::Dismiss(at) => army(ArmyCommand::Dismiss { at: at.slot() }),
+        }
+    }
+
+    /// Whether the engine takes the step now: an army command as its legal listings list it (a
+    /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero,
+    /// `legal_town_management` of a garrison; a split by its range, `split_range`); any other step
+    /// as its batch computed it.
+    fn accepted(self, ctx: &Ctx<'_>) -> bool {
+        let actor = Actor::Player(ctx.player);
+        let (state, rules) = (ctx.state, ctx.rules);
+        let (from, command) = match self {
+            Self::Move(from, to) => (
+                from,
+                ArmyCommand::Move {
+                    from: from.slot(),
+                    to: to.slot(),
+                },
+            ),
+            Self::Dismiss(at) => (at, ArmyCommand::Dismiss { at: at.slot() }),
+            Self::Split(from, to, count) => {
+                let range = split_range(state, rules, actor, (from.slot(), to.slot()));
+                return range.is_some_and(|range| range.contains(&count));
+            }
+            _ => return true,
+        };
+        let listed = match from.0 {
+            Bar::Hero(hero) => legal_management(state, rules, actor, hero),
+            Bar::Garrison(town) => legal_town_management(state, rules, actor, town),
+        };
+        listed.contains(&Manage::Army(command))
+    }
+
+    /// The step as the encoding writes it: its tag (u8, the variants' order from 0) and its
+    /// fields: a town, a hero, a resource and a creature as u16, a building and a slot as u8, a
+    /// count as u32, a slot of a bar as [`At::encode`].
+    fn encode(self, out: &mut Vec<u8>) {
+        let tag: u8 = match self {
+            Self::Build(..) => 0,
+            Self::Market(_) => 1,
+            Self::Trade(..) => 2,
+            Self::Leave => 3,
+            Self::Recruit(..) => 4,
+            Self::Buy(..) => 5,
+            Self::Close => 6,
+            Self::Move(..) => 7,
+            Self::Split(..) => 8,
+            Self::Dismiss(_) => 9,
+        };
+        out.push(tag);
+        match self {
+            Self::Build(town, building) | Self::Recruit(town, building) => {
+                out.extend_from_slice(&town.raw().to_le_bytes());
+                out.push(building.raw());
+            }
+            Self::Market(town) => out.extend_from_slice(&town.raw().to_le_bytes()),
+            Self::Trade(give, take, lots) => {
+                out.extend_from_slice(&give.raw().to_le_bytes());
+                out.extend_from_slice(&take.raw().to_le_bytes());
+                out.extend_from_slice(&lots.to_le_bytes());
+            }
+            Self::Buy(creature, amount) => {
+                out.extend_from_slice(&creature.raw().to_le_bytes());
+                out.extend_from_slice(&amount.to_le_bytes());
+            }
+            Self::Move(from, to) => {
+                from.encode(out);
+                to.encode(out);
+            }
+            Self::Split(from, to, count) => {
+                from.encode(out);
+                to.encode(out);
+                out.extend_from_slice(&count.to_le_bytes());
+            }
+            Self::Dismiss(at) => at.encode(out),
+            Self::Leave | Self::Close => {}
+        }
+    }
+
+    /// The step [`Self::encode`] wrote, if the bytes are one's (a building past the record's
+    /// most refused).
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let [tag] = reader.take()?;
+        let id = |reader: &mut Reader<'_>| reader.take().map(u16::from_le_bytes);
+        let building = |reader: &mut Reader<'_>| {
+            let [raw] = reader.take()?;
+            BuildingId::from_index(raw.into())
+        };
+        let step = match tag {
+            0 | 4 => {
+                let town = TownId::new(id(reader)?);
+                let building = building(reader)?;
+                if tag == 0 {
+                    Self::Build(town, building)
+                } else {
+                    Self::Recruit(town, building)
+                }
+            }
+            1 => Self::Market(TownId::new(id(reader)?)),
+            2 => Self::Trade(
+                ResourceId::from_raw(id(reader)?),
+                ResourceId::from_raw(id(reader)?),
+                reader.word()?,
+            ),
+            3 => Self::Leave,
+            5 => Self::Buy(CreatureTypeId::from_raw(id(reader)?), reader.word()?),
+            6 => Self::Close,
+            7 => Self::Move(At::decode(reader)?, At::decode(reader)?),
+            8 => Self::Split(At::decode(reader)?, At::decode(reader)?, reader.word()?),
+            9 => Self::Dismiss(At::decode(reader)?),
+            _ => return None,
+        };
+        Some(step)
+    }
+}
+
+/// An army command as the game takes it.
+fn army(command: ArmyCommand) -> GameCommand {
+    GameCommand::Manage(Manage::Army(command))
+}
+
+#[cfg(test)]
+mod tests;

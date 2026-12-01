@@ -75,7 +75,7 @@ id       = "CPU-TRN-005"
 title    = "The computer player's memory"
 context  = "computer"
 status   = "implemented"
-summary  = "What the computer player keeps outside the game state (ADR-0030 point 5; h3_game::computer::Memory), one per computer player, empty at its first turn in a game (the original's records survive from an earlier game: a quirk candidate, not reproduced): since E31 T2a the frame of the turn it plays: the turn's day, its pass, the turn's flag, the hero a garrison sent out, the heroes done (the original's sleep +0x11C, cleared at each of its turn starts); since T2d the start's records (CPU-STA-001), kept until its next turn start, so that its answers in the other players' turns read the last start's. Its canonical encoding v2 (little-endian: the version; 0 without a turn, else 1, the day u32, the pass u8, the flag u8, the hero sent out as 0 or 1 and its id u16, the count u32 of heroes done and their ids u16 in ascending order; then the record: the Eye value i32, the number of resources u32 and per resource the reserve, the means and the demand i32, the rate's row u8 (1 to 10), the mean weight i32, and three lists each its length u32 and its entries in ascending id order: the heroes' experience weights (u16, f32 bits u32), the threats (u16, i32 not 0), the towns' counts (u16, u8 not 0)) is the only one its decoder accepts; its hash is FNV-1a over the encoding. The heroes' destinations, the only fields the original carries into the next turn (+0x35, +0x41), come with the planning (T2i: v5, the kept plans). Since T2j (v6, h3_game::computer::MEMORY_ENCODING_VERSION's doc) the turn's frame keeps the selected hero with its danger map (CPU-WLK-010, the non-zero tiles alone), the points overlay (CPU-WLK-011) and the walk in progress (CPU-WLK-001: its path's tiles, marks and costs, its index, the cost stood on, the first step's flag, the budget, the destination and score, the reveal's tile, the boat marks, its phase); the decoder refuses a walk's index past its path and a move's end outside it."
+summary  = "What the computer player keeps outside the game state (ADR-0030 point 5; h3_game::computer::Memory), one per computer player, empty at its first turn in a game (the original's records survive from an earlier game: a quirk candidate, not reproduced): since E31 T2a the frame of the turn it plays: the turn's day, its pass, the turn's flag, the hero a garrison sent out, the heroes done (the original's sleep +0x11C, cleared at each of its turn starts); since T2d the start's records (CPU-STA-001), kept until its next turn start, so that its answers in the other players' turns read the last start's. Its canonical encoding v2 (little-endian: the version; 0 without a turn, else 1, the day u32, the pass u8, the flag u8, the hero sent out as 0 or 1 and its id u16, the count u32 of heroes done and their ids u16 in ascending order; then the record: the Eye value i32, the number of resources u32 and per resource the reserve, the means and the demand i32, the rate's row u8 (1 to 10), the mean weight i32, and three lists each its length u32 and its entries in ascending id order: the heroes' experience weights (u16, f32 bits u32), the threats (u16, i32 not 0), the towns' counts (u16, u8 not 0)) is the only one its decoder accepts; its hash is FNV-1a over the encoding. The heroes' destinations, the only fields the original carries into the next turn (+0x35, +0x41), come with the planning (T2i: v5, the kept plans). Since T2j (v6, h3_game::computer::MEMORY_ENCODING_VERSION's doc) the turn's frame keeps the selected hero with its danger map (CPU-WLK-010, the non-zero tiles alone), the points overlay (CPU-WLK-011) and the walk in progress (CPU-WLK-001: its path's tiles, marks and costs, its index, the cost stood on, the first step's flag, the budget, the destination and score, the reveal's tile, the boat marks, its phase); the decoder refuses a walk's index past its path and a move's end outside it. Since T3a (v7) the errand in progress after the walk (CPU-TRN-006: its queue of steps and its routine, a payment, a run or a formation, Errand::encode's doc); the decoder refuses an unknown tag, a building past a record's most and a run's best past its offers or the seven slots."
 numeric  = "integer"
 
   [[rule.source]]
@@ -86,6 +86,24 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "ADR-0030 (accepted, AI-Q32) point 5: the memory the policy's, outside the state, a plain value with a canonical encoding and a hash, kept by its host beside the journal"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRN-006"
+title    = "The frame's errands"
+context  = "computer"
+status   = "implemented"
+summary  = "A routine the original runs inside one call, writing the game as it goes (a payment with trades, CPU-TRD-005; the army plan's run with its purchases, CPU-ARM-006; the formation, CPU-ARM-007), is in the port an errand of the turn's frame (h3_game::computer's errand, in the memory beside the walk): the human's commands, one a call, computed on the state at that call or kept from a short batch one state gave (a payment's trades, a purchase's recruit and moves), which only those commands change; the errand keeps the routine's continuation (the scan's position, the best so far, the plan's copies, the balance), never a copy of the game. The frame resumes it first, before an open decision's answer (its own dialogs: the hire dialog, the market window) and before the walk and the passes; an errand over leaves the frame to go on. An army command of a batch (a move, a split, a dismissal) is given only as the engine's legal listings list it; one refused drops the errand with the rest of its batch (AI-STUB-27). Nothing in a turn starts an errand before E31 T3b."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 (accepted, AI-Q32) points 2, 3 and 5: one command a call, every one legal, the continuation in the memory; E31's epic, increment 3 (a sequence the original runs inside one call becomes a command queue spanning calls, as the walk does)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey sections 2.3 and 3.3; E31 T3a): ai_pay_with_trades 0x42A470, ai_army_plan_run 0x42D690 and ai_army_arrange 0x42D8E0 each run within one call of their caller and write the treasury, the towns and the armies directly"
   confidence = "high"
 
 [[rule]]
@@ -701,6 +719,102 @@ numeric  = "float"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T2g): ai_army_purchase_value 0x42D780, ai_army_purchase_step 0x42D420 (the cap 0x42D564 to 0x42D57B), ai_weighted_cost 0x526CC0"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ARM-006"
+title    = "The army plan's run with real purchases"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_army_plan_run on a plan whose army lives in the game (the town's upper bar with no spare, the defence recruits; a visiting hero's army with the upper bar as the spare, the visit's recruits), with the Alliance's flag, the hero's morale, the costs weighed or not (+0x28: the hires' runs with trades clear it) and the trades flag: the army's later stacks of a slot's creature merged into it, the shed (CPU-ARM-003), then purchase steps while one gains. A step: the alignments recounted; each offer in order: with the trades flag, a count and not free, its payment with trades for its whole count first (CPU-TRD-005, before its count is read), then its gain on the treasury the trades made (CPU-ARM-005's, its weighted cost only with +0x28, at the record's weights as they stand); the best (the first on ties) is bought. Each of the plan's changes is the human's: a merge and a shed stack a move; a purchase the town's recruit at the offer's building (into the upper bar, a stack of its creature first, else its first free slot; TWN-REC-001), its Buy and, for a building selling several creatures, its Close; with no spare a displaced stack is lost (dismissed first when the bar is full, else after the purchase, which is moved into its slot); into a visitor the purchase is moved, or split off the upper bar's stack of its creature, into its slot, a displaced stack sent where the plan sends it (onto its creature's stack or into the upper bar's first empty slot; over the spare's weakest stack below it, dismissed; else lost, dismissed), the purchase staged in a free slot of the hero's while it leaves, a hero with none sending it first. After each purchase the game's armies are the plan's copies slot for slot; the recruits lower the town's counts (the original's write-back). A purchase the engine cannot realise is dropped and the run ends (AI-STUB-28): no room in the upper bar, or a treasury a later offer's trades left short of it (the original's resources go below 0)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey sections 2.3 and 3.3; E31 T1a2d, T1a3c, T3a): ai_army_plan_run 0x42D690, ai_army_purchase_step 0x42D420 (the trades 0x42D4AB to 0x42D4CF, the costs weighed or not 0x42D544 to 0x42D57B), ai_army_plan_put 0x42C130, ai_army_plan_shed 0x42C5B0"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ARM-007"
+title    = "The formation"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_army_arrange on a hero's army: every stack taken out in slot order, sorted by its creature's speed lowest first, stably (the library's insertion sort; its quicksort only past 16 entries, never on seven slots); the shooters from the fastest into slots 0, 2, 4, 6, 1, 3, 5, then the others from the slowest into the first empty slots. In the port the order is computed at the formation's start and reached by the human's moves within the army, one a call: at the first slot whose stack is not the order's, the order's stack brought from a later slot (a move: into the slot or a swap; a split exchanging the counts when the slot holds another stack of its creature, which a move would merge), or a stack where the order leaves the slot empty moved to the first empty later slot. The original keeps each count in 16 bits on the way (a stack above 32 767 comes back wrapped, a state-changing slip): the moves keep every count."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read whole again at T3a): ai_army_arrange 0x42D8E0 (the 16-bit count 0x42D922, 0x42DA39, 0x42DAD9; the shooters' slots 0x42DA48), army_entries_insertion_sort_low 0x435310"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRD-001"
+title    = "A purchase's balance for the market"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_trade_balance, a purchase of a count at a unit cost against the player's resources: per resource the stock less the cost times the count (32 bits); below 0 with a cost above 0 it is short, it stays, and the count from which it is short (the stock over the cost, truncated, plus 1) joins a list of counts; else less the larger of the recruit reserve (CPU-STA-002) and 20, at most the means less the demand (CPU-STA-003), at least 0: the surplus. The list (the purchase's count first) sorted ascending and made unique. True when a resource is short and another has a surplus."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T3a): ai_trade_balance 0x42A2B0 (the floor of 20 at 0x42A35A), the int vector's insertion sort 0x4353F0 and unique pass 0x42A403 to 0x42A457"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRD-002"
+title    = "The count trades pay"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_trade_affordable_count on a balance and its counts (CPU-TRD-001): m the player's towns in its order with a Marketplace ever built, or, when the balance's first resource (the original's wood) is not short and its income is above 0, that the hall offers now; at most 10; none: false. S, the surplus' worth: over the resources with a surplus in order, trunc(the market's value of the resource times the surplus (32 bits) times the market's resource rate at m (an f32 widened) plus S), in doubles. Per count of the list, over the short resources whose cost times the count passes the stock, the worth (that less the stock, times the value) and the slope (the cost times the value), in 32 bits. The last count whose worth is at most S (none: false); the last of all: true with the balance as it is; else the count paid is that count plus (S less its worth) over its slope (truncated) when the next count is more than one above it, below the next; each short balance is raised by its cost times the full count less that count, at most 0; true."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T3a): ai_trade_affordable_count 0x42A580 (the widening 0x42A5C0 to 0x42A63B, the rate 0x42A66D, the worth 0x42A8ED to 0x42A98C, the search and the count 0x42A992 to 0x42AB0C), resource_value 0x5ECD10, market_resource_rates 0x678344"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRD-003"
+title    = "The Marketplaces bought for the trades"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_buy_marketplaces after the affordable count, while the balance's first resource (the original's wood) is not short and its income is above 0: each of the player's towns in its order without a Marketplace ever built whose hall offers it now buys one while the treasury pays it (the first it cannot pay ends the loop). In the port each is the human's build of the town record's building of role marketplace (the original's building 14), which the engine checks as the original does (the day's build, the requirements, the price); the original's purchase calls the computer's payment hook with a count of 1, a payment that trades nothing since the cost is payable."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T3a): ai_buy_marketplaces 0x42AB40, town_can_buy 0x5C0D20, current_player_can_pay_building 0x461130, town_buy 0x5BF3C0, ai_town_buy_hook 0x526D20"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRD-004"
+title    = "The trades"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_market_trades on the balance after the affordable count: for each resource s with a surplus, for each t short while s's surplus lasts, so many of s for t; t's balance held at most 0. The original writes its treasury at its own factor (market_trade_factor: never better than the human's lot) in no window; until the town lane and the user decide (survey section 5.3 row 10, AI-Q47) the policy plans as a human: the engine's lot of s for t at the trader's count (TWN-MKT-001, the same Marketplaces), G of s for T of t, the lots the shortage needs (its balance over T, rounded up) and those the surplus pays (its balance over G, truncated), the fewer; none is no trade."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again by E31's main session at T3a): ai_market_trades 0x42AC20 (the treasury written at 0x42AD82, 0x42AD96), market_trade_factor 0x5ECD20"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030's consequences: the policy plans as a human until each lane decides (survey section 5.3 row 10, AI-Q47)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TRD-005"
+title    = "A purchase paid with trades"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_pay_with_trades, a purchase of a count at a unit cost: its balance (CPU-TRD-001), false: nothing; its affordable count (CPU-TRD-002), false: nothing; the Marketplaces bought (CPU-TRD-003), and when one was, the balance and the affordable count again on the state after them (either false: nothing more); then the trades (CPU-TRD-004) at the player's Marketplaces ever built, at most 10 (none: nothing more), as the human's market window at the player's first town with one standing (its trades, then Leave; no window without a trade); then the player's resource weights recomputed on the state after the trades (CPU-STA-003: the means, the demand, the rate's row and the mean; a Marketplace bought changes the demand too). An errand of the frame (CPU-TRN-006)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T3a): ai_pay_with_trades 0x42A470, ai_market_trades 0x42AC20's ai_resource_weights 0x428740"
   confidence = "high"
 
 [[rule]]
