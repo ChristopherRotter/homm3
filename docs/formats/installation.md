@@ -6439,7 +6439,21 @@ twice and three times its count (the keep town_turret_count 0x5BF4F0's, a tower 
 or "destroyed". So either side learns the count, and with it the town's built buildings.
 **Agrees:** the engine's public turret counts (BAT-SIE-016, the observation's per-stack count).
 How long one command runs when many rounds of automatic turns (turrets, the Catapult) run inside
-it is a measurement, not a reading: fix candidate D-8.
+it is a measurement, not a reading (D-8, measured 2026-12-01; the test
+`one_command_runs_the_automatic_turns_until_blind_ends`, `h3-battle` `tests/turrets.rs`). The
+automatic turns run until a stack awaits a command: with every creature stack of both sides blind
+(or petrified, paralysed) only a shot that hits one, or the effect's end, gives one back (bad
+morale and Fear pass a turn too, by chance only). So one command runs at most as many rounds as
+the longest such effect lasts: a hero's cast, power (a `u8`) plus its duration bonus (the
+Conjuring artifacts' +6): 261. The turrets did not shoot the blind stacks (`aim::score`'s divisor
+for a stack without turns), so the run took all of them.
+Measured on the test ruleset, seven blind stacks a side, the attacker's Catapult and tent, one
+Defend: at a Castle with three turrets 261 rounds, 3 967 turns, 51 turret shots (all at the war
+machines), 10.2 million instructions (callgrind, release) and about 2 ms; on the open field 3 915
+turns, 7.7 million instructions, under 1 ms. Up to 20 records a side scale it about linearly (the
+turrets' aim about quadratically). The engine's own ceiling is the cast's `u16` rounds (a setup
+whose hero's effects sum to a duration bonus far beyond the game's: 65 535 rounds, about 2.5
+billion instructions); setups are the orchestrator's (trusted), so no bound is proposed.
 
 ### 7.67 Code reading: the original battle AI's leftovers and the client's walk (battle inbox, 2026-11-30)
 
