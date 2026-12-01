@@ -11,28 +11,28 @@
     {"name": "siege_neutral", "weight": 25, "seed": "0x5eede7a100030005", "envs": 500, "episodes_per_env": 1}
   ],
   "pairs": [
-    {"attacker": "random", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [372, 126], "truncated": 0, "reward": [-0.0540, 0.0540]},
-    {"attacker": "random", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [378, 122], "truncated": 0, "reward": [-0.0288, 0.0288]},
+    {"attacker": "random", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [373, 125], "truncated": 0, "reward": [-0.0535, 0.0535]},
+    {"attacker": "random", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [382, 118], "truncated": 0, "reward": [-0.0250, 0.0250]},
     {"attacker": "random", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [313, 187], "truncated": 0, "reward": [-0.0885, 0.0885]},
-    {"attacker": "aggressor", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [484, 16], "truncated": 0, "reward": [0.2191, -0.2191]},
-    {"attacker": "aggressor", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [472, 28], "truncated": 0, "reward": [0.2061, -0.2061]},
-    {"attacker": "aggressor", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [409, 91], "truncated": 0, "reward": [0.1172, -0.1172]},
-    {"attacker": "greedy", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [481, 19], "truncated": 0, "reward": [0.2278, -0.2278]},
-    {"attacker": "greedy", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [474, 26], "truncated": 0, "reward": [0.2173, -0.2173]},
-    {"attacker": "greedy", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [410, 90], "truncated": 0, "reward": [0.1229, -0.1229]},
-    {"attacker": "system", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [497, 3], "truncated": 0, "reward": [0.2883, -0.2883]},
-    {"attacker": "system", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [496, 4], "truncated": 0, "reward": [0.2784, -0.2784]},
-    {"attacker": "system", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [453, 47], "truncated": 0, "reward": [0.2013, -0.2013]},
-    {"attacker": "system-all-seeing", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [497, 3], "truncated": 0, "reward": [0.2883, -0.2883]},
-    {"attacker": "system-all-seeing", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [496, 4], "truncated": 0, "reward": [0.2784, -0.2784]},
-    {"attacker": "system-all-seeing", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [453, 47], "truncated": 0, "reward": [0.2013, -0.2013]}
+    {"attacker": "aggressor", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [483, 17], "truncated": 0, "reward": [0.2184, -0.2184]},
+    {"attacker": "aggressor", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [472, 28], "truncated": 0, "reward": [0.2053, -0.2053]},
+    {"attacker": "aggressor", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [409, 91], "truncated": 0, "reward": [0.1174, -0.1174]},
+    {"attacker": "greedy", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [481, 19], "truncated": 0, "reward": [0.2280, -0.2280]},
+    {"attacker": "greedy", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [474, 26], "truncated": 0, "reward": [0.2171, -0.2171]},
+    {"attacker": "greedy", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [409, 91], "truncated": 0, "reward": [0.1225, -0.1225]},
+    {"attacker": "system", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [497, 3], "truncated": 0, "reward": [0.2880, -0.2880]},
+    {"attacker": "system", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [496, 4], "truncated": 0, "reward": [0.2781, -0.2781]},
+    {"attacker": "system", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [453, 47], "truncated": 0, "reward": [0.2014, -0.2014]},
+    {"attacker": "system-all-seeing", "defender": "system", "stratum": "wandering", "episodes": 500, "wins": [497, 3], "truncated": 0, "reward": [0.2880, -0.2880]},
+    {"attacker": "system-all-seeing", "defender": "system", "stratum": "guards", "episodes": 500, "wins": [496, 4], "truncated": 0, "reward": [0.2781, -0.2781]},
+    {"attacker": "system-all-seeing", "defender": "system", "stratum": "siege_neutral", "episodes": 500, "wins": [453, 47], "truncated": 0, "reward": [0.2014, -0.2014]}
   ],
   "rates": [
-    {"policy": "random", "opponent": "system", "win_rate": 0.7407, "interval": 0.0362, "value": -0.0544, "by_stratum": {"wandering": {"attacker": 0.7440}, "guards": {"attacker": 0.7560}, "siege_neutral": {"attacker": 0.6260}}},
-    {"policy": "aggressor", "opponent": "system", "win_rate": 0.9629, "interval": 0.0146, "value": 0.2157, "by_stratum": {"wandering": {"attacker": 0.9680}, "guards": {"attacker": 0.9440}, "siege_neutral": {"attacker": 0.8180}}},
-    {"policy": "greedy", "opponent": "system", "win_rate": 0.9574, "interval": 0.0159, "value": 0.2244, "by_stratum": {"wandering": {"attacker": 0.9620}, "guards": {"attacker": 0.9480}, "siege_neutral": {"attacker": 0.8200}}},
-    {"policy": "system", "opponent": "system", "win_rate": 0.9913, "interval": 0.0064, "value": 0.2854, "by_stratum": {"wandering": {"attacker": 0.9940}, "guards": {"attacker": 0.9920}, "siege_neutral": {"attacker": 0.9060}}},
-    {"policy": "system-all-seeing", "opponent": "system", "win_rate": 0.9913, "interval": 0.0064, "value": 0.2854, "by_stratum": {"wandering": {"attacker": 0.9940}, "guards": {"attacker": 0.9920}, "siege_neutral": {"attacker": 0.9060}}}
+    {"policy": "random", "opponent": "system", "win_rate": 0.7428, "interval": 0.0361, "value": -0.0539, "by_stratum": {"wandering": {"attacker": 0.7460}, "guards": {"attacker": 0.7640}, "siege_neutral": {"attacker": 0.6260}}},
+    {"policy": "aggressor", "opponent": "system", "win_rate": 0.9610, "interval": 0.0151, "value": 0.2151, "by_stratum": {"wandering": {"attacker": 0.9660}, "guards": {"attacker": 0.9440}, "siege_neutral": {"attacker": 0.8180}}},
+    {"policy": "greedy", "opponent": "system", "win_rate": 0.9573, "interval": 0.0159, "value": 0.2245, "by_stratum": {"wandering": {"attacker": 0.9620}, "guards": {"attacker": 0.9480}, "siege_neutral": {"attacker": 0.8180}}},
+    {"policy": "system", "opponent": "system", "win_rate": 0.9913, "interval": 0.0064, "value": 0.2851, "by_stratum": {"wandering": {"attacker": 0.9940}, "guards": {"attacker": 0.9920}, "siege_neutral": {"attacker": 0.9060}}},
+    {"policy": "system-all-seeing", "opponent": "system", "win_rate": 0.9913, "interval": 0.0064, "value": 0.2851, "by_stratum": {"wandering": {"attacker": 0.9940}, "guards": {"attacker": 0.9920}, "siege_neutral": {"attacker": 0.9060}}}
   ],
   "ratings": []
 }
