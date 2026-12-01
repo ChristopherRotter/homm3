@@ -469,6 +469,13 @@
 //!   red 9 500 gold (Haven's Capitol 4 000 and Grail 5 000, the random town's Village Hall 500),
 //!   1 wood and 1 ore (Haven's Resource Silo, the Castle's; TWN-INC-001, -002), blue 4 500 (its
 //!   Stronghold's Capitol, its Tower's Village Hall).
+//! - `towns-handover-s1` (E10 T6a, GAM-END-008; replay format v33): the host's hand-over in a hot
+//!   seat. Red ends its turn; the host hands red over in blue's turn (`system for 0 hand-over`:
+//!   `PlayerHandedOver`, the game goes on, blue human); blue ends its turn, red's turn on day 2
+//!   (a computer's now: no check at its start) is ended by the host (`system for 0 end-turn`); in
+//!   blue's turn the host hands blue over, the last human: the check ends the game for want of a
+//!   human (`GameOver`, `NoHumanLeft`, no winner: two teams left), so it does not end with both
+//!   players' turns; a further command is refused (`GameOver`).
 //!
 //! **Teleporters** (E08 T106a, increment 11), on `fixtures/maps/e08-teleporters-36.h3m` (written by
 //! `h3_map::writer`; `fixtures/maps/README.md`), on two levels (an underground tile given with its

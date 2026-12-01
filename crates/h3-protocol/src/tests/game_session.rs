@@ -389,7 +389,13 @@ fn the_golden_replays_run_through_the_session() {
             match *actor {
                 Actor::Player(player) => session.play(player, seq, wire.clone(), &mut out),
                 Actor::System => {
-                    assert!(!session.system_legal().is_empty(), "{name} command {seq}");
+                    // The host's own commands for a player are never listed (ADR-0017 point 2;
+                    // E10 T6a: `towns-handover-s1`'s hand-overs and turn's end).
+                    let own = matches!(engine, h3_game::GameCommand::System(_));
+                    assert!(
+                        own || !session.system_legal().is_empty(),
+                        "{name} command {seq}"
+                    );
                     seen.system += 1;
                     session.system(wire.clone(), &mut out)
                 }
@@ -486,7 +492,7 @@ fn the_golden_replays_run_through_the_session() {
     assert!(seen.last_snapshots > 0, "{seen:?}");
     assert!(seen.start_events > 0, "{seen:?}");
     assert!(seen.clocks > 0, "{seen:?}");
-    assert_eq!(seen.restores, 138, "{seen:?}");
+    assert_eq!(seen.restores, 139, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");
