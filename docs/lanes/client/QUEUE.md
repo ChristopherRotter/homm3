@@ -39,12 +39,15 @@ real-asset gate `cargo run -p h3-battle-client -- gate` from `clients/`; the har
 ## Inbox
 
 - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
-  the clients' workspace**): protocol v93 adds the host's hand-over (GAM-END-008):
+  the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
   `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
   name, as the original's dropped seat), `GameReject::NotHuman { player }`,
   `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
   from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
-  `NoHumanLeft`). Your matches have wildcard arms; no line changed.
+  `NoHumanLeft`). Your matches have wildcard arms; no line changed. One line of yours did change
+  (E10 T6b's env terminal, after #1290): `h3-client`'s `save/tests.rs` records its duel with
+  `RecordOptions { endless: true, .. }`, as the env's games were before T6 (the duel's players hold
+  no town); the loader already rebuilds a replay's game endless when it was (`Replay::new_game`).
 - 2026-12-01 (the map-client lane, E24 M5 T7a, `map-client/e24-m5-t7a`; **for you to act on: the
   shell's own crate, first**): the user at T7's start chose that you move the shell out of
   `h3-battle-client` into a crate of its own (its binary the player's program, calling
