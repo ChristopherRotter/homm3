@@ -1343,12 +1343,32 @@ original = [{ at = "GENRLTXT:422", printf = ["dwelling", "size", "creature"] }]
 id = "map.ask.mine"
 original = [{ at = "ADVEVENT:84" }]
 
+# Another player's mine with guards (`visit_mine` 0x4A39A0, ADVEVENT 187; E24 M5 T6e2).
+
+[[key]]
+id = "map.ask.mine-owned"
+original = [{ at = "ADVEVENT:187" }]
+
 # A neutral mine's guards beaten (`visit_mine` 0x4A39A0, ADVEVENT 85; E24 M4 T5b2, design §5.21):
 # its box after the battle, before the flag's.
 
 [[key]]
 id = "map.find.mine-guards"
 original = [{ at = "ADVEVENT:85" }]
+
+# A creature bank's guards beaten (`bank_battle_reward` 0x4ABDC0's message, the banks' survey §6;
+# E24 M5 T6e2, design §5.37): ADVEVENT 34 with the guards' name and the reward listed, an
+# artifact of the list ADVEVENT 45 with its name.
+
+[[key]]
+id = "map.find.bank-won"
+args = { guards = "text", reward = "text" }
+original = [{ at = "ADVEVENT:34", printf = ["guards", "reward"] }]
+
+[[key]]
+id = "map.find.bank-artifact"
+args = { artifact = "text" }
+original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 
 [[key]]
 id = "map.ask.bank"
@@ -1359,6 +1379,12 @@ original = [{ at = "ADVEVENT:32", printf = ["bank"] }]
 id = "map.ask.bank-looted"
 args = { bank = "text" }
 original = [{ at = "ADVEVENT:33", printf = ["bank"] }]
+
+# Dragon Utopia's question (`visit_dragon_utopia` 0x4A2140: ADVEVENT 47; E24 M5 T6e1, play's).
+
+[[key]]
+id = "map.ask.utopia"
+original = [{ at = "ADVEVENT:47" }]
 
 [[key]]
 id = "map.ask.derelict-ship"
