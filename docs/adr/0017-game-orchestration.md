@@ -320,6 +320,20 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    adventure frees the player's ownables and takes its heroes off the map, the game moves them
    into the pool (E09's leave) and frees its tavern offers. Once over, **every command is
    refused** (`GameOver`), changing nothing, and no decision is open.
+   *As built (E10 T3a to T7; decisions 26, 27, 30, 31):* the teams are checked dense by the
+   adventure's build (`SetupError::Team`). No check runs while a battle is open (the engine's
+   battle spans commands where the original's is one action; the command that ends it is
+   checked). A player defeated in its own turn ends it at once, the turn passing on in the same
+   command (the original keeps its map until its End Turn: the clients' rule, `ADV-QUIRK-62`).
+   The verdict: one team left with a human among it, a conquest; no human left, the end, the
+   winner the one team left if one; a game built with no human (`human_at_build`, hashed; a
+   hand-over does not change it) plays to one team, a game built with one team ends at its first
+   check. The end drops every open decision and held rest, and `apply` tells `GameOver` as the
+   last event of the command that ended the game, after its tells. A game made **endless**
+   (`GameState::endless`, hashed: the fixtures' switch for the E08 fixture maps made before the
+   end) runs every check and keeps the days but defeats nobody and gives no verdict; only
+   fixtures, their benchmarks and the env's `endless()` games use it, never a hosted game or a
+   shipped map's (not the original's).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -443,7 +457,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    gains **`HandOver { player }`** (SRV-Q29's removal, E10 decision 15): the player's `human` flag
    cleared, told to every player, then the check; refused for a defeated player or a computer;
    its turn and pieces stay, the host plays the colour with its system commands (and, with E31,
-   the original's computer player). No player command removes a player. **Views:** each player's
+   the original's computer player). *As built (E10 T6a):* `PlayerHandedOver` told to every player;
+   refused, changing nothing, after the end (`GameOver`, first), while another player's level-up
+   holds the game, for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`)
+   and one that is not human (`NotHuman`: a computer's colour or one handed over already); the
+   last human handed over ends a game built with humans. No player command removes a player. **Views:** each player's
    team, defeat and whether it is human are public, its days without a town its own, the result
    public; a viewer sees a hero, town or garrison of its team at the popups' top level (ADR-0016
    point 6).
@@ -1055,7 +1073,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    artifact into an empty place or the backpack, nothing taken, none of the ally's settings
    changed (typed refusals; D-82 the original's); the ally is told its hero's changes. An ally's
    dwelling's hire dialog opens read-only, `Close` alone (built). The game's end drops every open
-   decision.
+   decision. *As built (E10 T3b1, decision 20):* while the meeting is open the visitor's owner sees
+   the ally's hero whole with its army, as the exchange screen's other hero (`MeetingPartSeen`),
+   and the Scholar teaches an ally's hero as an own, each lesson told to its owner.
 7. **Simultaneous play is designed for, not built.** Built now: turn groups, streams per player,
    pending decisions. **Not decided** (deferred to the increment that builds it): the target
    that commands of the players of one group commute (any interleaving, the same state hash; a
@@ -1206,7 +1226,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    result and each player's defeat; a defeated player or an ended game has no seat to move. The
    action encoding stays v23 (the hand-over is the host's). Who is human is the seat's mark
    (`PlayerSetup::human`): the verdict's "no human left" reads it, and a game built with no human
-   plays to one team.
+   plays to one team. *As built (E10 T6b):* `AdventureEnv::new` plays by the rules:
+   `StepResult::result` on the terminal step, `defeated` the step's new defeats, `truncated` the
+   day limit alone; `AdventureEnv::endless()` keeps the fixture maps' long games (point 1's
+   switch); the action encoding v26 (E09 T59b2's) and the observation unchanged.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1333,6 +1356,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    `h3-protocol`'s protocol (the server lane's); the next at merge: map import v30, adventure state
    hash v31, game state hash v41, replay format v29, protocol v87 (E09 T58b, merged after the
    draft, took replay format v28, protocol v86 and encoding v23). The action encoding stays.
+   *As built (E10 T7):* map import v30, adventure state hash v31, adventure ruleset part v27 (E10
+   T3b2: the team's knowledge), game state hash v41 (T3a) and **v43** (T4: the defeats, the days,
+   the result, `human_at_build`, the switch; E09 T59b1 took v42), adventure replay format **v32**
+   (T4: `endless`) and **v33** (T6a: the word `hand-over`), protocol v89 and v91 (T3b1, T3b2), v92
+   (T4) and **v94** (T6a; v93 the battle lane's).
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -2148,3 +2176,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   arrivals moved to increment 8; the Consequences and Alternatives. Drafted in E09 T63 (design
   note `E09-design.md` Part I §121 to §135, §137, §140), accepted at `TWN-Q41`, with batch
   TWN-7's verdicts (E09 T64).
+- 2026-12-01 (E10 T7 `shared/`; E10 decisions 20, 26, 27, 30, 31): points 1, 2, 6, 8 and 9 as
+  built for E10 increment 1, with batch GAM-1's outcome (T5: every row as read but GAM-1-7, the
+  clients' `ADV-QUIRK-62`): the check's battle and own-turn cases, the verdict's games built with
+  no human or one team, `GameOver` the command's last event, the fixtures' switch; the hand-over's
+  refusals; the meeting's view of the ally's hero; the env's terminal; the versions.
