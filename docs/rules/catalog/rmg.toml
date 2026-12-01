@@ -1649,3 +1649,67 @@ numeric  = "integer"
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E14 T1a2d, T5d): rmg_object_choose 0x546445 to 0x546512 (the empty test 0x546445, rmg_object_weight_draw 0x546489 and its idiv 0x546492, the walk 0x546498 to 0x5464B6, slot 1 0x5464C5 written to the out pointer 0x5464CB, slot 0 0x5464DE); survey E14-generator.md §2.4, §3.2.10"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-TRS-002"
+title    = "Step 10: a pile's target"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_pile_build for a band's low and high: the pile emptied first (its objects, not released, and its ring; every cell reset, rmg_map_cell_reset, then given land 0 with picture 0, rmg_map_cell_set_land with zeros); the pile is a 16 x 16 one-level map of its own (rmg_zone_treasures_place's rmg_map_init 16, 16, 1). Its target t = low + rand() % (high - low) (0x546771, signed, 32-bit) when high > low, else high with no draw. Then the fill to t (RMG-TRS-003)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5d): rmg_pile_build 0x5466E0 (the vectors erased 0x5466F8, 0x546708; rmg_map_cell_reset per cell 0x546727; rmg_map_cell_set_land 0x546940 with zeros 0x546758; the target 0x546763 to 0x54677B, rmg_pile_target_draw 0x546771, its idiv 0x546779; rmg_pile_fill 0x54678A); survey E14-generator.md §2.4, §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's draw logs (clients/out/rmg/<case>/run1/clock/rmg1.draws, E14 T5d): every pile of step 10 opens with 546771 before its first object's 546154 run (l1-4p-a)"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-TRS-003"
+title    = "Step 10: a pile's fill, its objects' sites and its box"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_pile_fill to the target t: the first object of value t/4 to t (rmg_object_choose, RMG-TRS-004 and -005: any type, the constant generators allowed, the pick's density flag, no point), up to 3 tries (none: the fill gives 0, no box), placed without a test at ((16 + width) / 2, (16 + height) / 2) (an unsigned halving). Then while the total is below t and the rest r = t - total is 1500 or more or not below total / 2: an object of value r/4 to 5r/4 (not of a type whose object settings +0 is set and +2 clear), three null choices in a row ending the fill; one chosen is added beside the others (rmg_pile_object_add) and its value added to the total; one that cannot be is released and deleted (RMG-TRS-012) and another chosen, the null choices counted afresh, the third failure for that object ending the fill. Every division signed, truncated. rmg_pile_object_add: per pile object in order, per neighbour of its entrance from the last down (all eight, NE, N, NW, W, SW, S, SE, E, when its type's settings +1 is set, else SW, S, SE), the position putting the new object's entrance there (its template's +0x2C, +0x30 added), kept when x is in width + 2 to 12 and y in height + 2 to 12 (every body in 3 to 12) and rmg_pile_site_fits takes it, repeats kept; none: the addition fails with no draw; else rand() % them (0x535B31, unsigned) and the object placed there. rmg_pile_site_fits at (x, y), its entrance e: with its type's settings +1 clear no entrance (bit 22) on e's NW, N or NE; an entrance on e's E, SE, S, SW or W only of an object (the cell's first) whose type has settings +1 and +2; a monster (54) or Border Guard (9) its footprint not blocked (rmg_map_footprint_blocked, zone -1, flag clear) and one of e's eight neighbours open (no bit 22, bit 25, not rock, no bit 26); any other its footprint not blocked with the flag set. Last rmg_pile_bounds_compute: min x, min y, max x + 1, max y + 1 of the pile's cells not free (bit 22 set, bit 25 clear, rock or bit 27 clear; the object lists not read), none: (32000, 32000, -32000, -32000). The fill gives the total (a first object of value 0 gives 0, which rmg_pile_build takes for no pile). Faults of other data (RMG-QUIRK-4's class, typed): site_fits's neighbours off the pile (read unchecked); objects with no blocked or entrance cell, which take no room, chosen without end (the port ends the fill once the pile holds 256 objects)."
+quirks   = ["RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5a, T5d): rmg_pile_fill 0x546520 (the first ask 0x54654A to 0x546572 and its three tries 0x54657B; the anchor 0x546592 to 0x5465BC, shr; rmg_map_place_object 0x5465D9; the rest's test 0x5465F4 to 0x546609; the later ask 0x54660F to 0x546663, the null choices 0x54666E, the failed additions released and deleted 0x546689 to 0x5466A2, their counters reset at 0x546612 and 0x546631; rmg_pile_bounds_compute 0x5466C6); rmg_pile_object_add 0x535970 (the bounds 0x53599B to 0x5359BC, the neighbours from rmg_neighbours' last down 0x535A31 to 0x535AE0, rmg_pile_object_cell_draw 0x535B31, rmg_map_place_object 0x535B8A); rmg_pile_site_fits 0x5355E0 (NW, N, NE 0x535624 to 0x535660; E to W 0x535671 to 0x5356D0; the guard's branch 0x535718 to 0x5357C1; the footprint with flag 1 0x5356DF to 0x535700); rmg_pile_bounds_compute 0x535DF0; survey E14-generator.md §2.4, §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's draw logs (clients/out/rmg/<case>/run1/clock/rmg1.draws, E14 T5d): after a pile's target its first object's 546154 run and 546489 come with no 535B31; each later object's 546489 is followed by one 535B31, or by none and another choice when it found no position (l1-4p-a, step 10)"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-TRS-006"
+title    = "Step 10: a pile's ring"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_pile_outline_trace, only while the pile's ring (+0x38) is empty: the first cell, rows from 0 and each from x = 0, that is not free (bit 22 set, bit 25 clear, rock or bit 27 clear; none: the ring stays empty); from the cell above it, as if come from below, repeatedly: the cell appended, then up to four tries turning from the way back a quarter at a time over rmg_neighbours' orthogonal steps (a right turn, straight on, a left turn, back), entering a cell off the pile's map or free, after four refusals the last; the step, until back at the start (listed once). So a right-hand walk clockwise round the 8-connected group of cells not free that holds the first: the free cells joined to the outside that touch the group, once per pass of the walk, so the cell at a one-cell notch's mouth twice and the mouth of three dead ends four times; pockets and other groups are not listed. rmg_pile_build then gives every ring cell, repeats and order kept, +0x28 bit 23 (rmg_map_cell_at, unchecked). rmg_pile_guard_place traces it first round the objects alone and, after the guard, empties it, computes the box again (RMG-TRS-003) and traces it again round the guard and its marks; the guard itself (its marks, the ring's cells filtered in place and drawn, repeats weighing) is not yet ported (E14 T5d). Off the pile (a body within two cells of its edge, never with the fill's bounds) the walk lists cells whose bit 23 the original writes unchecked: a typed fault (RMG-QUIRK-4's class)."
+quirks   = ["RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5a, T5d): rmg_pile_outline_trace 0x535EE0 (the empty test 0x535EEB, the scan 0x535F03 to 0x535F90, the start 0x535F96 with way 2 0x535FA0, point_vector_insert 0x535FB2, the tries 0x535FC1 to 0x536031, the step and the stop 0x536033 to 0x536062); rmg_pile_guard_place 0x535110 (the walk 0x53511B, the ring emptied 0x535579, the walk again 0x5355AB); rmg_pile_build 0x5468EA to 0x546926 (bit 23 through rmg_map_cell_at 0x546990); the T5a simulation of 250 000 groups (no endless walk, no cell missed); survey E14-generator.md §2.4 (\"The pile ring\"), §3.2.10"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-TRS-012"
+title    = "Step 10: an object released and deleted"
+context  = "rmg"
+status   = "implemented"
+summary  = "A pile's object that is not kept (a later object of rmg_pile_fill without a position; the objects of a pile whose guard finds no cell or that cannot be placed) is released through its vtable's slot 1, then deleted through slot 0. Only a prison's slot 1 does anything: its hero's byte at the generator's +0xF88 cleared (rmg_prison_object_release), so the hero may be drawn again; the serial it took (+0xF44) is not given back. The deletion lowers its prototype's use count (+0x8) by 1 (rmg_object_destroy), and a quest artifact's deletes its seer hut too (the hut's prototype's count lowered as well). Nothing is drawn."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5d): rmg_pile_fill 0x546689 to 0x546696 (slot 1, then slot 0 with flag 1), rmg_pile_build 0x546850 to 0x546884 (every object), rmg_prison_object_release 0x533C70, rmg_object_delete 0x533120, rmg_object_derived_delete 0x533590, rmg_object_destroy 0x5338D0, rmg_quest_artifact_object_destroy 0x5339F0; survey E14-generator.md §2.4, §3.2.10"
+  confidence = "high"

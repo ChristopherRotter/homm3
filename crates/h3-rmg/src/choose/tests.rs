@@ -28,7 +28,7 @@ const PROTOTYPE: u32 = crate::objects::SITE_PROTOTYPE_CHOICE;
 const WEIGHT: u32 = SITE_OBJECT_WEIGHT;
 
 /// A plain generator of `object_type`, `value` and `density`.
-const fn plain(object_type: i32, value: i32, density: i32) -> ObjectGenerator {
+pub(crate) const fn plain(object_type: i32, value: i32, density: i32) -> ObjectGenerator {
     ObjectGenerator {
         kind: GeneratorKind::Plain,
         object_type,
@@ -40,7 +40,12 @@ const fn plain(object_type: i32, value: i32, density: i32) -> ObjectGenerator {
 }
 
 /// A generator of `kind`, otherwise [`plain`]'s.
-const fn of(kind: GeneratorKind, object_type: i32, value: i32, density: i32) -> ObjectGenerator {
+pub(crate) const fn of(
+    kind: GeneratorKind,
+    object_type: i32,
+    value: i32,
+    density: i32,
+) -> ObjectGenerator {
     ObjectGenerator {
         kind,
         ..plain(object_type, value, density)
@@ -58,7 +63,7 @@ fn objects(lines: &[ObjectTemplate]) -> Objects {
 }
 
 /// The generators of `list` (two heroes for a prison).
-fn generators(list: Vec<ObjectGenerator>, objects: &mut Objects) -> ObjectGenerators {
+pub(crate) fn generators(list: Vec<ObjectGenerator>, objects: &mut Objects) -> ObjectGenerators {
     ObjectGenerators::new(
         &ObjectGeneratorTables {
             generators: list,
@@ -76,7 +81,7 @@ fn generators(list: Vec<ObjectGenerator>, objects: &mut Objects) -> ObjectGenera
 }
 
 /// No type limited.
-fn limits() -> TypeLimits {
+pub(crate) fn limits() -> TypeLimits {
     TypeLimits {
         map: [NO_LIMIT; OBJECT_TYPES],
         zone: [NO_LIMIT; OBJECT_TYPES],
@@ -84,7 +89,7 @@ fn limits() -> TypeLimits {
 }
 
 /// Zone generator 0, of zone 0, without a town type, on grass.
-const ZONE: ChoiceZone = ChoiceZone {
+pub(crate) const ZONE: ChoiceZone = ChoiceZone {
     index: 0,
     id: 0,
     town_type: -1,
@@ -129,7 +134,7 @@ const TOWNS: TownCounts = TownCounts {
 };
 
 /// What every choice reads, the seer huts at prototype 0 and not blocked.
-fn reads<'a>(gens: &'a ObjectGenerators, limits: &'a TypeLimits) -> ChooseInput<'a> {
+pub(crate) fn reads<'a>(gens: &'a ObjectGenerators, limits: &'a TypeLimits) -> ChooseInput<'a> {
     ChooseInput {
         generators: gens,
         limits,

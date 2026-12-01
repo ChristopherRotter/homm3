@@ -126,6 +126,10 @@ pub enum ObjectFault {
     /// its draw (`rmg_object_choose` 0x546492, RMG-QUIRK-3); or whose walk passes the last (a
     /// negative density: the original reads past its vector, RMG-QUIRK-4); no object.
     Weight,
+    /// Step 10's fill of a pile already holding as many objects as its map has cells: objects
+    /// without a blocked or entrance cell take no room, and the original's loop (`rmg_pile_fill`
+    /// 0x5465F4 to 0x5466BA) would add them until memory runs out (RMG-QUIRK-4); the fill ends.
+    PileFull,
 }
 
 /// An object template as the generator's copy (`rmg_object_template`, 0x4C bytes) holds what the
@@ -465,6 +469,12 @@ impl Objects {
     /// count (+0x8) raised.
     pub fn created(&mut self, prototype: usize) {
         self.prototypes[prototype].used += 1;
+    }
+
+    /// An object of `prototype` deleted unplaced (`rmg_object_destroy` 0x5338D0, the steps'
+    /// cleanups): its use count (+0x8) less 1.
+    pub(crate) fn deleted(&mut self, prototype: usize) {
+        self.prototypes[prototype].used -= 1;
     }
 
     /// The generator's slot 1, `rmg_generator_add_object` 0x5402A0, how every step places an

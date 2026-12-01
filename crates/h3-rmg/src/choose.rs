@@ -296,4 +296,4 @@ fn density(shape: &Shape, value: i32) -> Result<i32, ObjectFault> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
