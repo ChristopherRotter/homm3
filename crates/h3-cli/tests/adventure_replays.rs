@@ -1182,7 +1182,7 @@ fn reds_seven_days(root: &Path, file: &Path, replay: &h3_sim::adventure::replay:
         apply(&mut state, &rules, *actor, command.clone(), &mut events).unwrap();
         let reds_end = *actor == Actor::Player(red) && *command == GameCommand::EndTurn;
         red_ends += u32::from(reds_end);
-        let lost = (events.iter()).any(|e| *e == GameEvent::LastTownLost { player: red });
+        let lost = events.contains(&GameEvent::LastTownLost { player: red });
         // Its days set at its first End Turn's check (A-57: none at the first turn's start).
         assert_eq!(lost, i == 0, "{name}: command {i}");
         assert!(i != 0 || reds_end, "{name}: Red's first End Turn first");
@@ -1195,11 +1195,9 @@ fn reds_seven_days(root: &Path, file: &Path, replay: &h3_sim::adventure::replay:
                 _ => {}
             }
         }
-        let defeated = (events.iter()).any(|e| {
-            *e == GameEvent::PlayerDefeated {
-                player: red,
-                why: DefeatReason::DaysOut,
-            }
+        let defeated = events.contains(&GameEvent::PlayerDefeated {
+            player: red,
+            why: DefeatReason::DaysOut,
         });
         assert_eq!(defeated, i == last, "{name}: command {i}");
         if red_ends == 7 && reds_end {
