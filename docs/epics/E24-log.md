@@ -4347,8 +4347,12 @@ coverage step. The VM restarted once (a build lost, run again).
   window (`h3play.py do --append`): 16 views, every frame read back exact, made afresh the same,
   every change the headless loop's; the window's replay the script's byte for byte (`h3 adventure
   verify`: ok), both humans' records byte for byte the headless script's; both played to their
-  end by `h3-map-view record` (Blue's: 1 of 2 battles handed over, `MCL-STUB-16`). Then the file
-  played again alone from a fresh start (FINALRUN).
+  end by `h3-map-view record` (Blue's: 1 of 2 battles handed over, `MCL-STUB-16`). Then, after
+  `master` was merged in (#1288's battle policy, #1290, #1291: the game's final hash unchanged,
+  the ruleset's hash new), the file played again alone from a fresh start: the same replay and
+  records as the headless script's, 16 views exact. Two first attempts failed for their waits (an
+  Auto Combat click before the human's turn, a Harpy's strike and return longer than 8 s): hence
+  `await` and 15 s a battle command.
 - **Found and fixed:** a click showed no path where the engine's path turns back beside its start
   (`timeline::chain` finds two neighbours; the reach's paths now `in_order`, a unit test); a
   treasure chest left drawn after its choice (the engine takes it at the walk's end, before the
@@ -4361,4 +4365,9 @@ coverage step. The VM restarted once (a build lost, run again).
   day-8 cover with no "Blue's turn." box after its last hero was beaten (not read: T8's queue
   entry). Watched: `SRV-STUB-3` (the other human's hero two tiles away not drawn, both humans);
   `SRV-STUB-9` not (no hire left).
-- **Gates:** GATES.
+- **Gates:** h3-map-view 589 and its integration tests (1 new: an engine path's order; the
+  hosted click falls back to `chain` for the tests' unordered paths), its coverage 100 % (32 452
+  lines, 18 516 regions, none missed, `H3_INSTALL` unset); h3-map-client 65 (the parse of
+  `--by-hand`; the shipped game's test with its new counts); `test_h3play` 2; clippy, fmt; the
+  map-client scope's verify (exit 2, no failing step). `--with-original-data` skipped (no engine
+  code changed).

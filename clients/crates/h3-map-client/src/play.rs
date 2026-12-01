@@ -599,7 +599,7 @@ fn colours(list: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The game a map file begins under `rules`, as the shell's Begin makes it
-/// (`h3_battle_client::begin`): the map read and imported, its humans the import's or, given, only
+/// (`h3_client::begin`): the map read and imported, its humans the import's or, given, only
 /// those of `humans` (a colour the map gives the computer alone refused), validated by the engine;
 /// no names, the turn's duration `duration` (`turndur.txt`'s record).
 ///

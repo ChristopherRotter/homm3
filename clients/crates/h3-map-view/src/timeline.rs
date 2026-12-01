@@ -6987,12 +6987,12 @@ impl Loop {
         };
         // The engine's paths come in their order (`crate::reach`), which a path turning back beside
         // the hero's tile needs (E24 M5 T7b: a pickup from beside an object's entrance, two of its
-        // arrows the hero's neighbours); the start's in no order, found by `chain`.
+        // arrows the hero's neighbours); a path in no order found by `chain`, as the start's.
         let path = self.hero.and_then(|hero| match &reach {
             Some(reach) => reach
                 .paths
                 .iter()
-                .filter_map(|p| in_order(hero.at, p))
+                .filter_map(|p| in_order(hero.at, p).or_else(|| chain(hero.at, p)))
                 .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
             None => self
                 .paths

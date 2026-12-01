@@ -6263,8 +6263,10 @@ unless the user decided it.
   (a scratch planner, not kept). Kept: `clients/map/games/judgement-day.window.txt` (483 lines).
 - **Checked:** the window's replay is the script's byte for byte (`h3 adventure verify`: ok, day
   8, 0x4848a783813540f6); each of the 16 views' frames read back exact, made afresh the same and
-  every change the headless loop's; the run played again from the file alone. The records: both
-  played to their end by `h3-map-view record`.
+  every change the headless loop's, both humans' records the headless script's byte for byte; the
+  run played again from the file alone (its waits: a walk 0.6 s a step and 2 s, a battle command
+  15 s, Auto Combat's button and the result window `await`ed). The records: both played to their
+  end by `h3-map-view record`.
 - **Found in the window** (what the script did not see):
   - A path that turns back beside its start (Red's day 1: the gems north of the Gnoll Hut's
     entrance, the engine's path east then north-west) showed no path at the click: `chain`
