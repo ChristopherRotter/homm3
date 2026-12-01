@@ -214,13 +214,6 @@ epic   = "E16"
 # reason = "A record's random artifact and dwelling keep their random templates (E24 M4 T3a, design section 5.9): the original draws each as what it became (an artifact's ava%04d.def of its id, a dwelling's template of its class and subclass; design sections 2.7, 2.9), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19) and a drawn dwelling's class and subclass are the import's table (crate-private in h3-map). A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
 # epic   = "E24"
 
-# MCL-STUB-3, a comment for the same reason; its marker `// stub: MCL-STUB-3` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-3"
-# where  = "clients/crates/h3-map-view/src/engine/played.rs::played"
-# reason = "A battle the record's viewer defends (another player's hero attacking the viewer's hero or town in that player's turn) is not handed over to the battle client in the map's window (E24 M4 T5b1, design section 5.20): only a battle begun by one of the viewer's walks or answers is; the original's defended battle was read and recorded at E24 M5 T6b (design section 5.34: the cover and its box only for a computer's attack on a human in a hot seat of two humans or more; the sequences `seat-defend-*` in clients/map/to-record.toml). Lifted by E24 M5 T6c (built: the record player's first, play's once a computer takes its turns, MCL-STUB-5; E24 M4 T5b2 built the switch for the viewer's own battles only)"
-# epic   = "E24"
-
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-4"
@@ -275,6 +268,13 @@ epic   = "E16"
 # id     = "MCL-STUB-12"
 # where  = "clients/crates/h3-map-client/src/paint.rs::Painter::record_finds"
 # reason = "A battle between two humans of a hot seat that ends without a beaten hero or a captured town (E24 M5 T6c, design section 5.34: a draw against a hero, both sides fled or surrendered) returns to the map with the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap) and of a captured town (flags, list, minimap) is built, no other ending of a fight against a player's side was recorded. Lifted with a recording of such an ending and its map's side, or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-13"
+# where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
+# reason = "A battle between a human and a computer colour's side of a hot seat is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so the host refuses such a battle with an error. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
