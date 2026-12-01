@@ -1,6 +1,6 @@
 # E18 — HotA and WoG playable together: the extension shape
 
-Status: **in progress** (refined 2026-12-01, Q60; T1 to T3 done, ADR-0031 accepted, Q61; T4 next) · Lane: **shared** (a `shared/` session per task;
+Status: **in progress** (refined 2026-12-01, Q60; T1 to T4 done, ADR-0031 accepted, Q61; T5 next) · Lane: **shared** (a `shared/` session per task;
 the owning lanes build their parts from their inboxes) · Builds on: ADR-0006 (tiers, packs,
 overrides), ADR-0007 (profiles and quirk flags), the requirements of E34's survey
 (`docs/rules/surveys/E34-hota.md` §6, items (1) to (8)) and E35's (`docs/rules/surveys/E35-wog.md`
@@ -112,9 +112,11 @@ design note `docs/epics/E18-design.md`; T4 may record the options in other lanes
 - **T3 — The packs' ranking**: done 2026-12-01 (`shared/e18-t3`, PR #1280): `RulesetSetup` with
   the ranking, `compile_setup`, the load order with it, three setup errors, `Ruleset::overlaps()`;
   every existing order and hash unchanged; log.
-- **T4 — The game options**: the registry in pack data, the setup's validation (unknown, out of
-  range, a pack not enabled, a broken dependency), hashing and recording; the protocol's part to
-  the server lane's inbox.
+- **T4 — The game options**: done 2026-12-01 (`shared/e18-t4`, `cross-lane`): `options.toml`
+  (`h3_pack::parse_options`), the registry with its compile checks, `RulesetSetup::with_options`
+  and the setup's checks, the dense values, the hash section only when declared; the replay
+  headers and files record the ranking and the options that differ; `h3-files` compiles the core
+  once from the setup; every hash and golden replay unchanged; log.
 - **T5 — The switches**: the registry per context, resolution by rank and toggle, a variant's
   subsumed flags, the edition variants; tested on synthetic variants; the first real switches are
   built by their lanes with their rules.
