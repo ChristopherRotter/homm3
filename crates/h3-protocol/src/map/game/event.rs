@@ -562,6 +562,10 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::GameOver { result } => GameEvent::GameOver {
             result: game_result(result),
         },
+        // E10 T6a (v93).
+        EngineEvent::PlayerHandedOver { player } => GameEvent::PlayerHandedOver {
+            player: player.raw(),
+        },
     }
 }
 

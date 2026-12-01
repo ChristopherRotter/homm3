@@ -1763,3 +1763,21 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E10-design.md section 13 (every open decision dropped: agent's call); ADR-0004 (a rejected command changes nothing)"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-END-008"
+title    = "The host hands a human player's colour to the computer"
+context  = "game"
+status   = "implemented"
+summary  = "The trusted host alone (`GameCommand::System(SystemCommand::HandOver { player })`, ADR-0017 point 2's removing a player; a player's is `SystemOnly`) hands a human player's colour to the computer, as the original's network game gives a dropped seat's colour to the computer player without defeating it: the player's `human` flag is cleared and `PlayerHandedOver { player }` told to every player (the clients' GENRLTXT 470 chat line), then the end is checked (GAM-END-006), so the last human handed over ends a game built with humans for want of a human (GAM-END-005: `human_at_build` stays as built). Its turn, its open decisions and its pieces stay as they are: the host plays the colour on with its other system commands (GAM-SYS-001 to -003; with E31 the original's computer player). Every reader of the flag takes the colour as a computer's from then: a battle started later (GAM-BAT-010, BAT-MOR-004's human side; one already open keeps its sides), the verdict, its turn start's check, its timed and town events. Refused, changing nothing, after the end (`GameOver`, first), while another player's level-up holds the game (`WaitingForLevelUp`, as every system command for another player), for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`) and one that is not human (`NotHuman`: a computer's colour, or one handed over already). The host's policy (when a seat that leaves is handed over) is the server's. E10 T6a (`GameState::hand_over`, `system.rs`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 5): network_player_drop 0x556430 announces a dropped seat (GENRLTXT 470, \"%s left the game.\") and keeps its colour in the game, played by the computer, not defeated; the original has no resignation in a single scenario or the hot seat"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 15 (D-83: a removed player's colour goes to the computer player; the engine's half SystemCommand::HandOver); E10-design.md section 14 (NotHuman: agent's call)"
+  confidence = "high"

@@ -317,7 +317,11 @@ pub mod wire;
 /// `GameObservation::days_without_town` (the viewer's own) and `GameObservation::result`;
 /// `ThievesGuild::of` (the players the guild shows, a defeated one left out: the rows' places and
 /// the players by their place in it, no longer by player id).
-pub const PROTOCOL_VERSION: u32 = 92;
+/// v93 (E10 T6a, the adventure lane's, `cross-lane`; E10's increment 1's design note §14, §16):
+/// the host's hand-over (GAM-END-008), `SystemCommand::HandOver` (a human player's colour to the
+/// computer), its refusal `GameReject::NotHuman` and `GameEvent::PlayerHandedOver` (public,
+/// folded into `Player::human`).
+pub const PROTOCOL_VERSION: u32 = 93;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

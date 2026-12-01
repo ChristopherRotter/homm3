@@ -3,8 +3,10 @@
 //! journal replays it: the player's turn ended, its first open decision answered by
 //! [`crate::default_answer`] (a level-up past the game's hold too), a command to its battle side.
 //! Each is the player's own command checked and applied as the player's, refused unless it
-//! applies; no player issues one (`GameCommandError::SystemOnly`). The host's policy (when a
-//! turn's time runs out, which battle command its computer plays) stays outside the state.
+//! applies; no player issues one (`GameCommandError::SystemOnly`). Since E10 T6a the host also
+//! hands a human player's colour to the computer ([`SystemCommand::HandOver`], GAM-END-008). The
+//! host's policy (when a turn's time runs out, which battle command its computer plays, when a
+//! seat that leaves is handed over) stays outside the state.
 
 use h3_contracts::PlayerId;
 
@@ -12,7 +14,7 @@ use crate::command::{GameCommandError, Sink};
 use crate::{GameRuleset, GameState};
 
 /// A command of the system actor for a player (ADR-0017 point 2; E16 M5 T14), issued only as
-/// `GameCommand::System` by `Actor::System`. Removing a player comes with E10.
+/// `GameCommand::System` by `Actor::System`; removing a player is [`Self::HandOver`] (E10 T6a).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemCommand {
     /// Ends `player`'s turn, as its own `EndTurn` (GAM-SYS-001): refused unless its turn is
@@ -38,29 +40,40 @@ pub enum SystemCommand {
         /// The battle command.
         command: h3_battle::Command,
     },
+    /// Hands a human `player`'s colour to the computer (GAM-END-008; E10 T6a, increment 1's
+    /// design note §14, decision 15): its `human` flag cleared, `PlayerHandedOver` told to every
+    /// player, then the game's end checked, so that the last human handed over ends the game
+    /// (GAM-END-005). Its turn, its decisions and its pieces stay as they are; the host plays the
+    /// colour from then on with its other system commands. Refused for a defeated player
+    /// (`Defeated`) and for one that is not human (`NotHuman`).
+    HandOver {
+        /// The player handed over.
+        player: PlayerId,
+    },
 }
 
 impl SystemCommand {
     /// The player the command acts for: the game's hold judges it as that player's.
     pub const fn player(self) -> PlayerId {
         match self {
-            Self::EndTurn { player } | Self::Answer { player } | Self::Battle { player, .. } => {
-                player
-            }
+            Self::EndTurn { player }
+            | Self::Answer { player }
+            | Self::Battle { player, .. }
+            | Self::HandOver { player } => player,
         }
     }
 }
 
 /// Applies the system's `command` (GAM-SYS-001 to GAM-SYS-003): the player's own command, with
-/// the default answer for [`SystemCommand::Answer`].
+/// the default answer for [`SystemCommand::Answer`]; the hand-over the game's own (GAM-END-008).
 ///
 /// # Errors
 ///
 /// First, since E10 T4, `Defeated` for a defeated player (GAM-END-003; design note §11: it acts
 /// no more); then the player's command's errors; for an answer without a default
-/// `UnknownPlayer`, then `BattleOpen` when the first decision is a battle, else `NoDecision`. The
-/// state is then unchanged.
-// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-END-003
+/// `UnknownPlayer`, then `BattleOpen` when the first decision is a battle, else `NoDecision`; for
+/// a hand-over `UnknownPlayer`, then `NotHuman`. The state is then unchanged.
+// rule: GAM-SYS-001, GAM-SYS-002, GAM-SYS-003, GAM-END-003, GAM-END-008
 pub(crate) fn run<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -87,5 +100,6 @@ pub(crate) fn run<S: Sink>(
         SystemCommand::Battle { player, command } => {
             state.battle_command(rules, player, command, sink)
         }
+        SystemCommand::HandOver { player } => state.hand_over(player, sink),
     }
 }

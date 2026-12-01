@@ -250,6 +250,8 @@ pub(super) fn every_command() -> Vec<GameCommand> {
                 player,
                 command: h3_battle::Command::Defend,
             },
+            // E10 T6a (v93): the host's hand-over.
+            SystemCommand::HandOver { player },
         ]
         .map(GameCommand::System),
     );
@@ -493,6 +495,8 @@ fn every_rejection() -> Vec<GameCommandError> {
     errors.push(E::AllyHero(HeroId::new(6)));
     // E10 T4 (v92): a system command for a defeated player; the game over.
     errors.extend([E::Defeated(PlayerId::new(2)), E::GameOver]);
+    // E10 T6a (v93): a hand-over of a player that is not human.
+    errors.push(E::NotHuman(PlayerId::new(3)));
     errors
 }
 
@@ -750,6 +754,7 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         R::AllyHero { hero } => E::AllyHero(HeroId::new(hero)),
         R::Defeated { player } => E::Defeated(PlayerId::new(player)),
         R::GameOver {} => E::GameOver,
+        R::NotHuman { player } => E::NotHuman(PlayerId::new(player)),
     })
 }
 
@@ -819,8 +824,8 @@ fn every_rejection_maps_back_and_round_trips() {
     // Altar's (E08 T134a), 3 of a Hill Fort's (E08 T134b1), 18 of a cast's (E08 T142a: 7 of the
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone); E10 T3b1: a hire's `ReadOnly`, the
-    // game's `AllyHero`; E10 T4: the game's `Defeated`, `GameOver`.
-    assert_eq!(errors.len(), 182);
+    // game's `AllyHero`; E10 T4: the game's `Defeated`, `GameOver`; E10 T6a: `NotHuman`.
+    assert_eq!(errors.len(), 183);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {
