@@ -407,6 +407,20 @@ pub struct ProfileDef {
     pub quirks: Vec<(String, bool)>,
 }
 
+/// A variant of a switch a pack provides (ADR-0031 point 4, E18 T5; a `[[switch]]` row of
+/// `core.toml`). Resolved by name in the core's compile ([`crate::ResolvedSwitches`]); the
+/// switch's context checks the names against its registry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SwitchDef {
+    /// The switch's key, `<context>.<name>` (`battle.luck_without_hero`).
+    pub switch: String,
+    /// The variant's source name (`base`, `ab`, `sod`, `hota`, `era`, `wog`, …).
+    pub variant: String,
+    /// The bool game option of this pack (`option.<pack>.<name>`) that turns the variant on;
+    /// none: always on.
+    pub toggle: Option<String>,
+}
+
 /// One content pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContentPack {
@@ -448,6 +462,8 @@ pub struct ContentPack {
     pub hero_params: Option<HeroParamsDef>,
     /// Game options (`options.toml`, E18 T4; ADR-0031 point 5).
     pub options: Vec<OptionDecl>,
+    /// The switch variants this pack provides (ADR-0031 point 4, E18 T5), every context's.
+    pub switches: Vec<SwitchDef>,
 }
 
 impl ContentPack {
@@ -473,6 +489,7 @@ impl ContentPack {
             profiles: Vec::new(),
             hero_params: None,
             options: Vec::new(),
+            switches: Vec::new(),
         }
     }
 }

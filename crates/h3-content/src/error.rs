@@ -137,6 +137,55 @@ pub enum CompileError {
         /// The required option's key.
         requires: String,
     },
+    /// A pack's `[[switch]]` row names a switch whose key is not `<context>.<name>` with a known
+    /// context (ADR-0031 point 4, E18 T5).
+    InvalidSwitchKey {
+        /// The providing pack.
+        pack: String,
+        /// The key.
+        switch: String,
+    },
+    /// A pack provides a switch twice (a pack provides at most one variant per switch).
+    SwitchProvidedTwice {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+    },
+    /// A switch's toggle is not an option of the providing pack (`option.<pack>.<name>`).
+    ToggleOutsidePack {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The toggle.
+        toggle: String,
+    },
+    /// A pack provides a switch its context's registry does not know.
+    UnknownSwitch {
+        /// The first pack providing it.
+        pack: String,
+        /// The switch.
+        switch: String,
+    },
+    /// A pack provides a variant its switch does not know.
+    UnknownSwitchVariant {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The variant.
+        variant: String,
+    },
+    /// A switch's toggle is an option of the providing pack that is not a bool.
+    ToggleNotBool {
+        /// The providing pack.
+        pack: String,
+        /// The switch.
+        switch: String,
+        /// The toggle.
+        toggle: String,
+    },
 }
 
 impl fmt::Display for CompileError {
@@ -213,6 +262,40 @@ impl fmt::Display for CompileError {
                 f,
                 "option `{key}` is set away from its default while its requirement on \
                  `{requires}` does not hold"
+            ),
+            Self::InvalidSwitchKey { pack, switch } => write!(
+                f,
+                "pack `{pack}` provides `{switch}`, which is no `<context>.<name>` switch key"
+            ),
+            Self::SwitchProvidedTwice { pack, switch } => {
+                write!(f, "pack `{pack}` provides switch `{switch}` twice")
+            }
+            Self::ToggleOutsidePack {
+                pack,
+                switch,
+                toggle,
+            } => write!(
+                f,
+                "pack `{pack}` toggles switch `{switch}` with `{toggle}`, which is no option of its own"
+            ),
+            Self::UnknownSwitch { pack, switch } => {
+                write!(f, "pack `{pack}` provides unknown switch `{switch}`")
+            }
+            Self::UnknownSwitchVariant {
+                pack,
+                switch,
+                variant,
+            } => write!(
+                f,
+                "pack `{pack}` provides unknown variant `{variant}` of switch `{switch}`"
+            ),
+            Self::ToggleNotBool {
+                pack,
+                switch,
+                toggle,
+            } => write!(
+                f,
+                "pack `{pack}` toggles switch `{switch}` with `{toggle}`, which is no bool option"
             ),
         }
     }

@@ -25,6 +25,7 @@ use crate::overlap::{FieldSetters, Overlap};
 use crate::pack::{ContentPack, CreaturePatch};
 use crate::quirks::{DATA_QUIRK_PREFIX, QuirkRegistry, Quirks, REGISTRY};
 use crate::setup::RulesetSetup;
+use crate::switches::{self, CORE_SWITCHES, ResolvedSwitches};
 
 /// Engine limit for army slots per side (the original uses 7, a ruleset parameter). The battle
 /// context sizes its fixed-capacity state from this.
@@ -153,6 +154,7 @@ pub struct Ruleset {
     overlaps: Vec<Overlap>,
     options: OptionRegistry,
     option_values: Vec<i32>,
+    switches: ResolvedSwitches,
     hash: u64,
 }
 
@@ -331,6 +333,18 @@ impl Ruleset {
                 })?;
             quirks = quirks.with(f, *on);
         }
+        // The game options (ADR-0031 point 5), chosen before the switches, whose toggles they
+        // are.
+        let options = OptionRegistry::compile(&order, &closures)?;
+        let option_values = options.choose(&pack_ids, setup.options())?;
+        // The switches (ADR-0031 point 4): resolved by name, a toggle by the game's value of its
+        // option; the core's own read through its registry, so the flags their variants subsume
+        // read as off in the compile (the profile's bits are kept as they are).
+        let switches = switches::resolve(&order, &options, &option_values)?;
+        let profile_quirks = quirks;
+        let quirks = switches
+            .for_registry(&CORE_SWITCHES)?
+            .effective_quirks(quirks);
 
         let mut resources: Vec<ResourceInfo> = Vec::new();
         let mut resource_index = BTreeMap::new();
@@ -472,12 +486,10 @@ impl Ruleset {
             validate_creature(i, key, info)?;
         }
         hero.validate(&creature_info)?;
-        let options = OptionRegistry::compile(&order, &closures)?;
-        let option_values = options.choose(&pack_ids, setup.options())?;
         let mut ruleset = Self {
             packs: pack_ids,
             profile: selected.key.clone(),
-            quirks,
+            quirks: profile_quirks,
             resources,
             factions,
             terrains,
@@ -489,6 +501,7 @@ impl Ruleset {
             overlaps: setters.overlaps(),
             options,
             option_values,
+            switches,
             hash: 0,
         };
         ruleset.hash = h3_kernel::hash::hash_of(&ruleset);
@@ -709,6 +722,13 @@ impl Ruleset {
     /// replay header records (E18 design §4) and a setup's `with_options` takes back.
     pub fn options_differing(&self) -> Vec<(String, OptionValue)> {
         self.options.differing(&self.option_values)
+    }
+
+    /// The switches the enabled packs provide variants of, resolved (ADR-0031 point 4): the
+    /// rows `(switch key, variant name)`; a context's part maps its own through its registry
+    /// ([`ResolvedSwitches::for_registry`]).
+    pub fn switches(&self) -> &ResolvedSwitches {
+        &self.switches
     }
 }
 
@@ -950,7 +970,9 @@ impl CanonicalHash for Ruleset {
     /// written **only when the enabled packs declare at least one** (`options::OptionRegistry::
     /// hash_section`: the count, then per option in registry order its key, kind with its bounds
     /// or choices, default, requirements and the game's value), so a ruleset without options
-    /// keeps its hash.
+    /// keeps its hash. After it, the same way, the switches (E18 T5, ADR-0031 point 6), written
+    /// only when some enabled pack provides a variant: the count of provided switches, then per
+    /// switch by key its key and the resolved variant's name (`ResolvedSwitches`' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RULESET_HASH_VERSION);
         h.write_len(self.packs.len());
@@ -1004,6 +1026,9 @@ impl CanonicalHash for Ruleset {
         }
         self.hero.hash_into(h);
         self.options.hash_section(&self.option_values, h);
+        if !self.switches.is_empty() {
+            self.switches.hash_into(h);
+        }
     }
 }
 

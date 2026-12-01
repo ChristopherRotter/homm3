@@ -1455,3 +1455,85 @@ fn options_compile_with_the_core_files() {
         }))
     );
 }
+
+#[test]
+fn the_switch_rows_parse_and_resolve() {
+    // E18 T5 (ADR-0031 point 4): `[[switch]]` rows, with and without a toggle, on inline packs;
+    // the toggle is a bool option of the pack's `options.toml`.
+    let base = r#"
+[pack]
+id = "base"
+version = "1"
+
+[[profile]]
+id = "faithful"
+
+[[switch]]
+switch = "battle.rule"
+variant = "base"
+"#;
+    let ext = r#"
+[pack]
+id = "ext-a"
+version = "1"
+depends = ["base"]
+
+[[switch]]
+switch = "battle.rule"
+variant = "hota"
+toggle = "option.ext-a.rule"
+
+[[switch]]
+switch = "town.rule"
+variant = "hota"
+"#;
+    let options = "[[option]]\nname = \"rule\"\nkind = \"bool\"\ndefault = true\n";
+    let mut ext_pack = parse_pack(ext).unwrap();
+    assert_eq!(
+        ext_pack.switches,
+        [
+            SwitchDef {
+                switch: "battle.rule".into(),
+                variant: "hota".into(),
+                toggle: Some("option.ext-a.rule".into()),
+            },
+            SwitchDef {
+                switch: "town.rule".into(),
+                variant: "hota".into(),
+                toggle: None,
+            },
+        ]
+    );
+    assert!(parse_pack(SYNTHETIC_CORE).unwrap().switches.is_empty());
+    // Without its options file the toggle names no option.
+    assert_eq!(
+        compile(&[ext, base], "base:faithful"),
+        Err(PackError::Compile(CompileError::UnknownReference {
+            kind: "option",
+            key: "option.ext-a.rule".into(),
+        }))
+    );
+    ext_pack.options = parse_options(options).unwrap();
+    let packs = [ext_pack, parse_pack(base).unwrap()];
+    let r = Ruleset::compile(&packs, "base:faithful").unwrap();
+    assert_eq!(
+        r.switches().rows().collect::<Vec<_>>(),
+        [("battle.rule", "hota"), ("town.rule", "hota")]
+    );
+    let setup = h3_content::RulesetSetup::new("base:faithful")
+        .with_options([("option.ext-a.rule", OptionValue::Bool(false))]);
+    let off = Ruleset::compile_setup(&packs, &setup).unwrap();
+    assert_eq!(
+        off.switches().rows().collect::<Vec<_>>(),
+        [("battle.rule", "base"), ("town.rule", "hota")]
+    );
+    assert_ne!(off.content_hash(), r.content_hash());
+    // Unknown fields are refused; the names are the compiler's to check.
+    let unknown = format!("{base}when = 1\n");
+    assert!(matches!(parse_pack(&unknown), Err(PackError::Syntax(_))));
+    let twice = format!("{base}\n[[switch]]\nswitch = \"battle.rule\"\nvariant = \"sod\"\n");
+    assert!(matches!(
+        compile(&[&twice], "base:faithful"),
+        Err(PackError::Compile(CompileError::SwitchProvidedTwice { .. }))
+    ));
+}

@@ -110,29 +110,18 @@ inbox note), not in E18.
 
 ## 6. Switches (T5, on T3 and T4)
 
-- **The registries are code, one per context:** a `SwitchRegistry` type in `h3-content` like the
-  `QuirkRegistry` (index = position, never reordered), each entry a key `<context>.<name>`, its
-  variants by source name (`base`, `ab`, `sod`, `hota`, `era`, `wog`, …; the first is the default,
-  the engine's plain rule) and, per variant, the quirk flags it subsumes. `h3-content` holds the
-  core's registry (empty until a lane adds a switch); each context crate holds its own, added by
-  its lane with its first switch.
-- **The packs' data:** `[[switch]]` rows in `core.toml` for every context (the core reads them
-  all, so resolution is one place): `switch = "battle.luck_without_hero"`, `variant = "hota"`,
-  optional `toggle = "option.hota.<name>"` (a bool option of the same pack). A pack provides at
-  most one variant per switch.
-- **Resolution in the core's compile, by name:** of the enabled packs providing a variant, the
-  last in load order whose toggle is on (or that has none) wins; otherwise the switch keeps its
-  default. The core stores the resolved `(switch key, variant name)` list; the core's own switches
-  map to dense ids through its registry. A part maps the rows of its prefix through its registry
-  at its compile and refuses an unknown switch or variant: `h3-content` gives the generic helper
-  (`ResolvedSwitches::for_registry(&registry) -> Result<dense, error>`), the parts call it when
-  their lanes add a switch.
-- **Subsumed flags:** a resolved variant's subsumed flags read as off through the helper's
-  `effective_quirks(core.quirks())` for that registry; the profile's bits themselves stay as they
-  are (they are hashed already).
+Built by T5: the registry type, the core's (empty) registry, the `[[switch]]` rows, the
+resolution by name with the toggles, the parts' helper, the subsumed flags and the hash section
+(`h3-content`'s `switches.rs`, its module doc). Still to build, by the lanes:
+
+- **The parts' registries:** each context crate holds its own `SwitchRegistry` (context prefix
+  `battle`, `adventure`, `town`, `rmg`; `SWITCH_CONTEXTS` lists them), added by its lane with its
+  first switch; its part's compile calls `core.switches().for_registry(&REGISTRY)` and reads the
+  dense values and `effective_quirks(core.quirks())` at its decision points. Until a context has
+  a registry, the rows of its prefix pass the core unchecked.
 - **Editions:** `base`, `ab`, `sod` are variants like any other, provided by those packs without a
-  toggle; E11's lane adds the rows to `packs/` (the battle lane's paths) with its rules. T5 tests
-  them on synthetic registries and packs only.
+  toggle; E11's lane adds the rows to `packs/` (the battle lane's paths) with its rules, and the
+  `[[switch]]` format to `packs/README.md`.
 
 ## 7. Who touches what
 
