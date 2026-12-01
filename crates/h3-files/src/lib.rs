@@ -241,14 +241,7 @@ pub(crate) use h3_pack_battle::OptionEntry;
 pub(crate) fn option_entries(options: &[(String, OptionValue)]) -> BTreeMap<String, OptionEntry> {
     options
         .iter()
-        .map(|(key, value)| {
-            let entry = match value {
-                OptionValue::Bool(on) => OptionEntry::Bool(*on),
-                OptionValue::Int(v) => OptionEntry::Int(*v),
-                OptionValue::Choice(name) => OptionEntry::Choice(name.clone()),
-            };
-            (key.clone(), entry)
-        })
+        .map(|(key, value)| (key.clone(), value.into()))
         .collect()
 }
 
@@ -256,14 +249,7 @@ pub(crate) fn option_entries(options: &[(String, OptionValue)]) -> BTreeMap<Stri
 pub(crate) fn option_values(entries: &BTreeMap<String, OptionEntry>) -> Vec<(String, OptionValue)> {
     entries
         .iter()
-        .map(|(key, entry)| {
-            let value = match entry {
-                OptionEntry::Bool(on) => OptionValue::Bool(*on),
-                OptionEntry::Int(v) => OptionValue::Int(*v),
-                OptionEntry::Choice(name) => OptionValue::Choice(name.clone()),
-            };
-            (key.clone(), value)
-        })
+        .map(|(key, entry)| (key.clone(), entry.into()))
         .collect()
 }
 

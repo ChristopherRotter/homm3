@@ -399,7 +399,10 @@ impl BattleRuleset {
             (battle.field.width, battle.field.height),
             |id| {
                 let i = id.index();
-                MachineRole::of(creatures.get(i)?, abilities.get(i)?)
+                creatures
+                    .get(i)
+                    .zip(abilities.get(i))
+                    .and_then(|(c, a)| MachineRole::of(c, a))
             },
         )
         .map_err(BattleCompileError::InvalidBattleParams)?;
