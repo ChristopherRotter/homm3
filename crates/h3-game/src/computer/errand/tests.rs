@@ -244,6 +244,33 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     round_trip(&gogs, &Errand::of(Routine::Run(visit)));
     let formation = Formation::new(&gogs, &rules, HeroId::new(0));
     round_trip(&gogs, &Errand::of(Routine::Formation(formation)));
+    // A run waiting on its payment with no best yet (the run tests' trades).
+    let mut state_rich = market_game(&rules, (20_000, 0), true, |s| {
+        s.towns[0].garrison = Some(vec![GarrisonStack {
+            slot: 0,
+            creature: GarrisonCreature::Creature(GOG),
+            count: 1,
+        }]);
+    });
+    let trading = Run::new(
+        &state_rich,
+        Site::Upper(T0),
+        offers(&[(GOG, 8)]),
+        (false, 0),
+        (false, true),
+    );
+    let mut trading = Errand::of(Routine::Run(trading));
+    let mut record = rich();
+    let mut ctx = Ctx {
+        state: &state_rich,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+    };
+    let first = trading.resume(&mut ctx).unwrap();
+    assert_eq!(first, Step::Market(T0).command());
+    run(&mut state_rich, &rules, first);
+    round_trip(&state_rich, &trading);
     // A run waiting on its payment, its best so far the imps (the run tests' last): the best's
     // offer past the offers, its slot past the seven; the payment at its weights.
     let mut state = rules_state(&[(0, IMP, 1), (1, GOG, 1)]);

@@ -239,6 +239,11 @@ fn the_trades_pay_the_counts_whose_shortage_the_surplus_is_worth() {
     assert!(affordable(who, (&cost, &stock), &mut b, &[1, 4]));
     let mut b = [-1, 57_000];
     assert!(!affordable(who, (&[1, 0], &[0, 57_000]), &mut b, &[1]));
+    // Two shortages from different counts, no surplus: the gold is short only from the third
+    // gog, so the first count's worth is the wood's alone; nothing pays.
+    let who = (&state, &rules, RED);
+    let mut b = [-25, -13];
+    assert!(!affordable(who, (&cost, &[25, 2]), &mut b, &[1, 3, 5]));
 }
 
 // covers: CPU-TRD-003

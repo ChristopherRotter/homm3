@@ -413,12 +413,11 @@ impl Payment {
         let count = u8::try_from(markets.len().min(MOST_MARKETS)).unwrap_or(u8::MAX);
         let market = rules.adventure().params().market();
         let trades = trades(market, count, &mut self.balance);
-        if !trades.is_empty() {
-            queue.push(Step::Market(town));
-            let each = trades.into_iter();
-            queue.extend(each.map(|(give, take, lots)| Step::Trade(give, take, lots)));
-            queue.push(Step::Leave);
-        }
+        let window = !trades.is_empty();
+        queue.extend(window.then_some(Step::Market(town)));
+        let each = trades.into_iter();
+        queue.extend(each.map(|(give, take, lots)| Step::Trade(give, take, lots)));
+        queue.extend(window.then_some(Step::Leave));
         self.phase = Paying::Weights;
         true
     }
