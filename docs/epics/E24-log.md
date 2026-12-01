@@ -4285,3 +4285,39 @@ rewards' box, the Box taken) 175/177, an event's 315/317, a guarded artifact's 1
 them exact; each run's record played to its end by `h3-map-view record` (its battle by the
 switch) and by `window --record --check` (event 236/236, dwelling 206/205, bank 335/334, pile
 239/240, Pandora's 239/240, artifact 239/240, mine 147/146: every frame and change exact).
+
+### M5 T7a — a whole game headless by a script (2026-12-01)
+
+On `map-client/e24-m5-t7a`, from `master` at 827e617 (#1285, T6e's, merged). Original data
+staged from the user's repo folder at the start (58 files, all matching
+`sync/staged-sums-2026-11-25.txt`; the four manuals and three help files); the PC not needed
+after that. The setup's baseline passed fmt, clippy, the doc tests and deny and was stopped at its
+coverage step, as the lane's notes say.
+
+- **Asked at the start** (the user): T7 cut in two, T7a the game headless by a script (this), T7b
+  the same game in the window by hand (from the shell's Begin if it hosts play by then, else from
+  `h3-map-view play`); rejected: three parts, T7 whole. The shell's move into its own crate: the
+  client lane's, first and beside T7 (its inbox); rejected: this lane's `cross-lane` move, Begin
+  left to E27 M5. The day limit: day 8 (rejected: day 15, day 29).
+- **Built** (design §5.38): `h3_map_client::script` (`parse`, `play`, `Run`: a human's command a
+  line, `to` and `auto` of the player's own, battles through the battle client's seat);
+  `HotSeat::fighters`, `HotSeat::replay` (the journal as an adventure replay; `h3-sim` a
+  dependency of the crate); `play --script`, `--replay`, `write_replay`; the command's usage
+  (also T3a's `--duration`, `--turns`, `--records`, missing until now).
+- **The game:** `clients/map/games/judgement-day.txt` on the shipped `Judgement Day.h3m` to day 8
+  (103 lines; 118 commands accepted, 1 refused, 2 battles: Blue's Griffins by Auto Combat, Red's
+  attack on Blue's hero by each side's commands), written with a scratch policy's help and edited
+  by hand (not kept). Tried first: `A Warm and Familiar Place` and `Twins` (no computer, but each
+  start's reach a few tiles: narrow).
+- **Checked:** the replay by `h3 adventure verify`; `h3-server record` of it equal to the hot
+  seat's records but the refusal and the commands' numbers; both records played to their end by
+  `h3-map-view record` (Red's battle handed over, Blue's Griffins too); each seat's view against
+  the engine's projection after every line: the server's registered stubs only (`SRV-STUB-3`,
+  `-5`, `-6`, `-9`, `-10`).
+- **Found and placed:** the record player of the defender's record shows no battle another human
+  began in its turn (**`MCL-STUB-16`**, new). For T7b: the army panel after a hire (`SRV-STUB-9`),
+  the other human's hero coming into sight (`SRV-STUB-3`).
+- **Gates:** the crate's tests (seven new: the lines read, a bad line named, two humans' walks and
+  End Turns with the replay verified, a line out of turn or reach, a battle by its commands then
+  Auto Combat, a side that does not act, the shipped game; the command's script and replay), clippy,
+  fmt, the map-client scope's verify (below).
