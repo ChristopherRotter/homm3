@@ -262,8 +262,8 @@ epic   = "E16"
 # MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-18"
-# where  = "clients/crates/h3-map-client/src/paint.rs::live_walks"
-# reason = "The objects of tiles a walk reveals in play are drawn as the map file has them until the view's next start (E24 M5 T7b, design section 5.39, found in the window): a random monster as its template's placeholder ('MON 3', Judgement Day's Griffins in Blue's day-3 view), an object another human took still standing (the Griffins Blue beat on day 4, in Red's day-6 view). The engine's reveal names the revealed tiles' objects (`GameReveal`'s objects), which the live walks do not lay over the map's; a view's start takes the engine's. Lifted with a walk's reveal laying its objects over the map's (the record player's too)"
+# where  = "clients/crates/h3-map-view/src/engine.rs::sighted"
+# reason = "A random object on tiles a walk (or an answer) reveals in play keeps the map file's picture until the view's next start (E24 M5 T7b, design section 5.39, found in the window: a random monster as its template's placeholder, 'MON 3', Judgement Day's Griffins in Blue's day-3 view), and its class for the mouse-over the file's. Narrowed by E24 M5 T8 (F2, R2-10, design section 5.40): the reveal's gone objects and owners are laid over the map's (the view and the mouse-over), with the mouse-over's explored tiles, taken objects and heroes kept current. The engine's reveal names the creature (`GameReveal`'s objects, `engine::became` as a start's); the painter loads no picture mid-view. Lifted with a picture loaded on demand (the painter's shapes and indexes) and the mouse-over's class changed with it"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.

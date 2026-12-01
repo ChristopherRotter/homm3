@@ -526,7 +526,10 @@ pub fn live(
         Ask::Maps { kind, price, .. } => Ask::Maps {
             kind,
             price,
-            reveal: Reveal::Tiles(visit.revealed.first().cloned().unwrap_or_default()),
+            reveal: {
+                let (tiles, sighted) = visit.revealed.first().cloned().unwrap_or_default();
+                Reveal::Tiles(tiles, sighted)
+            },
         },
         Ask::Monster {
             stack, offer, room, ..

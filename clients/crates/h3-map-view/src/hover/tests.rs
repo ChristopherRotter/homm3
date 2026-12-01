@@ -880,3 +880,44 @@ fn the_towns_the_map_names_named_from_it() {
         ]
     );
 }
+
+#[test]
+fn the_mouse_over_follows_the_view_s_changes() {
+    // E24 M5 T8 (R2-2): tiles explored since the start, objects taken off the map (each tile what
+    // lies under its object, under two taken none), an owner changed and heroes moved.
+    let (_, _, hover) = fixture(false);
+    let mut h = (*hover).clone();
+    assert!(!h.explored(at(0, 6)));
+    h.explore(&[pos(0, 6)]);
+    assert!(h.explored(at(0, 6)));
+    // The two objects on (7, 6): the top one taken, the other shows; both taken, none (the land's
+    // class); the tile beside the first, which it blocks, its own ground.
+    let top = h.base(at(7, 6)).unwrap().object.unwrap();
+    let other = 10 + 11 - top;
+    h.take(&[top]);
+    assert_eq!(h.base(at(7, 6)).unwrap().object, Some(other));
+    h.take(&[other]);
+    let bare = h.base(at(7, 6)).unwrap();
+    assert_eq!((bare.object, bare.class, bare.entrance), (None, 0, false));
+    assert_eq!(h.base(at(6, 6)).unwrap().object, None);
+    // The monster on (5, 4) taken: its tile its ground's.
+    assert_eq!(h.base(at(5, 4)).unwrap().class, 54);
+    h.take(&[3]);
+    assert_eq!(h.base(at(5, 4)).unwrap().object, None);
+    // Blue's garrison on (3, 4) flagged by colour 5: its tile's owner, its own.
+    assert_eq!(h.base(at(3, 4)).unwrap().owner, Some(1));
+    h.own(2, 5);
+    assert_eq!(h.base(at(3, 4)).unwrap().owner, Some(5));
+    assert_eq!(h.owners[2], Some(5));
+    // A hero walked: placed where the loop has it.
+    let tiles = [pos(4, 3), pos(7, 3), pos(3, 2)];
+    assert!(h.placed(tiles));
+    let moved = [pos(4, 4), pos(7, 3), pos(3, 2)];
+    assert!(!h.placed(moved));
+    h.place(moved);
+    assert!(h.placed(moved));
+    assert_eq!(
+        (h.hero_at(pos(4, 4)), h.hero_at(pos(4, 3))),
+        (Some(16), None)
+    );
+}

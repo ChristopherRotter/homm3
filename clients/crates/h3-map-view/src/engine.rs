@@ -74,6 +74,7 @@ use crate::live::{BOAT_CLASS, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
 use crate::objects;
 use crate::record::Records;
 use crate::tables::{CAPITOL, FORT, TownArt};
+use crate::timeline::Sighted;
 
 mod creatures;
 mod hover;
@@ -379,15 +380,7 @@ pub fn start(
     };
     let count = art.objects.len();
     let class = |index: usize| objects::template(art, index).map(|t| (t.class, t.subclass));
-    // The file's objects the import kept as static ones, in order (`import_map`).
-    let kept: Vec<usize> = (0..count)
-        .filter(|&i| {
-            !matches!(
-                class(i),
-                Some((HERO_CLASS | RANDOM_HERO | HERO_PLACEHOLDER | BOAT_CLASS, _))
-            )
-        })
-        .collect();
+    let kept = kept(art);
     let entries = &loaded.setup.map.objects;
     if kept.len() != entries.len() {
         return Err(Refused::Setup);
@@ -444,8 +437,13 @@ pub fn start(
         }
     }
     let classes: Vec<Value> = drawn.iter().map(|&(c, s)| pair(c, s)).collect();
+    let bits = (
+        &observation.adventure.explored[..],
+        usize::from(observation.adventure.stride),
+    );
     let gone: Vec<Value> = (0..entries.len())
-        .filter(|&k| !taken[k] && gone(&entries[k], observation, art))
+        .filter(|&k| !taken[k] && takeable(&entries[k]))
+        .filter(|&k| covers(&entries[k], bits, art))
         .map(|k| Value::Integer(int(kept[k])))
         .collect();
     let mut heroes = Vec::new();
@@ -549,20 +547,97 @@ fn find(
     object: &Object,
     shift: &dyn Fn(Option<ObjectTypeId>) -> Option<u16>,
 ) -> Option<usize> {
-    let a = object.anchor;
-    let at = |e: &ObjectSetup, shift: u16| {
-        (e.anchor.x.saturating_add(shift), e.anchor.y, e.anchor.level) == (a.x, a.y, a.level)
-    };
-    let same = |e: &ObjectSetup| {
-        e.object_type.map(ObjectTypeId::raw) == Some(object.object_type)
-            && [e.blocked.bits(), e.visitable.bits(), e.drawn.bits()]
-                == [object.blocked.0, object.visitable.0, object.drawn.0]
-    };
     let pick = |test: &dyn Fn(&ObjectSetup) -> bool| {
         (0..entries.len()).find(|&k| !taken[k] && test(&entries[k]))
     };
-    pick(&|e| at(e, 0) && same(e))
-        .or_else(|| pick(&|e| shift(e.object_type).is_some_and(|s| (0..=s).any(|d| at(e, d)))))
+    pick(&|e| is(e, object, None)).or_else(|| pick(&|e| is(e, object, Some(shift))))
+}
+
+/// Whether `object` is the import's `entry`: without `shift` its type, anchor and masks; with it
+/// drawn when the game was built at its anchor, or as far left of it as `shift` allows ([`find`]).
+fn is(
+    entry: &ObjectSetup,
+    object: &Object,
+    shift: Option<&dyn Fn(Option<ObjectTypeId>) -> Option<u16>>,
+) -> bool {
+    let a = object.anchor;
+    let at = |shift: u16| {
+        let e = entry.anchor;
+        (e.x.saturating_add(shift), e.y, e.level) == (a.x, a.y, a.level)
+    };
+    match shift {
+        None => {
+            at(0)
+                && entry.object_type.map(ObjectTypeId::raw) == Some(object.object_type)
+                && [
+                    entry.blocked.bits(),
+                    entry.visitable.bits(),
+                    entry.drawn.bits(),
+                ] == [object.blocked.0, object.visitable.0, object.drawn.0]
+        }
+        Some(shift) => shift(entry.object_type).is_some_and(|s| (0..=s).any(at)),
+    }
+}
+
+/// The file's objects the import kept as static ones, in order (`import_map`): each one's place
+/// in the map's order, the heroes and boats left out.
+fn kept(art: &MapArt) -> Vec<usize> {
+    let class = |index: usize| objects::template(art, index).map(|t| t.class);
+    (0..art.objects.len())
+        .filter(|&i| {
+            !matches!(
+                class(i),
+                Some(HERO_CLASS | RANDOM_HERO | HERO_PLACEHOLDER | BOAT_CLASS)
+            )
+        })
+        .collect()
+}
+
+/// What a reveal shows of the map's objects (E24 M5 T8, the reviewer's R2-10,
+/// [`crate::timeline::Sighted`]): of the import's objects (`entries`, each one's place in the
+/// map's order `kept[k]`) that covered no tile the viewer had explored before it (`before`, the
+/// view's bits then: the view drew the map file's there) and cover one now (`observation`'s, the
+/// reveal folded in), those `observation` does not show are gone (as a start's, [`takeable`]),
+/// and those it shows owned by a player the map's file does not name (`raw`'s) take its colour.
+/// *Provisional:* one the engine shows unowned keeps the file's owner (a defeated player's,
+/// never seen in M5).
+// stub: MCL-STUB-18 (a random object revealed in play keeps the map file's picture)
+pub(crate) fn sighted(
+    (raw, entries, kept): (&RawMap, &[ObjectSetup], &[usize]),
+    art: &MapArt,
+    rules: &GameRuleset,
+    observation: &GameObservation,
+    before: &[WireU64],
+) -> Sighted {
+    let stride = usize::from(observation.adventure.stride);
+    let now = &observation.adventure.explored;
+    let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
+    let mut sighted = Sighted::default();
+    for (entry, &index) in entries.iter().zip(kept) {
+        if !covers(entry, (now, stride), art) || covers(entry, (before, stride), art) {
+            continue;
+        }
+        let objects = &observation.adventure.objects;
+        let shown = objects
+            .iter()
+            .find(|o| is(entry, o, None))
+            .or_else(|| objects.iter().find(|o| is(entry, o, Some(&shift))));
+        match shown {
+            None if takeable(entry) => sighted.gone.push(index),
+            None => {}
+            Some(object) => {
+                let colour = object
+                    .owner
+                    .and_then(|p| observation.players.get(usize::from(p)))
+                    .map(|p| p.colour);
+                let file = raw.objects.get(index).and_then(|o| owner(&o.body));
+                if let Some(colour) = colour.filter(|&c| Some(c) != file) {
+                    sighted.owners.push((index, colour));
+                }
+            }
+        }
+    }
+    sighted
 }
 
 /// How far right of its file's anchor a view may show an object of the type `id` that the game
@@ -621,22 +696,22 @@ fn became(
     })
 }
 
-/// Whether the import's object `entry`, which `observation` does not show, was taken off the map
-/// (the module's documentation): it is no blocker and no event, and a tile it covers (its
-/// blocked, visitable and drawn tiles, as the engine's `MapObject::tiles`) is one the viewer has
-/// explored, where the view would show it standing.
-fn gone(entry: &ObjectSetup, observation: &GameObservation, art: &MapArt) -> bool {
-    if entry.object_type.is_none() || matches!(entry.holds, Holds::Event(_)) {
-        return false;
-    }
-    let stride = usize::from(observation.adventure.stride);
+/// Whether the import's object `entry`, when the view does not show it though it covers a tile
+/// the viewer has explored ([`covers`]), was taken off the map (the module's documentation): it
+/// is no blocker and no event.
+fn takeable(entry: &ObjectSetup) -> bool {
+    entry.object_type.is_some() && !matches!(entry.holds, Holds::Event(_))
+}
+
+/// Whether a tile the import's object `entry` covers (its blocked, visitable and drawn tiles, as
+/// the engine's `MapObject::tiles`) is one the view's bits `explored` (`stride` words a row) hold,
+/// where the view would show it standing.
+fn covers(entry: &ObjectSetup, (explored, stride): (&[WireU64], usize), art: &MapArt) -> bool {
     let mask =
         TileMask::from_bits(entry.blocked.bits() | entry.visitable.bits() | entry.drawn.bits());
     let explored = |(x, y): (usize, usize)| {
         let row = usize::from(entry.anchor.level) * art.size + y;
-        observation
-            .adventure
-            .explored
+        explored
             .get(row * stride + x / 64)
             .is_some_and(|w| w.0 >> (x % 64) & 1 == 1)
     };

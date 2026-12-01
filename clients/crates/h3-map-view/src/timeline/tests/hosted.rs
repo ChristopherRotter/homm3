@@ -17,6 +17,7 @@ use crate::reach::{
     AnswerAsked, AnswerKey, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand, WalkAsked,
 };
 use crate::replay::Replay;
+use crate::timeline::Sighted;
 
 fn at(x: u8, y: u8) -> Pos {
     Pos { x, y, z: 0 }
@@ -70,6 +71,7 @@ fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        sighted: Sighted::default(),
     }
 }
 
@@ -266,6 +268,59 @@ fn the_cursor_over_the_view_by_the_host_s_reach() {
     assert_eq!(cursor(today), frame::ATTACK);
     // Not reached today: the arrow (MCL-Q37: no later day's cost).
     assert_eq!(cursor(Reach::default()), rules(Bugs::Fixed).arrow);
+}
+
+#[test]
+fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
+    // E24 M5 T8 (R2-2, R2-10): a walk's first step explores its reveal for the mouse-over too and
+    // lays what it shows of the map's objects over the map's: the monster another player beat
+    // gone (off the view and the mouse-over), the garrison another player took flagged (its
+    // flag and the mouse-over's owner).
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    let walk = Move {
+        tiles: vec![at(4, 4)],
+        points: vec![Some(0)],
+        revealed: vec![vec![at(0, 6)]],
+        sighted: Sighted {
+            gone: vec![3],
+            owners: vec![(2, 5)],
+        },
+        ..east_walk()
+    };
+    l.moves = Some(Arc::new(vec![walk]));
+    let hover = |l: &Loop| Arc::clone(l.hover.as_ref().unwrap());
+    let before = hover(&l);
+    assert!(!before.explored([0, 6, 0]));
+    l.run(1, &[Action::Step(Direction::South)]).unwrap();
+    for t in 2..=300 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.hero.unwrap().at, at(4, 4));
+    let h = hover(&l);
+    assert!(h.explored([0, 6, 0]));
+    assert_eq!(before.base([5, 4, 0]).unwrap().object, Some(3));
+    assert_eq!(h.base([5, 4, 0]).unwrap().object, None);
+    assert_eq!(h.base([3, 4, 0]).unwrap().owner, Some(5));
+    let drawn = l.drawn();
+    assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, 5)));
+}
+
+#[test]
+fn the_mouse_over_finds_the_map_s_heroes_where_the_loop_has_them() {
+    // E24 M5 T8 (R2-2): a hero of the viewer's that walked and was chosen apart since stands
+    // where the loop put it, not on its tile at the view's start.
+    let mut l = hovering(true, Bugs::Fixed);
+    let hero = |x, y| Hero {
+        at: at(x, y),
+        facing: Direction::East,
+    };
+    l.heroes = vec![hero(4, 3), hero(7, 4), hero(3, 2)];
+    let before = Arc::clone(l.hover.as_ref().unwrap());
+    assert_eq!(before.hero_at(at(7, 3)), Some(20));
+    l.run(1, &[Action::Pointer(on(6, 6))]).unwrap();
+    let h = l.hover.as_ref().unwrap();
+    assert_eq!((h.hero_at(at(7, 3)), h.hero_at(at(7, 4))), (None, Some(20)));
 }
 
 #[test]

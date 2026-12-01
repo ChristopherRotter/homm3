@@ -6282,7 +6282,8 @@ unless the user decided it.
     panel only at the next view; the hint "not visited"): **`MCL-STUB-17`**.
   - Tiles a walk reveals show the map file's objects until the next view: a random monster as
     its placeholder ("MON 3"), the Griffins Blue beat on day 4 still in Red's day-6 view; the
-    engine's reveal names the objects: **`MCL-STUB-18`**.
+    engine's reveal names the objects: **`MCL-STUB-18`** (narrowed at T8 to the random objects'
+    pictures, §5.40).
   - The other human's hero two tiles away is not drawn (Blue's day 7, Red's day 8, at the start
     and after a walk): `SRV-STUB-3` as T7a's fold found, seen.
   - Blue's day 8, its hero beaten in Red's turn: the cover came and went with no "Blue's turn."
@@ -6362,3 +6363,20 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (the engine answered none)", apart from "0 tiles"), and a `Moves` answer that does not read ends
   play. Tests `the_host_s_questions_are_answered_in_their_order`,
   `the_engine_s_no_reach_is_told_from_a_reach_of_no_tile`.
+- **F2, R2-2, R2-10 (`MCL-STUB-18` narrowed):** the loop's mouse-over was the view's start's all
+  view long (with one human the whole game): a tile a walk revealed showed the arrow and no hint,
+  an object taken or beaten kept its cursor, another hero of the viewer's that walked stood on its
+  start tile. It is kept current through the view (`Hover::explore`, `take`, `own`, `place`): a
+  step's or an answer's revealed tiles explored, an object taken off the map off its tiles (each
+  tile what lies under it as the start found it: `remove_map_object` 0x4AABB0's; under two taken
+  none, the land's class), a flag raised, the heroes where the loop has them. In play (and the
+  record player) each reveal lays what it shows of the map's objects over the map's at the walk's
+  first step or with the answer (`timeline::Sighted`, `engine::sighted`): an object of the
+  import's newly explored that the engine's view does not show is gone (another player took or
+  beat it), one it shows flagged by a player the file does not name takes that colour
+  (*provisional:* one the engine shows unowned keeps the file's owner). A random object's real
+  picture (the painter loading one mid-view) is left: `MCL-STUB-18` narrowed to it. Tests
+  `the_mouse_over_follows_the_view_s_changes`,
+  `a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s`,
+  `the_mouse_over_finds_the_map_s_heroes_where_the_loop_has_them`,
+  `a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s`.

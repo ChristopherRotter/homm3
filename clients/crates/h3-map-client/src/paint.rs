@@ -579,7 +579,9 @@ pub fn live_turns(
 /// view's mouse-over `hover` as [`for_record`] lays a record's out; every one of them, the caller
 /// takes those after the ones it knows. Since E24 M5 T4b (design §5.27) a visit whose walk `open`
 /// names with the engine's decision the host holds open there asks its question with every
-/// answer the host's, and its level-ups the engine holds open are the host's to answer.
+/// answer the host's, and its level-ups the engine holds open are the host's to answer. Since E24
+/// M5 T8 (R2-10) each walk's reveal carries what it shows of the map's objects
+/// (`timeline::Sighted`: the gone ones, the owners), which the view lays over the map's.
 ///
 /// # Errors
 /// As [`for_live`]'s; a find that does not lay out.
@@ -592,8 +594,6 @@ pub fn live_walks(
 ) -> Result<(Vec<Move>, Vec<Found>), String> {
     let assets = painter.assets;
     let (bytes, raw) = read_map(map)?;
-    // stub: MCL-STUB-18 (the objects of tiles a walk reveals are the map file's until the next
-    // view: the reveal's own objects not laid over them)
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').

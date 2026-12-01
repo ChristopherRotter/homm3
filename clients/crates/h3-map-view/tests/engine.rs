@@ -21,6 +21,7 @@ use h3_map_view::picks;
 use h3_map_view::record::Records;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, TownArt};
+use h3_map_view::timeline::Sighted;
 use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
@@ -4004,6 +4005,123 @@ fn a_record_s_flags_in_their_owners_colours() {
 }
 
 #[test]
+fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
+    // E24 M5 T8 (the reviewer's R2-10): the view's start with the wood pile's and the sawmill's
+    // tiles unexplored (both as the file has them, under the fog); the walk's reveal explores
+    // them: the pile the view does not show is gone (taken out of sight), the sawmill another
+    // player flagged takes that player's colour; the random artifact there, shown as the file's
+    // owner has it, nothing.
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureReveal, GameCommand, GameReveal, Pos, RevealedArea,
+        RevealedView, Tile,
+    };
+    let g = game();
+    let red = g
+        .observation
+        .adventure
+        .heroes
+        .iter()
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id;
+    let (wood, sawmill) = (object(&g, "AVTwood0.def"), object(&g, "AVMsawg0.def"));
+    let anchor = |i: usize| {
+        let a = g.art.objects[i].anchor;
+        (u16::from(a.x), u16::from(a.y), a.z)
+    };
+    // The rectangle (3, 8) to (13, 12) under the fog, the two objects not shown.
+    let mut fogged = g.observation.clone();
+    let a = &mut fogged.adventure;
+    let shown: Vec<_> = a.objects.clone();
+    a.objects
+        .retain(|o| ![anchor(wood), anchor(sawmill)].contains(&(o.anchor.x, o.anchor.y, 0)));
+    assert_eq!(a.objects.len() + 2, shown.len());
+    for y in 8..=12usize {
+        for x in 3..=13usize {
+            let word = y * usize::from(a.stride) + x / 64;
+            a.explored[word].0 &= !(1 << (x % 64));
+        }
+    }
+    let mut flagged = shown
+        .iter()
+        .find(|o| (o.anchor.x, o.anchor.y, 0) == anchor(sawmill))
+        .unwrap()
+        .clone();
+    flagged.owner = Some(1);
+    let seen = RevealedView {
+        explored: true,
+        view: Tile::Seen {
+            terrain: 2,
+            road: None,
+            river: None,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        },
+    };
+    let reveal = ServerMessage::GameReveal {
+        n: 52,
+        reveal: GameReveal {
+            adventure: AdventureReveal {
+                viewer: 0,
+                palette: vec![seen],
+                areas: vec![RevealedArea {
+                    corner: Pos {
+                        x: 3,
+                        y: 8,
+                        level: 0,
+                    },
+                    width: 11,
+                    tiles: vec![1; 55],
+                }],
+                heroes: Vec::new(),
+                objects: vec![flagged],
+                boats: Vec::new(),
+                towns: Vec::new(),
+            },
+            heroes: Vec::new(),
+            towns: Vec::new(),
+            garrisons: Vec::new(),
+        },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&fogged),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![Pos {
+                        x: 11,
+                        y: 10,
+                        level: 0,
+                    }],
+                },
+            }),
+            events(Vec::new()),
+            reveal,
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, &g.art, rules()).unwrap();
+    let blue = g.observation.players[1].colour;
+    assert_ne!(blue, 0);
+    assert_eq!(
+        played.moves[0].sighted,
+        Sighted {
+            gone: vec![wood],
+            owners: vec![(sawmill, blue)],
+        }
+    );
+    // Its start draws both as the file has them: nothing gone, Red's sawmill.
+    let t = start(&g, &fogged).unwrap().table;
+    assert!(!t.contains_key("gone"));
+    assert_eq!(t["owners"][sawmill], Value::Integer(0));
+}
+
+#[test]
 fn an_answer_s_reveal_is_kept_by_its_answer() {
     // E24 M5 T4c (design §5.29): the tiles an answer's `GameReveal` explores (a Cartographer's
     // map) kept by that answer, those explored before left out; a walk's reveal is its walk's.
@@ -4086,10 +4204,8 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
     let played = engine::played(&loaded, &g.art, rules()).unwrap();
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(played.visits.len(), 1);
-    assert_eq!(
-        played.visits[0].revealed,
-        vec![vec![at(30, 2), at(31, 2)], vec![at(32, 2)]]
-    );
+    let tiles: Vec<_> = played.visits[0].revealed.iter().map(|(t, _)| t).collect();
+    assert_eq!(tiles, [&vec![at(30, 2), at(31, 2)], &vec![at(32, 2)]]);
     assert_eq!(played.moves[0].revealed[0], vec![at(20, 2), at(21, 2)]);
 }
 
@@ -5934,7 +6050,7 @@ fn a_live_visit_s_answer_is_the_record_s() {
     });
     let tiles = vec![h3_map::model::Pos { x: 3, y: 4, z: 0 }];
     let revealed = engine::Visit {
-        revealed: vec![tiles.clone()],
+        revealed: vec![(tiles.clone(), Sighted::default())],
         ..visit(vec![(accept, Vec::new())])
     };
     let mapped = |reveal| {
@@ -5947,10 +6063,13 @@ fn a_live_visit_s_answer_is_the_record_s() {
             Answered::Yes,
         ))
     };
-    assert_eq!(told(&revealed, &maps, 13), mapped(Reveal::Tiles(tiles)));
+    assert_eq!(
+        told(&revealed, &maps, 13),
+        mapped(Reveal::Tiles(tiles, Sighted::default()))
+    );
     assert_eq!(
         told(&visit(vec![(accept, Vec::new())]), &maps, 13),
-        mapped(Reveal::Tiles(Vec::new()))
+        mapped(Reveal::Tiles(Vec::new(), Sighted::default()))
     );
     // A monster's creatures joined (their count the record's); none joined: no room.
     let joined = GameEvent::Adventure {

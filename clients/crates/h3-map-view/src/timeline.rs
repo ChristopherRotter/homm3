@@ -83,11 +83,18 @@
 //! object the visitor's in memory ([`Owners`]: a mine's and a Lighthouse's after their box, a
 //! dwelling's before its hire), drawing nothing; the visit's end draws the minimap
 //! (`visit_and_update` 0x4AAAA0) with the object's new colour ([`Minimap::owners`]), the view's
-//! next draw its flag ([`Draw::owners`]: the idle step's at the box's close). *Not built:* the
-//! mouse-over's owners (the live part's at 0: a hint or a cursor over the object after its visit)
-//! and the rest of `visit_and_update`'s redraws (the lists, the status window, the resource bar:
-//! nothing they show changes in the recordings). On a record (E24 M4 T4b2) the flag is the
+//! next draw its flag ([`Draw::owners`]: the idle step's at the box's close); since E24 M5 T8
+//! (R2-2) the mouse-over's owner too (a hint or a cursor over the object after its visit). *Not
+//! built:* the rest of `visit_and_update`'s redraws (the lists, the status window, the resource
+//! bar: nothing they show changes in the recordings). On a record (E24 M4 T4b2) the flag is the
 //! record's (`ObjectFlagged`, in its colour).
+//!
+//! The mouse-over through the view (E24 M5 T8, the reviewer's R2-2, *provisional*): the view's
+//! start's ([`Start::hover`]) kept current as the view changes it: a step's or an answer's
+//! revealed tiles explored, an object taken off the map off its tiles (what lies under it, as the
+//! start found it), a flag raised, the map's heroes where the loop has them. In play a walk's
+//! (and an answer's) reveal lays what it shows of the map's objects over the map's at its first
+//! step ([`Sighted`], R2-10: the engine's, not the map file's).
 //!
 //! A boat boarded and left (E24 M4 T2d2, design §5.7, *provisional*): a human's step onto an
 //! empty boat ([`Boats::empty`]) dissolves the hero off the land before its animation
@@ -1084,6 +1091,30 @@ pub struct Move {
     /// does not show: [`Loop::pass_by`]); fewer, a walk stopped on the way (an event, a guard's
     /// battle) after that many, the rest of its path left shown. None: every tile stepped onto.
     pub stops: Option<usize>,
+    /// What its reveal shows of the map's objects (E24 M5 T8, R2-10: in play the engine's, not
+    /// the map file's), laid over the map's at its first step with its reveal.
+    pub sighted: Sighted,
+}
+
+/// What a reveal shows of the map's objects (E24 M5 T8, the reviewer's R2-10, *provisional*;
+/// `crate::engine`'s `sighted`): the objects on the tiles it explored, which the view drew as the
+/// map file has them, as the engine's view tells them (`GameReveal`), laid over the map's when
+/// the reveal shows: those another player took or beat off the map, and the owners another
+/// player's flag gave.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sighted {
+    /// The objects gone, by their places in the map's order.
+    pub gone: Vec<usize>,
+    /// The objects whose owner the engine names, not the map's, each with its colour.
+    pub owners: Vec<(usize, u8)>,
+}
+
+impl Sighted {
+    /// `other`'s objects added (a later reveal's).
+    pub fn add(&mut self, other: Self) {
+        self.gone.extend(other.gone);
+        self.owners.extend(other.owners);
+    }
 }
 
 /// A record's walk's last step with a boat (E24 M4 T4b2, design §5.15, *provisional*): the
@@ -4052,6 +4083,15 @@ impl Loop {
             gone.extend(taken);
             gone.sort_unstable();
             gone.dedup();
+            self.hover_off(taken);
+        }
+    }
+
+    /// The objects `taken` off the map for the mouse-over too (E24 M5 T8, R2-2: their tiles as
+    /// they lie without them, [`Hover::take`]).
+    fn hover_off(&mut self, taken: &[usize]) {
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).take(taken);
         }
     }
 
@@ -4435,7 +4475,7 @@ impl Loop {
             self.take_off(&objects);
             return false;
         };
-        Arc::make_mut(&mut self.drawn.gone).extend(rest);
+        self.take_off(rest);
         self.take_then(t, object, Gain::default(), Fade::Pickup, Then::Ai);
         true
     }
@@ -5197,10 +5237,9 @@ impl Loop {
     fn reveal(&mut self, reveal: Reveal) -> bool {
         match reveal {
             Reveal::Terrains(mask) if mask != 0 => self.drawn.revealed |= mask,
-            Reveal::Tiles(tiles) if !tiles.is_empty() => {
-                let mut walked = (*self.walked_tiles).clone();
-                walked.extend(tiles);
-                self.walked_tiles = Arc::new(walked);
+            Reveal::Tiles(tiles, sighted) if !tiles.is_empty() => {
+                self.explore(&tiles);
+                self.sight(&sighted);
             }
             _ => return false,
         }
@@ -5243,6 +5282,10 @@ impl Loop {
         match owners.iter_mut().find(|(o, _)| *o == object) {
             Some(owner) => owner.1 = colour,
             None => owners.push((object, colour)),
+        }
+        // The mouse-over's owner too (E24 M5 T8, R2-2: a hint or a cursor over it after).
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).own(object, colour);
         }
     }
 
@@ -5444,6 +5487,7 @@ impl Loop {
         gone.push(object);
         gone.sort_unstable();
         gone.dedup();
+        self.hover_off(&[object]);
         // The pickup's sound in turn (a recording's, a record's), in play the client's own pick
         // (E24 M5 T4b).
         let n = match &mut self.picks {
@@ -6774,6 +6818,12 @@ impl Loop {
     /// ([`Loop::panel_hint`]).
     fn moved(&mut self) {
         if self.rules.over_view(self.pointer) {
+            // The map's heroes where the loop has them (E24 M5 T8, R2-2: a hero of the viewer's
+            // that walked, chosen apart since, is no longer on its tile at the view's start).
+            let at = self.heroes.iter().map(|h| h.at);
+            if let Some(hover) = self.hover.as_mut().filter(|h| !h.placed(at.clone())) {
+                Arc::make_mut(hover).place(at);
+            }
             match self.hover.clone() {
                 Some(hover) => self.over_map(&hover),
                 None if self.live => self.cursor.frame = self.rules.arrow,
@@ -7820,15 +7870,36 @@ impl Loop {
         }
         let revealed = walk.and_then(|w| w.revealed.get(k));
         if let Some(tiles) = revealed.filter(|tiles| !tiles.is_empty()) {
-            let mut walked = (*self.walked_tiles).clone();
-            walked.extend(tiles.iter().copied());
-            self.walked_tiles = Arc::new(walked);
+            self.explore(tiles);
         }
-        // The boats told since the walk before, with its first step's reveal (E24 M4 T6, R3-3).
+        // The boats told since the walk before, with its first step's reveal (E24 M4 T6, R3-3);
+        // the objects it shows (E24 M5 T8, R2-10).
         if k == 0
             && let Some(w) = walk
         {
             self.put_boats(&w.boats);
+            self.sight(&w.sighted);
+        }
+    }
+
+    /// The tiles `tiles` explored (a step's reveal, an answer's): the view's next draw shows them
+    /// (the minimap's at the step's end), and since E24 M5 T8 (R2-2) the mouse-over reads them
+    /// explored.
+    fn explore(&mut self, tiles: &[Pos]) {
+        let mut walked = (*self.walked_tiles).clone();
+        walked.extend(tiles.iter().copied());
+        self.walked_tiles = Arc::new(walked);
+        if let Some(hover) = &mut self.hover {
+            Arc::make_mut(hover).explore(tiles);
+        }
+    }
+
+    /// What a reveal shows of the map's objects laid over the map's (E24 M5 T8, R2-10, [`Sighted`]):
+    /// the gone ones off the map, the owners' flags raised.
+    fn sight(&mut self, sighted: &Sighted) {
+        self.take_off(&sighted.gone);
+        for &owned in &sighted.owners {
+            self.raise(Some(owned));
         }
     }
 

@@ -67,6 +67,7 @@ use crate::finds::{self, FindArt, Gain, Reward, Told};
 use crate::hover::SIZES;
 use crate::live::Stack;
 use crate::notice::Notice;
+use crate::timeline::Sighted;
 
 /// The questions' numbers (the tables' `[map.asks]`; design §5.4). Test tooling's alone since E24
 /// M5 T4c (design §5.29, the facts audit): only [`Ask::of`] reads them (a recording's or a
@@ -370,8 +371,8 @@ pub struct Reply {
 
 /// What an answer reveals to the viewer (E24 M5 T4c, design §5.29, *provisional*): a recording's
 /// terrains (test tooling's: a Cartographer's kind's by the tables, [`Ask::of`]) or play's tiles
-/// (the record's: those its answer's `GameReveal` explored); then the view and the minimap drawn
-/// again.
+/// (the record's: those its answer's `GameReveal` explored, since E24 M5 T8 with what it shows of
+/// the map's objects there, R2-10); then the view and the minimap drawn again.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Reveal {
     /// Nothing.
@@ -380,8 +381,8 @@ pub enum Reveal {
     /// Every tile of these terrains on both levels (a bit per terrain code,
     /// `reveal_terrain_mask` 0x4CA240).
     Terrains(u32),
-    /// These tiles.
-    Tiles(Vec<Pos>),
+    /// These tiles, and what they show of the map's objects.
+    Tiles(Vec<Pos>, Sighted),
 }
 
 /// A hero's power against a wandering monster (`hero_army_power` 0x427650): its army's value
