@@ -118,6 +118,8 @@ impl Inputs {
             rock_pictures: rmg_limits.rock_pictures,
             object_settings: rmg_limits.object_settings,
             guard_tables: rmg_limits.guard_tables,
+            generators: h3_formats::exe::rmg_generators(&exe_bytes)
+                .map_err(|e| format!("Heroes3.exe: {e}"))?,
         };
         let obstacles =
             h3_formats::exe::obstacle_data(&exe_bytes).map_err(|e| format!("Heroes3.exe: {e}"))?;
@@ -1080,8 +1082,9 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.shipyard_sites_repeated\" = true, \
          \"quirk.rmg.monolith_channels_shared\" = true, \
          \"quirk.rmg.keymaster_colour_unset\" = true, \
+         \"quirk.rmg.neutral_town_value\" = true, \
          \"quirk.town.visitor_only_trades\" = true, \
-         \"quirk.town.university_ignores_map_bans\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-27\n",
+         \"quirk.town.university_ignores_map_bans\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-18, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-27\n",
     );
     base.push_str(
         "\n[[profile]]\nid = \"strict-fixed\"    # all quirks fixed\n\
@@ -1147,8 +1150,9 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.shipyard_sites_repeated\" = false, \
          \"quirk.rmg.monolith_channels_shared\" = false, \
          \"quirk.rmg.keymaster_colour_unset\" = false, \
+         \"quirk.rmg.neutral_town_value\" = false, \
          \"quirk.town.visitor_only_trades\" = false, \
-         \"quirk.town.university_ignores_map_bans\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-27\n",
+         \"quirk.town.university_ignores_map_bans\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, RMG-QUIRK-1, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-14, RMG-QUIRK-18, RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-27\n",
     );
 
     // ab

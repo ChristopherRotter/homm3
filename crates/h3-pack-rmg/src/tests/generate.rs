@@ -5,12 +5,13 @@
 use std::collections::BTreeMap;
 
 use h3_rmg::{
-    Choices, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GuardCreature, MapFormat,
-    MapSize, MemoryZone, Monsters, Objects, PaintFault, PartitionFault, PositionError,
-    SITE_ISLET_CENTRE, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER,
-    SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError,
-    StepState, TerrainFault, Trace, Water, ZoneGenerator, ZoneMemory, generate, guard_creatures,
-    kept_templates, resolve_random,
+    Choices, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GeneratorKind,
+    GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters, Objects, PaintFault,
+    PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
+    SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
+    SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault, Trace, ValueInput,
+    Water, ZoneGenerator, ZoneMemory, generate, generator_spells, guard_creatures, kept_templates,
+    resolve_random,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -722,11 +723,123 @@ proptest! {
             }
             let none = towned.iter().filter(|&&k| k == -1).count();
             prop_assert_eq!(counts.all as usize, towned.len() + none);
+            // The object generators (E14 T5c): every creature reward of a count of 0 or more (0:
+            // a creature worth more than its level's budget, the Azure and Crystal Dragons);
+            // each valued for every zone generator without a panic, a refused one -1 (a seer
+            // hut's creature reward -1334 at the least).
+            for g in map.generators.generators() {
+                if matches!(g.kind, GeneratorKind::Creature | GeneratorKind::SeerCreature) {
+                    prop_assert!(g.extra[1] >= 0);
+                }
+                for z in &map.zones {
+                    let input = ValueInput {
+                        town_type: z.town_type_2,
+                        towns: &counts,
+                        seer_prototype: 0,
+                        seers_blocked: false,
+                        keymaster: map.objects.keymaster(),
+                    };
+                    prop_assert!(map.generators.value(g, &input) >= -1334);
+                }
+            }
             if !fixed {
                 prop_assert!(objects.iter().all(|o| o.class != 9));
             }
         }
     }
+}
+
+// covers: RMG-OBJ-001, RMG-OBJ-002
+/// The original tables' object generators (`rmg_object_generators_create` 0x538B10): the part's
+/// 126 entries with their loops, a creature reward per creature of a level (141 of SoD's 145 ids,
+/// 117 of RoE's 118), its count the level's budget over the AI value rounded (Pikeman 62 to 60,
+/// Troll 15 to 15, Archangel 3), a dwelling per subtype (80, RoE's 58), the tents' five per
+/// Keymaster's Tent prototype, the seer huts' per seer hut prototype; the spell table by the
+/// original's ids (E14 T5c).
+#[test]
+fn the_originals_object_generators_follow_the_format() {
+    use GeneratorKind as K;
+    let packs = original("base:faithful");
+    let (_, s, seed, _) = corpus_settings(0);
+    let built = |format| run(packs, &Settings { format, ..s }, seed).0.unwrap();
+    let table = guard_creatures(&packs.0);
+    let walked = |n: usize| (0..n).filter(|&c| table[c].level >= 0).count();
+    for (format, creatures, dwellings) in [
+        (MapFormat::SoD, 145, 80),
+        (MapFormat::AB, 145, 80),
+        (MapFormat::RoE, 118, 58),
+    ] {
+        let map = built(format);
+        let gens = map.generators.generators();
+        let count = |kind| gens.iter().filter(|g| g.kind == kind).count();
+        let (tents, seers) = (map.objects.group(10).len(), map.objects.group(83).len());
+        let rewards = walked(creatures);
+        assert_eq!(count(K::Creature), rewards, "{format:?}");
+        assert_eq!(count(K::SeerCreature), rewards * seers);
+        assert_eq!(count(K::Tent), 5 * tents);
+        assert_eq!(count(K::Dwelling), dwellings);
+        assert_eq!(
+            gens.len(),
+            126 - 1 - 5 - 1 - 9 + rewards + 5 * tents + dwellings + seers * (rewards + 8)
+        );
+        let reward = |c: i32| {
+            gens.iter()
+                .find(|g| g.kind == K::Creature && g.extra[0] == c)
+                .map(|g| g.extra[1])
+        };
+        assert_eq!([reward(0), reward(13)], [Some(60), Some(3)]);
+        assert_eq!(reward(144), (creatures == 145).then_some(15));
+        // The Azure and Crystal Dragons (132, 133) are worth more than their level's 27 000: 0.
+        assert_eq!(
+            [reward(132), reward(133)],
+            [(creatures == 145).then_some(0); 2]
+        );
+    }
+    assert_eq!(walked(145), 141);
+    let spells = generator_spells(&packs.0);
+    assert_eq!(spells.len(), 70);
+    let spell = |level, schools, by_name_only| GeneratorSpell {
+        level,
+        schools,
+        by_name_only,
+    };
+    // Visions, Magic Arrow (all four schools), Fly (air), Titan's Lightning Bolt.
+    assert_eq!(
+        [spells[2], spells[15], spells[6], spells[57]],
+        [
+            spell(2, 15, false),
+            spell(1, 15, false),
+            spell(5, 1, false),
+            spell(5, 1, true)
+        ]
+    );
+    // AB's core lacks the bolt: an id without a spell, never offered.
+    let ab = core(&[h3_pack::BASE_CORE, h3_pack::AB_CORE], "base:faithful");
+    assert_eq!(generator_spells(&ab)[57], GeneratorSpell::UNUSED);
+    // RMG-QUIRK-18 by the profile: a zone generator of town type -1 values the neutral Troll's
+    // reward (1024 × 15) in `faithful`, refuses it in `strict-fixed`.
+    let towns = h3_rmg::TownCounts::default();
+    let troll = |profile| {
+        let map = run(original(profile), &s, seed).0.unwrap();
+        let g = *map
+            .generators
+            .generators()
+            .iter()
+            .find(|g| g.kind == K::Creature && g.extra[0] == 144)
+            .unwrap();
+        let input = ValueInput {
+            town_type: -1,
+            towns: &towns,
+            seer_prototype: 0,
+            seers_blocked: false,
+            keymaster: None,
+        };
+        map.generators.value(&g, &input)
+    };
+    assert_eq!(
+        [troll("base:faithful"), troll("base:strict-fixed")],
+        [15_360, -1]
+    );
 }
 
 // covers: RMG-CON-021
@@ -745,16 +858,17 @@ fn the_guards_read_the_creature_table_by_the_originals_ids() {
         .filter(|&c| table[c] == GuardCreature::UNUSED)
         .collect();
     assert_eq!(unused, [122, 124, 126, 128]);
-    let row = |faction, level, ai_value, counts| GuardCreature {
+    let row = |faction, level, ai_value, growth, counts| GuardCreature {
         faction,
         level,
         ai_value,
+        growth,
         counts,
     };
-    assert_eq!(table[0], row(0, 0, 80, [20, 50]));
-    assert_eq!(table[117], row(-1, 5, 775, [8, 12]));
-    assert_eq!(table[118], row(8, 0, 55, [20, 50]));
-    assert_eq!(table[144], row(-1, 4, 1024, [8, 12]));
+    assert_eq!(table[0], row(0, 0, 80, 14, [20, 50]));
+    assert_eq!(table[117], row(-1, 5, 775, 2, [8, 12]));
+    assert_eq!(table[118], row(8, 0, 55, 20, [20, 50]));
+    assert_eq!(table[144], row(-1, 4, 1024, 3, [8, 12]));
     let tables = part.generator().unwrap();
     let objects = Objects::new(
         part.object_templates(),

@@ -353,6 +353,7 @@ fn guarded(strength: Strength, map: i32) -> World {
             faction: -1,
             level: 0,
             ai_value: ai,
+            growth: 0,
             counts: [90, 90],
         };
     }
@@ -479,6 +480,7 @@ fn a_mine_reads_the_classs_last_template_for_the_drawn_ones() {
             faction: -1,
             level: 0,
             ai_value: 25,
+            growth: 0,
             counts: [90, 90],
         }];
         w.strength = 4;

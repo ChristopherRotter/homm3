@@ -4,7 +4,8 @@
 //! `packs/ab/rmg.toml` holds AB's three tables as the game reads them (`rmg.txt`'s templates,
 //! `objects.txt`'s template lines, `rand_trn.txt`'s rows), `packs/sod/rmg.toml` SoD's additions
 //! (three templates; `objects.txt`'s added and changed lines) and the generator's constants read
-//! from SoD's executable (`[generator]`, E14 T2c; the guard tables E14 T4d2); both are harvested
+//! from SoD's executable (`[generator]`, E14 T2c; the guard tables E14 T4d2, the object
+//! generators E14 T5c); both are harvested
 //! by `h3-harvest` (E14 T2b, [`ORIGINAL_PACKS`]), each `objects.txt` line with its picture's
 //! `.msk` (E14 T4b). The format: `packs/README.md`, "The map generator's tables".
 //! Parsing is strict like `h3-pack`'s (unknown fields are errors, numbers must fit their types, a
@@ -18,10 +19,11 @@ use std::fmt;
 use h3_content::{PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_rmg::{
-    Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorTables, GuardTables, MAX_PICTURES,
-    OBJECT_TYPES, ObjectSettings, ObjectTemplate, ObjectTemplateLine, ObjectTemplateOverride,
-    Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, Template,
-    Zone, ZoneKind,
+    CREATURE_LEVELS, Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorKind,
+    GeneratorTables, GuardTables, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
+    ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
+    ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
+    RockPicture, Strength, Template, Zone, ZoneKind,
 };
 use serde::Deserialize;
 
@@ -220,6 +222,51 @@ struct GeneratorDto {
     guard_threshold_high: [i32; GUARD_STRENGTHS],
     guard_factor_low: [i32; GUARD_STRENGTHS],
     guard_factor_high: [i32; GUARD_STRENGTHS],
+    object_generators: Vec<ObjectGeneratorDto>,
+    reward_budget: [i32; CREATURE_LEVELS],
+    reward_rounding: [i32; 3],
+    seer_reward_offset: i32,
+    reward_creatures: [i32; 2],
+    dwelling_subtypes: [i32; 2],
+    prison_heroes: [i32; 2],
+    dwelling_creatures: Vec<i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ObjectGeneratorDto {
+    kind: GeneratorKindDto,
+    #[serde(rename = "type")]
+    object_type: i32,
+    subtype: Option<i32>,
+    value: i32,
+    density: i32,
+    amount: Option<i32>,
+    level: Option<i32>,
+    levels: Option<[i32; 2]>,
+    schools: Option<i32>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+enum GeneratorKindDto {
+    Plain,
+    RandomArtifact,
+    Creature,
+    Experience,
+    Gold,
+    Spells,
+    Tent,
+    Dwelling,
+    Resource,
+    Prison,
+    Scholar,
+    Shrine,
+    WitchHut,
+    SeerCreature,
+    SeerExperience,
+    SeerGold,
+    Scroll,
 }
 
 #[derive(Deserialize)]
@@ -327,6 +374,63 @@ fn object_settings(g: &GeneratorDto) -> Result<Vec<ObjectSettings>, RmgPackError
         settings.class_group = group;
     }
     Ok(out)
+}
+
+/// An object generator (E14 T5c): a subtype exactly when its kind's is not a loop's, and only
+/// its kind's own fields: `amount` (experience, gold, a prison, a seer hut's experience or gold),
+/// `level` (a scroll), `levels` and `schools` (spells), as +0x14 to +0x1C.
+fn object_generator(g: &ObjectGeneratorDto) -> Result<ObjectGenerator, RmgPackError> {
+    use GeneratorKind as K;
+    let kind = match g.kind {
+        GeneratorKindDto::Plain => K::Plain,
+        GeneratorKindDto::RandomArtifact => K::RandomArtifact,
+        GeneratorKindDto::Creature => K::Creature,
+        GeneratorKindDto::Experience => K::Experience,
+        GeneratorKindDto::Gold => K::Gold,
+        GeneratorKindDto::Spells => K::Spells,
+        GeneratorKindDto::Tent => K::Tent,
+        GeneratorKindDto::Dwelling => K::Dwelling,
+        GeneratorKindDto::Resource => K::Resource,
+        GeneratorKindDto::Prison => K::Prison,
+        GeneratorKindDto::Scholar => K::Scholar,
+        GeneratorKindDto::Shrine => K::Shrine,
+        GeneratorKindDto::WitchHut => K::WitchHut,
+        GeneratorKindDto::SeerCreature => K::SeerCreature,
+        GeneratorKindDto::SeerExperience => K::SeerExperience,
+        GeneratorKindDto::SeerGold => K::SeerGold,
+        GeneratorKindDto::Scroll => K::Scroll,
+    };
+    let invalid = || {
+        RmgPackError::Invalid(format!(
+            "generator.object_generators: a {kind:?} generator of type {} takes a subtype unless \
+             per prototype or subtype, and only its kind's fields",
+            g.object_type
+        ))
+    };
+    let subtype = match (kind.looped_subtype(), g.subtype) {
+        (true, None) => 0,
+        (false, Some(subtype)) => subtype,
+        _ => return Err(invalid()),
+    };
+    let amounts = matches!(
+        kind,
+        K::Experience | K::Gold | K::Prison | K::SeerExperience | K::SeerGold
+    );
+    let extra = match (g.amount, g.level, g.levels, g.schools) {
+        (Some(amount), None, None, None) if amounts => [amount, 0, 0],
+        (None, Some(level), None, None) if kind == K::Scroll => [level, 0, 0],
+        (None, None, Some([low, high]), Some(schools)) if kind == K::Spells => [low, high, schools],
+        (None, None, None, None) if !amounts && !matches!(kind, K::Scroll | K::Spells) => [0; 3],
+        _ => return Err(invalid()),
+    };
+    Ok(ObjectGenerator {
+        kind,
+        object_type: g.object_type,
+        subtype,
+        value: g.value,
+        density: g.density,
+        extra,
+    })
 }
 
 /// A string of one mark per entry, each `0` or `1`, as flags.
@@ -545,6 +649,20 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
                     threshold_high: g.guard_threshold_high,
                     factor_low: g.guard_factor_low,
                     factor_high: g.guard_factor_high,
+                },
+                objects: ObjectGeneratorTables {
+                    generators: g
+                        .object_generators
+                        .iter()
+                        .map(object_generator)
+                        .collect::<Result<_, _>>()?,
+                    reward_budget: g.reward_budget,
+                    reward_rounding: g.reward_rounding,
+                    seer_reward_offset: g.seer_reward_offset,
+                    reward_creatures: g.reward_creatures,
+                    dwelling_subtypes: g.dwelling_subtypes,
+                    prison_heroes: g.prison_heroes,
+                    dwelling_creatures: g.dwelling_creatures,
                 },
             })
         })

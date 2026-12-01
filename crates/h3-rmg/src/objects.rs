@@ -102,6 +102,10 @@ pub enum ObjectFault {
     /// Guard prototype for dirt, as after `rmg_border_guard_place`'s colour 0 without its guard;
     /// RMG-QUIRK-4): nothing placed, the cell's mark cleared.
     NoPrototype,
+    /// A spell scroll's level without a spell of a school but Titan's Lightning Bolt: the original
+    /// divides by their count after its draw (`rmg_scroll_generator_create` 0x534F0C,
+    /// RMG-QUIRK-3); no scroll.
+    NoSpell,
     /// A Keymaster colour (a placed tent's subtype) past the generator's +0x1100 bytes, one per
     /// Keymaster's Tent prototype (`rmg_border_guard_place` 0x540F68 writes past them,
     /// RMG-QUIRK-4; never from the colours handed out from 0): nothing marked.
