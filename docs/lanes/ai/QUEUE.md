@@ -118,7 +118,7 @@ resumes (the epic file); its tasks are cut then.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
+- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
   tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a
