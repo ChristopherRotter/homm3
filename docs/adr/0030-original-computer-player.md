@@ -45,7 +45,10 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
 4. **It reads the whole state and writes nothing.** What the original writes and undoes inside a
    value (the hire tried in `ai_town_hero_prospects`, a skill level set and reset, the walk's boat
    marks in the map's tiles, survey §3.6) the port computes on its own values; the pathfinder
-   takes the marks as an overlay of the query (the adventure lane's API, its inbox).
+   takes the marks as an overlay of the query (the adventure lane's API, its inbox). *Note
+   (E31 T2i0, AI-Q41):* that query is `h3_adventure::search`, the original's computer pathfinder
+   whole beside the human reach, built by the ai lane `cross-lane`; the marks and the fog are the
+   caller's.
 5. **The memory is the policy's, outside the state** (decision 5): `h3_game::computer::Memory`, one per
    computer player: carried between its turns only each hero's destination and its points beyond
    (+0x35, +0x41); within a turn the phase, the heroes done, the must-go, the records and weights,
@@ -60,7 +63,11 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
    `h3_game::computer`; a rule of `h3-game` that reads one (the level-up's default answer,
    ADV-STUB-8) calls it there. A rule of a lower crate (the quick battle, §3.6 row 1; the
    defender's split, row 8) gets the value moved to a public `computer` module of that crate (owned
-   by the ai lane by path, as ADR-0027 point 6's `aim.rs`), and both call it.
+   by the ai lane by path, as ADR-0027 point 6's `aim.rs`), and both call it. *Note (E31 T2c,
+   T2e; AI-Q34, AI-Q36):* the simulated combat and the spell values went further, at the user's
+   word: a public `h3_battle::estimate` on contract inputs, built by the ai lane `cross-lane` and
+   the battle lane's afterwards; the fight estimate, Necromancy and the policy's callers stay in
+   `h3_game::computer`, and the battle AI's odds call the same spell values.
 7. **Battles.** A battle the game fights is played on the computer's side by the host's seat
    (point 2). The
    original fights no battle without a human side (`ai_quick_battle`, §2.2): until the battle and
