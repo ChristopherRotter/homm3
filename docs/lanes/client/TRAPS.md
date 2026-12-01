@@ -342,7 +342,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`h3-view` until the shell's own crate; rebuild it after a change, or it compares the old one); a recipe's `mask` steps are Python's,
   left out of the viewer's steps (its `stop <k>` counts the viewer's). The window under Xvfb:
   SDL's default renderer (EGL over Mesa) dumps black with `xwd`; `SDL_RENDER_DRIVER=software`
-  shows it (the hardware cursor is never in the dump). With no window manager the window takes
+  shows it (the hardware cursor is never in the dump). A by-hand run needs no Wine:
+  `apt-get install -y xdotool x11-apps` gives `xdotool` and `xwd` (ImageMagick's `import -window
+  root` is in the image; `xset` is not); play inside the shell's window takes a click as a real
+  press only as `mousemove --window`, then a plain `mousedown 1`/`mouseup 1` (E27, "Begin calls
+  play"; the map-client lane's `h3play.py`). With no window manager the window takes
   `xdotool`'s keys only once a click focused it (`xdotool windowfocus --sync <id>` focuses it
   without a click: the start's clips then take a key). `h3_sdl::Key` names a fixed set of keys: a
   hotkey whose key has no variant there reaches the replay but never the window (E27 M2 T6b1: the

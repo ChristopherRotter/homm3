@@ -6,7 +6,8 @@
 //! h3 verify [--packs-dir packs] <replay.toml>...
 //! h3 bench [--scenario <file>] [--packs-dir packs] [--games N] [--seed N] [--observe 0|1]
 //! h3 bench-computer [--games N] [--seed N] [--max-steps N] [--heroes 0|1]
-//!        [--sight all-seeing|fair] [--duel 0|1]
+//!        [--sight all-seeing|fair] [--duel 0|1] [--packs-dir packs] [--packs base,ab,sod]
+//!        [--profile base:faithful]
 //! h3 adventure run|verify|bench …   (h3_cli::adventure::cli)
 //! h3 ai bench …                      (h3_cli::ai, the AI lane's)
 //! ```
@@ -33,7 +34,8 @@ const USAGE: &str = "usage:
   h3 verify [--packs-dir packs] <replay.toml>...
   h3 bench [--scenario <file>] [--packs-dir packs] [--games N] [--seed N] [--observe 0|1]
   h3 bench-computer [--games N] [--seed N] [--max-steps N] [--heroes 0|1]
-                    [--sight all-seeing|fair] [--duel 0|1]
+                    [--sight all-seeing|fair] [--duel 0|1] [--packs-dir packs]
+                    [--packs base,ab,sod] [--profile base:faithful]
   h3 adventure run|verify|bench …   (`h3 adventure` lists them)
   h3 ai bench …                      (`h3 ai` lists them)";
 
@@ -206,9 +208,21 @@ fn bench(args: &Args) -> Result<(), String> {
 /// system actor, `h3_battle_ai::choose_fair` (E26 T4: its cost per decision). With `--duel 1`
 /// (E26 T4: its strength) each battle is played twice, both sides the computer, the fair actor
 /// on the attacker's side and then on the defender's, the all-seeing one on the other; it
-/// prints the fair side's wins, losses, draws and unfinished battles by its side.
+/// prints the fair side's wins, losses, draws and unfinished battles by its side. The packs are
+/// `--packs` (pack ids, comma-separated; default `base,ab,sod`) from `--packs-dir` with
+/// `--profile` (default `base:faithful`; E18's CT-32: an extension's packs too).
 fn bench_computer(args: &Args) -> Result<(), String> {
-    args.check_known(&["games", "seed", "max-steps", "heroes", "sight", "duel"])?;
+    args.check_known(&[
+        "games",
+        "seed",
+        "max-steps",
+        "heroes",
+        "sight",
+        "duel",
+        "packs-dir",
+        "packs",
+        "profile",
+    ])?;
     let games: u64 = args.num("games", 40)?;
     let seed: u64 = args.num("seed", 1)?;
     let max_steps: u32 = args.num("max-steps", 300)?;
@@ -225,15 +239,15 @@ fn bench_computer(args: &Args) -> Result<(), String> {
     let duel = args.num::<u8>("duel", 0)? == 1;
     // The fair side's battles by its side (attacker, defender): won, lost, drawn, unfinished.
     let mut tally = [[0u32; 4]; 2];
-    let r = h3_pack_battle::compile(
-        &[
-            h3_pack_battle::SOD_PACK,
-            h3_pack_battle::AB_PACK,
-            h3_pack_battle::BASE_PACK,
-        ],
-        "base:faithful",
-    )
-    .map_err(|e| e.to_string())?;
+    let packs_dir = PathBuf::from(args.get("packs-dir").unwrap_or("packs"));
+    let ids: Vec<String> = args
+        .get("packs")
+        .unwrap_or("base,ab,sod")
+        .split(',')
+        .map(str::to_owned)
+        .collect();
+    let profile = args.get("profile").unwrap_or("base:faithful");
+    let r = h3_files::load_ruleset(&packs_dir, &ids, profile).map_err(|e| e.to_string())?;
     let pool: Vec<CreatureTypeId> = (0..r.creature_count())
         .filter_map(CreatureTypeId::from_index)
         .filter(|&c| {

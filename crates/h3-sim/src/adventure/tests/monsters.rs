@@ -57,7 +57,9 @@ pub(super) fn monster_setup(rules: &GameRuleset, difficulty: u8) -> (Arc<GameSet
 /// the monster: the step's events.
 fn attacked() -> (AdventureEnv, Vec<GameEvent>) {
     let (setup, near) = monster_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     let mut events = Vec::new();
     env.step_with(RED, Action::move_to(0, tile), &mut events)
@@ -81,7 +83,9 @@ fn a_seat_names_its_actor_and_its_player() {
 #[test]
 fn the_neutral_seat_waits_outside_a_monsters_battle() {
     let (setup, near) = monster_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     assert_eq!(env.to_move().collect::<Vec<_>>(), [Seat::Player(RED)]);
     assert_eq!(env.phase(Seat::Neutral), Phase::Battle);
     assert_eq!(env.neutral_observation(), None);
@@ -194,7 +198,9 @@ fn the_neutral_seat_plays_the_monsters_side_to_the_battles_end() {
 #[test]
 fn the_random_rollout_plays_through_a_monsters_battle() {
     let (setup, near) = monster_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 3).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 3)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     env.step(RED, Action::move_to(0, tile)).unwrap();
     assert_eq!(env.phase(RED), Phase::Battle);
@@ -210,7 +216,9 @@ fn the_random_rollout_plays_through_a_monsters_battle() {
 #[test]
 fn a_replay_records_the_system_actors_commands() {
     let (setup, near) = monster_setup(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), near).unwrap();
     let mut commands = Vec::new();
     let mut rng = Rng::for_stream(2, StreamId::AGENT);
@@ -236,7 +244,7 @@ fn a_replay_records_the_system_actors_commands() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
-        endless: true, // the env's game (endless until E10 T6)
+        endless: true, // the env's fixtures' switch (E10 decision 26)
         commands,
         checkpoint_every: 0,
         checkpoints: Vec::new(),
@@ -268,6 +276,7 @@ fn a_random_recording_plays_the_neutral_seat() {
             max_days: 3,
             max_steps: 0,
             checkpoint_every: 50,
+            endless: true,
         };
         let replay =
             replay::Replay::record_random(&FAITHFUL, Arc::clone(&setup), duel_map(), options)

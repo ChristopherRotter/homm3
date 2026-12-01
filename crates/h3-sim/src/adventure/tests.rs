@@ -31,6 +31,7 @@ use crate::action as battle;
 mod battles;
 mod casts;
 mod decisions;
+mod end;
 mod hiring;
 mod monsters;
 mod revisits;
@@ -124,7 +125,9 @@ fn charts(setup: &GameSetup) -> Vec<h3_adventure::Pos> {
 }
 
 fn env(seed: u64, max_days: u32) -> AdventureEnv {
-    AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&DUEL_SETUP), seed, max_days).unwrap()
+    AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&DUEL_SETUP), seed, max_days)
+        .unwrap()
+        .endless()
 }
 
 fn acting(env: &AdventureEnv) -> PlayerId {
@@ -1037,7 +1040,7 @@ proptest! {
                 (setup, vec![monster])
             }
         };
-        let mut env = AdventureEnv::new(rules.clone(), setup, seed, 0).unwrap();
+        let mut env = AdventureEnv::new(rules.clone(), setup, seed, 0).unwrap().endless();
         let charts = if kind == 4 { towns::entrances(env.state()) } else { charts };
         let players = u8::try_from(env.state().players()).unwrap();
         let seats: Vec<Seat> = (0..players)
@@ -1110,7 +1113,15 @@ proptest! {
             let mut events = Vec::new();
             let result = env.step_with(seat, action, &mut events);
             if legal {
-                prop_assert_eq!(result, Ok(StepResult { done: false, truncated: false }));
+                prop_assert_eq!(
+                    result,
+                    Ok(StepResult {
+                        done: false,
+                        truncated: false,
+                        result: None,
+                        defeated: Players::NONE,
+                    })
+                );
             }
             match result {
                 Ok(_) => {
@@ -1304,6 +1315,7 @@ fn record(seed: u64, agent_seed: u64, max_days: u32) -> replay::Replay {
         max_days,
         max_steps: 0,
         checkpoint_every: 10,
+        endless: true,
     };
     replay::Replay::record_random(&FAITHFUL, Arc::clone(&DUEL_SETUP), duel_map(), options).unwrap()
 }
@@ -1334,6 +1346,7 @@ fn a_recorded_game_is_the_rollout_and_verifies() {
             max_days: 0,
             max_steps: 4,
             checkpoint_every: 0,
+            endless: true,
         },
     )
     .unwrap();
@@ -1341,9 +1354,10 @@ fn a_recorded_game_is_the_rollout_and_verifies() {
     assert_eq!(short.verify(&FAITHFUL, &duel_map(), &DUEL_SETUP), Ok(()));
 }
 
-/// E10 decision 26, the fixtures' switch: the env's games are endless until E10 T6, and so are
-/// the replays it records; a scripted game recorded endless says so and verifies as endless
-/// alone (the flag is in the state's hash), one recorded plainly as plain alone.
+/// E10 decision 26, the fixtures' switch: an endless env's games are endless, and so are the
+/// replays it records ([`replay::RecordOptions::endless`], E10 T6b); a scripted game recorded
+/// endless says so and verifies as endless alone (the flag is in the state's hash), one recorded
+/// plainly as plain alone.
 #[test]
 fn an_endless_replay_verifies_as_endless_alone() {
     assert!(env(1, 0).state().is_endless());
@@ -1530,7 +1544,7 @@ fn a_path_of_the_players_own_choice_steps_and_replays() {
         seed: 1,
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         players: Vec::new(),
-        endless: true, // the env's game (endless until E10 T6)
+        endless: true, // the env's fixtures' switch (E10 decision 26)
         commands: vec![(Actor::Player(player), own)],
         checkpoint_every: 0,
         checkpoints: Vec::new(),
@@ -1596,6 +1610,7 @@ fn a_record_needs_a_limit() {
         max_days: 0,
         max_steps: 0,
         checkpoint_every: 0,
+        endless: true,
     };
     let none =
         replay::Replay::record_random(&FAITHFUL, Arc::clone(&DUEL_SETUP), duel_map(), options);

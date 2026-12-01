@@ -1523,13 +1523,19 @@ numeric  = "integer"
 id       = "GAM-TEM-001"
 title    = "The teams come from the map; no diplomacy"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "Each player's team is the map's code for its colour when the map defines teams, else its own index (every colour its own team, E10 decision 2); the teams must be dense (each below the number of players, every team below the highest used held by a player; else the build refuses the setup, `h3_adventure::SetupError::Team`). No command changes a team during play: there is no diplomacy. The players of one team are allies (`AdventureState::allied`: a player with itself included, the original's players_same_team); every rule naming the team reads them (ADV-VIS-006, ADV-BON-009, ADV-OWN-001, ADV-DWL-004, ADV-GAR-003, -004, ADV-SHY-003, ADV-MIN-002, ADV-BNK-003, ADV-TEL-003). E10 T3a (`PlayerSetup::team`, `h3_map::import`; the adventure's static map holds the teams by player, the game's players their team)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 6; docs/exe/map.toml): player_team 0x4A5960 reads a colour's team byte (game +0x1F879), players_same_team 0x5296D0 compares two colours' bytes (both valid; a colour with itself counts); 85 functions read the bytes and none writes them during play"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-4 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): the map's teams in the game's team bytes (Red and Blue 0, Tan 1), Red and Blue allies throughout the part (the meeting, the town, the fog, Town Portal); parts a, b and d, without teams, each colour its own (0 to 7)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1554,13 +1560,19 @@ numeric  = "integer"
 id       = "GAM-TEM-002"
 title    = "A team shares one explored layer"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "Every reveal goes to the player's team: the adventure keeps one explored layer per team (amends ADV-FOG-003, where a reveal went to its player alone), which every reveal of a member writes (a step's, a placement's, a flag's, a town's, a jump's, a door's, the Cartographer's, strict-fixed's new day's, the failed casts' tiles) and every member reads, its fringe the team's; who sees an object, a hero or a tile is tested on each player's team layer. With fixed teams the members' layers of the original are always equal, so one layer a team gives the same views. E10 T3a (`AdventureState::explored`; adventure state hash v31)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 6, 'The fog'): reveal_disk 0x49D160 writes the revealing player's bit and every bit of its team (a step's 0x48106B, a placement's, a town's, the Cartographer's reveal_terrain_mask 0x4CA240); the Cover of Darkness hides from every player but the town owner's team (hide_disk 0x49D3D0, inferred)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-4 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Blue's explored tiles grew by Red's walk east over the box Blue had not explored (none before, the walk's disk after)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1579,13 +1591,19 @@ numeric  = "integer"
 id       = "GAM-TEM-003"
 title    = "An ally's hero is met; onto it only gifts"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "A step toward a hero of the visitor's team that is another player's, an ally's, meets it as an own one (GAM-MET-001: from the tile before, off a town's entrance or on it as its town's visitor, a gate's pair; never a battle, GAM-BAT-004 being another team's). The meeting is the visitor's owner's decision (GAM-DEC-003: `MeetingOpened` to it alone), the Scholar's as between one's own (HER-SPL-007; each hero's lessons told to its owner). While it is open the visitor's owner sees the ally's hero's details whole and its army (`HeroInfo::details`, `HeroInfo::army`: the exchange screen's other hero; the user's call at E10 T3b's start), told after the opening part by part (`MeetingPartSeen`, `MeetingPart`: the head, the stacks by slot, the skills, the worn artifacts by position, the backpack's, the spells); the close ends that view (of its details since E10 T3b2: its army stays, as every ally's hero's, GAM-TEM-004). Onto the ally's hero only gifts (D-82, E10 decision 16): a stack moved or split into an empty slot of its army (the original's `swap_army_move` 0x5B0DA0: an empty slot only; the adventure's one owner rule, ADV-GAR-003, the ally's hero a bar not the player's), the visitor's last stack staying (ADV-ARM-002); an artifact moved into an empty worn position or the backpack (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990). Every other command naming the ally's hero is refused with `AllyHero` (a stack or an artifact taken from it, one put onto an occupied slot or position, its formation, flag, assembly or disassembly), changing nothing and telling nothing. Each gift's change is told to the ally's owner as its own (`StackChanged`, `HeroChanged`) and to the visitor's owner, whose meeting shows it; the ally is not told the meeting. The listing (GAM-MAN-002) holds the gifts alone and none of the ally's hero's own commands. *Agent's call:* a split into an empty slot is a gift (the one owner rule's, D-61); the original's split dialog's target test not read. E10 T3b1 (`AdventureState`'s ally's bar, `GameState::check_gift`, `meeting_ally_of`; protocol v89)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 6, 'Heroes'; survey E08-army.md sections 2.3, 3.2, 5.2; docs/exe/map.toml): visit_hero 0x4A2800 meets a hero of the same team (game +0x1F879) before the town's visit and the battle; in the exchange only the local player's stacks and artifacts are picked up (swap_army_click 0x5AF2B0, swap_worn_click 0x5AF590, swap_backpack_click 0x5AF990); swap_army_move 0x5B0DA0 moves a stack to a team-mate's hero into an empty slot only; meeting_scholar 0x4A2940 as between one player's heroes"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-4 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red's step beside Blue's hero opened the exchange: Red's Angel into Blue's hero's empty slot 1 and Red's Centaurs Axe given; Red taking Blue's Archangels and Red's merge onto them refused, both armies unchanged"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1604,13 +1622,19 @@ numeric  = "integer"
 id       = "GAM-TEM-004"
 title    = "A team sees its heroes' armies exact and its players' teams"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "A viewer sees each hero of an ally (a player of its team not itself) that it sees on the map (ADV-FOG-004, -005) with its army exact by slot (`HeroInfo::army`, in `GameObservation::heroes` and `GameReveal::heroes`: the original's hero popup at its top level for the owner's team, level 2 as Visions 2), never its details (experience, skills, artifacts, spells: the owner's, and the open meeting's visitor's, GAM-TEM-003) nor its movement points (ADV-FOG-006). Each slot of a hero's army that a command changes is told to each ally of its owner that sees the hero, with what it holds now (`HeroStackSeen`, to that ally alone; a hero not on the map before the command, hired, freed or out of a garrison, has each of its stacks told), once at the command's end for a sink that keeps events, in hero, slot and player order, after the command's other events and before the owners' diff (`MovementChanged` first; SRV-Q26 (b)'s rule); a game where no player has an ally takes no snapshot and tells none. Every viewer sees each player's team (`PlayerView::team`, public as the original's kingdom panel's and scenario dialogs' allies flags): the setup's, a map without teams giving each player its own index (GAM-TEM-001). The towns', the map garrisons' and the mines' team views are T3a's (TWN-VEW-002, ADV-GAR-006, ADV-OWN-003). *Agent's calls:* the change told by a new game event, per ally, at the command's end (the precedent of `OwnHeroes`' diff) rather than at each change; a gift's slot told to the visitor's owner by its `StackChanged` (GAM-TEM-003) is told again by this diff, kept (idempotent, the meeting's own event unchanged). E10 T3b2 (`TeamArmies`, `AdventureState::has_allies`, `allies_seeing`; protocol v91)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 6, 'Views'; docs/exe/map.toml): hero_popup 0x416590 (0x4166A4 to 0x4166EC) shows level 2, the exact army (hero_displayed_army 0x52EAD0), when the hero's owner is on the viewing player's team (0x4166BB), as for Visions 2 or more; the kingdom panel's and the scenario dialogs' allies and enemies flags (status_kingdom_create 0x452B80, scenario_team_flags 0x585300)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-4 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Blue's hero's popup for Red showed its army's count as the number (3 Archangels), as an own hero's"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1622,13 +1646,19 @@ numeric  = "integer"
 id       = "GAM-END-001"
 title    = "A player with no hero and no town is defeated at a check"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "At each check (GAM-END-006), every player not defeated is counted in id order by its heroes (on the map, a town's visitor too, and its towns' garrison heroes; a prisoner is nobody's, a tavern's heroes the pool's) and its towns: with no hero and no town it is defeated (`Defeat { day, why: NoHeroNoTown }`, GAM-END-003), whatever its days. A player with a town is never eliminated by the check (its days cleared, GAM-END-002); one with towns and no hero plays on. The original tells GENRLTXT 96 to the viewing player, else GENRLTXT 6 with the colour's crest: the clients' boxes from `PlayerDefeated` (design note §15). The fixtures' switch (`GameState::endless`, E10 decision 26) runs the check but defeats nobody. E10 T4 (`GameState::check_end`, `holds_town`, `has_hero`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 2; docs/exe/map.toml): scenario_condition_met 0x4F2CE0's colours' loop 0x4F2D87 to 0x4F2FA2 reads the player record's hero count (+0x1; a garrison hero not counted, its town held) and town count (+0x3E) for each colour not defeated (game +0x1F636): 0 and 0 calls player_defeated 0x4F11A0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1b.md and -run2.md, GAM-1-3 (stamp 606ad95f, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Tan, a computer without a town, lost its last hero to Red's battle: GENRLTXT 6 with Tan's crest after the battle, Tan out (heroes 0, towns 0); experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-5 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Tan, its town taken by Blue, lost its last hero: GENRLTXT 6, Tan out; experiments/results/E10-batch-GAM-1d.md and -run2.md, GAM-1-7 (stamp dd214ffc, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red, without a town, lost its last hero attacking Tan's in its own turn: GENRLTXT 96, Red out (the turn's flow against the engine, A-58: E10 decision 30, ADV-QUIRK-62); experiments/results/E10-batch-GAM-1e.md and -run2.md, GAM-1-8 (stamp 29d12fb3, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Blue, without a town, out by its hero's loss"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1649,13 +1679,19 @@ numeric  = "integer"
 id       = "GAM-END-002"
 title    = "Seven of its own turns without a town defeat a player"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "A player not defeated with heroes and no town at a check whose days were not counting has them set to 7 (`days_without_town`, the original's record +0x3D; `LastTownLost` told to it: the clients show GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`); at each of its turn ends, after that end's check, its days are lowered by one when above 0 (every player's, a computer's too; none once the game is over); at each of its turn starts with days counting, after its timed and town events, `DaysLeft { days }` is told to it (the clients' ArrayTxt 128, 129 at 1); at a check with its days at 0 and still no town it is defeated (`DaysOut`; the clients' GENRLTXT 8 or 9, in practice 9 with its own name, A-56, `ADV-QUIRK-60`). A town held at a check clears the days (a reset tells nothing). So a start without a town sets 7 at the first End Turn's check and shows 6 to 1, a town lost in an enemy's turn sets 7 silently and shows 7 to 1: seven of its own turns either way, the defeat at the first check after the seventh turn's end (D-80: the original's moment, VCMI defeats at that turn's end). The days are the player's own in the observation (`GameObservation::days_without_town`). The fixtures' switch keeps the days but defeats nobody. E10 T4 (`DAYS_WITHOUT_TOWN`, `count_down`, `tell_days_left`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 2): the check's table (+0x3D set to 7, cleared to -1 by a town, 0 defeats); next_player_turn 0x4C6FE0 lowers the outgoing player's +0x3D after its own check (0x4C7019, 0x4C7133 to 0x4C7147); player_turn_start 0x4CC7D0's box ArrayTxt 128 or 129 after the turn's events (0x4CC8DA to 0x4CCA87); recorded: the map client lane's game-week (Blue banished on day 8)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1a.md and -run2.md, GAM-1-1 (stamp 8c5075d0, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red, human, with a hero and no town from the start: no box at the game's first turn start, GENRLTXT 7 at its first End Turn (days 7, then 6 after the turn's end), ArrayTxt 128 at its day-2 to day-6 starts with 6 to 2, ArrayTxt 129 on day 7 (1), days 0 after its seventh End Turn and out at Blue's day-7 start (GENRLTXT 9, A-56); experiments/results/E10-batch-GAM-1b.md and -run2.md, GAM-1-2 (stamp 606ad95f, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red's town captured in Blue's day-1 turn: days 7 at once, no box (A-55); 7, 6, 5 at its day-2 to day-4 starts; cleared by the neutral town taken on day 4 (no box on day 5); 7 again after Blue's capture on day 5, shown at Red's day-6 start"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1669,13 +1705,19 @@ numeric  = "integer"
 id       = "GAM-END-003"
 title    = "A defeated player's things go neutral and it leaves every loop"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "A player defeated at a check (GAM-END-001, -002) has, in the original's order: its defeat set (the day, why; public in `PlayerView::defeated`) and `PlayerDefeated` told to every player; its own open decisions and held rests dropped (*agent's call*: a level-up it won in an enemy's turn would hold the game); its Shipyards, then its mines and Lighthouses (their guards kept), dwellings (the towns' dwelling counts following; ADV-OWN-004 for the objects) and map garrisons (their armies kept) made neutral, each in object order and told as `ObjectFreed` to the players that see it and to the old owner, each freed garrison's view told as after a capture; its heroes from the last of its list to the first off the map into the pool by E09's leave (`HeroRemoved`, a boat freed, one creature of the first starting stack, spell points full, artifacts kept); its two tavern offers freed into the pool (a returned hero too; `TavernOffered` with none for each slot emptied). Not touched: its treasury, its marks, its artifacts on the map, its towns (it holds none). When its turn is running it ends at once (`TurnEnded`), the group's turn going on with the others; when nobody of the group acts the turn passes on in the same command. From then it acts no more (`NotYourTurn`; a system command for it `Defeated`) and is in no loop over the players: the turn order, the day's income, the week's tavern heroes, the Thieves' Guild's rows (`ThievesGuildView::of` lists the players shown), the market's recipients (a transfer to it refused, `MarketError::Recipient`). The computer's own readers are E31's. E10 T4 (`GameState::defeat`, `defeat::steps`, `AdventureState::free_owned`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 3, player_defeated 0x4F11A0 read whole): battle_retreated and battle_surrendered cleared, the defeated byte set (game +0x1F636 + colour), set_shipyard_owner 0x4C6A30, set_mine_owner 0x4C66E0, set_dwelling_owner 0x4C67B0, garrison_set_owner 0x4C6960 with -1, hero_leave_game 0x4D9EC0 from the list's last, the two tavern offers (+0x28, +0x2C) freed; the defeated bytes' readers next_player_turn 0x4C70BB, player_daily_income 0x4B8B03, new_day_week_events 0x4C8A85, thieves_guild_fill 0x5DDDB9, market_window_run 0x5EA315"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1a.md and -run2.md, GAM-1-1 (stamp 8c5075d0, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red's hero gone at its defeat, the game going on; experiments/results/E10-batch-GAM-1b.md and -run2.md, GAM-1-3 (stamp 606ad95f, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): after Tan's defeat its sawmill, Lighthouse, Guardhouse (its 14 Pikemen to hire kept), garrison (its 5 Pikemen kept) and Shipyard owned by none; its hero in the pool with one Pikeman and its artifacts, then offered in Blue's tavern; its two offered heroes freed (its offer slots not cleared, which the engine empties: no difference in play)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1694,13 +1736,19 @@ numeric  = "integer"
 id       = "GAM-END-004"
 title    = "The game ends by conquest when one team is left with a human"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "After a check's eliminations, with `left` the players not defeated: when `left` is one team and a human is among it, the game is over (`GameResult { winner: Some(team), why: Conquest }`; the clients show GENRLTXT 660 to its humans; a defeated ally is of the winning team, the clients decide what it shows). A game built with one team (one player alone, or every player allied) ends so at its first check (E10 decision 27, the original's verdict). A game built with no human player (a flag of the build, so a hand-over's cleared flags do not count) plays to one team, which wins by conquest without a human (*agent's call*, design note §12). Increment 2's special conditions come before it. The fixtures' switch gives no verdict. E10 T4 (`verdict`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.2): the verdict 0x4F2FF4 to 0x4F3299, no enemy of the viewing player's team left: victory_by_conquest 0x69951C, the end with the result 1, GENRLTXT 660"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1c.md and -run2.md, GAM-1-5 (stamp ca748e9e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red and Blue allied humans, Tan's last town and hero taken by Blue: GENRLTXT 6 for Tan, then GENRLTXT 660 and the end with the result 1 (won)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1714,13 +1762,19 @@ numeric  = "integer"
 id       = "GAM-END-005"
 title    = "The game ends when no human is left"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "After a check's eliminations, when no player among `left` (those not defeated) is human, the game is over (`GameResult { winner, why: NoHumanLeft }`), the winner the one team left when `left` is one team (computers only), else none; nobody left ends any game without a winner (*agent's call*). The original's end once no colour a human plays is in the game, whatever computer teams remain (D-84; the human's screen the original's loss either way). A game built with no human never ends by this rule (GAM-END-004). E10 T4 (`verdict`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.2): with no colour not defeated a human here, the end with the result 0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1d.md and -run2.md, GAM-1-6 (stamp dd214ffc, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Red out (GAM-1-7), then Blue, the last human, lost its last hero in its turn: GENRLTXT 96 and the end with the result 0 (lost), Tan, a computer, still in the game"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1732,13 +1786,19 @@ numeric  = "integer"
 id       = "GAM-END-006"
 title    = "The game checks its end at the original's moments"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The check (eliminations in id order, GAM-END-001 and -002, then the verdict, GAM-END-004 and -005) runs (1) after every command and system command the game accepted but `EndTurn` (the player's and the system's), whatever the sink, after the command's rests and the command-end tells, so `GameOver` is its last event; (2) at each turn's end after `TurnEnded` and before the outgoing player's count-down; (3) at a human player's turn start after `TurnStarted` and before the turn's timed events, never at the game's first turn (A-57, `ADV-QUIRK-61`: a start without a town is warned at the first End Turn); a computer's turn start runs none. It is idempotent, does nothing once the game is over, and none while a battle decision is open (*agent's call*: the engine's battle spans several commands where the original's is one action, which its check follows; the command that ends it is checked). So a days' defeat lands at the first check after the seventh turn's end: the next player's turn end, a human's turn start, or the next player's first command. A game made endless (the fixtures' switch, E10 decision 26: `GameState::endless`, `h3 adventure run --endless`, replay format v32's `endless`) runs every check and keeps the days but defeats nobody and gives no verdict; a hosted or shipped map's game never is. E10 T4 (`check_end`; `apply`, `end_turn`, `start_group`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 4.1): scenario_condition_met 0x4F2CE0's 37 calls, after everything that can change a hero's or a town's count or an owner, at each turn's end in next_player_turn 0x4C6FE0 (0x4C7019) and at a human's turn start in player_turn_start 0x4CC7D0 (0x4CC831); play_run 0x4EFC58 runs no check at the first turn's start"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1a.md and -run2.md, GAM-1-1 (stamp 8c5075d0, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): no check's box at the game's first turn start (A-57); Red's days set at its first End Turn's check; Red out at the next check after its seventh End Turn, Blue's (a human's) day-7 turn start; experiments/results/E10-batch-GAM-1b.md and -run2.md, GAM-1-3 (stamp 606ad95f, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): Tan out at the check after Red's battle"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]
@@ -1762,4 +1822,22 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md section 13 (every open decision dropped: agent's call); ADR-0004 (a rejected command changes nothing)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-END-008"
+title    = "The host hands a human player's colour to the computer"
+context  = "game"
+status   = "implemented"
+summary  = "The trusted host alone (`GameCommand::System(SystemCommand::HandOver { player })`, ADR-0017 point 2's removing a player; a player's is `SystemOnly`) hands a human player's colour to the computer, as the original's network game gives a dropped seat's colour to the computer player without defeating it: the player's `human` flag is cleared and `PlayerHandedOver { player }` told to every player (the clients' GENRLTXT 470 chat line), then the end is checked (GAM-END-006), so the last human handed over ends a game built with humans for want of a human (GAM-END-005: `human_at_build` stays as built). Its turn, its open decisions and its pieces stay as they are: the host plays the colour on with its other system commands (GAM-SYS-001 to -003; with E31 the original's computer player). Every reader of the flag takes the colour as a computer's from then: a battle started later (GAM-BAT-010, BAT-MOR-004's human side; one already open keeps its sides), the verdict, its turn start's check, its timed and town events. Refused, changing nothing, after the end (`GameOver`, first), while another player's level-up holds the game (`WaitingForLevelUp`, as every system command for another player), for a defeated player (`Defeated`), a player not in the game (`UnknownPlayer`) and one that is not human (`NotHuman`: a computer's colour, or one handed over already). The host's policy (when a seat that leaves is handed over) is the server's. E10 T6a (`GameState::hand_over`, `system.rs`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-teams.md section 5): network_player_drop 0x556430 announces a dropped seat (GENRLTXT 470, \"%s left the game.\") and keeps its colour in the game, played by the computer, not defeated; the original has no resignation in a single scenario or the hot seat"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 15 (D-83: a removed player's colour goes to the computer player; the engine's half SystemCommand::HandOver); E10-design.md section 14 (NotHuman: agent's call)"
   confidence = "high"

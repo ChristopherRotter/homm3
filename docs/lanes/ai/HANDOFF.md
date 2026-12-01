@@ -32,7 +32,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t3a` (T3a; its number in the session entry below). Merged:
+- **Open pull requests:** #1305 (`ai/e31-t3a`: T3a; the local original-data sweep's result in its
+  comments). Merged:
   #1287 (T3, the checkpoint and increment 3's cut), #1283
   (`shared/e31-i3`: the original-data examples by scope, the README's row, ADR-0030's notes), #1273 (T2k), #1269 (the README's row, increment 2 closed), #1254
   (T2j), #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f), #1197 (T2e), #1192,
@@ -87,7 +88,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   built it; a server restart ended the worker after its last commit, the main session finished
   (the docs, the bench, the PR). The setup's full baseline stopped at its last step (original data)
   to free the disk; `h3-map`'s flaky view property and the lane-only encounters bench's drift found
-  on `master` (the adventure lane's inbox; re-baselined).
+  on `master` (the adventure lane's inbox; re-baselined). `master` was red on `h3-sim`'s town-map
+  play test since #1288: the battle lane's #1292 disabled it (AI-STUB-27, the user's decision; the
+  restructuring is in the inbox); T3a's stubs became AI-STUB-28 and -29.
 
 ### 2026-12-01 — E31 T3: increment 2's checkpoint, increment 3's cut
 

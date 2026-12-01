@@ -3,8 +3,9 @@
 //! own functions and validated by it: the map read and imported again (`h3_map::import`), each
 //! colour's human flag, faction choice and starting hero's pick set from its record, the
 //! difficulty. What the setup has no field for (the players' names, the bonus and the handicap,
-//! E10's; the turn's duration, the hot seat's clock) is kept beside it ([`Game`]) for E24 M5,
-//! which builds and hosts the game (the map client lane's inbox).
+//! E10's; the turn's duration, the hot seat's clock) is kept beside it ([`Game`]); the game is
+//! handed to the map client's play ([`Game::for_play`]: E24 M5 T2b's API, E27's "Begin calls
+//! play"), which hosts it.
 //!
 //! - **Who is human** (§3.9; ADV-Q27's default the import's): a colour a human record holds and
 //!   the import lets a human play; the others the computer's (E13's turns: decision 6). A human
@@ -31,7 +32,7 @@ use h3_view::shell::scenario::{Begun, Bonus};
 /// validated.
 pub const STEPS: u8 = 3;
 
-/// A game begun: the engine's validated setup and what it has no field for, kept for E24 M5.
+/// A game begun: the engine's validated setup and what it has no field for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Game {
     /// The map's file.
@@ -44,8 +45,26 @@ pub struct Game {
     pub bonuses: [Bonus; 8],
     /// Each colour's handicap, red first (E10's: `CLT-STUB-10`).
     pub handicaps: [u8; 8],
-    /// The turn's duration (`turndur.txt`'s record; the hot seat's clock: `CLT-STUB-11`).
+    /// The turn's duration (`turndur.txt`'s record): play's session's clock (`CLT-STUB-11`
+    /// lifted with play's call).
     pub duration: u8,
+}
+
+impl Game {
+    /// The game as play takes it (`h3_map_client::play::Game`, E24 M5 T2b's API): the map the
+    /// installation copy `install` holds ([`map_path`]), the setup, the names by colour, the
+    /// turn's duration and the game's `seed` (the shell's draw). The bonuses and the handicaps
+    /// stay the shell's: play has no field for them (E10's: `CLT-STUB-9`, `CLT-STUB-10`).
+    #[must_use]
+    pub fn for_play(&self, install: &Path, seed: u64) -> h3_map_client::play::Game {
+        h3_map_client::play::Game {
+            map: map_path(install, &self.file),
+            setup: self.setup.clone(),
+            names: self.names.clone(),
+            duration: self.duration,
+            seed,
+        }
+    }
 }
 
 /// The path of the map file `file`: the installation copy's `Maps`' (E27 M3 T7: a replay builds
@@ -194,6 +213,39 @@ mod tests {
         assert!(refused.contains("computer alone"), "{refused}");
     }
 
+    /// E27, "Begin calls play": the game handed to play whole: the installation's map, the
+    /// setup, the names by colour, the duration (`CLT-STUB-11` lifted) and the shell's seed.
+    #[test]
+    fn a_begun_game_is_handed_to_play_whole() {
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let map = fixture("e08-duel-36.h3m");
+        let imported = h3_map::import(&map, &rules).unwrap();
+        let first = imported.players.iter().find(|p| p.human).unwrap().colour;
+        let mut records = [NONE; 8];
+        records[usize::from(first)].colour = Some(first);
+        let mut names: [Option<String>; 8] = Default::default();
+        names[usize::from(first)] = Some("A".into());
+        let begun = Begun {
+            file: String::from("e08-duel-36.h3m"),
+            difficulty: 1,
+            records,
+            names: names.clone(),
+            duration: 3,
+        };
+        let begun_game = game(setup(&map, &begun, &rules).unwrap(), &begun);
+        let played = begun_game.for_play(Path::new("/install"), 0x1234);
+        assert_eq!(
+            played,
+            h3_map_client::play::Game {
+                map: PathBuf::from("/install/Maps/e08-duel-36.h3m"),
+                setup: begun_game.setup.clone(),
+                names,
+                duration: 3,
+                seed: 0x1234,
+            }
+        );
+    }
+
     /// `adv-begin`'s choices on Arrogance (red Castle, its first hero, gold; Normal) and
     /// `adv-hotseat-begin`'s on A Warm and Familiar Place (two humans): each setup validates, the
     /// humans the records' colours, the rest the computer's.
@@ -237,6 +289,11 @@ mod tests {
         let game = game(setup, &begun);
         assert_eq!(game.bonuses[0], Bonus::Gold);
         assert_eq!(game.file, "Arrogance.h3m");
+        // Play's game: the installation's map, the same setup, the shell's seed.
+        let played = game.for_play(&install, 7);
+        assert_eq!(played.map, install.join("Maps/Arrogance.h3m"));
+        assert_eq!(played.setup, game.setup);
+        assert_eq!(played.seed, 7);
         // A pick of a computer's is none; a hero type no offer has is the engine's refusal.
         let mut computer = begun.clone();
         computer.records[0].colour = None;

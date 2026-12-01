@@ -479,6 +479,9 @@ pub enum GameCommandError {
     /// The game is over (GAM-END-007; E10 T4, design note §13): every command and system command
     /// is refused.
     GameOver,
+    /// A hand-over of a player that is not human (GAM-END-008; E10 T6a, design note §14: a
+    /// computer's colour, or one handed over already).
+    NotHuman(PlayerId),
 }
 
 /// Why the game refuses a cast on the adventure map (GAM-SPL-001, ADV-SPL-001; E08 T142a,
@@ -564,6 +567,7 @@ impl fmt::Display for GameCommandError {
             Self::Cast(error) => write!(f, "{error}"),
             Self::Defeated(p) => write!(f, "player {} is defeated", p.raw()),
             Self::GameOver => f.write_str("the game is over"),
+            Self::NotHuman(p) => write!(f, "player {} is not human", p.raw()),
             Self::AllyHero(hero) => write!(
                 f,
                 "hero {} is an ally's: only gifts into its empty places",
@@ -1329,6 +1333,13 @@ pub enum GameEvent {
         player: PlayerId,
         /// Why.
         why: DefeatReason,
+    },
+    /// A human player's colour was handed to the computer (GAM-END-008; E10 T6a, design note
+    /// §14, §15): told by the host's hand-over before its check. Public; the clients show
+    /// GENRLTXT 470's chat line with the player's name.
+    PlayerHandedOver {
+        /// The player.
+        player: PlayerId,
     },
     /// The game ended (GAM-END-004, -005, -007; design note §13, §15): told last by the check
     /// that ended it. Public; the clients show GENRLTXT 660 to a winning human, then the end

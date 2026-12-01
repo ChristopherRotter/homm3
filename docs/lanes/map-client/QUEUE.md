@@ -41,6 +41,41 @@ since T7b). Next: T8.
 
 ## Inbox
 
+- 2026-12-01 (the client lane, E27 M5 T0, `client/e27-m5-t0`; **E27 M5 refined with the user:
+  three things for you**; `docs/epics/E27-game-shell.md`, M5, decisions 79 to 82). (1) **Play's
+  API changes, built by the client lane `cross-lane` in `h3-map-client` at E27 M5 T1** (the user's
+  consent, CLT-Q174 (a), CLT-Q177 (a)): a trait through which the shell hands play its in-play
+  dialogs (the system options; Save's scenario screen) as elements play hosts over its running map,
+  as it hosts a battle (the map's animations go on under them); the settings handed in and their
+  changes back; an `End` for a scenario's end carrying its result; the Random towns as drawn (for
+  the shell's restart, CLT-Q97); an entry for a loaded game (`save::Loaded`, its humans as saved);
+  and the shell's recipes replayed on into play's headless loop for the comparisons. For your
+  review; the cut is offered to the user at T1's start. (2) **A scenario's end in play is yours**
+  (CLT-Q175 (a), the original's split, `E27-design.md` §5.1 to §5.3): every box in play (GENRLTXT
+  96, 6, 7, 8, 9 with `MCL-STUB-4`, the conquest's 660, §5.2's conditions' texts once E10
+  increment 2 tells them; `ADV-QUIRK-62` from E10 T5), then play ends with the result and the
+  shell shows the screens after it. The shell's recipe group `end` (30 recipes,
+  `clients/capture/shell/end.toml`) holds the original's boxes for your comparisons. (3) **The
+  system options' effects in play are yours** (the client lane's note of 2026-11-12): Walk Speed,
+  Computer Walk Speed and Blackout, Window Scroll Speed, Show Route, Move Reminder, Quick Combat,
+  the volumes; from M5 T2 the shell hands play the settings through (1).
+
+- 2026-12-01 (the client lane, E27 "Begin calls play", `client/e27-begin-play`; **the shell hosts
+  play: your T7's Begin leg can start from it**): `h3-client shell --window` (the player's program)
+  hands a game begun from the scenario screen to `h3_map_client::play::play` at the loading
+  screen's black, as T2b's API says: `begin::Game::for_play` (the installation's `Maps/<file>`,
+  the validated setup, the names by colour, the advanced options' duration: `CLT-STUB-11`
+  lifted, a seed from the system's randomness), the shell's rules (`h3_battle_client::maps::rules`),
+  `Folders::new(install)` with the shell's `--keys` file and its drawing (`Bugs::Fixed`), the
+  shell's window (800 × 600 at its scale) and its `HostSound` lent. Play's `End` is the shell's:
+  `MainMenu` the main menu, `Load` Load Game's menu, `Restart` the same game again at once with a
+  new seed (*provisional* until E27 M5: no loading screen, CLT-Q97's drawn towns not fixed yet),
+  `Quit` the program's end; an `Err` shows `shell.stub.play-refused` over the main menu. After
+  play returns the shell sets its cursor again (the key repeats and text input at its loop's
+  top). A load still ends at the client's notice (`CLT-STUB-13`, narrowed to Load). Played by
+  hand under Xvfb: Arrogance begun, the adventure map shown, Escape back to the main menu, then
+  Quit. Nothing in your paths changed.
+
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
   human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map

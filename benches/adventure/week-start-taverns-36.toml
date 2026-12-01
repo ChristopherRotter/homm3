@@ -12,6 +12,7 @@ description = "E09 T40b (decision 159, the town epic's design note §78: the wee
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-taverns-36.h3m",
     "--workload",

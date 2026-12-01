@@ -18,7 +18,9 @@ const BLUE: PlayerId = PlayerId::new(1);
 fn a_revisit_is_its_hero_slots_entry_with_tile_0_alone() {
     let rules = &*FAITHFUL;
     let setup = shipyard_setup(rules, 1);
-    let mut env = AdventureEnv::new(rules.clone(), Arc::clone(&setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(rules.clone(), Arc::clone(&setup), 1, 0)
+        .unwrap()
+        .endless();
     let yard = shipyards(&setup)[0];
     let hero = hero_in_slot(env.state(), RED, 0).unwrap();
     assert!(!legal_entries(&env, RED).contains(&REVISIT_BASE));

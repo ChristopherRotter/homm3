@@ -340,3 +340,23 @@ fn a_message_is_cut_at_a_character_boundary() {
         assert_eq!(buffer[0], 0);
     }
 }
+
+/// E18 T4: a scenario's ranking and game options reach the compile: the built-in packs declare
+/// no options, so one is refused as unknown, and a ranking of the enabled pack plays as without.
+#[test]
+fn a_scenario_compiles_with_its_ranking_and_options() {
+    let skirmish = h3_pack_battle::SYNTHETIC_SKIRMISH;
+    let with = |extra: &str| skirmish.replacen("[scenario]\n", &format!("[scenario]\n{extra}"), 1);
+    let err = create(&with("options = { \"option.synthetic.none\" = true }\n"), 4).unwrap_err();
+    assert!(err.starts_with("packs: "), "{err}");
+    let err = create(&with("ranking = [\"sod\"]\n"), 4).unwrap_err();
+    assert!(err.starts_with("packs: "), "{err}");
+    let ranked = create(&with("ranking = [\"synthetic\"]\n"), 4).unwrap();
+    let plain = create(skirmish, 4).unwrap();
+    // SAFETY: live handles, each destroyed once.
+    unsafe {
+        assert_eq!(h3_env_state_hash(ranked), h3_env_state_hash(plain));
+        h3_env_destroy(ranked);
+        h3_env_destroy(plain);
+    }
+}

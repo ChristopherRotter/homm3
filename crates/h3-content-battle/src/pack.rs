@@ -13,6 +13,7 @@ use h3_content::{ContentKey, PackManifest};
 
 use crate::ability::AbilityDef;
 use crate::battlefield::BattlefieldDef;
+use crate::machines::WarMachineDef;
 use crate::siege::{SiegeDef, SiegeFieldDef};
 use crate::spell::{SpellAi, SpellMagic, SpellPolarity};
 
@@ -223,6 +224,8 @@ pub struct BattlePack {
     pub spells: Vec<BattleSpellDef>,
     /// Battle parameters, if this pack provides them.
     pub battle: Option<BattleParamsDef>,
+    /// War machines with a place of their own (`[[war_machine]]`, pack format v54, CT-4).
+    pub war_machines: Vec<WarMachineDef>,
 }
 
 impl BattlePack {
@@ -237,6 +240,7 @@ impl BattlePack {
             creature_overrides: Vec::new(),
             spells: Vec::new(),
             battle: None,
+            war_machines: Vec::new(),
         }
     }
 }

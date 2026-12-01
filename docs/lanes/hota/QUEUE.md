@@ -14,6 +14,17 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
+- 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`; **for your planning, nothing to
+  do now**): (1) **L1, the Cannon, is data either way** (E18's CT-4 to CT-6): a war machine's role
+  (shooting, ammo supply, first aid) comes from its flags and abilities, its place is its role's,
+  so without a row the Cannon (a shooter) takes the Ballista's place and a side fields one of
+  them; a `[[war_machine]]` row in the `hota` pack's `battle.toml` (`creature`, `position`; pack
+  format v54, `packs/README.md`) puts it beside the Ballista as a fourth kind. Its record order
+  (after its role's place) and the Ballista-only rules' reach (BAT-QUIRK-23 and Q-0004 apply to
+  every shooting machine) are to be read at its build; the hero's controls are by role
+  (Artillery). (2) CT-29: `h3-formats`' LOD reader refuses a hashed directory (a key at offset
+  12 other than 0 and `H3sprite.lod`'s 0x7E0213): `HotA.lod` goes through your own reader, as now.
+
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18 no longer blocks M2: ADR-0031 is accepted (Q61) and the shared core is
   built (the setup's ranking, game options, switches); M2 still waits for the base game's epics
   (decision 4). For T2b: the counts in ADR-0031 point 7's shape (a town's lines and steps; ports
