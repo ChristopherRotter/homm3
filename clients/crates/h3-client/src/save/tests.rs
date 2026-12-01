@@ -26,8 +26,8 @@ const NONE: Record = Record {
 /// An installation of the test's own (`tag` names it): its `Maps` holding the committed map
 /// [`DUEL`].
 fn install(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("h3-view-save-{tag}-{}", std::process::id()));
-    let maps = dir.join(crate::maps::MAPS);
+    let dir = std::env::temp_dir().join(format!("h3-client-save-{tag}-{}", std::process::id()));
+    let maps = dir.join(h3_battle_client::maps::MAPS);
     fs::create_dir_all(&maps).unwrap();
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
     fs::copy(fixture.join(DUEL), maps.join(DUEL)).unwrap();
@@ -84,7 +84,7 @@ fn record(install: &Path, game: &Game, rules: &GameRuleset) -> Replay {
 
 /// A save of [`begun`]'s game, its rules and installation.
 fn made(tag: &str) -> (Save, GameRuleset, PathBuf, Game) {
-    let rules = crate::maps::rules().unwrap();
+    let rules = h3_battle_client::maps::rules().unwrap();
     let install = install(tag);
     let game = begun(&install, &rules);
     let replay = record(&install, &game, &rules);
@@ -301,7 +301,7 @@ fn a_load_refuses_a_save_that_does_not_fit() {
     refused(&|s| s.replay.final_hash ^= 1, "after 60 commands");
     refused(&|s| s.replay.final_day += 1, "final day");
     // The map's file changed under the save.
-    let path = install.join(crate::maps::MAPS).join(DUEL);
+    let path = install.join(h3_battle_client::maps::MAPS).join(DUEL);
     fs::write(&path, b"another map").unwrap();
     refused(&|_| {}, "map.hash");
     // A map whose second colour the computer's alone: a save making it human is refused before
@@ -336,7 +336,7 @@ fn a_load_refuses_a_save_that_does_not_fit() {
     };
     let file = "alone.h3m";
     fs::write(
-        install.join(crate::maps::MAPS).join(file),
+        install.join(h3_battle_client::maps::MAPS).join(file),
         w::gzip(&w::write(&alone).unwrap()),
     )
     .unwrap();

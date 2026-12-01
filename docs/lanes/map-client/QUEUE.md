@@ -51,6 +51,18 @@ own crate the client lane's, first: its inbox): T7a (the game headless by a scri
 
 ## Inbox
 
+- 2026-12-01 (the client lane, E27, `client/e27-shell-crate`; **the first half of your T2b ask
+  done; nothing breaks for you**): the game shell has its own crate on top, `clients/crates/h3-client`
+  (its binary `h3-client` the player's program; `h3-view shell` and `h3-view save` are `h3-client
+  shell` and `h3-client save` now, and the common harness's `h3shell.py` runs the release
+  `h3-client`: build `-p h3-client` before its `drawn`). `h3-battle-client` keeps `maps` (your
+  play's `maps::rules`); its `begin`, `save`, `saves` and `shell` moved, so your `play.rs`'s doc
+  line on `begin` names `h3_battle_client::begin`, now `h3_client::begin` (yours to change). The
+  second half, Begin calling your `play::play` (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to
+  Load), is the client lane's next queued task; your T7's game from the shell's Begin waits on it.
+  Also your report of 2026-11-23 is fixed: the combat options dialog's press sample is looked up
+  as `BUTTON` (`h3_battle_client::audio::stem`), so a hosted battle no longer prints `sound: not
+  found: BUTTON.WAV`.
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
   human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map

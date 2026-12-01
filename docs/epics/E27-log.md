@@ -1945,3 +1945,41 @@ bounded jobs: three fresh reviewers one after another, one fixer in the clone (n
   `check.sh --no-coverage`, `drawn` of the scenario, advanced, multiplayer, menus and scores
   groups (as recorded), the gate and the client scope's verify with the original data passed
   again.
+
+## Before M5: the shell's own crate, `h3-client` (2026-12-01)
+
+- **The task:** the first half of E24 M5 T2b's ask of this lane (the queue's inbox of 2026-11-25,
+  archived verbatim in `QUEUE-ARCHIVE.md`: the shell out of `h3-battle-client` into a crate of its
+  own on top, calling play), cut by the user in two at the session's start: the crate now, Begin
+  calling play next (the queue's task "Begin calls play"). The crate's and the program's name
+  `h3-client` the user's (the agent's recommendation was `h3-shell`); *provisional*.
+- **Built:** `clients/crates/h3-client`, a library and `src/main.rs`, its binary `h3-client` the
+  player's program. `shell`, `begin`, `save`, `saves` and their tests moved as they were (git
+  renames), their `crate::` paths into the battle client's modules now `h3_battle_client::`
+  (`maps`, `window`, `videos`, `text`, `log`, `lods`, `audio`, `assets`). `maps` stays in the
+  battle client: the map client's play reads `maps::rules`. Made public for the shell:
+  `maps::MAPS`, `window::load_keys`, `window::write_whole`, `audio::clips`, `audio::mp3`.
+  `h3-view`'s `shell` and `save` commands are `h3-client`'s, their usage text as it was; what
+  they print says `h3-client shell`/`h3-client save` (the window's title too); a save's header
+  comment and the scores file's are kept as they were (a file's bytes do not change with a
+  crate's name). `h3-battle-client` no longer depends on `h3-sim`. The workspace's members, the
+  coverage gate's exclusions (`check.sh`: the new adapter crate left out as the battle client
+  is), `h3shell.py` (`H3CLIENT`, the release `h3-client`), the runbook's two lines, the README's
+  crates table and the shell's command, `TRAPS.md`'s two lines, `CLT-STUB-13`'s note.
+- **The inbox's small fix** (the map-client lane, 2026-11-23): the combat options dialog's press
+  sample, `[options] sound = "button.wav"` in `layouts/battle.toml`, was looked up as
+  `BUTTON.WAV` while the archives name it `BUTTON`, so its buttons pressed silently (hosted and in
+  `h3-view window`); now `audio::stem` (upper-cased, `.wav` left out, as the map client's
+  `sounds::stem`); the test `the_button_sample_is_looked_up_by_the_archives_name`.
+- **Gates:** clippy over the workspace's every target clean; the tests of `h3-client`,
+  `h3-battle-client` and `h3-view` with the data staged (`RUST_TEST_THREADS=1`): all pass
+  (`h3-client` 22, the battle client 195); `drawn` with the release `h3-client` by group (the
+  start's a recipe at a time): every recipe as recorded, 748 of 1 039 shots drawn, 740 exact, as
+  at M4 T6 (`scn-sort`'s 8 the ties; the options', end's and the loads' play shots M5's); the
+  real-asset gate passed; `cargo xtask verify --scope client --summary --with-original-data`: no
+  failing step (exit 2); `check.sh` as CI runs it (`H3_INSTALL` empty): every gate passed, the
+  coverage 100 % of lines and regions.
+- **The sandbox:** `sandbox-setup.sh` copied the engine's staged files only (the two bitmap LODs,
+  the text tables): the battle client's staged-data tests failed on a missing `H3sprite.lod` until
+  the staged `original-data/.` was copied in with `cp -rn`, as the lane HANDOFF's staging line
+  says.

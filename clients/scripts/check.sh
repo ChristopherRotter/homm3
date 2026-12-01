@@ -78,7 +78,11 @@ print("deny policy: as the engine'"'"'s")
 #                     library since so that the shell runs the map, as h3-battle-client was made;
 #                     the user, M5 T0): `h3-map-view window --check`, `drawn` and the harness
 #                     exercise it
-ignore='/src/bin/|/crates/h3-sdl/|/crates/h3-battle-client/|/crates/h3-map-client/'
+#   /crates/h3-client/
+#                     the game shell's adapters and the player's program (E27: the shell's own
+#                     crate, h3-battle-client's until then): `h3shell.py drawn` and the harness
+#                     exercise it
+ignore='/src/bin/|/crates/h3-sdl/|/crates/h3-battle-client/|/crates/h3-map-client/|/crates/h3-client/'
 if [ "$coverage" = true ]; then
     step "coverage (excluded: $ignore)"
     run 1 cargo llvm-cov --locked --quiet --workspace --all-targets \

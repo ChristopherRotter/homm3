@@ -1,0 +1,29 @@
+//! The game shell (E27): the main menu and every screen outside play, a game's begin and the
+//! saves, as the adapters around the pure shell (`h3_view::shell`), and the `h3-client` command
+//! line over them (`src/main.rs`), the player's program.
+//!
+//! The shell was `h3-battle-client`'s until E27's move into a crate of its own (E24 M5 T2b's
+//! agreement with the map-client lane; the user, E24 M5 T0: the shell on top). It sits above the
+//! battle client, whose adapters it draws and sounds with (the archives, the string catalogue,
+//! the window's key table, the sound, the scenario screen's maps and the game's rules:
+//! `h3_battle_client::maps`), so that it can call the map client's play
+//! (`h3_map_client::play::play`), which hosts the battles through the battle client: Cargo
+//! forbids the cycle the shell inside `h3-battle-client` would make. Nothing in the modules
+//! changed with the move but their paths and the program's name in what they print.
+//!
+//! - [`shell`]: `h3-client shell`, the shell's frame headless by words, a capture recipe's
+//!   steps replayed into frames, or in a window (E27 M2 T3a, T4).
+//! - [`begin`]: the scenario screen's choices made into the engine's `GameSetup` (E27 M3 T6).
+//! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
+//!   `h3-client save`, the harness's made saves (M4 T4b1).
+//!
+//! An adapter, not pure: it reads files and the archives, measures time, prints, runs threads and
+//! drives the window and the audio device through `h3-sdl`. Left out of the coverage gate as the
+//! battle client is (`clients/scripts/check.sh`); `h3shell.py drawn` and the harness exercise it,
+//! beside its own tests.
+#![forbid(unsafe_code)]
+
+pub mod begin;
+pub mod save;
+pub mod saves;
+pub mod shell;
