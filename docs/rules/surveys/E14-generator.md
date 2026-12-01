@@ -371,6 +371,35 @@ division (RMG-QUIRK-3), that range error, an unchecked cell off the map, an entr
 past the zone generators and an entrance below without an object listed (RMG-QUIRK-4); none is
 reached with the shipped tables.
 
+**The object generators as read and ported (T5c; RMG-OBJ-001 to -008).** The table above is
+harvested, not typed: `h3_formats::exe::rmg_generators` runs `rmg_object_generators_create` and its
+five constructors over values (the ~30 instruction forms they use decoded, any other refused; a
+conditional jump never taken, a forward jump taken, each loop's body once, the registers and
+locals its body writes made the loop's index at its first instruction; `crt_operator_new` starts
+an object, `pointer_vector_insert_one` 0x422F50, `pointer_vector_insert` 0x54D120 and
+`pointer_vector_push_back` 0x4E6500 append it): 126 records, the table's, each checked against its
+kind's shape, into SoD's `[generator]` (`object_generators`). The per-version counts are the
+immediates of the `setl; dec; and; add` walks: the creature rewards' 0x538BBC/0x538BBF (and the seer
+huts' 0x53A4CE/0x53A4D1, equal) 118 and 145, the dwellings' `mov edi` 0x539786 (80) and 0x539790
+(58), `rmg_hero_draw`'s 0x54B112/0x54B115 (and 0x54B14A/0x54B14D) 128 and 145; the creature
+rewards' thresholds the `cmp eax` at 0x5342A1, 0x5342CB, 0x5342EF (50, 12, 5), the seer huts'
+offset the `lea ecx, [esi + esi − 0xFA0]` at 0x534B70 (4000); the budgets 0x6824E0 and
+`dwelling_creatures` 0x63D570 (80) are tables. Readings that sharpen the above: a tent's and a seer
+hut's subtype is its prototype's index in the class group's vector (+0xD4's from the last,
++0x564's from the first), which the Keymaster colour and +0xF58 are compared with; the value
+tests compare the creature's town with the zone generator's +0x8 (step 1's second town type), while
+the towns are counted by +0x4 (T5b); a dwelling's value is v + v × s / all + AI × s / 2 with
+v = AI × growth (+0x44) and the halving truncating; a creature reward's count rounds with signed
+divisions, and a creature worth more than its level's budget counts 0 (below); the spells'
+Pandora's Box lists levels +0x18 down to +0x14, each over the spell table's 70 by id; a scroll draws
+before its division (a level without spells divides by zero after the draw); a prison draws its
+hero before the object, then takes the serial; a seer hut counts its own prototype before its
+quest artifact's draw. The port (`h3-rmg`'s `generators`, `ObjectGenerators` in `GeneratedMap`)
+builds the list right after the prototypes (no draw), its values (`value`, the constant test) and
+creations (`create`, with the three draws above through the generation's stream) for step 10;
+the spell table by the original's ids from the core's spells (`generator_spells`, the flag 0x2000
+as `granted_by_name_only`), the creature table the guards' with the growth.
+
 **Draw sites** (none runs during the setup but water's; the others run when a step creates an
 object through these methods):
 
@@ -422,6 +451,10 @@ progress window's vtable (T1a1) and no game object helper: the tables are read i
   (town -1) would pass the creature and dwelling value test.
 - The distance flood ignores what the cells hold (a reading, not yet a quirk: what reads the
   distance decides).
+- (T5c, unclassified) A creature reward's count is its level's budget over its AI value: the
+  Azure Dragon (132, AI 78 845) and the Crystal Dragon (133, 39 338), level 7 against 27 000, count
+  0 in AB and SoD, so a Pandora's Box or seer hut of 0 dragons is a generator, valued 0 (a seer
+  hut's (0 − 4000) / 3 = −1333): whether step 10's bounds ever admit it decides.
 
 **Not read:** the growth code of the four `inferred` library inserts; who calls the map vtable's slots 1-6; who reads +0x1100, a prototype's +4
 and +0x10 and the distances; the 13 object vtables' methods (§2.5). Answered later (§2.4): the
@@ -2502,7 +2535,7 @@ and river painter; WRT the writer. A draw is `site %modulus`; *(QC: …)* marks 
 | RMG-TPL-005 | Kept: size w × h × levels / 1296 (islands halved, ≥ 1) in range, human starts ≥ players, start zones ≥ players + computers; zones renumbered 0, 1, … in row order. None kept: code 3. | — | §2.1 |
 | RMG-TPL-006 | `rand_trn.txt`: rows from 3 to the first empty column 0; type, subtype, terrain, 9 modifiers (+ a tenth, −5000), Adjacent and Overlap per obstacle (109); a prototype takes the last row of its group, first terrain, subtype (used by step 13). | — | §2.1 |
 | RMG-OBJ-001 | The object generators: 29 groups in a fixed order, type, subtype, value, density constants (§2.1's table); tents per tent prototype from the last, seer huts per seer prototype upward. | — | §2.1 |
-| RMG-OBJ-002 | A creature reward: one per creature, ids downward (118 RoE, 145 AB, SoD); count budget[level] / AI value rounded (> 50 tens, > 12 fives, > 5 up to even); density 3. | — | §2.1 |
+| RMG-OBJ-002 | A creature reward: one per creature, ids downward (118 RoE, 145 AB, SoD); count budget[level] / AI value rounded (> 50 tens, > 12 fives, > 5 up to even); density 3. *(QC T5c: the Azure and Crystal Dragons count 0)* | — | §2.1 |
 | RMG-OBJ-003 | A generator's value for a zone (−1 refuses): creatures and dwellings of another town than the zone's refused; AI × count (dwellings × growth) raised by their towns' share (dwellings + AI × count / 2). *(QC: town type −1 passes neutrals)* | — | §2.1 |
 | RMG-OBJ-004 | Seer huts only while +0xF58 is their prototype and +0x10B4 clear, a creature reward (2v − 4000) / 3; a tent only while +0xF5C is its colour. *(QC: another town's reward −1334, not −1)* | — | §2.1 |
 | RMG-OBJ-005 | Creating: Pandora's Box its creature and count, experience, gold or its levels' and schools' spells (level downward, no flag 0x2000); prison a hero (none when all banned), experience, serial +0xF44; scroll a spell; seer hut its reward and a quest artifact (type 65), returned as the object. | at creation: 0x54B136, 0x534F06, 0x546154 | §2.1 |

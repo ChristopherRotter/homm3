@@ -215,14 +215,14 @@ Known differences between the original's random map generator (GOG Complete's `H
 
 ### RMG-QUIRK-18 — A zone of town type -1 values neutral creatures
 - Class: fix-optional (the user, 2026-11-24, T1c2)
-- Context / rules affected: `rmg_creature_generator_value` 0x534310 (the creature and dwelling rewards' value test); survey §2.1
+- Context / rules affected: `rmg_creature_generator_value` 0x534310, `rmg_dwelling_generator_value` 0x5347F0, `rmg_seer_creature_value` 0x534AF0 (the creature rewards', dwellings' and seer huts' creature rewards' value test against the zone generator's +0x8 town type); RMG-OBJ-003; survey §2.1
 - Original behavior: a zone generator's town type can be -1 (step 1's draw, RMG-QUIRK-12); the neutral creatures (town -1) then pass the creature and dwelling value test as the zone's own town.
 - Intended/expected behavior: neutral creatures valued as of another town.
 - Impact: gameplay-altering
 - Sources: code reading (survey §2.1)
-- Flag: `quirk.rmg.neutral_town_value`
+- Flag: `quirk.rmg.neutral_town_value` (registry position 68, E14 T5c)
 - Defaults: faithful = on, fixed = off
-- Regression test: when step 10 is ported
+- Regression test: `h3-rmg`'s `each_kind_values_itself_for_a_zone` (both halves: a neutral creature reward and dwelling valued by a zone of town type -1 with the flag, refused without; E14 T5c); `h3-pack-rmg`'s `the_originals_object_generators_follow_the_format` (the profiles: the Troll's reward 15 360 in `faithful`, -1 in `strict-fixed`). Step 10 (E14 T5d) reads it
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-19 — Shipyard sites counted more than once

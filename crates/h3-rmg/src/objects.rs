@@ -588,7 +588,7 @@ impl Objects {
 /// (none for rock, past the 9 characters; the original throws `std::bitset`'s range error past
 /// 9, which no caller passes); one `rand() %` them (0x546154, unsigned), none without a
 /// candidate (no draw).
-// rule: RMG-CON-011
+// rule: RMG-CON-011, RMG-OBJ-008
 pub(crate) fn draw_prototype<T: Trace>(
     stream: &mut Stream<'_, T>,
     objects: &Objects,
