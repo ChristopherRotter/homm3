@@ -1,0 +1,256 @@
+# E09 batch TWN-7, part a, played by the capture harness (E09 T64; h3adv.py batch): the procedure
+# of experiments/specs/E09-batch-7a.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold; Red's day 1 only. TWN-7-1a's two openings of W1 from the town list,
+# TWN-7-1b's Wall built in W2 with a garrison hero and a visitor (then, as an extra step, W2
+# opened with both heroes' marks cleared by a write: the row's exact set-up, which play cannot
+# make), TWN-7-1c's siege of S, TWN-7-1d's Town Portal to W3, TWN-7-2a's Academy, TWN-7-2c's
+# visit, dismissal and two hires in W4.
+#
+# The reads (README, "An experiment batch", the reads table's E09 T64 row): `hero[<name>]:primary`,
+# `:visited_towns` (the marks, +0x121, by the town's index), `messages`, `message_numbers` (each
+# message with the numbers its text showed), `message_gains` (each message with the primary
+# skills that changed as it showed: whose gain it is), `order`; `marks = { "<hero>" = [] }`
+# clears a hero's marks before the step plays. A town's visitor reads none while its hero is the
+# selected one (README, "Towns"): it is read with another hero selected.
+
+spec = "experiments/specs/E09-batch-7a.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- TWN-7-1a: W1 (7, 7) opened twice from the town list ---------------------------------------------
+
+[[step]]
+encounter = "TWN-7-1a"
+hero = "TWN-7-1v"
+[step.record]
+"before: TWN-7-1a's primary skills; its marks; W1's visitor" = ["text:primary: ", "hero[TWN-7-1a]:primary", "text:marks: ", "hero[TWN-7-1a]:visited_towns", "text:visitor: ", "town:7,7:visitor"]
+[step.note]
+"the game's version; the difficulty" = ["map_kind", "difficulty"]
+
+[[step]]
+encounter = "TWN-7-1a"
+town = [7, 7]
+[[step.actions]]
+record = { "the first opening: the messages; TWN-7-1a's primary skills; its marks" = ["text:visitor on the screen: ", "town:7,7:visitor"] }
+[step.record]
+"+the first opening: the messages; TWN-7-1a's primary skills; its marks" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero[TWN-7-1a]:primary", "text:marks: ", "hero[TWN-7-1a]:visited_towns"]
+
+[[step]]
+encounter = "TWN-7-1a"
+town = [7, 7]
+[step.record]
+"the second opening: the messages; TWN-7-1a's primary skills" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero[TWN-7-1a]:primary"]
+
+# --- TWN-7-1b: the Wall built in W2 (16, 7) with a garrison hero and a visitor -----------------------
+
+[[step]]
+encounter = "TWN-7-1b"
+hero = "TWN-7-1b"
+[step.record]
+"before: TWN-7-1b's and TWN-7-1v's primary skills; their marks" = ["text:TWN-7-1b: ", "hero[TWN-7-1b]:primary", "text:marks: ", "hero[TWN-7-1b]:visited_towns", "text:TWN-7-1v: ", "hero[TWN-7-1v]:primary", "text:marks: ", "hero[TWN-7-1v]:visited_towns"]
+
+[[step]]
+encounter = "TWN-7-1b"
+hero = "TWN-7-1b"
+walk = [16, 7]
+expect = { question = "none", battle = false }
+actions = [{ hero_in = true }]
+[step.record]
+"TWN-7-1b's entry (no Wall): the messages; its primary skills; its marks" = ["text:town screen: ", "town_screen", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns", "text:W2's garrison hero after: ", "town:16,7:garrison_hero"]
+
+# The template's step 4 sets Red's resources in the same visit; they are written before the walk
+# (it costs nothing), so the Build finds them.
+[[step]]
+encounter = "TWN-7-1b"
+hero = "TWN-7-1v"
+walk = [16, 7]
+expect = { question = "none", battle = false }
+resources = { red = [20, 0, 20, 0, 0, 0, 20000] }
+[[step.actions]]
+record = { "TWN-7-1v's entry: the messages; W2's garrison hero and visitor; TWN-7-1v's primary skills" = ["text:garrison hero: ", "town:16,7:garrison_hero", "text:visitor: ", "town:16,7:visitor", "text:primary: ", "hero:primary"] }
+[[step.actions]]
+hall = true
+[[step.actions]]
+slot = 23
+[[step.actions]]
+click = ["build"]
+record = { "the Wall built: the messages in order, whose each; W2's buildings" = ["text:messages: ", "message_gains", "text:order: ", "order", "text:built: ", "town:16,7:built"] }
+[step.record]
+"+TWN-7-1v's entry: the messages; W2's garrison hero and visitor; TWN-7-1v's primary skills" = ["text:town screen: ", "town_screen", "text:entry messages: ", "message_numbers", "text:gains: ", "message_gains"]
+"after the build: TWN-7-1b's and TWN-7-1v's primary skills; their marks" = ["text:TWN-7-1b: ", "hero[TWN-7-1b]:primary", "text:marks: ", "hero[TWN-7-1b]:visited_towns", "text:TWN-7-1v: ", "hero[TWN-7-1v]:primary", "text:marks: ", "hero[TWN-7-1v]:visited_towns"]
+
+# The row's exact set-up (an extra step, the brief's): the Wall standing, TWN-7-1b W2's garrison
+# hero and TWN-7-1v its visitor, both heroes' marks cleared by a write (hero +0x121), W2 opened
+# from the town list with another hero selected. Its reads go under "anything odd".
+[[step]]
+encounter = "TWN-7-1b"
+hero = "TWN-7-2c"
+marks = { "TWN-7-1b" = [], "TWN-7-1v" = [] }
+[step.note]
+"the exact set-up: the marks cleared" = ["text:TWN-7-1b: ", "hero[TWN-7-1b]:visited_towns", "text:TWN-7-1v: ", "hero[TWN-7-1v]:visited_towns", "text:W2's garrison hero: ", "town:16,7:garrison_hero", "text:visitor: ", "town:16,7:visitor"]
+
+[[step]]
+encounter = "TWN-7-1b"
+town = [16, 7]
+[[step.actions]]
+note = { "the exact set-up, W2 opened with both marks cleared: on the screen" = ["text:garrison hero: ", "town:16,7:garrison_hero", "text:visitor: ", "town:16,7:visitor"] }
+[step.note]
+"the exact set-up: the messages in order, whose each" = ["message_numbers", "text:gains: ", "message_gains", "text:order: ", "order"]
+"the exact set-up: after" = ["text:TWN-7-1b: ", "hero[TWN-7-1b]:primary", "text:marks: ", "hero[TWN-7-1b]:visited_towns", "text:TWN-7-1v: ", "hero[TWN-7-1v]:primary", "text:marks: ", "hero[TWN-7-1v]:visited_towns"]
+
+# --- TWN-7-1c: the siege of S (7, 19) ---------------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-1c"
+hero = "TWN-7-1c"
+[step.record]
+"before: TWN-7-1c's primary skills; its marks; S's owner, garrison, buildings" = ["text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns", "text:S owner: ", "town:7,19:owner", "text:garrison: ", "town:7,19:garrison", "text:built: ", "town:7,19:built"]
+
+[[step]]
+encounter = "TWN-7-1c"
+hero = "TWN-7-1c"
+walk = [7, 19]
+battle = "auto"
+expect = { battle = true }
+[step.record]
+"after the siege: the result; the messages; a town screen; TWN-7-1c's tile, primary skills, marks; S's owner and visitor" = ["text:winner: ", "winner", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:order: ", "order", "text:town screen: ", "town_screen", "text:tile: ", "hero:tile", "text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns", "text:S owner: ", "town:7,19:owner"]
+
+[[step]]
+encounter = "TWN-7-1c"
+hero = "TWN-7-1d"
+[step.record]
+"+after the siege: the result; the messages; a town screen; TWN-7-1c's tile, primary skills, marks; S's owner and visitor" = ["text:S visitor (another hero selected): ", "town:7,19:visitor"]
+
+# Observed under Wine (E09 T64's first run): after the won siege TWN-7-1c stands on (7, 20), not on
+# S's entrance, and is not its visitor; the template's step 3 then walks it onto the entrance.
+# S is opened from the town list first all the same (noted).
+[[step]]
+encounter = "TWN-7-1c"
+town = [7, 19]
+[step.note]
+"S opened from the town list first (TWN-7-1c not its visitor): the messages; TWN-7-1c's primary skills; its marks" = ["text:messages: ", "message_numbers", "text:primary: ", "hero[TWN-7-1c]:primary", "text:marks: ", "hero[TWN-7-1c]:visited_towns"]
+
+[[step]]
+encounter = "TWN-7-1c"
+hero = "TWN-7-1c"
+walk = [7, 19]
+expect = { question = "none", battle = false }
+[step.record]
+"S opened: how; the messages; TWN-7-1c's primary skills; its marks" = ["text:how: ", "text:TWN-7-1c walked onto the entrance (7, 19)", "text:town screen: ", "town_screen", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns", "text:S visitor: ", "town:7,19:visitor"]
+
+# --- TWN-7-1d: Town Portal to W3 (33, 30) -----------------------------------------------------------
+
+[[step]]
+encounter = "TWN-7-1d"
+hero = "TWN-7-1d"
+[step.record]
+"before: TWN-7-1d's primary skills; spell points; tile; marks" = ["text:primary: ", "hero:primary", "text:spell points: ", "hero:spell_points", "text:tile: ", "hero:tile", "text:marks: ", "hero:visited_towns"]
+
+[[step]]
+encounter = "TWN-7-1d"
+hero = "TWN-7-1d"
+cast = "Town Portal"
+[step.record]
+"after the cast: the messages; a town screen; TWN-7-1d's tile, primary skills, spell points; W3's visitor" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:town screen: ", "town_screen", "text:screens: ", "screens", "text:tile: ", "hero:tile", "text:primary: ", "hero:primary", "text:spell points: ", "hero:spell_points"]
+
+[[step]]
+encounter = "TWN-7-1d"
+hero = "TWN-7-2a"
+[step.record]
+"+after the cast: the messages; a town screen; TWN-7-1d's tile, primary skills, spell points; W3's visitor" = ["text:W3 visitor (another hero selected): ", "town:33,30:visitor"]
+
+[[step]]
+encounter = "TWN-7-1d"
+town = [33, 30]
+[step.record]
+"W3 opened: the messages; TWN-7-1d's primary skills; its marks" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero[TWN-7-1d]:primary", "text:marks: ", "hero[TWN-7-1d]:visited_towns"]
+
+# --- TWN-7-2a: the Academy in D (33, 7) with Expert Learning -----------------------------------------
+
+[[step]]
+encounter = "TWN-7-2a"
+hero = "TWN-7-2a"
+[step.record]
+"before: TWN-7-2a's experience; level; primary skills; secondary skills" = ["text:experience: ", "hero:experience", "text:level: ", "hero:level", "text:primary: ", "hero:primary", "text:skills: ", "hero:skills"]
+
+[[step]]
+encounter = "TWN-7-2a"
+hero = "TWN-7-2a"
+walk = [33, 7]
+expect = { question = "none", battle = false }
+[step.record]
+"at D: the messages with their numbers; the level-ups; TWN-7-2a's experience, level, marks" = ["text:messages: ", "message_numbers", "text:pictures: ", "message_pictures", "text:order: ", "order", "text:level-ups: ", "level_up_dialogs", "text:experience: ", "hero:experience", "text:level: ", "hero:level", "text:marks: ", "hero:visited_towns", "text:town screen: ", "town_screen"]
+
+# --- TWN-7-2c: W4 (25, 7) visited, the hero dismissed and hired again ---------------------------------
+
+[[step]]
+encounter = "TWN-7-2c"
+hero = "TWN-7-2c"
+[step.record]
+"before: TWN-7-2c's primary skills; its marks" = ["text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns"]
+
+[[step]]
+encounter = "TWN-7-2c"
+hero = "TWN-7-2c"
+walk = [25, 7]
+expect = { question = "none", battle = false }
+[step.record]
+"the visit: the messages; TWN-7-2c's primary skills; its marks" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero:primary", "text:marks: ", "hero:visited_towns"]
+
+# The template's step 3 as written: TWN-7-2c on W4's entrance (25, 7). Observed under Wine (E09
+# T64's probe): there the hero screen's Dismiss (item 129) is disabled, a click does nothing and the
+# hero stays W4's visitor (the tavern's Recruit then disabled too). So the dismissal is played
+# again after a step off the entrance to (25, 8) (an extra step, noted), and the hires follow.
+[[step]]
+encounter = "TWN-7-2c"
+hero = "TWN-7-2c"
+screen = "hero"
+[[step.actions]]
+record = { "dismissed: TWN-7-2c's owner, primary skills, marks" = ["text:on W4's entrance, Dismiss: ", "item:129"] }
+[[step.actions]]
+click = ["dismiss"]
+answer = "yes"
+record = { "+dismissed: TWN-7-2c's owner, primary skills, marks" = ["text:question: ", "questions", "text:owner: ", "hero[TWN-7-2c]:owner", "text:primary: ", "hero[TWN-7-2c]:primary", "text:marks: ", "hero[TWN-7-2c]:visited_towns"] }
+
+[[step]]
+encounter = "TWN-7-2c"
+hero = "TWN-7-2c"
+walk = [25, 8]
+expect = { question = "none", battle = false }
+note = { "the dismissal refused on W4's entrance: TWN-7-2c stepped off to (25, 8) and dismissed there (an extra step); its tile; W4's visitor" = ["text:tile: ", "hero:tile", "text:W4's visitor: ", "town:25,7:visitor"] }
+
+[[step]]
+encounter = "TWN-7-2c"
+hero = "TWN-7-2c"
+screen = "hero"
+[[step.actions]]
+record = { "+dismissed: TWN-7-2c's owner, primary skills, marks" = ["text:on (25, 8), Dismiss: ", "item:129"] }
+[[step.actions]]
+click = ["dismiss"]
+answer = "yes"
+record = { "+dismissed: TWN-7-2c's owner, primary skills, marks" = ["text:question: ", "questions", "text:owner: ", "hero[TWN-7-2c]:owner", "text:primary: ", "hero[TWN-7-2c]:primary", "text:marks: ", "hero[TWN-7-2c]:visited_towns", "text:pool: ", "pool:TWN-7-2c"] }
+
+[[step]]
+encounter = "TWN-7-2c"
+town = [25, 7]
+resources = { red = [20, 0, 20, 0, 0, 0, 20000] }
+narrow_pool = ["TWN-7-2c"]
+[[step.actions]]
+tavern = true
+note = { "W4's tavern before the first hire" = ["text:Red's offers: ", "offers:red", "text:Recruit: ", "tavern:recruit"] }
+[[step.actions]]
+click = ["offer:0"]
+[[step.actions]]
+click = ["recruit"]
+record = { "the first hire: the hero hired; the messages; its primary skills and marks; Red's slot 0 after" = ["text:hired: ", "town:25,7:visitor", "text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "town:25,7:visitor:primary", "text:marks: ", "town:25,7:visitor:visited_towns", "text:slot 0: ", "offer:red:0"] }
+[[step.actions]]
+hero_in = true
+note = { "the first hire's hero moved into W4's garrison" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:W4's garrison hero: ", "town:25,7:garrison_hero"] }
+[[step.actions]]
+tavern = true
+[[step.actions]]
+click = ["offer:0"]
+[[step.actions]]
+click = ["recruit"]
+record = { "TWN-7-2c hired again: the messages; its primary skills; its marks; W4's visitor and garrison hero" = ["text:messages: ", "message_numbers", "text:gains: ", "message_gains", "text:primary: ", "hero[TWN-7-2c]:primary", "text:marks: ", "hero[TWN-7-2c]:visited_towns", "text:visitor: ", "town:25,7:visitor", "text:garrison hero: ", "town:25,7:garrison_hero"] }

@@ -252,6 +252,20 @@ epic   = "E16"
 # reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Lifted with the record player taking a defended battle from the viewer's record as play shows it, or another answer then"
 # epic   = "E24"
 
+# MCL-STUB-17, a comment for the same reason; its marker `// stub: MCL-STUB-17` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-17"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A visit of an object class the client builds no find for tells nothing in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp): no box, though the original shows the object's, the hero's gain (the Idol's `OnceMarkChanged`, the Camp's `HeroChanged` `GainPrimary`) on the panels only at the view's next start, the mouse-over's mark still 'not visited'. The facts are the record's; the boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a, the primary-skill objects), as the Temple's and the Star Axis' are"
+# epic   = "E24"
+
+# MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-18"
+# where  = "clients/crates/h3-map-client/src/paint.rs::live_walks"
+# reason = "The objects of tiles a walk reveals in play are drawn as the map file has them until the view's next start (E24 M5 T7b, design section 5.39, found in the window): a random monster as its template's placeholder ('MON 3', Judgement Day's Griffins in Blue's day-3 view), an object another human took still standing (the Griffins Blue beat on day 4, in Red's day-6 view). The engine's reveal names the revealed tiles' objects (`GameReveal`'s objects), which the live walks do not lay over the map's; a view's start takes the engine's. Lifted with a walk's reveal laying its objects over the map's (the record player's too)"
+# epic   = "E24"
+
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-11"

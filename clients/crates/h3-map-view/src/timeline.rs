@@ -6985,12 +6985,20 @@ impl Loop {
             Reached::Given(reach) => Some(reach),
             Reached::Unhosted => None,
         };
-        let paths = reach.as_ref().map_or(&self.paths, |r| &r.paths);
-        let path = self.hero.and_then(|hero| {
-            paths
+        // The engine's paths come in their order (`crate::reach`), which a path turning back beside
+        // the hero's tile needs (E24 M5 T7b: a pickup from beside an object's entrance, two of its
+        // arrows the hero's neighbours); a path in no order found by `chain`, as the start's.
+        let path = self.hero.and_then(|hero| match &reach {
+            Some(reach) => reach
+                .paths
+                .iter()
+                .filter_map(|p| in_order(hero.at, p).or_else(|| chain(hero.at, p)))
+                .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
+            None => self
+                .paths
                 .iter()
                 .filter_map(|p| chain(hero.at, p))
-                .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile))
+                .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
         });
         let Some(path) = path else {
             return self.refused(Unplayable::NoPath(tile));
@@ -8165,6 +8173,23 @@ pub fn chain(from: Pos, arrows: &[Arrow]) -> Option<Vec<(Direction, Arrow)>> {
         at = arrow.at;
     }
     Some(out)
+}
+
+/// A path's arrows in the order given from the hero's tile `from`, each with the step onto it (E24
+/// M5 T7b: the engine's reach, [`crate::reach::Reach::paths`], whose paths come in order, where
+/// [`chain`] finds two neighbours when a path turns back beside its start); `None` when one is no
+/// neighbour of the last on its level.
+#[must_use]
+pub fn in_order(from: Pos, arrows: &[Arrow]) -> Option<Vec<(Direction, Arrow)>> {
+    let mut at = from;
+    arrows
+        .iter()
+        .map(|&arrow| {
+            let direction = Direction::between(at, arrow.at)?;
+            at = arrow.at;
+            Some((direction, arrow))
+        })
+        .collect()
 }
 
 /// The arrows of a path the hero walks whole today from `from` along `tiles` (E24 M4 T4a2,

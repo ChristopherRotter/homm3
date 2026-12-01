@@ -6235,3 +6235,53 @@ first and beside them (its inbox); the game played to **day 8** (each human's tu
   attack: it hands over the viewer's walks' and answers' battles only, the other human's turn
   passing as a computer's, and the beaten hero is gone at Blue's next start; play shows it (§5.34).
   **`MCL-STUB-16`** (new).
+
+### 5.39 The whole game by hand in the window (M5 T7b)
+
+Kept whole by the user at its start (2026-12-01); from `h3-map-view play` (the shell's Begin does
+not host play yet: the client lane's move, PR #1290, then "Begin calls play"). *Provisional* below
+unless the user decided it.
+
+- **The game re-made** (the user's choice, asked at the start): in play a dwelling's recruit
+  question and its hire window are still M7's notice (`MCL-STUB-7`), whose OK declines the offer,
+  so T7a's hires could not be played by hand. `judgement-day.txt` declines every dwelling's offer
+  (dwellings still flagged); the armies changed, so the day-4 Auto Combat (still won, 17 turns)
+  and the day-8 battle's lines were made again (a plain player's: shoot, strike, else walk toward
+  the nearest enemy; 14 lines, the attacker winning). Report `88 lines: 103 commands accepted, 1
+  refused, 2 battles; day 8`; replay 128 commands, final hash 0x4848a783813540f6. Lost: the hires
+  (`SRV-STUB-9`'s army panel after a hire could not be watched).
+- **Play's battles by hand under `--check`** (`play --by-hand`): an unattended run's battle
+  presses its humans' commands itself 400 ms into each turn (the battle client's presser, E17 M5
+  T2b), so no hand could play one. With `--by-hand` play hosts its live battles as an attended
+  run's (`battles::Run::by_hand`: no presses, the keys the battle's own) while the map's frames
+  are still read back and the run still ends at its seconds. The record player's battles keep the
+  presses.
+- **The input** (`clients/capture/h3play.py`, the runbook "A game by hand in play"): a command file
+  of clicks, keys and waits, the script's lines as the plan; the points from the view centred on
+  the selected hero (its tile at (304, 280)), the boxes' and the battle's from their layouts, the
+  battle's commands' points from `h3_view::mouse::click` over the battle as the engine left it
+  (a scratch planner, not kept). Kept: `clients/map/games/judgement-day.window.txt` (483 lines).
+- **Checked:** the window's replay is the script's byte for byte (`h3 adventure verify`: ok, day
+  8, 0x4848a783813540f6); each of the 16 views' frames read back exact, made afresh the same and
+  every change the headless loop's, both humans' records the headless script's byte for byte; the
+  run played again from the file alone (its waits: a walk 0.6 s a step and 2 s, a battle command
+  15 s, Auto Combat's button and the result window `await`ed). The records: both played to their
+  end by `h3-map-view record`.
+- **Found in the window** (what the script did not see):
+  - A path that turns back beside its start (Red's day 1: the gems north of the Gnoll Hut's
+    entrance, the engine's path east then north-west) showed no path at the click: `chain`
+    orders a path's arrows by neighbours and finds two. **Fixed:** the engine's reach keeps its
+    order (`timeline::in_order`); the start's paths keep `chain`.
+  - A treasure chest stayed drawn after its gold was taken: the engine takes it at the walk's end,
+    before its choice opens, and play took the object only from the answer's events. **Fixed:**
+    the visit's own events too (`paint::as_recorded`).
+  - The Idols of Fortune and the Mercenary Camp tell nothing (no box; the Camp's Attack on the
+    panel only at the next view; the hint "not visited"): **`MCL-STUB-17`**.
+  - Tiles a walk reveals show the map file's objects until the next view: a random monster as
+    its placeholder ("MON 3"), the Griffins Blue beat on day 4 still in Red's day-6 view; the
+    engine's reveal names the objects: **`MCL-STUB-18`**.
+  - The other human's hero two tiles away is not drawn (Blue's day 7, Red's day 8, at the start
+    and after a walk): `SRV-STUB-3` as T7a's fold found, seen.
+  - Blue's day 8, its hero beaten in Red's turn: the cover came and went with no "Blue's turn."
+    box (GENRLTXT 14), straight to the week's box; every other turn showed it. Not read yet: for
+    T8 (its queue entry).

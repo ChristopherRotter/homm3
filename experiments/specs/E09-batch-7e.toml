@@ -1,0 +1,251 @@
+# Experiment batch TWN-7, part e (E09 T64; design note §136, survey
+# docs/rules/surveys/E09-hero-buildings.md §14 row TWN-7-9): the town's creature upgrade from the
+# town screen and from the Kingdom Overview with no visit, its price, Gelu's specialty in each,
+# an ally's visitor paying for its own, and the overview's Dismiss of a visitor's last stack; in
+# SoD on Easy, hot seat, Red's day 1 and Blue's day 1 (the batch ends before Tan's turn). Parts a
+# to d: `E09-batch-7a.toml` to `-7d.toml`. Build: docs/experiments/README.md. Predictions are for
+# the agent who evaluates the results; the template never shows them. "The reading" is the
+# survey's code reading of Heroes3.exe; VCMI's is VCMI 1.7.5 as the survey summarises it (§12).
+#
+# | row       | settles           | the reading                          | otherwise                   |
+# | TWN-7-9a  | §8.2, §8.3        | 2 Angels to Archangels for 4 000     | the whole price, not the    |
+# |           |                   | gold and 4 gems, GENRLTXT 208        | difference: 10 000 and 6    |
+# | TWN-7-9b  | §8.1              | the overview's garrison stack        | no upgrade without a visit  |
+# |           |                   | upgraded with no visit: 150 gold     |                             |
+# | TWN-7-9c  | §8.2 point 4      | Sharpshooters in the town screen     | VCMI: both offered in each  |
+# |           |                   | (3 000), Marksmen in the overview    | window                      |
+# |           |                   | (250)                                |                             |
+# | TWN-7-9d  | §8.3              | Blue's visitor in Red's allied town: | the town's owner pays       |
+# |           |                   | Blue pays 150, Red nothing           |                             |
+# | TWN-7-9e  | §8.1, §13.4       | open: the overview's Dismiss always  | the town screen's rule: the |
+# |           |                   | offered (its drawing not read)       | last stack kept             |
+#
+# **The map** (36 x 36, grass): Red and Blue are one team (`teams`); Tan, the computer's, plays
+# alone (an enemy, so the game does not end at a visit; its computer never plays: the batch ends
+# in Blue's turn). Red owns four Castles: C1 (8, 8) with the upgraded dwelling 7 (the Portal of
+# Glory), C2 (18, 8) with the upgraded dwelling 1 and a garrison of 10 Pikemen, C3 (28, 8) with the
+# upgraded dwelling 2 (the Archers' upgraded tower), C4 (8, 20) with the upgraded dwelling 1. Blue
+# owns B (28, 20), a Castle with nothing (TWN-7-9e's); Tan owns T (18, 32), a Castle with nothing. A custom set's upgraded dwelling brings its
+# base dwelling (the set's supersession). Every other garrison empty; no hero on an entrance at
+# the start; no main town. Red's and Blue's resources are written before the upgrades.
+
+[map]
+name = "E09 batch TWN-7e"
+description = "Engine-generated experiment map (E09, batch TWN-7, part e): the creature upgrade in the town screen and the Kingdom Overview, Gelu's specialty, an ally's visitor, the overview's Dismiss. Hot seat, Red and Blue human and allied, Tan the computer's, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["red", "blue"]]
+instructions = [
+    "Copy `E09-batch-7e.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold; Tan is the computer's (the map lets no human play it). Red and Blue are allied. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E09-batch-7e.toml`, E09 T64): the creature dialog's Upgrade and Dismiss buttons (their states) and the creature it upgrades to, the question it asks (as the record it was written from, `GENRLTXT:208`, never its text) and its pictures, the players' treasuries and teams, a hero's army, a town's garrison, visitor and buildings. Played by hand they show on the dialogs and the resource bar.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes). On the town screen a stack of the visitor's row clicked twice opens its creature dialog. The Kingdom Overview opens from the adventure map's button; its towns page lists each town's garrison and visitor's stacks, a left click on one opens its creature dialog.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+# --- the towns ------------------------------------------------------------------------------------
+
+[[map.town]]  # C1: the upgraded dwelling 7
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+buildings = ["upgraded dwelling 7"]
+garrison = []
+
+[[map.town]]  # C2: the upgraded dwelling 1, 10 Pikemen in the garrison
+entrance = [18, 8]
+faction = "castle"
+owner = "red"
+buildings = ["upgraded dwelling 1"]
+garrison = [["Pikeman", 10]]
+
+[[map.town]]  # C3: the upgraded dwelling 2
+entrance = [28, 8]
+faction = "castle"
+owner = "red"
+buildings = ["upgraded dwelling 2"]
+garrison = []
+
+[[map.town]]  # C4: the upgraded dwelling 1 (Blue's visitor)
+entrance = [8, 20]
+faction = "castle"
+owner = "red"
+buildings = ["upgraded dwelling 1"]
+garrison = []
+
+[[map.town]]  # B: Blue's (TWN-7-9e's)
+entrance = [28, 20]
+faction = "castle"
+owner = "blue"
+buildings = []
+garrison = []
+
+[[map.town]]  # T: Tan's, the enemy
+entrance = [18, 32]
+faction = "castle"
+owner = "tan"
+buildings = []
+garrison = []
+
+# --- TWN-7-9a: 2 Angels -----------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-9a"
+title = "2 Angels upgraded in a Castle with the upgraded dwelling 7 (§8.2, §8.3): the button, the question, the price"
+questions = ["TWN-UPG-001"]
+procedure = [
+    "Red's turn, day 1. Set Red's resources to 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 10 gems and 10 000 gold. Note TWN-7-9a's army and C1's buildings.",
+    "TWN-7-9a stands south of C1 at (8, 10): walk onto the entrance (8, 8). On the town screen click TWN-7-9a's Angels (the visitor's row, slot 0) twice: the creature dialog opens. Note the Upgrade button's state and the creature it upgrades to. Press it: note the question and its pictures; answer yes. Note Red's resources and TWN-7-9a's army. Close the dialog and the town.",
+]
+record = [
+    { field = "before: Red's resources; TWN-7-9a's army; C1's buildings" },
+    { field = "the creature dialog: the Upgrade button; the creature offered" },
+    { field = "Upgrade pressed: the question; its pictures" },
+    { field = "after yes: Red's resources; TWN-7-9a's army" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§8.2: the town faction's base creature of a level whose upgraded dwelling 37 +
+  L stands; §8.3: per resource max(0, upgrade's − creature's) × count, the whole stack, the
+  current player paying after GENRLTXT 208): the Upgrade **enabled**, to **Archangels**; the
+  question **GENRLTXT 208** with gold and gems pictured; Red's **10 000 → 6 000 gold, 10 → 6
+  gems**; army **2 Archangels**.
+- **Otherwise:** the upgrade's whole cost: 10 000 gold and 6 gems (Red left with 0 gold and 4
+  gems). VCMI (§12) agrees with the reading.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [8, 10]
+primary = [1, 1, 1, 1]
+army = [["Angel", 2]]
+
+# --- TWN-7-9b: the overview with no visit -----------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-9b"
+title = "A town's garrison upgraded from the Kingdom Overview with no visit (§8.1)"
+questions = ["TWN-UPG-001"]
+procedure = [
+    "Red's turn, day 1, after TWN-7-9a. Note Red's gold, C2's garrison (10 Pikemen) and its visitor (none). (TWN-7-9b stands at (3, 30) and never moves.)",
+    "Open the Kingdom Overview, its towns page. Left-click C2's garrison stack (the Pikemen): the creature dialog opens. Note the Upgrade button's state and the creature it upgrades to; press it, answer yes. Note Red's gold and C2's garrison. Close the overview.",
+]
+record = [
+    { field = "before: Red's gold; C2's garrison and visitor" },
+    { field = "the overview's creature dialog: the Upgrade button; the creature offered; the question" },
+    { field = "after yes: Red's gold; C2's garrison" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§8.1: `kingdom_overview_click` passes the town for a garrison's stack, so the
+  dialog offers the upgrade with no hero in the town): **enabled**, to **Halberdiers**, 208; Red's
+  **6 000 → 5 850 gold**; C2's garrison **10 Halberdiers**.
+- **Otherwise:** no Upgrade outside the town screen. VCMI (§12) agrees with the reading.
+"""
+[encounter.hero]
+type = "Valeska"
+specialty = "creature Archer"
+at = [3, 30]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+
+# --- TWN-7-9c: Gelu ---------------------------------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-9c"
+title = "Gelu visiting a Castle with the upgraded dwelling 2 (§8.2 point 4): the upgrade in the town screen and in the overview"
+questions = ["TWN-UPG-001"]
+procedure = [
+    "Red's turn, day 1, after TWN-7-9b. Note Red's gold and TWN-7-9c's army (10 Archers, then 5 Archers).",
+    "TWN-7-9c stands south of C3 at (28, 10): walk onto the entrance (28, 8). On the town screen click its first stack (10 Archers) twice: note the Upgrade button's state and the creature it upgrades to (the dialog's offers if more than one); press it, answer yes. Note Red's gold and TWN-7-9c's army. Close the dialog and the town.",
+    "Open the Kingdom Overview's towns page; left-click C3's visitor's second stack (5 Archers): note the Upgrade button's state and the creature it upgrades to; press it, answer yes. Note Red's gold and TWN-7-9c's army. Close the overview.",
+]
+record = [
+    { field = "before: Red's gold; TWN-7-9c's army" },
+    { field = "the town screen's dialog: the Upgrade button; the creature offered" },
+    { field = "after yes: Red's gold; TWN-7-9c's army" },
+    { field = "the overview's dialog: the Upgrade button; the creature offered" },
+    { field = "after yes: Red's gold; TWN-7-9c's army" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§8.2 point 4: a type-6 specialty replaces the town's upgrade when the dialog
+  is passed the hero, the town screen; the overview passes none): in the town screen **to
+  Sharpshooters**, (400 − 100) × 10 = **3 000 gold** (5 850 → 2 850), army 10 Sharpshooters, 5
+  Archers; in the overview **to Marksmen**, (150 − 100) × 5 = **250 gold** (2 850 → 2 600), army
+  10 Sharpshooters, 5 Marksmen.
+- **VCMI** (§12): both upgrades offered in each window, the player picks.
+"""
+[encounter.hero]
+type = "Gelu"
+specialty = "upgrade"
+at = [28, 10]
+primary = [1, 1, 1, 1]
+army = [["Archer", 10], ["Archer", 5]]
+
+# --- TWN-7-9d: an ally's visitor (Blue's turn) ---------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-9d"
+title = "Blue's hero upgrading in Red's allied Castle (§8.3): who pays"
+questions = ["TWN-UPG-001"]
+procedure = [
+    "Blue's turn, day 1. Set Blue's resources to 10 wood, 0 mercury, 10 ore, 0 sulfur, 0 crystal, 0 gems and 1 000 gold. Note Red's and Blue's gold, the teams and TWN-7-9d's army.",
+    "TWN-7-9d stands south of Red's C4 at (8, 22): walk onto the entrance (8, 20) (an ally's town: its screen opens). Note whether C4's garrison row shows. Click TWN-7-9d's Pikemen twice: note the Upgrade button's state and the creature; press it, answer yes. Note Red's and Blue's gold and TWN-7-9d's army. Close the dialog and the town.",
+]
+record = [
+    { field = "before: Red's and Blue's gold; the teams; TWN-7-9d's army" },
+    { field = "C4's screen: the garrison row; the creature dialog: the Upgrade button; the creature offered" },
+    { field = "after yes: Red's and Blue's gold; TWN-7-9d's army" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§8.3: the current player pays, the town's owner never read; an ally's visitor
+  upgrades its own stacks by the host's faction and dwellings): **enabled**, to Halberdiers;
+  **Blue 1 000 → 850**, **Red unchanged** (2 600); army 10 Halberdiers; C4's garrison row not
+  viewable (another player's).
+- **Otherwise:** the town's owner pays (Red −150). VCMI (§12): the army's owner pays, as the
+  reading.
+"""
+[encounter.hero]
+type = "Tyris"
+specialty = "creature Cavalier"
+owner = "blue"
+at = [8, 22]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+# --- TWN-7-9e: the overview's Dismiss (Blue's turn) -----------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-9e"
+title = "A visitor's last stack in the Kingdom Overview (§8.1, §13.4): whether Dismiss empties the hero's army"
+questions = ["TWN-UPG-001", "ADV-ARM-004"]
+procedure = [
+    "Blue's turn, day 1, after TWN-7-9d (the batch's last steps). Note TWN-7-9e's army (one stack, 5 Pikemen).",
+    "TWN-7-9e stands south of B at (28, 22): walk onto the entrance (28, 20). On the town screen click its Pikemen twice: note the creature dialog's Dismiss button's state. Close the dialog and the town.",
+    "Open the Kingdom Overview's towns page; left-click B's visitor's stack: note the dialog's Dismiss button's state. Press Dismiss (a question: yes). Note the messages and TWN-7-9e's army. Close the overview; select TWN-7-9e on the map and note anything odd.",
+]
+record = [
+    { field = "before: TWN-7-9e's army" },
+    { field = "the town screen's dialog: the Dismiss button" },
+    { field = "the overview's dialog: the Dismiss button" },
+    { field = "Dismiss pressed: the messages; TWN-7-9e's army" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§8.1: `kingdom_overview_click` offers Dismiss always; whether its drawing lets
+  a visitor's last stack go is **not read**, §13.4): open. In the town screen the hero's last
+  stack keeps Dismiss disabled (the army rule). If the overview's Dismiss acts, TWN-7-9e is left
+  **with no creature** (a state the engine refuses: the adventure lane's army rule).
+- VCMI (§12's gaps): `disbandCreature` lets a hero's last stack go.
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+owner = "blue"
+at = [28, 22]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 5]]

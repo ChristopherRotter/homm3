@@ -146,8 +146,8 @@ commands:
           action headless to check each change shown (exit 1 on a difference).
   play <map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
        [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>]
-       [--check <s> | --measure <s> | --turns <n> | --script <file>] [--records <dir>]
-       [--replay <file>] [--cues <file>]
+       [--check <s> | --measure <s> | --turns <n> | --script <file>] [--by-hand]
+       [--records <dir>] [--replay <file>] [--cues <file>]
           begins a game on a map file as the game shell's Begin makes it (E24 M5 T2b): the map
           imported, its humans the import's or only the colours --humans names (0 red to 7), the
           setup validated by the engine, the game's seed --seed (default 0), the turn's duration
@@ -156,7 +156,9 @@ commands:
           a window and on a sound of its own lent to play, with the map's keys and mouse as
           `window`'s. It prints the window's report and how play ended (MainMenu: the quit key or
           the unattended run's end; Quit: the window closed). --check and --measure as
-          `window`'s. Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
+          `window`'s; with --by-hand (E24 M5 T7b) their battles take the window's mouse and keys
+          as an attended run's (a game played by hand under --check), not the unattended
+          presses. Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
           T3a); --script, a script's lines played in turn (E24 M5 T7a): a human's command a line,
           `<player> <command>` as `h3 adventure run --script` reads it, `<player> to <hero>
           <x,y,z>` (a walk as a click on the tile gives it) or `<player> auto` (its battle by

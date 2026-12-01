@@ -1,0 +1,221 @@
+# Experiment batch TWN-7, part b (E09 T64; design note §136, survey
+# docs/rules/surveys/E09-hero-buildings.md §14 rows TWN-7-3, TWN-7-6 and TWN-7-1's garrison hero):
+# the Castle's Stables on land and at sea over a week, the Castle Lighthouses of another player
+# and of none on a Red hero's sea points (T-30), and the Stables' gain for a garrison hero at the
+# town screen's opening (TD-32, the week's mark cleared); in SoD on Easy, hot seat, from Red's day
+# 1 to Red's day 8. Parts a, c, d and e: `E09-batch-7a.toml`, `-7c.toml`, `-7d.toml`, `-7e.toml`.
+# Build: docs/experiments/README.md. Predictions are for the agent who evaluates the results; the
+# template never shows them. "The reading" is the survey's code reading of Heroes3.exe; VCMI's is
+# VCMI 1.7.5 as the survey summarises it (§12).
+#
+# | row       | settles           | the reading                          | otherwise                   |
+# | TWN-7-3   | §3 (MOVEMENT.TXT) | 460 left + 400 at once (860), the    | +400 at sea too: TWN-7-3's  |
+# |           |                   | maximum 1 960 on the land days, none | sea maximum 400 above       |
+# |           |                   | in the boat (TWN-7-6's the same),    | TWN-7-6's                   |
+# |           |                   | 1 560 on day 8                       |                             |
+# | TWN-7-6   | T-30, §5          | every Castle Lighthouse: 1 500 + 3 x | VCMI, HotA: Red's own only, |
+# |           | (MOVEMENT.TXT)    | 500 = 3 000 at sea                   | 1 500; Blue's only 2 000;   |
+# |           |                   |                                      | the neutral ones only 2 500 |
+# | TWN-7-1e  | TD-32 (§2.3, §3)  | day 8: the garrison hero +400 at the | VCMI: the entering hero     |
+# |           |                   | visitor's entry, its message first,  | alone                       |
+# |           |                   | then the visitor's                   |                             |
+#
+# **The map** (36 x 36, grass; water from (26, 0) to (35, 22), its coast column 25): Red owns C1
+# (20, 8) and C2 (9, 8), Castles with the Stables and nothing else (no Lighthouse). Blue owns B
+# (9, 30), a Castle with the Lighthouse; N1 (20, 30) and N2 (31, 30) are neutral Castles with the
+# Lighthouse (empty garrisons; no hero goes near them). So the map holds three Castle Lighthouses,
+# none of Red's. Two empty boats: B1 on (26, 14) beside TWN-7-6 (25, 14), B2 on (26, 10) for
+# TWN-7-3 (boarded on day 2 from (25, 10)). Every army is of Pikemen (speed 4: 1 560 points on
+# land, 1 500 at sea without Navigation); no hero has a skill or an artifact. No main town.
+
+[map]
+name = "E09 batch TWN-7b"
+description = "Engine-generated experiment map (E09, batch TWN-7, part b): the Castle's Stables over a week on land and at sea, the Castle Lighthouses of Blue and of none, a garrison hero at the Stables on day 8. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E09-batch-7b.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E09-batch-7b.toml`, E09 T64): a hero's points left (+0x4D) and day's maximum (+0x49), whether it is in a boat, its Stables mark (hero +0x105 bit 1), MOVEMENT.TXT as the game loaded it, a town's owner, buildings, visitor and garrison hero, the messages in order (as the records they were written from, `GENRLTXT:581`, never their text), the date. Played by hand the points show on the hero's movement bar.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes). A boat is boarded by a click on it from the land tile beside it and left by a click on a free coast tile beside it. On the town screen the lower portrait is the visitor, the upper the garrison's: click the lower, then the upper, to move the visitor into the garrison.",
+    "Each day Red plays the steps below, then ends the turn; Blue ends its turn at once.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[[map.patch]]
+terrain = "water"
+from = [26, 0]
+to = [35, 22]
+
+[[map.object]]  # B1, beside TWN-7-6
+picture = "AVXboat0"
+at = [27, 14]
+
+[[map.object]]  # B2, for TWN-7-3 on day 2
+picture = "AVXboat0"
+at = [27, 10]
+
+# --- the towns ------------------------------------------------------------------------------------
+
+[[map.town]]  # C1: the Stables
+entrance = [20, 8]
+faction = "castle"
+owner = "red"
+buildings = ["stables"]
+garrison = []
+
+[[map.town]]  # C2: the Stables (TWN-7-1e's garrison)
+entrance = [9, 8]
+faction = "castle"
+owner = "red"
+buildings = ["stables"]
+garrison = []
+
+[[map.town]]  # B: Blue's, the Lighthouse
+entrance = [9, 30]
+faction = "castle"
+owner = "blue"
+buildings = ["lighthouse"]
+garrison = []
+
+[[map.town]]  # N1: neutral, the Lighthouse
+entrance = [20, 30]
+faction = "castle"
+owner = "neutral"
+buildings = ["lighthouse"]
+garrison = []
+
+[[map.town]]  # N2: neutral, the Lighthouse
+entrance = [31, 30]
+faction = "castle"
+owner = "neutral"
+buildings = ["lighthouse"]
+garrison = []
+
+# --- TWN-7-3: the Stables over a week ---------------------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-3"
+title = "The Castle's Stables visited with points left (§3): at once, on the land days, a day in a boat, day 8"
+questions = ["TWN-STB-001", "HER-ADV-009"]
+procedure = [
+    "Red's turn, day 1. Note TWN-7-3's points left, day's maximum and Stables mark; MOVEMENT.TXT's Stables value as the game loaded it.",
+    "TWN-7-3 stands at (20, 19), 11 tiles south of C1: walk straight north onto the entrance (20, 8) (11 steps on grass). The town screen opens: note the messages, TWN-7-3's points left, day's maximum and Stables mark. Close the town.",
+    "Open C1 again from the town list (select another hero first): note the messages and TWN-7-3's points left. Close the town. (TWN-7-6's and TWN-7-1e's day-1 steps follow; then end the turn.)",
+    "Red's day 2: note TWN-7-3's points left and day's maximum (a land day). Walk it to (25, 10) and board the boat B2 east of it (26, 10). Note its points left, day's maximum and whether it is in a boat.",
+    "Red's day 3 (TWN-7-3 starts the turn in the boat): note its points left, day's maximum and Stables mark, beside TWN-7-6's (in B1 since day 1). Land TWN-7-3 on (25, 10); note its points left and day's maximum.",
+    "Red's day 4: note TWN-7-3's points left and day's maximum (on land).",
+    "Red's day 8 (week 2): note TWN-7-3's points left, day's maximum and Stables mark.",
+]
+record = [
+    { field = "day 1 before: TWN-7-3's points left; day's maximum; Stables mark; MOVEMENT.TXT's Stables" },
+    { field = "day 1 at C1: the messages; points left; day's maximum; Stables mark" },
+    { field = "day 1, C1 opened again: the messages; points left" },
+    { field = "day 2 (land): points left; day's maximum" },
+    { field = "day 2 after boarding: points left; day's maximum; in a boat" },
+    { field = "day 3 (in the boat): TWN-7-3's points left, day's maximum, Stables mark; TWN-7-6's points left and day's maximum" },
+    { field = "day 3 after landing: points left; day's maximum" },
+    { field = "day 4 (land): points left; day's maximum" },
+    { field = "day 8 (week 2): points left; day's maximum; Stables mark" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§3: the visit adds MOVEMENT.TXT's 400 to the points left and the day's maximum
+  and sets hero +0x105 bit 1; `hero_max_land_movement` adds 400 on land while the bit is set, the
+  sea branch ignores it; the week's first day clears it): day 1 **1 560 → 460** after 11 steps,
+  then **860 left, maximum 1 960, the mark set, GENRLTXT 581 once**; C1 opened again: nothing (860
+  kept). Day 2: **1 960 / 1 960**. After boarding: points 0 (the original keeps the
+  land maximum without the Admiral's Hat, A-28). Day 3 in the boat: **the sea maximum without the
+  400, equal to TWN-7-6's** (1 500 + the Lighthouses', row TWN-7-6: 3 000 by the reading), the mark
+  still set. After landing: points 0. Day 4: **1 960 / 1 960**. Day 8: **1 560 / 1 560, the mark
+  clear**.
+- **VCMI** (§12): agrees (+400 now and on land to the week's end). Otherwise: the 400 at sea too
+  (TWN-7-3's sea maximum 400 above TWN-7-6's), or the mark kept past day 7 (day 8: 1 960).
+"""
+[encounter.hero]
+type = "Sorsha"
+specialty = "creature Swordsman"
+at = [20, 19]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+# --- TWN-7-6: the Lighthouses of Blue and of none ---------------------------------------------------
+
+[[encounter]]
+id = "TWN-7-6"
+title = "A Red hero's sea points with Blue's Castle Lighthouse and two neutral ones on the map (T-30, §5)"
+questions = ["T-30", "TWN-LHT-001", "HER-ADV-009"]
+procedure = [
+    "Red's turn, day 1, after TWN-7-3's day-1 steps. Note the Castles with the Lighthouse (B Blue's, N1 and N2 neutral) and their owners; MOVEMENT.TXT's Lighthouse value as the game loaded it; TWN-7-6's points left and day's maximum.",
+    "TWN-7-6 stands at (25, 14): board the boat B1 east of it (26, 14). Note its points left, day's maximum and whether it is in a boat.",
+    "Red's day 2 (TWN-7-6 starts the turn in the boat; it stays there to day 3): note its points left and day's maximum.",
+    "Red's day 3: note the same (TWN-7-3's step 5 reads it beside TWN-7-3's).",
+]
+record = [
+    { field = "day 1: the Lighthouses' towns and owners; MOVEMENT.TXT's Lighthouse; TWN-7-6's points left and day's maximum" },
+    { field = "day 1 after boarding: points left; day's maximum; in a boat" },
+    { field = "day 2 (in the boat): points left; day's maximum" },
+    { field = "day 3 (in the boat): points left; day's maximum" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§5: the sea branch of `hero_max_land_movement` adds MOVEMENT.TXT's 500 for
+  each town on the map that is a Castle with 17 in its built set, no owner test): days 2 and 3
+  **3 000 / 3 000** (1 500 + Blue's 500 + the two neutral 1 000). Boarding on day 1: points 0, the
+  maximum the land's 1 560 (A-28).
+- **Otherwise:** VCMI and HotA's fix, the owner's Castle Lighthouses only (Red owns none):
+  **1 500**; the owned ones only (Blue's): 2 000; the neutral ones only: 2 500. The wiki: +500 for
+  each, every player's heroes (a bug of the original): 3 000.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+at = [25, 14]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+
+# --- TWN-7-1e: the garrison hero at the Stables on day 8 ---------------------------------------------
+
+[[encounter]]
+id = "TWN-7-1e"
+title = "A garrison hero and an entering visitor at the Stables in week 2 (TD-32): the gains at the town screen's opening and their order"
+questions = ["TD-32", "TWN-STB-001", "TWN-ONC-001"]
+procedure = [
+    "Red's turn, day 1, after TWN-7-6's day-1 steps. TWN-7-1e stands at (9, 19), 11 tiles south of C2: walk onto the entrance (9, 8). The town screen opens: note the messages, TWN-7-1e's points left, day's maximum and Stables mark. Move TWN-7-1e into the garrison. Close the town. End Red's turn.",
+    "Red's day 2: note TWN-7-1e's points left and day's maximum (a garrison hero).",
+    "Red's day 8 (week 2; TWN-7-1e in C2's garrison since day 1, TWN-7-1f never moved): note TWN-7-1e's and TWN-7-1f's points left, day's maximum and Stables marks; C2's garrison hero and visitor.",
+    "TWN-7-1f stands at (9, 22): walk onto C2's entrance (9, 8) (14 steps). The town screen opens: note the messages in order and whose each is (the hero whose points have risen when it shows), both heroes' points left, day's maximum and Stables marks. Close the town.",
+]
+record = [
+    { field = "day 1 at C2: the messages; TWN-7-1e's points left, day's maximum, Stables mark" },
+    { field = "day 2: TWN-7-1e's points left and day's maximum" },
+    { field = "day 8 before: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks; C2's garrison hero and visitor" },
+    { field = "day 8, TWN-7-1f's entry: the messages in order, whose each" },
+    { field = "day 8 after: TWN-7-1e's and TWN-7-1f's points left, day's maximum, Stables marks" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§2.3: every opening runs the visit for the garrison hero, then the visitor; §3:
+  the Stables' mark is cleared for every hero record on the week's first day, the garrison hero's
+  points set at the turn start on land): day 1 **860 left, maximum 1 960, 581**; day 2 **1 960 /
+  1 960**. Day 8 before: TWN-7-1e **1 560 / 1 560**, TWN-7-1f 1 560 / 1 560, both marks clear.
+  TWN-7-1f's entry (1 560 − 1 400 = 160): **GENRLTXT 581 twice, TWN-7-1e's (the garrison hero)
+  first**; after: TWN-7-1e **1 960 / 1 960**, TWN-7-1f **560 / 1 960**, both marks set.
+- **VCMI** (§12, TD-32): the entering hero alone at its entry: TWN-7-1f 560 / 1 960, **TWN-7-1e
+  unchanged at 1 560**, one message.
+"""
+[encounter.hero]
+type = "Edric"
+specialty = "creature Griffin"
+at = [9, 19]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+[[encounter.also]]
+type = "Tyris"
+specialty = "creature Cavalier"
+name = "TWN-7-1f"
+at = [9, 22]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]

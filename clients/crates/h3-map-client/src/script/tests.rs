@@ -238,7 +238,8 @@ fn a_battle_s_line_of_the_side_that_does_not_act_stops_the_script() {
 
 #[test]
 fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
-    // E24 M5 T7a's game (`clients/map/games/judgement-day.txt`, design §5.38) on the shipped map,
+    // E24 M5 T7a's game (`clients/map/games/judgement-day.txt`, design §5.38; re-made at T7b with
+    // every dwelling's offer declined, §5.39: the window plays it by hand) on the shipped map,
     // where the installation's copy is (ADR-0009; skipped without it, as on CI): the script's
     // report, its replay verified, each human's record read by the record player's reader.
     let map = crate::files::default_install().join("Maps/Judgement Day.h3m");
@@ -252,9 +253,9 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     let (hot, played) = run(&game, &rules, &text).unwrap();
     assert_eq!(
         played.lines.last().unwrap(),
-        "103 lines: 118 commands accepted, 1 refused, 2 battles; day 8"
+        "88 lines: 103 commands accepted, 1 refused, 2 battles; day 8"
     );
-    assert_eq!(verified(&hot, &game, &rules), (138, 8));
+    assert_eq!(verified(&hot, &game, &rules), (128, 8));
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
         let text = hot.record(PlayerId::new(k)).unwrap();

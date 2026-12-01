@@ -28,7 +28,9 @@
 //!   presses), loaded with the game's packs (the repository's, as play's rules,
 //!   `h3_battle_client::maps::rules`); the host's pass (`window::Session::serve`) before each of
 //!   the element's passes, which wait for no more than [`SERVE_MS`] while the seat plays (the
-//!   in-process host answers at once); the keys and the settings as a record's.
+//!   in-process host answers at once); the keys and the settings as a record's. An unattended
+//!   run's presses play its humans' turns, or with play's `--by-hand` (E24 M5 T7b) the window's
+//!   mouse and keys do, as an attended run's.
 //!
 //! An adapter: it reads files and drives the window.
 
@@ -198,6 +200,10 @@ pub struct Shown {
 pub struct Run {
     /// Unattended: the keys do nothing but quit, the result window's OK pressed.
     pub unattended: bool,
+    /// A live battle played by hand all the same (E24 M5 T7b, play's `--by-hand`,
+    /// *provisional*): its humans take the window's mouse and keys as an attended run's, no
+    /// presses; the run still ends at [`Self::stop_ns`].
+    pub by_hand: bool,
     /// The cursor drawn in the frame, not the hardware's.
     pub drawn_cursor: bool,
     /// The window's clock (ns) at which an unattended run stops.
@@ -301,8 +307,8 @@ pub fn host_game(
         sound,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
-        unattended: run.unattended,
-        presses: run.unattended.then_some(Presses {
+        unattended: run.unattended && !run.by_hand,
+        presses: (run.unattended && !run.by_hand).then_some(Presses {
             close_result: true,
             ..Presses::default()
         }),
