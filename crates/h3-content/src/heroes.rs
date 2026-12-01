@@ -810,4 +810,4 @@ impl CanonicalHash for HeroContent {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

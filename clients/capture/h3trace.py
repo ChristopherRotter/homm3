@@ -1,0 +1,819 @@
+#!/usr/bin/env python3
+"""The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, trace T-A;
+clients/capture/README.md, "The computer's trace (E31 T2k)"): the original's computer player Tan
+plays a trace map's first days under Wine while Red and Blue (hot seat) only end their turns;
+xdd.dll's H3AI hooks (xdd.c section 12) log Tan's turns, which the memory cannot be polled
+during; the log is parsed into the same structure `h3 ai trace` prints for the engine, and the two
+are compared.
+
+  h3trace.py run [--map <h3m>] [--engine <jsonl>] [--days 3] [--out <dir>] [--seed <n>]
+                [--no-grail-cost] [--noise <jsonl>]
+                            the original's run: the map (default experiments/out/E31-trace-a.h3m,
+                            compiled from experiments/specs/E31-trace-a.toml when missing) in hot
+                            seat at Normal, the starting bonuses Gold; at Red's day 1 the start
+                            state read and the setup's draws made the engine's (`--engine`, its
+                            start record; default: `h3 ai trace` run now into
+                            target/e31-t2k/engine/trace.jsonl): Tan's heroes' primary skills,
+                            spell points (the level seeds stay), the chests' contents; the days
+                            played; <dir>/trace.json (default target/e31-t2k/original/run1);
+                            `--seed` (default 1; 0 none) seeds the game's generator before Begin
+                            (h3drive's `seed`): two runs of one seed log the same turns;
+                            `--no-grail-cost` (a diagnostic) zeroes the Grail building's cost,
+                            which only the original's demand counts (diff.md, day 1);
+                            `--noise` an engine trace whose noise draws (its searches' `draws`,
+                            every day in order) the original's noise returns instead of its own
+                            (H3AINOISE, xdd.c section 12; <dir>/noise.txt), each logged forced,
+                            then real once they are used up; the start state keeps the 28 bytes
+                            at 0x6A8BB8 (superseded_buildings' first row: the Conflux's Grail
+                            building's cost as building_cost 0x5C1080 reads it) as seven i32
+  h3trace.py parse <ai.log> [--out <trace.json>]
+                            the H3AI log alone into the turns' records
+  h3trace.py diff <original trace.json> <engine trace.jsonl> [--other <trace.json>]
+                            [--out <diff.md>] [--notes <notes.json>]
+                            the comparison, a table a day (diff.md, default target/e31-t2k/diff.md;
+                            per search its noise's draw count (`.draws`, the tiles one side alone
+                            scored named) and, when the original's draws were all forced, a
+                            noise-bound destination compared in full: equal (forced) or different;
+                            `--other` a second original run, whose agreement is checked first;
+                            `--notes` each different row's class and reading, {row: [class,
+                            reading]}, default notes.json beside diff.md; `--diagnostic` a
+                            second original run, e.g. `--no-grail-cost`'s, compared after it)
+
+The traces are original output (ADR-0009): they stay in target/, never in git.
+"""
+
+import json
+import os
+import struct
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import h3adv
+import h3mem
+from h3drive import ROOT, Game
+
+MAP = ROOT / "experiments" / "out" / "E31-trace-a.h3m"
+SPEC = ROOT / "experiments" / "specs" / "E31-trace-a.toml"
+TARGET = ROOT / "target" / "e31-t2k"
+HUMANS = ["Red", "Blue"]
+TAN = 2
+AI_HOOKS = 10  # xdd.c section 12's table
+# superseded_buildings' first row, which building_cost 0x5C1080 reads as the Conflux's Grail
+# building's cost (past the last faction's rows of special_building_costs 0x6A82DC).
+SUPERSEDED_ROW = 0x6A8BB8
+# The hooked calls' sites (xdd.c section 12): ai_hero_turn's first pass (the second's 526194) and
+# ai_hero_destination's replan in the walk.
+FIRST_PASS, REPLAN = "525F9F", "430359"
+
+
+# -- the engine's side ------------------------------------------------------------------------
+def engine_trace(map_path, out, days, seed=1):
+    """`h3 ai trace`'s lines for the map (run now into `out`): a list of records."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["cargo", "run", "-q", "--release", "-p", "h3-cli", "--", "ai", "trace",
+                    "--map", str(map_path), "--days", str(days), "--seed", str(seed),
+                    "--out", str(out)], cwd=ROOT, check=True)
+    return read_lines(out)
+
+
+def read_lines(path):
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+# -- the original's state ---------------------------------------------------------------------
+def absolute_day(day, week, month):
+    return (month - 1) * 28 + (week - 1) * 7 + day
+
+
+def army_of(hero):
+    """A decoded hero's army as `h3 ai trace` prints it: [slot, creature, count] per stack."""
+    return [[slot, t, c] for slot, (t, c) in enumerate(hero["slots"]) if t >= 0 and c > 0]
+
+
+def plan_of(hero):
+    """A decoded hero's kept plan (+0x35 to +0x43) as `h3 ai trace` prints it; None for none."""
+    x, y, z = hero["destination"]
+    if x < 0:
+        return None
+    return {"destination": [x, y, z], "beyond": hero["beyond"], "must_go": bool(hero["must_go"])}
+
+
+def hero_point(hero):
+    """A decoded hero at a point of the turn, as `h3 ai trace`'s `hero_json`."""
+    return {"hero": hero["index"], "at": hero["tile"], "points": hero["points"],
+            "plan": plan_of(hero), "army": army_of(hero), "experience": hero["experience"]}
+
+
+def resources_of(player):
+    return [player["resources"][r] for r in h3mem.RESOURCES]
+
+
+def read_state(mem):
+    """The state at a human's turn: the date, the players' resources, every hero on the map
+    (decoded), Tan's towns and every map object with its word, class and owner."""
+    date = mem.date()
+    heroes = [mem.hero(i) for i in range(h3mem.HERO_COUNT)]
+    owners = {tuple(m["entrance"]): m["owner"] for m in mem.mines()}
+    objects = []
+    for o in mem.objects():
+        x, y, z = o["anchor"]
+        at = mem.object_at(x, y, z)
+        objects.append({"anchor": o["anchor"], "picture": o["picture"], "class": o["class"],
+                        "subclass": o["subclass"], "entrance": at["tile"],
+                        "word": at["word"], "now": at["class"],
+                        "owner": owners.get(tuple(at["tile"]))})
+    return {
+        "date": date,
+        "resources": {c: resources_of(mem.player(c)) for c in range(3)},
+        "heroes": [hero_point(h) | {"primary": h["primary"], "mana": h["spell_points"],
+                                    "level": h["hero_level"], "seed": h["seed"],
+                                    "skills": [[h3mem.SKILLS.index(n), v]
+                                               for n, v in h["skill_order"]],
+                                    "max_points": h["day_points"], "owner": h["owner"]}
+                   for h in heroes if h["owner"] >= 0],
+        "towns": [t for t in mem.towns() if t["owner"] == TAN],
+        "objects": objects,
+    }
+
+
+def buildings_now(mem, town):
+    """What `town_buildable_now` 0x5C0F20 reads for a town (E31 T2k, the demand's buildings): per
+    building 0 to 43 of its faction its requirement mask (u64, 0x697798 + 8 x (faction x 44 +
+    building), filled at the game's start), its bit (0x66CD98 + 8 x building) and its cost
+    (`building_cost` 0x5C1080: 0x6A80F8 + 28 x building below 17, 0x6A82DC + 28 x (9 x faction +
+    building - 17) below 30, else 0x6A9818 + 28 x (14 x faction + building - 30)); the town's
+    every-built (+0x158), buildable (+0x160) and boat spot (+0x8)."""
+    record = mem.read(town["at"], h3mem.TOWN_SIZE)
+    faction = town["faction"]
+    out = {"every_built": struct.unpack_from("<Q", record, 0x158)[0],
+           "buildable": struct.unpack_from("<Q", record, 0x160)[0], "spot": record[8],
+           "buildings": []}
+    for b in range(44):
+        requires = struct.unpack("<Q", mem.read(0x697798 + 8 * (faction * 44 + b), 8))[0]
+        bit = struct.unpack("<Q", mem.read(0x66CD98 + 8 * b, 8))[0]
+        if b < 17:
+            at = 0x6A80F8 + 28 * b
+        elif b < 30:
+            at = 0x6A82DC + 28 * (9 * faction + b - 17)
+        else:
+            at = 0x6A9818 + 28 * (14 * faction + b - 30)
+        out["buildings"].append({"building": b, "requires": requires, "bit": bit,
+                                 "cost": list(struct.unpack("<7i", mem.read(at, 28)))})
+    return out
+
+
+def chest_word(word, chest):
+    """A Treasure Chest's word holding the engine's draw `chest` (its gold in 500s at bits 11-14,
+    or its artifact at bits 0-9 with bit 10; clients/capture/README.md, "Rewards on the map")."""
+    if chest.get("artifact") is not None:
+        return (word & ~0x7FF) | (1 << h3mem.CHEST_ARTIFACT_BIT) | chest["artifact"]
+    gold = chest["gold"] // 500
+    word &= ~(1 << h3mem.CHEST_ARTIFACT_BIT)
+    return (word & ~(0xF << 11)) | (gold & 0xF) << 11
+
+
+def sync(mem, engine_start):
+    """Makes the original's setup draws the engine's: Tan's heroes' primary skills (drawn by their
+    levels at load from the level seed, GAM-SET-002) and spell points (full at the setup, 10 x
+    knowledge), the chests' words (ADV-PIK-005). The level seeds stay (the engine does not show
+    its; no level-up comes in the trace's days). Returns the notes: what was written, and what
+    differs and was not (each a line)."""
+    notes = []
+    for theirs in engine_start["heroes"]:
+        if theirs is None or theirs["owner"] != TAN:
+            continue
+        index = theirs["hero"]
+        ours = mem.hero(index)
+        record = mem.hero_record(index)
+        if ours["owner"] != TAN:
+            notes.append(f"hero {index}: not Tan's in the original ({ours['owner']})")
+            continue
+        if ours["primary"] != theirs["primary"]:
+            mem.write_bytes(record + h3mem.PRIMARY, struct.pack("<4b", *theirs["primary"]))
+            notes.append(f"hero {index}: primary {ours['primary']} written {theirs['primary']}")
+        if ours["spell_points"] != theirs["mana"]:
+            mem.write_mana(index, theirs["mana"])
+            notes.append(f"hero {index}: spell points {ours['spell_points']} written "
+                         f"{theirs['mana']}")
+        skills = [[h3mem.SKILLS.index(n), v] for n, v in ours["skill_order"]]
+        for what, a, b in (("tile", ours["tile"], theirs["at"]),
+                           ("points", ours["points"], theirs["points"]),
+                           ("day's points", ours["day_points"], theirs["max_points"]),
+                           ("experience", ours["experience"], theirs["experience"]),
+                           ("level", ours["hero_level"], theirs["level"]),
+                           ("skills", skills, theirs["skills"]),
+                           ("army", army_of(ours), theirs["army"])):
+            if a != b:
+                notes.append(f"hero {index}: {what} {a} in the original, {b} in the engine "
+                             "(not written)")
+    for chest in engine_start["chests"]:
+        x, y, z = chest["anchor"]
+        at = mem.object_at(x, y, z)
+        word = chest_word(at["word"], chest)
+        if word != at["word"]:
+            tile = at["tile"]
+            game = mem.game()
+            side = mem.i32(game + h3mem.MAP_SIDE)
+            address = mem.u32(game + h3mem.TILES) + h3mem.TILE_SIZE * (
+                (tile[2] * side + tile[1]) * side + tile[0])
+            mem.write_u32(address, word)
+            notes.append(f"chest {chest['anchor']}: word {at['word']:#x} written {word:#x} "
+                         f"({chest})")
+    return notes
+
+
+# -- the run ----------------------------------------------------------------------------------
+def grail_cost_address(faction):
+    """The Grail building's (26) cost in `building_cost` 0x5C1080's faction table."""
+    return 0x6A82DC + 28 * (9 * faction + 26 - 17)
+
+
+def noise_values(engine):
+    """The engine trace's noise draws (its searches' `draws`), every computer turn in order."""
+    return [d[3] for line in read_lines(engine) if line.get("kind") == "turn"
+            for e in line["events"] if e["event"] == "search" for d in e.get("draws", [])]
+
+
+def run(map_path=MAP, engine=None, days=3, out=None, seed=1, no_grail_cost=False, noise=None):
+    out = Path(out or TARGET / "original" / "run1")
+    out.mkdir(parents=True, exist_ok=True)
+    map_path = Path(map_path)
+    if not map_path.exists():
+        map_path.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["cargo", "run", "-q", "--release", "-p", "h3-experiment", "--", str(SPEC),
+                        "--install", str(ROOT / "original-data" / "install"), "--map",
+                        str(map_path)], cwd=ROOT, check=True)
+    lines = (read_lines(engine) if engine
+             else engine_trace(map_path, TARGET / "engine" / "trace.jsonl", days))
+    engine_start = lines[0]
+    game = Game(out)
+    os.environ["H3AI"] = "1"
+    forced = None
+    if noise:
+        values = noise_values(noise)
+        queue = (out / "noise.txt").resolve()
+        queue.write_text("".join(f"{v}\n" for v in values))
+        os.environ["H3AINOISE"] = "Z:" + str(queue).replace("/", "\\")
+        forced = {"engine": str(noise), "values": len(values)}
+    try:
+        game.start(map_path)
+        h3adv.to_hot_seat(game, HUMANS, "normal", gold=3, seed=seed)
+        mem = h3mem.Mem()
+        if mem.difficulty() != "normal":
+            raise RuntimeError(f"the game's difficulty is {mem.difficulty()}, not normal")
+        hooked = game.ack(need=True)[18]
+        if hooked != AI_HOOKS:
+            raise RuntimeError(f"xdd.dll placed {hooked} of the {AI_HOOKS} computer hooks "
+                               "(H3AI, xdd.c section 12): a stale xdd.dll? run setup.sh")
+        before = read_state(mem)
+        before["buildings_now"] = [buildings_now(mem, t) for t in before["towns"]]
+        before["superseded_row"] = list(struct.unpack("<7i", mem.read(SUPERSEDED_ROW, 28)))
+        notes = sync(mem, engine_start)
+        if no_grail_cost:
+            # A diagnostic (E31 T2k's diff): the Grail building's cost, which the original's
+            # demand counts (town_buildable_now 0x5C0F20 holds building 26) and the engine's
+            # does not, zeroed in each Tan town's faction table, so that the comparison goes on
+            # past that difference.
+            for town in before["towns"]:
+                mem.write_bytes(grail_cost_address(town["faction"]), bytes(28))
+                notes.append(f"diagnostic: the Grail building's cost of faction "
+                             f"{town['faction']} zeroed")
+        states = [read_state(mem)]
+        for _ in range(days):
+            h3adv.end_turn(game, mem)  # Red
+            h3adv.end_turn(game, mem)  # Blue, then Tan plays
+            states.append(read_state(mem))
+        log = game.clock_dir / "ai.log"
+        turns = parse(log.read_text())
+    finally:
+        game.stop()
+        os.environ.pop("H3AI", None)
+        os.environ.pop("H3AINOISE", None)
+    attach_objects(turns, states)
+    trace = {"map": str(map_path), "seed": seed, "before_sync": before, "sync": notes,
+             "states": states, "turns": turns, "noise": forced}
+    (out / "trace.json").write_text(json.dumps(trace, indent=1))
+    (out / "ai.log").write_text(log.read_text())
+    print(f"{out / 'trace.json'}: {len(turns)} turns of Tan; the sync: "
+          + ("; ".join(notes) or "nothing to write")
+          + f"; 0x{SUPERSEDED_ROW:X}: {before['superseded_row']}; draws "
+          + ", ".join(f"day {t['day']}: {draw_counts(t)}" for t in turns))
+    return trace
+
+
+def attach_objects(turns, states):
+    """Each turn's objects before (the human's read before it) and after (the next one's)."""
+    for t, turn in enumerate(turns):
+        if t + 1 < len(states):
+            turn["end"]["objects"] = objects_now(states[t + 1])
+            turn["objects_before"] = objects_now(states[t])
+
+
+# The classes a visit takes off the map (the piles 79, the Treasure Chest 101): another object
+# leaves its class on its entrance tile, unless a hero stands there (class 34).
+TAKEN_CLASSES = (79, 101)
+
+
+def objects_now(state):
+    """The map's objects as `h3 ai trace` prints their state: removed (the class on the
+    entrance tile no longer the object's) and the owner (mines)."""
+    return [{"anchor": o["anchor"], "picture": o["picture"],
+             "removed": o["class"] in TAKEN_CLASSES and o["now"] != o["class"],
+             "owner": o["owner"] if o["owner"] is not None and o["owner"] >= 0 else None}
+            for o in state["objects"]]
+
+
+# -- the log ----------------------------------------------------------------------------------
+def unhex(text):
+    return bytes.fromhex(text)
+
+
+def candidate_of(raw):
+    """An `ai_candidate` (0x10 bytes, structs.toml): the tile (None for a column of -1), value,
+    cost, near, must-go."""
+    packed, value, cost = struct.unpack_from("<Iii", raw, 0)
+    x, y, z = h3mem.unpack(packed)
+    return {"chosen": None if x < 0 else [x, y, z], "value": value, "cost": cost,
+            "near": bool(raw[0xC]), "must_go": bool(raw[0xD])}
+
+
+def plan_bytes(raw):
+    """The hero's +0x35 to +0x43 (15 bytes) as a kept plan."""
+    x, y = struct.unpack_from("<ii", raw, 0)
+    z = struct.unpack_from("<h", raw, 8)[0]
+    if x < 0:
+        return None
+    return {"destination": [x, y, z], "beyond": struct.unpack_from("<H", raw, 0xC)[0],
+            "must_go": bool(raw[0xE])}
+
+
+def parse(text):
+    """The H3AI log (xdd.c section 12) into the turns' records, in `h3 ai trace`'s structure:
+    per computer turn its day, the start's records, the events (each hero's turn, its searches
+    and walks, the town visits, the middle) and the end state."""
+    turns, turn, walks, player, draws = [], None, {}, None, []
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        event, site = parts[0], parts[1]
+        if event == "turn":
+            colour, day, week, month = map(int, parts[2:6])
+            player = h3mem.decode_player(unhex(parts[6]), colour)
+            turn = {"kind": "turn", "day": absolute_day(day, week, month), "player": colour,
+                    "start": {"resources": resources_of(player)}, "events": [],
+                    "end": {"heroes": [], "towns": []}}
+            turns.append(turn)
+        elif turn is None:
+            continue
+        elif event == "start":
+            record = h3mem.decode_ai_record(unhex(parts[3]))
+            turn["start"].update({k: record[k] for k in ("eyes", "reserve", "means", "demand",
+                                                         "weight_bits")})
+        elif event in ("hero", "hero-end"):
+            hero = h3mem.decode_hero(unhex(parts[3]), int(parts[2]))
+            if event == "hero":
+                turn["events"].append({"event": "hero",
+                                       "pass": 1 if site == FIRST_PASS else 2,
+                                       "hero": hero_point(hero),
+                                       "ai_experience": hero["ai_experience"]})
+                turn["start"].setdefault("experience", [])
+                if not any(h == hero["index"] for h, _ in turn["start"]["experience"]):
+                    turn["start"]["experience"].append([hero["index"], hero["ai_experience"]])
+        elif event in ("middle", "middle-end"):
+            middle = h3mem.decode_player(unhex(parts[3]), int(parts[2]))
+            if event == "middle":
+                turn["start"].update({"mean": middle["mean"], "artifacts": middle["artifacts"],
+                                      "player_weight_bits": middle["weight_bits"]})
+                turn["events"].append({"event": "middle", "resources": resources_of(middle)})
+            else:
+                turn["middle_after"] = resources_of(middle)
+        elif event == "town":
+            turn["events"].append({"event": "town", "hero": int(parts[2]),
+                                   "town": int(parts[3])})
+        elif event == "noise":
+            # A draw of the noise (before its search's end): [x, y, level, value] as the
+            # engine's `draws`, and whether it was forced.
+            draws.append(([*h3mem.unpack(int(parts[4], 16)), int(parts[2])],
+                          parts[3] == "forced"))
+        elif event == "search-end":
+            hero, budget, rate, score = map(int, parts[2:6])
+            found = candidate_of(unhex(parts[6]))
+            turn["events"].append({"event": "search", "hero": hero, "replan": site == REPLAN,
+                                   "budget": budget, "rate": rate, "score": score, **found,
+                                   "plan": plan_bytes(unhex(parts[7])),
+                                   "draws": [d for d, _ in draws],
+                                   "forced": sum(f for _, f in draws)})
+            draws = []
+        elif event in ("walk", "walk-end"):
+            index = int(parts[2])
+            hero = h3mem.decode_hero(unhex(parts[3]), index)
+            owner = h3mem.decode_player(unhex(parts[4]), hero["owner"])
+            if event == "walk":
+                walks[index] = (hero, owner)
+                continue
+            before, was = walks.pop(index, (hero, owner))
+            turn["events"].append({
+                "event": "walk", "hero": index, "from": before["tile"], "to": hero["tile"],
+                "points_before": before["points"], "points_after": hero["points"],
+                "resources_before": resources_of(was), "resources_after": resources_of(owner),
+                "experience_before": before["experience"],
+                "experience_after": hero["experience"], "army_before": army_of(before),
+                "army_after": army_of(hero), "plan_after": plan_of(hero),
+                "morale_after": hero["morale_bonus"], "luck_after": hero["luck_bonus"]})
+        elif event == "hero-final":
+            turn["end"]["heroes"].append(hero_point(h3mem.decode_hero(unhex(parts[3]),
+                                                                      int(parts[2]))))
+        elif event == "town-final":
+            town = h3mem.town_fields(int(parts[2]), 0, unhex(parts[3]))
+            turn["end"]["towns"].append({
+                "anchor": None, "place": town["place"], "garrison_hero": town["garrison_hero"],
+                "visitor": town["visiting_hero"],
+                "garrison": [[t, c] for t, c in town["army"] if t >= 0 and c > 0],
+                "built": town["built"]})
+        elif event == "turn-end":
+            player = h3mem.decode_player(unhex(parts[4]), int(parts[2]))
+            record = h3mem.decode_ai_record(unhex(parts[5]))
+            turn["end"]["resources"] = resources_of(player)
+            turn["end"]["ai"] = {k: record[k] for k in ("means", "demand", "weight_bits")}
+            if draws:  # never: a draw is a search's
+                turn["stray_draws"] = [d for d, _ in draws]
+            turn, draws = None, []
+    return turns
+
+
+def draw_counts(turn):
+    """A turn's noise draws: how many, and of the original's how many forced (or real)."""
+    searches = [e for e in turn["events"] if e["event"] == "search"]
+    n = sum(len(e.get("draws", [])) for e in searches)
+    if not any("forced" in e for e in searches):
+        return f"{n}"
+    forced = sum(e["forced"] for e in searches)
+    return f"{n} ({forced} forced, {n - forced} real)"
+
+
+# -- the diff ----------------------------------------------------------------------------------
+NOISE = (100, 76)  # E31-design.md §1: a best score more than 100/76 times the second's is no noise
+RESOURCE_NAMES = h3mem.RESOURCES
+
+
+def noise_bound(search):
+    """Whether the engine's search is noise-bound: its two best rates before the noise (the
+    record's `scored`) within 100/76 of each other, so that the draw may reorder them."""
+    rates = sorted((r for *_, r in search.get("scored", []) if r > 0), reverse=True)
+    return len(rates) >= 2 and rates[0] * NOISE[1] <= rates[1] * NOISE[0]
+
+
+def tile_text(tile):
+    return "none" if tile is None else f"({tile[0]}, {tile[1]})"
+
+
+def plan_text(plan):
+    if plan is None:
+        return "none"
+    return (f"{tile_text(plan['destination'])} +{plan['beyond']}"
+            + (" must-go" if plan["must_go"] else ""))
+
+
+def delta_text(before, after):
+    gained = [f"{b - a:+} {RESOURCE_NAMES[i]}" for i, (a, b) in enumerate(zip(before, after))
+              if a != b]
+    return ", ".join(gained) or "nothing"
+
+
+def search_text(e):
+    return (f"{tile_text(e['chosen'])} rate {e['rate']} value {e['value']} cost {e['cost']}"
+            + (" near" if e["near"] else "") + (" must-go" if e["must_go"] else "")
+            + f"; budget {e['budget']}")
+
+
+def walk_text(e):
+    return (f"{tile_text(e['from'])} to {tile_text(e['to'])}, points {e['points_before']} to "
+            f"{e['points_after']}; {delta_text(e['resources_before'], e['resources_after'])}"
+            + (f", {e['experience_after'] - e['experience_before']:+} experience"
+               if e["experience_after"] != e["experience_before"] else ""))
+
+
+def hero_text(h):
+    army = " ".join(f"{c}x{n}" for _, c, n in h["army"])
+    return (f"{tile_text(h['at'])} {h['points']} pts, plan {plan_text(h['plan'])}, "
+            f"army {army}, {h['experience']} xp")
+
+
+def hero_turns(turn):
+    """A turn's events grouped by hero turn: [(the hero event, [its searches and walks])]."""
+    groups = []
+    for e in turn["events"]:
+        if e["event"] == "hero":
+            groups.append((e, []))
+        elif e["event"] in ("search", "walk", "town") and groups:
+            groups[-1][1].append(e)
+    return groups
+
+
+class Table:
+    def __init__(self, notes):
+        self.rows, self.notes, self.first = [], notes, None
+
+    def add(self, key, what, ours, theirs, result=None):
+        result = result or ("equal" if ours == theirs else "different")
+        note = self.notes.get(key)
+        if result == "different" and self.first is None:
+            self.first = key
+        self.rows.append((key, what, ours, theirs, result, note))
+
+    def counts(self):
+        out = {"equal": 0, "equal (forced)": 0, "noise-bound": 0, "different": 0}
+        for row in self.rows:
+            out[row[4]] = out.get(row[4], 0) + 1
+        return out
+
+
+def forced_search(search):
+    """Whether the original's search drew its noise from the engine's draws alone."""
+    return bool(search.get("draws")) and search.get("forced") == len(search["draws"])
+
+
+def draws_cells(a, b):
+    """The two sides' noise draws of a search: their counts (the original's forced ones), the
+    tiles of the candidates only one side scored (or, the same ones, in another order); and
+    whether they are equal: the same candidates drawn for in the same order."""
+    order = lambda e: [tuple(d[:3]) for d in e["draws"]]
+    ta, tb = Counter(order(a)), Counter(order(b))
+    same = order(a) == order(b)
+
+    def cell(e, only):
+        text = f"{len(e['draws'])} draws" + (f" ({e['forced']} forced)" if "forced" in e else "")
+        if only:
+            text += "; only here: " + ", ".join(
+                tile_text(t) + (f" x{n}" if n > 1 else "") for t, n in sorted(only.items()))
+        elif not same:
+            text += "; in another order"
+        return text
+    return cell(a, ta - tb), cell(b, tb - ta), same
+
+
+def compare_turn(day, ours, theirs, notes):
+    """The table of one day's computer turn: the original's `ours`, the engine's `theirs`."""
+    t = Table(notes)
+    so, st = ours["start"], theirs["start"]
+    for field in ("means", "demand", "reserve", "eyes", "mean", "artifacts"):
+        t.add(f"d{day}.start.{field}", f"start: {field}", so.get(field), st.get(field))
+    t.add(f"d{day}.start.weights", "start: resource weights (f64 bits)",
+          so.get("weight_bits"), st.get("weight_bits"))
+    xo = {h: b for h, b in so.get("experience", [])}
+    xt = {h: b for h, b in st.get("experience", [])}
+    t.add(f"d{day}.start.experience", "start: heroes' experience weights (f32 bits)",
+          {h: xo[h] for h in sorted(xo)}, {h: xt[h] for h in sorted(xt)})
+    go, gt = hero_turns(ours), hero_turns(theirs)
+    t.add(f"d{day}.order", "the heroes' turns in order (hero/pass)",
+          " ".join(f"{e['hero']['hero']}/{e['pass']}" for e, _ in go),
+          " ".join(f"{e['hero']['hero']}/{e['pass']}" for e, _ in gt))
+    # Each hero's k-th turn of the day against the other side's k-th turn of the same hero.
+    heroes = list(dict.fromkeys([e["hero"]["hero"] for e, _ in go + gt]))
+    pairs = []
+    for hero in heroes:
+        mine = [g for g in go if g[0]["hero"]["hero"] == hero]
+        other = [g for g in gt if g[0]["hero"]["hero"] == hero]
+        for k in range(max(len(mine), len(other))):
+            pairs.append((hero, k, mine[k] if k < len(mine) else (None, []),
+                          other[k] if k < len(other) else (None, [])))
+    for hero, k, (eo, xs), (et, ys) in pairs:
+        name = f"d{day}.h{hero}.{k + 1}"
+        t.add(name, f"hero {hero}'s turn {k + 1}: pass, at its start",
+              eo and f"pass {eo['pass']}, {hero_text(eo['hero'])}",
+              et and f"pass {et['pass']}, {hero_text(et['hero'])}")
+        so_, st_ = [e for e in xs if e["event"] == "search"], [e for e in ys if e["event"] == "search"]
+        noisy = None  # the row of a noise-bound search whose destinations differ, and theirs
+        for j in range(max(len(so_), len(st_))):
+            a = so_[j] if j < len(so_) else None
+            b = st_[j] if j < len(st_) else None
+            kind = "replan" if (a or b)["replan"] else "search"
+            key = f"{name}.s{j + 1}"
+            if a is None or b is None:
+                t.add(key, f"  {kind} {j + 1}", a and search_text(a), b and search_text(b))
+                continue
+            result, follows = None, ""
+            if forced_search(a) and noise_bound(b):
+                # The original drew the engine's noise: the choice compares in full.
+                result = "equal (forced)" if a["chosen"] == b["chosen"] else "different"
+            elif a["chosen"] != b["chosen"] and noisy and (a["chosen"], b["chosen"]) == noisy[1:]:
+                # Each side kept its own destination of a noise-bound choice before (the kept
+                # destination's score × 1.5 + 20, CPU-PLN-005).
+                result, follows = "noise-bound", f" (kept: follows {noisy[0]})"
+            elif a["chosen"] != b["chosen"] and noise_bound(b):
+                members = [c for c in b.get("candidates", [])]
+                result = "noise-bound" if a["chosen"] in members else "different"
+                if result == "noise-bound":
+                    noisy = (key, a["chosen"], b["chosen"])
+            t.add(key, f"  {kind} {j + 1}: destination", search_text(a) + f"; plan {plan_text(a['plan'])}",
+                  search_text(b) + f"; plan {plan_text(b['plan'])}"
+                  + (" (noise-bound)" if noise_bound(b) else "") + follows,
+                  result or ("equal" if a["chosen"] == b["chosen"] else "different"))
+            if a.get("draws") is not None and b.get("draws") is not None:
+                mine, theirs_, same = draws_cells(a, b)
+                t.add(f"{key}.draws", f"  {kind} {j + 1}: the noise's draws", mine, theirs_,
+                      "equal" if same else "different")
+        wo, wt = [e for e in xs if e["event"] == "walk"], [e for e in ys if e["event"] == "walk"]
+        for j in range(max(len(wo), len(wt))):
+            a = wo[j] if j < len(wo) else None
+            b = wt[j] if j < len(wt) else None
+            same = (a is not None and b is not None
+                    and (a["to"], a["points_after"]) == (b["to"], b["points_after"])
+                    and [y - x for x, y in zip(a["resources_before"], a["resources_after"])]
+                    == [y - x for x, y in zip(b["resources_before"], b["resources_after"])]
+                    and a["experience_after"] - a["experience_before"]
+                    == b["experience_after"] - b["experience_before"]
+                    and [s[1:] for s in a["army_after"]] == [s[1:] for s in b["army_after"]])
+            t.add(f"{name}.w{j + 1}", "  walk: end, points after, the visit",
+                  a and walk_text(a), b and walk_text(b), "equal" if same else "different")
+        town_o = [e for e in xs if e["event"] == "town"]
+        if town_o:
+            t.add(f"{name}.town", "  town visit", str(town_o), None)
+    eo = {h["hero"]: h for h in ours["end"]["heroes"]}
+    et = {h["hero"]: h for h in theirs["end"]["heroes"]}
+    for h in sorted(set(eo) | set(et)):
+        t.add(f"d{day}.end.hero{h}", f"end: hero {h}", eo.get(h) and hero_text(eo[h]),
+              et.get(h) and hero_text(et[h]))
+    t.add(f"d{day}.end.resources", "end: resources", ours["end"].get("resources"),
+          theirs["end"].get("resources"))
+    town = lambda towns: [(x["garrison_hero"], x["visitor"], x["garrison"]) for x in towns]
+    t.add(f"d{day}.end.town", "end: town (garrison hero, visitor, garrison)",
+          town(ours["end"]["towns"]), town(theirs["end"]["towns"]))
+    objects = lambda objs: sorted((tuple(o["anchor"]), o["removed"], o["owner"]) for o in objs
+                                  if not o.get("picture", "").lower().startswith("ah"))
+    eng = [o for o in theirs["end"].get("objects", []) if o.get("type") != "base:town"]
+    org = [o for o in ours["end"].get("objects", []) if o.get("picture") != "AVCcast0.def"]
+    ob = {a: (r, w) for a, r, w in objects(org)}
+    eb = {a: (r, w) for a, r, w in objects(eng)}
+    changed = lambda d: {a: v for a, v in d.items() if v != (False, None)}
+    t.add(f"d{day}.end.objects", "end: objects taken or owned (anchor: taken, owner)",
+          changed(ob), changed({a: v for a, v in eb.items() if a in ob}))
+    return t
+
+
+def agreement(first, second):
+    """Whether two original runs logged the same turns; the first difference else."""
+    for a, b in zip(first["turns"], second["turns"]):
+        if a != b:
+            for x, y in zip(a["events"], b["events"]):
+                if x != y:
+                    return f"day {a['day']}: {x} against {y}"
+            return f"day {a['day']}: the turn's start or end differs"
+    if len(first["turns"]) != len(second["turns"]):
+        return "a different number of turns"
+    return None
+
+
+def cell(value):
+    text = "–" if value is None else str(value)
+    return text.replace("|", "/")
+
+
+def comparison(ours, theirs, notes, prefix=""):
+    """The tables of each day's computer turn, the original's `ours` (trace.json) against the
+    engine's turn records `theirs`: the lines and each day's counts. Each row is equal,
+    noise-bound or different; a different row's reading is its note (`notes`, by the row's key
+    with `prefix`: [class, reading]), else it follows the last root before it: a noise-bound
+    choice whose destinations differ, or a different row with a note."""
+    text, summary, root = [], [], None
+    for theirs_turn in theirs:
+        ours_turn = next((t for t in ours["turns"] if t["day"] == theirs_turn["day"]), None)
+        if ours_turn is None:
+            continue
+        day = theirs_turn["day"]
+        table = compare_turn(day, ours_turn, theirs_turn,
+                             {k[len(prefix):]: v for k, v in notes.items() if k.startswith(prefix)})
+        c = table.counts()
+        summary.append((day, c))
+        text += [f"### Day {day}", "",
+                 f"{c['equal']} equal, {c['equal (forced)']} equal (forced), "
+                 f"{c['noise-bound']} noise-bound, {c['different']} different. The noise's "
+                 f"draws: the original {draw_counts(ours_turn)}, the engine "
+                 f"{draw_counts(theirs_turn)}.",
+                 "", "| row | what | original | engine | result |", "|---|---|---|---|---|"]
+        readings = []
+        for key, what, a, b, result, note in table.rows:
+            if result == "noise-bound" and "follows" not in str(b):
+                root = f"{prefix}{key} (noise-bound)"
+            if result == "different":
+                if note and note[0] != "cascade":
+                    root = f"{prefix}{key}"
+                else:
+                    note = note or (("cascade", f"follows `{root}`") if root
+                                    else ("?", "not read yet"))
+                readings.append((key, note))
+            mark = f"**{result}**" if result == "different" else result
+            if note:
+                mark += f" ({note[0]})"
+            text.append(f"| {prefix}{key} | {what} | {cell(a)} | {cell(b)} | {mark} |")
+        roots = [(k, n) for k, n in readings if n[0] != "cascade"]
+        cascades = [k for k, n in readings if n[0] == "cascade"]
+        if roots:
+            text += ["", "Readings of the differences that do not follow an earlier one:", ""]
+            text += [f"- `{prefix}{key}`: ({note[0]}) {note[1]}" for key, note in roots]
+        if cascades:
+            text += ["", f"{len(cascades)} different rows follow an earlier difference or "
+                     "noise-bound choice (their state or destination already differed): "
+                     + ", ".join(f"`{prefix}{k}`" for k in cascades) + "."]
+        text.append("")
+    return text, summary
+
+
+def counts_table(summary):
+    return (["| day | equal | equal (forced) | noise-bound | different |", "|---|---|---|---|---|"]
+            + [f"| {d} | {c['equal']} | {c['equal (forced)']} | {c['noise-bound']} | "
+               f"{c['different']} |" for d, c in summary] + [""])
+
+
+def loaded(path):
+    """An original run's trace.json, its turns' objects taken from its states again (so that a
+    change of `objects_now` reads an old run alike)."""
+    trace = json.loads(Path(path).read_text())
+    attach_objects(trace["turns"], trace.get("states", []))
+    return trace
+
+
+def diff(original, engine, other=None, out=TARGET / "diff.md", notes_path=None,
+         diagnostic=None):
+    """diff.md: the original's run `original` (and its agreement with `other`) against the
+    engine's trace `engine`, a table a day; with `diagnostic` a second original run compared the
+    same way after it (its rows' keys prefixed `x.`)."""
+    ours = loaded(original)
+    theirs = [l for l in read_lines(engine) if l.get("kind") == "turn"]
+    notes_path = Path(notes_path or Path(out).with_name("notes.json"))
+    notes = json.loads(notes_path.read_text()) if notes_path.exists() else {}
+    head = notes.get("head", [])
+    text = ["# Trace T-A: the original against the engine (E31 T2k)", "",
+            f"Original: `{original}`" + (f" (seed {ours['seed']})" if ours.get("seed") else "")
+            + f"; engine: `{engine}`.", ""] + head
+    if other:
+        found = agreement(ours, loaded(other))
+        text += ["", f"**The two original runs** (`{original}`, `{other}`): "
+                 + ("they agree, event for event." if found is None else f"they differ: {found}."),
+                 ""]
+    text += ["**The setup's draws made equal** (at Red's day 1, before any computer turn): "
+             + ("; ".join(ours.get("sync", [])) or "nothing to write") + ".", ""]
+    if ours.get("noise"):
+        text += [f"**The noise forced**: the original's draws at 0x42FBE9 returned the engine's "
+                 f"(`{ours['noise']['engine']}`, {ours['noise']['values']} values, every day in "
+                 "order; H3AINOISE), each logged forced, then real once used up.", ""]
+    row = ours.get("before_sync", {}).get("superseded_row")
+    if row:
+        text += [f"**0x{SUPERSEDED_ROW:X}** (superseded_buildings' first row: the Conflux's "
+                 f"Grail building's cost as building_cost 0x5C1080 reads it), seven i32: {row}.",
+                 ""]
+    body, summary = comparison(ours, theirs, notes)
+    text += ["## The comparison", ""] + counts_table(summary) + body
+    totals = [summary]
+    if diagnostic:
+        extra = loaded(diagnostic)
+        body, more = comparison(extra, theirs, notes, "x.")
+        text += [f"## Diagnostic: `{diagnostic}`", ""] + notes.get("diagnostic", []) + [
+            "", "**Its setup** : " + ("; ".join(extra.get("sync", [])) or "nothing") + ".",
+            ""] + counts_table(more) + body
+        totals.append(more)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text("\n".join(text) + "\n")
+    for summary in totals:
+        print(f"{out}: " + "; ".join(
+            f"day {d}: {c['equal']} equal, {c['equal (forced)']} equal (forced), "
+            f"{c['noise-bound']} noise-bound, {c['different']} different" for d, c in summary))
+
+
+# -- the command line ---------------------------------------------------------------------------
+def options(args, known):
+    opts = dict(zip(args[0::2], args[1::2]))
+    if len(args) % 2 or set(opts) - set(known):
+        sys.exit(__doc__)
+    return opts
+
+
+def main(args):
+    if args and args[0] == "run":
+        flags = [a for a in args[1:] if a == "--no-grail-cost"]
+        opts = options([a for a in args[1:] if a not in flags],
+                       {"--map", "--engine", "--days", "--out", "--seed", "--noise"})
+        run(opts.get("--map", MAP), opts.get("--engine"), int(opts.get("--days", 3)),
+            opts.get("--out"), int(opts.get("--seed", 1)) or None, bool(flags),
+            opts.get("--noise"))
+    elif len(args) >= 2 and args[0] == "parse":
+        opts = options(args[2:], {"--out"})
+        turns = parse(Path(args[1]).read_text())
+        text = json.dumps({"turns": turns}, indent=1)
+        if "--out" in opts:
+            Path(opts["--out"]).write_text(text)
+        else:
+            print(text)
+    elif len(args) >= 3 and args[0] == "diff":
+        opts = options(args[3:], {"--other", "--out", "--notes", "--diagnostic"})
+        diff(args[1], args[2], opts.get("--other"), opts.get("--out", TARGET / "diff.md"),
+             opts.get("--notes"), opts.get("--diagnostic"))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

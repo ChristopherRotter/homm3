@@ -50,7 +50,8 @@ full amendment text of E01–E03 is in git history (this file at commit `22b6bc0
   as pieces with anchors, a change of a field's type: ADR-0014 point 10, Q55; each obstacle's
   type by key, for viewers: CLT-Q3; the battlefield picture's variant, each side's player colour
   and a hero's sex, for viewers, public and read by no rule: CLT-Q4, CLT-Q6, the user
-  2026-10-24).
+  2026-10-24; the sides asked at their automatic war machine's turn, `leave_question`: BAT-Q65
+  (b), the user 2026-11-30, ADR-0013 point 7).
 - **Setup randomness before the seam (E03 T7):** random battle inputs such as obstacles are drawn
   before the seam (`h3_battle::generate_obstacles`, stream `OBSTACLES`) and passed in; the battle
   draws only in-battle randomness.

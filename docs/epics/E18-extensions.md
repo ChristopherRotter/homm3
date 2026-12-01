@@ -1,6 +1,6 @@
 # E18 — HotA and WoG playable together: the extension shape
 
-Status: **in progress** (refined 2026-12-01, Q60; T1 done, T2 at the user's checkpoint Q61) · Lane: **shared** (a `shared/` session per task;
+Status: **in progress** (refined 2026-12-01, Q60; T1 to T3 done, ADR-0031 accepted, Q61; T4 next) · Lane: **shared** (a `shared/` session per task;
 the owning lanes build their parts from their inboxes) · Builds on: ADR-0006 (tiers, packs,
 overrides), ADR-0007 (profiles and quirk flags), the requirements of E34's survey
 (`docs/rules/surveys/E34-hota.md` §6, items (1) to (8)) and E35's (`docs/rules/surveys/E35-wog.md`
@@ -55,7 +55,10 @@ Already settled before this refinement, and kept:
 7. **No Tier 4.** No ERM, no Lua (E35 decision 2); new behaviour is compiled-in rules and new
    variants of the closed primitive sets (ADR-0006).
 
-Agent defaults, for the ADR's checkpoint (change freely):
+The user, 2026-12-01 (Q61): ADR-0031 accepted as drafted, with the agent defaults below and the
+audit's proposals (O1 to O4, its points 7 and 9); T3 and T4 in parallel, then T5, against the
+design note `docs/epics/E18-design.md`; T4 may record the options in other lanes' files
+(`cross-lane`):
 
 - **The primitives are always compiled in** (no Cargo feature per extension): one binary, one test
   matrix; an extension's primitive is a variant of the owning context's closed set, added by the
@@ -104,14 +107,11 @@ Agent defaults, for the ADR's checkpoint (change freely):
 - **T1 — The counts audit**: done 2026-12-01 (`shared/e18-t1-t2`): survey
   `docs/rules/surveys/E18-extensions.md`, 118 findings (47 hard, 48 soft, 23 a port's), the town
   tree's shape, the open points O1 to O4 for the ADR and L1 to L9 for the lanes; log.
-- **T2 — The ADR draft** (ADR-0031, Proposed) with the scope's points, the wog draft's shared
-  points folded in, E11's T4 folded in. **Checkpoint with the user** (the ADR accepted, the agent
-  defaults confirmed or changed).
-  *Drafted 2026-12-01* (`docs/adr/0031-extensions.md`, Proposed, O1 to O4 in its points 7 and
-  9); the checkpoint is Q61.
-- **T3 — The packs' ranking**: the setup's ranking of independent packs, overrides by rank,
-  recorded in the hash, the replay header and the manifest; synthetic packs `ext-a` and `ext-b`
-  on the test base; the base game's hashes and replays unchanged.
+- **T2 — The ADR draft**: done 2026-12-01 (`shared/e18-t1-t2`, `shared/e18-design`): ADR-0031
+  accepted at the checkpoint Q61; the design note `docs/epics/E18-design.md` for T3 to T5; log.
+- **T3 — The packs' ranking**: done 2026-12-01 (`shared/e18-t3`, PR #1280): `RulesetSetup` with
+  the ranking, `compile_setup`, the load order with it, three setup errors, `Ruleset::overlaps()`;
+  every existing order and hash unchanged; log.
 - **T4 — The game options**: the registry in pack data, the setup's validation (unknown, out of
   range, a pack not enabled, a broken dependency), hashing and recording; the protocol's part to
   the server lane's inbox.

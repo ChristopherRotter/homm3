@@ -4211,6 +4211,20 @@ pub(crate) mod tests {
     pub(crate) fn hosted_to_close_with<'g>(
         ground: &'g Ground,
         source: &Source,
+        serve: impl FnMut(),
+    ) -> (Hosted<'g>, usize) {
+        let presses = Presses {
+            close_result: true,
+            ..Presses::default()
+        };
+        hosted_to_close_pressed(ground, source, presses, serve)
+    }
+
+    /// [`hosted_to_close_with`] with the unattended `presses` (E24 M5 T6d: Auto Combat's).
+    pub(crate) fn hosted_to_close_pressed<'g>(
+        ground: &'g Ground,
+        source: &Source,
+        presses: Presses,
         mut serve: impl FnMut(),
     ) -> (Hosted<'g>, usize) {
         let clock = std::cell::Cell::new(0_u64);
@@ -4224,10 +4238,7 @@ pub(crate) mod tests {
             install: source.install.clone(),
             seed: source.seed,
             unattended: true,
-            presses: Some(Presses {
-                close_result: true,
-                ..Presses::default()
-            }),
+            presses: Some(presses),
         };
         let mut lines = Vec::new();
         let prepared = Prepared::new(ground).unwrap();

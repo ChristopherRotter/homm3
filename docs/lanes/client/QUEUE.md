@@ -18,6 +18,19 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
+  workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
+  design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In
+  `h3-battle-client`: `ToHost::Auto { seq, side, cast }` and `ToHost::Answer { seq, side, ok }`
+  (a host matching on `ToHost` gains two arms), `GameSeat::ask` (the host's question or offer
+  for a request); `Remote::takes_auto`, `auto`, `question`, `reply` with defaults (a server's
+  `Online` takes none: its button stays disabled; `GameSeat::both` neither); `Battle`'s
+  `takes_auto`, `auto_on`, `hand_over`, `panel`, `poll` (`auto_request`: a served turn Auto
+  Combat plays handed to the host as it starts, once a turn), `open_question` and `answer` for a
+  host's seat; the test host's two arms and `window::tests::hosted_to_close_pressed`. Local
+  battles (`Fight::Here`) unchanged. The question cannot come in a game's battle until
+  `ADV-STUB-9` (the game's retreat facts) is lifted.
+
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
   engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
   96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`

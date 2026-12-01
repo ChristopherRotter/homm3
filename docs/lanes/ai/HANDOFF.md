@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1254 (`ai/e31-t2j`, T2j; `deny`'s advisories fail until #1234 merges). Merged: #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f),
+- **Open pull requests:** #1273 (`ai/e31-t2k`, T2k; `deny`'s advisories fail until #1234 merges). Merged: #1269 (the README's row, increment 2 closed), #1254 (T2j), #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f),
   #1197 (T2e), #1192 (`master`'s build after #1190), #1190 (T2d), #1184 (T2c), #1177 (T2b),
   #1172 (T2a), #1163 (the shared module PR); #1195 (the same fix) closed. **Pending for the lane's next `shared/` pull request:** the
   `benches/README.md` row of T2a's workload; ADR-0030's note that the simulated combat (AI-Q34)
@@ -42,9 +42,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v32 (CLT-Q40), the adventure env's action encoding v24 (E09 T59a), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 2 and memory
   encoding v6 (`MEMORY_ENCODING_VERSION`, E31 T2j: the walk, the selection and its kept danger map) (`docs/08-work-process.md`,
-  "Versions"). Next ids: AI-Q44, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-26;
+  "Versions"). Next ids: AI-Q46, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-27;
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-012, CPU-ARM-006, CPU-TWN-006,
-  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012; the survey's §5.5 #80.
+  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012; the survey's §5.5 #81.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -53,29 +53,19 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   rows in the battle, adventure and town lanes' inboxes, the gaps by epic, the 61 quirk candidates
   classified). **ADR-0030** (accepted 2026-11-25, AI-Q32): a module `h3_game::computer` of
   `h3-game` for now, refactored into a crate later; the memory the policy's; every battle fought
-  until the battle lane decides; `SignedX87`; AI-QUIRK-1 for the slips. **Increment 2 refined**
-  (AI-Q32): eleven tasks T2a to T2k (the epic file), about 26 000 of the original's instructions.
-  **T2a to T2h done** (2026-11-25 to -27; one line each in the epic file's "Tasks done", their
-  records in `E31-log.md`): the frame (`choose`, `Memory`, the turn's passes); the simulated
-  combat, since T2c the battle lane's public `h3_battle::estimate` (`cross-lane`, with T2e's
-  caster record and spell values and T2f's morale and luck change value); the fight estimate
-  (`computer/fight.rs`, `expect(dead_code)` until T2h or T2i calls it); the start's records
-  (`computer/start.rs`, memory v4); the spells' and skills' values (`spells.rs`, `skills.rs`);
-  the artifacts' values and the start's mean (`artifacts.rs`, CPU-ART-001 to -011, CPU-STA-008;
-  the equipped value 0x433C60 moved to increment 3, AI-Q37); the army plan's values and the
-  dwelling and town values (`armies.rs`, `towns.rs`, CPU-ARM-001 to -005, CPU-TWN-001 to -005,
-  AI-QUIRK-2 fixed; not cut, AI-Q38); the object value and the vision circle (`objects.rs` with
-  `fights.rs` and `visits.rs`, `vision.rs`, CPU-OBJ-001 to -012; not cut, AI-Q39;
-  `AdventureState::tile_index` public, AI-Q40), all `expect(dead_code)` until T2i calls them;
-  **T2i0** inserted and done (AI-Q41): the original's computer pathfinder in `h3-adventure`
-  (`h3_adventure::search`, `cross-lane`, CPU-PTH-001 to -007; survey §1.11), the threat fold on it
-  (AI-STUB-11 lifted). **T2i** done whole (AI-Q41): the planning (`computer/plan.rs` and
-  `plan/`, CPU-PLN-001 to -008; the memory's kept plans, v5; `SearchStart::open`, `cross-lane`,
-  AI-Q42; every `expect(dead_code)` lifted). **T2j** done whole (AI-Q43): the walk
-  (`computer/walk.rs` and `walk/`, CPU-WLK-001 to -011; memory v6, policy v2; AI-STUB-24, -25 the
-  adventure lane's gaps). `computer-turns-towns-36` re-baselined at T2i0, T2i and T2j (about 89 M Ir,
-  about 8 ms a turn: inside the 50 ms). **Next: T2k**, trace T-A's harness and days 1 to 3
-  (`QUEUE.md`; Wine and the capture harness), closing increment 2.
+  until the battle lane decides; `SignedX87`; AI-QUIRK-1 for the slips. **Increment 2 closed
+  2026-12-01** (refined AI-Q32; T2a to T2k, the task list in `E31-archive.md`, the records in
+  `E31-log.md`): the frame, the simulated combat (`h3_battle::estimate`, `cross-lane`), the
+  start's records, the spells', skills', artifacts', army, town and object values, the
+  computer's search (`h3_adventure::search`, `cross-lane`), the planning and the walk
+  (`computer/`, memory v6, policy v2; `computer-turns-towns-36` about 89 M Ir, 8 ms a turn), and
+  trace T-A (T2k, AI-Q44: the neutral map; the original under Wine with `xdd.c` section 12's hooks
+  and the engine's noise forced, `clients/capture/h3trace.py`; `h3 ai trace` with the memory's
+  opt-in record): days 1 to 3 equal but for one slip, the Grail's building in the demand (§5.5
+  #80, AI-STUB-26, stubbed by AI-Q45).
+  **Next: increment 2's checkpoint with the user and increment 3's refinement** (the towns: the
+  middle and the town visit; trace T-C; AI-STUB-3, -4, -12, -26; the original's building ids in
+  the town pack, a town-lane seam).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -84,6 +74,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-01 — E31 T2k: trace T-A, increment 2 closed
+
+- A cloud clone; the PC's data staged at the start (the map-client lane's Wine set). The user took
+  T2k whole with the neutral map (AI-Q44). The main session fixed the design (the hooks, since the
+  computer's turn cannot be polled); one worker built the harness and the first diff (one slip,
+  the Grail's building in the demand), a second forced the original's noise to the engine's
+  draws: days 1 to 3 equal, 574 draws in the same order. The slip stubbed (AI-Q45, AI-STUB-26).
+  The VM restarted four times; both workers resumed or were checked from their files.
 
 ### 2026-11-30 — E31 T2j: the walk
 
@@ -101,13 +100,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   field, the choice and the search loop, a fresh reader blind-confirmed the two slips, one worker
   sub-agent built on a fixed design. The user approved `SearchStart::open` (AI-Q42).
   `computer-turns-towns-36` +368 % (re-baselined: the planning's searches).
-
-### 2026-11-27 — E31 T2i0: the computer's search
-
-- A cloud clone; `Heroes3.exe`, the two bitmap LODs, `maps.tar` and `extracted.tar` staged from
-  the user's repo folder at the start (the PC left mid-session). T2i measured 2 860 instructions,
-  but its searches are the original's computer pathfinder: the user chose it first and whole, in
-  `h3-adventure`, the fog by the variant, T2i then whole (AI-Q41). Three fresh readers, a blind
-  re-read of the five slips, two worker sub-agents in turn on a fixed design, one for the speed.
-  The human reach's workloads flat; `computer-turns-towns-36` +300.6 % (re-baselined: the threat
-  fold's computer search, halved by a tuning pass with every search's result unchanged).

@@ -91,6 +91,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   else the object is worth 0. In `objects/tests.rs` a visit marks a free object (pin the value
   before it), a hero starts at full mana (the Magic Well refuses it) and the Black Market's stock
   is drawn at the setup (set the drawn artifacts' costs).
+- **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
+  trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
+  so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
+  call (the callee overwrites them). Seed the original's generator (`run`'s default) and force its
+  destination noise to the engine's draws (`--noise`), else the sides part at the first close
+  choice. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
+  skills on both sides: give them eight Expert skills, and let the harness write the engine's
+  primary skills, spell points and chest words into the original. What an increment does not port
+  must stay idle on the trace's map (T-A's drain); the town pack has no original building ids
+  (AI-STUB-26).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).
