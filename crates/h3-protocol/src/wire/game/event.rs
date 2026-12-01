@@ -11,8 +11,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, Formation, HireSeen,
-    HireTarget, MarketSeen, Month, UniversitySeen, Week,
+    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, Formation,
+    GameResult, HireSeen, HireTarget, MarketSeen, Month, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill,
@@ -347,6 +347,22 @@ pub enum GameEvent {
         spell: u16,
         reason: CastFailure,
     },
+    // E10 T4 (v92): the game's end (GAM-END-001 to -007): the viewer's days set to 7, its days
+    // left at its turn start, a player's defeat (public), the game's result (public).
+    LastTownLost {
+        player: u8,
+    },
+    DaysLeft {
+        player: u8,
+        days: u8,
+    },
+    PlayerDefeated {
+        player: u8,
+        why: DefeatReason,
+    },
+    GameOver {
+        result: GameResult,
+    },
 }
 
 /// Something that happened on the adventure map, projected for its viewer
@@ -428,6 +444,11 @@ pub enum AdventureEvent {
         object_type: u16,
         anchor: Pos,
         owner: u8,
+    },
+    // E10 T4 (v92): an ownable made neutral by its owner's defeat (GAM-END-003).
+    ObjectFreed {
+        object_type: u16,
+        anchor: Pos,
     },
     TownCaptured {
         town: u16,

@@ -20,7 +20,7 @@ in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
 T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
-since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick.
+since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guards' fights).
 
 ### E24 M5 T6e — the guards' fights in play
 
@@ -35,15 +35,6 @@ since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick
   player's battles as recorded (`drawn`); the scoped verify.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
   were T4c's notices). **Status:** queued.
-
-### E24 M5 T6d — Auto Combat in play
-
-- **Scope:** `CLT-STUB-4`: the battle panel's Auto Combat in a live battle, the host playing the
-  human's side by the battle AI (the seat's request: this lane's change in `h3-battle-client`, a
-  `cross-lane` pull request with the user's consent of 2026-11-28).
-- **Acceptance:** a battle played under Auto Combat to its end in a hot-seat game; the scoped
-  verify.
-- **Depends on:** T6a. **Status:** queued.
 
 ### E24 M5 T7 — a whole game
 
@@ -68,6 +59,22 @@ since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick
   of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
   map's fog must take tiles back. From T70 a town's creature upgrade (`TownCommand::Upgrade`,
   the original's creature dialog with its Upgrade button, also from the Kingdom Overview).
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for `MCL-STUB-4`**): the seven
+  days' facts are on the wire (protocol v92): `LastTownLost { player }` (to it, at the check that
+  finds heroes and no town; GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`),
+  `DaysLeft { player, days }` (to it at each turn start with days counting, after its events;
+  ArrayTxt 128, 129 at 1), `PlayerDefeated { player, why }` (public; GENRLTXT 9 for a days' defeat in
+  practice, A-56, `ADV-QUIRK-60`), `GameOver { result }`, `ObjectFreed` (a defeated player's
+  ownable made neutral), the observation's `days_without_town` (the viewer's). The fold keeps them
+  (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift. **In your paths (`cross-lane`):**
+  `h3-map-view`'s `tests/engine.rs` `session_records` hosts its game by `GameSession::start_endless`
+  (the fixtures' switch, E10 decision 26: the map's players hold no town, so the game would end
+  after seven of their turns), one line; `h3-map-client`'s hot seat test
+  `two_humans_battle_is_played_by_both_through_one_seat` (your E24 M5 T6c, merged from `master`)
+  now expects no turn to run on after the battle: on the duel map the loser holds no town and loses
+  its only hero, so it is out at the battle's check and the game is over (a hosted game ends by the
+  rules; `HotSeat::returned` is `None`). Your end screens and boxes come with that.
+
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
   road). The option it asked for: a step on a road of terrain x plays `HORSE2x` (no 28: water), the

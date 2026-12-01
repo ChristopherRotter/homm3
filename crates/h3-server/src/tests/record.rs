@@ -213,15 +213,15 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
     let cases = [
         (
             "checkpoint",
-            "0x1611724e8e4ef532\"]",
-            "0x1611724e8e4ef530\"]",
-            "checkpoint 0 after command 4: the replay's 0x1611724e8e4ef530, the session's 0x1611724e8e4ef532",
+            "0x18168c76e2df9e4a\"]",
+            "0x18168c76e2df9e48\"]",
+            "checkpoint 0 after command 4: the replay's 0x18168c76e2df9e48, the session's 0x18168c76e2df9e4a",
         ),
         (
             "final-hash",
-            "final_hash = \"0x6ce40244770f1174\"",
-            "final_hash = \"0x6ce40244770f1170\"",
-            "state hash after 8 commands: expected 0x6ce40244770f1170, got 0x6ce40244770f1174",
+            "final_hash = \"0x0e6980a4264e1030\"",
+            "final_hash = \"0x0e6980a4264e1032\"",
+            "state hash after 8 commands: expected 0x0e6980a4264e1032, got 0x0e6980a4264e1030",
         ),
         ("day", "day = 2", "day = 3", "final day: expected 3, got 2"),
         (
@@ -238,13 +238,13 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
         ),
         (
             "rules",
-            "ruleset_hash = \"0x2f61a695365759ba\"",
+            "ruleset_hash = \"0x7cb49b851afd2cea\"",
             "ruleset_hash = \"0x437388440d9286a0\"",
             "replay header mismatch: ruleset_hash",
         ),
         (
             "checkpoints",
-            "checkpoints = [\"0x1611724e8e4ef532\"]",
+            "checkpoints = [\"0x18168c76e2df9e4a\"]",
             "checkpoints = []",
             "checkpoint count does not match the command count",
         ),
@@ -350,7 +350,7 @@ fn each_players_record_is_written_to_its_file() {
     assert_eq!(lines.len(), 1);
     assert!(
         lines[0].ends_with(&format!(
-            ": fixtures/maps/e08-army-12.h3m (8 commands, day 2, final hash 0x6ce40244770f1174): {}, {}",
+            ": fixtures/maps/e08-army-12.h3m (8 commands, day 2, final hash 0x0e6980a4264e1030): {}, {}",
             files[0].display(),
             files[1].display()
         )),

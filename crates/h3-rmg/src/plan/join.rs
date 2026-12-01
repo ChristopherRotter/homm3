@@ -8,9 +8,10 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::{PENDING, PlanInput, around, pending};
+use super::{PENDING, around, pending};
 use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES, STEP};
 use crate::generate::{Stream, Trace};
+use crate::layout::ZoneGenerator;
 use crate::objects::{NEIGHBOURS, ObjectFault, Objects, draw_prototype};
 use crate::painter::{ROCK, WATER};
 
@@ -183,7 +184,8 @@ pub(crate) fn carve<T: Trace>(
 // rule: RMG-CON-009
 pub(crate) fn join<T: Trace>(
     stream: &mut Stream<'_, T>,
-    input: &mut PlanInput<'_>,
+    gens: &[ZoneGenerator],
+    objects: &mut Objects,
     cells: &mut Cells,
 ) -> Result<(), usize> {
     let (w, h, levels) = cells.size();
@@ -200,7 +202,6 @@ pub(crate) fn join<T: Trace>(
     }
     // A zone generator before has tried an empty cell of its zone.
     let mut seeded = false;
-    let gens = input.gens;
     for (k, g) in gens.iter().enumerate() {
         let id = k as i32;
         let water = g.terrain == i32::from(WATER);
@@ -237,7 +238,7 @@ pub(crate) fn join<T: Trace>(
                         c.tile_data = (c.tile_data & !OBSTACLES) | KEPT;
                     }
                 }
-                cost_flood(cells, input.objects, [x, y, z], water);
+                cost_flood(cells, objects, [x, y, z], water);
                 seeded = true;
             }
             None if seeded => {}
@@ -254,8 +255,8 @@ pub(crate) fn join<T: Trace>(
                     && c.near_cost() != 0
                     && land != u32::from(WATER)
                 {
-                    carve(stream, input.objects, cells, [x, y, z], false);
-                    cost_flood(cells, input.objects, [x, y, z], water);
+                    carve(stream, objects, cells, [x, y, z], false);
+                    cost_flood(cells, objects, [x, y, z], water);
                 }
             }
         }

@@ -38,6 +38,13 @@ pub(crate) struct Host {
     /// How many of the seat's commands the game accepted, and refused.
     pub(crate) accepted: usize,
     pub(crate) refused: usize,
+    /// Auto Combat's requests the host played (E24 M5 T6d, the original's computer seeing the
+    /// whole battle, `h3_battle_ai::choose`, from its own stream), the question it asks once
+    /// at the first request, and the answers it got.
+    pub(crate) autos: usize,
+    ai: h3_kernel::Rng,
+    pub(crate) ask_once: bool,
+    pub(crate) answers: Vec<bool>,
 }
 
 impl Host {
@@ -96,6 +103,10 @@ impl Host {
             ended: None,
             accepted: 0,
             refused: 0,
+            autos: 0,
+            ai: h3_kernel::Rng::for_stream(replay.seed, h3_kernel::StreamId::AGENT),
+            ask_once: false,
+            answers: Vec::new(),
         };
         host.deliver(&out);
         let mut seq = 0;
@@ -182,6 +193,17 @@ impl Host {
                         h3_protocol::map::query(battle.state(), self.rules.battle(), side, query);
                     seat.answer(seq, targets);
                 }
+                ToHost::Auto { seq, side, .. } => {
+                    if core::mem::take(&mut self.ask_once) {
+                        seat.ask(seq, Question::Retreat);
+                    } else {
+                        self.play_ai(seq, side, &mut out);
+                    }
+                }
+                ToHost::Answer { seq, side, ok } => {
+                    self.answers.push(ok);
+                    self.play_ai(seq, side, &mut out);
+                }
             }
         }
         let width = self.session.manifest().field.width;
@@ -206,6 +228,25 @@ impl Host {
             } else {
                 seat.receive_other(&message);
             }
+        }
+    }
+
+    /// The original computer's command for the battle side `side`'s turn played as its player's
+    /// with the number `seq` (E24 M5 T6d: a host playing a human's side under Auto Combat).
+    fn play_ai(&mut self, seq: u32, side: Side, out: &mut Vec<GameOutbound>) {
+        let player = self.player_of(side);
+        let choice = {
+            let state = self.session.state();
+            let battle = state.battle(player).unwrap();
+            let side = battle.side_of(player).unwrap();
+            h3_battle_ai::choose(battle.state(), self.rules.battle(), side, &mut self.ai)
+        };
+        let command = GameCommand::Battle {
+            command: h3_protocol::map::command(choice),
+        };
+        match self.session.play(player, seq, command, out) {
+            Ok(()) => (self.accepted, self.autos) = (self.accepted + 1, self.autos + 1),
+            Err(_) => self.refused += 1,
         }
     }
 
@@ -490,4 +531,150 @@ fn a_host_s_window_plays_two_humans_battle_through_one_seat() {
     assert_eq!(hosted.outcome(), Some(result));
     assert_eq!(ground.in_game().and_then(|at| at.ended), Some((n, result)));
     assert!(host.accepted > 1 && host.refused == 0);
+}
+
+#[test]
+fn a_seat_s_auto_combat_is_played_by_its_host_and_its_question_answered() {
+    // E24 M5 T6d (CLT-STUB-4): a seat of one human takes Auto Combat; each turn it hands over is
+    // a request the host answers with the computer's command played as the player's (its number
+    // echoed, the turn freed), or with Auto Combat's question for the human, whose answer goes
+    // back the same way. Played so to its end, the seat sent no command of its own; its record
+    // is the game's.
+    let mut host = Host::sea_monster();
+    host.ask_once = true;
+    let mut seat = GameSeat::new(&host.header());
+    assert!(seat.takes_auto() && seat.question().is_none());
+    // No battle open yet: no request; no question: no answer.
+    assert!(seat.auto(false).is_err());
+    assert!(seat.reply(true).is_err());
+    host.serve(&mut seat);
+    let (mut asked, mut sent) = (0, 0);
+    for _ in 0..500 {
+        host.serve(&mut seat);
+        seat.poll(0).unwrap();
+        if seat.over() {
+            break;
+        }
+        if seat.question().is_some() {
+            assert_eq!(seat.question(), Some(Question::Retreat));
+            assert!(seat.turn().is_none());
+            asked += 1;
+            seat.reply(false).unwrap();
+            assert!(seat.question().is_none());
+            continue;
+        }
+        if seat.turn().is_some() {
+            seat.auto(sent == 0).unwrap();
+            sent += 1;
+            assert!(seat.turn().is_none());
+            // An answer for another request is dropped.
+            seat.ask(9_999, Question::Retreat);
+            assert!(seat.question().is_none());
+        }
+    }
+    assert!(seat.over(), "the battle did not end");
+    assert_eq!((asked, host.answers.as_slice()), (1, &[false][..]));
+    assert!(host.autos > 1 && host.autos == host.accepted && host.refused == 0);
+    assert_eq!(host.autos, sent);
+    let battles = host.battles();
+    assert_eq!(seat.record(), Some(&battles[0].record));
+    // A seat over both humans takes none (the original's switch disabled, 0x46BB40).
+    let both = GameSeat::both(&host.header(), &host.header_of(OTHER));
+    assert!(!both.takes_auto());
+}
+
+#[test]
+fn a_host_s_window_plays_its_human_s_side_under_auto_combat() {
+    // E24 M5 T6d: the element over a seat of one human; the unattended presses switch Auto
+    // Combat on at the human's first turn (its button enabled now) and stop it two commands
+    // later: the turns between are the host's, the rest the presses'; the battle to its closed
+    // result window.
+    let Some(source) = crate::battle::tests::staged("seq-end.toml", [false, false]) else {
+        return;
+    };
+    let mut host = Host::sea_monster();
+    let mut seat = GameSeat::new(&host.header());
+    host.serve(&mut seat);
+    let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+    let serve = || host.serve(&mut ground.game_seat().unwrap().borrow_mut());
+    let presses = crate::window::Presses {
+        auto: Some(1),
+        close_result: true,
+        ..crate::window::Presses::default()
+    };
+    let (hosted, shown) =
+        crate::window::tests::hosted_to_close_pressed(&ground, &source, presses, serve);
+    assert!(shown > 1);
+    let (_, result) = host.ended.unwrap();
+    assert_eq!(hosted.outcome(), Some(result));
+    assert!(host.autos >= 1 && host.accepted > host.autos && host.refused == 0);
+}
+
+#[test]
+fn a_host_s_seat_s_battle_hands_auto_combat_s_turns_over_until_a_press() {
+    // E24 M5 T6d (design §5.36 of E24): the battle over a host's seat of one human. Auto
+    // Combat's button is enabled on the human's turn; switched on, the turn waiting and each
+    // later turn of the human's go to the host as they start (the seat sends no command of its
+    // own, the mouse takes none), to the battle's end; a press stops it at the next turn, which
+    // then waits for the human, nothing more handed over.
+    use h3_view::panel::AUTO_COMBAT;
+    let Some(source) = crate::battle::tests::staged("seq-end.toml", [false, false]) else {
+        return;
+    };
+    for press in [false, true] {
+        let mut host = Host::sea_monster();
+        let mut seat = GameSeat::new(&host.header());
+        host.serve(&mut seat);
+        let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+        let mut battle = crate::battle::Battle::new(&ground).unwrap();
+        // A host's pass and the battle's at the timeline's end (each action played out at once).
+        let pass = |battle: &mut crate::battle::Battle<'_>, host: &mut Host| {
+            host.serve(&mut ground.game_seat().unwrap().borrow_mut());
+            let at = battle.timeline().end;
+            battle.poll(at, 0).unwrap();
+            battle.timeline().end
+        };
+        let mut at = 0;
+        for _ in 0..50 {
+            if battle.takes(at) {
+                break;
+            }
+            at = pass(&mut battle, &mut host);
+        }
+        assert!(battle.takes(at) && battle.enabled(at, AUTO_COMBAT));
+        assert!(battle.switch_auto(at).unwrap());
+        assert!(!battle.takes(at) && battle.auto_on());
+        let mut stopped = None;
+        for _ in 0..200 {
+            at = pass(&mut battle, &mut host);
+            if !battle.waiting() && !battle.playing() {
+                break;
+            }
+            if press && host.autos == 1 && stopped.is_none() {
+                // Pressed during the action before the human's next turn.
+                stopped = battle.stop_auto(at - 1);
+                assert!(stopped.is_some());
+            }
+            if stopped.is_some() && battle.takes(at) {
+                break;
+            }
+            assert!(
+                !battle.takes(at),
+                "a turn of the human's under Auto Combat waits"
+            );
+        }
+        assert_eq!(host.accepted, host.autos);
+        if !press {
+            // Played to its end by the host: the switch's turn and a later one.
+            assert!(host.autos > 1 && host.ended.is_some());
+            assert!(!battle.waiting() && !battle.playing());
+            continue;
+        }
+        let autos = host.autos;
+        for _ in 0..5 {
+            at = pass(&mut battle, &mut host);
+        }
+        assert!(battle.takes(at) && !battle.auto_on());
+        assert_eq!((autos, host.autos, host.ended), (1, 1, None));
+    }
 }

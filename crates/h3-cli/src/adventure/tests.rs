@@ -62,6 +62,11 @@ const fn answer(answer: Answer) -> GameCommand {
 fn a_recorded_game_round_trips_through_its_file_and_verifies() {
     let (replay, text) = run_random(&root().join("packs"), &root(), &options(2)).unwrap();
     assert_eq!(replay.final_day, 3);
+    // The env's game: endless until E10 T6 (E10 decision 26), and so is its replay.
+    assert!(
+        replay.endless && text.contains("\nendless = true\n"),
+        "{text}"
+    );
     assert!(replay.commands.len() > 4);
     assert_eq!(parse_replay(&text).unwrap(), replay);
     let dir = std::env::temp_dir().join(format!("h3-adventure-cli-{}", std::process::id()));
@@ -409,6 +414,7 @@ fn a_script_records_a_replay_that_verifies() {
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         seed: 3,
         checkpoint_every: 2,
+        endless: false,
     };
     let commands = read_script(&script).unwrap();
     assert_eq!(commands.len(), 4);
@@ -456,6 +462,42 @@ fn a_script_records_a_replay_that_verifies() {
         cli::main(&args(&words))
     };
     run(&[]).unwrap();
+    // The fixtures' switch (E10 T4, decision 26): `--endless`, a flag without a value, records
+    // the endless game (another hash), which `verify` honours; a plain record has no key.
+    let (plain, endless) = (dir.join("plain.toml"), dir.join("endless.toml"));
+    let (plain, endless) = (plain.display().to_string(), endless.display().to_string());
+    run(&["--record", &plain]).unwrap();
+    run(&["--endless", "--record", &endless]).unwrap();
+    let (plain_text, endless_text) = (
+        std::fs::read_to_string(&plain).unwrap(),
+        std::fs::read_to_string(&endless).unwrap(),
+    );
+    assert!(!plain_text.contains("endless"), "{plain_text}");
+    assert!(
+        endless_text.contains("\nendless = true\n"),
+        "{endless_text}"
+    );
+    let (p, e) = (
+        parse_replay(&plain_text).unwrap(),
+        parse_replay(&endless_text).unwrap(),
+    );
+    assert!(e.endless && !p.endless && e.commands == p.commands);
+    assert_ne!(e.final_hash, p.final_hash);
+    let verify = |file: &str| {
+        cli::main(&args(&[
+            "verify",
+            "--root",
+            &root,
+            "--packs-dir",
+            &packs,
+            file,
+        ]))
+    };
+    verify(&plain).unwrap();
+    verify(&endless).unwrap();
+    // Flipped, neither verifies.
+    std::fs::write(&endless, endless_text.replacen("endless = true\n", "", 1)).unwrap();
+    assert!(verify(&endless).is_err());
     for extra in [["--days", "1"], ["--agent-seed", "2"], ["--max-steps", "9"]] {
         assert!(run(&extra).is_err(), "{extra:?}");
     }
@@ -520,6 +562,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -578,6 +621,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             dwelling: false,
             spring: false,
             queries: 0,
+            endless: false,
         },
     )
     .unwrap();
@@ -604,6 +648,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap();
@@ -636,6 +681,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -678,6 +724,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             dwelling: false,
             spring: false,
             queries: 0,
+            endless: false,
         },
     )
     .unwrap();
@@ -708,6 +755,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 5,
+                endless: false,
             },
         )
         .unwrap()
@@ -745,6 +793,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -786,6 +835,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -819,6 +869,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -852,6 +903,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -885,6 +937,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
+                endless: false,
             },
         )
         .unwrap()
@@ -915,6 +968,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             dwelling: false,
             spring: false,
             queries: 0,
+            endless: false,
         },
     )
     .unwrap();
@@ -933,7 +987,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
         ("build", "1"),
         ("legal", "1"),
     ] {
-        cli::main(&args(&[
+        let mut words = vec![
             "bench",
             "--map",
             DUEL,
@@ -965,8 +1019,12 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             "2",
             "--difficulty",
             "4",
-        ]))
-        .unwrap();
+        ];
+        // The fixtures' switch (E10 T4, decision 26): a flag without a value, among the options.
+        if agent == "1" {
+            words.insert(3, "--endless");
+        }
+        cli::main(&args(&words)).unwrap();
     }
     for bad in [
         args(&["bench"]),

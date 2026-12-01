@@ -525,3 +525,100 @@ fn the_densities_take_turns_by_their_keys_until_each_fails() {
     none.run(5, 9).unwrap();
     assert!(none.placed.towns.is_empty() && none.log.draws.is_empty());
 }
+
+// covers: RMG-CON-022
+/// The towns counted after step 8: one per zone generator with a town (+0x3C), by its town type
+/// (+0x4) whatever its towns are, none for one without; a zone generator of town type -1 with a
+/// town (its towns of step 5's drawn type) indexes +0xF60 itself and counts twice in all, in no
+/// type (RMG-QUIRK-28 on: the towns ignored).
+#[test]
+fn the_towns_are_counted_by_their_zone_generators_town_type() {
+    let counted = |gens: &[ZoneGenerator]| counted(gens, &[], &[], true);
+    let zone_gen = |town_type, town: bool| ZoneGenerator {
+        zone: 0,
+        town_type,
+        town_type_2: town_type,
+        terrain: GRASS as i32,
+        position: [0, 0, 0],
+        size: 10,
+        bounds: [0, 0, 1, 1],
+        town: town.then_some([0, 0, 0]),
+    };
+    assert_eq!(counted(&[]), TownCounts::default());
+    let gens = [
+        zone_gen(2, true),
+        zone_gen(8, true),
+        zone_gen(2, true),
+        zone_gen(5, false),
+        zone_gen(-1, false),
+        zone_gen(0, true),
+    ];
+    let mut by_type = [0; 9];
+    (by_type[0], by_type[2], by_type[8]) = (1, 2, 1);
+    assert_eq!(counted(&gens), TownCounts { all: 4, by_type });
+    let gens = [zone_gen(-1, true), zone_gen(3, true)];
+    let mut by_type = [0; 9];
+    by_type[3] = 1;
+    assert_eq!(counted(&gens), TownCounts { all: 3, by_type });
+}
+
+// covers: RMG-CON-022
+/// RMG-QUIRK-28 both ways over one placing: a zone generator of town type -1 holding towns of
+/// types 4 and 6, one of type 2 holding two of type 2 and one of type 7 (step 5's type redrawn
+/// for a neutral town). On, as read: three zone generators, the -1 one twice in all, type 2 once.
+/// Off: each of the five towns once in all and once by its placed object's subclass; a town
+/// whose object is past the placed ones, or of a subclass past the nine types, in all only.
+#[test]
+fn the_towns_are_counted_by_their_own_type_with_the_fix() {
+    let zone_gen = |town_type| ZoneGenerator {
+        zone: 0,
+        town_type,
+        town_type_2: town_type,
+        terrain: GRASS as i32,
+        position: [0, 0, 0],
+        size: 10,
+        bounds: [0, 0, 1, 1],
+        town: Some([0, 0, 0]),
+    };
+    let gens = [zone_gen(-1), zone_gen(2)];
+    let object = |subclass| Object {
+        prototype: 0,
+        template: 0,
+        class: 98,
+        subclass,
+        position: [0, 0, 0],
+    };
+    let objects = [object(4), object(6), object(2), object(2), object(7)];
+    let town = |object, zone| Town {
+        object,
+        zone,
+        serial: 0,
+        owner: -1,
+        castle: false,
+    };
+    let towns = [town(0, 0), town(1, 0), town(2, 1), town(3, 1), town(4, 1)];
+    let mut by_type = [0; 9];
+    by_type[2] = 1;
+    assert_eq!(
+        counted(&gens, &towns, &objects, true),
+        TownCounts { all: 3, by_type }
+    );
+    let mut by_type = [0; 9];
+    (by_type[2], by_type[4], by_type[6], by_type[7]) = (2, 1, 1, 1);
+    assert_eq!(
+        counted(&gens, &towns, &objects, false),
+        TownCounts { all: 5, by_type }
+    );
+    // No town placed: nothing, whatever the zone generators say.
+    assert_eq!(counted(&gens, &[], &objects, false), TownCounts::default());
+    // Unchecked: an object past the placed ones, a subclass past the types.
+    let odd = [town(5, 0), town(0, 0)];
+    let objects = [object(9)];
+    assert_eq!(
+        counted(&gens, &odd, &objects, false),
+        TownCounts {
+            all: 2,
+            by_type: [0; 9]
+        }
+    );
+}

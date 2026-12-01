@@ -24,10 +24,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   merged in order with its pull requests.
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, v4: T47a2) and
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, v10: T56; the goldens' town hash
-  0xc830faa47b612bfc), both in `h3-towns`; the adventure lane's (game state hash v42 by T59b1,
-  map import v30, adventure part v26, adventure state hash v31, replay format v31 by T59b2), the
-  env's action encoding (v26 by T59b2) and the protocol's (v91 since E10 T3b2) are bumped
-  `cross-lane`. Shared: core ruleset hash v53, pack format v53, quirk flags 55. Increment 7 plans
+  0xc830faa47b612bfc), both in `h3-towns`; the adventure lane's (game state hash v43 and replay
+  format v32 since E10 T4, map import v30, adventure part v26, adventure state hash v31), the env's
+  action encoding (v26 by T59b2) and the protocol's (v92 since E10 T4) are bumped `cross-lane`. Shared: core ruleset hash v53, pack format v53, quirk flags 55. Increment 7 plans
   part v11, town state v5, adventure state v32, encoding v27 (design §135).
 - **Ids** (next): questions `TWN-Q42`; decisions 255; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`;
   experiment batch `TWN-7`; disputes `TD-37`; quirk candidates `T-33`. ADR-0028 is the lane's;

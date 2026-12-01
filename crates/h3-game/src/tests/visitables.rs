@@ -9,9 +9,11 @@ use super::decisions::{ACCEPT, RED, after_steps, move_hero, play};
 use super::rewards::{AT, HERO, bonuses_of, changed, game, reward_at};
 use super::*;
 
-/// Every player ends its turn: the next day starts.
+/// Every player ends its turn: the next day starts (E10 T4: the players, which hold no town,
+/// kept in the game by [`keep_days`]).
 fn next_day(state: &mut GameState, rules: &GameRuleset) {
     for player in [RED, PlayerId::new(1)] {
+        keep_days(state);
         play(state, rules, player, GameCommand::EndTurn).unwrap();
     }
 }

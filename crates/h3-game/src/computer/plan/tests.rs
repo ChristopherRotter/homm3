@@ -1429,7 +1429,8 @@ fn a_hero_on_a_town_waits_there_on_the_week_s_last_day_for_a_poor_destination() 
         s.map.objects.truncate(1);
         s.map.objects.push(object(&rules, "t:pile", p(3, 2)));
     });
-    let mut late = state.clone();
+    // E10 decision 27: red alone would win at its first End Turn's check (the fixtures' switch).
+    let mut late = state.clone().endless();
     while late.weekday(&rules).get() != 7 {
         let mut events = Vec::new();
         let end = GameCommand::EndTurn;

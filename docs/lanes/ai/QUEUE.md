@@ -56,6 +56,21 @@ resumes (the epic file); its tasks are cut then.
   assumed it only grows. AI-STUB-19's buildings and marks are built by T67 (the marks are E08's
   object marks of the town's object, decision 246), AI-STUB-17's Amplifier by T69
   (`h3_heroes::necromancy`'s towns input, decision 249).
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
+  your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
+  one with heroes and no town after seven of its own turns; conquest, no human left; every command
+  refused after `GameOver`). Until E10 T6 gives the env its terminal, `AdventureEnv` builds its games
+  endless (`GameState::endless`, E10 decision 26: the checks run and keep the days, nobody is
+  defeated), so no env game ends; T6 removes that and reports the result. Your
+  `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) and `computer/walk/tests.rs`
+  (`a_hero_walks_to_a_pile…`, E31 T2j's, merged from `master`) make their games endless (decision
+  27: a one-team game ends at its first check; a blue with no hero and no town is out at the first
+  command's); `examples/original_data.rs` builds its games endless (with the end on, Adventures
+  of Jared Haret's games stopped on day 7, its red out, and Island of Fire's on day 1, one team).
+  For E31: a defeated player's hero list is
+  empty (its heroes in the pool); the comments "none is defeated before E10" at
+  `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
+  holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
 - 2026-12-01 (the town lane, E09 T61, `town/e09-t61`, docs and rule markers; **the answer to
   your E31 T1b question, for your planning**): a town's creature upgrade (survey `E31-computer-player.md` §3.3,
   §3.6) is E09's increment 7 (E09 decision 234), beside the buildings a hero visits once
@@ -78,6 +93,15 @@ resumes (the epic file); its tasks are cut then.
   `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
   `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
   increment 3.
+- 2026-12-01 (the rmg lane, E14 T5b): **`cargo xtask verify --with-original-data` now takes over an
+  hour in any lane's scope.** Its `original-data` step runs every crate's `original_data` example,
+  `h3-sim`'s too (E31 T2a: the computer player on all 160 shipped maps at five difficulties to day 7,
+  five to day 28), in a debug build: 59 minutes and unfinished in a cloud sandbox after E31 T2j (the
+  walk). Either make it fast enough for every lane's local verify (a release build, fewer maps or
+  days outside the ai scope) or run it only in the ai lane's scope (`xtask`'s
+  `original_data_examples`, a `shared/` change). Until then the rmg lane runs its own check directly
+  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`). The town lane saw the
+  same (its note above).
 
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
@@ -98,7 +122,7 @@ resumes (the epic file); its tasks are cut then.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). The two bot reports were regenerated (release): only their `engine` lines changed, `core` to the new hash and `adventure` from `9fc40eb6455ae78a`, already stale on `master`, to `8fd1f08c87914e35`, the value the replays record. A branch of yours regenerating them before this merges carries both.
+- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   for your review; nothing to do**): `h3_adventure`'s `Find` has a new field `team` (the original's
   tile team bits: a Wagon's and a Warrior's Tomb's knowledge taught to the visitor's team, a

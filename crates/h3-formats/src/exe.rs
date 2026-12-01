@@ -5,8 +5,13 @@
 
 use crate::{FormatError, le};
 
+pub mod rmg_generators;
 pub mod towns;
 
+pub use rmg_generators::{
+    CodeValue, RMG_CREATURE_LEVELS, RmgGeneratorData, RmgGeneratorKind, RmgGeneratorRecord,
+    RmgGeneratorTables, rmg_generators, rmg_generators_at,
+};
 pub use towns::{TownTables, town_data};
 
 /// A build of the executable whose static tables are located.
@@ -37,6 +42,8 @@ pub struct KnownBuild {
     pub bank_hexes_va: u32,
     /// The map generator's limit tables (E14 T2c) and step 1's tables (E14 T3c).
     pub rmg: RmgTables,
+    /// The map generator's object generators (E14 T5c).
+    pub rmg_generators: RmgGeneratorTables,
 }
 
 /// Where a build keeps the map generator's limits by object type (`rmg_generator_create`
@@ -878,6 +885,128 @@ pub const KNOWN_BUILDS: &[KnownBuild] = &[KnownBuild {
         removable_va: 0x0063_A9D0,
         removable: 34,
         guard_tables_va: 0x0068_23F0,
+    },
+    rmg_generators: RmgGeneratorTables {
+        create_va: 0x0053_8B10,
+        create_len: 0x2241,
+        operator_new_va: 0x0061_6ED2,
+        appends: &[0x0042_2F50, 0x0054_D120, 0x004E_6500],
+        others: &[0x0054_CDF0, 0x0054_CFD0],
+        constructors: &[
+            0x0053_4160,
+            0x0053_4250,
+            0x0053_49D0,
+            0x0053_4EA0,
+            0x0053_4A60,
+        ],
+        kinds: &[
+            (0x0064_0B64, RmgGeneratorKind::Plain),
+            (0x0064_0B70, RmgGeneratorKind::RandomArtifact),
+            (0x0064_0B7C, RmgGeneratorKind::Creature),
+            (0x0064_0B88, RmgGeneratorKind::Experience),
+            (0x0064_0B94, RmgGeneratorKind::Gold),
+            (0x0064_0BA0, RmgGeneratorKind::Spells),
+            (0x0064_0BB8, RmgGeneratorKind::Dwelling),
+            (0x0064_0BC4, RmgGeneratorKind::Resource),
+            (0x0064_0BD0, RmgGeneratorKind::Prison),
+            (0x0064_0BDC, RmgGeneratorKind::Scholar),
+            (0x0064_0BE8, RmgGeneratorKind::Shrine),
+            (0x0064_0BF4, RmgGeneratorKind::WitchHut),
+            (0x0064_0C00, RmgGeneratorKind::SeerCreature),
+            (0x0064_0C0C, RmgGeneratorKind::SeerExperience),
+            (0x0064_0C18, RmgGeneratorKind::SeerGold),
+            (0x0064_0C24, RmgGeneratorKind::Scroll),
+            (0x0064_0C30, RmgGeneratorKind::Tent),
+        ],
+        budget_va: 0x0068_24E0,
+        rounding: [
+            CodeValue {
+                va: 0x0053_42A1,
+                opcode: &[0x83, 0xF8],
+                wide: false,
+            },
+            CodeValue {
+                va: 0x0053_42CB,
+                opcode: &[0x83, 0xF8],
+                wide: false,
+            },
+            CodeValue {
+                va: 0x0053_42EF,
+                opcode: &[0x83, 0xF8],
+                wide: false,
+            },
+        ],
+        seer_offset: CodeValue {
+            va: 0x0053_4B70,
+            opcode: &[0x8D, 0x8C, 0x36],
+            wide: true,
+        },
+        reward_creatures: [
+            [
+                CodeValue {
+                    va: 0x0053_8BBC,
+                    opcode: &[0x83, 0xE3],
+                    wide: false,
+                },
+                CodeValue {
+                    va: 0x0053_8BBF,
+                    opcode: &[0x83, 0xC3],
+                    wide: false,
+                },
+            ],
+            [
+                CodeValue {
+                    va: 0x0053_A4CE,
+                    opcode: &[0x83, 0xE0],
+                    wide: false,
+                },
+                CodeValue {
+                    va: 0x0053_A4D1,
+                    opcode: &[0x83, 0xC0],
+                    wide: false,
+                },
+            ],
+        ],
+        dwelling_subtypes: [
+            CodeValue {
+                va: 0x0053_9786,
+                opcode: &[0xBF],
+                wide: true,
+            },
+            CodeValue {
+                va: 0x0053_9790,
+                opcode: &[0xBF],
+                wide: true,
+            },
+        ],
+        prison_heroes: [
+            [
+                CodeValue {
+                    va: 0x0054_B112,
+                    opcode: &[0x83, 0xE0],
+                    wide: false,
+                },
+                CodeValue {
+                    va: 0x0054_B115,
+                    opcode: &[0x05],
+                    wide: true,
+                },
+            ],
+            [
+                CodeValue {
+                    va: 0x0054_B14A,
+                    opcode: &[0x83, 0xE0],
+                    wide: false,
+                },
+                CodeValue {
+                    va: 0x0054_B14D,
+                    opcode: &[0x05],
+                    wide: true,
+                },
+            ],
+        ],
+        dwelling_creatures_va: 0x0063_D570,
+        dwelling_creatures: 80,
     },
 }];
 

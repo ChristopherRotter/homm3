@@ -19,6 +19,7 @@ use h3_contracts::{ArmyStack, BattleResult, FortLevel, HeroId, PlayerId, TownId}
 use h3_heroes::{ArtifactPlace, Choice, HeroChange, PrimarySkill};
 use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
+use crate::end::{DefeatReason, GameResult};
 use crate::manage::{Manage, ManageError, MeetingPart};
 use crate::observe::{HireSeen, MarketSeen};
 use crate::system::SystemCommand;
@@ -261,8 +262,8 @@ pub enum MarketAnswer {
     },
     /// Gives `amount` of `resource` to the player `to`, 1 : 1, ally or enemy (screen `Transfer`,
     /// ADV-MKT-004): paid by the actor (`ResourcePaid`), gained by `to` (`ResourceGained`, to it
-    /// alone, saturating). Refused for a recipient that is the actor or no player of the game
-    /// (`Recipient`; until E10's elimination every player is still in it), then an amount of 0 or
+    /// alone, saturating). Refused for a recipient that is the actor, no player of the game or a
+    /// defeated one (`Recipient`; GAM-END-003, since E10 T4), then an amount of 0 or
     /// above the treasury's (`Amount`).
     Transfer {
         /// The resource.
@@ -472,6 +473,12 @@ pub enum GameCommandError {
     /// taken from it, a stack or an artifact put onto an occupied slot or position of it, its
     /// formation, flag, assembly or disassembly; nothing changed.
     AllyHero(HeroId),
+    /// A system command for a defeated player (GAM-END-003; E10 T4, design note §11): it acts no
+    /// more. Its own commands are refused as [`Self::NotYourTurn`].
+    Defeated(PlayerId),
+    /// The game is over (GAM-END-007; E10 T4, design note §13): every command and system command
+    /// is refused.
+    GameOver,
 }
 
 /// Why the game refuses a cast on the adventure map (GAM-SPL-001, ADV-SPL-001; E08 T142a,
@@ -555,6 +562,8 @@ impl fmt::Display for GameCommandError {
             Self::Altar(error) => write!(f, "{error}"),
             Self::HillFort(error) => write!(f, "{error}"),
             Self::Cast(error) => write!(f, "{error}"),
+            Self::Defeated(p) => write!(f, "player {} is defeated", p.raw()),
+            Self::GameOver => f.write_str("the game is over"),
             Self::AllyHero(hero) => write!(
                 f,
                 "hero {} is an ally's: only gifts into its empty places",
@@ -1295,6 +1304,39 @@ pub enum GameEvent {
         /// names its message (the text is the client's).
         event: u16,
     },
+    /// A player not defeated has heroes and no town at a check whose days were not counting
+    /// (GAM-END-002; E10 T4, design note §10, §15): its days set to 7. Seen by the player; the
+    /// clients show the original's GENRLTXT 7 only when the player is the one acting (A-55,
+    /// `ADV-QUIRK-59`).
+    LastTownLost {
+        /// The player.
+        player: PlayerId,
+    },
+    /// A player with days counting started its turn (GAM-END-002; design note §10, §15): told
+    /// after its turn's timed and town events, a computer's too. Seen by the player; the clients
+    /// show ArrayTxt 128 with the days, 129 at 1.
+    DaysLeft {
+        /// The player.
+        player: PlayerId,
+        /// Its days left, 0 to 7.
+        days: u8,
+    },
+    /// A player was defeated at a check (GAM-END-001 to -003; design note §11, §15): told before
+    /// its steps' events. Public; the clients show GENRLTXT 96 or 6, 8 or 9 (A-56,
+    /// `ADV-QUIRK-60`).
+    PlayerDefeated {
+        /// The player.
+        player: PlayerId,
+        /// Why.
+        why: DefeatReason,
+    },
+    /// The game ended (GAM-END-004, -005, -007; design note §13, §15): told last by the check
+    /// that ended it. Public; the clients show GENRLTXT 660 to a winning human, then the end
+    /// screens.
+    GameOver {
+        /// The result.
+        result: GameResult,
+    },
 }
 
 /// Receiver of the game's events.
@@ -1359,8 +1401,15 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
 /// OwnHeroes`), told after the slots of each hero's army that the command changed, to each ally
 /// of its owner that sees it (since E10 T3b2, [`GameEvent::HeroStackSeen`]; none in a game
-/// without teams).
-// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004
+/// without teams). Since E10 T4 (design note §9, §13): once the game is over every command is
+/// refused before anything else ([`GameCommandError::GameOver`], GAM-END-007); after every
+/// accepted command but `EndTurn` (a player's or the system's, whose turn end checks it), and
+/// whatever the sink, the game's end is checked (GAM-END-006, `GameState::check_end`) after
+/// those tells, so that a [`GameEvent::GameOver`] is the command's last event; when the check
+/// ended the turn of the group's last acting player (its defeat in its own turn, GAM-END-003) the
+/// turn passes on at once, its changes told as an `EndTurn`'s are (the next turn's movement
+/// points).
+// rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004, GAM-END-006, GAM-END-007
 ///
 /// # Errors
 ///
@@ -1372,18 +1421,52 @@ pub fn apply<S: Sink>(
     command: GameCommand,
     sink: &mut S,
 ) -> Result<(), GameCommandError> {
+    if state.is_over() {
+        return Err(GameCommandError::GameOver);
+    }
     state.check_held(held_as(actor, &command))?;
-    // What the command changes of the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, of
-    // their battle bonuses and timed marks is told after it.
+    let checked = !matches!(
+        command,
+        GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
+    );
+    told(state, rules, sink, |state, sink| {
+        run(state, rules, actor, command, sink)?;
+        state.run_rests(rules, sink);
+        Ok(())
+    })?;
+    if checked {
+        state.check_end(rules, sink);
+        if state.turn_passes() {
+            // Infallible: its step returns `Ok`.
+            let _ = told(state, rules, sink, |state, sink| {
+                state.pass_turn(rules, sink);
+                Ok(())
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Runs `step` and tells what it changed that the events do not (a sink that keeps events alone,
+/// [`Sink::RECORDS`]; [`apply`]'s tells): the allies' visits it starts or ends (E10 T3c2,
+/// TWN-VEW-004), the armies the owners' allies see (E10 T3b2, GAM-TEM-004), and the heroes'
+/// movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
+///
+/// # Errors
+///
+/// `step`'s, nothing told.
+fn told<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    sink: &mut S,
+    step: impl FnOnce(&mut GameState, &mut S) -> Result<(), GameCommandError>,
+) -> Result<(), GameCommandError> {
     let own = S::RECORDS.then(|| state.adventure().own_heroes());
-    // E10 T3b2: what it changes of the armies the owners' allies see (GAM-TEM-004).
     let team = S::RECORDS
         .then(|| crate::team::TeamArmies::of(state))
         .flatten();
-    // E10 T3c2: the allies' visits it starts or ends (TWN-VEW-004).
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
-    run(state, rules, actor, command, sink)?;
-    state.run_rests(rules, sink);
+    step(state, sink)?;
     if let Some(visits) = visits {
         visits.tell(state, rules, sink);
     }

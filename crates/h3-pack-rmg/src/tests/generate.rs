@@ -5,12 +5,13 @@
 use std::collections::BTreeMap;
 
 use h3_rmg::{
-    Choices, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GuardCreature, MapFormat,
-    MapSize, MemoryZone, Monsters, Objects, PaintFault, PartitionFault, PositionError,
-    SITE_ISLET_CENTRE, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER,
-    SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError,
-    StepState, TerrainFault, Trace, Water, ZoneGenerator, ZoneMemory, generate, guard_creatures,
-    kept_templates, resolve_random,
+    Choices, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GeneratorKind,
+    GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters, Objects, PaintFault,
+    PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
+    SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
+    SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault, Trace, ValueInput,
+    Water, ZoneGenerator, ZoneMemory, generate, generator_spells, guard_creatures, kept_templates,
+    resolve_random,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -293,7 +294,7 @@ fn the_corpus_draws_the_originals_templates() {
         let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7], "{id}");
+        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "{id}");
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
     }
@@ -351,7 +352,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -565,7 +566,7 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 7 over the
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 9 over the
     /// original tables without a panic (exit criterion (d)); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
@@ -589,7 +590,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -641,9 +642,10 @@ proptest! {
                 let [ex, ey] = map.objects.prototypes()[o.prototype].shape.entrance;
                 prop_assert_eq!([o.position[0] - ex, o.position[1] - ey, o.position[2]], [x, y, z]);
             }
+            let mine_guards = &map.mined.monsters;
             prop_assert_eq!(
                 map.objects.serial(),
-                (placed.towns.len() + guards.len()) as i32 + 1
+                (placed.towns.len() + guards.len() + mine_guards.len()) as i32 + 1
             );
             for (k, t) in placed.towns.iter().enumerate() {
                 let o = &map.objects.placed()[t.object];
@@ -695,8 +697,156 @@ proptest! {
             prop_assert_eq!(listed.len(), one_way.len() + two_way.len());
             let monoliths = objects.iter().filter(|o| (43..=45).contains(&o.class)).count();
             prop_assert_eq!(monoliths, listed.len());
+            // Step 8: each mine an object of class 53 after step 6's, of a resource; each of its
+            // guards one of class 54, its serial the next after step 6's; the objects of class
+            // 79 its resources, at most three a mine.
+            let first = map.mined.mines.first().copied().unwrap_or(objects.len());
+            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
+            for &o in &map.mined.mines {
+                prop_assert_eq!(objects[o].class, 53);
+                prop_assert!(objects[o].subclass < 7);
+            }
+            let after = placed.towns.len() + guards.len();
+            for (k, m) in mine_guards.iter().enumerate() {
+                prop_assert_eq!(objects[m.object].class, 54);
+                prop_assert_eq!(m.serial, (after + k) as i32 + 1);
+                prop_assert!(m.count >= 1);
+            }
+            let resources = objects.iter().filter(|o| o.class == 79).count();
+            prop_assert!(resources <= 3 * map.mined.mines.len());
+            // The towns counted (RMG-QUIRK-28): in `faithful` one per zone generator with a town
+            // by its town type, one of type -1 twice in all; in `strict-fixed` each town placed
+            // once in all and once by its object's subclass. Step 9 places no object in
+            // `faithful` (RMG-QUIRK-27).
+            let towned: Vec<i32> = if fixed {
+                placed.towns.iter().map(|t| objects[t.object].subclass as i32).collect()
+            } else {
+                map.zones.iter().filter(|g| g.town.is_some()).map(|g| g.town_type).collect()
+            };
+            let counts = map.town_counts;
+            for (t, &n) in counts.by_type.iter().enumerate() {
+                prop_assert_eq!(n as usize, towned.iter().filter(|&&k| k == t as i32).count());
+            }
+            let none = towned.iter().filter(|&&k| k == -1).count();
+            prop_assert!(!fixed || none == 0);
+            prop_assert_eq!(counts.all as usize, towned.len() + none);
+            // The object generators (E14 T5c): every creature reward of a count of 0 or more (0:
+            // a creature worth more than its level's budget, the Azure and Crystal Dragons);
+            // each valued for every zone generator without a panic, a refused one -1 (a seer
+            // hut's creature reward -1334 at the least).
+            for g in map.generators.generators() {
+                if matches!(g.kind, GeneratorKind::Creature | GeneratorKind::SeerCreature) {
+                    prop_assert!(g.extra[1] >= 0);
+                }
+                for z in &map.zones {
+                    let input = ValueInput {
+                        town_type: z.town_type_2,
+                        towns: &counts,
+                        seer_prototype: 0,
+                        seers_blocked: false,
+                        keymaster: map.objects.keymaster(),
+                    };
+                    prop_assert!(map.generators.value(g, &input) >= -1334);
+                }
+            }
+            if !fixed {
+                prop_assert!(objects.iter().all(|o| o.class != 9));
+            }
         }
     }
+}
+
+// covers: RMG-OBJ-001, RMG-OBJ-002
+/// The original tables' object generators (`rmg_object_generators_create` 0x538B10): the part's
+/// 126 entries with their loops, a creature reward per creature of a level (141 of SoD's 145 ids,
+/// 117 of RoE's 118), its count the level's budget over the AI value rounded (Pikeman 62 to 60,
+/// Troll 15 to 15, Archangel 3), a dwelling per subtype (80, RoE's 58), the tents' five per
+/// Keymaster's Tent prototype, the seer huts' per seer hut prototype; the spell table by the
+/// original's ids (E14 T5c).
+#[test]
+fn the_originals_object_generators_follow_the_format() {
+    use GeneratorKind as K;
+    let packs = original("base:faithful");
+    let (_, s, seed, _) = corpus_settings(0);
+    let built = |format| run(packs, &Settings { format, ..s }, seed).0.unwrap();
+    let table = guard_creatures(&packs.0);
+    let walked = |n: usize| (0..n).filter(|&c| table[c].level >= 0).count();
+    for (format, creatures, dwellings) in [
+        (MapFormat::SoD, 145, 80),
+        (MapFormat::AB, 145, 80),
+        (MapFormat::RoE, 118, 58),
+    ] {
+        let map = built(format);
+        let gens = map.generators.generators();
+        let count = |kind| gens.iter().filter(|g| g.kind == kind).count();
+        let (tents, seers) = (map.objects.group(10).len(), map.objects.group(83).len());
+        let rewards = walked(creatures);
+        assert_eq!(count(K::Creature), rewards, "{format:?}");
+        assert_eq!(count(K::SeerCreature), rewards * seers);
+        assert_eq!(count(K::Tent), 5 * tents);
+        assert_eq!(count(K::Dwelling), dwellings);
+        assert_eq!(
+            gens.len(),
+            126 - 1 - 5 - 1 - 9 + rewards + 5 * tents + dwellings + seers * (rewards + 8)
+        );
+        let reward = |c: i32| {
+            gens.iter()
+                .find(|g| g.kind == K::Creature && g.extra[0] == c)
+                .map(|g| g.extra[1])
+        };
+        assert_eq!([reward(0), reward(13)], [Some(60), Some(3)]);
+        assert_eq!(reward(144), (creatures == 145).then_some(15));
+        // The Azure and Crystal Dragons (132, 133) are worth more than their level's 27 000: 0.
+        assert_eq!(
+            [reward(132), reward(133)],
+            [(creatures == 145).then_some(0); 2]
+        );
+    }
+    assert_eq!(walked(145), 141);
+    let spells = generator_spells(&packs.0);
+    assert_eq!(spells.len(), 70);
+    let spell = |level, schools, by_name_only| GeneratorSpell {
+        level,
+        schools,
+        by_name_only,
+    };
+    // Visions, Magic Arrow (all four schools), Fly (air), Titan's Lightning Bolt.
+    assert_eq!(
+        [spells[2], spells[15], spells[6], spells[57]],
+        [
+            spell(2, 15, false),
+            spell(1, 15, false),
+            spell(5, 1, false),
+            spell(5, 1, true)
+        ]
+    );
+    // AB's core lacks the bolt: an id without a spell, never offered.
+    let ab = core(&[h3_pack::BASE_CORE, h3_pack::AB_CORE], "base:faithful");
+    assert_eq!(generator_spells(&ab)[57], GeneratorSpell::UNUSED);
+    // RMG-QUIRK-18 by the profile: a zone generator of town type -1 values the neutral Troll's
+    // reward (1024 × 15) in `faithful`, refuses it in `strict-fixed`.
+    let towns = h3_rmg::TownCounts::default();
+    let troll = |profile| {
+        let map = run(original(profile), &s, seed).0.unwrap();
+        let g = *map
+            .generators
+            .generators()
+            .iter()
+            .find(|g| g.kind == K::Creature && g.extra[0] == 144)
+            .unwrap();
+        let input = ValueInput {
+            town_type: -1,
+            towns: &towns,
+            seer_prototype: 0,
+            seers_blocked: false,
+            keymaster: None,
+        };
+        map.generators.value(&g, &input)
+    };
+    assert_eq!(
+        [troll("base:faithful"), troll("base:strict-fixed")],
+        [15_360, -1]
+    );
 }
 
 // covers: RMG-CON-021
@@ -715,16 +865,17 @@ fn the_guards_read_the_creature_table_by_the_originals_ids() {
         .filter(|&c| table[c] == GuardCreature::UNUSED)
         .collect();
     assert_eq!(unused, [122, 124, 126, 128]);
-    let row = |faction, level, ai_value, counts| GuardCreature {
+    let row = |faction, level, ai_value, growth, counts| GuardCreature {
         faction,
         level,
         ai_value,
+        growth,
         counts,
     };
-    assert_eq!(table[0], row(0, 0, 80, [20, 50]));
-    assert_eq!(table[117], row(-1, 5, 775, [8, 12]));
-    assert_eq!(table[118], row(8, 0, 55, [20, 50]));
-    assert_eq!(table[144], row(-1, 4, 1024, [8, 12]));
+    assert_eq!(table[0], row(0, 0, 80, 14, [20, 50]));
+    assert_eq!(table[117], row(-1, 5, 775, 2, [8, 12]));
+    assert_eq!(table[118], row(8, 0, 55, 20, [20, 50]));
+    assert_eq!(table[144], row(-1, 4, 1024, 3, [8, 12]));
     let tables = part.generator().unwrap();
     let objects = Objects::new(
         part.object_templates(),
@@ -742,8 +893,9 @@ fn the_guards_read_the_creature_table_by_the_originals_ids() {
 /// below 232, AB's format those below 222 but SoD's monoliths and gates past subclass 2, RoE's
 /// below 165 likewise; AB's and SoD's decorations 165 to 205 file among RoE's 114 to 161 (their
 /// class group); the monsters' prototypes rise by subclass. A generated map has them, its
-/// placed objects steps 4 and 5's towns and step 6's (`s1-2p-c1-islands`: guard monsters and
-/// two-way monoliths among them), each prototype used once per object placed from it.
+/// placed objects steps 4 and 5's towns, step 6's (`s1-2p-c1-islands`: guard monsters and
+/// two-way monoliths among them) and step 8's (mines, guards, resources), each prototype used
+/// once per object placed from it (a mine without a site deleted, its count back).
 #[test]
 fn the_originals_prototypes_are_filed_by_the_format() {
     let (_, part) = original("base:faithful");
@@ -791,13 +943,14 @@ fn the_originals_prototypes_are_filed_by_the_format() {
     let (core, part) = original("base:faithful");
     let (_, s, seed, _) = corpus_settings(2);
     let map = generate(core, part, &s, seed, &mut Log::default()).unwrap();
-    // Steps 4 and 5 placed towns, step 6 guard monsters, shipyards, gates and monoliths.
+    // Steps 4 and 5 placed towns, step 6 guard monsters, shipyards, gates and monoliths, step 8
+    // mines, their guards and resources.
     assert!(!map.connected.two_way.is_empty());
     assert!(
         map.objects
             .placed()
             .iter()
-            .all(|o| { [98, 54, 87, 103, 43, 44, 45].contains(&o.class) })
+            .all(|o| { [98, 54, 87, 103, 43, 44, 45, 53, 79].contains(&o.class) })
     );
     let filed = |o: &Objects| -> Vec<_> {
         o.prototypes()
@@ -868,9 +1021,11 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-007, RMG-CON-008, RMG-CON-009, RMG-CON-010, RMG-CON-011, RMG-CON-012
 // covers: RMG-CON-013, RMG-CON-014, RMG-CON-015, RMG-CON-017, RMG-CON-018, RMG-CON-020
 // covers: RMG-CON-019, RMG-CON-021, RMG-TER-005, RMG-OBS-001, RMG-OBS-002
+// covers: RMG-MIN-001, RMG-MIN-002, RMG-MIN-003, RMG-MIN-004, RMG-MIN-005, RMG-MIN-006
+// covers: RMG-CON-022
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
-/// in it and in steps 2 to 7, and its dumps after the frame and after steps 1 to 7 (the objects
+/// in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
 /// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 25
 /// cases. RMG-QUIRK-13 and -25 in `faithful` are among them: `xl1-4p-seed1`'s zone 3 and
 /// `xl2-8p-t4-islands`' zone 4, human starts with only their border cells, get no town. Step 6
@@ -885,9 +1040,13 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// prototype found, nothing placed or drawn, E14 T4d2). Step 7 (E14 T4e): the 7 cases with a
 /// junction zone (`m2-2p`, `l1-4p-a`, `l1-6p-t3`, `l2-4p`, `l2-2p-c4-islands`, `xl1-4p-seed1`,
 /// `xl2-4p-seed0`) draw and dump as the original's; the oracle records no step 7 for the other
-/// 18 (no call of `rmg_junction_zone_paths`), where the port's draws nothing.
+/// 18 (no call of `rmg_junction_zone_paths`), where the port's draws nothing. Step 8 (E14 T5b):
+/// every case's mines (830 in all, 13 to 72 a case), their guards (424; none in `xl1-6p-c2`)
+/// and resources (1 167), the row below a mine as wide as the class's last template (3; the
+/// sawmills are 5 wide), draw and dump as the original's. Step 9 (E14 T5b): the zones' free cells
+/// joined again draw nothing (no pending Border Guard, RMG-QUIRK-27) and dump as the original's.
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
@@ -926,20 +1085,25 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7() {
         } else {
             assert_eq!(t.phases["7"].0, 0, "{id} 7");
         }
+        for step in [8, 9] {
+            let phase = step.to_string();
+            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
     }
     assert_eq!(junctions, 7);
 }
 
 // covers: RMG-ZON-010, RMG-ZON-011
 /// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water
-/// zone's nine town types) give the oracle's steps 2 to 7 on 23 of the corpus's 25 (E14 T4e;
+/// zone's nine town types) give the oracle's steps 2 to 8 on 23 of the corpus's 25 (E14 T5b;
 /// step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and fourteenth water zones
-/// have none set (one draw fewer in step 2, every later step moved). Through step 7 no step of
-/// the corpus changes with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold where the oracle's bytes
-/// give Tower (the model's nine town types against the measured mask 187's five), and its steps
-/// 3 to 7 still equal the oracle's.
+/// have none set (one draw fewer in step 2, every later step moved). Through step 8 no step of
+/// the corpus changes with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold
+/// where the oracle's bytes give Tower (the model's nine town types against the measured mask
+/// 187's five), and its steps 3 to 8 still equal the oracle's.
 #[test]
-fn the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two() {
+fn the_oracle_models_own_bytes_give_steps_2_to_8_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let mut differ = Vec::new();
@@ -948,7 +1112,7 @@ fn the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two() {
         let mut t = Phases::default();
         generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
         let (phases, cells) = &kept[id];
-        let equal = (2u8..=7)
+        let equal = (2u8..=8)
             .filter(|step| phases.contains_key(&step.to_string()))
             .all(|step| {
                 t.phases.get(&step.to_string()) == phases.get(&step.to_string())

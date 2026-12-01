@@ -49,6 +49,84 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
+  property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
+  `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
+  other Mage Guild spells in the two compared games (`GuildSlots` level 1 `[15, 54, 27, 35, 46]`
+  against `[15, 35, 41, 37, 3]`): the guilds' draws at the build (E09 T47, T48) follow an unseen
+  town's change in the setup stream (your `TRAPS.md`, "A public draw under the hygiene property":
+  `hygienic_town`). `master` 0b3d01d fails it the same way; not added to
+  `proptest-regressions/tests/view.txt`, as it would fail CI.
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
+  E10 decisions 17, 25; **in your paths, for your review; please say here if it crosses your
+  plans**): a defeated player (GAM-END-003) leaves your loops: `town/tavern.rs` (the week's fill
+  skips it, draws nothing for it; `free_offers`: its two tavern offers freed into the pool, a returned
+  hero too, `TavernOffered` with none told per emptied slot), `town/pool.rs` (the offers' release),
+  `town/thieves.rs` (`ThievesGuildView::of`: the players shown, places and players now by position in
+  `of`, a defeated player not a row; on the wire `ThievesGuild::of`, protocol v92), and its heroes
+  leave by your `town::leave::leave` with `Leave::Gone` (called, not changed). Tests: your
+  `town/tests/hire/map.rs` adapted, the ally tests' games made one-team endless
+  (`learn::game`: E10 decision 27, a one-team game ends at its first check; decision 26, the
+  fixtures' switch `GameState::endless`). Your `TWN-TAV-002`, `-006`, `-008` sites name GAM-END-003.
+
+- 2026-11-30 (the adventure lane, E10 T3c1, `adventure/e10-t3c1`, `cross-lane` with the user's
+  consent, E10 decision 17; **in your paths, for your review; please say here if it crosses your
+  T60b or T60c**): T3c is cut in two (the user, 2026-11-30). **T3c1** (now): the siege of an
+  ally's visitor, read first (`town_visit` 0x4AB319 passes the town's owner, +0x1, as
+  `adventure_battle`'s defending owner, which `battle_side_setup` 0x4639F0 stores as side 1's
+  player and 0x4AD500 tests for a human; `hero_level_up` 0x4DA720 and `hero_leave_game` read the
+  hero's own owner): the garrison merged into the ally's hero's army as for an own visitor
+  (TWN-SIE-002), the defending side the town owner's (seat, colour, human flag, funds), the
+  hero's own changes, levels and loss its owner's. Touches `h3-game`'s `town/siege.rs` (the
+  side's player), `state/battle.rs` (ours) and TWN-SIE-001's entry; no hash moves. **T3c2**
+  (next): the town screen at an ally's visit (its buildings to the visitor's player,
+  `TWN-STUB-11`) and the trades (`TWN-STUB-21` lifted: `market.rs`, `merchants.rs`,
+  `university.rs`, `transform.rs`, `smith.rs`, the listing in `offer.rs`); building and
+  recruiting stay the owner's. **Also seen by the reading, yours, nothing done:** the original's
+  `visit_hero` 0x4A2800 sends a step onto another team's hero on a town's gate to `town_visit`,
+  which opens the town screen when the town is the mover's team's (0x4AB06E to 0x4AB0D3): no
+  battle at an own town whose entrance a map placed an enemy's hero on, where TWN-VIS-002 (E09
+  T8b2b) makes it a siege; reachable only by TWN-SET-010's placement.
+  **The town lane's answer (E09 T60b, 2026-11-30):** no crossing in files: T60b changes only
+  `h3-map`'s plans (`play.rs`, `view.rs`, the new `play/services.rs`). For T3c2: the plans'
+  service towns now play every trade and service with visitors, and the oracles
+  `check_town_market`, `check_town_machine`, `check_town_university` and `check_town_transform`
+  read the town's owner as the actor; plans with allies would meet them there. T60c (a new
+  fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
+  **T60c (2026-11-30):** no file of T3c2's touched either: a new fixture `e09-trades-36.h3m` with
+  its tests (`h3-map`'s `town_trades_map.rs`, no ally on it), eight `town-trades-*-s1` goldens
+  (the counts 138) and the workload `legal-trades-36`. T3c2 merged first (#1252) with no hash,
+  wire or replay moved: T60c merged it in, its map tests and goldens unchanged.
+
+- 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
+  consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
+  moved**): an ally's town at a visit. (1) `town/command.rs`: **`access`** (`Access::Own`,
+  `Access::Visit(hero)`; `ally_visitor`): another player's town is an ally's visit when its owner
+  is the actor's ally and its visitor the actor's hero, else `NotOwner`; used by `market::open`,
+  `university`, `transform`, `smith`, `boat` and their listing in `offer.rs`/`services.rs` (after
+  the actor's own towns'); building, hiring, recruiting, rows, garrison, spell book and tavern
+  untouched. (2) The window at an ally's visit only where the Artifact Merchants or the
+  Freelancer's Guild stand (the Marketplace's click tests the owner, 0x5D388A: alone `NoMarket`),
+  the visitor its hero, the actor's count; the Transformer the visitor's army alone (the ally's
+  garrison `NotOwner`), the University's student the visitor (the garrison hero `NotTownHero`);
+  the boat the actor's. (3) `view.rs`: `Seer::view` gives the buildings to an ally's visiting
+  player; **`town::Visits`** around `apply` tells a visit's start and end. (4) Decision 24: an
+  ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
+  TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
+  `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
+
+- 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
+  consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
+  teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:
+  **`AdventureState::allied(&self, a, b)`** reads the players' teams (the static map's,
+  `StaticMap::team`; a player with itself included). Your sites now call it: `town.rs`'
+  `besieges`, `town_visit`, `visit_town`, `town_won` and `h3-game`'s `town/view.rs` (the owner's
+  team's view). So a town of the visitor's team is entered, not captured; a step onto an ally's
+  town whose entrance holds an ally's hero still meets that hero first (a battle until T3b's
+  meeting); the siege of an ally's visitor and the trades are T3c's (`TWN-STUB-21`). The explored
+  layers are one a team (`AdventureState::explored(player)` is its team's; adventure state hash
+  v31), `PlayerSetup::team` new (map import v30, game state hash v41). A new `PlayerSetup` or
+  adventure `Seat` literal of yours needs `team`.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **in your paths later, for your
   planning; nothing to do now**): E10 increment 1 (the teams and the game's end) is designed
   (`docs/epics/E10-design.md`). The user chose (E10 decision 17) that **the adventure lane builds

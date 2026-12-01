@@ -72,9 +72,9 @@ gains need no entry (they follow the visit, the opening, the build and the hire)
 
 **E09's increment 7** bumps the adventure state hash (v31 → v32: the towns' sea points; T68), the
 game state hash (the store's v5, the adventure's), the map import (T-29's refusal; T67b) and the
-adventure replay format (31 → 32: `town upgrade`; T70; the replays where a Pond stands or a
+adventure replay format (the next at merge: 32 → 33: `town upgrade`; T70; the replays where a Pond stands or a
 Cover, a Treasury or a visit building changes a state re-recorded, the goldens checked at T68 to
-T71); the protocol (the server lane's, 91 → 92: the command, its errors, `TilesHidden`, the
+T71); the protocol (the server lane's, the next at merge: 92 → 93: the command, its errors, `TilesHidden`, the
 Pond's view) and the env's action encoding (point 8), each `cross-lane`; the adventure ruleset
 part stays; the town's own versions are ADR-0028 point 9's; `shared/` (T65) `TWN-QUIRK-24`'s
 flag. Each number the next at merge, in merge order with the adventure lane's open work (E10 T4,

@@ -9,7 +9,7 @@ Human-editable content packs (ADR-0006). Keys are namespaced `pack:name`. Since 
 | `battle.toml` | no manifest (it belongs to its folder's `core.toml`): `[battle]`, special battlefields (v36), sieges (v37), obstacles, each creature's battle data (`[[creature]]` with its `id`: attack, defense, damage, hit points, shots, casts, abilities), creature overrides' battle halves (`target`, `fixes` and those fields), each spell's battle magic (`[[spell]]` with its `id`: polarity and every targeting and effect field) | `h3-pack-battle` into a `BattlePack`; `h3-content-battle` into the `BattleRuleset` on the core |
 | `adventure.toml` | the adventure map's data (owned by the adventure lane; format: `crates/h3-pack-adventure/src/lib.rs`) | `h3-pack-adventure` |
 | `towns.toml` | the town part's data: per faction a town record, the part's parameters (owned by the town lane, ADR-0028 point 5; format: `crates/h3-pack-towns/src/lib.rs`, from E09 T5a). The synthetic packs' are hand-written (E09 T5b2a), the original packs' harvested (E09 T5b2b2: `base` the eight RoE factions and the parameters, `ab` Conflux, `sod` the moats as SoD plays them; since E09 T36 each record's tavern weights from `HCTRAITS.TXT`, `ab`'s overrides adding its two classes to the base records, and the hire's price; since E09 T39b1 the Thieves' Guild's resource rows, `RESTYPES.TXT`'s indexes from the gap-fill; since E09 T46 each record's guild weights from `SPTRAITS.TXT`'s town columns, the roles `guild`, `library`, `aurora` and `mana_vortex` and the guild's parameters from the gap-fill; since E09 T56 the roles `marketplace`, `artifact_merchants`, `freelancers`, `university` and `transformer` and the trades' parameters from the gap-fill, each Blacksmith's `war_machine` from the executable's `blacksmith_machine_creatures` (the Ballista Yard's from the gap-fill), the Skeleton Transformer's targets and each pack's `[town_transformer]` dragons from `skeleton_transformer_targets`) | `h3-pack-towns`; `h3-towns` into the `TownRuleset` on the core |
-| `rmg.toml` | the map generator's tables (owned by the rmg lane, ADR-0029 point 5; format below, "The map generator's tables"): `ab` AB's `rmg.txt`, `objects.txt` and `rand_trn.txt` as the game reads them, `sod` what SoD's add (three templates, `objects.txt`'s 105 added and 2 changed lines) and the executable's constants (`[generator]`, E14 T2c), each `objects.txt` line with its picture's `.msk` from the sprite archives (E14 T4b); harvested since E14 T2b; the synthetic pack's hand-written | `h3-pack-rmg`; `h3-rmg` into the `RmgRuleset` on the core (not part of the game's rulesets) |
+| `rmg.toml` | the map generator's tables (owned by the rmg lane, ADR-0029 point 5; format below, "The map generator's tables"): `ab` AB's `rmg.txt`, `objects.txt` and `rand_trn.txt` as the game reads them, `sod` what SoD's add (three templates, `objects.txt`'s 105 added and 2 changed lines) and the executable's constants (`[generator]`, E14 T2c; the object generators E14 T5c), each `objects.txt` line with its picture's `.msk` from the sprite archives (E14 T4b); harvested since E14 T2b; the synthetic pack's hand-written | `h3-pack-rmg`; `h3-rmg` into the `RmgRuleset` on the core (not part of the game's rulesets) |
 
 The TOML keys are the same in either file; the sections below show each table with all its
 fields, whichever file a field lives in. Every creature and every spell of a pack has a row in
@@ -932,6 +932,25 @@ guard_threshold_low = [50000, 2500, …] # a connection's guard value tables by 
 guard_threshold_high = [50000, 7500, …] # to 5 (E14 T4d2, RMG-CON-018): the low and high
 guard_factor_low = [0, 2, 3, 4, 6, 6]   # thresholds (0x6823F0, 0x682408) and their factors
 guard_factor_high = [0, 2, 3, 4, 4, 6]  # (0x682420, 0x682438), six values each
+object_generators = [            # the object generators in order (0x538B10 run over values;
+  { kind = "plain", type = 2, subtype = 0, value = 100, density = 20 }, # E14 T5c, RMG-OBJ-001):
+  { kind = "tent", type = 10, value = 5000, density = 10 }, # kind (plain, random_artifact,
+  { kind = "spells", type = 6, subtype = 0, value = 5000, density = 2, levels = [1, 1], schools = 15 },
+  …                              # creature, experience, gold, spells, tent, dwelling, resource,
+]                                # prison, scholar, shrine, witch_hut, seer_creature,
+                                 # seer_experience, seer_gold, scroll), type, subtype (none for
+                                 # tent, dwelling and the seer huts': the loop's), value (-1:
+                                 # computed), density; `amount` (experience, gold, prison, the
+                                 # seer huts' experience and gold), `level` (scroll), `levels` and
+                                 # `schools` (spells: least and greatest level, air 1 fire 2 water
+                                 # 4 earth 8); a creature reward stands for one per creature
+reward_budget = [5000, 7000, …]  # a creature reward's budget by level 0 to 6 (0x6824E0)
+reward_rounding = [50, 12, 5]    # its count over these to tens, fives, even (0x534250)
+seer_reward_offset = 4000        # a seer hut's creature reward: (2v - 4000) / 3 (0x534B70)
+reward_creatures = [118, 145]    # RoE's and the expansions' creature ids walked (0x538BBC),
+dwelling_subtypes = [58, 80]     # dwelling subtypes (0x539786), heroes a prison draws among
+prison_heroes = [128, 145]       # (rmg_hero_draw 0x54B112)
+dwelling_creatures = [106, 96, …] # the creature of each class 17 dwelling by subtype (0x63D570)
 ```
 
 The `.msk` is the one `msk_load` 0x514610 finds: the picture's name from its last `.` replaced
@@ -946,7 +965,11 @@ Overlap score per row, and generator's tables whose three hero mark strings diff
 whose limits name an object type past 231, or without 32 cosines and sines, nine rows of town
 types from -1 to 8 and a terrain from 0 to 8 per town type, or without nine picture sets of
 shares up to 100, each set and rock's of at most 127 pictures of shapes up to 28, or without 232
-object settings whose class groups are below 232 (a flag or variant other than 0 and 1, runs past
+object settings whose class groups are below 232, or whose object generators' counts pass what
+they walk (the creatures past 145, the dwelling subtypes past `dwelling_creatures`, the prisons'
+heroes past the hero marks) or name a dwelling's creature outside 0 to 144 (a flag or variant
+other than 0 and 1, an object generator with a subtype where its kind loops or without one where
+it does not, or with another kind's fields, runs past
 127 pictures, object settings' mark strings of another length than 232 or a class group's class
 past 231, a colour mask not of 48 marks, a footprint outside 1-8 × 1-6 and a guard table not of
 six values are refused when the pack is read). The harvested `ab` pack carries 8XM8's six overrides (RMG-QUIRK-22, from the

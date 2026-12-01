@@ -162,7 +162,9 @@ fn an_ally_s_dwelling_opens_a_read_only_dialog_closed_alone() {
     setup.players[1].team = 0;
     setup.heroes[0].army = HeroArmy::Custom(vec![imp(1, 9)]);
     setup.map.objects = vec![hut];
-    let mut state = GameState::new(&rules, &setup, 7).unwrap();
+    let mut state = GameState::new(&rules, &setup, 7)
+        .unwrap()
+        .endless_if_one_team();
     let events = open(&mut state, &rules);
     assert_eq!(
         events[1..],
@@ -533,6 +535,7 @@ fn a_month_s_kind_never_reaches_a_dwelling_or_a_camp() {
         let mut events = Vec::new();
         while state.day() < 29 {
             for player in [RED, BLUE] {
+                keep_days(&mut state);
                 state.end_turn(&rules, player, &mut events).unwrap();
             }
         }

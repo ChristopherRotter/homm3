@@ -616,9 +616,35 @@ impl<'r> GameSession<'r> {
         options: GameOptions,
         out: &mut Vec<GameOutbound>,
     ) -> Result<Self, GameSetupError> {
-        let mut session = Self::build(rules, setup, seed, manifest, options)?;
-        session.open_with(Self::opening, out);
-        Ok(session)
+        Self::build(rules, setup, seed, manifest, options).map(|session| session.launched(out))
+    }
+
+    /// [`GameSession::start`] of the game made endless (`GameState::endless`, E10 T4: the
+    /// fixtures' switch, decision 26), which defeats nobody and never ends: an adventure replay
+    /// recorded so (its `endless`) run through the session, as `h3-server record` and the golden
+    /// replays' tests run the E08 fixture maps' (their players start without a town). A hosted
+    /// game always ends: the server never starts one so.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::start`].
+    pub fn start_endless(
+        rules: &'r GameRuleset,
+        setup: &GameSetup,
+        seed: u64,
+        manifest: GameManifest,
+        options: GameOptions,
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameSetupError> {
+        Self::build(rules, setup, seed, manifest, options)
+            .map(|session| session.endless().launched(out))
+    }
+
+    /// The game just built started in-process: every player gets its `GameSnapshot`, then each
+    /// that may act its `GameTurn`.
+    fn launched(mut self, out: &mut Vec<GameOutbound>) -> Self {
+        self.open_with(Self::opening, out);
+        self
     }
 
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
@@ -677,11 +703,37 @@ impl<'r> GameSession<'r> {
         entries: &[GameEntry],
         out: &mut Vec<GameOutbound>,
     ) -> Result<Self, GameRestoreError> {
-        let mut session =
-            Self::build(rules, setup, seed, manifest, options).map_err(GameRestoreError::Setup)?;
-        session.rerun(entries)?;
-        session.open(out);
-        Ok(session)
+        Self::build(rules, setup, seed, manifest, options)
+            .map_err(GameRestoreError::Setup)?
+            .restored(entries, out)
+    }
+
+    /// The game just built with the journal's `entries` re-run, told afresh ([`Self::restore`]).
+    fn restored(
+        mut self,
+        entries: &[GameEntry],
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        self.rerun(entries)?;
+        self.open(out);
+        Ok(self)
+    }
+
+    /// [`GameSession::restore`] of the game made endless, as [`GameSession::start_endless`]
+    /// builds it (the golden replays' tests restore their games halfway).
+    #[cfg(test)]
+    pub(crate) fn restore_endless(
+        rules: &'r GameRuleset,
+        setup: &GameSetup,
+        seed: u64,
+        manifest: GameManifest,
+        options: GameOptions,
+        entries: &[GameEntry],
+        out: &mut Vec<GameOutbound>,
+    ) -> Result<Self, GameRestoreError> {
+        Self::build(rules, setup, seed, manifest, options)
+            .map_err(GameRestoreError::Setup)
+            .and_then(|session| session.endless().restored(entries, out))
     }
 
     /// Hosts a game of connections again from its journal's `entries` after a restart (E16 M5
@@ -706,13 +758,48 @@ impl<'r> GameSession<'r> {
         token: impl FnMut(PlayerId) -> String,
         entries: &[GameEntry],
     ) -> Result<Self, GameRestoreError> {
-        let mut session = Self::new(rules, setup, seed, manifest, options, token)
-            .map_err(GameRestoreError::Setup)?;
-        session.rerun(entries)?;
-        if session.started {
-            session.open(&mut Vec::new());
+        Self::new(rules, setup, seed, manifest, options, token)
+            .map_err(GameRestoreError::Setup)?
+            .reopened(entries)
+    }
+
+    /// The game of connections just hosted with the journal's `entries` re-run
+    /// ([`Self::reopen`]).
+    fn reopened(mut self, entries: &[GameEntry]) -> Result<Self, GameRestoreError> {
+        self.rerun(entries)?;
+        if self.started {
+            self.open(&mut Vec::new());
         }
-        Ok(session)
+        Ok(self)
+    }
+
+    /// [`GameSession::reopen`] of the game made endless, as [`GameSession::start_endless`] builds
+    /// it: the long journals' measurement (`h3-server-journals`), whose games the env plays,
+    /// endless until E10 T6 gives the env its terminal. A hosted game always ends: the server
+    /// never reopens one so.
+    ///
+    /// # Errors
+    ///
+    /// As [`GameSession::reopen`].
+    pub fn reopen_endless(
+        rules: &'r GameRuleset,
+        setup: &GameSetup,
+        seed: u64,
+        manifest: GameManifest,
+        options: GameOptions,
+        token: impl FnMut(PlayerId) -> String,
+        entries: &[GameEntry],
+    ) -> Result<Self, GameRestoreError> {
+        Self::new(rules, setup, seed, manifest, options, token)
+            .map_err(GameRestoreError::Setup)
+            .and_then(|session| session.endless().reopened(entries))
+    }
+
+    /// The session's game, just built (nothing told, no command run), made endless
+    /// (`GameState::endless`, E10 decision 26).
+    fn endless(mut self) -> Self {
+        self.state = self.state.endless();
+        self
     }
 
     /// Re-runs a journal's `entries` (E16 M5 T5b, T8b): the seats taken, the start, the pauses,

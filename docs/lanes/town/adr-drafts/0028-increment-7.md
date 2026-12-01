@@ -102,9 +102,9 @@ contract type.
 **Increment 7** bumps the town ruleset part (v11: the eight roles, the Pond's parameters; T66)
 and the town state hash (v5: the Pond's week; T68). The adventure lane's versions it moves
 (`cross-lane`): the adventure state hash (v32: the towns' sea points; T68), the game state hash,
-the map import (T-29's refusal; T67b) and the adventure replay format (31 → 32: `town upgrade`;
+the map import (T-29's refusal; T67b) and the adventure replay format (the next at merge: 32 → 33: `town upgrade`;
 the Pond's, the Cover's, the Treasury's and the visit's replays re-recorded); the protocol (the
-server lane's, 91 → 92) and the env's action encoding (the AI lane's, 26 → 27), each
+server lane's, the next at merge: 92 → 93) and the env's action encoding (the AI lane's, 26 → 27), each
 `cross-lane` (ADR-0017 points 8, 9); `h3-harvest`'s roles and parameters (the battle lane's,
 `cross-lane`). `shared/` (E09 T65): `TWN-QUIRK-24`'s flag once batch TWN-7's TWN-7-6 confirms
 T-30 (the quirk flags 56; the profiles' ruleset hashes move); no new stream. Each number is the

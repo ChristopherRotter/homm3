@@ -6,7 +6,8 @@
 use super::decisions::{self, BLUE, DECLINE, RED, play};
 use super::*;
 
-/// The system actor's `command`, its events; a rejected command must leave the state as it was.
+/// The system actor's `command`, its events but the days without a town (E10 T4: [`undated`],
+/// as [`play`]'s); a rejected command must leave the state as it was.
 pub(super) fn system(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -20,7 +21,7 @@ pub(super) fn system(
         assert!(events.is_empty(), "a rejected command emitted events");
         assert_eq!(state, &before, "a rejected command changed the state");
     }
-    result.map(|()| events)
+    result.map(|()| undated(events))
 }
 
 /// `player`'s `command` and the system's `system_command` from `state` apply alike: the same

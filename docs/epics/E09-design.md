@@ -4476,8 +4476,8 @@ events. Every changed view told to its viewers; the fold gate passes with the ne
   adventure's observation has their kin. The visit's gains need no entry (they follow the visit,
   the opening, the build and the hire).
 - **The protocol** (the server lane's paths `cross-lane`): the command, its errors, `TilesHidden`,
-  the Pond's view; the version the next at merge (91 → **92**).
-- **The replays:** the upgrade's word (`town upgrade`), the format 31 → **32**; the replays
+  the Pond's view; the version the next at merge (92 → **93** after E10 T4's v92).
+- **The replays:** the upgrade's word (`town upgrade`), the format the next at merge (32 → **33** after E10 T4's v32); the replays
   re-recorded where a Pond stands (its draws move the towns' stream) or a Cover, a Treasury or a
   visit building changes a state (the goldens' fixtures checked at T68 to T71).
 
@@ -4494,7 +4494,7 @@ events. Every changed view told to its viewers; the fold gate passes with the ne
   `TWN-STUB-24` (the Treasury and the Pond under the handicap and the difficulty's bonus, TD-33).
 - **Versions:** the town part v11, the town state hash v5, the adventure state hash v32, the game
   state hash, the map import (the refusal) and the replay format the next at merge, the action
-  encoding v27, the protocol v92; the quirk flags 56 (`shared/`).
+  encoding v27, the protocol v93 (the next at merge); the quirk flags 56 (`shared/`).
 
 ### 136. The gates and batch TWN-7
 

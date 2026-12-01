@@ -4,26 +4,22 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 20, the next 21; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 27, the next 28; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T3 — the teams** (round 3; design note `E10-design.md` §1 to §7; `adventure/e10-t3a`…)
+**E10 T5 — batch GAM-1** (round 5; design note `E10-design.md` §19; decision 18)
 
-- **T3a done** (2026-11-27, `adventure/e10-t3a`; `E10-log.md`): the setup's team, `allied` by
-  state, one explored layer a team, measured (`passage::Side`), §4 re-tested with allies.
-- **T3b1 done** (2026-11-28, `adventure/e10-t3b1`; decision 20; `E10-log.md`): the allies'
-  meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
-- **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
-  (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
-- **T3c1 done** (2026-11-30, `adventure/e10-t3c1`; decision 22; `E10-log.md`): the siege of an
-  ally's visitor read and built (the town owner's side, the hero's own facts its owner's;
-  TWN-SIE-001, -002 amended), the guild teaching an ally entering a town tested.
-- **T3c2 done** (2026-11-30, `adventure/e10-t3c2`; decisions 23, 24; `E10-log.md`): an ally's
-  town at a visit (the window where the merchants or the guild stand, the University, the
-  Transformer, the Blacksmith, the boat, at the actor's count and treasury; its buildings shown
-  while the visitor stays); an own town's ally visitor served nothing; `TWN-STUB-21` lifted.
-- **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
-  (the state's storage, the fog) and the town lane's for its files.
-- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3 done; next E10 T4 (the end; design note §20), to be queued.
+- **T5a** (`adventure/e10-t5a`; `h3-experiment`'s writer, `cross-lane` if a field is needed, the
+  battle lane's consent asked): the batch's maps, an allied hot seat with the eight rows' layouts
+  (§19: rows GAM-1-1 to -6 as survey §10, -7 a human losing its last hero in its own turn, -8 the
+  siege of an ally's visitor), colours started without a town or a hero where the rows need them;
+  the recipes for the capture harness.
+- **T5b** (needs the user's PC and the original): the run on the harness, two runs a row, scored
+  against the readings (survey §2 to §4, §6.1); a verdict against a reading moves its rule in T6.
+- **Inputs:** the design note §19, the survey §10; `docs/experiments/README.md`; the adventure
+  lane's `TRAPS.md` (an experiment's map and template from one compile, explored tiles).
+- **Depends on:** T4 merged. **Then:** T6 (the hand-over, the env's terminal with the env no longer
+  endless, the end's replays on the three shipped maps without a starting town, batch GAM-1's
+  outcome), T7 (the audit).
 
 ## Inbox
 
@@ -45,6 +41,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   event `TilesHidden`, ADV-OWN-002's re-reveal for every player with the heroes' scouting radius;
   ADR-0016 amended), the town reveal at a build, `h3_heroes::necromancy` taking the towns' basis
   points (decision 249). The ADR drafts `docs/lanes/town/adr-drafts/*-increment-7.md`.
+- 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
+  decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
+  docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`
+  (an RoE plan, side 6; shrinking stopped at 192). The two observations differ only in the
+  viewer's own town's `TownBuildingsView.guild` (level 1: `[37, 15, 53, 46, 0, 255]` against
+  `[3, 15, 27, 37, 53, 255]`): the guild's draw seems to depend on something the viewer does not
+  see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
+  `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
+  `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
+  46607828009, job `coverage`.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
@@ -77,7 +83,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
-- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also found there: `fork-boxes-xl-144` and `fork-stones-xl-144` already measure +1.98 % on their baselines on `master` (262 400 024 and 262 800 024 Ir; CI's run on #1239 and the sandbox agree, the same on `master` and the branch), so the next small change near them trips the 2 % gate; `day-start-xl-144` was re-baselined in #1239 (glibc's allocator alone moved, its description).
+- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). Your 131 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player

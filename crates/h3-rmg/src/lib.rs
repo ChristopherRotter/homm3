@@ -20,8 +20,11 @@
 //! cells of no zone, the islets, the zones' free cells joined, the water shores sealed; E14 T4c);
 //! step 6's connections by land, by a shipyard and by gates with their guard monsters
 //! ([`Connected`], [`Monster`], E14 T4d1), by monoliths and their Border Guards (E14 T4d2);
-//! step 7, the junction zones' paths (E14 T4e). The other steps come with increments 5 and 6,
-//! the writer's content with 7.
+//! step 7, the junction zones' paths (E14 T4e); step 8, the mines with their guards and
+//! resources ([`Mined`], E14 T5b); the towns counted ([`TownCounts`]) and step 9, the zones' free
+//! cells joined again (E14 T5b); the object generators step 10 chooses among, their values and
+//! the objects they create ([`ObjectGenerators`], E14 T5c). Steps 10 to 15 come with increments
+//! 5 and 6, the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -45,9 +48,11 @@ extern crate alloc;
 
 mod cells;
 mod generate;
+mod generators;
 mod guards;
 mod junctions;
 mod layout;
+mod mines;
 mod objects;
 mod painter;
 mod part;
@@ -64,6 +69,10 @@ pub use generate::{
     GenerateError, GeneratedMap, NoTrace, RMG_GENERATOR_VERSION, SITE_TEMPLATE, SITE_WATER,
     StepState, Trace, generate,
 };
+pub use generators::{
+    Content, GENERATOR_SPELLS, GeneratorSpell, NewObject, ObjectGenerators, Reward,
+    SITE_PRISON_HERO, SITE_SCROLL_SPELL, ValueInput, generator_spells,
+};
 pub use guards::{
     GUARD_CREATURES, GuardCreature, Monster, SITE_GUARD_COUNT_MINUS, SITE_GUARD_COUNT_PLUS,
     SITE_GUARD_CREATURE, guard_creatures,
@@ -73,6 +82,9 @@ pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
 };
+pub use mines::{
+    Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
+};
 pub use objects::{
     NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype, SITE_PROTOTYPE_CHOICE, Shape,
 };
@@ -81,11 +93,11 @@ pub use painter::{
     SITE_ROCK_PICTURE_SHAPE,
 };
 pub use part::{
-    Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorTables, GuardTables, LAYOUT_POINTS,
-    MAX_PICTURES, MAX_SHAPE, NO_LIMIT, OBJECT_TYPES, ObjectSettings, ObjectTemplate,
-    ObjectTemplateLine, ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack,
-    RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, Zone,
-    ZoneKind,
+    CREATURE_LEVELS, Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorKind,
+    GeneratorTables, GuardTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE, NO_LIMIT, OBJECT_TYPES,
+    ObjectGenerator, ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
+    ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
+    RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, Zone, ZoneKind,
 };
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
@@ -104,7 +116,7 @@ pub use template::{Fit, KeptConnection, KeptTemplate, PositionError, kept_templa
 pub use terrain::{SITE_COAST_JITTER, TerrainFault};
 pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
-    Town,
+    Town, TownCounts,
 };
 
 /// The original's `rand` (`h3_kernel::rng::CrtRand`), the stream [`resolve_random`] draws from.
@@ -114,8 +126,8 @@ pub use h3_kernel::rng::CrtRand;
 /// part hashes change for the same tables (2: the generator's tables, E14 T2c; 3: step 1's
 /// tables, E14 T3c; 4: the terrain painter's picture sets, E14 T3e; 5: the object templates'
 /// `.msk` footprints and colour masks, the object settings, E14 T4b; 6: the guard tables, E14
-/// T4d2).
-pub const RMG_RULESET_HASH_VERSION: u32 = 6;
+/// T4d2; 7: the object generators, E14 T5c).
+pub const RMG_RULESET_HASH_VERSION: u32 = 7;
 
 #[cfg(test)]
 mod tests;
