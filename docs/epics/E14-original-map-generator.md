@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 4 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; `E14-archive.md`);
-increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19); next T5a · Lane: **rmg** (opened
+increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5c done); next T5d · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -124,6 +124,14 @@ objects' values and the guards' strengths read from the original rather than gue
    6LM10's self-connection (a template data quirk, as RMG-QUIRK-22); deferred, bit 27 lost on water
    of no zone beside a wall (increment 6), the cost-1 cell carved again (T5b, step 9), the enclosed
    free pockets (increment 7's census).
+20. **Increment 5's quirk candidates, one by one** (the user, 2026-12-01, T5b and T5c): the towns'
+   count by a zone's town type is **RMG-QUIRK-28**, fix-optional (`quirk.rmg.town_count_by_zone`,
+   position 69; `strict-fixed` counts each placed town once, under its own type), in T5c's one
+   re-hash with RMG-QUIRK-18's flag; harmless, no flag: `rmg_mine_place`'s last mine template and
+   the cost-1 cell carved again (it changes no cell, object or draw); deferred to T5d, which
+   measures their reach: the creature rewards of 0 Azure or Crystal Dragons and T5a's three ring
+   candidates (asked with recommendations, not yet answered). T5a to T5c in one session with
+   worker sub-agents; T5c's harvest `cross-lane`.
 
 **Agent decisions** (change freely):
 
@@ -212,4 +220,9 @@ its checkpoint), increment 3's (T3a to T3e, its checkpoint) and increment 4's (T
 - T5b (2026-12-01): steps 8 and 9 (RMG-MIN-001 to -006, RMG-CON-022; `mines.rs`, the towns'
   count, step 9's joining again): draws and cells equal the phase oracle on 25 of 25 to step 9;
   the cost-1 cell measured; two quirk candidates; log `## T5b`.
+- T5c (2026-12-01): the object generators (RMG-OBJ-001 to -008; `h3-rmg`'s `generators.rs`):
+  126 generators and their constants harvested from the executable into SoD's `[generator]`
+  (`h3_formats::exe::rmg_generators`), values and creations unit-tested; RMG-QUIRK-18 and -28's
+  flags (68, 69), `RMG_RULESET_HASH_VERSION` 7, `faithful`'s core hash `0x7cb49b851afd2cea`
+  (131 replays re-recorded); decision 20; log `## T5c`.
 
