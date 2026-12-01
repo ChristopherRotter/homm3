@@ -61,6 +61,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::{Table, Value};
 
+use super::visits::winner;
 use super::{Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
 use crate::levels::{LevelUp, Offer};
@@ -118,6 +119,8 @@ pub struct Played {
     /// MCL-Q53), each with the place among [`Played::turns`] of the next turn table: changed as
     /// that turn starts, nothing shown (its pickups off at once with the rest).
     pub between: Vec<(usize, OtherEnd)>,
+    /// The battles the viewer defends (E24 M5 T6c, design §5.34), in order.
+    pub defended: Vec<Defended>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -352,6 +355,35 @@ pub struct Battled {
     pub tile: Option<Pos>,
 }
 
+/// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
+/// attacks the viewer's hero, town or garrison in that player's turn (a `BattleStarted` the
+/// record tells in another player's turn: the engine tells a battle to its sides alone), with
+/// what its end changes on the map and the viewer's level-ups after it, each by the record's
+/// facts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Defended {
+    /// The attacker's colour (the player whose turn it is).
+    pub player: u8,
+    /// The record's number of the `GameEvents` whose `BattleStarted` began it.
+    pub started: u32,
+    /// The tile it is fought at (its `BattleStarted`'s: the defending hero's, the town's or the
+    /// garrison's entrance); none off the map.
+    pub tile: Option<Pos>,
+    /// The defending hero (the record's id); none: a town or a garrison without one.
+    pub hero: Option<u16>,
+    /// Its winner as the timeline's `battle` line gives it (0 the attacker, 1 the defender, −1
+    /// none); none before its end.
+    pub winner: Option<i32>,
+    /// The heroes off the map at its end (`HeroRemoved`: the beaten side's), by their tiles.
+    pub lost: Vec<Pos>,
+    /// The objects that changed owner at its end (`TownCaptured`, `ObjectFlagged`: a town or a
+    /// garrison taken), by their anchors, each with its new owner's colour.
+    pub flagged: Vec<(Pos, u8)>,
+    /// The viewer's level-ups after it (its defending hero's), their places among
+    /// [`Played::levels`].
+    pub levels: Vec<usize>,
+}
+
 /// One of the viewer's heroes' level-ups in a record (E24 M4 T4b1, *provisional*): its dialog's
 /// facts and the offer the record's answer took (none: no offer, or none taken yet); since E24 M4
 /// T6 (the reviewer's R2-3: any hero's dialog) the hero's class, which the dialog names.
@@ -446,6 +478,9 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
     let mut answering = false;
     // The visit whose battle is under way (E24 M4 T5b2).
     let mut fighting: Option<usize> = None;
+    // The battles the viewer defends, and the one under way (E24 M5 T6c).
+    let mut defended: Vec<Defended> = Vec::new();
+    let mut defending: Option<usize> = None;
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         match message {
             ServerMessage::GameAccepted { command, .. } => {
@@ -456,7 +491,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     (&mut moves, &mut ends, &mut walkers),
                 );
                 // A battle's command takes none of the map's time (E24 M4 T6, the reviewer's
-                // R5-6): the battle is handed over whole, or not at all (MCL-STUB-3).
+                // R5-6): the battle is handed over whole, or not at all.
                 if !in_battle(command) {
                     commands.push(command_of(command));
                 }
@@ -575,6 +610,19 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     fighting = None;
                     ended = Some(k);
                 }
+                // A battle the viewer defends ended (E24 M5 T6c): its winner and what its end
+                // changes on the map; the batch's level-ups its own.
+                let mut defence = None;
+                if let Some(k) = defending
+                    && let Some(end) = events
+                        .iter()
+                        .position(|e| matches!(e, GameEvent::BattleEnded { .. }))
+                    && let Some(battle) = defended.get_mut(k)
+                {
+                    defence_ended(battle, &events[end..], &observation);
+                    defending = None;
+                    defence = Some(k);
+                }
                 // The visit the batch's level-ups and army dialog are of (E24 M4 T6, R2-3, R2-4):
                 // the one under way, else the one whose battle the batch ends.
                 let owner = if visiting {
@@ -585,10 +633,12 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                 for event in events {
                     let leveled = levels.len();
                     level(&mut levels, &mut pending, (&observation, rules), event);
-                    if levels.len() > leveled
-                        && let Some(visit) = owner.and_then(|k| visits.get_mut(k))
-                    {
-                        visit.levels.push(leveled);
+                    if levels.len() > leveled {
+                        if let Some(visit) = owner.and_then(|k| visits.get_mut(k)) {
+                            visit.levels.push(leveled);
+                        } else if let Some(battle) = defence.and_then(|k| defended.get_mut(k)) {
+                            battle.levels.push(leveled);
+                        }
                     }
                     match event {
                         GameEvent::ArmyDialogOpened { .. } => army = owner.is_some(),
@@ -627,7 +677,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     match event {
                         // The viewer's walk began a battle (E24 M4 T5b1, design §5.20): its end
                         // hands the battle over; an answer's, the box it closes.
-                        GameEvent::BattleStarted { tile: at, .. } => {
+                        GameEvent::BattleStarted { tile: at, heroes } => {
                             // The visit's battle (E24 M4 T5b2): its end's events kept below.
                             if visiting && let Some(visit) = visits.last_mut() {
                                 visit.battle = Some(Battled {
@@ -639,10 +689,26 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                             }
                             if let Some(walk) = open.as_mut() {
                                 walk.battle.get_or_insert(*n);
+                            } else if let Some(o) = &other {
+                                // A battle the viewer defends (E24 M5 T6c, design §5.34): in
+                                // another player's turn (none of the viewer's answers begins
+                                // it: a level-up of an earlier one answered), its end read
+                                // below.
+                                answering = false;
+                                defending = Some(defended.len());
+                                defended.push(Defended {
+                                    player: o.colour,
+                                    started: *n,
+                                    tile: tile(at.x, at.y, at.level),
+                                    hero: heroes[1],
+                                    winner: None,
+                                    lost: Vec::new(),
+                                    flagged: Vec::new(),
+                                    levels: Vec::new(),
+                                });
                             } else if core::mem::take(&mut answering) {
                                 commands.push(Command::Battle(*n));
                             }
-                            // stub: MCL-STUB-3 (a battle the viewer defends: not handed over)
                         }
                         GameEvent::Adventure {
                             event: AdventureEvent::HeroStepped { hero, to, .. },
@@ -794,7 +860,32 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
         shown,
         slots,
         between,
+        defended,
     })
+}
+
+/// A defended battle's end (E24 M5 T6c): `ended` the batch's events from its `BattleEnded` on,
+/// the players' colours by `observation`.
+fn defence_ended(battle: &mut Defended, ended: &[GameEvent], observation: &GameObservation) {
+    for event in ended {
+        match event {
+            GameEvent::BattleEnded { result, .. } => battle.winner = Some(winner(result)),
+            GameEvent::Adventure {
+                event: AdventureEvent::HeroRemoved { pos, .. },
+            } => battle.lost.extend(tile(pos.x, pos.y, pos.level)),
+            GameEvent::Adventure {
+                event:
+                    AdventureEvent::TownCaptured { anchor, owner, .. }
+                    | AdventureEvent::ObjectFlagged { anchor, owner, .. },
+            } => {
+                let colour = colour(observation, *owner);
+                battle
+                    .flagged
+                    .extend(tile(anchor.x, anchor.y, anchor.level).map(|at| (at, colour)));
+            }
+            _ => {}
+        }
+    }
 }
 
 /// How many heroes `walks` are of.

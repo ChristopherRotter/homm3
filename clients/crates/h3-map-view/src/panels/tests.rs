@@ -460,6 +460,7 @@ fn covered(quests: bool, resources: Option<[i32; 7]>, started: bool) -> crate::l
         quests,
         resources,
         started,
+        lists: false,
     }
 }
 
@@ -477,6 +478,13 @@ fn a_hot_seat_s_cover_keeps_the_buttons_and_empties_the_lists() {
     assert!(off.contains(&id::MOVE_HERO));
     assert!(shown.pictures.is_empty());
     assert!(selections(&layout, &lists(), &l).is_empty());
+    // A computer's attack's cover after its box's wait (E24 M5 T6c, design §5.34): the lists
+    // drawn over it.
+    l.covered = Some(crate::live::Covered {
+        lists: true,
+        ..covered(true, None, false)
+    });
+    assert!(!dialog(&layout, &l, 1, 0).pictures.is_empty());
     l.computer = true;
     l.covered = Some(covered(false, None, true));
     let off = disabled(&dialog(&layout, &l, 1, 0));

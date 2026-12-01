@@ -4,6 +4,28 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-01 (this lane, E24 M5 T6c done, kept whole by the user: the log's "M5 T6c", design
+  §5.35: the defended and the two humans' battles built, the six sequences in `sequences.toml`,
+  MCL-Q81 to Q83, `CLT-STUB-5` and `MCL-STUB-3` lifted, `MCL-STUB-12`, `-13`): the task as it
+  stood, verbatim.
+
+  ### E24 M5 T6c — the defended and the two humans' battles built
+
+  - **Scope:** `MCL-STUB-3` (play and the record player hand a defended battle over, with its
+    cover) and `CLT-STUB-5` (one battle seat over both humans' sides, each command its side's
+    player's: this lane's change in `h3-battle-client`, a `cross-lane` pull request with the user's
+    consent of 2026-11-28, the client lane's inbox told); the result in each human's view. T6b's
+    findings (design §5.34, "What T6c builds from these"): the defended battle is a computer's attack
+    only, so play's waits for `MCL-STUB-5` and the record player's comes first; the result window in
+    the viewing player's colours (MCL-Q79); the panel built in the defender's colours; no town screen
+    after a capture. First: a town's garrison in `h3_map::writer` (both sieges' garrisons are written
+    into the original's memory only: an additive `cross-lane` change, the adventure lane's inbox
+    told) and the level-up's hero in the harness (TRAPS); each sequence moved into `sequences.toml`
+    once played.
+  - **Acceptance:** both played in a hot-seat game as T6b recorded them; the scoped verify and the
+    client lane's check.
+  - **Depends on:** T6b. **Status:** queued.
+
 - 2026-11-28 (this lane, E24 M5 T6b done, kept whole by the user: the log's "M5 T6b", design
   §5.34: the defended and the two humans' battles read and recorded under Wine, six sequences in
   `clients/map/to-record.toml`, MCL-Q79, MCL-Q80): the task as it stood, verbatim.

@@ -84,8 +84,8 @@ pub mod visits;
 pub use creatures::{Creatures, NONE};
 
 pub use played::{
-    Battled, Command, Held, Leveled, OtherEnd, OtherStep, OtherTurn, OtherWalk, Played, REVISIT,
-    Visit, pickup, played,
+    Battled, Command, Defended, Held, Leveled, OtherEnd, OtherStep, OtherTurn, OtherWalk, Played,
+    REVISIT, Visit, pickup, played,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
