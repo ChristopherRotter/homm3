@@ -129,8 +129,9 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// `skill-level`, `secondary-skill`, `primary-skill`, `creature`, `hero`, `sign`'s and (E24 M4
 /// T2d1) `mine-event`'s, a mine's box (MINEEVNT's records); since E24 M4 T5b2 a mine's guards
 /// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99); since E24 M5 T6e2
-/// a creature bank's win (ADVEVENT 34, 45, the word for creatures and the hints' list words).
-pub const KEYS: [&str; 54] = [
+/// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
+/// quest's count are `crate::hover::contents`' keys).
+pub const KEYS: [&str; 51] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -179,9 +180,6 @@ pub const KEYS: [&str; 54] = [
     "map.find.bank-won",
     "map.find.bank-artifact",
     "word.creature",
-    "map.hint.comma",
-    "map.hint.and",
-    "map.quest.count",
     "map.turn.town-lost",
     "map.turn.days-left",
     "map.turn.last-day",

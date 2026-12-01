@@ -2991,6 +2991,12 @@ impl Loop {
         if let Some((_, waiting)) = self.rest.as_mut().filter(|(b, _)| *b == battle) {
             **waiting = answer.clone();
         }
+        if let Some(switching) = self.switching.as_mut()
+            && switching.fight.battle == battle
+            && let Some(rest) = &mut switching.rest
+        {
+            **rest = answer.clone();
+        }
     }
 
     /// The map's heroes ([`Start::heroes`]' order) where they stand and face now, the selected

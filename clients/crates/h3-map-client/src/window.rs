@@ -857,6 +857,8 @@ pub(crate) fn window(
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
     // by the walk whose visit asks them, in order: each question's facts.
     let mut opened: Vec<(usize, Decision)> = Vec::new();
+    // A guards' battle whose rest waits for the winner's level-ups (E24 M5 T6e2).
+    let mut resting: Option<u32> = None;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
     let (setup, what) = match source {
@@ -1705,6 +1707,17 @@ pub(crate) fn window(
                     next
                 }
             };
+            // The last level-up of a guards' battle's winner answered (E24 M5 T6e2, design
+            // §5.37): the battle's rest laid out again from the record, the engine's reward given.
+            if next.is_empty()
+                && let Some(battle) = resting.take()
+                && let Some(answer) = fought_after(&mut painter, s, (&start, &mut opened), battle)?
+                    .and_then(|f| f.answer)
+            {
+                lines.push(format!("{t} ms: the battle's rest laid out after its level-ups"));
+                start.add_rest(battle, &answer);
+                replay.add_rest(battle, &answer);
+            }
             hosted(&mut start)
                 .levels
                 .push(((asked.hero, asked.level), next.clone()));
@@ -1873,7 +1886,13 @@ pub(crate) fn window(
                 break 'run;
             }
             let runs = s.returned(host_ms(win))?;
-            let mut fought = fought_after(&mut painter, s, (&start, &opened), asked.battle)?;
+            let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
+            // A guards' battle's rest waits for the winner's level-ups (E24 M5 T6e2): laid out
+            // again once the last is answered.
+            resting = fought
+                .as_ref()
+                .filter(|f| f.answer.is_some() && !f.levels.is_empty())
+                .map(|_| asked.battle);
             // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors).
             if let Some(fought) = &mut fought {
                 let creatures = Creatures::new(s.rules());
@@ -2262,12 +2281,15 @@ fn first_live(
 /// out (`paint::live_walks`, `start`'s mouse-over, the decisions `opened`): the find whose fight
 /// it is (a walk's: a monster attacked, its zone entered), else the hosted answer whose fight it
 /// is with its reply laid out again as the answer's was, its fight apart (a monster's offer
-/// declined, its pursuit); none where neither is.
-// stub: MCL-STUB-9 (a battle no find of the map's begins: the map as the record folds it after it)
+/// declined, its pursuit); none where neither is. Since E24 M5 T6e2 (design §5.37; `MCL-STUB-9`
+/// lifted: an event's guards are a find's fight) the reply's rest after an object's guards (its
+/// boxes, its flag, its object taken) and the question the engine holds open after it (a
+/// dwelling's hire, an army dialog: its notice, `opened` given it), its answers the host's; called
+/// again once the winner's level-ups are answered (the engine's reward after them, GAM-DEC-007).
 fn fought_after(
     painter: &mut Painter<'_>,
     s: &mut dyn Session,
-    (start, opened): (&Start, &[(usize, Decision)]),
+    (start, opened): (&Start, &mut Vec<(usize, Decision)>),
     battle: u32,
 ) -> Result<Option<Fought>, String> {
     let label = format!("play: colour {}'s view", s.colour());
@@ -2300,7 +2322,8 @@ fn fought_after(
         .into_iter()
         .find(|f| f.walk.is_some() && f.walk == walk);
     let levels = found.as_ref().map(|f| f.levels.clone()).unwrap_or_default();
-    let reply = match (key.nth, &start.hover, walk) {
+    let at = found.as_ref().map(|f| f.at);
+    let mut reply = match (key.nth, &start.hover, walk) {
         (0, ..) => found.and_then(|f| f.ask).and_then(|q| match key.pick {
             Pick::Yes => q.yes,
             Pick::Second => q.second,
@@ -2318,6 +2341,21 @@ fn fought_after(
         }
         _ => None,
     };
+    // A question the engine holds open after the battle's rest (E24 M5 T6e2): the reply's next.
+    if let (Some(answer), Some(next), Some(hover), Some(at), Some(w)) = (
+        reply.as_mut(),
+        s.decision().filter(asks),
+        &start.hover,
+        at,
+        walk,
+    ) && let Some(then) =
+        paint::live_question(painter, &next, (hover, at), key.nth.saturating_add(1))?
+    {
+        if !opened.iter().any(|(o, d)| *o == w && *d == next) {
+            opened.push((w, next));
+        }
+        answer.then = Some(Box::new(then));
+    }
     Ok(reply.and_then(|mut answer| {
         let fight = answer.fight.take()?;
         Some(Fought {

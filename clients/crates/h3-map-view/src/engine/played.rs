@@ -482,6 +482,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
     // design §5.37: the engine gives a won guards' battle's reward, a mine's flag, a dwelling's
     // hire after them, GAM-DEC-007): its level-ups' answers' events are its battle's end's.
     let mut resting: Option<usize> = None;
+    let mut rested = false;
     // The battles the viewer defends, and the one under way (E24 M5 T6c).
     let mut defended: Vec<Defended> = Vec::new();
     let mut defending: Option<usize> = None;
@@ -500,7 +501,8 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     commands.push(command_of(command));
                 }
                 answering = matches!(command, GameCommand::Answer { .. });
-                // A level-up's answer (or the army dialog the rest opened) keeps the rest going.
+                // A level-up's answer (or the army dialog the rest opened) keeps the rest going:
+                // its events (the next batch) the rest's.
                 let levelling = matches!(
                     command,
                     GameCommand::Answer {
@@ -508,6 +510,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     }
                 ) || (army && matches!(command, GameCommand::Manage { .. }));
                 resting = resting.filter(|_| levelling);
+                rested = resting.is_some();
                 match command {
                     GameCommand::Adventure {
                         command: AdventureCommand::MoveHero { hero, path },
@@ -626,7 +629,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     fighting = None;
                     ended = Some(k);
                     resting = Some(k);
-                } else if let Some(k) = resting.filter(|_| !visiting)
+                } else if let Some(k) = resting.filter(|_| core::mem::take(&mut rested))
                     && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
                 {
                     // Its rest after a level-up's answer (E24 M5 T6e2): the reward's events.
