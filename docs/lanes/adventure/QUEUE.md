@@ -21,6 +21,13 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
+  decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
+  adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
+  profiles; nothing else moved; the 138 verified), and `h3-game`'s `tests/mod.rs` literals gained
+  `original_id: None` and the Pond's parameters. If your #1296 merges after it, its new or
+  re-recorded replays take the new line; if before, T66 merges `master` and patches them.
+
 - 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). The 131 `faithful` golden adventure replays (`fixtures/replays/adventure/`) re-hashed, their `ruleset_hash` lines alone; a branch of yours with a replay re-records or rehashes it after the merge.
 
 - 2026-12-01 (the town lane, E09 T64, `town/e09-t64`; **for your quirks ledger, nothing to

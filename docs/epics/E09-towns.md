@@ -74,6 +74,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 253. **The env's 14 `TOWN_UPGRADE` entries** (recommended): one per row and slot of a town, the town's target; the action encoding v27. Not chosen: fewer, coarser entries.
 254. **The five drafts and T63's agent's calls accepted** (recommended): `docs/lanes/town/adr-drafts/{0028,0017,0016,0015,0013}-increment-7.md`, applied by T65 with T64's verdicts; decision 250's calls. Not chosen: the calls one by one.
 255. **T64 then T65 in one session, T64 whole** (the user at T64's start, `AskUserQuestion`; recommended): batch TWN-7's nine rows in one batch (specs grouped by set-up), then the `shared/` task with its verdicts; `cross-lane` consented in `h3-experiment` and `docs/experiments/README.md` (none was needed); sub-agents two at a time. Not chosen: T64 alone; T64 and T66 in parallel (T66 ahead of T65, against decision 251's order); T64a rows 1 to 5, T64b rows 6 to 9.
+256. **T66 whole, one pull request** (the user at T66's start, `AskUserQuestion`; recommended): the town part v11 in `h3-towns` and `h3-pack-towns` with the synthetic pack, the gap-fill and the harvest into the three original packs (`h3-harvest`, the battle lane's: `cross-lane`), the goldens' town hash moved once. Not chosen: T66a the part, T66b the harvest and the packs (the goldens re-hashed twice).
+257. **The original's building ids folded into T66** (the user, the same round; recommended; the AI lane's offer at AI-Q46): a building's `original_id` in the part v11, harvested, the synthetic pack's by hand, so one part version and one re-hash; the AI lane's E31 T3c starts from it (its inbox told). Not chosen: left to the AI lane's T3c (the part v12, the goldens re-hashed again).
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
@@ -82,7 +84,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T63** the ADR amendment drafts, the design note's Part I, the cut and the exit criteria (decision 235). Done 2026-12-01 (decisions 246–254; `E09-log.md`; design note Part I §121 to §140).
 - **T64** batch TWN-7 (nine rows). Done 2026-12-01 (decision 255; `E09-log.md`; survey `E09-hero-buildings.md` §14.1: every row as read, T-30 confirmed).
 - **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. Done 2026-12-01 (decision 255; `E09-log.md`; the flag `QuirkFlag(73)`).
-- **T66** the town part v11. **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T66** the town part v11. Done 2026-12-01 (decisions 256, 257; `E09-log.md`; TWN-HBL-001 `verified`; the part v11 with the original ids; the goldens' town hash 0x6aa94436113460aa).
+- **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

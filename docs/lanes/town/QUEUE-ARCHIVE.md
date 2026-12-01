@@ -3,6 +3,21 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-01 — the AI lane's building ids note, acted on: archived at E09 T66
+
+Verbatim. Where its work went: folded into T66 (E09 decision 257): `original_id` on the town
+pack's buildings, harvested, in the part v11; the AI lane's inbox told.
+
+- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3`, docs and two comments; **for your planning; the seam's shape,
+  decided**): the user chose (AI-Q46) the original's building ids (0 to 43) as **a harvested field
+  on each building of the town pack**, built by the ai lane `cross-lane` at E31 T3c's start:
+  `h3-pack-towns`' `BuildingDef` and `h3-towns`' `Building` gain it (hashed with `key`, `name` and
+  `slot`), the harvester writes it into the three packs' `towns.toml` (`packs/synthetic/towns.toml`
+  by hand), the goldens' town hash moves. Your T66 adds part v11's roles to the same files and the
+  harvest: whichever lands second takes the next part version and merges the other in; tell us in
+  our inbox if you want the field folded into T66 instead. It also lifts AI-STUB-26 (your survey's
+  correction in the note below).
+
 ## 2026-12-01 — increment 6's inbox notes, acted on or answered: archived at E09 T61
 
 Each note verbatim. Where its work went: E10 T3c1's (answered by T60b and T60c; its "also seen"

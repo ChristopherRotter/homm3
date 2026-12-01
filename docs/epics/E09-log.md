@@ -7747,3 +7747,60 @@ it reads the flag), as was the setup's baseline, which passed every step before 
 run on 4db455f stands for `master`). `master`'s CI is red since #1288 in an `h3-sim` test (the AI
 lane's inbox, E14 T5e's note); a failure of that test alone on these pull requests is that.
 CI on the pull request is the record.
+
+### T66 — the town part v11: increment 7's roles, the Mystic Pond's parameters, the original ids (2026-12-01)
+
+One session, the user present at the start; branch `town/e09-t66`, `cross-lane` (the battle
+lane's `h3-harvest`, the adventure lane's golden replays and `h3-game`'s `tests/mod.rs`, the AI
+lane's `h3-game/src/computer/` tests: a new field in their literals). Starting point: `master` at
+92031b6 (T65's #1294 merged); the setup's baseline passed fmt to test before it was stopped for
+the build (CI's run on 92031b6 stands for `master`). Six files staged from the PC (the executable,
+the four LODs, `maps.tar` and `extracted.tar`). **Whole, one pull request** (decision 256); **the
+original ids folded in** (decision 257, the AI lane's AI-Q46 offer).
+
+- **`h3-towns`** (design §122): `BuildingRoles::visit_primary` (`VisitPrimary { skill, amount }`,
+  `h3_heroes::PrimarySkill` re-exported), `visit_experience`, `stables`, `lighthouse`,
+  `treasury`, `pond`, `cover`, `necromancy` and `visited_once`; `BuildingDef`/`Building::
+  original_id` and `TownRecord::building_by_original_id`; `TownParamsDef`/`TownParams::
+  pond_resources` (draw order) and `pond_amount`; `MAX_NECROMANCY_BASIS_POINTS` 10 000. The checks:
+  a building's values and its two visit roles, the original id the record's only one
+  (`InvalidBuilding`); a record's at most one building visited once, Stables, Lighthouse,
+  Treasury, Pond and Cover (`InvalidTown`); the Pond's resources (of the core, at least one, each
+  once) and amount (`InvalidParams`). **Town ruleset part v11** (`TOWN_RULESET_HASH_VERSION`: the
+  Pond's parameters after the Transformer's dragons, the original id after the slot, the eight
+  roles after the Transformer); pins `0x7cc2_3ead_5a57_2d98` and the empty part's
+  `0x14c1_8284_5e02_d06a`. TWN-HBL-001 new, `verified` (the code reading, batch TWN-7's rows 1 to 8,
+  VCMI and the wiki agreeing).
+- **`h3-pack-towns`:** the eight role fields (`visit_primary` an inline table, the adventure
+  pack's skill words), `original_id`, `[town_params]`' `pond_resources` and `pond_amount`; the
+  format's doc. The synthetic pack: the Pond's shard and coin, 2 to 3; seven new buildings (one of
+  each role but `visit_experience`: a record has one building visited once), the Grail's
+  Necromancy (500) beside the Amplifier's (1 500); the 23 buildings that mirror the original's with
+  its ids (the common ones, the Tower's 17, 21, 22, 23).
+- **The harvest** (`cross-lane`): the gap-fill's source `exe-hero-buildings`, twelve role entries
+  (the four `visit_primary`, the Academy's `visit_experience` 1 000, the Castle's Stables and
+  Lighthouse, the Rampart's Treasury 10 and Pond, the Necropolis's Cover 20, Amplifier 1 000 and
+  Soul Prison 2 000) and `[towns.pond]` (mercury, sulfur, crystal, gems; 1 to 4); `h3-harvest`'s
+  roles list (32), the Pond's lines after the trades', every building's `original_id` (the
+  executable's id), the header's sources. Re-run on the staged installation: only the three
+  `towns.toml` changed (every building's id; the roles; base's parameters; the headers).
+- **Tests:** `h3-towns`' `the_hero_buildings_compile_as_given`, `the_hero_buildings_are_checked`,
+  the hash's eleventh encoding; `h3-pack-towns`' `the_hero_buildings_parse`, the parser's
+  strictness, `the_original_hero_buildings` (each role on its building alone with its value, the
+  Pond, every building's id unique, at most 43, the dwellings' 30 to 43 by level); `h3-harvest`'s
+  town test (the roles, the Pond's lines and errors, every building's id).
+- **Replays:** the 138 golden adventure replays' `town_ruleset_hash` 0xc830faa47b612bfc to
+  **0x6aa94436113460aa** (both profiles; 94 re-recorded from their commands with nothing else
+  moved, the 44 the re-recording cannot replay through their end patched alike; all 138 verified
+  by `h3 adventure verify`). Nothing else records the town part (the bot reports, the server's
+  literal unchanged).
+- *Agent's calls* (decision 250's, change freely): `defense` (the code's spelling) over the
+  design's `defence`; `visit_primary` an inline table; the visit roles one building a record
+  (one mark a town, decision 246), not only one a building; the original id an option (an
+  extension's building may have none), unique in its record, unbounded above; the Pond's
+  resources in the gap-fill (as the boat's price), not read from the table 0x63E668 by
+  `h3-formats`.
+
+**The queue:** T66 out; T67 next (the visit, `cross-lane`). Ids: decisions next 258. The AI lane's
+inbox told (the field landed, its T3c's first step done); the adventure lane's (the goldens'
+town hash line, for its open #1296).
