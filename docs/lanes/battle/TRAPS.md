@@ -27,6 +27,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - At a town the computer's choices (`aim.rs`: turrets, the automatic Ballista, a weak walker's moat avoidance) read `BattleSetup.human` and Fight Values, which test creatures lack (`fighting_turret_ruleset`); `BattleState::new` has fired the keep's first shot.
 
 **Tests**
+- The test ruleset's profile `t:faithful` has **no quirk** (the plain rules; `tests/support.rs`): a test of a quirk names its own profile (`t:quirky`, `t:single`, …) or `ruleset_from`.
 - `h3-battle-ai` reads the battle through its public API and `computer` only; its tests build a ruleset in code (`src/tests.rs`), and the harvested property `h3-pack-battle/tests/harvested_computer.rs` (sieges, the special fields, the commanded Catapult's stand-in) is part of its coverage.
 - Defend spoils exact damage expectations: skip turns with `activate`. `BattleState::new` drops the first activation's events (use `start`).
 - `legal_commands` lists no casts: a property over legal commands adds `cast_targets` × `second_targets`. `properties.rs` plays at every `Place`.
@@ -40,6 +41,8 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - Golden replays and `benches/battle/` change with behaviour, the synthetic pack, an encoding or the toolchain: regenerate deliberately, the reason in the commit.
 - `observe_as` runs at every step of the AI lane's batch env (`h3-sim`'s `env.rs`): a per-stack computation there cost `ai/batch-random-*` +4 % (CLT-Q40's unclamped values); derive such values where the state changes (`morale::materialize`) and copy them. Measure the AI batch workloads too when `observe` changes.
 - A field added to `Stack` costs Ir wherever stacks are walked (cold per-stack data goes beside them: `BattleState.raised`, `.created`); code in `movement::reachable_within` or `casters::ready` swings inlining. Before re-baselining, measure `master` in a worktree (own target dir) and compare per-function callgrind profiles. `random-rollouts-full` was at +1.34 % on `master` (2026-10-19).
+- **Performance:** `random-rollouts-full` was re-baselined in E04b T11b at +3.3 % Ir per step without a per-function profile (candidates: a `may_affect` more per spell without a target in `castable_spells`, the automatic Ballista's reach, dead stacks' kept effects), and stands at +1.34 % on `master` (2026-10-19). Its Ir swung by 7 to 12 % with the inlining of `Field::neighbor` three times in E04a: a precomputed neighbour table in `Field` if it swings again.
+- `BattleSetup::creature_bank` (E08 T122, T124a) has no key in the scenario files and battle replays: add one, with the replay format's bump, when a scenario first needs it.
 
 **Process**
 - Edit the long docs (`installation.md`, the catalog) by targeted replacements, never by rewriting from memory.

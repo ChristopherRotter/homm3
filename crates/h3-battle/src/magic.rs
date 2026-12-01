@@ -1027,11 +1027,12 @@ pub(crate) fn opens_with(ruleset: &BattleRuleset, spell: &BattleSpell, mastery: 
 /// original's 0x4653A8, `installation.md` §7.24): at the side's first activation outside the
 /// tactics phase (the battle's activations; the tactics phase has its own), its hero casts each
 /// of its opening spells in their order if it affects some stack (0x5A40D0: some living stack
-/// the target test accepts, hypnotized ones counted), as a mass cast of the hero at the spell's
-/// mastery (Expert where the battlefield raises the casts that are not the hero's own,
-/// BAT-TER-005) and power (caster kind 2): no mana, not the round's cast, no Eagle Eye, the power
-/// its effects' duration without the duration bonus, the hero's specialty applied; each stack is
-/// tested and rolls as for any of the hero's mass casts.
+/// the target test accepts, hypnotized ones counted; asked at Expert, where Dispel needs no
+/// active effect, BAT-MAG-016), as a mass cast of the hero at the spell's mastery (Expert where
+/// the battlefield raises the casts that are not the hero's own, BAT-TER-005) and power (caster
+/// kind 2): no mana, not the round's cast, no Eagle Eye, the power its effects' duration without
+/// the duration bonus, the hero's specialty applied; each stack is tested and rolls as for any of
+/// the hero's mass casts.
 // rule: BAT-MAG-068
 pub(crate) fn opening<S: Sink>(
     state: &mut BattleState,
@@ -1056,9 +1057,12 @@ pub(crate) fn opening<S: Sink>(
         let pair = (o.spell, spell);
         // rule: BAT-TER-005
         let mastery = other_mastery(state, o.mastery);
+        // The test of a cast without a target, as the hero's own ([`no_target`]): the original
+        // asks its target test at Expert (0x5A40D0), where Dispel needs no active effect
+        // (BAT-MAG-016).
         let affects_some = stack_ids(state).any(|s| {
             in_reach(state, ruleset, side, (pair, mastery), s)
-                && accepts(state, ruleset, side, pair, s)
+                && has_chance(state, ruleset, side, spell, s)
         });
         if !affects_some {
             continue;

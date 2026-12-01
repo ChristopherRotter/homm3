@@ -21,7 +21,7 @@ Build a backend engine for Heroes of Might and Magic III with **exceptional perf
 ## Non-goals (for now)
 
 - Graphics, sound, UI, animations, localization, asset rendering. (Clients are separate, later, possibly several: web/WASM, Windows, Linux, maybe macOS.)
-- Fan-made extensions (WoG, HotA), HD-mod features, QoL and graphical fixes — **but** nothing may be built that makes them require a massive rewrite (guardrails in ADR-0006).
+- HD-mod features, QoL and graphical fixes — **but** nothing may be built that makes them require a massive rewrite (guardrails in ADR-0006). The fan-made extensions HotA (E34) and WoG (E35) are no longer non-goals: they are built after the base game, on the extension shape of E18, which also makes them playable together in one game (the user, 2026-11-30, HTA-Q1, HTA-Q2 and WOG-Q1).
 - Original save-file import/export (future scope, low-ish priority).
 - Campaigns (future scope).
 - Bit-exact reproduction of the original's RNG in play. (The random map generator is the exception: E14 ports it to give the same map per seed as the original; the user, 2026-11-21, RMG-Q1.)

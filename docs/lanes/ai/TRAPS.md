@@ -18,8 +18,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   lanes' scoped verifies cover `h3-game`'s files with its tests alone, so a line only `h3-sim`'s
   tests reach fails their verify. The crate's test cores' creatures are worth 0 (`ai_value`): an
   army-value comparison is tested in `h3-sim` on the original packs. A step that cannot happen
-  until a later task (the selection, the walk's points test) is left out, not written: a dead
-  region fails coverage.
+  until a later task is left out, not written: a dead region fails coverage. Coverage counts each
+  operand of `&&` and `||` and the early return of a `?` as a region: an early return that
+  cannot happen (a town not in the store) goes through `and_then`/`zip`, not `?`.
 - `computer-turns-towns-36` is lane-only and counts inside `h3_game::computer::choose`, which
   reads the adventure state and `h3_heroes::primary_skills`: a `POLICY_VERSION` bump or a drift
   from `master` moves it (re-baseline, naming the cause). `h3 ai computer --checked true` asks
@@ -42,6 +43,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the workload against the first build's (a throwaway harness): do the same for a speed change.
   What it cannot compute is the caller's (`SearchAsks`: the danger map, `ai_fight_answer`, the
   boat marks; `SearchJumps`: mode 4's castable jumps and levels, as `pathfinder_run` sets them).
+- The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
+  engine stands a hero (`ADV-MOV-009`): where the search keeps a place the engine's flight only
+  passes (up off an object not visited from above) the stretch goes on, and a move the engine
+  would refuse is never issued (`apply` refuses it whole: the property tests fail). A new
+  mismatch between the search's places and the engine's stops is settled in `Walk::stretch`
+  from the engine's public reads, never by applying a command on a copy. A walking hero's
+  `h3-sim` scenario walls its heroes in (rock) when it needs them still.
+- Test fixtures of the walk: `Record::default()` has the rate's row 0, which the memory's decode
+  refuses (a round trip sets it to 1); `plan::tests::jump_rules` takes maps up to 12 a side; in
+  the crate's test cores the wood is the gold (resource 0) and the town fixture's Shipyard costs
+  nothing.
 - The simulated combat is `h3_battle::estimate` (AI-Q34), the battle lane's crate: a change
   there is `cross-lane`, its coverage comes from `h3-battle`'s own tests (`src/estimate/tests.rs`,
   on `tests::support`'s ruleset with Fight Values and AI kinds patched in), and its inputs are

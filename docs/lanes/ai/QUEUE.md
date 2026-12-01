@@ -32,23 +32,18 @@ resumes (the epic file); its tasks are cut then.
   AI-Q38), T2h the object value (done 2026-11-27, not cut, AI-Q39; `tile_index` public,
   AI-Q40), T2i0 the computer's search (inserted and done 2026-11-27, whole, AI-Q41:
   `h3_adventure::search`, `cross-lane`), T2i the planning (done 2026-11-28, whole,
-  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), **T2j** the walk (next) with the exit's
-  property tests and the gated benchmark, T2k trace T-A's harness and days 1 to 3. Each with its
+  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), T2j the walk with the exit's property
+  tests and the gated benchmark (done 2026-11-30, whole, AI-Q43), **T2k** trace T-A's harness and
+  days 1 to 3 (next). Each with its
   `CPU-` ids, tests, coverage 100 %, stubs by epic.
-  - **T2j — the walk** (next; survey §1.10, §1.4's end; the epic file's table: `ai_hero_walk`
-    0x42FEE0 and its steps as `MoveHero`, the boat's purchase; exit criteria (1), (3) to (5)).
-    What T2i leaves it: `plan::search_and_walk` returns `Outcome::Walks(pos)` and `turn.rs`'s
-    `search_and_walk` then puts the hero asleep (`AI-STUB-2`: the boat marks of `ai_hero_turn`'s
-    step 5 as `SearchAsks::boat_mark`, the walk, the reveal that clears the turn's flag and wakes
-    the heroes). The walk's own runs of the destination use the mode flag clear (mode 5,
-    `SearchMode::Replan`; the candidates then only nodes whose cost is not below their +0x1A,
-    0x42EDD0): T2i ported only the flag set (`Planner::destination`, `reach.rs`'s `search` and
-    `candidates`). The danger map is built on every hero's turn (`turn.rs`); the original builds it
-    for a newly selected hero only, so a hero picked again after its walk keeps its map: decide
-    whether the memory keeps it. The planning is about 25.8 M Ir a turn
-    (`computer-turns-towns-36`, 63 % searches without asks, 10 % the search's read-ahead, 7 % the
-    explored test): the walk's searches multiply it; the exit's benchmark gate (3) and the 50 ms
-    budget are T2j's.
+  - **T2k — trace T-A** (next; `E31-design.md` §1, the epic file's table; exit criterion (2):
+    every walk of days 1 to 3 equal). What T2j leaves it: heroes walk (`computer::walk`, CPU-WLK-001
+    to -011); where the engine cannot do the original's move (`AI-STUB-24`: a stretch onto a tile
+    not explored is taken as a step the hero cannot pay; a flyer meets a guard at each move's end,
+    the original only at its walk's last step) and where the Door costs the human's points
+    (`AI-STUB-25`), a trace diff is that stub's, not a slip. The policy's own writes of a hero's points are the turn's overlay (CPU-WLK-011): the
+    original's hero shows one point less after each visit than the engine's state. The release
+    `original_data` run of `h3-sim` now takes about 19 minutes (about 4 before T2j).
 
 ## Inbox
 
@@ -63,7 +58,26 @@ resumes (the epic file); its tasks are cut then.
   empty (its heroes in the pool); the comments "none is defeated before E10" at
   `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
   holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
-
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD computer bugs ERA fixes, a check for
+  `faithful`**): Necromancy in the computer's virtual battles; the computer's Water Walk and Fly; a
+  cursed Town Portal. ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first
+  groups, §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's
+  behaviour for each; where `faithful` should keep it, add a flag (on in `faithful`, off in
+  `strict-fixed`; E35's increment 3 adds the two ERA profiles' columns, both off), else record the
+  engine's behaviour in the ledger; an ambiguous class is the user's. ERA's wording: its
+  `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
+  `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
+  increment 3.
+- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
+  note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
+  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
+  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
+  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
+  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
+  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
+  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
+  know at that point (that it is attacked, anything of the attacker) is the fair actor's
+  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane, E26's checkpoint and closure, `battle/e26-closure`, `cross-lane`
   for your records; **yours: re-baseline `batch-system-neutral-v1`**): `h3_battle_ai::POLICY_VERSION`
   is 20. A hypnotized shooter leaves itself out of its targets (BAT-STUB-18), and the fair actor

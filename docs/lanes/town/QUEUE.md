@@ -8,25 +8,19 @@ Epic: `docs/epics/E09-towns.md` (increment 6: the town's trades, refined at T51,
 decisions 196 to 199; its survey T52 with the checkpoint `TWN-Q35`, decisions 200 to 207; its
 drafts, cut and exit criteria by T53, `TWN-Q36`, `TWN-Q37`, decisions 208 to 217; batch TWN-6
 by T54, decision 218; T55 `shared/`, decision 219; T56, decision 220; T57, decisions 221 to
-223; T58, decisions 224 to 226; T59a, decision 227; T59b, decisions 228, 229; T60, decisions 230, 231; the buildings for heroes and the map are increment 7, travel
+223; T58, decisions 224 to 226; T59a, decision 227; T59b, decisions 228, 229; T60, decisions 230 to 232; the buildings for heroes and the map are increment 7, travel
 and the Grail 8, decision 197); done
 tasks in `E09-log.md`; increments 1 to 5 (closed by T10, T20, T30, T41 and T51) in
 `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T60 and T61** (queued, design §118's round 8; each cut confirmed at its start):
-**Status:** T60 cut in three (decision 230); T60a done (the census and the stock's
-properties, PR #1231); T60b done (the plans meet every service, decision 231: not cut; the
-service towns of `play/services.rs`, their cover test). Next
-**T60c** the trades map (design §117: a Tower with the Marketplace and the merchants, a
-Stronghold with the guild, the Blacksmith and the Ballista Yard, a Necropolis with the
-Transformer and a Shipyard on the coast, a Conflux with the University, a second player with two
-Marketplaces, a hero with an artifact in the fifth misc position, a full backpack), its scripted
-replays (each window's trades, the sale, a purchase emptying an entry for the other player, the
-month's redraw on day 29, both machines at a Stronghold, a boat refused on a taken spot, the
-University's two schools in one visit, a Bone Dragon and a Skeleton refused), the goldens' count
-in `h3-protocol` and `h3-server`, its workload. **T61** the audit against §119's criteria,
-increment 6 closed, increment 7 refined.
+**E09 T61** (queued, design §118's round 8; its cut confirmed at its start): T60 done (decision
+230: T60a the census and the stock's properties, #1231; T60b the plans meet every service,
+decision 231; T60c the town trades map, its eight replays and the workload `legal-trades-36`,
+decision 232). **T61** the audit against §119's twelve criteria (criterion 12's gates: the
+scoped verify with `--with-original-data` on `master` after T60c), increment 6 closed (its scope,
+decisions 196 to 232 and tasks to `E09-archive.md`, the README's row in a `shared/` pull
+request), increment 7 (the buildings for heroes and the map, decision 197) refined with the user.
 
 ## Inbox
 
@@ -74,6 +68,10 @@ increment 6 closed, increment 7 refined.
   `check_town_market`, `check_town_machine`, `check_town_university` and `check_town_transform`
   read the town's owner as the actor; plans with allies would meet them there. T60c (a new
   fixture and its replays) re-records after T3c2 if T3c2 moves a hash or the wire first.
+  **T60c (2026-11-30):** no file of T3c2's touched either: a new fixture `e09-trades-36.h3m` with
+  its tests (`h3-map`'s `town_trades_map.rs`, no ally on it), eight `town-trades-*-s1` goldens
+  (the counts 138) and the workload `legal-trades-36`. T3c2 merged first (#1252) with no hash,
+  wire or replay moved: T60c merged it in, its map tests and goldens unchanged.
 
 - 2026-11-30 (the adventure lane, E10 T3c2, `adventure/e10-t3c2`, `cross-lane` with the user's
   consent, E10 decisions 17, 23, 24; **in your paths, for your review; no hash, wire or replay
@@ -91,6 +89,7 @@ increment 6 closed, increment 7 refined.
   ally's visitor at an own town is never served (already the code's, now tested). (5) Catalog:
   TWN-MKT-001, -002, TWN-UNI-001, TWN-TRF-001, TWN-SMT-001, TWN-SHY-001, TWN-VEW-004 amended;
   `TWN-STUB-21` lifted. Tests: `town/tests/{market,smith,university,transform,boat}/ally.rs`.
+
 - 2026-11-27 (the adventure lane, E10 T3a, `adventure/e10-t3a`, `cross-lane` with the user's
   consent, E10 decision 17; **in your paths, for your review; no hash of yours changed**): the
   teams. `h3_adventure::allied` (the free function, "the player alone until E10") is gone:

@@ -6,7 +6,7 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_content::CreatureTypeId;
-use h3_content_battle::BattleRuleset;
+use h3_content_battle::{BattleRuleset, ObstacleKind};
 use h3_contracts::{BattleHero, BattleResult, BattleSide, StackOrigin, StackRecord};
 
 use super::spells::{arena, mage, spell, stack};
@@ -402,6 +402,63 @@ fn the_battle_ends_when_a_round_start_takes_a_sides_last_stack() {
                 result: BattleResult::Victory(BattleSide::Defender)
             },
         ]
+    );
+}
+
+/// A round start that ends the battle checks the end last, after the spell obstacles' countdown
+/// (none of which ends a battle), so `BattleEnded` is the battle's last event (the original asks
+/// for the winner after the action, so after the whole round start); here in a draw, the
+/// defender's only stack being a created one (BAT-MAG-037).
+// covers: BAT-END-001, BAT-MAG-037, BAT-MAG-027
+#[test]
+fn a_round_start_that_ends_the_battle_in_a_draw_ends_it_after_the_obstacles() {
+    let r = ruleset_with("t:clone_on_original", |_| {});
+    let mut s = walled(&r, 3, None);
+    let events = cast(&mut s, &r, "copy", stack(0)).unwrap();
+    assert_eq!(turned(&events), vec![(0, 3)]);
+    // The defender's serf counts as created (set by hand, as a summoned stack): its side does
+    // not win. A wall on the free hex (15, 5) goes at round 4's start, with the ogres.
+    let serf = &mut s.stacks.as_mut_slice()[1];
+    serf.traits = serf.traits.with(StackTraits::SUMMONED, true);
+    let wall = spell(&r, "wall");
+    let mut shape = r.spell(wall).unwrap().magic.obstacle.clone().unwrap();
+    shape.rounds = 3;
+    crate::obstacles::place(
+        &mut s,
+        (wall, ObstacleKind::Wall, &shape),
+        BattleSide::Attacker,
+        (&[at(&r, 15, 5)], 0),
+        &mut Vec::new(),
+    );
+    let mut events = Vec::new();
+    for _ in 0..12 {
+        if s.is_over() {
+            break;
+        }
+        events.extend(act(&mut s, &r, Command::Defend).unwrap());
+    }
+    assert_eq!(
+        (s.result(), s.round(), s.active()),
+        (Some(BattleResult::Draw), 4, None)
+    );
+    assert!(s.spell_obstacles().is_empty());
+    let last: Vec<EventKind> = events.iter().rev().take(4).rev().map(|e| e.kind).collect();
+    assert!(
+        matches!(
+            last[..],
+            [
+                EventKind::RoundStarted { round: 4 },
+                EventKind::Vanished {
+                    stack: StackId(0),
+                    creatures: 3
+                },
+                EventKind::ObstacleRemoved { spell: gone, .. },
+                EventKind::BattleEnded {
+                    result: BattleResult::Draw
+                },
+            ] if gone == wall
+        ),
+        "{last:?}"
     );
 }
 

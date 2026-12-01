@@ -10,24 +10,29 @@
 //! `super::objects`); its draws the caller's stream, one per scored candidate.
 //!
 //! The hero's kept plan (its destination, the cost beyond its points, the must-go) is the
-//! memory's ([`Plans`]), written at the end of every run: the next run, a colleague's claims and
-//! the next turn read it. The walk (`ai_hero_walk` 0x42FEE0, T2j) is not ported: a hero with a
-//! destination is done as one without (`AI-STUB-2`), so every hero is still done after its plan.
+//! memory's ([`Plans`]), written at the end of every run: the next run, a colleague's claims, the
+//! walk's replans and the next turn read it. Since T2j a destination is walked to
+//! (`super::walk`, CPU-WLK-001): the last run's search is the path's ([`Walking`]), and the walk's
+//! replans run the destination again with the mode flag clear ([`SearchMode::Replan`],
+//! CPU-WLK-008). The planner reads the hero's points through the turn's overlay (CPU-WLK-011: the
+//! caller hands it the hero with its points less the overlay; its colleagues' through
+//! [`Planner::spent`]) and the turn's boat marks (CPU-WLK-007).
 
 mod danger;
 mod field;
 mod reach;
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 use alloc::vec::Vec;
 
-use h3_adventure::{ComputerSearch, HeroOnMap, Pos, SearchJumps, SearchNode};
-use h3_contracts::PlayerId;
+use h3_adventure::{ComputerSearch, HeroOnMap, Pos, SearchJumps, SearchMode, SearchNode};
+use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
+pub(super) use reach::{class_number, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
 use super::fight::Fighter;
@@ -92,17 +97,29 @@ impl Candidate {
     };
 }
 
-/// What a hero's search and walk ends in (`ai_hero_search_and_walk` 0x5267B0): every one leaves
-/// the hero done until the walk (T2j).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a hero's search and walk ends in (`ai_hero_search_and_walk` 0x5267B0).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Outcome {
     /// No destination: asleep, its destination none (0x526926).
     Nothing,
     /// On a town's entrance on the week's last day with a rate below 75: asleep there to meet the
     /// new week's growth (0x5269A7).
     Waits,
-    /// The walk to this destination (`ai_hero_walk` 0x42FEE0, T2j: `AI-STUB-2`).
-    Walks(Pos),
+    /// The walk (`ai_hero_walk` 0x42FEE0, `super::walk`; CPU-WLK-001).
+    Walks(Walking),
+}
+
+/// What the walk starts from: the hero's last search (the global pathfinder's, its path's), the
+/// destination and its score (`ai_hero_search_and_walk` 0x5267B0's locals, which the walk lowers
+/// and its replans rewrite).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Walking {
+    /// The last run's search; none only for a hero not on the map.
+    pub(super) search: Option<ComputerSearch>,
+    /// The destination.
+    pub(super) destination: Candidate,
+    /// Its score.
+    pub(super) score: i32,
 }
 
 /// What one hero's planning reads: the game, the hero and its values' reads, its owner's turn
@@ -122,11 +139,19 @@ pub(super) struct Planner<'a> {
     pub(super) flag: bool,
     /// Its mode-4 jumps ([`reach::jumps`]).
     pub(super) jumps: SearchJumps,
+    /// The hero's search's mode: [`SearchMode::Plan`] from the search loop, [`SearchMode::Replan`]
+    /// from the walk (`ai_hero_destination` 0x42E0B0's mode flag clear, CPU-WLK-008).
+    pub(super) mode: SearchMode,
+    /// The turn's boat marks of the hero's turn (CPU-WLK-007): every search of the planning reads
+    /// them (`pathfinder_boat_mark_read` 0x4B2B01, in every mode).
+    pub(super) marks: &'a [Pos],
+    /// The turn's overlay of points (CPU-WLK-011), by hero: the colleagues' points less it.
+    pub(super) spent: &'a [(HeroId, u32)],
 }
 
 impl<'a> Planner<'a> {
     /// The planner of `hero` (its values' reads `valued`) with the record, the danger map and the
-    /// turn's flag.
+    /// turn's flag; the search loop's mode, no boat marks, no overlay.
     pub(super) fn new(
         (state, rules): (&'a GameState, &'a GameRuleset),
         valued: &'a Valued<'a>,
@@ -142,6 +167,9 @@ impl<'a> Planner<'a> {
             danger,
             flag,
             jumps: reach::jumps(state, rules, hero),
+            mode: SearchMode::Plan,
+            marks: &[],
+            spent: &[],
         }
     }
 
@@ -161,7 +189,7 @@ impl<'a> Planner<'a> {
     }
 
     /// The object value's question with the hero's kept destination `destination`.
-    fn asking(&self, destination: Option<Pos>) -> Asking<'_, 'a> {
+    pub(super) fn asking(&self, destination: Option<Pos>) -> Asking<'_, 'a> {
         Asking {
             asked: Asked {
                 hero: self.valued,
@@ -243,9 +271,9 @@ pub(super) fn from_neighbour(rules: &GameRuleset, at: Option<&At<'_>>) -> bool {
 /// destination whose rate is not negative or that is a must-go; else, the search cut short by its
 /// bound and the budget below the cap, the budget doubled (at most the cap) and run again. No
 /// destination: [`Outcome::Nothing`]. On a town's entrance (any town's) with a rate below 75 on the
-/// week's last day: [`Outcome::Waits`]. Else the walk (T2j, `AI-STUB-2`). The original's
-/// `ai_turn_counter` 0x691684, which it moves here when the hero has not moved today, is a vestige
-/// nothing reads: not ported.
+/// week's last day: [`Outcome::Waits`]. Else the walk from the last run's search
+/// ([`Outcome::Walks`], CPU-WLK-001). The original's `ai_turn_counter` 0x691684, which it moves
+/// here when the hero has not moved today, is a vestige nothing reads: not ported.
 // rule: CPU-PLN-008
 pub(super) fn search_and_walk(
     planner: &Planner<'_>,
@@ -267,25 +295,29 @@ pub(super) fn search_and_walk(
     let mut chosen = Candidate::NONE;
     let mut score = 0;
     let mut rate = 0;
+    let mut search = None;
     for _ in 0..RUNS {
         let short;
-        (rate, short) = planner.destination(plans, budget, (&mut chosen, &mut score), rng);
+        (rate, short, search) = planner.destination(plans, budget, (&mut chosen, &mut score), rng);
         let done = chosen.pos.is_some() && (rate >= 0 || chosen.must_go);
         if done || !short || budget >= CAP {
             break;
         }
         budget = CAP.min(budget * 2);
     }
-    let Some(pos) = chosen.pos else {
+    if chosen.pos.is_none() {
         return Outcome::Nothing;
-    };
+    }
     let state = planner.state;
     let on_town = state.adventure().map().town_at(hero.pos).is_some();
     if on_town && rate < WAIT_BELOW && state.weekday(planner.rules).get() == LAST_DAY {
         return Outcome::Waits;
     }
-    // stub: AI-STUB-2
-    Outcome::Walks(pos)
+    Outcome::Walks(Walking {
+        search,
+        destination: chosen,
+        score,
+    })
 }
 
 impl Planner<'_> {
@@ -300,21 +332,23 @@ impl Planner<'_> {
     /// 100 points of its cost (above 100), its best cost its cost, near as [`Self::near`] tells of
     /// its node. Then each candidate in order ([`Self::choose`]). At the end the hero's kept plan
     /// is written (0x42EBAB..0x42EBE9): the destination, the best cost beyond the points left (0
-    /// when not beyond, a word) and the must-go. Returns R and whether the search was cut short;
-    /// for a hero not on the map 0 and not short, nothing written.
-    // rule: CPU-PLN-006
-    fn destination(
+    /// when not beyond, a word) and the must-go. Returns R, whether the search was cut short and
+    /// the search (the global pathfinder's, which the walk's path reads); for a hero not on the
+    /// map 0, not short and none, nothing written. The planner's mode is the mode flag's
+    /// (CPU-WLK-008): the walk's replans run it clear.
+    // rule: CPU-PLN-006, CPU-WLK-008
+    pub(super) fn destination(
         &self,
         plans: &mut Plans,
         budget: i32,
         (chosen, score): (&mut Candidate, &mut i32),
         rng: &mut Rng,
-    ) -> (i32, bool) {
+    ) -> (i32, bool, Option<ComputerSearch>) {
         let hero = self.on_map();
         let kept = plans.get(hero.id);
         let asking = self.asking(kept.map(|plan| plan.destination));
         let Some(search) = self.search(budget, asking) else {
-            return (0, false);
+            return (0, false, None);
         };
         let (danger, candidates) = self.candidates(&search, plans, asking);
         let field = self.field(&candidates);
@@ -370,7 +404,7 @@ impl Planner<'_> {
             must_go: chosen.must_go,
         });
         plans.set(hero.id, plan);
-        (choice.best, short)
+        (choice.best, short, Some(search))
     }
 
     /// The day's points within which a node is near: the day's maximum (+0x49) × 21 / 100

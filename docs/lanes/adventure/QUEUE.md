@@ -23,7 +23,52 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
+  `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
+  University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
+  `content` flag). ERA 2.304 fixes each (survey `docs/rules/surveys/E35-wog.md` §4.3's first groups,
+  §5.3 "New flags"); no ledger holds them. Check whether the engine reproduces SoD's behaviour for
+  each; where `faithful` should keep it, add a flag (on in `faithful`, off in `strict-fixed`; E35's
+  increment 3 adds the two ERA profiles' columns, both off), else record the engine's behaviour in
+  the ledger; an ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug
+  fixes extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only,
+  E35 decision 7). No deadline; before E35's increment 3.
+- 2026-11-30 (the battle lane, PR #1247's CI; **yours: a failing property case on `master`**):
+  `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants` failed in CI's coverage job by
+  chance: two event lists that should agree differ (`src/tests/play.rs:13989`; they part after
+  the turn start's `TownBuilt`). Replay: append
+  `cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf` to
+  `crates/h3-map/proptest-regressions/tests/play.txt`, then `PROPTEST_CASES=1 cargo test -p h3-map
+  --lib -- tests::play::every_step_keeps_the_commands_invariants`: fails in 18 s on `master`
+  08f95a6 (the PR changes no adventure file; CI run 46511196768, job 142174855077, has the minimal
+  input). Not added to the regressions file by the battle lane, so `master` stays green until you
+  take it.
+- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, the AI lane's
+  note of 2026-11-24 (with you: the trigger), survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
+  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
+  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
+  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
+  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
+  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
+  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
+  know at that point (that it is attacked, anything of the attacker) is the fair actor's
+  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
+- 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
+  the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
 - 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also found there: `fork-boxes-xl-144` and `fork-stones-xl-144` already measure +1.98 % on their baselines on `master` (262 400 024 and 262 800 024 Ir; CI's run on #1239 and the sandbox agree, the same on `master` and the branch), so the next small change near them trips the 2 % gate; `day-start-xl-144` was re-baselined in #1239 (glibc's allocator alone moved, its description).
+- 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
+  the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
+  each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player
+  has not explored (a flight longer than the hero's sight, a place of the computer's fog test) is
+  refused by ADV-MOV-008, so the walk takes it as a step it cannot pay (`AI-STUB-24`); (b) **new**:
+  the engine tests a flyer's guard at each move's end (ADV-MON-006), and a computer's walk ends a
+  move at each place, where the original's flyer meets a guard only at its walk's last step or its
+  destination (`after_step_guard_check` 0x480090 at 0x480122..0x4801F2; `AI-STUB-24`); (c) row 4,
+  the Dimension Door: the walk casts the human's, which takes 300 points (200 at Expert,
+  ADV-SPL-007), where `ai_walk_dimension_door` 0x430AB0 relocates for none (`AI-STUB-25`). Also
+  for your information: the computer's visit costs one movement point (`hero_visit_here` 0x4ACCA0)
+  where the engine's costs none; the policy keeps that point itself (CPU-WLK-011), so nothing is
+  needed unless a rule of yours reads a hero's points left after a visit.
 - 2026-11-28 (the AI lane, E31 T2i, `ai/e31-t2i`, `cross-lane` with the user's consent, AI-Q42;
   **in your paths, for your review; nothing to do**): `h3_adventure::search`'s `SearchStart` has a
   new field `open` (the start tile read as no entrance for the whole search, as the original's

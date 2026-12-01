@@ -444,7 +444,10 @@ fn ready(
 
 /// The spell stack `id` casts as its action, if its creature is a caster (BAT-MAG-048), whether or
 /// not it may cast now; for a random caster the spell it drew, while it is the active stack
-/// (BAT-MAG-049); for a helpful caster none before the cast (BAT-MAG-050).
+/// (BAT-MAG-049); for a helpful caster none before the cast (BAT-MAG-050). Trusted callers only:
+/// it answers for any viewer, so a random caster's drawn spell, private to its controller until
+/// it casts (ADR-0014 point 8), shows; a side's view of it is its observation's
+/// (`Observation::drawn`).
 pub fn stack_spell(state: &BattleState, ruleset: &BattleRuleset, id: StackId) -> Option<CastSpell> {
     stack_cast(state, ruleset, id).map(|spell| spell.spell)
 }

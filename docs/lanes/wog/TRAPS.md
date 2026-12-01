@@ -12,6 +12,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - WoG Scripts read option numbers through `!#DC` constants defined in the script, in `9000 wog - consts.erm` and in Era Erm Framework's `9999 era - consts.erm` (`Mods/Era Erm Framework`, copied for that).
 - ERA updates itself through Heroes Launcher; check the hashes in the survey's §1 before a reading.
 
+## The documentation
+
+- **`Help/wog features.html` is 3.58f's guide** (byte-identical to its `WoG Features.htm`): ERA's changes are in its `CHANGELOG.md` (the `game bug fixes extended.dll` entries list the plugin's fixes and rule changes release by release) and in the scripts' headers, not in the guide (survey §4).
+
 ## The tables
 
 - 3.58f's `zsetup01.txt` does not parse under `h3_formats::text` (an unclosed quote); ERA's does.

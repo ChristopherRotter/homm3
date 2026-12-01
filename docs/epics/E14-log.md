@@ -879,3 +879,60 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   branch; `--cross-lane` passes), coverage 100 % (506 s), original-data 1 804 s; `cargo check
   --workspace --all-targets`; the tests of `h3-content`, `h3-formats`, `h3-harvest`, `h3-pack-rmg`,
   `h3-server`, the adventure replays (release). `h3-pack-rmg`'s tests about 150 s in a debug build.
+
+## T4e — step 7, the junction zones (2026-11-30, increment 4)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (67 files, 58 SHA-256 against
+  `sync/staged-sums-2026-11-25.txt`, all equal); #1239 (T4d2) had merged. The setup's baseline
+  stopped in its coverage gate after its tests passed (the disk at 9 GB free: `llvm-cov-target`
+  removed; CI's green `master` stands for it). Branch `rmg/e14-t4e`, the lane's paths. No oracle
+  run: `phases.txt` holds step 7 for the 7 cases that run it, and the port equalled it at once.
+- **Read** (`scripts/exe.py`): step 7's loop in `rmg_generate_map` 0x549B6A to 0x549BA5 (per zone
+  generator, type 3 by the template zone's +0x4, terrain +0xC not 8), `rmg_junction_zone_paths`
+  0x5446A0 whole (the box, the reset of the zone's land cells' own cost and previous cell, the
+  obstacles; the first passage point's flood; per later point of cost 1 to 30000 (`ja 0x7530`) the
+  walk back unchecked to cost 0, the path, the flood), `rmg_junction_path_draw` 0x5443A0 whole (not
+  step 6's lanes: one stack of points, the start p moving; M = min(L, size); the mark clamped, its
+  3 × 3 clearing bit 26 only), `vector_length_int` 0x5FCEB0. The survey's §2.4 reading held.
+- **Ported:** `h3-rmg`'s `junctions.rs` (RMG-OBS-001, -002), reusing step 6's cost flood; step 7
+  is reported to the trace whether a junction zone ran or not (the oracle records it only where
+  one did: the corpus test checks the other 18 draw nothing). `GenerateError::Junction` with
+  `JunctionFault::Size` (`rand() % 0`, RMG-QUIRK-3) and `Outside` (a passage point or a walk back
+  off the map, RMG-QUIRK-4: a point on the zone's water, whose cost step 7 does not reset, can lead
+  back to a reset cell its flood never reached). Step 7's result is the map's return value
+  (`Result::map`): no `?` the corpus cannot reach.
+- **Result:** step 7's draws (68 to 492 a case at 0x5444B4) and cells equal the phase oracle on all
+  7 corpus cases with a junction zone (`m2-2p`, `l1-4p-a`, `l1-6p-t3`, `l2-4p`, `l2-2p-c4-islands`,
+  `xl1-4p-seed1`, `xl2-4p-seed0`) at the first run; 25 of 25 to step 7
+  (`the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_7`, 37 s in a debug build).
+- **RMG-QUIRK-1's form** (decision 11's question): with the model's own bytes steps 2 to 7 equal
+  the oracle's on 23 of 25 (`l1-4p-b`, `xl2-4p-seed0` from step 2, as before); no step to 7 changes
+  with a water zone's town type: `m2-4p`'s sixth water zone draws Stronghold for the oracle's Tower
+  (the measured mask 187) and its steps 3 to 7 equal. The test pins it
+  (`the_oracle_models_own_bytes_give_steps_2_to_7_on_all_but_two`, the same generations as before).
+- **T4b's leftover typed** (RMG-QUIRK-4): `rmg_zones_lay_out` 0x53BDBE reads the colour of any zone
+  with colour towns or castles by its position (zone +0x1C, skipped below 0), past the eight above
+  7; start zones were refused already (T2c), a treasure or junction zone now is too
+  (`PositionError::Outside`; `a_towns_colour_outside_the_positions_is_refused` keeps step 4's owner
+  fault with a position below -1). RMG-ZON-001 said "a start zone": any zone, corrected.
+- **Gates:** the scoped verify `--with-original-data`: the first run's coverage named three `?`s
+  never failing (the walk's and the path's in `junction`, step 7's in `generate`): two unit tests
+  through `junction`, the third folded into the return. `h3-rmg` 135 tests, `h3-pack-rmg` 40.
+
+## Increment 4's checkpoint — the exit, increment 5's cut (2026-11-30, increment 4)
+
+- **The exit, as checked:** (a) the catalog's 31 rules (RMG-TWN-001 to -005, RMG-OBJ-009 to -011,
+  RMG-CON-001 to -021, RMG-OBS-001, -002) `implemented`, each named by a test; (b) on the 25
+  corpus cases in `faithful` the draws and dumps after steps 1 to 7 equal `phases.txt`'s (step 7
+  in the 7 that run it), in CI; (c) the ledger's entries of steps 4 to 7 confirmed by (b) or
+  re-read (RMG-QUIRK-5, -7, -9, -10, -11's guards, -13, -19, -23's towns, -25's fix, -26, -27 on
+  their flags, both halves tested; -3's and -4's cases typed; -8 retired); (d)
+  `arbitrary_settings_never_panic` through step 7; (e) T4a's items read.
+- **The user** (decision 19): increment 4 closed; increment 5 cut into T5a to T5e as proposed;
+  RMG-QUIRK-1's form provisional until step 10 (its water treasure guards are the first reader);
+  RMG-QUIRK-25's fix kept as designed. The ledger's eight open items, asked one by one with their
+  consequences: harmless, no flag — the lane's end short of an off-map point, the walls' no-op
+  second pass, the seal from a water zone's flood, the seal's third-zone land, 6LM10's
+  self-connection (a template data quirk); deferred — bit 27 lost on water of no zone beside a wall
+  (increment 6), the cost-1 cell carved again (T5b, step 9), the enclosed free pockets (increment
+  7's census). Docs only.

@@ -162,3 +162,168 @@ splits; §2.6's "0, 24, 77 missing" are files ERA keeps under 78, 54 and 1.
 **Not done, as scoped:** no semantic reading of each script pair, function or plugin (T1d's, per
 feature); the ratios measure code and command shape, not behaviour. The ERA CHANGELOG's per-script
 history was not read (a source for T1d).
+
+## T1d — the survey of every feature and ERA fix, the checkpoint (2026-11-30, increment 1)
+
+**Scope, as refined** (verbatim from the epic):
+
+- **T1d The survey** (next; `docs/rules/surveys/E35-wog.md`). One entry per feature: the core
+  (Commanders, stack experience, the new creatures and their abilities, the artifacts, the
+  heroes' specialties, the objects) and each WoGify option: what it does, the rules and lanes it
+  touches, its sources (the script, the code, `wog features.html`, `ERM-Help.chm`, the wiki),
+  its difference between the builds, its random draws, a size estimate, and its classification
+  (WoG rule, ERA fix, slip, interface only). The ERA fixes listed with a proposed
+  classification. **Stop for the user:** the oracle (decision 1), the mod set and each fix's
+  class (decision 3), which features are built and in what order.
+
+**Done** in a cloud sandbox with the user present for the checkpoint.
+
+- **Staged** from the PC: `era-2.304.tar`, `t1c-listings.tar` and 3.58f's `main1` to `main5`
+  (checked against `package.sha256`, unpacked with `unrar`).
+- **Read for facts** (decision 7): `wog features.html` (byte-identical to 3.58f's `WoG
+  Features.htm`: it describes 3.58f), split by section, the core's sections read; the dialog's
+  texts of both builds compared option by option (word similarity of the descriptions); every
+  ERA script's header (its change notes since 2004); ERA's `CHANGELOG.md`, its `game bug fixes
+  extended.dll` entries (about 150 bullets) and a keyword filter of its WoG entries (264 lines);
+  the AfterWoG `fix towers damage` patch disassembled (a reversed division made a
+  multiplication, in the arrow tower's target choice and the battle's end test).
+- **Counted** with scratch tools (in `/home/claude/t1d`, not kept: an options table from both
+  dialogs, the scripts' command and random-draw counts per pair, the generator of §4.2's tables
+  from hand-written annotations): 233 option numbers, 207 in both builds.
+- **Cross-referenced** ERA's fixes with the ledgers: BAT-QUIRK-5, -13, -17, -20, -22, -25, -29,
+  ADV-QUIRK-18, -46, -54, the Dimension Door entries, AI-QUIRK-2 and -4, TWN-QUIRK-18.
+
+**Findings** (survey §4): the core is 17 entries, three XL (stack experience, Commanders, the
+new creatures); the options are 208 WoG rules (88 on by default), 5 ERA rules, 18 interface, 2
+out; their 82 rule scripts weigh 10 L, 32 M, 40 S. ERA's fixes fall into seven groups: SoD's
+battle, adventure and computer bugs (many already in the ledgers), WoG's own bugs, ERA's rule
+changes shipped as fixes (luck, starting armies, the first dwellings, the computer's spoils,
+poison and Dispel, Shackles of War), the battle's random stream, and interface or crashes. Of 33
+AfterWoG patches four touch rules among the 21 on; the 12 off are not in the oracle.
+
+**The checkpoint** (WOG-Q3, one `AskUserQuestion` round of four, a recommendation each):
+
+1. The oracle: **ERA 2.304 + WoG 3.9.20** (recommended) — decision 8.
+2. ERA's fixes of SoD's bugs: the user's own answer, **an ERA profile** that, when used, sets the
+   relevant bugs' flags to fixed — decision 9 (over "fixed whenever WoG is on", recommended).
+3. ERA's rule changes: the user's own answer, **optional switches** built so that the engine can
+   plug in ERA's or HotA's behaviour, as the two will overlap or collide — decision 10 (over
+   "rules of the wog set", recommended).
+4. The build: **the core, then every option** (recommended) — decision 11.
+
+**Handed on:** the hota lane's inbox (decision 10: HotA's changes to the same SoD rules are the
+other variant of each switch). T1e takes decisions 9 and 10 into the ADR draft and E18's
+requirements.
+
+**Not done, as scoped:** no rule written to the catalog; each feature's full reading (its
+script pair line by line, its functions, `ERM-Help.chm`, the wiki) is its build's. A source for
+later: ERA's changelog links the plugins' sources (`daemon1995/h3era_plugins`), not read
+(decision 7 applies; its licence to note when read).
+
+## T1e — the ADR draft, WoG's requirements for E18, the review (2026-11-30, increment 1)
+
+**Scope, as refined** (from the epic): the ADR draft in `docs/lanes/wog/adr-drafts/` (the `wog`
+pack and its options registry, their place in the ruleset hashes and the replay header, Commanders
+and stack experience as state, the seams with each lane and who builds what, the import of a WoG
+map, ERM's exclusion, the vision's amendment, the ERA profile, the switches that take ERA's or
+HotA's variant); WoG's requirements for E18 beside E34's. Stop for the user's review.
+
+**Done** in a cloud sandbox with the user present; docs only, no original data staged.
+
+- **Read:** ADR-0006, -0007, -0009; the packs' profiles (`base:faithful`, `base:strict-fixed`;
+  `Ruleset::compile`'s `pack:name` key, unlisted flags off); `GameRuleset`, `GameSetup`, the
+  adventure replay header, `h3-contracts`' `ArmyStack` and `BattleOutcome`, `arch.toml`'s
+  `h3-heroes` (shared layer, the battle's forbidden edge); E11's decision 4 (the edition follows
+  the packs); E34's survey §3 and §6 (HotA's requirements (1) to (7)); the ledgers' entries §4.3
+  names (classes, flags, defaults); the catalog's rules behind the switches (BAT-LCK-001, -002,
+  BAT-FLE-001, HER-BAT-006, GAM-SET-001, TWN-SET-003, ADV-HFT-001, BAT-MAG-044, TWN-GRO-001).
+- **Wrote:** the draft `wog-extension.md` (13 points); the survey's §5: W1 to W19 (WoG's
+  requirements, cross-referenced to HotA's), 13 switches with their SoD, ERA and HotA variants and
+  rule ids, the ERA profiles' flags (five off, four to compare, BAT-QUIRK-25's bundle split, seven
+  already fixed everywhere, about 20 new flags by lane) and WoG's flags.
+
+**Findings for the build:** profiles are flag lists in `base` (`base:<name>`), so a profile placed
+in `wog` could not be chosen without it; `original_ai_slips` bundles every slip of the original
+computer (BAT-Q55) while ERA fixes two, so the ERA profiles need it split; Q-0003 (no luck
+without a hero) is subsumed by HotA's luck variant; the town's dwelling index (TWN-GRO-001: 7
+levels and their upgrades) does not hold WoG's 8th level or HotA's second upgrade; the starting
+army's chances are already data (GAM-SET-001), so its switch can be a gated override.
+
+**The review** (WOG-Q4, one `AskUserQuestion` round of four after the draft was sent):
+
+1. Where the ERA profile lives (`base:era` recommended): the user's own answer, **two profiles**,
+   `era-base` (SoD's quirks ERA fixes) and `era-fixed` (also ERA's own issues, as found) —
+   decision 12; the session kept them in `base`.
+2. Who sets a switch (the edition's default, any variant at setup, recommended): the user's own
+   answer, **E18 settles it**, leaning to the recommendation, with **the packs' precedence**
+   (the last applied wins, the user ranks WoG and HotA, a toggle that is off yields to the lower
+   pack) — decision 14.
+3. Who builds: **the split with `h3-wog`** (recommended) — decision 15.
+4. ERA's fixes of WoG's bugs: **flags** (over the oracle without a flag, recommended), so a
+   profile can replay 3.58f's bug — decision 13. The session's reading of the answer "Flags, era
+   on": both ERA profiles have ERA's fix (flag off), `faithful` the bug (flag on); to correct at
+   T1f if meant otherwise.
+
+The draft and §5 were revised to the answers; the hota lane's inbox got the switch table and
+decision 14. **E34's checkpoint merged meanwhile** (HTA-Q2, #1258): E18 now also makes HotA and
+WoG playable together in one game; its note in this lane's inbox was taken into §5.1 (W16; W18,
+the original numbers both claim, creatures from 150 and artifacts from 141; W19, WoG's per-town
+and per-creature tables lacking HotA's content) and the draft's points 1 and 3, then archived
+(`docs/lanes/wog/QUEUE-ARCHIVE.md`). **Shared:** `shared/e35-t1e` (ADR-0009 amendment 4, decision 7; the vision's
+non-goal). **Not done, as scoped:** the draft stays Proposed until E18's shape (exit criterion 2);
+no registry, flag or ledger written; `lanes.toml` and `arch.toml` change when increment 2 is cut.
+
+## T1f — the cut of increments 2 onwards, the checkpoint (2026-12-01, increment 1)
+
+**Scope, as refined** (from the epic): the cut of increments 2 onwards, each with its owner, rules,
+ledger entries and exit; a checkpoint with the user. Its inputs: the ADR draft's point 8 (who
+builds what), the survey's §4.5 (the order) and §5 (E18's requirements, the switches, the
+profiles' flags).
+
+**Done** in a cloud sandbox with the user present; docs only, no original data staged. Start:
+#1261 and #1262 merged, the scoped verify passing, CI green on `master`.
+
+- **Read:** the epic, the ADR draft, the survey's §4.1, §4.2 (parsed: 191 table rows and page 5's
+  42 bans), §4.3, §4.5 and §5; E34's M2 and M3 to M7 (the model for a refined increment and a
+  sketch); `lanes.toml`, `arch.toml`'s layers, the catalog's contexts (`xtask/src/rules.rs`).
+- **The placement of the 233 options** (each once): the core increments 3 to 8 take 33 (3: 7, 8;
+  4: 900, 229, 231, 245, 742; 5: 3, 6, 66, 76, 186, 253; 6: 0, 9; 7: 1, 2, 4, 10, 902; 8: 5, 137
+  to 143, 165, 195, 196, 242, 252): the core switches and the options that only parametrize a core
+  feature. Options I takes the 68 other rule options on by default (adventure 43, battle 16, town
+  1, the setup 8: page 4's switch 101 and the seven bans on by default), options II the 112 others
+  (page 4's 22 rules and page 5's other bans as one batch each); the 18 interface options go to the
+  clients (12); 184 and 903 are out. The survey's lanes split the options I by their first lane;
+  the hero skills (35, 103, 217) and the enhanced skills' hero-level parts sit in `h3-heroes`
+  (the adventure lane's).
+- **Wrote:** the epic's "How the building is cut" (what holds for every increment: E18 first, the
+  tests with and without `wog`, the rules' homes with a new catalog `wog.toml` for `h3-wog`, the
+  WoG ledger, the wire, the inboxes), increment 2 refined (T2a the paths and the readers, T2b the
+  frame, T2c WoG's content, T2d SoD's content changed, T2e the options, T2f the harness under
+  ERA), increments 3 to 14 cut (needs, owners, options, rules, ledger entries, exit); increment 1
+  and the refinement's first look moved to `E35-archive.md`; the survey's §5.3 notes the inbox
+  notes.
+
+**Findings for the build:** a new rule context `wog` needs `xtask/src/rules.rs` and the catalog's
+README (shared, T2a); `packs/` is the battle lane's but a pack's own folder can move to its lane
+(`packs/hota/` at E34's T2a); `h3-heroes` is the adventure lane's, so the hero-level parts of WoG's
+skill options are that lane's; VCMI implements Commanders and stack experience, a second source to
+compare (`04-rules-and-sources.md` §2); the Sphinx's riddles are flavour text, not harvested (Q13),
+so increment 8 decides how an answer is checked; T2a's readers and T2f's harness need nothing of
+E18's shape.
+
+**The checkpoint** (WOG-Q5, one `AskUserQuestion` round of four after the cut was sent):
+
+1. ERA's layer: **right after the pack** (recommended), over after the core and last — decision
+   16.
+2. The lanes' items: **per increment, the SoD bugs ERA fixes now** (recommended), over nothing now
+   and everything now marked blocked — decision 17. The notes went to the battle, adventure, rmg
+   and ai inboxes (survey §5.3's "New flags": 7, 5, 1 and 3 items).
+3. "Flags, era on": **confirmed as T1e read it** (recommended), over ERA's fix in every profile
+   — decision 18.
+4. The later layers (multi-select): **all three** — the computer player (11), the generator (13),
+   WoG with HotA (14) — decision 19.
+
+**Shared:** `shared/e35-t1f` (the README's and BACKLOG's E35 rows: increment 1 closed, 2 refined,
+3 to 14 cut; `lanes.toml`'s comment: the paths join at T2a). **Not done, as scoped:** no code, no
+pack, no inbox item for increments 2 onwards (decision 17); the ADR draft stays Proposed until
+E18's shape.

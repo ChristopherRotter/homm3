@@ -1008,6 +1008,40 @@
 //!   opening changes nothing.
 //! - `guild-siege-s1`: Sorsha attacks the Abyss; Geon casts Magic Arrow and wins: the siege's end
 //!   teaches him its spells, the Vortex kept; the night refills his points (TWN-GLD-008).
+//!
+//! The town trades map (E09 T60c, decision 232; the town epic's design note §117), `fixtures/maps/
+//! e09-trades-36.h3m`: red's Tower "Emporium" 0 (the Marketplace, the Artifact Merchants) with
+//! the Alchemist 0 on its entrance and the Wizard 1 beside it (every body position worn, the
+//! fifth misc position's Crest of Valor among them, the Ballista, the spell book, a full
+//! backpack), red's Stronghold "Warcamp" 1 (the Blacksmith, the Marketplace, the Freelancer's
+//! Guild, the Ballista Yard) with the Barbarian 2 (Goblins, Wolf Riders), red's Necropolis
+//! "Ossuary" 2 (a Shipyard, the Cursed Temple, the Skeleton Transformer; twelve Zombies) with the
+//! Necromancer 3 (Green Dragons, an Azure Dragon, Pikemen, Bone Dragons, Skeletons) and the
+//! Knight 4 on the coast beside its boat spot, red's Conflux "Lyceum" 3 (the Marketplace, Mage
+//! Guild 1, the Magic University) with the Planeswalker 5; blue's Dungeon "Bazaar" 4 (the
+//! Marketplace, the merchants) with the Warlock 6 and blue's Castle "Mart" 5 (a Marketplace): red
+//! trades at three Marketplaces, blue at two. Scripted, each with `h3-map`'s test of its name in
+//! `town_trades_map.rs` that plays its commands and checks what it shows, recorded with `h3
+//! adventure run --map fixtures/maps/e09-trades-36.h3m --seed 1 --checkpoint-every N --script
+//! <script> --record <replay>` (N 4 for the month, else 1):
+//!
+//! - `town-trades-market-s1`: the Emporium's window at red's three (five wood traded, 1 000 gold
+//!   transferred to blue), the Warcamp's (ten Goblins sold to the Freelancer's Guild), blue's at
+//!   the Bazaar at its two (D-70: two ore for 74 gold) (TWN-MKT-001 to -003).
+//! - `town-trades-sale-s1`: the Wizard onto the Emporium's entrance; the Crest of Valor sold from
+//!   the fifth misc position (T-22 fixed), a backpack artifact sold for a gem, then the stock's
+//!   first entry bought into the room freed (TWN-MKT-005, TWN-MKT-004).
+//! - `town-trades-stock-s1`: red buys entry 0, blue's window shows it empty and blue buys entry 1;
+//!   red's window on day 2 shows both empty (TWN-MKT-004).
+//! - `town-trades-month-s1`: entry 0 bought on day 1 stays empty to day 28; day 29 draws the seven
+//!   anew and red buys entry 0 again (TWN-STK-002).
+//! - `town-trades-smith-s1`: the Warcamp's Ammo Cart and Ballista bought (TWN-SMT-001).
+//! - `town-trades-boat-s1`: the Ossuary's boat launched, the Knight boards it; on day 2 he sails
+//!   off and a second boat is launched on the spot (TWN-SHY-001, `TWN-QUIRK-19`).
+//! - `town-trades-university-s1`: the Lyceum's University teaches Fire and Air Magic in one visit
+//!   (TWN-UNI-001).
+//! - `town-trades-transformer-s1`: the Necromancer's dragons to Bone Dragons, his Pikemen and Bone
+//!   Dragons to Skeletons, the garrison's Zombies to Skeletons (TWN-TRF-001).
 
 use std::path::PathBuf;
 

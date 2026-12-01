@@ -1852,6 +1852,7 @@ pub fn try_ruleset_from(
             })
             .collect(),
         profiles: vec![
+            // Despite its name, no quirk: the plain rules (102 files name it; kept, not renamed).
             ProfileDef {
                 key: ContentKey::new("t", "faithful").unwrap(),
                 quirks: vec![],

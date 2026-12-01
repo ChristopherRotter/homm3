@@ -12,8 +12,8 @@ use crate::part::{Connection, Strength, ZoneKind};
 use crate::settings::MapFormat;
 
 #[derive(Debug, Default)]
-pub(super) struct Log {
-    pub(super) draws: Vec<(u32, u32)>,
+pub(crate) struct Log {
+    pub(crate) draws: Vec<(u32, u32)>,
 }
 
 impl Trace for Log {
@@ -44,7 +44,7 @@ pub(super) fn land(side: i32, levels: i32) -> Cells {
 
 /// The map of `rows` per level: `.` dirt of no zone, `~` water of no zone, `r` rock of no zone,
 /// a digit dirt of that zone, `w` water of zone 0; each passable, without bits 26 and 27.
-pub(super) fn drawn(levels: &[&[&str]]) -> Cells {
+pub(crate) fn drawn(levels: &[&[&str]]) -> Cells {
     let side = levels[0].len() as i32;
     let mut cells = land(side, levels.len() as i32);
     for (z, rows) in levels.iter().enumerate() {
@@ -67,7 +67,7 @@ pub(super) fn drawn(levels: &[&[&str]]) -> Cells {
 }
 
 /// Level `z`'s cells with `bit` as rows of `#`, the others `.`.
-pub(super) fn bits(cells: &Cells, z: i32, bit: u32) -> Vec<String> {
+pub(crate) fn bits(cells: &Cells, z: i32, bit: u32) -> Vec<String> {
     let (w, h, _) = cells.size();
     (0..h)
         .map(|y| {
@@ -85,7 +85,7 @@ pub(super) fn bits(cells: &Cells, z: i32, bit: u32) -> Vec<String> {
 }
 
 /// A one-cell object on (x, y, z): blocked (its bit 25 cleared), or an entrance.
-fn object(cells: &mut Cells, [x, y, z]: [i32; 3], entrance: bool) {
+pub(crate) fn object(cells: &mut Cells, [x, y, z]: [i32; 3], entrance: bool) {
     let shape = Shape {
         passable: 0,
         entrances: u64::from(entrance),
@@ -103,7 +103,7 @@ fn object(cells: &mut Cells, [x, y, z]: [i32; 3], entrance: bool) {
 }
 
 /// No object template, no object settings, nothing placed.
-pub(super) fn no_objects() -> Objects {
+pub(crate) fn no_objects() -> Objects {
     Objects::new(&[], &[], MapFormat::SoD, 0)
 }
 
@@ -118,7 +118,7 @@ pub(super) fn no_guards() -> GuardInput<'static> {
     }
 }
 
-pub(super) fn pend(cells: &mut Cells, x: i32, y: i32, z: i32) {
+pub(crate) fn pend(cells: &mut Cells, x: i32, y: i32, z: i32) {
     cells.get_mut(x, y, z).unwrap().pending_guard = 1;
 }
 
@@ -126,7 +126,7 @@ fn tile_data(cells: &Cells, x: i32, y: i32, z: i32) -> u32 {
     cells.get(x, y, z).unwrap().tile_data
 }
 
-pub(super) fn zone(id: i32) -> Zone {
+pub(crate) fn zone(id: i32) -> Zone {
     Zone {
         id,
         kind: ZoneKind::Treasure,
@@ -150,7 +150,7 @@ pub(super) fn zone(id: i32) -> Zone {
     }
 }
 
-pub(super) fn generator(zone: usize) -> ZoneGenerator {
+pub(crate) fn generator(zone: usize) -> ZoneGenerator {
     ZoneGenerator {
         zone,
         town_type: -1,

@@ -511,6 +511,32 @@ fn with_bat_quirk_5_the_raised_stack_passes_sacrifices_own_test_too() {
     assert_eq!(targets(&s, &r, "offering"), Vec::<u8>::new());
 }
 
+// covers: BAT-MAG-036, BAT-MAG-037
+#[test]
+fn without_bat_quirk_5_a_created_stack_is_no_sacrifice_target_either() {
+    // Without the quirk Sacrifice's own test alone finds the target, and it refuses a stack the
+    // battle created as with the quirk (the original's case 0x5A8523, which the quirk does not
+    // concern): summoned serfs that lost creatures are no target, the wounded army serfs are.
+    let r = ruleset();
+    let mut hero = mage(&r, &["offering", "serfs"]);
+    hero.magic.masteries = masteries(&r, [3, 1, 0, 0]);
+    hero.magic.mana = 200;
+    let mut s = arena(
+        &r,
+        [Some(hero), None],
+        &[("serf", 5, 7, 5), ("serf", 5, 9, 5)],
+        &[("serf", 1, 14, 5)],
+        1,
+    );
+    s.stacks.as_mut_slice()[0].count = 4;
+    cast(&mut s, &r, "serfs", (CastTarget::None, CastTarget::None)).unwrap();
+    s.heroes[0].as_mut().unwrap().view.casts = 0;
+    let summoned = s.stacks()[3];
+    assert!(summoned.is_created() && summoned.base_count > 2);
+    s.stacks.as_mut_slice()[3].count = 2;
+    assert_eq!(targets(&s, &r, "offering"), vec![0]);
+}
+
 // covers: BAT-MAG-001
 #[test]
 fn a_cast_that_kills_the_active_stack_ends_its_turn() {
