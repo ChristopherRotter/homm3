@@ -39,6 +39,7 @@ pub fn command(command: h3_battle::Command) -> Command {
         },
         C::CreatureCast { target: t } => Command::CreatureCast { target: target(t) },
         C::ShootWall { part } => Command::ShootWall { part },
+        C::Automatic { ask_no_more } => Command::Automatic { ask_no_more },
     }
 }
 
@@ -86,6 +87,8 @@ pub fn reject(error: CommandError) -> RejectCode {
         E::SpellLevelBarred => RejectCode::SpellLevelBarred,
         E::CannotShootWalls => RejectCode::CannotShootWalls,
         E::NoSuchPart => RejectCode::NoSuchPart,
+        E::AutomaticOnly => RejectCode::AutomaticOnly,
+        E::NotAutomatic => RejectCode::NotAutomatic,
     }
 }
 

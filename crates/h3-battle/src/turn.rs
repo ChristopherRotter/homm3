@@ -502,9 +502,10 @@ fn activation<S: Sink>(
 /// opening spells are cast (BAT-MAG-068), a draining stack drains and a periodic caster casts
 /// first, as the original's activation does for any stack it activates (BAT-MAG-056,
 /// BAT-MAG-053); then a war machine that
-/// acts on its own acts (BAT-WAR-002/003) and a berserk stack takes its automatic turn
-/// (BAT-MAG-025), each marked as having acted when its turn is over. Returns whether the stack
-/// awaits its side's command. (A periodic cast kills nothing: its spells have no damage, so the
+/// acts on its own acts (BAT-WAR-002/003; the automatic Ballista of a side the setup marks first
+/// awaits its side's decision whether to leave, BAT-WAR-009) and a berserk stack takes its
+/// automatic turn (BAT-MAG-025), each marked as having acted when its turn is over. Returns
+/// whether the stack awaits its side's command. (A periodic cast kills nothing: its spells have no damage, so the
 /// battle goes on.)
 fn begins<S: Sink>(
     state: &mut BattleState,
@@ -516,6 +517,10 @@ fn begins<S: Sink>(
     if state.at(id).has(StackTraits::WAR_MACHINE)
         && !war::is_commanded(state, ruleset, Field::new(ruleset.battle().field), id)
     {
+        // rule: BAT-WAR-009
+        if war::handed(state, state.at(id)) {
+            return true;
+        }
         // rule: BAT-WAR-002, BAT-WAR-003
         war::act(state, ruleset, id, sink);
         state.at_mut(id).flags.set(StackFlags::ACTED, true);

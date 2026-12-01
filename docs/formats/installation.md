@@ -6645,3 +6645,66 @@ point 8). By the walker's choice (0x421680, `walker.rs`) with a model of its map
 So the original's walk to 62 is the walker's choice of the Goblins, the engine's to 45 (seed 1)
 its choice of the Wolf Riders: **agrees, a draw** (batch 4a W3 played such a draw). The recording
 also bears out the comparison's reading: with both values per turn the Wolf Riders always win.
+
+### 7.68 Code reading: the automatic war machines' and arrow towers' turns and the retreat question (BAT-Q65, 2026-11-30)
+
+Read for BAT-Q65 (the user's option (b), 2026-11-30): `battle_loop_turn`'s part between a stack's
+turn start and the computer's action (0x474265 to 0x4744D4, 0x4745A8 to 0x474640),
+`stack_automatic` 0x474BF0 whole, `ai_battle_action` 0x477EE0's head to its question
+(0x477EE0 to 0x477FEE; the rest is E17 M6 T5b2's, `docs/epics/E17-design.md` §12.19), the
+writers and readers of +0x1402F, and the hero's cast's head (0x422DA0 to 0x422E21). The path
+followed: a shown battle whose side to act is played on this computer (+0x132B4); a hidden
+battle, a remote turn and the network messages (0x4743F7 to 0x474472) not followed. Insight
+only, nothing copied (Q29).
+
+- **The machines' own turns come first.** At a turn with no action yet (+0x3C 0), outside the
+  tactics phase (+0x13D68) and with the side to act played here, the loop runs three handlers
+  before it asks anything (0x474265 to 0x4743ED): `automatic_first_aid_tent` 0x473EA0 (0x47428E:
+  the active stack the Tent, 147; without a patient Defend, else the heal, unless a human's tent
+  with First Aid waits for its player), at a siege (+0x132F4 at least 2) the arrow tower's case
+  (0x4742E1: creature 149; its tower's wall part +0x13F60 down, the part 13 for hex 251, 14 for
+  254, 5 for 255, the record done (+0x84 bit 0x200000) with action 12; else, hidden or
+  `stack_automatic` yes, `turret_automatic_shot` 0x465F20 at 0x474391), and `catapult_turn`
+  0x473C00 (0x4743A3: the Catapult, 145; the automatic aim unless a human's with Ballistics). The
+  three answers are OR-ed (0x4743AE): one that wrote an action sends the loop past the
+  computer's action (0x4743ED to 0x4745A8, then 0x474477 with +0x3C set, 0x474634 to
+  `action_dispatcher` 0x478D80). So **the automatic First Aid Tent, the automatic Catapult and
+  the automatic arrow towers never reach the retreat test or the question**, of a computer's side
+  or a human's; nor do the computer's own Tent and Catapult (BAT-AI-024 as it stands).
+- **The arrow towers of a computer side with Artillery.** `stack_automatic`'s Ballista case
+  serves the tower too (0x474C27 for 146 and 149: no in the tactics phase; yes under Auto Combat
+  +0x132C4 with `option_auto_ballista`; yes without a controlling hero, 0x474C53, or with one
+  without Artillery, +0xDD, 0x474C59; else the player's test, 0x474CFA: no for a human's side,
+  yes for the computer's, 0x474D58). A computer side's towers under a hero with Artillery thus
+  shoot `turret_automatic_shot`'s target (`ai_turret_target` 0x41E190, BAT-SIE-020) without a
+  retreat test, where the engine hands them to the side (BAT-SIE-016) and `h3-battle-ai` asks its
+  retreat test and its shooter (0x41F060) at each tower's turn: BAT-Q77.
+- **The automatic Ballista takes the computer's action.** No handler takes the Ballista (146): at
+  0x474477 the active stack that plays itself (0x4744C0, the case above) goes to
+  `ai_battle_action` (0x4744CF). Its order: whether the acting side's player (+0x54A8 + side) is
+  human (`player_id_is_human`, 0x477F1F); in the tactics phase the stack's turn at once
+  (0x477F35); else **the retreat test** `ai_retreat_test` 0x41E570 for the acting side (0x477F3D;
+  a computer's with its Easy and Normal gate and draw, a human's without, BAT-AI-024). No:
+  `ai_stack_turn` 0x4221F0 (0x4782AF), which sends the Ballista to the shooter 0x41F060 (the
+  automatic Ballista's target, BAT-WAR-008). Yes, a computer's side: the leaving (0x477FEE,
+  BAT-AI-026), always a retreat (0x47815A). Yes, a human's side: the question while +0x1402F is
+  set (0x477F56; cleared, the stack's turn). Nothing else asks the test at that turn: the hero's
+  cast (`ai_hero_cast_turn` 0x422DA0, from the turn start 0x4782D0) leaves a war machine (the
+  record's +0x84 bit 0x40, 0x422E1B) before its own retreat test. A side without a hero is
+  never asked: the test says no at once (0x41E570's head).
+- **The question's flag +0x1402F** is one byte of the battle manager, not one per side: set to 1
+  by `battle_side_setup` for every battle (0x463A4B), read at 0x477F56 and cleared by the
+  question's Cancel (0x7806) at 0x477FCA, its only writers and readers. With two human sides (hot
+  seat) one Cancel ends the question for both; the engine keeps a bit per side (the user's
+  choice, BAT-Q65 (b)), which differs only there.
+- **The question's answers** (§12.19 of E17's design, re-read): OK keeps the flag and goes on to
+  the leaving (0x477FEE: Retreat, or the offer GENRLTXT 130 whose OK surrenders at the price and
+  whose Cancel retreats); Cancel clears the flag and the Ballista shoots (0x4782A6). The test is
+  asked again at every later such turn (its predictions drawing), also after the Cancel, but
+  no question follows.
+- **What the engine takes from it** (BAT-WAR-009, BAT-Q65 (b)): the decision at the automatic
+  Ballista's turn alone, not at the Tent's, the Catapult's or a tower's; for a side the setup
+  marks (`BattleSetup.leave_question`), with a hero, while its Cancel has not cleared its bit.
+  The computer (`h3_battle_ai`) asks its retreat test there and retreats on a yes, else the
+  machine acts (`Command::Automatic`); a human's client asks the test as
+  `h3_battle_ai::Decision::human` does and the question on its yes.

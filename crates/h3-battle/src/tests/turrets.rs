@@ -176,6 +176,32 @@ fn the_turrets_act_first_every_round_on_their_own_without_artillery() {
     assert!(s.stacks()[2].has(StackTraits::NO_MORALE));
 }
 
+// covers: BAT-SIE-016, BAT-WAR-009
+#[test]
+fn a_marked_defender_s_turrets_shoot_on_their_own() {
+    // The original's arrow towers act in their own handler before its computer's action: never
+    // asked whether to leave (`installation.md` §7.68).
+    let r = turret_ruleset("t:faithful");
+    let setup = BattleSetup {
+        leave_question: [true, true],
+        ..at(
+            &r,
+            town(&r, FortLevel::Castle, 0),
+            [Some(hero(&r)), Some(hero(&r))],
+            &[(0, "fixed", 50)],
+            &[(0, "fast", 20)],
+        )
+    };
+    // Ids: 0 the attacker's stack, 1 its hero's Catapult, 2 the defender's, 3 to 5 the turrets.
+    let (mut s, events) = start(&r, &setup, 3);
+    let shots: Vec<u8> = strikes(&events).iter().map(|&(a, ..)| a).collect();
+    assert_eq!(shots, [3, 4, 5]);
+    assert!(!s.automatic_turn());
+    act(&mut s, &r, Command::Defend).unwrap();
+    let events = act(&mut s, &r, Command::Defend).unwrap();
+    assert_eq!(strikes(&events).len(), 3);
+}
+
 // covers: BAT-SIE-016, BAT-SIE-018
 #[test]
 fn a_defender_with_artillery_commands_its_turrets() {

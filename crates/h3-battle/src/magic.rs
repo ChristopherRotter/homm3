@@ -1665,9 +1665,11 @@ fn draw_useful<'r>(
     }
 }
 
-/// Whether a stack of `actor` awaits a command outside the tactics phase (when a hero may cast).
+/// Whether a stack of `actor` awaits a command outside the tactics phase (when a hero may cast),
+/// but not at an automatic Ballista's turn handed to its side, where the side may only leave or
+/// let the machine act (BAT-WAR-009).
 fn may_cast_now(state: &BattleState, actor: BattleSide) -> bool {
-    state.tactics.is_none() && state.side_to_act() == Some(actor)
+    state.tactics.is_none() && state.side_to_act() == Some(actor) && !state.automatic_turn()
 }
 
 /// Fills `out` with every first target [`crate::apply`] accepts for `actor`'s hero casting

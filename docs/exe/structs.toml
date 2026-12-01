@@ -205,6 +205,7 @@ fields = [
   { offset = 0x13FA8, name = "wall_picture_states", type = "i32[18]", summary = "each siege part's picture slot: the hit points at the start (before a Castle's +1), 1 once hit with hit points left, 0 destroyed (0x465990; a tower's or the keep's cover 0 with it)", confidence = "read", refs = ["epics/E17-design.md §10.1"] },
   { offset = 0x13FF0, name = "map_position", type = "u32", summary = "the battle's adventure map position, packed (x, y, the level in the high bits: underground -> subterranean, 0x464451)", confidence = "read", refs = ["installation.md §7.26"] },
   { offset = 0x13FFC, name = "step_counter", type = "i32", summary = "counted up by each idle step (0x4960D0); obstacle frames run by it", confidence = "read", refs = ["epics/E17-design.md §4"] },
+  { offset = 0x1402F, name = "retreat_question", type = "u8", summary = "the computer's retreat question to a human's side at a stack that plays itself is still asked (ai_battle_action 0x477F56): set for every battle (0x463A4B), cleared by the question's Cancel (0x477FCA); one byte for both sides", confidence = "read", refs = ["installation.md §7.68"] },
 ]
 
 [[struct]]

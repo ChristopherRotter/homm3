@@ -12,6 +12,15 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **in your paths, mapped; for your review, and yours to mark seats later**):
+  **protocol v93**: the command `Automatic { ask_no_more }`, the rejections `AutomaticOnly` and
+  `NotAutomatic`, `SideView::leave_question` (BAT-WAR-009: a side its `BattleSetup.leave_question`
+  marks decides at its automatic Ballista's turn between leaving and `Automatic`). The server's
+  setups leave it off. Mark a seat played by the original's computer (`whole.rs`'s `Computer`
+  answers through `h3_battle_ai`, BAT-AI-027) or a human's whose client asks the question (the
+  client lane's CLT-Q63 (a)) when you choose; an unmarked seat plays as before.
+
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): E09 increment 7's protocol additions (`docs/epics/E09-design.md` Part I §133, §134),
   `cross-lane` at their tasks: `TownCommand::Upgrade { town, army, slot, target }` and its errors

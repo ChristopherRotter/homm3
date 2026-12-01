@@ -1841,6 +1841,31 @@ numeric  = "float"
   confidence = "low"
 
 [[rule]]
+id       = "BAT-WAR-009"
+title    = "The automatic Ballista's turn handed to its side"
+context  = "battle"
+status   = "implemented"
+summary  = "A side the setup marks (BattleSetup.leave_question, per side, default off; ADR-0013 point 7 as amended, BAT-Q65 (b)) decides at its automatic Ballista's turn whether to leave the battle: when the Ballista (a shooting war machine, not a turret) of a side with a hero but none with Artillery (BAT-WAR-002) becomes active while the side's mark is set, the battle waits for the side instead of shooting at once. Its legal commands there are Automatic (the machine's own turn as BAT-WAR-002 and BAT-WAR-008 play it, its turn then ended as after a shot), Automatic with ask_no_more (the same, and the side's mark cleared for the rest of the battle: the original's question's Cancel), Retreat where the side may retreat (BAT-FLE-001) and Surrender where it may surrender and pay (BAT-FLE-002); any other command is refused (AutomaticOnly: no Wait, Defend, shot or hero's cast), and Automatic anywhere else (NotAutomatic). The automatic First Aid Tent, Catapult and arrow towers are never handed over: the original's battle loop plays them in their own handlers before its computer's action, whose first step (the retreat test, and for a human's side the question GENRLTXT 414) only the automatic Ballista reaches. An unmarked side's Ballista acts at once as before. The marks are public and observed (Observation.leave_question); the original keeps one byte for both sides (+0x1402F), the engine a bit per side (the user's choice): they differ only when two human sides are asked in one battle."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.68, BAT-Q65, 2026-11-30): battle_loop_turn 0x47428E to 0x4743ED (the Tent 0x473EA0, an arrow tower 0x4742E1 and 0x465F20 at 0x474391, the Catapult 0x473C00; an action written skips 0x4744CF), stack_automatic 0x474BF0 (the Ballista's case 0x474C27, 149 too), ai_battle_action 0x477EE0 to 0x477FEE (the tactics test, ai_retreat_test 0x41E570, the question 0x477F56 while +0x1402F, its Cancel 0x477FCA), +0x1402F's writers 0x463A4B and 0x477FCA; docs/epics/E17-design.md §12.19 (the question and the offer)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "The user, 2026-11-30, BAT-Q65 option (b) (docs/lanes/battle/QUESTIONS-ANSWERED.md): the decision only for the sides the setup marks, the RL environment's unmarked; the Cancel a per-side bit; CLT-Q63 (a) (the user, 2026-11-10: copy the original's question)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/battles/BattleFlowProcessor.cpp (1.7.5) tryMakeAutomaticAction: the automatic war machine acts at once; no retreat test or question there (the engine's behaviour for an unmarked side)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/battles/BattleFlowProcessor.cpp"
+  retrieved  = "2026-11-30"
+  confidence = "low"
+
+[[rule]]
 id       = "BAT-HER-001"
 title    = "The heroes leading the sides"
 context  = "battle"
@@ -5618,4 +5643,22 @@ summary  = "What the computer does for the acting side once its retreat test (BA
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E17 M6 T5b2, 2026-11-05; docs/epics/E17-design.md §12.19): ai_battle_action 0x477EE0 whole past its retreat test: +0x54A4 + side (human), +0x1402F (asked once a battle, cleared by the question's Cancel 0x7806), the other side's and the own hero (+0x53CC), the worth's loop over 20 records (+0x5518, the creature's +0x38 gold cost), the price's loop (+0x54 the temporary creatures, flag bit 22 of +0x84 left out) halved and times hero_surrender_factor 0x4E4580 into 0x695030, +0x53C8 with side 1, 0x9C4 against the player's gold (game +0x20B84 by player, 0x168 each) and against the worth, 0x47815A, GENRLTXT +0x208 (130) with the name and the price, message_box 0x4F6570 style 2 with picture type 6 and the price, 0x7805 to the action 5 with +0x40, else 4"
+  confidence = "high"
+
+[[rule]]
+id       = "BAT-AI-027"
+title    = "The original's battle AI: the automatic Ballista's turn"
+context  = "battle"
+status   = "implemented"
+summary  = "At the automatic Ballista's turn handed to its side (BAT-WAR-009; ADR-0027 point 15) the computer asks its retreat test (BAT-AI-024, with its draws, as at any stack's action: 0x477EE0's 0x41E570) and answers Retreat on a yes (the computer never surrenders, BAT-AI-026), else Automatic without ask_no_more: the machine shoots the target the original's computer picks for it (0x4221F0 to the shooter 0x41F060: the engine's automatic Ballista, BAT-WAR-008), and the computer is asked again at the next such turn. No hero's cast is weighed there (0x422DA0 leaves a war machine before its own retreat test, 0x422E1B), so the test runs once. A choice the battle refuses there (on the fair world, BAT-AI-025) gives Automatic, never Defend. Decision's parts give the same for a human's side: the retreat test without its gate (Decision::human), the leaving (BAT-AI-026), the action Automatic; the client asks the question on the test's yes and sends Automatic with ask_no_more on its Cancel. Draws: the retreat test's."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/formats/installation.md §7.68, 2026-11-30): ai_battle_action 0x477EE0 (0x477F3D the test, 0x47815A the computer's retreat, 0x4782AF ai_stack_turn), ai_stack_turn 0x4221F0 (the Ballista, 146, to the shooter 0x41F060), ai_hero_cast_turn 0x422DA0 (the war machine bit 0x40 of the record's +0x84 at 0x422E1B before its retreat test)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0027 point 15 (the user, 2026-11-30, BAT-Q65 (b)): the policy answers at the handed turn; its choices on unmarked sides unchanged (POLICY_VERSION 20 kept)"
   confidence = "high"

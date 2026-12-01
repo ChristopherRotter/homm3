@@ -2083,6 +2083,14 @@ proptest! {
             let structures = u8::try_from(rng.below(4)).unwrap();
             setup.siege = at_town(&r, (&attacker, &defender), (fort, moat, structures)).siege;
         }
+        // A side asked at its automatic Ballista's turn, its hero without Artillery (BAT-WAR-009,
+        // BAT-AI-027), one time in four.
+        for side in 0..2 {
+            if rng.below(4) == 0 {
+                setup.leave_question[side] = true;
+                setup.heroes[side].iter_mut().for_each(|h| h.war_machines.ballista = None);
+            }
+        }
         let mut state = BattleState::new(&r, &setup, seed).unwrap();
         let mut seat = Rng::from_seed(seed ^ draws);
         let mut legal = LegalCommands::new();
