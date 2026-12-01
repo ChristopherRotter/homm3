@@ -24,6 +24,6 @@ args = [
     "1",
 ]
 collect = "*BattleBatch>::step"
-instructions = 30175684185
+instructions = 30807919448
 threshold_percent = 2
 lane_only = true
