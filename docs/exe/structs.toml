@@ -1487,7 +1487,7 @@ fields = [
   { offset = 0x0, name = "map", type = "rmg_map", summary = "the pile's own map (rmg_map_init 16, 16, 1)", confidence = "read" },
   { offset = 0x18, name = "box", type = "i32[4]", summary = "min x, min y, max x + 1, max y + 1 of its cells that are not free (rmg_pile_bounds_compute)", confidence = "read" },
   { offset = 0x28, name = "objects", type = "vector<rmg_object*>", summary = "its objects in order, the guard last (H3API's localObjects); begin +0x2C, end +0x30", confidence = "read" },
-  { offset = 0x38, name = "outline", type = "vector<point>", summary = "the ring of free cells around its objects (rmg_pile_outline_trace), 8-byte x, y", confidence = "read" },
+  { offset = 0x38, name = "outline", type = "vector<point>", summary = "the ring (rmg_pile_outline_trace): the outside free cells round its non-free group, clockwise, once per pass of the walk (repeats kept; E14 T5a), 8-byte x, y; begin +0x3C, end +0x40", confidence = "read" },
   { offset = 0x48, name = "guarded", type = "u8", summary = "set by rmg_pile_guard_place", confidence = "read" },
   { offset = 0x4C, name = "guard_entrance", type = "i32[2]", summary = "the guard's entrance x, y on the pile", confidence = "read" },
   { offset = 0x54, name = "offset", type = "i32[3]", summary = "where it was copied (rmg_pile_commit): x, y, z", confidence = "read" },
