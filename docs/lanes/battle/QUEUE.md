@@ -14,6 +14,11 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
 
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): E09 T66 (`cross-lane`) adds the town part v11's building roles (`visit_primary`,
+  `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover`, `necromancy`) and the
+  Pond's parameters (`docs/epics/E09-design.md` Part I §122) to the packs' `towns.toml`, and to the
+  harvest where it writes them.
 - 2026-12-01 (shared, E18's refinement, Q60; **yours, for E11**): E11's edition differences
   (RoE, AB, SoD) become E18's **switches**, with variants `base`, `ab`, `sod` beside `hota` and
   `era` (E18 decision 3). E11's T4 ADR draft folds into ADR-0031 (E18 T2); E11 builds its

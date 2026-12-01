@@ -5,31 +5,47 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 ## Tasks
 
 Epic: `docs/epics/E09-towns.md` (increment 7: the buildings for heroes and the map with the
-town's creature upgrade, refined at T61, `TWN-Q38`, decisions 233 to 237; travel and the Grail
+town's creature upgrade, refined at T61, `TWN-Q38`, decisions 233 to 237, designed by T62 and T63,
+decisions 238 to 254; travel and the Grail
 are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (closed by T10,
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T62** (queued, increment 7's first round, decision 235; its cut confirmed at its start):
-the survey `docs/rules/surveys/E09-hero-buildings.md` with its checkpoint `TWN-Q39`, as T52: the
-code reading of `Heroes3.exe` for decision 197's buildings (the Wall of Knowledge, the Order of
-Fire, the Academy of Battle Scholars, the Hall of Valhalla and the Cage of Warlords with a hero's
-marks of a town, `AI-STUB-19`'s; the Stables; the Treasury; the Mystic Pond; the Lighthouse,
-A-30; the Necromancy Amplifier and the Cover of Darkness, the inbox's T19a2b and T8a notes; the
-Lookout Tower) and for the town's creature upgrade (decision 234: the town screen's creature
-dialog, its price against E08's Hill Fort, the computer's visit upgrades of
-`E31-computer-player.md` §3.3), VCMI and the wiki compared, a census of the 160 shipped maps'
-towns with these buildings; the Thieves' Guild's tie-break read again for its build task
-(decision 236 (1), E08 T141a's note in `QUEUE-ARCHIVE.md`); the quirk candidate T-29 classified
-at the checkpoint (decision 236 (2), E10 T3c1's reading in `QUEUE-ARCHIVE.md`); batch TWN-7's
-rows. Needs the original data.
+**E09 T64** (queued, increment 7's second round; design note §136, §138; decision 251; its cut
+confirmed at its start): batch TWN-7, the survey's nine rows (`E09-hero-buildings.md` §14 but
+TWN-7-10): the specs `experiments/specs/E09-batch-7*.toml` and templates, the harness's reads (a
+hero's primary skills, experience and points, the sea points, the explored tiles, the raised
+counts, the treasury), the recipes, the runs, the scoring. Needs the original data and the client
+lane's harness (`cross-lane` in `h3-experiment` and `docs/experiments/README.md` with consent).
 
-**E09 T63** (queued, after T62's checkpoint; decision 235): the ADR amendment drafts, the design
-note's Part I (§121 on), the cut and the exit criteria with their checkpoint, accepted before
-anything is built. The cut places T61's audit note: the plans' trades cover test
-(`h3-map`'s `play/services.rs`, `Served`) counts no town war machine, so `BuyWarMachine` is
-picked and checked (`check_town_machine`) but never shown to occur there; the first build task
-that touches the plans adds the count.
+**E09 T65** (queued, after T64): `shared/` (`cross-lane`): the five drafts
+(`docs/lanes/town/adr-drafts/*-increment-7.md`) applied with T64's verdicts, the glossary (the
+marks, the visit, the towns' sea points, the hide), `docs/06-security.md`'s lines (a team's lost
+tiles), `TWN-QUIRK-24`'s flag once row TWN-7-6 confirms it (the quirk flags 56).
+
+**E09 T66** (queued): the town part v11 (TWN-HBL-001; §122): the roles and parameters, the packs,
+the harvest where it writes them (`cross-lane`, the battle lane told).
+
+**E09 T67** (queued; `cross-lane`): T67a the town's buildings' visit (`town::buildings::visit`,
+§121 call 1) with the buildings visited once (TWN-ONC-001, E08's object marks) and the Stables
+(TWN-STB-001) at the Vortex's triggers; T67b T-29's refusal and fallback (TWN-SET-010,
+TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`) and the Thieves' Guild's tie (TWN-TAV-009).
+
+**E09 T68** (queued; `cross-lane`): the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`),
+the Pond (TWN-PND-001, the town state v5, the view; the replays re-recorded where it draws), the
+Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the adventure's towns' sea points, v32).
+
+**E09 T69** (queued; `cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover
+(TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection; the
+bench), the Necromancy's towns part (TWN-NEC-001).
+
+**E09 T70** (queued; `cross-lane`): `TownCommand::Upgrade` (TWN-UPG-001, `TWN-QUIRK-26`,
+`TWN-STUB-23`): the command, the listing, the env's 14 entries (v27), the wire, the word.
+
+**E09 T71** (queued): the hero buildings' map and its scripted replays, the census, the plans'
+properties (with the war machines' count, T61's note), the benchmarks, `--with-original-data`
+(§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
+(travel and the Grail) refined.
 
 ## Inbox
 
@@ -48,6 +64,17 @@ that touches the plans adds the count.
   ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
   teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
   Add them as `observation` sources and mark the rules `verified` when you next touch them.
+- 2026-12-01 (the ai lane, E31 T2k, `ai/e31-t2k`; **a correction for your survey, and a seam
+  coming**): `docs/rules/surveys/E09-construction.md` §5 says no path asks the cost of ids 26 to
+  29: the computer's resource demand does (`ai_resource_weights` 0x428740 over
+  `town_buildable_now` 0x5C0F20, which keeps the Grail's building 26: requirement mask 0, in the
+  buildable mask, never built). `building_cost` 0x5C1080 then reads past the faction's nine rows:
+  the Castle's 26 costs the Rampart's building 17 (the Mystic Pond's 2 of each resource and 2 000
+  gold), the Conflux's falls into `superseded_buildings` 0x6A8BB8's first row (0, 0, 1, 0, 3, 0, 7;
+  read in memory). Observed in trace T-A (E31 survey §5.5 #80); the address map's entries note it.
+  The ai lane stubbed it (AI-STUB-26, AI-Q45) because the town pack's buildings do not carry the
+  original's building ids (0 to 43); E31 increment 3 (the computer's builds, which key on them)
+  will ask for that field on `BuildingDef` (harvested; `cross-lane`, with the user's consent).
 - 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
   property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
   `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
@@ -202,11 +229,3 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   owner's Grail building that adds a hero's morale or luck (the Colossus, the Spirit Guardian)
   names itself as `EffectSource::Building { faction, index }` on that hero's `BattleEffect`, when
   the game gives it. Increment 8, travel and the Grail (decision 197).
-- (ADR-0013 point 13.6; E08 decision 199, A-30) The Castle's Lighthouse building (sea movement).
-  Increment 7, the buildings for heroes and the map (decision 197).
-- (adventure archive, 2026-10-14, T19a2b) The Necropolis buildings' +10/+20 % Necromancy
-  (0x4E3CD0 with the building bits 0x66CE40, 0x66CE68). Increment 7, the buildings for heroes
-  and the map (decision 197).
-- (adventure archive, 2026-10-11, T8a; T34b) The new day's reveal around owned objects after a
-  Cover of Darkness hid tiles (0x4C7BA0). Increment 7, the buildings for heroes and the map
-  (decision 197).

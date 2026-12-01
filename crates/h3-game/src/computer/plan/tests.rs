@@ -1098,6 +1098,8 @@ fn choice_of(
         best,
         cheapest: NO_COST,
         softened: Vec::new(),
+        scored: None,
+        draws: None,
     };
     let mut score = 0;
     let mut rng = stream();

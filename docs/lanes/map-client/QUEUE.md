@@ -61,6 +61,11 @@ since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guar
   so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
   siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
   (row GAM-1-8); no engine event names it: the battle's start does.
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): from E09 T69 a team's explored tiles can be lost (the Cover of Darkness hides a disc
+  of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
+  map's fog must take tiles back. From T70 a town's creature upgrade (`TownCommand::Upgrade`,
+  the original's creature dialog with its Upgrade button, also from the Kingdom Overview).
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for `MCL-STUB-4`**): the seven
   days' facts are on the wire (protocol v92): `LastTownLost { player }` (to it, at the check that
   finds heroes and no town; GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`),
