@@ -170,6 +170,8 @@ pub fn run(options: &Options, meter: &dyn Meter) -> Result<(Played, Vec<Mark>), 
                 max_days: options.days,
                 max_steps: 0,
                 checkpoint_every: options.checkpoint_every,
+                // The fixtures' switch (E10 decision 26), as `busy`'s.
+                endless: true,
             },
         )
         .map_err(|e| err("the agent's game", &e))?
@@ -240,8 +242,11 @@ fn load(options: &Options) -> Result<MapOffer, Error> {
 fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
     let err = |e: &dyn std::fmt::Display| Error(format!("the busy agent's game: {e}"));
     let setup = Arc::new(offer.setup.clone());
+    // The fixtures' switch (E10 decision 26; the env's since E10 T6b): the game runs its days
+    // whatever its players hold, as the measure's marks need.
     let mut env = AdventureEnv::new(offer.rules.clone(), setup, options.seed, options.days)
-        .map_err(|e| err(&format_args!("{e:?}")))?;
+        .map_err(|e| err(&format_args!("{e:?}")))?
+        .endless();
     let mut rng = Rng::for_stream(options.agent_seed, StreamId::AGENT);
     let every = usize::try_from(options.checkpoint_every).unwrap_or(usize::MAX);
     let (mut commands, mut checkpoints) = (Vec::new(), Vec::new());
@@ -287,7 +292,7 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
         difficulty: env.difficulty(),
         // None: the offer's setup, which the measure verifies against.
         players: Vec::new(),
-        // The env's game: endless until E10 T6 gives the env its terminal.
+        // The env's game: endless (above).
         endless: env.state().is_endless(),
         commands,
         checkpoint_every: options.checkpoint_every,
@@ -441,8 +446,8 @@ fn measure(
     meter.reset_peak();
     let before = meter.live();
     let clock = Instant::now();
-    // The env's games are endless until E10 T6 (E10 decision 26): the re-run builds the game as
-    // the replay recorded it.
+    // The measure's game is endless (E10 decision 26, `busy`): the re-run builds the game as the
+    // replay recorded it.
     let token = |player: PlayerId| tokens[player.index()].clone();
     let (rules, setup) = (&offer.rules, &offer.setup);
     let manifest = manifest(rules, offer.info.map);

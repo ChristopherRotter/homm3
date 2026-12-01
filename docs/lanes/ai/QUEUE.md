@@ -40,6 +40,46 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
+  consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
+  the env's terminal (`h3_sim::adventure::env`). `AdventureEnv::new` builds its games **by the
+  rules** (no longer endless): `StepResult` gains `result: Option<GameResult>` (the game's, at the
+  step that ended it: the episode's terminal, `done` and not `truncated`) and `defeated: Players`
+  (the players that step defeated, each told once); `is_done` covers the game's end, `truncated`
+  only the day limit; a defeated or ended seat is never `to_move`; `AdventureEnv::result()`.
+  `AdventureEnv::endless()` (decision 26) keeps a game and its resets' and forks' endless, for the
+  E08 fixture maps (their players start without a town): your tests in `adventure/tests*` call it
+  (behaviour as before), `RecordOptions::endless` records a random replay so. The action encoding
+  stays v26, the observation unchanged (`GameObservation` already holds the result and the
+  defeats). A game built with no human never ends by GAM-END-005 (it plays to one team): give the
+  env a day limit, and mark your seats' `human` flags as the game should read them (E10 §21). New
+  tests: `adventure/tests/end.rs`. E31's computer player: a defeated colour never acts again.
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane`; **in your paths, for
+  your review; for E31**): `adventure/tests/hiring.rs`'s format literal 32 to 33 (and its doc
+  line). `h3_game::SystemCommand::HandOver { player }` (GAM-END-008, the host's alone) makes a
+  human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
+  turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
+  replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
+- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `python/records/bots-neutral-v1.json` regenerated (its hash line); no result moved.
+- 2026-12-01 (the battle lane, #1292, the user's decision; **yours: a test to restructure**):
+  `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` is
+  **disabled** (`#[ignore]`, AI-STUB-27) at the user's word: "the test appears poorly constructed
+  if it relies on rare seeds". It needs one random 21-day game meeting every feature at once; since
+  #1288 its seed 128 meets no undefended capture and no siege won, and a search of the seeds 1 to
+  4 400 (release, 2.3 s each) found none meeting all (the bottleneck: a siege whose step merged
+  the garrison into a visitor, about 0.7 % of games; near misses 2566, all but a war machine
+  bought, and 1833, 1947, 2011, 2013, all but an undefended capture). Restructure it so that no
+  assertion rests on a rare seed (per feature a targeted setup or script, or several seeds each
+  asserting what it meets), then lift AI-STUB-27. The rmg lane's note below is answered by this.
+
+- 2026-12-01 (the battle lane, E18's inbox, `battle/inbox-e18`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): `h3-ffi`'s `scenario_env` and
+  `add_to_batch` compile a scenario with its ruleset setup (`ScenarioDef::ruleset_setup`: the
+  profile, the new `ranking` and `[scenario.options]`; `h3_pack_battle::compile_setup`, the
+  built-in packs without options files): the built-in packs declare no options, so a scenario
+  naming one is refused (`packs: …`); a scenario with a ranking or options shares no ruleset in a
+  batch and is not recorded in `rulesets`. `add_encounters` is unchanged (the original packs).
+  Tests: `a_scenario_compiles_with_its_ranking_and_options`, `a_ranked_scenario_shares_no_ruleset`.
 - 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `python/records/bots-neutral-v1.json` and `bots-report-v1.json` regenerated (their `engine.core` lines); no result moved.
 
 - 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.

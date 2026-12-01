@@ -12,6 +12,7 @@ description = "250 times both heroes' management listing in a meeting on the gen
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e08-army-12.h3m",
     "--workload",

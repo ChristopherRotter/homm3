@@ -2,7 +2,7 @@
 //! adventure-owned, `lanes.toml`): the packs with their adventure, battle and town files and the
 //! `.h3m` maps read from disk, and the adventure replay file format (TOML).
 //!
-//! Replay file format v32 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
+//! Replay file format v33 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
 //! difficulty and the answers, E08 T14b: a v1 file has no difficulty, reads as normal and is
 //! refused by its format version; a later file without one is malformed; v3 added the battle
 //! commands, E08 T19b1, and names each command's actor: a player by its number; v4 the system
@@ -51,7 +51,9 @@
 //! T59b1; v31 `town transform <town> visitor|garrison <slot>`, a stack of the town's visitor's
 //! army or of its upper bar's transformed at its Skeleton Transformer, E09 T59b2; v32 `endless =
 //! true` in `[replay]`, the game made endless, E10 T4 (decision 26, the fixtures' switch: it
-//! defeats nobody and never ends), absent for a game that ends by the rules):
+//! defeats nobody and never ends), absent for a game that ends by the rules; v33 `system for
+//! <player> hand-over`, the host's hand-over of a human player's colour to the computer, E10 T6a
+//! (GAM-END-008)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -65,7 +67,8 @@
 //!     "system battle wait",           #   the battle replays' text without the side letter;
 //!                                     #   `system battle …`: the unowned side's
 //!     "system for 1 answer default",  #   `system for <player> end-turn|answer default|battle
-//!                                     #   …`: the system's for a player (format 14)
+//!                                     #   …`: the system's for a player (format 14);
+//!     "system for 1 hand-over",       #   `hand-over`: its colour to the computer (format 33)
 //!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m12:0`: a map garrison's slot,
 //!     "0 army move 1:2 m12:4",        #   format 13), `formation …`, `tactics …`,
 //!     "0 artifact 1:b0 1:w2",         #   `artifact …`, `assemble …`, `disassemble …`,
@@ -89,7 +92,7 @@
 //! checkpoints = ["0x…"]               # state hash after every `checkpoint_every` commands
 //!
 //! [replay]
-//! format = 32
+//! format = 33
 //! engine = "0.1.0"
 //! seed = "1"                          # u64 as a decimal string
 //! difficulty = 1                      # the game's (GameSetup::difficulty), 1 the import's
@@ -417,7 +420,8 @@ fn parse_hex64(s: &str) -> Result<u64> {
 /// town and slot; a town screen's opening (format v24, E09 T49a2) by its town; a cast on the
 /// map (format v26, E08 T142a) by its hero, its spell's index and its target, if any; a town's
 /// University (format v30, E09 T59b1) by its town and hero; a town's transformation (format v31,
-/// E09 T59b2) by its town, army and slot.
+/// E09 T59b2) by its town, army and slot; the host's hand-over (format v33, E10 T6a) by `for`, its
+/// player and `hand-over`.
 pub fn format_command(actor: Actor, command: &GameCommand) -> String {
     let player = match actor {
         Actor::Player(player) => player.raw().to_string(),
@@ -435,6 +439,8 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
                 SystemCommand::Battle { command, .. } => {
                     format!("battle {}", format_battle(*command))
                 }
+                // Format v33 (E10 T6a, GAM-END-008).
+                SystemCommand::HandOver { .. } => "hand-over".to_owned(),
             };
             format!("{player} for {} {words}", command.player().raw())
         }
@@ -862,13 +868,14 @@ fn parse_battle<'a>(words: impl Iterator<Item = &'a str>) -> Option<h3_battle::C
 }
 
 /// A system command's words after `for` (format v14, E16 M5 T14): the player, then `end-turn`,
-/// `answer default` or `battle <command>`.
+/// `answer default` or `battle <command>`; since format v33 (E10 T6a) `hand-over`.
 fn parse_system<'a>(mut words: impl Iterator<Item = &'a str>) -> Option<SystemCommand> {
     let player = PlayerId::new(words.next()?.parse().ok()?);
     match words.next()? {
         "end-turn" => Some(SystemCommand::EndTurn { player }),
         "answer" => (words.next()? == "default").then_some(SystemCommand::Answer { player }),
         "battle" => parse_battle(words).map(|command| SystemCommand::Battle { player, command }),
+        "hand-over" => Some(SystemCommand::HandOver { player }),
         _ => None,
     }
 }

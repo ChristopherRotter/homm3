@@ -49,6 +49,8 @@ fn options(days: u32) -> RunOptions {
             max_days: days,
             max_steps: 0,
             checkpoint_every: 5,
+            // The fixtures' switch (E10 decision 26): the duel's players start without a town.
+            endless: true,
         },
     }
 }
@@ -62,7 +64,8 @@ const fn answer(answer: Answer) -> GameCommand {
 fn a_recorded_game_round_trips_through_its_file_and_verifies() {
     let (replay, text) = run_random(&root().join("packs"), &root(), &options(2)).unwrap();
     assert_eq!(replay.final_day, 3);
-    // The env's game: endless until E10 T6 (E10 decision 26), and so is its replay.
+    // The fixtures' switch (E10 decision 26, the env's since E10 T6b): an endless game, and so is
+    // its replay.
     assert!(
         replay.endless && text.contains("\nendless = true\n"),
         "{text}"
@@ -521,7 +524,9 @@ fn the_env_plays_on_through_a_meeting_and_an_army_dialog() {
     let (_, setup) = load_map(&root(), ARMY, &rules).unwrap();
     let red = PlayerId::new(0);
     for (x, answer) in [(4, None), (2, Some(Action::accept()))] {
-        let mut env = AdventureEnv::new(rules.clone(), Arc::new(setup.clone()), 1, 3).unwrap();
+        let mut env = AdventureEnv::new(rules.clone(), Arc::new(setup.clone()), 1, 3)
+            .unwrap()
+            .endless();
         assert_eq!(hero_in_slot(env.state(), red, 0), Some(HeroId::new(0)));
         let tile = tile_index(env.state(), Pos::new(x, 5, 0)).unwrap();
         env.step(red, Action::move_to(0, tile)).unwrap();
@@ -562,7 +567,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -586,7 +591,9 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
     let ids: Vec<String> = DEFAULT_PACKS.iter().map(|&s| s.to_owned()).collect();
     let rules = load_rules(&root().join("packs"), &ids, DEFAULT_PROFILE).unwrap();
     let (_, setup) = load_map(&root(), DUEL, &rules).unwrap();
-    let env = h3_sim::adventure::AdventureEnv::new(rules, Arc::new(setup), 1, 2).unwrap();
+    let env = h3_sim::adventure::AdventureEnv::new(rules, Arc::new(setup), 1, 2)
+        .unwrap()
+        .endless();
     let both: [(u8, &[u16], &[u16]); 2] = [(0, &[0, 2], &[]), (1, &[], &[1, 3])];
     for (player, lifted, walkers) in both {
         let player = PlayerId::new(player);
@@ -621,7 +628,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             dwelling: false,
             spring: false,
             queries: 0,
-            endless: false,
+            endless: true,
         },
     )
     .unwrap();
@@ -648,7 +655,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap();
@@ -681,7 +688,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -695,7 +702,9 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
     let ids: Vec<String> = DEFAULT_PACKS.iter().map(|&s| s.to_owned()).collect();
     let rules = load_rules(&root().join("packs"), &ids, DEFAULT_PROFILE).unwrap();
     let (_, setup) = load_map(&root(), SEA_XL, &rules).unwrap();
-    let mut env = h3_sim::adventure::AdventureEnv::new(rules, Arc::new(setup), 1, 7).unwrap();
+    let mut env = h3_sim::adventure::AdventureEnv::new(rules, Arc::new(setup), 1, 7)
+        .unwrap()
+        .endless();
     let _ = h3_sim::adventure::random_rollout(&mut env, 0, 0);
     let sailing: Vec<HeroId> = (0..2)
         .flat_map(|p| bench::heroes_by_lift(&env, PlayerId::new(p)).0)
@@ -724,7 +733,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
             dwelling: false,
             spring: false,
             queries: 0,
-            endless: false,
+            endless: true,
         },
     )
     .unwrap();
@@ -755,7 +764,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 5,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -793,7 +802,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -835,7 +844,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -869,7 +878,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -903,7 +912,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()
@@ -937,7 +946,7 @@ fn the_benchmark_workloads_run_and_count_what_they_say() {
                 dwelling: false,
                 spring: false,
                 queries: 0,
-                endless: false,
+                endless: true,
             },
         )
         .unwrap()

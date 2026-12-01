@@ -6,18 +6,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 29, the next 30; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T6 — the hand-over, the env's terminal, the end's replays** (round 6; design note `E10-design.md`
-§14, §16, §17; decisions 15, 28, 30; **in progress** on `adventure/e10-t6`, 2026-12-01)
+**E10 T7 — the audit of increment 1** (round 7; design note `E10-design.md` §20)
 
-- **T6a**: `SystemCommand::HandOver` (GAM-END-008), protocol v93 (`cross-lane`), the replay word
-  `hand-over` and adventure replay format v33.
-- **T6b**: the env's terminal (`h3-sim`, `cross-lane`; the env no longer endless but for the
-  fixtures' workloads), the end's golden replays on the three shipped maps without a starting town
-  (checked against batch GAM-1's row 1: survey `E10-teams.md` §10.1), an allied, a conquest and a
-  no-human replay, §17's properties, a game played to its end baselined; batch GAM-1's rules marked
-  `verified` (T5's outcome: GAM-TEM-001 to -004, GAM-END-001 to -006, ADV-OWN-004).
-- **Then:** T7 (the audit against the ten exit criteria; the ADR amendments as built, `shared/`;
-  increment 1 closed; increment 2's survey queued).
+- Against §20's ten exit criteria, each with its evidence (rules, tests, replays, batch GAM-1's rows:
+  survey `E10-teams.md` §10.1); the ADR amendments as built (ADR-0016, -0017, -0028; `shared/`, with
+  `docs/06-security.md`'s lines 139, 189, 339 to 340 and the team's and meeting's views); the design
+  note's §16, §17 as built (protocol v94, replay format v33, the env's `endless()`); increment 1
+  closed (its scope, decisions and tasks to `E10-archive.md`), the README's E10 row (`shared/`);
+  increment 2's survey (the special conditions and the score) queued.
+- **Open for the audit:** `GameOver` is the last event of every command but an End Turn whose
+  turn start ends the game (the movement changes follow it; `TRAPS.md`): keep, or move the end's
+  events last (the user's call if the wire's order changes).
+- **Depends on:** T6 merged.
 
 ## Inbox
 

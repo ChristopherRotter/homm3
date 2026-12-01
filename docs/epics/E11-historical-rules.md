@@ -1,6 +1,6 @@
 # E11 — Historical rules of RoE and AB
 
-Status: **refined** 2026-10-24 (Q58), not started · Opens after E23's closure and one battle-lane
+Status: **refined** 2026-10-24 (Q58), amended 2026-12-01 (Q60: the editions are ADR-0031's switches), not started · Opens after E23's closure and one battle-lane
 session on its inbox's leftovers (the user, 2026-10-24), with the user's original media (T1) ·
 The battle lane leads (the executable's tools, `installation.md`, `h3-harvest`, the packs); each
 difference is built by the lane that owns its rule (BACKLOG).
@@ -36,7 +36,10 @@ it.
    no combination the original never had (SoD content under RoE rules). A difference is data
    that the `ab` and `sod` packs override; a rule reads only the compiled ruleset. The quirk
    profiles (`faithful`, `strict-fixed`) stay orthogonal: each edition's slips get classified
-   like SoD's.
+   like SoD's. **Amended 2026-12-01 (Q60 decision 3, ADR-0031 point 4):** a difference is a
+   **switch** of the owning context with the variants `base`, `ab`, `sod`, which those packs
+   provide without toggles (`[[switch]]` rows, `packs/README.md`); the plain rule is SoD's, the
+   default.
 5. **The sources are the user's own original media** (Q58): discs or installers the user owns.
    Where an installation is older than the latest patch, the publisher's official patch is
    applied to it. Everything is installed in a folder of its own, never into the GOG
@@ -72,7 +75,9 @@ it.
 - A survey of every changed function that touches a rule the engine has (battle, heroes,
   adventure, game), classified as an edition difference, a patch fix, a slip or irrelevant
   (interface, campaign, network). The wiki's "in RoE …" notes are cross-checked against it.
-- An ADR draft: how an edition difference is data in the packs and how the rule reads it.
+- ~~An ADR draft: how an edition difference is data in the packs and how the rule reads it.~~
+  Settled by ADR-0031 point 4 (E18, Q60 decision 3, Q61): an edition difference is a switch with
+  the variants `base`, `ab`, `sod`; E11 builds its differences as switches.
 - Re-harvesting `base` and `ab` from their own editions' data where that replaces gap-fill
   facts.
 - The differences built, each a rule with the old executable's reading as its source and a test
@@ -82,7 +87,7 @@ it.
 (decision 104); campaigns (E20); the original's random map generator (an AB feature: E14's
 refinement decides whether to port it, Q58); interface-only differences.
 
-## Tasks (outline; refined task by task, a user checkpoint at T1, T3 and T4)
+## Tasks (outline; refined task by task, a user checkpoint at T1 and T3)
 
 - **T1 Sourcing and catalogue** (with the user). The user lists their media. Each edition is
   installed into a folder of its own and patched with official patches to its latest level. The
@@ -104,17 +109,19 @@ refinement decides whether to port it, Q58); interface-only differences.
   slips). The wiki's edition notes and VCMI's (it models SoD only, as far as known) are
   cross-checked. Each difference gets an owner lane and an estimate. Stop for the user: which
   differences to build, and how each slip is classified.
-- **T4 ADR draft** in `docs/lanes/battle/adr-drafts/`. It covers: the edition as pack data
-  (per-rule data fields or toggles that the `ab`/`sod` packs override, against one edition value
-  compiled from the packs), its place in the ruleset hashes, its effect on the import (an RoE
-  map played with only `base`) and on the AI lane's encounters (SoD stays their default). It
-  amends ADR-0006 (E02's expansions) and ADR-0017 point 1 (decision 104). Stop for the user's
-  review.
+- **T4 ADR draft: folded into ADR-0031 point 4** (E18 T2, accepted 2026-12-01, Q61): the editions
+  are switches with the variants `base`, `ab`, `sod`, provided by those packs without toggles;
+  resolved switches are ruleset values (point 6: a ruleset with every switch at its default keeps
+  its hash). What remains of T4 is per difference, at its build: the owning context's
+  `SwitchRegistry` gets the switch (the battle part's registry, context `battle`, comes with the
+  first battle switch; a quirk flag a variant makes meaningless is subsumed through
+  `SwitchValues::effective_quirks`), and its effect on the import (an RoE map played with only
+  `base`) and on the AI lane's encounters (SoD stays their default) is noted in the survey.
 - **T5 Re-harvest** `base` from RoE's own tables and executable, `ab` from AB's. Gap-fill facts
   that original data now answers are retired, and Q15's version balance is confirmed or
   corrected (a checkpoint if any value changes).
 - **T6 onwards: the differences built**, battle first in this lane, the others as queue entries of
-  their lanes. Refined after T4.
+  their lanes. Refined after T3's checkpoint.
 
 ## Leads for T3 (from the lanes' inboxes)
 
@@ -174,7 +181,7 @@ Moved verbatim from the battle lane's inbox on 2026-11-30 (its triage before the
 
 1. Both builds catalogued with hashes; `scripts/exe.py` reads all three.
 2. Every changed function the diff found is classified in the survey.
-3. The ADR accepted; every difference the user chose to build is a rule with its source (the old
+3. Every difference the user chose to build is a rule with its source (the old
    executable's reading or an observation), built, and tested with each pack set it differs in.
 4. `base` and `ab` harvested from their own editions where they have data; the gap-fill's
    remaining facts still labelled.

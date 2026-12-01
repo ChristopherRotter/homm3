@@ -130,16 +130,12 @@
 //! `h3_pack::parse_options`) and `battle.toml`; the loaders compile the core once from a
 //! `RulesetSetup` and the parts on it.
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use h3_battle::{CastTarget, Command, Hex, StackId};
-use h3_content::{
-    ContentKey, ContentPack, CreatureTypeId, OptionValue, Ruleset, RulesetSetup, SpellId,
-};
+use h3_content::{ContentKey, ContentPack, CreatureTypeId, OptionValue, RulesetSetup, SpellId};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{Army, ArmyStack, BattleHero, BattleResult, BattleSetup, BattleSide};
 use h3_kernel::{Rng, StreamId};
@@ -231,50 +227,21 @@ pub fn load_ruleset_setup(
         let core = read(&dir.join("core.toml"))?;
         texts.push([core, read_optional(&dir.join("options.toml"))?, battle]);
     }
-    compile_battle(&texts, setup).map_err(|e| FileError::Pack(packs_dir.to_path_buf(), e))
+    let texts: Vec<[&str; 3]> = texts
+        .iter()
+        .map(|[core, options, battle]| [core.as_str(), options.as_str(), battle.as_str()])
+        .collect();
+    h3_pack_battle::compile_setup(&texts, setup)
+        .map_err(|e| FileError::Pack(packs_dir.to_path_buf(), e))
 }
 
-/// Compiles `[core.toml, options.toml, battle.toml]` texts with `setup`: the core ruleset, then
-/// the battle part on it (what `h3_pack_battle::compile` does with a profile alone).
-fn compile_battle(
-    texts: &[[String; 3]],
-    setup: &RulesetSetup,
-) -> Result<BattleRuleset, BattlePackError> {
-    let core_packs = texts
-        .iter()
-        .map(|[core, options, _]| core_pack(core, options))
-        .collect::<Result<Vec<_>, _>>()?;
-    let battle_packs = core_packs
-        .iter()
-        .zip(texts)
-        .map(|(core, [_, _, battle])| h3_pack_battle::parse_battle(&core.manifest, battle))
-        .collect::<Result<Vec<_>, _>>()?;
-    let core = Arc::new(Ruleset::compile_setup(&core_packs, setup)?);
-    Ok(BattleRuleset::compile(core, &battle_packs)?)
-}
-
-/// A game option's value in a file (E18 T4): a TOML bool, integer or string (a choice's name),
-/// as the option's kind takes it ([`OptionValue`]).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum OptionEntry {
-    Bool(bool),
-    Int(i64),
-    Choice(String),
-}
+pub(crate) use h3_pack_battle::OptionEntry;
 
 /// The options of a header or a setup as a file's table, by key.
 pub(crate) fn option_entries(options: &[(String, OptionValue)]) -> BTreeMap<String, OptionEntry> {
     options
         .iter()
-        .map(|(key, value)| {
-            let entry = match value {
-                OptionValue::Bool(on) => OptionEntry::Bool(*on),
-                OptionValue::Int(v) => OptionEntry::Int(*v),
-                OptionValue::Choice(name) => OptionEntry::Choice(name.clone()),
-            };
-            (key.clone(), entry)
-        })
+        .map(|(key, value)| (key.clone(), value.into()))
         .collect()
 }
 
@@ -282,48 +249,8 @@ pub(crate) fn option_entries(options: &[(String, OptionValue)]) -> BTreeMap<Stri
 pub(crate) fn option_values(entries: &BTreeMap<String, OptionEntry>) -> Vec<(String, OptionValue)> {
     entries
         .iter()
-        .map(|(key, entry)| {
-            let value = match entry {
-                OptionEntry::Bool(on) => OptionValue::Bool(*on),
-                OptionEntry::Int(v) => OptionValue::Int(*v),
-                OptionEntry::Choice(name) => OptionValue::Choice(name.clone()),
-            };
-            (key.clone(), value)
-        })
+        .map(|(key, entry)| (key.clone(), entry.into()))
         .collect()
-}
-
-/// The ruleset choices a scenario file may give in its `[scenario]` table beside the battle
-/// adapter's fields (E18 T4): an explicit `ranking` and the game `options`.
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ScenarioRules {
-    #[serde(default)]
-    ranking: Vec<String>,
-    #[serde(default)]
-    options: BTreeMap<String, OptionEntry>,
-}
-
-/// Takes `ranking` and `options` out of a scenario file's `[scenario]` table: the choices and the
-/// text the battle adapter parses, the file itself when it has neither (or is no TOML document
-/// with a `[scenario]` table: the adapter reports that).
-fn scenario_rules(text: &str) -> Result<(ScenarioRules, Cow<'_, str>), String> {
-    let mut doc = text.parse::<toml::Table>().unwrap_or_default();
-    let mut rules = toml::Table::new();
-    if let Some(toml::Value::Table(scenario)) = doc.get_mut("scenario") {
-        for key in ["ranking", "options"] {
-            if let Some(value) = scenario.remove(key) {
-                rules.insert(key.to_owned(), value);
-            }
-        }
-    }
-    if rules.is_empty() {
-        return Ok((ScenarioRules::default(), Cow::Borrowed(text)));
-    }
-    let rules: ScenarioRules = rules
-        .try_into()
-        .map_err(|e: toml::de::Error| e.to_string())?;
-    Ok((rules, Cow::Owned(doc.to_string())))
 }
 
 /// Loads a scenario file, its packs and its setup. A scenario with `random_obstacles` gets
@@ -337,14 +264,9 @@ pub fn load_scenario(
     seed: u64,
 ) -> Result<(ScenarioDef, BattleRuleset, BattleSetup), FileError> {
     let text = read(path)?;
-    let (rules, text) = scenario_rules(&text)
-        .map_err(|e| FileError::Pack(path.to_path_buf(), BattlePackError::Syntax(e)))?;
     let def = h3_pack_battle::parse_scenario(&text)
         .map_err(|e| FileError::Pack(path.to_path_buf(), e))?;
-    let setup = RulesetSetup::new(def.profile.as_str())
-        .with_ranking(rules.ranking)
-        .with_options(option_values(&rules.options));
-    let ruleset = load_ruleset_setup(packs_dir, &def.packs, &setup)?;
+    let ruleset = load_ruleset_setup(packs_dir, &def.packs, &def.ruleset_setup())?;
     let mut setup = def
         .resolve(&ruleset)
         .map_err(|e| FileError::Pack(path.to_path_buf(), e))?;
@@ -1312,29 +1234,6 @@ mod tests {
         assert!(matches!(
             load_ruleset(&packs, &ids, "x:y"),
             Err(FileError::Pack(_, BattlePackError::Syntax(_)))
-        ));
-        // Each step of the compile.
-        let core = h3_pack::SYNTHETIC_CORE.to_owned();
-        let battle = h3_pack_battle::SYNTHETIC_PACK.1.to_owned();
-        let setup = RulesetSetup::new("synthetic:faithful");
-        let compile = |texts: [&str; 3], setup: &RulesetSetup| {
-            compile_battle(&[texts.map(str::to_owned)], setup).unwrap_err()
-        };
-        assert!(matches!(
-            compile(["x", "", ""], &setup),
-            BattlePackError::Syntax(_)
-        ));
-        assert!(matches!(
-            compile([&core, "", "x = 1"], &setup),
-            BattlePackError::Syntax(_)
-        ));
-        assert!(matches!(
-            compile([&core, "", &battle], &RulesetSetup::new("synthetic:nope")),
-            BattlePackError::Compile(_)
-        ));
-        assert!(matches!(
-            compile([&core, "", ""], &setup),
-            BattlePackError::Battle(_)
         ));
     }
 }

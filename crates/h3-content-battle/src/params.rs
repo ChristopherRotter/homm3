@@ -9,6 +9,7 @@ use h3_content::{Formation, MAX_ARMY_SLOTS, MAX_SKILL_LEVEL, ResourceId};
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::error::BattleCompileError;
+use crate::machines::{MACHINE_ROLES, footprints};
 use crate::pack::BattleParamsDef;
 
 /// Engine limit for the stacks of one side in a battle, those created in it included (the
@@ -100,10 +101,11 @@ pub struct BattleParams {
     pub luck_dice: u8,
     /// Lucky-strike chances by luck level; luck is at most `levels()` (BAT-LCK-001/002).
     pub good_luck: RollTable,
-    /// Front hexes `(x, y)` of the attacker's war machines by kind (shooting machine, ammo
-    /// supply, first aid; a two-hex machine's position is the hex behind it, BAT-GEO-002); the
-    /// defender's are mirrored (BAT-WAR-001).
-    pub war_machine_positions: [(u8, u8); WAR_MACHINE_KINDS],
+    /// Front hexes `(x, y)` of the attacker's war machines by role, the roles' places
+    /// ([`crate::MachineRole::ALL`]: shooting machine, ammo supply, first aid; a two-hex
+    /// machine's position is the hex behind it, BAT-GEO-002); the defender's are mirrored
+    /// (BAT-WAR-001). A pack's machine with a place of its own: [`crate::MachineKind`].
+    pub war_machine_positions: [(u8, u8); MACHINE_ROLES],
     /// A creature bank's positions `(x, y)` by side (attacker, defender) and the stack's ordinal
     /// among the filled slots, the first `army_slots` of each side set (BAT-SET-001; see
     /// [`BattleParams::bank_position`]).
@@ -131,9 +133,6 @@ pub struct SurrenderParams {
     /// The share of the stacks' cost, percent.
     pub cost_percent: u16,
 }
-
-/// Kinds of war machines a battle places (shooting machine, ammo supply, first aid; BAT-WAR-001).
-pub const WAR_MACHINE_KINDS: usize = 3;
 
 impl BattleParams {
     /// Starting row of the `index`-th stack (in slot order) of an army with `stacks` stacks in
@@ -218,8 +217,8 @@ pub(crate) fn compile_battle(
         return invalid("bad morale chances must be below morale_dice");
     }
     let good_luck = table(def.luck_dice, &def.good_luck_chances)?;
-    let mut war_machine_positions = [(0, 0); WAR_MACHINE_KINDS];
-    if def.war_machine_positions.len() != WAR_MACHINE_KINDS
+    let mut war_machine_positions = [(0, 0); MACHINE_ROLES];
+    if def.war_machine_positions.len() != MACHINE_ROLES
         || def
             .war_machine_positions
             .iter()
@@ -234,12 +233,11 @@ pub(crate) fn compile_battle(
     let mut machine_hexes: BTreeSet<(usize, usize)> = BTreeSet::new();
     for &[x, y] in &def.war_machine_positions {
         let (x, y) = (usize::from(x), usize::from(y));
-        let Some(rear) = x.checked_sub(1) else {
+        if x == 0 {
             return invalid("war machine positions need room for a two-hex machine behind them");
-        };
+        }
         // `x < w`, so the mirrored front hex and its rear hex `w - x` stay on the field.
-        let mirrored = w - 1 - x;
-        for hex in [(x, y), (rear, y), (mirrored, y), (w - x, y)] {
+        for hex in footprints(x, y, w) {
             if !machine_hexes.insert(hex) {
                 return invalid("war machine positions overlap (as two-hex footprints)");
             }

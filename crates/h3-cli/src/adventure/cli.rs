@@ -24,9 +24,10 @@
 //! of a meeting and an army dialog are recorded so. `--endless` (E10 T4, decision 26: the
 //! fixtures' switch, a flag without a value) makes the game endless: it defeats nobody and never
 //! ends, and the replay records it (`endless = true`), which `verify` honours; the E08 fixture
-//! maps, whose players start without a town, play long games so. The random agents' games are
-//! the env's, endless until E10 T6 gives the env its terminal, with the flag or without; so are
-//! the bench's, whose `build` workload builds its games endless with the flag.
+//! maps, whose players start without a town, play long games so. Without it a game ends by the
+//! rules (E10 T6b: the random agents' games are the env's, which stop at the game's end), and so
+//! do the bench's games (its workloads on the fixture maps carry the flag; `build` makes its games
+//! endless after their count).
 
 use std::path::PathBuf;
 
@@ -167,6 +168,7 @@ fn run(args: &Args) -> Result<(), String> {
             max_days: args.num("days", 28)?,
             max_steps: args.num("max-steps", 0)?,
             checkpoint_every: args.num("checkpoint-every", 25)?,
+            endless: args.flag("endless"),
         },
     };
     if options.record.max_days == 0 && options.record.max_steps == 0 {
@@ -302,7 +304,7 @@ fn bench(args: &Args) -> Result<(), String> {
         endless: args.flag("endless"),
     };
     if options.days == 0 {
-        return Err("a game ends only by its day limit: --days must be above 0".to_owned());
+        return Err("a game may not end: --days must be above 0".to_owned());
     }
     let r = super::bench::run(
         &args.path("packs-dir", "packs"),

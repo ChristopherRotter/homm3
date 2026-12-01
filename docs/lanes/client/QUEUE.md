@@ -48,6 +48,16 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
+  the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
+  `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
+  name, as the original's dropped seat), `GameReject::NotHuman { player }`,
+  `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
+  from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
+  `NoHumanLeft`). Your matches have wildcard arms; no line changed. One line of yours did change
+  (E10 T6b's env terminal, after #1290): `h3-client`'s `save/tests.rs` records its duel with
+  `RecordOptions { endless: true, .. }`, as the env's games were before T6 (the duel's players hold
+  no town); the loader already rebuilds a replay's game endless when it was (`Replay::new_game`).
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
   chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the

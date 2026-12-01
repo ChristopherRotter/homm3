@@ -118,7 +118,9 @@ pub(super) fn check_cast(
 
 /// The duel's casters under `rules` at seed 1, difficulty 1.
 fn caster_env(rules: &GameRuleset) -> AdventureEnv {
-    AdventureEnv::new(rules.clone(), caster_setup(rules, 1), 1, 0).unwrap()
+    AdventureEnv::new(rules.clone(), caster_setup(rules, 1), 1, 0)
+        .unwrap()
+        .endless()
 }
 
 // covers: GAM-SPL-001

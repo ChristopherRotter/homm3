@@ -12,6 +12,7 @@ description = "E09 T60c (decision 232, the town epic's design note §117: the li
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-trades-36.h3m",
     "--workload",
