@@ -6120,10 +6120,11 @@ whatever its shots (it never runs dry, Q-0004), and a turret too. **The engine:*
 `StackTraits::UNLIMITED_SHOTS`, which the setup gives the Ballista under Q-0004 (`state.rs`'s
 `war_machines`; BAT-WAR-002). **Agrees** in `faithful` (the Ballista always counts); in
 `strict-fixed` the fixed Ballista runs dry and then neither shoots nor counts, as that fix intends.
-One difference stays: a turret has 99 shots (the pack's `arrow_tower`), spends one a shot without a
-cart (`combat::shoot`) and shoots on at 0 (`war::act` does not ask `can_shoot`), but after its 99th
-shot `can_shoot` says no and the usefulness tests stop counting it, where the original always counts
-it: only after 99 rounds of a siege, fix candidate B-2.
+One difference stayed: a turret has 99 shots (the pack's `arrow_tower`) and never spends one
+(`combat::shoot` hands it to `turret_shot` first; the reading first said it spent one), but a pack's
+turret without shots was no shooter for `can_shoot` (no command under Artillery, not counted by the
+usefulness tests), where the original always counts it. Since 2026-12-01 (B-2) `has_ammunition` asks
+a turret for no shots (BAT-SIE-018).
 
 **The surrender's price.** (§7.19's review re-read, read again.) The surrender button sums `gold cost
 × (creatures − temporary)` over the acting side's records (0x474FE9 to 0x47505D, §7.19), asks

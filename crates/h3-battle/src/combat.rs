@@ -85,9 +85,10 @@ pub(crate) fn can_shoot_without(
         && (s.has(StackTraits::WAR_MACHINE) || s.has(StackTraits::SHOOTS_WHEN_ADJACENT) || !blocked)
 }
 
-/// Whether `stack` has a shot to use: shots left, or none needed (quirk Q-0004, BAT-WAR-002).
+/// Whether `stack` has a shot to use: shots left, or none needed (quirk Q-0004, BAT-WAR-002; a
+/// town's turret, which the original's 0x4428F0 never asks for shots, BAT-SIE-018).
 fn has_ammunition(stack: &Stack) -> bool {
-    stack.shots > 0 || stack.has(StackTraits::UNLIMITED_SHOTS)
+    stack.shots > 0 || stack.has(StackTraits::UNLIMITED_SHOTS) || stack.is_turret()
 }
 
 /// Whether a living stack of `side` supplies ammunition, or in a creature bank's battle the

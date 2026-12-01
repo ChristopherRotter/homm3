@@ -243,6 +243,48 @@ fn a_defender_with_artillery_commands_its_turrets() {
     assert_eq!(s.active(), Some(StackId(2)));
 }
 
+// A turret can always shoot, without shots left too (the original's 0x4428F0 answers yes for
+// creature 149 before it asks the shots; installation.md §7.64): an attacker's helpful caster
+// counts it as an enemy shooter (Air Shield, BAT-MAG-050) and its side with Artillery commands
+// its shot.
+// covers: BAT-SIE-018, BAT-MAG-050
+#[test]
+fn a_turret_without_shots_still_counts_as_an_enemy_shooter() {
+    let r = turret_ruleset("t:faithful");
+    let setup = at(
+        &r,
+        town(&r, FortLevel::Citadel, 0),
+        [None, Some(gunner(&r))],
+        &[(0, "fixed", 20)],
+        &[(0, "fast", 20)],
+    );
+    let (mut s, _) = start(&r, &setup, 3);
+    let keep = StackId(2);
+    assert!(s.at(keep).is_turret());
+    let air = spell(&r, "airshield");
+    let useful = |s: &BattleState| {
+        crate::casters::useful(
+            s,
+            &r,
+            BattleSide::Attacker,
+            (air, r.spell(air).unwrap()),
+            StackId(0),
+        )
+    };
+    assert!(useful(&s));
+    s.stacks.as_mut_slice()[2].shots = 0;
+    assert!(useful(&s));
+    assert_eq!(s.active(), Some(keep));
+    let mut out = LegalCommands::new();
+    legal_commands(&s, &r, BattleSide::Defender, &mut out);
+    let at = s.stacks()[0].footprint(field(&r)).front;
+    assert!(out.iter().any(|c| *c
+        == Command::Shoot {
+            target: StackId(0),
+            at
+        }));
+}
+
 // covers: BAT-DMG-011, BAT-SIE-018
 #[test]
 fn a_commanded_turret_s_shot_lands_within_its_preview() {
