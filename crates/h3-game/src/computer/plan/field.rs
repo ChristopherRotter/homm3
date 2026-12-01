@@ -142,18 +142,31 @@ impl Planner<'_> {
     /// monster guarding the tile (`find_guarding_monster` 0x41A460: `AdventureState::guard_of`'s,
     /// on its tile) but the one its path met adds its object value while the score is not below
     /// −500 000 000. The hero's kept destination: × 1.5 (÷ 1.5 below 0; the score stored as an
-    /// f32), truncated, plus 20, and a must-go when the kept one is. Any other: one draw r of 76
-    /// to 100 from `rng`; above 0, × r / 100 (32 bits) and at least 1; else × (100.0 / r) in
-    /// double precision, truncated.
-    // rule: CPU-PLN-005
+    /// f32), truncated, plus 20, and a must-go when the kept one is. Any other: its noise
+    /// ([`noised`]). Since E31 T2k in two parts, [`Self::unnoised`] and [`noised`], so that the
+    /// record (`super::super::trace`) has the score before the noise.
+    #[cfg(test)]
     pub(super) fn score(
+        &self,
+        c: &mut Candidate,
+        node: &SearchNode,
+        reads: (&ComputerSearch, &Field, (Asking<'_, '_>, Option<Plan>)),
+        softened: &mut Vec<Pos>,
+        rng: &mut Rng,
+    ) -> i32 {
+        noised(self.unnoised(c, node, reads, softened), rng).0
+    }
+
+    /// The score (`score`, CPU-PLN-005) up to its draw: the kept destination's score, or another's
+    /// before the noise.
+    // rule: CPU-PLN-005
+    pub(super) fn unnoised(
         &self,
         c: &mut Candidate,
         node: &SearchNode,
         (search, field, (asking, kept)): (&ComputerSearch, &Field, (Asking<'_, '_>, Option<Plan>)),
         softened: &mut Vec<Pos>,
-        rng: &mut Rng,
-    ) -> i32 {
+    ) -> Unnoised {
         let (state, rules) = (self.state, self.rules);
         let pos = c.pos.unwrap_or(node.pos);
         let at = objects::at(state, rules, pos);
@@ -196,18 +209,51 @@ impl Planner<'_> {
                 f.over(factor).unwrap_or(f)
             };
             c.must_go |= plan.must_go;
-            return scaled.ftol().wrapping_add(KEPT_ADDED);
+            return Unnoised::Kept(scaled.ftol().wrapping_add(KEPT_ADDED));
         }
-        let r = DRAW.2 + i32::try_from(rng.range_inclusive(DRAW.0, DRAW.1)).unwrap_or(0);
-        if s > 0 {
-            return (s.wrapping_mul(r) / 100).max(1);
-        }
-        SignedX87::int(100)
-            .over(SignedX87::int(r.into()))
-            .unwrap_or(SignedX87::ZERO)
-            .times(SignedX87::int(s.into()))
-            .ftol()
+        Unnoised::Drawn(s)
     }
+}
+
+/// A score before its noise ([`Planner::unnoised`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Unnoised {
+    /// The kept destination's, which draws nothing.
+    Kept(i32),
+    /// Another's, before its draw.
+    Drawn(i32),
+}
+
+impl Unnoised {
+    /// The score as it stands before the noise.
+    pub(super) const fn value(self) -> i32 {
+        match self {
+            Self::Kept(s) | Self::Drawn(s) => s,
+        }
+    }
+}
+
+/// The score of `unnoised` (CPU-PLN-005): the kept destination's as it is; any other's with one
+/// draw r of 76 to 100 from `rng`: above 0, × r / 100 (32 bits) and at least 1; else × (100.0 /
+/// r) in double precision, truncated. With it the draw, when there was one, as
+/// `random_between(1, 25)` returns it (r less 75), for the record (E31 T2k).
+pub(super) fn noised(unnoised: Unnoised, rng: &mut Rng) -> (i32, Option<u8>) {
+    let s = match unnoised {
+        Unnoised::Kept(s) => return (s, None),
+        Unnoised::Drawn(s) => s,
+    };
+    let drawn = rng.range_inclusive(DRAW.0, DRAW.1);
+    let r = DRAW.2 + i32::try_from(drawn).unwrap_or(0);
+    let draw = u8::try_from(drawn).ok();
+    if s > 0 {
+        return ((s.wrapping_mul(r) / 100).max(1), draw);
+    }
+    let s = SignedX87::int(100)
+        .over(SignedX87::int(r.into()))
+        .unwrap_or(SignedX87::ZERO)
+        .times(SignedX87::int(s.into()))
+        .ftol();
+    (s, draw)
 }
 
 /// The 3 × 3 tiles around `pos` on its level, column by column from the left and each from the

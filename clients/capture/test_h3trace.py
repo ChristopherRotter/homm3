@@ -1,0 +1,131 @@
+"""Checks of h3trace.py's log parser and diff (E31 T2k) on a log written as xdd.c section 12
+writes it, without the game: `python3 -m unittest test_h3trace` from clients/capture."""
+
+import json
+import struct
+import unittest
+
+import h3mem
+import h3trace
+
+
+def hero_raw(index, tile, points, destination=(-1, -1, -1), experience=20600, owner=2):
+    raw = bytearray(h3mem.HERO_SIZE)
+    struct.pack_into("<3h", raw, 0, *tile)
+    raw[0x22] = owner
+    struct.pack_into("<i", raw, 0x4D, points)
+    struct.pack_into("<I", raw, h3mem.EXPERIENCE, experience)
+    struct.pack_into("<2i", raw, h3mem.AI_DESTINATION, destination[0], destination[1])
+    struct.pack_into("<h", raw, h3mem.AI_DESTINATION + 8, destination[2])
+    struct.pack_into("<7i", raw, h3mem.ARMY, 0, -1, -1, -1, -1, -1, -1)
+    struct.pack_into("<7i", raw, h3mem.ARMY + 28, 20, 0, 0, 0, 0, 0, 0)
+    return raw.hex().upper()
+
+
+def player_raw(gold):
+    raw = bytearray(0x168)
+    struct.pack_into("<7i", raw, 0x9C, 0, 0, 0, 0, 0, 0, gold)
+    struct.pack_into("<i", raw, 0x160, 1039)
+    return raw.hex().upper()
+
+
+def record_raw(weight):
+    raw = bytearray(0x98)
+    struct.pack_into("<h", raw, 0, 2)
+    struct.pack_into("<7i", raw, 0x40, 20, 0, 20, 0, 0, 0, 5000)
+    struct.pack_into("<7d", raw, 0x60, *([weight] * 7))
+    return raw.hex().upper()
+
+
+def candidate_raw(x, y, value, cost):
+    raw = struct.pack("<Iii", (y << 16) | x, value, cost) + bytes([0, 0, 0, 0])
+    return raw.hex().upper()
+
+
+LOG = "\n".join([
+    f"turn 408BD8 2 1 1 1 {player_raw(0)}",
+    f"start 525F01 2 {record_raw(5.0)}",
+    f"hero 525F9F 7 {hero_raw(7, (10, 12, 0), 1560)}",
+    f"search-end 526878 7 1000 11577 104776 {candidate_raw(17, 7, 100000, 905)} "
+    + (struct.pack("<iih", 17, 7, 0) + bytes(6)).hex().upper(),
+    f"walk 5269D0 7 {hero_raw(7, (10, 12, 0), 1560)} {player_raw(0)}",
+    f"walk-end 5269D0 7 {hero_raw(7, (13, 13, 0), 1077)} {player_raw(2000)}",
+    f"hero-end 525F9F 7 {hero_raw(7, (13, 13, 0), 1077)}",
+    f"middle 525FCA 2 {player_raw(2000)}",
+    f"middle-end 525FCA 2 {player_raw(2000)}",
+    f"hero-final 408BD8 7 {hero_raw(7, (13, 13, 0), 0)}",
+    f"turn-end 408BD8 2 1 {player_raw(2000)} {record_raw(5.0)}",
+])
+
+
+class ParseTest(unittest.TestCase):
+    def test_a_turn_s_events_are_read_in_the_engine_s_structure(self):
+        (turn,) = h3trace.parse(LOG)
+        self.assertEqual((turn["day"], turn["player"]), (1, 2))
+        self.assertEqual(turn["start"]["demand"], [20, 0, 20, 0, 0, 0, 5000])
+        self.assertEqual(turn["start"]["weight_bits"], [0x4014000000000000] * 7)
+        self.assertEqual(turn["start"]["mean"], 1039)
+        kinds = [e["event"] for e in turn["events"]]
+        self.assertEqual(kinds, ["hero", "search", "walk", "middle"])
+        search = turn["events"][1]
+        self.assertEqual((search["chosen"], search["rate"], search["budget"], search["replan"]),
+                         ([17, 7, 0], 11577, 1000, False))
+        self.assertEqual(search["plan"]["destination"], [17, 7, 0])
+        walk = turn["events"][2]
+        self.assertEqual((walk["to"], walk["points_after"], walk["resources_after"][6]),
+                         ([13, 13, 0], 1077, 2000))
+        self.assertEqual(turn["end"]["heroes"][0]["at"], [13, 13, 0])
+        self.assertEqual(turn["end"]["resources"][6], 2000)
+
+    def test_the_diff_finds_equal_turns_equal(self):
+        (turn,) = h3trace.parse(LOG)
+        table = h3trace.compare_turn(1, turn, turn, {})
+        self.assertEqual(table.counts()["different"], 0)
+
+    def test_the_noise_s_draws_belong_to_the_search_they_precede(self):
+        lines = LOG.split("\n")
+        at = next(i for i, l in enumerate(lines) if l.startswith("search-end"))
+        lines[at:at] = [f"noise 42FBE9 7 forced {(7 << 16) | 17:08X}",
+                        f"noise 42FBE9 21 real {(9 << 16) | 13:08X}"]
+        (turn,) = h3trace.parse("\n".join(lines))
+        search = turn["events"][1]
+        self.assertEqual((search["draws"], search["forced"]),
+                         ([[17, 7, 0, 7], [13, 9, 0, 21]], 1))
+        self.assertEqual(h3trace.draw_counts(turn), "2 (1 forced, 1 real)")
+
+    def test_a_forced_noise_bound_search_compares_in_full(self):
+        lines = LOG.split("\n")
+        at = next(i for i, l in enumerate(lines) if l.startswith("search-end"))
+        lines[at:at] = [f"noise 42FBE9 7 forced {(7 << 16) | 17:08X}",
+                        f"noise 42FBE9 21 forced {(9 << 16) | 13:08X}"]
+        (ours,) = h3trace.parse("\n".join(lines))
+        theirs = json.loads(json.dumps(ours))
+        search = theirs["events"][1]
+        del search["forced"]
+        search["scored"] = [[17, 7, 0, 1300], [13, 9, 0, 1000]]
+        rows = lambda t: {r[0]: r[4] for r in t.rows}
+        table = rows(h3trace.compare_turn(1, ours, theirs, {}))
+        self.assertEqual((table["d1.h7.1.s1"], table["d1.h7.1.s1.draws"]),
+                         ("equal (forced)", "equal"))
+        # The engine scored another candidate: the draws differ, and the forced choice.
+        search["draws"].append([4, 9, 0, 3])
+        search["chosen"] = [13, 9, 0]
+        table = h3trace.compare_turn(1, ours, theirs, {})
+        by_key = {r[0]: r for r in table.rows}
+        self.assertEqual(rows(table)["d1.h7.1.s1"], "different")
+        self.assertEqual(by_key["d1.h7.1.s1.draws"][3:5],
+                         ("3 draws; only here: (4, 9)", "different"))
+        # The same candidates in another order.
+        search["draws"] = search["draws"][1::-1]
+        by_key = {r[0]: r for r in h3trace.compare_turn(1, ours, theirs, {}).rows}
+        self.assertEqual(by_key["d1.h7.1.s1.draws"][2:5],
+                         ("2 draws (2 forced); in another order", "2 draws; in another order",
+                          "different"))
+
+    def test_a_search_is_noise_bound_within_100_over_76(self):
+        self.assertTrue(h3trace.noise_bound({"scored": [[0, 0, 0, 1300], [1, 0, 0, 1000]]}))
+        self.assertFalse(h3trace.noise_bound({"scored": [[0, 0, 0, 1320], [1, 0, 0, 1000]]}))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -306,13 +306,18 @@ fn two_dearest(rules: &GameRuleset, mut entries: Vec<Entry>) -> Vec<i32> {
 /// The buildings `town` could build now, its day's mark aside (`town_buildable_now` 0x5C0F20,
 /// which does not read the mark): the hall's test of the town without the mark
 /// ([`h3_towns::buildable`]) with no Capitol held, less a Capitol that the hall's possible set
-/// leaves out because its owner holds one ([`GameState::town_offer`]'s `possible`).
+/// leaves out because its owner holds one ([`GameState::town_offer`]'s `possible`). The
+/// original's set also holds the Grail's building (26, no requirement) while it is not built and
+/// not forbidden, at the cost `building_cost` 0x5C1080 reads past the faction's rows (survey §5.5
+/// #80, observed in trace T-A): `AI-STUB-26` until the town pack carries the original's building
+/// ids (increment 3).
 fn buildable_now(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     (id, town): (TownId, &Town),
 ) -> BuildingSet {
+    // stub: AI-STUB-26
     let unmarked = Town::new(town.faction(), town.built(), town.forbidden());
     let part = rules.towns();
     state

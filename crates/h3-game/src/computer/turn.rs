@@ -28,6 +28,7 @@ use super::fight::Fighter;
 use super::memory::{Memory, Pass, Plans, Turn};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::spells;
+use super::trace::{self, TraceEvent};
 use super::walk::{self, Ctx, Resumed, Walk};
 use crate::{GameCommand, GameRuleset, GameState};
 
@@ -56,7 +57,11 @@ pub(super) fn step(
         let held = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
         on_map.chain(held).any(|h| h.id == hero)
     };
+    let fresh = !memory.plays(state.day());
     let (turn, plans) = memory.turn_of(state.day(), || start(state, rules, player), owns);
+    if fresh {
+        plans.trace(|_| trace::start(turn, rules));
+    }
     loop {
         if let Some(walk) = turn.walk.take() {
             let mut ctx = Ctx {
@@ -71,6 +76,9 @@ pub(super) fn step(
                 Resumed::Command(command) => return command,
                 Resumed::Over(hero) => {
                     let on_map = state.adventure().hero(hero);
+                    on_map.into_iter().for_each(|hero| {
+                        plans.trace(|plans| TraceEvent::WalkEnd(trace::hero(turn, plans, hero)));
+                    });
                     let after = on_map.and_then(|hero| garrison(state, rules, player, turn, hero));
                     if let Some(command) = after {
                         return command;
@@ -80,6 +88,11 @@ pub(super) fn step(
         }
         let pass = turn.pass;
         if pass == Pass::Over {
+            plans.trace(|plans| {
+                let heroes = state.adventure().heroes().iter();
+                let mine = heroes.filter(|hero| hero.owner == player);
+                TraceEvent::TurnEnd(mine.map(|hero| trace::hero(turn, plans, hero)).collect())
+            });
             return GameCommand::EndTurn;
         }
         match next_hero(state, rules, player, turn) {
@@ -94,6 +107,7 @@ pub(super) fn step(
                 return heroes(town, TownHeroChange::Leave);
             }
             Pick::None if pass == Pass::First => {
+                plans.trace(|_| TraceEvent::Middle);
                 middle(state, player, turn);
                 turn.pass = Pass::Second;
             }
@@ -251,12 +265,18 @@ fn hero_turn(
     (hero, alone): (&HeroOnMap, bool),
     rng: &mut Rng,
 ) -> Option<GameCommand> {
+    let second = turn.pass == Pass::Second;
+    plans.trace(|plans| TraceEvent::HeroTurn {
+        hero: trace::hero(turn, plans, hero),
+        second,
+    });
     // stub: AI-STUB-4
     // stub: AI-STUB-5
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
     match search_and_walk(state, rules, (turn, plans), (hero, alone, &marks), rng) {
         Outcome::Walks(walking) => {
+            plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
             let walk = Walk::start((state, hero), walking, (plans, points), marks);
             turn.walk = Some(walk);

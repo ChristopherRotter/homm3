@@ -1137,3 +1137,29 @@ baselines' stronger bot is the system actor in the ladder (E06 decision 12), AI-
 
 **For E06** (training at scale, evaluation, search; the epic's T2 to T5 take them up):
 
+## E31 increment 2 (closed 2026-12-01)
+
+- **E31 increment 2** (refined 2026-11-25, AI-Q32; the epic file's "Increment 2's tasks", its
+  record `E31-log.md` T2): the `shared/` pull request #1163 merged first (the module's paths,
+  `SignedX87`, ADR-0030). Then, one session each, the leaves first: T2a the frame (done
+  2026-11-25), T2b the simulated combat's sides and melee (done 2026-11-25), T2c the casts,
+  Necromancy and the fight estimate (done 2026-11-25; the simulated combat now
+  `h3_battle::estimate`, AI-Q34), T2d the start's values (done 2026-11-26, not cut, AI-Q35),
+  T2e the spells' and skills' values (done 2026-11-26, not cut, AI-Q36; the spell values in
+  `h3_battle::estimate`'s `caster.rs`), T2f the artifacts (done 2026-11-26, not cut, AI-Q37; the
+  equipped value moved to increment 3), T2g the army and town values (done 2026-11-27, not cut,
+  AI-Q38), T2h the object value (done 2026-11-27, not cut, AI-Q39; `tile_index` public,
+  AI-Q40), T2i0 the computer's search (inserted and done 2026-11-27, whole, AI-Q41:
+  `h3_adventure::search`, `cross-lane`), T2i the planning (done 2026-11-28, whole,
+  AI-Q41; `SearchStart::open`, `cross-lane`, AI-Q42), T2j the walk with the exit's property
+  tests and the gated benchmark (done 2026-11-30, whole, AI-Q43), **T2k** trace T-A's harness and
+  days 1 to 3 (next). Each with its
+  `CPU-` ids, tests, coverage 100 %, stubs by epic.
+  - **T2k — trace T-A** (next; `E31-design.md` §1, the epic file's table; exit criterion (2):
+    every walk of days 1 to 3 equal). What T2j leaves it: heroes walk (`computer::walk`, CPU-WLK-001
+    to -011); where the engine cannot do the original's move (`AI-STUB-24`: a stretch onto a tile
+    not explored is taken as a step the hero cannot pay; a flyer meets a guard at each move's end,
+    the original only at its walk's last step) and where the Door costs the human's points
+    (`AI-STUB-25`), a trace diff is that stub's, not a slip. The policy's own writes of a hero's points are the turn's overlay (CPU-WLK-011): the
+    original's hero shows one point less after each visit than the engine's state. The release
+    `original_data` run of `h3-sim` now takes about 19 minutes (about 4 before T2j).
