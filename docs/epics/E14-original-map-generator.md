@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 4 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; `E14-archive.md`);
-increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5c done); next T5d · Lane: **rmg** (opened
+increments 5 to 7 cut, increment 5 refined (T5a to T5e, decision 19; T5a to T5d done); next T5e (decisions 21, 22) · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -132,6 +132,19 @@ objects' values and the guards' strengths read from the original rather than gue
    measures their reach: the creature rewards of 0 Azure or Crystal Dragons and T5a's three ring
    candidates (asked with recommendations, not yet answered). T5a to T5c in one session with
    worker sub-agents; T5c's harvest `cross-lane`.
+21. **T5d then T5e, the flags at T5e** (the user, 2026-12-01): T5d and T5e in one session with
+   worker sub-agents (the building workers one at a time). RMG-QUIRK-15's and -20's flags, and any
+   T5d's measurements add, are registered at T5e in increment 5's one re-hash: T5d ports
+   `faithful`'s behaviour (the lane's branch `rmg/e14-t5d`), T5e the flags, their `strict-fixed`
+   behaviour and the re-hash.
+22. **Step 10's quirk candidates, one by one** (the user, 2026-12-01, T5d; measured on the corpus
+   before each case's first hook and over 200 port-only runs): the guard's freed cells shifted by
+   the last treasure's entrance (0x535405; a treasure reached round its guard in a fifth of them) is
+   **RMG-QUIRK-29** and a pile's way in from another zone **RMG-QUIRK-30**, both fix-optional, their
+   flags at T5e with RMG-QUIRK-15's; **RMG-QUIRK-20 retired** (both boxes' greatest are + 1: never
+   past the zone's, 0 of 52 432); harmless, no flag: the ring's repeats weighing the guard's draw
+   and refusing an offset, the creature rewards of 0 dragons (never kept; T5e checks the
+   replacements) and a pile totalling 0 (no shipped band reaches it).
 
 **Agent decisions** (change freely):
 
@@ -181,7 +194,7 @@ about one session, the oracle's set staged from the PC for each):
 | T5b | Steps 8 and 9, the mines (RMG-MIN-001 to -006, RMG-CON-022: the towns counted, step 9's joining again with the carves' pending Border Guards); the ledger's deferred cost-1 cell carved again (decision 19) | the cells after steps 8 and 9 and the draws to them equal |
 | T5c | The object generators (RMG-OBJ-001 to -008): their 29 groups and constants harvested into `packs/sod/rmg.toml` (likely `cross-lane`, as T4d2's harvest), the creature rewards, the values by zone, creating (Pandora's Box, the prison's hero, the scroll's spell); RMG-QUIRK-18 | the generators' constants in `packs/sod/rmg.toml`; their values and creations unit-tested |
 | T5d | Step 10's piles (RMG-TRS-001 to -008, -012): the bands, the pile's target and fill, `rmg_object_choose`, the guard, the placing and the commit; RMG-QUIRK-3's density filter, -15, -20 | the cells after step 10 and the draws to it equal on the cases without a hook's object |
-| T5e | Step 10's hooks (RMG-TRS-009 to -011): the Keymaster's Tents (none in `faithful`, RMG-QUIRK-27), the seer huts and quest artifacts, the near zones; RMG-QUIRK-1's form (decision 19); the increment's exit (a) to (e) | the cells after step 10 and the draws to it equal on the corpus |
+| T5e | Step 10's hooks (RMG-TRS-009 to -011): the Keymaster's Tents (none in `faithful`, RMG-QUIRK-27), the seer huts and quest artifacts, the near zones; RMG-QUIRK-15's, -29's and -30's flags and increment 5's one re-hash (decisions 21, 22); RMG-QUIRK-1's form (decision 19); the increment's exit (a) to (e) | the cells after step 10 and the draws to it equal on the corpus |
 
 ## Risks
 
@@ -225,4 +238,9 @@ its checkpoint), increment 3's (T3a to T3e, its checkpoint) and increment 4's (T
   (`h3_formats::exe::rmg_generators`), values and creations unit-tested; RMG-QUIRK-18 and -28's
   flags (68, 69), `RMG_RULESET_HASH_VERSION` 7, `faithful`'s core hash `0x7cb49b851afd2cea`
   (131 replays re-recorded); decision 20; log `## T5c`.
+- T5d (2026-12-01): step 10's piles (RMG-TRS-001 to -008, -012; `choose.rs`, `pile.rs`,
+  `treasures.rs`, the band loop after step 9): draws and cells equal the phase oracle on the 6
+  corpus cases without a hook, the 19 others' draws up to their first seer hut (`HOOKED`);
+  RMG-QUIRK-28 confirmed; RMG-STUB-4 step 10's hooks; the candidates measured and classified
+  (decision 22); log `## T5d`.
 

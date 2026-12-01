@@ -628,9 +628,9 @@ pub enum RmgCompileError {
         /// The obstacle row.
         obstacle: usize,
     },
-    /// The generator's hero bytes are not one each per hero, a limit's object type is past
-    /// [`OBJECT_TYPES`], an object generators' walk is past what it indexes, or another of its
-    /// tables is not of its shape.
+    /// The generator's hero bytes are not one each per hero, a limit's or an object generator's
+    /// object type is past [`OBJECT_TYPES`], an object generators' walk is past what it indexes,
+    /// or another of its tables is not of its shape.
     GeneratorTables(String),
 }
 
@@ -683,8 +683,8 @@ impl fmt::Display for RmgCompileError {
                  object types below {OBJECT_TYPES}, its layout {LAYOUT_POINTS} cosines and sines, \
                  its terrain towns {TERRAINS} rows of town types (-1 to 8), its native terrains \
                  one terrain (0 to 8) per town type, its object settings one per class below \
-                 {OBJECT_TYPES} and its object generators' walks within the creatures, dwellings \
-                 and heroes they index"
+                 {OBJECT_TYPES} and its object generators' types below {OBJECT_TYPES} and walks \
+                 within the creatures, dwellings and heroes they index"
             ),
         }
     }
@@ -1129,10 +1129,14 @@ impl Tables {
 
 /// The object generators' counts within what they index: the creature rewards' walk within the
 /// creature table the generator reads ([`GUARD_CREATURES`]), the dwellings' within their
-/// creatures, each a creature of that table, the prisons' heroes within the heroes.
+/// creatures, each a creature of that table, the prisons' heroes within the heroes; each
+/// generator's type below [`OBJECT_TYPES`] (step 10 indexes the counts and limits by it).
 fn objects_fit(o: &ObjectGeneratorTables, heroes: usize) -> bool {
     let within = |pair: [i32; 2], n: usize| pair.iter().all(|&k| (0..=n as i32).contains(&k));
-    within(o.reward_creatures, GUARD_CREATURES)
+    o.generators
+        .iter()
+        .all(|g| (0..OBJECT_TYPES as i32).contains(&g.object_type))
+        && within(o.reward_creatures, GUARD_CREATURES)
         && within(o.dwelling_subtypes, o.dwelling_creatures.len())
         && within(o.prison_heroes, heroes)
         && o.dwelling_creatures

@@ -57,18 +57,15 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
         OfferKind::Search {},
         OfferKind::OpenBox {},
         OfferKind::SearchPyramid {},
+        // The guards' questions, asked since E24 M5 T6e1 (design §5.37).
+        OfferKind::Fight {},
+        OfferKind::Guarded {
+            creature: 0,
+            count_word: 2,
+        },
     ];
     let mut all: Vec<_> = asked.into_iter().map(|k| (offer(k), None, None)).collect();
     all.extend([
-        (offer(OfferKind::Fight {}), Some(Notice::Battle), decline),
-        (
-            offer(OfferKind::Guarded {
-                creature: 0,
-                count_word: 2,
-            }),
-            Some(Notice::Battle),
-            decline,
-        ),
         (
             offer(OfferKind::Boat {
                 price: gold.clone(),
@@ -243,7 +240,7 @@ fn each_notice_its_key() {
     for (notice, key) in Notice::ALL.into_iter().zip(KEYS) {
         assert_eq!(notice.key(), key);
     }
-    assert_eq!(Notice::Battle.key(), "map.stub.battle");
+    assert_eq!(Notice::Garrison.key(), "map.stub.garrison");
     // The screens without a decision: none a decision's notice.
     for (decision, notice, _) in decisions() {
         assert!(

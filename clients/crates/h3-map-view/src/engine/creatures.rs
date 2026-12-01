@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+use h3_protocol::wire::game::{AdventureEvent, Decision, GameEvent, Offer, OfferKind};
 
 /// No creature of the original's: a handle the rules do not hold.
 pub const NONE: u16 = u16::MAX;
@@ -205,6 +205,24 @@ impl Creatures {
             .get(usize::from(handle))
             .copied()
             .unwrap_or(NONE)
+    }
+
+    /// `decision` as a live visit asks it (E24 M5 T6e1, design §5.37: `super::visits::opened`):
+    /// a dwelling's guards' question's creature numbered; every other decision as the engine's.
+    #[must_use]
+    pub fn decision(&self, decision: &Decision) -> Decision {
+        let mut decision = decision.clone();
+        if let Decision::Offer {
+            offer:
+                Offer {
+                    kind: OfferKind::Guarded { creature, .. },
+                    ..
+                },
+        } = &mut decision
+        {
+            *creature = self.number(*creature);
+        }
+        decision
     }
 
     /// `event` as a visit keeps it (`engine::Visit`'s events): the creatures its readings name

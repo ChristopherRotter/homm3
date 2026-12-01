@@ -445,6 +445,15 @@ lane's wire); (b) the viewer reads it from the map file (impossible: the draw is
 leave the gap. **Recommended (a)**; the adventure lane's inbox told. Meanwhile the subclass's
 record, *provisional*. Blocks nothing.
 
+*Added at E24 M5 T6e3 (2026-12-01, play under Xvfb):* the meanwhile's box shows record 7's text
+("an Abandoned Gold Mine … 1000 gold per day") over a wood picture: its picture type is the
+resource, 7, which `message_box_picture` 0x4F4EB0 gives as `resour82.def`'s frame 7 (MCL-Q56);
+the DEF holds 7 frames, and the DEF item's draw falls back to frame 0 (0x456940), as the
+original's would. The original never passes 7 there (the load's draw: `battle-mine`'s record 4
+and its crystal), so (a) removes it. Options meanwhile: (i) keep (as built); (ii) the gold picture
+and its income, as record 7's text names (a guess at a resource; `battle-mine`'s two MINEEVNT
+frames change, to be recorded again under Wine). **Recommended (i)** until (a).
+
 #### MCL-Q49 — A record's battle on the map is not laid out as the original's (E24 M4 T5b2, a recording)
 
 The battle the engine plays for a wandering monster or a mine's guards starts with the original's
@@ -522,7 +531,9 @@ text (`OfferKind::OpenBox {}` carries none). Play shows none of them but Pandora
 map file (`paint::pandora_text`, *provisional*). Options: (a) the event or the offer carries its
 text, projected for its viewer (an unfired text stays hidden); (b) a table of the map's texts
 sent once at the start; (c) the client reads the map file. **Recommended (a)**; the adventure and
-server lanes' inboxes told. Blocks nothing.
+server lanes' inboxes told. Blocks nothing. Since E24 M5 T6e1 a guarded pile's, scroll's and
+artifact's question in play is the map's text read from the file too (`paint::guards_ask`,
+*provisional*, as Pandora's).
 
 #### MCL-Q63 — A monster's offer names no count (E24 M5 T4c, the facts audit)
 
@@ -764,6 +775,32 @@ adventure CLI's) record that keeps a scripted player a computer, asked of that l
 sequences' frames again; (b) keep it a listed difference until E31's computers take their turns
 (MCL-STUB-5) and play's defended battle is recorded from a real computer. **Recommended (a)** (small,
 additive, and the comparison is then exact). Blocks nothing.
+
+#### MCL-Q84 — A guarded artifact's question names no guards (E24 M5 T6e1, play)
+
+A guarded artifact without a text of its own asks GENRLTXT 421 ("… guarded by %s %s …"), the size
+word and the name of its guards' first stack (`visit_guarded_artifact` 0x49F070; the engine asks it
+always, ADV-PIK-007), but its offer (`OfferKind::Fight {}`) names neither, where a dwelling's guards'
+offer (`Guarded { creature, count_word }`) does. Play's question takes the map file's first stack
+meanwhile (`paint::guards_ask`, *provisional*), which is wrong after a battle the guards survived
+(their survivors stay, ADV-PIK-007). Options: (a) the offer's view carries the guards' first stack
+as `Guarded` does (creature and count word; for a pile and a mine too, one shape for every guards'
+question); (b) the map file's stack (built). **Recommended (a)**; the adventure lane's inbox told.
+Blocks nothing.
+
+#### MCL-Q85 — A bank's win names its strongest guard (E24 M5 T6e2, play)
+
+A creature bank's, Dragon Utopia's or a search kind's win tells ADVEVENT 34 ("Having defeated the
+%s, you discover %s.", `bank_battle_reward` 0x4ABDC0, the banks' survey §6) with the name of the
+guard of the highest AI value (creature +0x40; singular when the guards counted one) and the reward
+listed; play has the reward from the record's events, but nothing the view holds names the guards
+beaten (no rules table in play: the creatures' AI values are one), and the list's four helpers are
+not read (built as the hints' lists: ", ", GENRLTXT 142, a quest's "%d %s"). Options: (a) the
+engine's event of the bank's reward (or the battle's end) names the strongest guard and whether
+they counted one; (b) the client names them by the battle's first defending stack; (c) the word
+for creatures (GENRLTXT 44), built meanwhile (`finds::bank_won`, *provisional*). **Recommended (a)**,
+and the list helpers read at the record player's recording of a bank (T6e3 or later); the adventure
+lane's inbox told. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

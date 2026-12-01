@@ -262,11 +262,22 @@ pub(super) fn table(
 }
 
 /// The first count of the size word `word` (the view's, ADV-FOG-006): what the hint's
-/// thresholds read back as that word.
-fn first_count(word: u8) -> i64 {
+/// thresholds read back as that word (since E24 M5 T6e1 a dwelling's guards' question's count,
+/// `super::visits::opened`).
+pub(super) fn first_count(word: u8) -> i64 {
     usize::from(word)
         .checked_sub(1)
         .map_or(1, |i| SIZES.get(i).map_or(i64::MAX, |&s| i64::from(s)))
+}
+
+/// The first count of the size word a count of `count` reads as (E24 M5 T6e3: a record's
+/// dwelling's guards' question, as [`first_count`] gives play's from the offer's word).
+pub(super) fn counted(count: u32) -> i64 {
+    SIZES
+        .iter()
+        .rev()
+        .find(|&&s| s <= count)
+        .map_or(1, |&s| i64::from(s))
 }
 
 /// Whether a garrison as the viewer's level shows it holds an army: a stack at level 1 and up,

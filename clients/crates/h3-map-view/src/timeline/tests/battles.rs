@@ -1062,7 +1062,7 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
 #[test]
 fn a_live_walk_s_battle_with_no_find_is_asked_at_its_end() {
     // E24 M5 T6a: a battle no find of the map's tells (none laid out: a plain cut) asked at the
-    // walk's end; given with no find, nothing more (MCL-STUB-9), the map going on.
+    // walk's end; given with no find, nothing more (a battle no find tells), the map going on.
     let east = Pos { x: 6, y: 5, z: 0 };
     let start = live("battle-won", record_walk(east, Some(BATTLE)), Vec::new());
     let (shown, asked, start, actions) =
@@ -1413,4 +1413,105 @@ fn a_battle_handed_over_by_a_switch_is_told_so() {
     assert!(!replay.switched(BATTLE));
     replay.at(400).unwrap();
     assert!(replay.switched(BATTLE));
+}
+
+#[test]
+fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
+    // E24 M5 T6e2 (design §5.37): after the battle the winner's level-ups first (`adventure_battle`
+    // 0x4AE324), then the answer's boxes and flag; the rest laid out again meanwhile (live, the
+    // engine's reward after the levels: `add_rest`) is the one shown, in the switch under way or
+    // waiting for the levels, another battle's left alone; the host's answer takes it, its fight
+    // kept. A pile's kind 6 asked at the answer's end. With no rest, the visit's end.
+    let level = LevelBox {
+        level: 2,
+        dialog: laid("Level 2.", Style::Ok),
+        offers: Vec::new(),
+        primary: 0,
+        chosen: None,
+        hosted: false,
+    };
+    let stale = Answer {
+        boxes: vec![(laid("Beaten.", Style::Ok), Gain::default())],
+        ..Answer::default()
+    };
+    let renewed = Answer {
+        flag: Some((OBJECT, 0)),
+        found: Some(FoundStatus {
+            resource: 6,
+            amount: 500,
+            text: "Gold.".into(),
+        }),
+        ..stale.clone()
+    };
+    let mut l = run_to("battle-mine", 1);
+    l.switching = Some(Switching {
+        phase: Phase::Map,
+        start: 1,
+        before: Arc::new(l.drawn().clone()),
+        find: 0,
+        fight: fight(0, AfterBattle::Boxes),
+        rest: Some(Box::new(stale.clone())),
+    });
+    l.add_rest(9, &renewed);
+    assert_eq!(
+        l.switching.as_ref().and_then(|s| s.rest.as_deref()),
+        Some(&stale)
+    );
+    l.add_rest(BATTLE, &stale);
+    let switching = l.switching.take().unwrap();
+    l.due_levels.push_back(level);
+    l.after_battle(2, switching).unwrap();
+    // The level's dialog open, the rest waiting.
+    assert!(matches!(
+        l.boxed.as_ref().map(|b| &b.told),
+        Some(Told::Level(_))
+    ));
+    assert_eq!(l.rest, Some((BATTLE, Box::new(stale.clone()))));
+    l.add_rest(9, &Answer::default());
+    l.add_rest(BATTLE, &renewed);
+    assert_eq!(l.rest, Some((BATTLE, Box::new(renewed.clone()))));
+    let Some(Told::Level(leveling)) = l.boxed.take().map(|b| b.told) else {
+        panic!("the level's dialog");
+    };
+    l.leveled(3, *leveling, None).unwrap();
+    // Its box next, then (closed) the flag and kind 6.
+    assert!(matches!(
+        l.boxed.as_ref().map(|b| &b.told),
+        Some(Told::Answer(0, 0, _))
+    ));
+    let Some(Told::Answer(i, k, answer)) = l.boxed.take().map(|b| b.told) else {
+        panic!("the rest's box");
+    };
+    l.answered(4, i, k + 1, *answer).unwrap();
+    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.asked, KIND_FOUND);
+    assert_eq!(l.rest, None);
+    // No rest: the visit ends.
+    l.rest_after(5, 0).unwrap();
+    // The host's answer whose fight is the battle takes the rest, its fight kept.
+    let key = AnswerKey {
+        find: 0,
+        nth: 0,
+        pick: Pick::Yes,
+    };
+    let other = AnswerKey { find: 1, ..key };
+    let mut start = live("battle-mine", record_walk(AT, None), Vec::new());
+    start.host = Some(Hosted {
+        answers: vec![(key, mine_answer()), (other, Answer::default())],
+        ..Hosted::default()
+    });
+    start.add_rest(BATTLE, &renewed);
+    assert_eq!(
+        start.host.as_ref().and_then(|h| h.answer(other)),
+        Some(&Answer::default())
+    );
+    assert_eq!(
+        start.host.as_ref().and_then(|h| h.answer(key)),
+        Some(&Answer {
+            fight: mine_answer().fight,
+            ..renewed.clone()
+        })
+    );
+    let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
+    replay.add_rest(BATTLE, &stale);
 }
