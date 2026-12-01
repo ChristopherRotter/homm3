@@ -16,7 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   increments 7 and 8. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13` (Visions'
   reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment 8), `-18`
   (E13).
-- **Open pull requests:** T61's `town/e09-t61` (docs and TWN-VEW-005's markers); watch it until it
+- **Open pull requests:** T61's **#1267** (`town/e09-t61`, docs and TWN-VEW-005's markers); watch it until it
   merges (its `shared/e09-t61`, #1263, merged 2026-12-01).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
