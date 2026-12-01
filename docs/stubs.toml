@@ -433,3 +433,9 @@ id     = "AI-STUB-25"
 where  = "crates/h3-game/src/computer/walk/door.rs::door"
 reason = "The original's computer player (E31 T2j): its Dimension Door relocates the hero for no movement points (ai_walk_dimension_door 0x430AB0: hero_relocate 0x41D930, the mana spent, the day's casts raised), where the engine's cast, the human's, takes 300 points, 200 at Expert, and is refused without points (ADV-SPL-007; survey section 3.6 row 4, in the adventure lane's inbox since T1b). The walk casts the engine's Door, which spends the points; lifted with the adventure lane's decision (E08)"
 epic   = "E08"
+
+[[stub]]
+id     = "AI-STUB-26"
+where  = "crates/h3-game/src/computer/start.rs::buildable_now"
+reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5 #80, a slip): its resource demand (ai_resource_weights 0x428740) counts the Grail's building (26), which town_buildable_now 0x5C0F20 keeps while it is not built and not forbidden (its requirement mask is 0), at the cost building_cost 0x5C1080 reads past the faction's nine rows of special_building_costs 0x6A82DC: the next faction's building 17 (the Castle's the Rampart's Mystic Pond, 2 of each resource and 2 000 gold), the Conflux's superseded_buildings 0x6A8BB8's first row (1 ore, 3 crystal, 7 gold; both observed). The engine's demand leaves the Grail's building out: the town pack does not carry the original's building ids that the cost's row needs (the user, AI-Q45: stubbed); lifted in increment 3 (the towns), whose builds key on those ids"
+epic   = "E31"

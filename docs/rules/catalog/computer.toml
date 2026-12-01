@@ -25,6 +25,12 @@ numeric  = "integer"
   ref        = "ADR-0030 (accepted, AI-Q32) points 2, 3, 7, 8, 11: the function, always legal, battles by the host's seat, the caller's stream, every player played as the computer"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, the heroes' turns, their order and passes and the turn's end equal on each day"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-TRN-002"
 title    = "The turn's frame: its start, its two passes, the middle and its end"
@@ -256,6 +262,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey docs/rules/surveys/E31-computer-player.md sections 1.5, 1.6, 4.6; E31 T1a1a, re-read at T2d): ai_turn_start 0x4297C0 (the clears to 0x42988B, player_daily_income 0x4B8AF0, ai_eyes_value 0x429910 at 0x4298B8, the folds at 0x4298D0 and 0x4298E5, ai_recruit_reserve 0x429AD0, ai_resource_weights 0x428740, player_puzzle_target 0x4BAE50); ai_turn_start_values 0x527960 (ai_hero_effectiveness 0x527760 per hero of the player's list, the artifacts' mean over 0x433AA0 at 0x5279C1 to 0x527A28, the difficulty weights to 0x527A94)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, the turn start's records (the Eye value, the reserve, the means, the weights as f64 bits, the mean weight, the artifacts' mean, the heroes' experience weights) equal to the bit on each day"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-STA-002"
 title    = "The recruit reserve"
@@ -280,6 +292,12 @@ numeric  = "float"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 1.5; E31 T1a1a, T1a2c, read whole at T2d): ai_resource_weights 0x428740 (the means at 0x428797, the buildings at 0x4287F9 to 0x42886A with building_bits 0x66CD98 and building_cost 0x5C1080, the list at 0x4288A3 to 0x428996 with town_dwelling_growth 0x5BFB60 from game +0x1F63E at least 5, the values at 0x4289A2, the sort's quicksort 0x434CE0 with army_entries_median 0x435240 and army_entries_partition 0x435290, the insertions 0x435160, the first three at 0x428B89 to 0x428C06, the Marketplaces by town_building_allowed 0x5C12A0 and market_resource_rates 0x678344 at 0x428C39 to 0x428C7E, the factor at 0x428C9F to 0x428D27, the weights at 0x428D2A, the mean at 0x428D6E to 0x428DAB)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, the means and weights equal to the bit; the demand equal once the original's Grail building cost is zeroed (the slip of survey section 5.5 #80, stubbed as AI-STUB-26)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
 [[rule]]
@@ -1063,6 +1081,12 @@ numeric  = "float"
   ref        = "Heroes3.exe code reading (E31 T2i): ai_candidate_score 0x42F980 whole (the moved cost 0x42F99D to 0x42FA6E, the field and key 0x42FA7E to 0x42FAC2, the danger 0x42FABD to 0x42FAE1, the guard 0x42FAE4 to 0x42FB5F, the kept destination 0x42FB64 to 0x42FBDC with the f32 1.5 at 0x63AC78, the draw 0x42FBDF to 0x42FC3B with the f64 100.0 at 0x63A698)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, every search's candidates drew their noise in the same order (574 draws over three days) and every score and rate equal"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-PLN-006"
 title    = "The planning: the choice of a destination"
@@ -1074,6 +1098,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E31 T2i): ai_hero_destination 0x42E0B0 (0x42E54A to 0x42EC1B: the start 0x42E559 to 0x42E5F1, D none 0x42E5F7 to 0x42E87D, D some 0x42E882 to 0x42E95C, the candidates 0x42E960 to 0x42EB8B, the end 0x42EB90 to 0x42EBE9), step_directions 0x678150"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, every run of the destination (28, 29 and 32 a day, the walk's replans included) chose the same tile with the same rate, cost and must-go"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
 [[rule]]
@@ -1118,6 +1148,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, every walk ended on the same tile with the same points (the turn's overlay applied) and the same visit (piles, mines, chests and their answers, the Stables, a Rally Flag, a Temple)"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
 [[rule]]

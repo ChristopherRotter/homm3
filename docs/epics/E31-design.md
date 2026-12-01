@@ -29,13 +29,16 @@ answers: §4.4 has no draw in them) must be equal. A destination is equal when t
 score is more than 100/76 times the second's (the noise of §1.9 cannot reorder them); otherwise it
 is recorded as noise-bound, and only its membership in the candidates is compared.
 
-**Harness:** the original under Wine through the capture harness (`clients/capture/`, a virtual
-clock, hot seat; `docs/experiments/README.md`, "Agents running a batch themselves"), the human
-seat's turns ended by a recipe, and new `h3mem.py` readers for the fields above (the common
-harness; a small addition at increment 2 with the map-client lane told). The engine side:
-`h3 ai trace <map> --days <n>` (`h3-cli`'s `src/ai/`) prints the same fields per computer turn; a
-script diffs the two. The traces' outputs stay uncommitted (original output, ADR-0009); their
-results go into the rule catalog's sources (`observation`).
+**Harness (built at T2k):** the runbook's "The computer's trace (E31 T2k)" in
+`clients/capture/README.md` (`h3trace.py run`, `parse`, `diff`; `xdd.c` section 12's hooks of the
+computer's turn, whose memory cannot be polled while no human sees its heroes); the engine's side
+`h3 ai trace` (`h3-cli`'s `src/ai/trace.rs`) with the memory's opt-in record. Learned at T-A:
+seed the original's generator; force its destination noise (`H3AINOISE`, the call at 0x42FBE9) to
+the engine's draws, so that every destination compares, not only those that are not noise-bound;
+write the engine's setup draws (chests, the start's level-ups of placed heroes) into the original
+before the first computer turn; keep what an increment does not port idle on the map (T-A's daily
+drain, no Tavern, no wood or ore; AI-Q44). The traces' outputs stay uncommitted (ADR-0009);
+their results go into the rule catalog's sources (`observation`).
 
 ## 2. The confirmation experiments (the second look, T1b)
 
