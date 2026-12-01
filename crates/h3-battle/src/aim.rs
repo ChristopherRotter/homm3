@@ -525,7 +525,8 @@ fn stops(state: &BattleState, field: Field, mover: &Stack) -> HexSet {
 /// controller's player is no human (0x474BF0), with at most 4 times the town's moat damage in hit
 /// points (the computer's, 1 for a clone: 0x443080), or at most 40 times when the gate is not
 /// closed or the path fills the defender's `records` (the aim's, its own side; a berserk turn's
-/// paths fill none, side -1: 0x445582, 0x42232C). The damage is the town's entry in the table
+/// searches fill none, side -1: 0x445582, 0x42232C; its walk beyond its speed searches with the
+/// acting side, 0x41F580). The damage is the town's entry in the table
 /// (0x63BD18) whatever its moat does; the original's gate is closed from the setup on (3), at a
 /// town without a fort too.
 // rule: BAT-SIE-022, BAT-MAG-025

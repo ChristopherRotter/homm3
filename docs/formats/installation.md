@@ -6560,9 +6560,9 @@ wiki's classes (Arrow tower) say nothing of the costs.
   40 times the moat damage in hit points although the gate is closed, where the berserk search did
   so only up to 4 times. Such a walker (`4d < h ≤ 40d`) takes a detour round its seen pits and the
   moat, or, when every way to the target crosses the moat, finds no path and sets no action (as
-  above). The engine walks the berserk search's path
-  (`a_computer_s_weak_berserk_walker_keeps_out_of_the_moat` tests the `4d` bound only). **Fix
-  candidate E-2** for the detour; its no-path end goes with BAT-Q75.
+  above). The engine walked the berserk search's path; since 2026-12-01 (E-2) `walk_and_attack`
+  searches anew with the acting side (`a_computer_s_weak_berserk_walker_keeps_out_of_the_moat`:
+  29 go round, 281 wade in) and passes the turn without a path (BAT-Q75).
 
 **The automatic Catapult with Ballistics (§7.29).** catapult_turn 0x473C00 reads the controlling
 hero's Ballistics (0x473CAF) and aims itself in a hidden battle (0x473CBD) or when 0x474BF0 calls
