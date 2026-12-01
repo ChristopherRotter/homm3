@@ -42,7 +42,8 @@ fights), cut in three by the user at its start (2026-12-01): T6e1 done 2026-12-0
   after the battle (Pandora's Box's rewards, `MCL-STUB-10`), an event's guards told as a find
   (`MCL-STUB-9`); **T6e3** the record player's walks' and answers' battles by the switch as
   play's, the sequences `drawn` as recorded, each kind played in a hot-seat game under Xvfb with
-  `--check` exact, the scoped verify, T6e's pull request.
+  `--check` exact (T6e1 found one change at an answer's battle's close not as the headless loop's,
+  a join declined too: design §5.37), the scoped verify, T6e's pull request.
 - **Depends on:** T6a. Cut out of T6a at its end (2026-11-28: the runner's, the guards' questions
   were T4c's notices). **Status:** in progress (T6e1 done; T6e2 next).
 

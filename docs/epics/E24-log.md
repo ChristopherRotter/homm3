@@ -4216,5 +4216,10 @@ neither question nor notice in play, so its visit told nothing while the engine 
 open; now asked. **Tests:** h3-map-view 586 and its engine tests 48 (1 new: the questions per kind, a
 mine's answered with its battle), h3-map-client 56 (1 new: a mine's, a dwelling's, a bank's and a
 pile's question through the host, the OK's battle to its end, the record laid out again);
-h3-map-view's coverage 100 % (31 974 regions, none missed). New: MCL-Q84 (the adventure lane's
-inbox told). Next ids **MCL-Q85**, **MCL-STUB-14**.
+h3-map-view's coverage 100 % (31 974 regions, none missed). **Under Xvfb** (`play --check`): a
+mine's and a guarded pile's question shown, their OK fought and won through the host (the mine's
+under Auto Combat, then its level-up); every frame read back exact, one change at the battle's
+close not as the headless loop's (the switch's `ended`), also for a join declined and fought on
+the same build: found, not fixed (T6e3). The scoped verify: every step but `check-lane`, which
+counts T6d's `cross-lane` battle-client files (the branch is stacked on #1277). New: MCL-Q84 (the
+adventure lane's inbox told). Next ids **MCL-Q85**, **MCL-STUB-14**.

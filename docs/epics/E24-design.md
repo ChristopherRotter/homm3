@@ -6082,4 +6082,10 @@ table, §5.21's mine), their facts the engine's offer.
   a dwelling's, a creature bank's and a guarded pile's questions played through the host:
   `wire_answer`'s OK, the battle through the host's seat to its end, the record laid out again as
   its question answered by its OK and the battle won); `h3-map-view`'s coverage 100 % (no region
-  missed). Under Xvfb: T6e3's.
+  missed). Under Xvfb (`play --humans 0 --check 100`, one key's step north, Enter, A): a neutral
+  abandoned mine's ADVEVENT 84 box, its OK, the battle hosted under Auto Combat and won (232
+  frames), the level-up it reaches after it; a guarded pile's question in the map's own text, its
+  OK, the battle won, the pile taken. Every frame read back exact and as afresh, but **one change
+  not as the headless loop's** at the answer's battle's close (the switch's `ended` false shown,
+  true headless, in that millisecond), as for a monster's join offer declined and fought on the
+  same build (T6a's path, reported exact at T6a): not T6e1's, left for T6e3's `--check` runs.
