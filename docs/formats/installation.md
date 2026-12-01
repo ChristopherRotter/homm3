@@ -6419,10 +6419,11 @@ key path's aim, refuses Chain Lightning (19) at a hex whose stack's own side (+0
 acting side (0x59F7BF to 0x59F7FE); the mouse path accepts any stack but the caster. Under the
 Orb of Inhibition, an anti-magic garrison or on Cursed Ground the mouse path is closed (0x41F890,
 §7.23) and the key path is the only one: no Chain Lightning at the side's own stacks. The engine
-offers it there (`casters::ready` lifts the block for `ignores_magic_block`, BAT-MAG-061;
+offered it there (`casters::ready` lifts the block for `ignores_magic_block`, BAT-MAG-061;
 `magic::creature_targets`, BAT-MAG-049). The wiki is silent for SoD (HotA 1.5.4's "cannot aim
-Chain Lightning at allied stacks" concerns the mouse); VCMI not compared. Fix candidate D-7, to
-build with or before BAT-Q32 (1)'s area targets.
+Chain Lightning at allied stacks" concerns the mouse); VCMI not compared. Since 2026-12-01 (D-7,
+before BAT-Q32 (1)'s area targets) `magic::drawn_stacks` leaves the side's own stacks out of a
+chain's targets under a block.
 
 **The knights' Curse (BAT-Q28 row 13).** strike_spell_choice draws `random(1, 100)` at 0x44070C
 and puts Curse in the target's pending spell at 25 or less (`cmp eax, 0x19`, 0x440711; the

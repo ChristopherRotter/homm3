@@ -1465,14 +1465,23 @@ pub(crate) fn affectable(
 }
 
 /// The stacks other than `caster` that a drawn spell for `side` may be aimed at
-/// ([`affectable`]), by id (BAT-MAG-049).
+/// ([`affectable`]), by id (BAT-MAG-049). While the creatures may not cast
+/// ([`creature_casting_forbidden`]: only the original's F-key path stays open, which a Faerie
+/// Dragon's `ignores_magic_block` takes) a chain is not aimed at a stack of `side`'s own: that
+/// path's aim 0x59F700 refuses Chain Lightning there (0x59F7BF to 0x59F7FE, `installation.md`
+/// §7.66).
 fn drawn_stacks<'a>(
     state: &'a BattleState,
     ruleset: &'a BattleRuleset,
     side: BattleSide,
     (caster, spell): (StackId, SpellRef<'a>),
 ) -> impl Iterator<Item = StackId> + 'a {
-    stack_ids(state).filter(move |&s| s != caster && affectable(state, ruleset, side, spell, s))
+    let own_barred = spell.1.magic.chain.is_some() && creature_casting_forbidden(state);
+    stack_ids(state).filter(move |&s| {
+        s != caster
+            && !(own_barred && state.at(s).side == side)
+            && affectable(state, ruleset, side, spell, s)
+    })
 }
 
 /// Whether `target` is a target of stack `caster`'s cast of the spell it drew, at `mastery`, for
