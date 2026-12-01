@@ -1758,23 +1758,23 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
 - `rmg_pile_place_in_zone` lets the pile's box end one cell past the zone's (its offsets run to the
   zone's max + 1 − the pile's); the fit test still applies. *(T5d: both maxima are already + 1,
   `rmg_zone_bounds_compute` 0x53BC40 and `rmg_pile_bounds_compute`, so the box ends at the zone's
-  greatest cell at most: as read RMG-QUIRK-20 changes nothing; for T5e.)*
-- *(T5d, not classified yet.)* `rmg_pile_guard_place` frees the cells round the guard's cell less
+  greatest cell at most: as read RMG-QUIRK-20 changes nothing; retired, E14 decision 22.)*
+- *(T5d: RMG-QUIRK-29, fix-optional, decision 22.)* `rmg_pile_guard_place` frees the cells round the guard's cell less
   the last treasure's entrance offsets (0x535405, a register the marks' loop left) and records that
   cell as the guard's entrance, which `rmg_pile_fits_at` keeps off the map's edge and away from
   other monsters; after a treasure whose entrance is not its anchor the freed cells are shifted.
-- *(T5a, not classified yet.)* The pile ring lists a cell once per pass of the walk (a cell in a
+- *(T5a: harmless, accepted, decision 22.)* The pile ring lists a cell once per pass of the walk (a cell in a
   one-cell notch or gap twice, up to four times): `rmg_pile_guard_place`'s draw (0x5353B9) is
   `rand() %` the guard cells with their repeats, so such a cell weighs double (or more) and the
   modulus counts the repeats.
-- *(T5a, not classified yet.)* `rmg_map_outline_clear` walks the pile's ring with its repeats: a
+- *(T5a: harmless, accepted, decision 22.)* `rmg_map_outline_clear` walks the pile's ring with its repeats: a
   closed cell at the end of a one-cell notch makes one more open-to-closed change, so a pile beside
   one closed stretch is refused there though it cuts no free cells apart.
-- *(T5a, not classified yet.)* `rmg_pile_fits_at`'s way in (the ring cell beside the last entrance)
+- *(T5a: RMG-QUIRK-30, fix-optional, decision 22.)* `rmg_pile_fits_at`'s way in (the ring cell beside the last entrance)
   does not test its map cell's zone, where `rmg_map_outline_clear` counts a cell of another zone
   closed: the way in may be a kept-free cell of a neighbouring zone (the only one when the zone's own
   cells beside that entrance are closed).
-- *(T5b, not classified yet.)* `rmg_mine_place` reads the entrance offsets and the width of the
+- *(T5b: harmless, accepted, decision 20.)* `rmg_mine_place` reads the entrance offsets and the width of the
   class's last mine prototype (its stale `[ebp-0x14]`), not the drawn mine's: the cell kept free and
   guarded below the entrance, and the resources' row (x − width to x + 1), follow that template. In
   SoD's table (last a sulfur mine, 3 wide; every mine's entrance at (1, 0)) only the row differs:
@@ -1782,7 +1782,7 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   part only, never below its leftmost one or two columns. Every corpus case has such a mine (the
   oracle's coins confirm the stale width); a table whose mines' entrances differ would guard and
   keep free a cell beside the entrance instead.
-- *(T5b, not classified yet.)* The towns counted after step 8 (+0xF60, +0xF64; RMG-CON-022) are
+- *(T5b: RMG-QUIRK-28, fix-optional, decision 20.)* The towns counted after step 8 (+0xF60, +0xF64; RMG-CON-022) are
   zone generators with a town (+0x3C), by the zone generator's town type +0x4, not the towns by
   their own types; a zone generator of town type −1 (no town types: its towns of step 5's type
   drawn among all, 0x544E22) indexes +0xF60 itself (+0xF64 − 4), so it counts twice in all and in

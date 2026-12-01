@@ -1032,3 +1032,52 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   100 %; `h3-harvest`'s and `h3-pack-rmg`'s `original_data` run directly: passed; the tests of
   `h3-content`, `h3-formats`, `h3-harvest`, `h3-pack-rmg` (41), `h3-rmg` (150), `h3-server`,
   `h3-cli` (the golden replays).
+
+## T5d — step 10's piles (2026-12-01, increment 5)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (67 files: the 58 of
+  `sync/staged-sums-2026-11-25.txt`, all equal, SoD's three tables, `games/` (3), Complete's two
+  generated maps, the sums file) and ERA's `CHANGELOG.md`; the PC's repo folder 46 commits behind
+  GitHub. The VM restarted once during the setup's baseline (lost; CI's `master` stands for it, red
+  on the adventure lane's `h3-map` view property, in its inbox). One oracle run, `corpus --phases`:
+  25 of 25 as `phases.txt`, the whole logs kept for the workers. The user chose T5d then T5e with
+  workers, the flags at T5e (decision 21). Branch `rmg/e14-t5d`, the lane's paths and the
+  adventure lane's inbox.
+- **Worker 1** (`choose.rs`, RMG-TRS-004, -005): `rmg_object_choose`; per candidate, in order: the
+  object settings (unless any type), the constant test (unless asked), the map then the zone count
+  against the harvested limits, the value (below 0 refused whatever the least, then the bounds), the
+  prototype draw 0x546154, the footprint (flag 1), the density filter; then the weight draw
+  0x546489 and the creation's own draws. The survey's "running best" corrected: B is the density
+  that last emptied the list (from 0; a reset when B < 3d/4), a candidate refused when d < 3B/4.
+  RMG-QUIRK-3's divisor 0 and modulus 0 and an RMG-QUIRK-4 negative density typed
+  (`ObjectFault::Density`, `Weight`).
+- **Worker 2** (`pile.rs`, RMG-TRS-002, -003, -006's ring, -012): the pile's 16 × 16 map, the
+  target 0x546771 (only when high > low), the fill (the first object placed untested, no position
+  draw; each later one 0x535B31 over the sites listed per object, per neighbour of its entrance
+  from the last index down; the null counter restarts after a failed addition), the site test
+  (bit 22), the box, the ring as T5a read it, the release (a prison frees its hero). The fill's
+  endless loop over objects without a cell ends at 256 objects (`ObjectFault::PileFull`,
+  RMG-QUIRK-4). A candidate: a pile totalling 0 keeps its objects.
+- **Worker 3** (`treasures.rs`, RMG-TRS-006's guard, -007, -008; `rmg_pile_build` whole): the
+  monster (0x540C61, 0x540CCE, 0x540CD8), the guard cell 0x5353B9, the offsets (rows outer; the
+  centre (least + greatest + 1) / 2; the distance unsigned against the greatest so far from r), the
+  fit (footprints, the guard's 3 × 3, the way in, the outline, the box), the farthest offset
+  0x5472F0, the commit; tents and quest artifacts report a hook (`Placement.hooks`) without
+  drawing. RMG-QUIRK-20 read as changing nothing (both boxes' greatest + 1, 0x53BC40). A candidate:
+  the guard's freed cells shifted by the last treasure's entrance (0x535405).
+- **Worker 4** (the band loop, RMG-TRS-001, wired after step 9): equal to the phase oracle at the
+  first run, no divergence fixed: 6 cases without a hook (`s1-2p`, `s1-2p-c1-islands`, `l1-4p-c`,
+  `s1-3p-2sm2i2`, `s1-2p-2sm0k`, `s1-1p-c1-2sm0k`) draws and cells to step 10; the 19 others draws
+  up to their first hook, a quest artifact's seer hut each (the oracle's next draw 0x54B511), held
+  in CI by the corpus test's `HOOKED` table (count and digest). `Trace::hook` (a default no-op on
+  ADR-0029 point 8's seam); `GeneratedMap.treasured`; step 10's prisons' heroes banned; +0xF58 and
+  +0x10B4 0 through step 10. **RMG-QUIRK-28 confirmed:** with the towns placed counted 6 cases
+  differ before their first hook. RMG-STUB-1 steps 11 to 15, RMG-STUB-4 step 10's hooks.
+  `h3-pack-rmg`'s tests 150 s → 198 s (debug), the local coverage step 729 s (577 s at T4d1).
+- **Worker 5** (measurement, not committed): each candidate counted on the corpus before each
+  case's first hook (1 603 piles, 490 guarded) and 200 port-only runs (10 411, 3 254); the numbers
+  in the ledger.
+- **The user** (decision 22, one by one): RMG-QUIRK-29 (the guard's shift) and -30 (the way in
+  from another zone) fix-optional, flags at T5e; RMG-QUIRK-20 retired; harmless, no flag: the
+  ring's repeats in the guard's draw and in the outline test, the 0-dragon rewards, a pile
+  totalling 0.
