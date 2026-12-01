@@ -677,3 +677,11 @@ visit, the trades' owner and the increment's section as built; the README's E10 
 **The queue:** T7 left it; **T8a** (increment 2's survey: the special victory and loss conditions
 and the score, its cut at its start) and **T8b** (the design note, the drafts, the cut; the
 checkpoint) queued.
+
+**Verify** `--scope adventure --with-original-data` on the branch (`master` c18884f merged, docs
+only): every step passes but the cross-lane check-lane (`--cross-lane` ok: the town lane's
+`market/ally.rs`): coverage 2 220 s, determinism 610 s (the replays unchanged), bench-check
+915 s, original-data 59 s (`h3-map`'s census: 160 of 160 maps imported, 51 with teams and 109
+without). `shared/e10-t7` (#1301): `check-docs` and `check-lane --cross-lane` ok, CI green.
+**Other lanes' files:** the town lane's test file (its inbox told).
+
