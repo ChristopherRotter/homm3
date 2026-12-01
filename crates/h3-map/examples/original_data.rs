@@ -931,7 +931,7 @@ fn check(
             // stock to day 29 (increment 6's design §117, "The census").
             built_trades(&setup, &game, rules, name, &mut peaks.18)
                 .map_err(|e| format!("trades: {e}"))?;
-            played_stock(&setup, game.clone(), rules, name, &mut peaks.18)
+            played_stock(&setup, played(&game), rules, name, &mut peaks.18)
                 .map_err(|e| format!("the stock: {e}"))?;
             // E08 T133a1: the stocks again under the map's bans (GAM-SET-003).
             let banned = (&setup.banned_artifacts[..], MARKETS_IMPORTED);
@@ -952,14 +952,14 @@ fn check(
             }
             // E09 T29a: growth played by `EndTurn` alone to day 29 (increment 3's exit
             // criterion 11).
-            played_growth(game.clone(), rules, &mut peaks.12)
+            played_growth(played(&game), rules, &mut peaks.12)
                 .map_err(|e| format!("growth: {e}"))?;
             // E09 T40a: the taverns' fills played by `EndTurn` alone to day 29, the pool after
             // every one, the customised types' records (increment 4's design §78).
-            played_taverns(&setup, game.clone(), rules, &mut peaks.14)
+            played_taverns(&setup, played(&game), rules, &mut peaks.14)
                 .map_err(|e| format!("taverns: {e}"))?;
             // E09 T19c2: the town events played by `EndTurn` alone (exit criterion 6).
-            played_town_events(&setup, game, rules, &mut peaks.10)
+            played_town_events(&setup, played(&game), rules, &mut peaks.10)
                 .map_err(|e| format!("played: {e}"))?;
             IMPORTED.to_owned()
         }
@@ -967,6 +967,14 @@ fn check(
         Err(e) => return Err(format!("import: {e}")),
     };
     Ok((map.header.version, outcome))
+}
+
+/// A game the census plays by `EndTurn` alone to day 29 (the stock, growth, the taverns, the
+/// town events): endless (E10 decision 26), since the end is not this census's subject and a map
+/// whose players start without a town would end before (E10 T4: the three shipped maps without a
+/// starting town and one more stopped the stock's day-29 draws).
+fn played(game: &GameState) -> GameState {
+    game.clone().endless()
 }
 
 /// E09 T11: the random dwellings tied to a town in a game that builds (ADV-DWL-005): each the
