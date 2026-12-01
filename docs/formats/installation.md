@@ -6026,7 +6026,8 @@ and `movement::reachable_within` take the pits the controller sees
 (`siege::stops`): the moat agrees (BAT-SIE-004); the pits are Q-0002's recorded fix (the quirks
 ledger; BAT-MAG-031, BAT-MAG-032; the test `a_hypnotized_walker_uses_its_controllers_view`,
 `h3-battle/src/tests/pits.rs`). Nothing to change in the rules; the doc comments of
-`pathfinder::stops` and `computer::search_stops` credit 0x4B3290 with the controller's pits.
+`pathfinder::stops` and `computer::search_stops`, which credited 0x4B3290 with the controller's
+pits, say so (2026-12-01).
 
 ### 7.64 Code reading: war machines, the bank battle, the surrender's price (battle inbox, 2026-11-30)
 

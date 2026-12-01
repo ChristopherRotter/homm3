@@ -393,7 +393,8 @@ impl Search {
     }
 
     /// Whether `hex` is one of the walk's stops (the pathfinder's +0x68, 0x4B3290): a pit its
-    /// controller sees or a town's moat, not under the stack at its start; none for a flyer.
+    /// controller sees (the original's its own side's, Q-0002's fix) or a town's moat, not under
+    /// the stack at its start; none for a flyer.
     pub(crate) const fn is_stop(&self, hex: Hex) -> bool {
         self.stops.contains(hex)
     }
@@ -426,9 +427,10 @@ impl Search {
 }
 
 /// The stops of a search for `mover` (the pathfinder's +0x68, which 0x4B3290 marks at every
-/// search's start for its stack): none for a flyer; else the pits its controller sees and a town's
-/// moat (BAT-MAG-032, BAT-SIE-004), not under the stack at its start. [`Search::run`] keeps its
-/// own copy of this code (a call there costs its searches 5 %); `h3-battle-ai`'s test
+/// search's start for its stack): none for a flyer; else the pits its controller sees (0x4B3290
+/// takes its own side's or revealed ones: the controller's are Q-0002's fix) and a town's moat by
+/// its controller (BAT-MAG-032, BAT-SIE-004), not under the stack at its start. [`Search::run`]
+/// keeps its own copy of this code (a call there costs its searches 5 %); `h3-battle-ai`'s test
 /// `the_search_stops_are_the_searchs_own` holds the two together.
 // rule: BAT-MAG-032, BAT-SIE-004
 pub(crate) fn stops(state: &BattleState, field: Field, mover: &Stack) -> HexSet {

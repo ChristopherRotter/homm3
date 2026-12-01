@@ -461,8 +461,9 @@ pub fn reach_map(state: &BattleState, ruleset: &BattleRuleset, id: StackId) -> M
 }
 
 /// The stops of the computer's search for stack `id` (the pathfinder's +0x68, which every search
-/// marks afresh for its stack, 0x4B3290): none for a flyer, else the pits its controller sees and
-/// a town's moat (BAT-MAG-032, BAT-SIE-004), not under the stack. The destination map keeps the
+/// marks afresh for its stack, 0x4B3290): none for a flyer, else the pits its controller sees (the
+/// original's its own side's or revealed ones: the controller's are Q-0002's fix) and a town's
+/// moat (BAT-MAG-032, BAT-SIE-004), not under the stack. The destination map keeps the
 /// last search's (E23 T5b2a, survey slip 30).
 // rule: BAT-AI-020
 pub fn search_stops(state: &BattleState, ruleset: &BattleRuleset, id: StackId) -> HexSet {
