@@ -129,6 +129,7 @@ CENTRE = (9, 8)  # a minimap click puts the clicked tile here in the view
 QUIET = 1.5  # seconds without a change: a walk or a visit is over
 AI_TURN_LIMIT = 240  # seconds a computer player's turn may take before the batch stops (E08 T90)
 STRANGE = 30  # seconds on an unknown screen without a dialog: the batch stops
+ENDED_QUIET = 3  # E10 T5a: seconds off the map once the scenario ended: the step ends there
 
 
 def stamp(spec_path):
@@ -234,19 +235,43 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     dismiss(game)
 
 
-def end_turn(game, mem, events=None):
+def end_turn(game, mem, events=None, battle=None):
     """Ends the current player's turn (key e) and passes the dialogs up to the next human's map;
     returns the new current player. With `events` (E08 T79b) the messages of the new turn's start
-    are recorded there (dismiss)."""
-    player = mem.current_player()
+    are recorded there (dismiss); since E10 T5a (batch GAM-1) also those of the turn's end and of
+    a computer's turn, before its OK (`end_messages`, `end_message_pictures`: GENRLTXT 7 at a
+    player's first End Turn without a town), and a battle a computer's hero opens against a human
+    side (batch GAM-1e's siege) is played as `battle` says (fight; its record in
+    events["battles"], a battle without a plan stops the batch)."""
+
+    def ok(pix):
+        """Plays a battle on the screen or clicks a box's OK (its record kept); whether it
+        acted."""
+        if in_battle(game, pix):
+            if battle is None or events is None:
+                raise RuntimeError("a battle in a computer's turn the step does not plan "
+                                   "(`battle`)")
+            events.setdefault("battles", []).append(fight(game, mem, battle))
+            return True
+        found = find_button(game, "ok", pix)
+        if not found:
+            return False
+        if events is not None and mem.dialog():
+            events.setdefault("end_messages", []).append(message_record(mem))
+            events.setdefault("end_message_pictures", []).append(pictures_text(mem))
+        click_button(game, "ok", found[0])
+        return True
+
+    # E10 T5a (batch GAM-1a): with one human left, End Turn comes back to it on the next day (the
+    # computer's turn played inside, its colour never current): the date's change ends the wait.
+    player, today = mem.current_player(), absolute_day(mem)
     game.key("e", 0.5)
     end = time.monotonic() + 60
-    while mem.current_player() == player:
+    while mem.current_player() == player and absolute_day(mem) == today:
         if time.monotonic() > end:
             raise TimeoutError("the turn did not end")
-        found = find_button(game, "ok")
-        if found:
-            click_button(game, "ok", found[0])
+        if ok(game.pixels()):
+            end = time.monotonic() + 60
         time.sleep(0.02)
     # E08 T90 (batch E10a's Tan): a computer player's turn is played by the game, which can take
     # less than a poll of 0.2 s; the harness polls every 0.02 s, notes each computer colour it
@@ -266,9 +291,7 @@ def end_turn(game, mem, events=None):
             passed, began = current, time.monotonic()
             if events is not None:
                 events.setdefault("ai_turns", []).append({"player": passed})
-        found = find_button(game, "ok")
-        if found:
-            click_button(game, "ok", found[0])
+        ok(game.pixels())
         time.sleep(0.02)
     dismiss(game, mem=mem, events=events)
     return mem.current_player()
@@ -1340,6 +1363,14 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
         pix = game.pixels()
         if game.matches("adventure", pix) or in_battle(game, pix):
             known = time.monotonic()
+        elif time.monotonic() - known > ENDED_QUIET and mem.scenario_end()[0]:
+            # E10 T5a (batch GAM-1's GAM-1-5, GAM-1-6): the scenario ended (0x6972B8) and its
+            # boxes are passed: the won or lost screen shows (the shell's, E27): the step ends
+            # there, the screen dumped (`ended`; the recipe's last step).
+            game.dump(game.out / "ended.xwd")
+            ended, result = mem.scenario_end()
+            events["ended"] = f"result {result} (the display: <out>/ended.xwd)"
+            return observe(mem, index), events
         elif time.monotonic() - known > STRANGE:
             bad = game.out / "not-adventure.xwd"
             game.dump(bad)
@@ -2007,7 +2038,8 @@ def cast_text(cast, part, mem):
         return "no cast"
     if part in ("book", "dialog"):
         return cast[part]
-    if part in ("button", "view"):
+    if part in ("button", "view", "town_gate", "town_gate_items"):
+        # E10 T5a: Town Portal's town list (`town_gate`: its texts, labelled; its items' ids).
         return cast.get(part, "none")
     if part == "listed":
         if "listed" not in cast:
@@ -2102,6 +2134,16 @@ def cast_on_map(game, mem, name, plan):
             kind = screen_kind(mem)
             cast["view"] = (kind if kind not in ("other", None) else
                             hex(shown["vtable"]) if shown else "none")
+            if shown and shown["vtable"] == TOWN_GATE_VTABLE:
+                # E10 T5a (batch GAM-1c's GAM-1-4): Town Portal's town list
+                # (town_gate_dialog_create 0x5C1AB0, observed vtable 0x642E30): its texts by
+                # line, labelled (a town's name `[TOWNNAME:n]`, ADR-0009), its items' ids, and
+                # the screen dumped, before the harness closes it (Escape: no cast).
+                cast["town_gate"] = " / ".join(
+                    h3lod.label(line) or "''" for line in mem.dialog_text().split("\n")) or "none"
+                cast["town_gate_items"] = ", ".join(
+                    str(item["id"]) for item in mem.dialog_items())
+                game.dump(game.out / "town-gate.xwd")
     game.move(*PARK)
     for _ in range(6):
         cast_quiet(game, mem, obs, index)
@@ -2178,6 +2220,8 @@ SCREEN_KINDS = {0x63A5E4: "map", 0x63D528: "battle", 0x63EAE8: "hero", 0x642428:
 # (`unknown_screens`). The level-up dialog's vtable 0x63FE60 (level_up_dialog 0x4F8880 sets it;
 # noted unknown by TWN-1-3b's first runs) is named `level_up`.
 TOWN_SCREEN_VTABLE = 0x64372C
+# E10 T5a (batch GAM-1c): Town Portal's town list (town_gate_dialog_create 0x5C1AB0), observed.
+TOWN_GATE_VTABLE = 0x642E30
 TOWN_SCREEN_KEY = "Return"
 SCREEN_KINDS[TOWN_SCREEN_VTABLE] = "town"
 # E08 T90 (batches E10a, E10b): the hire dialog of a dwelling or Refugee Camp (H3RecruitMgr,
@@ -3738,6 +3782,10 @@ def tavern_value(mem, what, obs):
                          for k, t in enumerate(offers))
     if m := re.match(r"offer:([a-z]+):([01])(?::(.+))?$", what):
         t = mem.player(COLOURS.index(m.group(1)))["offers"][int(m.group(2))]
+        if t >= 0 and m.group(3) == "pool":
+            # E10 T5a (batch GAM-1b's GAM-1-3): the offered type's pool state (a defeated
+            # player's offers freed, survey E10-teams.md §3 step 8).
+            return pool_state_text(mem.pool()[t])
         return "empty" if t < 0 else hero_value(mem, mem.hero(t), m.group(3) or "offer")
     if m := re.match(r"heroes:(" + "|".join(COLOURS) + r")$", what):
         # The player's heroes on the map (player +0x1, the list: a garrison hero is off it).
@@ -4095,6 +4143,15 @@ def dwelling_text(mem, x, y, z=0, part=None):
 def teams_text(mem):
     """The players' team bytes (E08 T90; game +0x1F879, by colour): `red 0, blue 0, tan 2, ...`."""
     return ", ".join(f"{COLOURS[c]} {t}" for c, t in enumerate(mem.teams()))
+
+
+def player_text(mem, colour, part=None):
+    """A player's standing (E10 T5a, batch GAM-1; h3mem.player_standing): `heroes 1; towns 0; days 7;
+    out 0; human 1`, or one part's number."""
+    got = mem.player_standing(colour)
+    if part:
+        return str(got[part])
+    return "; ".join(f"{k} {got[k]}" for k in ("heroes", "towns", "days", "out", "human"))
 
 
 def objects_text(mem, x0, y0, x1, y1, z=0):
@@ -4554,11 +4611,13 @@ def hint_at(game, mem, x, y, level=0):
     return {**shown, "parts": text_parts(mem, text, (x, y, level))}
 
 
-def popup_at(game, mem, x, y, level=0):
+def popup_at(game, mem, x, y, level=0, dump=None):
     """The text of the window a right click on tile (x, y) shows (E08 T90, E10-10; the button
     held while the screen is read, then released, as `right_click`): {opened, record, parts}:
     whether a dialog opened over the map, the record h3lod identifies its text as (`?`) and
-    `text_parts`. A message left after the release is closed by its OK."""
+    `text_parts`. A message left after the release is closed by its OK. Since E10 T5a (batch
+    GAM-1c: a hero's popup draws its army's counts outside its text items) `dump` names the
+    screen dumped while the window shows (`<out>/<dump>.xwd`, for an agent to look at)."""
     try:
         hover(game, mem, x, y, level)
     except ValueError:
@@ -4571,6 +4630,8 @@ def popup_at(game, mem, x, y, level=0):
     opened = shown is not None and shown["at"] != before
     text = mem.dialog_text() if opened else ""
     record = (h3lod.identify(text) or "?") if opened else None
+    if dump:
+        game.dump(game.out / f"{dump}.xwd")
     h3drive.run("xdotool", "mouseup", "3")
     game.move(*PARK)
     quiet_screen(game)
@@ -4975,6 +5036,17 @@ def value(obs, what, mem):
         return str(dialog[part])
     if what == "messages":
         return ", ".join(obs.get("messages", [])) or "none"
+    # E10 T5a (batch GAM-1): an end-turn step's messages before the next human's turn (the
+    # turn's end's and the computer players' turns'), with their pictures.
+    if what == "end_messages":
+        return ", ".join(obs.get("end_messages", [])) or "none"
+    if what == "ended":
+        # E10 T5a: a walk that ended the scenario (settle's ENDED_QUIET): its result.
+        return obs.get("ended", "no")
+    if what == "end_message_pictures":
+        return "; ".join(f"{m}: {p}" for m, p in zip(obs.get("end_messages", []),
+                                                     obs.get("end_message_pictures", []))
+                         if p != "none") or "none"
     # E08 T57: the step's level-up dialogs in one line (`level 2: Wisdom or Logistics, took left
     # (Wisdom)`), a player's treasury (`30 wood, …, 30900 gold`) and how many of the game's
     # Universities offer a skill (`offering:Necromancy`: `2 of 30`).
@@ -5341,6 +5413,17 @@ def value(obs, what, mem):
                              m.group(4))
     if what == "teams":
         return teams_text(mem)
+    # E10 T5a (batch GAM-1): a player's record (`player:<colour>[:<part>]`: the heroes on the map
+    # +0x1, the towns +0x3E, the days without a town +0x3D, out of the game, the human flag),
+    # the current player and whether the scenario ended (with its result).
+    if m := re.match(r"player:([a-z]+)(?::(heroes|towns|days|out|human))?$", what):
+        return player_text(mem, COLOURS.index(m.group(1)), m.group(2))
+    if what == "current":
+        current = mem.current_player()
+        return COLOURS[current] if 0 <= current < len(COLOURS) else str(current)
+    if what == "game:ended":
+        ended, result = mem.scenario_end()
+        return f"yes (result {result})" if ended else "no"
     # E08 T110 (batch E12b): a Fountain of Fortune's tile word (`fountain:x,y`: the value, bits
     # 13 to 16 signed, and the team bits 5 to 12) and a Magic Spring's entrance (`spring:x,y`:
     # bit 6 full), each the tile's own word (h3mem.tile_word; under a hero standing there).
@@ -6064,7 +6147,19 @@ def batch(recipe_path, map_path=None, out=None):
                 # E08 T79b: the new turn's messages (`messages`, `message_pictures`) and every
                 # player's resources after it, for the step's `record` and `note`.
                 obs = {"end_turn": True, "messages": [], "message_pictures": []}
-                obs["player"] = end_turn(game, mem, obs)
+                # E10 T5a (batch GAM-1d's GAM-1-7): `only_if = { current = "<colour>" }` ends the
+                # turn only while that colour plays (a player eliminated in its own turn: the
+                # turn passed at once, or End Turn alone left); else its fields read `not played`.
+                only = step.get("only_if")
+                if only is not None and (not isinstance(only, dict) or set(only) != {"current"}):
+                    raise ValueError(f"an end-turn step's `only_if = {only!r}`: "
+                                     "{ current = \"<colour>\" }")
+                if only and mem.current_player() != COLOURS.index(only["current"]):
+                    obs["skipped"] = (f"not played: {COLOURS[mem.current_player()]} plays, "
+                                      f"not {only['current']}")
+                    obs["player"] = mem.current_player()
+                else:
+                    obs["player"] = end_turn(game, mem, obs, step.get("battle"))
                 # E08 T110 (batch E12b): `to_day = <n>` ends turns until the recipe's first
                 # player's turn of the game's day n (from 1; month, week and day: 28 a month);
                 # the messages of every turn passed kept.
@@ -6193,7 +6288,8 @@ def batch(recipe_path, map_path=None, out=None):
                                          for tile in step["popup"]]
                         obs["popup"] = obs["popups"][0]
                     elif "popup" in step:
-                        obs["popup"] = popup_at(game, mem, *step["popup"])
+                        obs["popup"] = popup_at(game, mem, *step["popup"],
+                                                dump=step.get("popup_dump"))
                 elif "key" in step and "repeat" in step:
                     # E08 T100b (batch E11b): the key again and again, a row each (presses).
                     obs = presses(game, mem, step["hero"], step["key"], step["repeat"],

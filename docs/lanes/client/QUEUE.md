@@ -18,6 +18,13 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
   chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the

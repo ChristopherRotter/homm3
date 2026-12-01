@@ -4,22 +4,20 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 27, the next 28; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; its decisions 1 to 29, the next 30; increment 1's design note `E10-design.md`, its rounds T2 to T7 in §20). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T5 — batch GAM-1** (round 5; design note `E10-design.md` §19; decision 18)
+**E10 T6 — the hand-over, the env's terminal, the end's replays** (round 6; design note `E10-design.md`
+§14, §16, §17; decisions 15, 28, 30; **in progress** on `adventure/e10-t6`, 2026-12-01)
 
-- **T5a** (`adventure/e10-t5a`; `h3-experiment`'s writer, `cross-lane` if a field is needed, the
-  battle lane's consent asked): the batch's maps, an allied hot seat with the eight rows' layouts
-  (§19: rows GAM-1-1 to -6 as survey §10, -7 a human losing its last hero in its own turn, -8 the
-  siege of an ally's visitor), colours started without a town or a hero where the rows need them;
-  the recipes for the capture harness.
-- **T5b** (needs the user's PC and the original): the run on the harness, two runs a row, scored
-  against the readings (survey §2 to §4, §6.1); a verdict against a reading moves its rule in T6.
-- **Inputs:** the design note §19, the survey §10; `docs/experiments/README.md`; the adventure
-  lane's `TRAPS.md` (an experiment's map and template from one compile, explored tiles).
-- **Depends on:** T4 merged. **Then:** T6 (the hand-over, the env's terminal with the env no longer
-  endless, the end's replays on the three shipped maps without a starting town, batch GAM-1's
-  outcome), T7 (the audit).
+- **T6a**: `SystemCommand::HandOver` (GAM-END-008), protocol v93 (`cross-lane`), the replay word
+  `hand-over` and adventure replay format v33.
+- **T6b**: the env's terminal (`h3-sim`, `cross-lane`; the env no longer endless but for the
+  fixtures' workloads), the end's golden replays on the three shipped maps without a starting town
+  (checked against batch GAM-1's row 1: survey `E10-teams.md` §10.1), an allied, a conquest and a
+  no-human replay, §17's properties, a game played to its end baselined; batch GAM-1's rules marked
+  `verified` (T5's outcome: GAM-TEM-001 to -004, GAM-END-001 to -006, ADV-OWN-004).
+- **Then:** T7 (the audit against the ten exit criteria; the ADR amendments as built, `shared/`;
+  increment 1 closed; increment 2's survey queued).
 
 ## Inbox
 

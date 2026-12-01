@@ -42,6 +42,13 @@ T7.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): from E09 T69 a team's explored tiles can be lost (the Cover of Darkness hides a disc
   of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
