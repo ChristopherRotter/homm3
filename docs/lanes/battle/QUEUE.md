@@ -14,6 +14,11 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
 
+- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3`, docs and two comments; **for your information; nothing to do**):
+  E31 T3c will add the original's building ids (0 to 43) to `h3-harvest`'s town writer
+  (`cross-lane`, the user's consent, AI-Q46): one harvested field per building in the packs'
+  `towns.toml`, which the town lane owns; the harvester's `--check` stays green with the packs
+  regenerated in the same pull request.
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
   do now**): E09 T66 (`cross-lane`) adds the town part v11's building roles (`visit_primary`,
   `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover`, `necromancy`) and the

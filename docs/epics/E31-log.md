@@ -1155,3 +1155,37 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
 - **Gates:** the scoped verify passed in parts across the restarts (coverage 100 %, determinism,
   `computer-turns-towns-36` +0.05 % in the bench-check); the harness's check (23 steps) twice.
   The original's runs stay uncommitted (ADR-0009).
+
+## T3 — increment 2's checkpoint and increment 3's refinement (2026-12-01, increment 3)
+
+- **The checkpoint** (AI-Q46, the user present): increment 2 accepted as closed, its stubs as they
+  stand (AI-STUB-3, -4, -12 and -26 lifted in increment 3; -24 and -25 the adventure lane's
+  decisions, E08), the slips ported as read until AI-QUIRK-1 (increment 4).
+- **The measurement** (`docs/exe/map.toml`'s sizes of the functions each part ports, at about 2.7
+  bytes an instruction): the trades and the plan's run with the formation 3.7 KB (1 360
+  instructions), the defence recruits and the join without room 0.5 (180), the build choice 4.4
+  (1 620), the hires, the allies' shares and the middle 6.2 (2 310), the town visit 4.4 (1 610),
+  the visit's artifacts and the merchants 2.3 (840): about 21 KB, 7 900 instructions, a third of
+  increment 2's 26 000. `ai_army_purchase_step` 0x42D420 and the army plans are T2g's; their
+  trades' flag is T3a's.
+- **What the engine has** (2026-12-01): `TownCommand::Build`, `Recruit`, `Heroes` (the visitor
+  and the garrison), `Hire`, `BuySpellBook`, `Market` (E09 increment 6: the Marketplace's and the
+  Artifact Merchants' trades, the transfer), `BuyWarMachine`, `BuildBoat`, `University`;
+  `Manage::Army`, `Formation`, `Artifact`, `Dismiss`. Missing: a hero's creature upgrade in a
+  town and the visit-once buildings (E09 increment 7, refined; T64 to T72), the Grail (increment
+  8), the victory conditions (E10 increment 2). Teams and defeated players exist (E10 T3a, T4).
+- **The building ids:** the town pack's records list the buildings in their own order (the
+  Castle's index 21 the Colossus, the original's 26; its dwellings from index 22, the original's
+  30), and every building's `key`, `name` and `slot` are hashed in the town part, so a new field
+  moves the part's hash. The user's choice (AI-Q46): a harvested field, built `cross-lane` by the
+  ai lane at T3c's start; the town lane (its pack, its increment 7's planned part v11) and the
+  battle lane (`h3-harvest`) told in their inboxes.
+- **The cut** (AI-Q46): T3a to T3g in the epic file, by dependency (the trades and the purchases
+  that every later task pays through; the defence recruits; the build choice; the hires and the
+  middle; the visit; its artifacts; trace T-C), about one session each.
+- **Also:** the two comments E10 T4 made stale (`computer/plan/danger.rs`, `computer/start.rs`: a
+  defeated player's heroes leave the map for the pool); the inbox's absorbed and review-only notes
+  moved to `QUEUE-ARCHIVE.md`; `shared/e31-i3` (#1283): a scoped verify runs only its own
+  packages' `original_data` examples (the rmg and town lanes' notes: `h3-sim`'s sweep took about an
+  hour in every lane's local verify), the README's row, the workload's row in `benches/README.md`,
+  ADR-0030's notes on points 4 and 6.
