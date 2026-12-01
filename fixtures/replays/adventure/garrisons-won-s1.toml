@@ -17,13 +17,13 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xe9292d6cae2e85e4",
-    "0xbee3f2446750e00d",
-    "0xdba17a7a7b88a331",
+    "0x83d690489b1360c4",
+    "0x8b53899f4f299a32",
+    "0x069ee13138fff04e",
 ]
 
 [replay]
-format = 31
+format = 32
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -42,14 +42,14 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x2f61a695365759ba"
+ruleset_hash = "0x7cb49b851afd2cea"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 42
+game_state_hash_version = 43
 adventure_state_hash_version = 31
 checkpoint_every = 5
 
@@ -60,7 +60,7 @@ import_version = 30
 
 [result]
 day = 2
-final_hash = "0xef0b550e5d9e36db"
+final_hash = "0x3685b8318102d1e9"
 
 [[players]]
 colour = 0

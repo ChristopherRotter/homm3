@@ -12,7 +12,24 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
-- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). `h3-server`'s `record.rs` pin was substituted. A branch of yours pinning the old hash needs the same substitution.
+- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). `h3-server`'s `record.rs` pin was substituted. A branch of yours pinning the old hash needs the same substitution.
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
+  E10 decision 25; **in your paths, for your review; yours next: a hosted game's end**): games end
+  (GAM-END-001 to -007). **Protocol v92** (`h3-protocol`): the events `LastTownLost`, `DaysLeft`,
+  `PlayerDefeated`, `GameOver`, the adventure event `ObjectFreed`, the rejections
+  `GameReject::{Defeated, GameOver}`, the types `Defeat`, `DefeatReason`, `GameResult`, `EndReason`,
+  the fields `Player::{human, defeated}`, `GameObservation::{days_without_town, result}`,
+  `ThievesGuild::of` (the players shown; places by position in it, a defeated player no row); the
+  fold keeps them (the days: 7 at `LastTownLost`, lowered at the viewer's own `TurnEnded`, a small
+  gap noted in E10's log for a town lost after the viewer ended its turn in a simultaneous group).
+  `GameSession::start_endless` and `reopen_endless` (the fixtures' switch, E10 decision 26: the golden
+  replays recorded endless replay through the session); `h3-server`'s `record` and `measure` follow
+  the replay's `endless`, `whole.rs` writes `endless: false`; `tests::record`'s army-dialog hashes
+  updated (game state hash v43). **For you:** a hosted whole game now ends at `GameOver` (every
+  command refused after it; "a whole game never ends before E10" no longer holds); `whole::restored`
+  ignores a journal whose start replay is endless (no hosted journal is: a journal of one would
+  diverge at its checkpoints rather than be refused); the hand-over (`SystemCommand::HandOver`) is
+  E10 T6's.
 - 2026-11-28 (the adventure lane, E10 T3b2, `adventure/e10-t3b2`, `cross-lane`; **in your paths,
   mapped; for your review**): **protocol v91** (`lib.rs`' line; E09 T59b2 took v90): the team's
   views (GAM-TEM-004): `Player::team`; `HeroInfo::army` for every hero of the viewer's allies (no

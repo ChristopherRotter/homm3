@@ -735,6 +735,15 @@ pub enum GameReject {
         /// The ally's hero.
         hero: u16,
     },
+    /// A system command for a defeated player (`h3_game::GameCommandError::Defeated`,
+    /// GAM-END-003; E10 T4, v92): it acts no more.
+    Defeated {
+        /// The player.
+        player: u8,
+    },
+    /// The game is over (`h3_game::GameCommandError::GameOver`, GAM-END-007; E10 T4, v92):
+    /// every command and system command is refused.
+    GameOver {},
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in

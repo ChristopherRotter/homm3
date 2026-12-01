@@ -141,6 +141,13 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| (&a.players, &a.turn_group) == (&b.players, &b.turn_group),
     },
+    // E10 T4 (v92): the viewer's days without a town and the game's result (each player's defeat
+    // is among the turns').
+    Part {
+        name: "the end",
+        stubs: &[],
+        agree: |a, b| (a.days_without_town, a.result) == (b.days_without_town, b.result),
+    },
     Part {
         name: "treasury",
         stubs: &[],
@@ -525,7 +532,7 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
     let mut runs = 0;
     golden(|name, rules, setup, replay| {
         let name = name.to_string();
-        let mut state = GameState::new(rules, setup, replay.seed).unwrap();
+        let mut state = replay.new_game(rules, setup).unwrap();
         let viewers: Vec<Viewer> = (0..=u8::MAX)
             .take(state.players())
             .map(|p| Viewer::Player(PlayerId::new(p)))
@@ -770,6 +777,165 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
     assert_eq!(v.turn_group, [0, 1]);
     assert_eq!(v.events_today, [4]);
     assert_eq!(v.treasury, [0, 3, 10, 5, 5, 5, 7600]);
+}
+
+/// The game's end (E10 T4, v92): the viewer's days without a town (GAM-END-002) set by
+/// `LastTownLost` and `DaysLeft`, counted down at its turn's end and ended by its capture of a
+/// town; a defeat (GAM-END-003) at the fold's day, after which its turn's end counts nothing down;
+/// an ownable freed, its map garrison's view too; the result (GAM-END-007), which ends the turns
+/// and drops the decisions.
+#[test]
+fn the_fold_keeps_the_days_the_defeats_and_the_result() {
+    // The hand-built view: player 1's, acting alone in its group, on day 30.
+    let mut v = view();
+    v.days_without_town = None;
+    v.result = None;
+    assert_eq!((v.viewer, v.day, &v.turn_group), (1, 30, &vec![1]));
+    // Lost in its own turn: 7, 6 after its turn's end; another's turn end counts nothing down.
+    let days = |v: &mut GameObservation, events: &[GameEvent]| {
+        fold(v, events);
+        v.days_without_town
+    };
+    assert_eq!(
+        days(&mut v, &[GameEvent::LastTownLost { player: 1 }]),
+        Some(7)
+    );
+    let ended = [GameEvent::TurnEnded { player: 1 }];
+    assert_eq!(days(&mut v, &ended), Some(6));
+    let other = [
+        GameEvent::TurnStarted { player: 0 },
+        GameEvent::TurnEnded { player: 0 },
+    ];
+    assert_eq!(days(&mut v, &other), Some(6));
+    // Its turn start tells its days; at 0 its turn's end leaves them.
+    let start = |days| {
+        [
+            GameEvent::TurnStarted { player: 1 },
+            GameEvent::DaysLeft { player: 1, days },
+        ]
+    };
+    assert_eq!(days(&mut v, &start(1)), Some(1));
+    assert_eq!(days(&mut v, &ended), Some(0));
+    assert_eq!(days(&mut v, &start(0)), Some(0));
+    assert_eq!(days(&mut v, &ended), Some(0));
+    // The game's first turn end's check (no check before it), told after the viewer ended its
+    // turn in its group's running turn: the count-down follows at once.
+    v.days_without_town = None;
+    assert_eq!(v.turn_group, [1]);
+    assert_eq!(
+        days(&mut v, &[GameEvent::LastTownLost { player: 1 }]),
+        Some(6)
+    );
+    // Lost in another group's turn: 7, shown at its turn start.
+    v.days_without_town = None;
+    fold(&mut v, &[GameEvent::TurnStarted { player: 0 }]);
+    assert_eq!(
+        days(&mut v, &[GameEvent::LastTownLost { player: 1 }]),
+        Some(7)
+    );
+    // Another's capture leaves them; the viewer's own ends them.
+    let captured = |owner| {
+        adventure(AdventureEvent::TownCaptured {
+            town: 1,
+            anchor: at(2, 1),
+            owner,
+        })
+    };
+    assert_eq!(days(&mut v, &[captured(0)]), Some(7));
+    assert_eq!(days(&mut v, &[captured(1)]), None);
+    // A defeat at the fold's day, a player out of the view's changing nothing; the defeated
+    // viewer's turn's end counts nothing down.
+    let next = [
+        GameEvent::DayStarted { day: 31 },
+        GameEvent::TurnStarted { player: 1 },
+    ];
+    fold(&mut v, &next);
+    v.days_without_town = Some(2);
+    let defeated = |player, why| GameEvent::PlayerDefeated { player, why };
+    let before = v.clone();
+    fold(&mut v, &[defeated(9, DefeatReason::NoHeroNoTown)]);
+    assert_eq!(v, before);
+    fold(&mut v, &[defeated(1, DefeatReason::DaysOut)]);
+    let out = Defeat {
+        day: 31,
+        why: DefeatReason::DaysOut,
+    };
+    assert_eq!(v.players[1].defeated, Some(out));
+    assert_eq!(days(&mut v, &ended), Some(2));
+    assert!(!v.players[1].acting);
+    fold(&mut v, &[defeated(0, DefeatReason::NoHeroNoTown)]);
+    let gone = Defeat {
+        day: 31,
+        why: DefeatReason::NoHeroNoTown,
+    };
+    assert_eq!(v.players[0].defeated, Some(gone));
+    // Its ownables freed: a guarded mine with what its owner's team sees of it, a Shipyard and a
+    // map garrison (the viewer's, type 33 at (9, 4, 0)): no team's now, their guards' hint kept;
+    // one the view does not hold changes nothing.
+    let anchor = at(9, 4);
+    let hint = |army| Guards {
+        creature: Some(8),
+        count_word: 2,
+        army,
+    };
+    v.adventure.objects = vec![
+        Object {
+            owner: Some(1),
+            production: Some(Amount {
+                resource: 0,
+                amount: 2,
+            }),
+            guards: Some(hint(Some(vec![stack(0, 9)]))),
+            ..object(5, at(1, 0), 0, 0)
+        },
+        Object {
+            owner: Some(1),
+            boat_tile: Some(at(2, 2)),
+            ..object(6, at(2, 0), 0, 0)
+        },
+        Object {
+            owner: Some(1),
+            ..object(33, anchor, 0, 0)
+        },
+    ];
+    let freed = |object_type, anchor| {
+        adventure(AdventureEvent::ObjectFreed {
+            object_type,
+            anchor,
+        })
+    };
+    let before = v.clone();
+    fold(&mut v, &[freed(5, at(3, 3))]);
+    assert_eq!(v, before);
+    fold(
+        &mut v,
+        &[freed(5, at(1, 0)), freed(6, at(2, 0)), freed(33, anchor)],
+    );
+    let neutral = |o: &Object| (o.owner, o.production, o.boat_tile);
+    let objects = &v.adventure.objects;
+    assert!(objects.iter().all(|o| neutral(o) == (None, None, None)));
+    assert_eq!(objects[0].guards, Some(hint(None)));
+    let garrison = v
+        .garrisons
+        .iter()
+        .find(|g| (g.object_type, g.anchor) == (33, anchor));
+    assert_eq!(garrison.map(|g| g.owner), Some(None));
+    // The result: the turns ended, the decisions and the battle dropped, the group kept.
+    v.players.iter_mut().for_each(|p| p.acting = true);
+    v.decision = Some(Decision::Meeting { heroes: [4, 7] });
+    assert!(v.battle.is_some());
+    let group = v.turn_group.clone();
+    let result = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    fold(&mut v, &[GameEvent::GameOver { result }]);
+    assert_eq!(v.result, Some(result));
+    assert!(v.players.iter().all(|p| !p.acting));
+    assert_eq!(
+        (&v.decision, &v.battle, &v.turn_group),
+        (&None, &None, &group)
+    );
 }
 
 #[test]
@@ -2733,7 +2899,7 @@ fn a_hire_folds_as_observe_shows_it() {
     let mut hired = 0;
     for name in names {
         let (rules, setup, replay) = one(name);
-        let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+        let mut state = replay.new_game(&rules, &setup).unwrap();
         for (actor, command) in &replay.commands {
             let h3_game::Actor::Player(player) = *actor else {
                 apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new()).unwrap();
@@ -2793,7 +2959,7 @@ fn a_dismissal_folds_as_observe_shows_it() {
     let mut dismissed = 0;
     for name in names {
         let (rules, setup, replay) = one(name);
-        let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+        let mut state = replay.new_game(&rules, &setup).unwrap();
         for (actor, command) in &replay.commands {
             let h3_game::Actor::Player(player) = *actor else {
                 apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new()).unwrap();

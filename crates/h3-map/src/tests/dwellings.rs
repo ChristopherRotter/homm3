@@ -13,6 +13,7 @@ use h3_game::{Actor, GameCommand, GameState, apply};
 
 use super::economy::{hero, read_back};
 use super::import::{self as raw_import, ROE, SOD, object};
+use super::play::endless_without_towns;
 use crate::import::codes;
 use crate::model::{Bits, Body, RandomDwelling, RawMap, TownBody};
 use crate::writer as w;
@@ -684,7 +685,7 @@ fn red_plays_blue_s_dwelling_as_an_ally_s_on_batch_e10_s_map() {
         );
         let at = setup.heroes.iter().position(|h| h.owner == red).unwrap();
         setup.heroes[at].pos = Pos::new(entrance.x, entrance.y + 1, 0);
-        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
         let heroes = state.adventure().heroes();
         let hero = heroes.iter().find(|h| h.owner == red).unwrap().id;
         let path = vec![entrance];

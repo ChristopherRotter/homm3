@@ -500,7 +500,8 @@ fn replayed(
     if replay.checkpoints.len() != replay.commands.len().checked_div(every).unwrap_or(0) {
         return Err(ReplayError::CheckpointCount);
     }
-    let mut state = GameState::new(rules, setup, replay.seed).map_err(ReplayError::Setup)?;
+    // E10 T4 (decision 26): the replay's game as recorded, endless when it was.
+    let mut state = replay.new_game(rules, setup).map_err(ReplayError::Setup)?;
     let mut checkpoints = replay.checkpoints.iter();
     for (i, (actor, command)) in replay.commands.iter().enumerate() {
         apply(&mut state, rules, *actor, command.clone(), &mut NoopSink)

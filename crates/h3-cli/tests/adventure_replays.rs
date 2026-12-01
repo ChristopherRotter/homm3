@@ -154,6 +154,18 @@
 //! import v20: a random dwelling tied to a town typed; none of the maps holds one) moved the
 //! fifty-five replays' `import_version` alone, which this test confirms.
 //!
+//! **The fixtures' switch** (E10 T4, decision 26; replay format v32, game state hash v43): the E08
+//! fixture maps start their players without a town or with nothing, so the game's end
+//! (GAM-END-001 to -005) stops many of their games before the replay's last command. Such a
+//! replay is recorded with `--endless` (`h3 adventure run … --endless --script <replay> --record
+//! <replay>`; `endless = true` in its `[replay]`): the game runs every check and keeps the days
+//! but defeats nobody and never ends, and `verify` builds it so. E10 T4 re-recorded all 130 from
+//! their own commands, each first without the flag and, when the end stopped it ("the game is
+//! over"), with it: 44 endless, every random-play replay of the E08 maps and the scripted
+//! `bonuses-spring-s1`, `bonuses-stables-s1`, `dwellings-camp-s1` and `economy-windmill-s1`;
+//! only `format`, `game_state_hash_version`, the checkpoints, the final hash and the new key
+//! moved.
+//!
 //! **Scripted** (E08 T52, increment 6: the random agent manages nothing), on the generated
 //! `fixtures/maps/e08-army-12.h3m` (red's Valeska, hero 0, with a full army and twelve artifacts
 //! in her backpack; her mate Caitlin, hero 2, east of her with expert Scholar, advanced Wisdom,

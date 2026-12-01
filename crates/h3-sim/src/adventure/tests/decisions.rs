@@ -251,14 +251,20 @@ fn a_reset_chooses_the_difficulty() {
         difficulty: 0,
         ..GameSetup::clone(&DUEL_SETUP)
     };
-    assert_eq!(e.state(), &GameState::new(&FAITHFUL, &easy, 2).unwrap());
+    assert_eq!(
+        e.state(),
+        &GameState::new(&FAITHFUL, &easy, 2).unwrap().endless()
+    );
     assert_eq!(e.difficulty(), 0);
     let total = |treasury: Vec<u32>| treasury.iter().sum::<u32>();
     assert!(total(e.observation(RED).treasury) > total(normal.clone()));
     e.step(RED, Action::end_turn()).unwrap();
     e.reset(1).unwrap();
     assert_eq!((e.difficulty(), e.steps()), (0, 0));
-    assert_eq!(e.state(), &GameState::new(&FAITHFUL, &easy, 1).unwrap());
+    assert_eq!(
+        e.state(),
+        &GameState::new(&FAITHFUL, &easy, 1).unwrap().endless()
+    );
     let hash = e.state_hash();
     assert_eq!(
         e.reset_with_difficulty(3, 5),
@@ -306,6 +312,7 @@ fn a_replay_records_the_answers_and_the_difficulty() {
         seed: 1,
         difficulty: 0,
         players: Vec::new(),
+        endless: true, // the env's game (endless until E10 T6)
         commands,
         checkpoint_every: 2,
         checkpoints: Vec::new(),
@@ -316,7 +323,7 @@ fn a_replay_records_the_answers_and_the_difficulty() {
         difficulty: h3_game::DEFAULT_DIFFICULTY,
         ..GameSetup::clone(&setup)
     };
-    let mut state = GameState::new(&FAITHFUL, &setup, 1).unwrap();
+    let mut state = replay.new_game(&FAITHFUL, &setup).unwrap();
     for (i, (actor, command)) in replay.commands.iter().enumerate() {
         apply(
             &mut state,

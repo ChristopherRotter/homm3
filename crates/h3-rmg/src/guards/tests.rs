@@ -66,6 +66,7 @@ fn creature(faction: i32, level: i32, ai: i32, counts: [i32; 2]) -> GuardCreatur
         faction,
         level,
         ai_value: ai,
+        growth: 0,
         counts,
     }
 }

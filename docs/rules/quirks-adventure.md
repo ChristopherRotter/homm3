@@ -727,3 +727,42 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: no guards after a draw in every profile
 - Regression test: `crates/h3-adventure/src/state/tests/mines.rs`, `a_mine_battle_s_end_keeps_the_survivors_or_flags_the_mine_after_the_levels` (since E08 T84a)
 - Decided by / date: the user 2026-11-25 (E08 decision 419; the map-client lane's inbox note); recorded by E08 T144a1, no code change
+
+### ADV-QUIRK-59 — The last town's warning only to the player in turn
+- Class: harmless, accepted (no flag; E10 decision 12; A-55)
+- Context / rules affected: game, GAM-END-002 (the seven days); the clients' boxes
+- Original behavior: the check's GENRLTXT 7 ("…you have lost your last town. If you do not conquer another town in the next week, you will be eliminated.") is shown only when its colour is a human here and the current player (`scenario_condition_met` 0x4F2CE0, `player_id_is_human_here` 0x4CE970); a town is captured only in an enemy's turn, so only a colour that starts without a town sees it (at its first End Turn); one whose last town is captured learns of the days from its next turn start's ArrayTxt 128 ("you only have 7 days left").
+- Intended/expected behavior: as the original: the engine tells the fact whenever it happens (`LastTownLost` to the player, `DaysLeft` at each of its turn starts); the clients (the shell, the map client) show GENRLTXT 7 only when the player is the one acting.
+- Impact: none on play: a message's moment; the same seven turns.
+- Community status: not documented.
+- Sources: code reading (survey `E10-teams.md` §2); recorded by the map client lane's `game-week` (a start without a town warned at the first End Turn).
+- Flag: none (the clients' rule)
+- Defaults: as the original in every profile
+- Regression test: `crates/h3-game/src/tests/end.rs`, `a_player_without_a_town_is_defeated_after_seven_of_its_own_turns` and `a_town_lost_sets_the_days_at_the_captures_check_and_one_taken_clears_them` (the events the clients' rule reads)
+- Decided by / date: the user 2026-11-27 (ADV-Q65, E10 decision 12); built and recorded by E10 T4
+
+### ADV-QUIRK-60 — A human banished by the days told in the third person
+- Class: harmless, accepted (no flag; E10 decision 12; A-56)
+- Context / rules affected: game, GAM-END-002, GAM-END-003; the clients' boxes
+- Original behavior: GENRLTXT 8 ("…your heroes abandon you, and you are banished from this land.") needs the colour to be a human here and the current player, but the days reach 0 at the colour's own turn's end, after that turn's own check, and the next check is another colour's: in a single scenario or the hot seat the banished human is always told GENRLTXT 9 ("%s's heroes have abandoned him…") with its own name, as any other player.
+- Intended/expected behavior: as the original: the engine tells `PlayerDefeated { why: DaysOut }` to every player; the clients show GENRLTXT 8 to the defeated player only when it is the one acting (in practice never), else GENRLTXT 9.
+- Impact: none on play: the text of a box.
+- Community status: not documented.
+- Sources: code reading (survey `E10-teams.md` §2).
+- Flag: none (the clients' rule)
+- Defaults: as the original in every profile
+- Regression test: `crates/h3-game/src/tests/end.rs`, `a_player_without_a_town_is_defeated_after_seven_of_its_own_turns` (the defeat at another player's check)
+- Decided by / date: the user 2026-11-27 (ADV-Q65, E10 decision 12); built and recorded by E10 T4
+
+### ADV-QUIRK-61 — No check at the game's first turn's start
+- Class: harmless, accepted (no flag; E10 decision 13; A-57)
+- Context / rules affected: game, GAM-END-006 (the check's moments)
+- Original behavior: `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`'s check, so the game's first turn starts unchecked: a colour that starts without a town is warned (and its seven days set) at its first End Turn's check, not at the start (Knee Deep in the Dead, Pirates!, Adventures of Jared Haret).
+- Intended/expected behavior: as the original: building the game checks nothing and the first turn's start runs no check; every later human turn start does.
+- Impact: none on play: the same seven turns.
+- Community status: not documented.
+- Sources: code reading (survey `E10-teams.md` §4.1); recorded by the map client lane (E24 M4: a map's first End Turn shows the first GENRLTXT 7).
+- Flag: none (as the original)
+- Defaults: as the original in every profile
+- Regression test: `crates/h3-game/src/tests/end.rs`, `the_games_first_turn_start_runs_no_check`
+- Decided by / date: the user 2026-11-27 (ADV-Q65, E10 decision 13); built and recorded by E10 T4

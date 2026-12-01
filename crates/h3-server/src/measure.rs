@@ -181,7 +181,7 @@ pub fn run(options: &Options, meter: &dyn Meter) -> Result<(Played, Vec<Mark>), 
     let (built_bytes, build_secs, hash) = {
         let before = meter.live();
         let clock = Instant::now();
-        let state = GameState::new(&offer.rules, &offer.setup, replay.seed)
+        let state = (replay.new_game(&offer.rules, &offer.setup))
             .map_err(|e| err("the build", &format_args!("{e:?}")))?;
         let secs = clock.elapsed().as_secs_f64();
         let bytes = meter.live().saturating_sub(before);
@@ -287,6 +287,8 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
         difficulty: env.difficulty(),
         // None: the offer's setup, which the measure verifies against.
         players: Vec::new(),
+        // The env's game: endless until E10 T6 gives the env its terminal.
+        endless: env.state().is_endless(),
         commands,
         checkpoint_every: options.checkpoint_every,
         checkpoints,
@@ -305,7 +307,7 @@ fn cuts(
 ) -> Result<Vec<Cut>, Error> {
     let before = meter.live();
     let clock = Instant::now();
-    let mut state = GameState::new(&offer.rules, &offer.setup, replay.seed)
+    let mut state = (replay.new_game(&offer.rules, &offer.setup))
         .map_err(|e| Error(format!("the build: {e:?}")))?;
     let mut marks = marks.iter().copied().peekable();
     let mut cuts = Vec::new();
@@ -374,6 +376,7 @@ fn prefix(replay: &Replay, (commands, day, hash): (usize, u32, u64)) -> Replay {
         seed: replay.seed,
         difficulty: replay.difficulty,
         players: replay.players.clone(),
+        endless: replay.endless,
         commands: replay.commands[..commands].to_vec(),
         checkpoint_every: replay.checkpoint_every,
         checkpoints: replay.checkpoints[..checkpoints].to_vec(),
@@ -438,15 +441,32 @@ fn measure(
     meter.reset_peak();
     let before = meter.live();
     let clock = Instant::now();
-    let session = GameSession::reopen(
-        &offer.rules,
-        &offer.setup,
-        replay.seed,
-        manifest(&offer.rules, offer.info.map),
-        options,
-        |player| tokens[player.index()].clone(),
-        &read.entries,
-    )
+    // The env's games are endless until E10 T6 (E10 decision 26): the re-run builds the game as
+    // the replay recorded it.
+    let token = |player: PlayerId| tokens[player.index()].clone();
+    let (rules, setup) = (&offer.rules, &offer.setup);
+    let manifest = manifest(rules, offer.info.map);
+    let session = if replay.endless {
+        GameSession::reopen_endless(
+            rules,
+            setup,
+            replay.seed,
+            manifest,
+            options,
+            token,
+            &read.entries,
+        )
+    } else {
+        GameSession::reopen(
+            rules,
+            setup,
+            replay.seed,
+            manifest,
+            options,
+            token,
+            &read.entries,
+        )
+    }
     .map_err(|e| err("the re-run", &format_args!("{e:?}")))?;
     let reopen_secs = clock.elapsed().as_secs_f64();
     let reopen_peak = meter.peak().saturating_sub(before);

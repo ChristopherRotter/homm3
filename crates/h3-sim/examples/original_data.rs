@@ -54,7 +54,11 @@ fn played(rules: &GameRuleset, bytes: &[u8], difficulty: u8, days: u32) -> Resul
     let mut setup = h3_map::import(&raw, rules).map_err(|e| format!("import: {e}"))?;
     setup.difficulty = difficulty;
     let seed = u64::from(difficulty) + 1;
-    let state = GameState::new(rules, &setup, seed).map_err(|e| format!("build: {e}"))?;
+    // E10 T4 (decisions 26, 27): the census checks the computer's commands, not the end; a map
+    // whose players start without a town, or of one team, would end before day 7.
+    let state = GameState::new(rules, &setup, seed)
+        .map_err(|e| format!("build: {e}"))?
+        .endless();
     play(rules, state, seed, days, true).map_err(|e| format!("play: {e:?}"))
 }
 

@@ -577,6 +577,7 @@ fn tables() -> GeneratorTables {
             })
             .collect(),
         guards: guards::tests::TABLES,
+        objects: ObjectGeneratorTables::default(),
     }
 }
 

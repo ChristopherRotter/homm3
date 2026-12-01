@@ -30,6 +30,14 @@
 //!   queries of its casts' targets, which the host answers ([`GameSeat::answer`]: an in-process
 //!   host from its battle's state, `h3_protocol::map::query`; the whole game's protocol has no
 //!   query yet). A turn is played once every query it asked was answered, as a server's seat's.
+//! - **Auto Combat** (E24 M5 T6d, `CLT-STUB-4` lifted; the map client lane's design §5.36): the
+//!   battle's switch on a seat of one human ([`Remote::takes_auto`]) hands each turn Auto Combat
+//!   plays to the host as the turn starts ([`Remote::auto`], [`ToHost::Auto`]): the host, which
+//!   holds the battle's state, plays the computer's command for the side as the side's player's
+//!   with the seat's number, or asks the human Auto Combat's question or offer instead
+//!   ([`GameSeat::ask`], [`Remote::question`]), whose answer goes back the same way
+//!   ([`Remote::reply`], [`ToHost::Answer`]). The battle keeps its switches and stops as a
+//!   battle fought here keeps them (`h3_view::auto`); the seat only carries the requests.
 //! - **Waiting:** none. The host's loop hands the messages over and takes what goes out between
 //!   the element's passes; the battle takes what came at each pass ([`Remote::poll`]).
 //!
@@ -46,6 +54,7 @@ use h3_view::game_record::{Battles, GameBattle, InGame};
 use h3_view::record::Record;
 
 use crate::battle::Remote;
+use crate::live::Question;
 
 /// What the seat sends its host ([`GameSeat::take_outgoing`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,6 +80,32 @@ pub enum ToHost {
         query: Query,
         /// The battle side whose turn it is ([`ToHost::Command`]'s).
         side: Side,
+    },
+    /// Auto Combat plays the battle side `side`'s turn (E24 M5 T6d): the host plays the
+    /// computer's command for it as of a human's side (the original's parts, `h3_battle_ai::
+    /// Decision::human`) as that side's player's with the number `seq`, which the game's answer
+    /// echoes; or, the computer's retreat test saying yes while the battle may still ask, asks the
+    /// human Auto Combat's question for `seq` instead ([`GameSeat::ask`]).
+    Auto {
+        /// The seat's number of it.
+        seq: u32,
+        /// The battle side whose turn it is (the seat's player's).
+        side: Side,
+        /// The hero's cast asked first (Combat Auto Spells set as the turn started under Auto
+        /// Combat): a cast, else the stack's action.
+        cast: bool,
+    },
+    /// The human's answer `ok` (its OK, else its Cancel) to the question or offer the host asked
+    /// ([`GameSeat::ask`]): the host plays what it gives (the stack's action, the Retreat or the
+    /// Surrender) as the side's player's with the number `seq`, or asks the offer after the
+    /// question's OK.
+    Answer {
+        /// The seat's number of it.
+        seq: u32,
+        /// The battle side whose turn it is.
+        side: Side,
+        /// The OK (true) or the Cancel.
+        ok: bool,
     },
 }
 
@@ -105,6 +140,9 @@ pub struct GameSeat {
     other_follows: Option<usize>,
     /// The message right after the battle loaded ended was read: nothing more is.
     closed: bool,
+    /// Auto Combat's question or offer the host asked for the request sent last (E24 M5 T6d),
+    /// waiting for the human's answer.
+    question: Option<Question>,
 }
 
 impl GameSeat {
@@ -126,6 +164,7 @@ impl GameSeat {
             follows: None,
             other_follows: None,
             closed: false,
+            question: None,
         }
     }
 
@@ -202,6 +241,17 @@ impl GameSeat {
         };
         if answered || self.over() {
             self.asked = None;
+            self.question = None;
+        }
+    }
+
+    /// The host's answer to the request numbered `seq` (Auto Combat's, [`ToHost::Auto`] or
+    /// [`ToHost::Answer`]; E24 M5 T6d): instead of a command, the `question` (or the offer) for
+    /// the human, which waits for its answer ([`Remote::reply`]). One for another request than
+    /// the one waiting is dropped.
+    pub fn ask(&mut self, seq: u32, question: Question) {
+        if self.asked == Some(seq) {
+            self.question = Some(question);
         }
     }
 
@@ -349,6 +399,41 @@ impl Remote for GameSeat {
             command: GameCommand::Battle { command },
             side,
         });
+        self.asked = Some(seq);
+        Ok(())
+    }
+
+    /// A seat of one human (E24 M5 T6d): both sides human, the original's switch is disabled.
+    fn takes_auto(&self) -> bool {
+        self.other.is_none()
+    }
+
+    /// Auto Combat's request for the turn ([`ToHost::Auto`]), which waits for the host's answer
+    /// as a command does.
+    fn auto(&mut self, cast: bool) -> Result<(), String> {
+        if self.battles.open().is_none() || !self.takes_auto() {
+            return Err("Auto Combat while no battle of one human is open".into());
+        }
+        let seq = self.next_seq();
+        let side = self.acting_side();
+        self.outgoing.push(ToHost::Auto { seq, side, cast });
+        self.asked = Some(seq);
+        Ok(())
+    }
+
+    fn question(&self) -> Option<Question> {
+        self.question
+    }
+
+    /// The human's answer to the question or offer waiting ([`ToHost::Answer`]), which waits for
+    /// the host's answer in turn.
+    fn reply(&mut self, ok: bool) -> Result<(), String> {
+        if self.question.take().is_none() {
+            return Err("no question waits for an answer".into());
+        }
+        let seq = self.next_seq();
+        let side = self.acting_side();
+        self.outgoing.push(ToHost::Answer { seq, side, ok });
         self.asked = Some(seq);
         Ok(())
     }

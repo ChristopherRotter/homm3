@@ -34,6 +34,17 @@
 //!   in the order delivered, each command it sends played as its side's player's. A battle
 //!   against a computer colour's side is refused with an error (`MCL-STUB-13`, `MCL-STUB-5`: a
 //!   computer's turns are ended at once, and its side would idle).
+//! - **Auto Combat** (E24 M5 T6d, design §5.36, `CLT-STUB-4` lifted): a seat of one human
+//!   switches it on in its battle (the battle client's panel or A) and hands each turn Auto
+//!   Combat plays to the host as the turn starts (`ToHost::Auto`); the host plays the original
+//!   computer's command for the human's side as of a human's (`h3_battle_ai::Decision::human`:
+//!   the hero's cast first when asked, the retreat test, the stack's action), seeing the whole
+//!   battle as the unowned side's, from the same stream, as that player's command with the
+//!   seat's number; the retreat test's yes asks the human Auto Combat's question instead, once a
+//!   battle (`GameSeat::ask`), its answer (`ToHost::Answer`) giving the action, the Retreat or
+//!   the offer and then the Surrender or the Retreat. A game's battle never retreats yet (its
+//!   retreat facts the defaults, ADV-STUB-9), so no question comes in play until the adventure
+//!   lane fills them.
 //! - **The clock:** the turn's duration (`turndur.txt`'s record, [`clock`]) the session's turn
 //!   timer; the host reads its clock into the session ([`HotSeat::elapse`], before the session's
 //!   [`HotSeat::deadline`]), and a turn whose time ran out is ended by the session's system actor,
@@ -54,12 +65,16 @@
 //! start replaces them), a duel's refusal after the engine opened it (play ends then, as before
 //! T6a every battle did). T6c's (agent decisions): a battle of two humans' record shown the
 //! attacker's, the other's start joining the kept battle by its owners, a refusal for a computer
-//! colour's side only.
+//! colour's side only. T6d's (agent decisions): Auto Combat's computer seeing the whole battle and
+//! drawing from the unowned side's stream, a refused choice replaced by the player's first legal
+//! battle command the engine takes.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
+use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::game_seat::{GameSeat, ToHost};
+use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_game::Viewer;
@@ -76,7 +91,7 @@ use h3_protocol::wire::game::{
     Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation, GameQuery,
     GameRecordHeader, GameReject, MapIdentity,
 };
-use h3_protocol::wire::{ServerMessage, Side, WireU64};
+use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 
 use crate::play::Game;
 
@@ -261,6 +276,11 @@ struct Fight {
     humans: [Option<PlayerId>; 2],
     messages: Vec<(PlayerId, ServerMessage)>,
     handed: usize,
+    /// Auto Combat's question may be asked (E24 M5 T6d: the original's +0x1402F, set as the
+    /// battle starts, cleared by the question's Cancel), and the question or offer asked last,
+    /// waiting for the human's answer.
+    may_ask: bool,
+    asked: Option<Question>,
 }
 
 impl Fight {
@@ -507,6 +527,18 @@ impl<'r> HotSeat<'r> {
                         h3_protocol::map::query(battle.state(), self.rules.battle(), side, query);
                     seat.answer(seq, targets);
                 }
+                // Auto Combat's turn and its question's answer (E24 M5 T6d): the computer's
+                // command played as the player's with the seat's number, or a question asked.
+                ToHost::Auto { seq, side, cast } => {
+                    let Some(player) = by(side) else { continue };
+                    let choice = self.auto(player, cast);
+                    refused.extend(self.auto_played(seat, (player, seq), choice)?);
+                }
+                ToHost::Answer { seq, side, ok } => {
+                    let Some(player) = by(side) else { continue };
+                    let choice = self.answered(player, ok);
+                    refused.extend(self.auto_played(seat, (player, seq), choice)?);
+                }
             }
         }
         self.settle()?;
@@ -521,6 +553,118 @@ impl<'r> HotSeat<'r> {
             fight.handed = fight.messages.len();
         }
         Ok(refused)
+    }
+
+    /// Auto Combat's choice for `player`'s side, a human's, at its turn (E24 M5 T6d, design §5.36;
+    /// as `h3_battle_client::live::Live` decides for a battle fought there, E17 design §12.18,
+    /// §12.19): the original's computer's decision as of a human's side
+    /// (`h3_battle_ai::Decision::human`), seeing the whole battle as the unowned side's does
+    /// (`Sight::AllSeeing`), from the host's stream: with `cast` its hero's cast first (none:
+    /// the hero cast this round, cannot or decides not to); then the retreat test, whose yes asks
+    /// the human Auto Combat's question while the battle may ([`Fight`]'s `may_ask`, once a
+    /// battle); else the stack's action. None without the player's battle.
+    fn auto(&mut self, player: PlayerId, cast: bool) -> Option<Result<Command, Question>> {
+        let may_ask = self.fight.as_ref().is_some_and(|f| f.may_ask);
+        let state = self.session.state();
+        let battle = state.battle(player)?;
+        let side = battle.side_of(player)?;
+        let decision = Choice::new(
+            battle.state(),
+            self.rules.battle(),
+            side,
+            Sight::AllSeeing,
+            &self.sides,
+        )?
+        .human();
+        if cast && let Some(command) = decision.hero_cast(&mut self.sides) {
+            return Some(Ok(h3_protocol::map::command(command)));
+        }
+        if decision.retreat_test(&mut self.sides) && may_ask {
+            return Some(Err(Question::Retreat));
+        }
+        Some(Ok(h3_protocol::map::command(
+            decision.action(&mut self.sides),
+        )))
+    }
+
+    /// The human `player`'s answer `ok` to the question or offer asked last (E24 M5 T6d; as
+    /// `Live::answer`, 0x477F56 to 0x47828E): the question's Cancel clears `may_ask` (no question
+    /// again this battle) and gives the stack's action (the decision made again); its OK the
+    /// computer's leaving (`Decision::leaving`): the Retreat, or the offer, asked in turn; the
+    /// offer's OK the Surrender, its Cancel the Retreat. None when nothing was asked.
+    fn answered(&mut self, player: PlayerId, ok: bool) -> Option<Result<Command, Question>> {
+        let fight = self.fight.as_mut()?;
+        let asked = fight.asked.take()?;
+        match (asked, ok) {
+            (Question::Offer { .. }, true) => return Some(Ok(Command::Surrender {})),
+            (Question::Offer { .. }, false) => return Some(Ok(Command::Retreat {})),
+            (Question::Retreat, false) => fight.may_ask = false,
+            (Question::Retreat, true) => {}
+        }
+        let state = self.session.state();
+        let battle = state.battle(player)?;
+        let side = battle.side_of(player)?;
+        let decision = Choice::new(
+            battle.state(),
+            self.rules.battle(),
+            side,
+            Sight::AllSeeing,
+            &self.sides,
+        )?
+        .human();
+        if !ok {
+            return Some(Ok(h3_protocol::map::command(
+                decision.action(&mut self.sides),
+            )));
+        }
+        Some(match decision.leaving() {
+            Leaving::Retreat => Ok(Command::Retreat {}),
+            Leaving::Offer { price } => Err(Question::Offer { price }),
+        })
+    }
+
+    /// Auto Combat's `choice` for the seat's request numbered `seq` (E24 M5 T6d): a command played
+    /// as `player`'s with that number (one the engine refuses replaced by the first of the
+    /// player's legal battle commands it takes, as the unowned side's: never a turn left
+    /// waiting on a refusal), or a question asked of the seat for it. The engine's refusals, in
+    /// order.
+    ///
+    /// # Errors
+    /// The engine takes none of the player's battle commands; a frame does not read or fold.
+    fn auto_played(
+        &mut self,
+        seat: &mut GameSeat,
+        (player, seq): (PlayerId, u32),
+        choice: Option<Result<Command, Question>>,
+    ) -> Result<Vec<GameReject>, String> {
+        let command = match choice {
+            None => return Ok(Vec::new()),
+            Some(Err(question)) => {
+                if let Some(fight) = self.fight.as_mut() {
+                    fight.asked = Some(question);
+                }
+                seat.ask(seq, question);
+                return Ok(Vec::new());
+            }
+            Some(Ok(command)) => command,
+        };
+        let legal = self.seats[player.index()].legal.clone().unwrap_or_default();
+        let fallback = legal.into_iter().filter_map(|c| match c {
+            GameCommand::Battle { command } => Some(command),
+            _ => None,
+        });
+        let mut refused = Vec::new();
+        for command in core::iter::once(command).chain(fallback) {
+            let mut out = Vec::new();
+            let command = GameCommand::Battle { command };
+            let played = self.session.play(player, seq, command, &mut out);
+            self.deliver(out)?;
+            match played {
+                Ok(()) => return Ok(refused),
+                Err(code) => refused.push(code),
+            }
+        }
+        Err("Auto Combat's commands are all refused".into())
     }
 
     /// The human's battle handed back (E24 M5 T6a): the host keeps its messages no longer; the
@@ -817,6 +961,8 @@ impl<'r> HotSeat<'r> {
                     humans,
                     messages: Vec::new(),
                     handed: 0,
+                    may_ask: true,
+                    asked: None,
                 });
             }
         }
@@ -873,6 +1019,32 @@ pub(crate) mod tests {
             if let Some((legal, _)) = seat.turn() {
                 let command = choose(legal);
                 seat.send(command).unwrap();
+            }
+        }
+        panic!("the battle did not end");
+    }
+
+    /// The battle `seat` follows played to its end under Auto Combat (E24 M5 T6d): a host pass, the
+    /// seat polled, each turn of its handed to the host (`Remote::auto`, the hero's cast asked
+    /// first), each question or offer answered by `answer`; the questions asked, in order.
+    pub(crate) fn fight_auto(
+        seat: &mut GameSeat,
+        mut serve: impl FnMut(&mut GameSeat) -> Vec<GameReject>,
+        answer: fn(Question) -> bool,
+    ) -> Vec<Question> {
+        let mut asked = Vec::new();
+        for _ in 1..2_000 {
+            let refused = serve(seat);
+            assert!(refused.is_empty(), "{refused:?}");
+            seat.poll(0).unwrap();
+            if seat.over() {
+                return asked;
+            }
+            if let Some(question) = seat.question() {
+                asked.push(question);
+                seat.reply(answer(question)).unwrap();
+            } else if seat.turn().is_some() {
+                seat.auto(true).unwrap();
             }
         }
         panic!("the battle did not end");
@@ -1209,6 +1381,89 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_human_s_battle_under_auto_combat_is_played_by_the_host() {
+        // E24 M5 T6d (CLT-STUB-4, design §5.36): Red's battle with savage Peasants, every turn of
+        // Red's handed to the host under Auto Combat: the original's computer plays Red's side
+        // (as of a human's), its commands Red's, numbered by the seat; won, the seat's record is
+        // the battle the player's record shows, the view the engine's; no question asked.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("auto", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        let mut seat = hot.battle().unwrap();
+        assert!(seat.takes_auto());
+        let asked = fight_auto(&mut seat, |s| hot.serve(s).unwrap(), |_| false);
+        assert_eq!(asked, []);
+        let text = hot.record(red).unwrap();
+        let battles = h3_view::game_record::parse(&text).unwrap().battles();
+        assert_eq!(seat.record(), Some(&battles[0].record));
+        assert!(text.contains("BattleEnded") && !text.contains("GameRejected"));
+        assert_eq!(monsters(&hot, red), []);
+        views_are_the_engine_s(&hot, &rules);
+        assert_eq!(hot.returned(), Some(red));
+    }
+
+    #[test]
+    fn auto_combat_s_question_is_the_host_s_and_its_answer_the_human_s() {
+        // E24 M5 T6d (design §5.36; E17 design §12.19): a lone Pikeman against fifty Peasants
+        // under Auto Combat. A game's battle never retreats yet (its retreat facts the defaults:
+        // ADV-STUB-9), so the computer's test asks nothing and the hero is lost. Asked (the host's
+        // yes put in by hand at the first turn): Cancel clears the question for the battle and
+        // plays the stack's action, the battle on under Auto Combat to the hero's loss; OK plays
+        // the computer's leaving, a monster's battle's Retreat. Either way the hero leaves the
+        // map and the Peasants stay.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("auto-leave", &peasants("[[0, 1]]", 50), &[PEASANTS]);
+        for ok in [None, Some(false), Some(true)] {
+            let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let red = PlayerId::new(0);
+            let (ours, at) = hero(&hot, red);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+            let mut seat = hot.battle().unwrap();
+            if let Some(ok) = ok {
+                while seat.turn().is_none() {
+                    hot.serve(&mut seat).unwrap();
+                    seat.poll(0).unwrap();
+                }
+                seat.auto(false).unwrap();
+                let Some(ToHost::Auto { seq, .. }) = seat.take_outgoing().pop() else {
+                    panic!("no request sent");
+                };
+                let asked = Some(Err(Question::Retreat));
+                assert_eq!(
+                    hot.auto_played(&mut seat, (red, seq), asked),
+                    Ok(Vec::new())
+                );
+                assert_eq!(seat.question(), Some(Question::Retreat));
+                seat.reply(ok).unwrap();
+                hot.serve(&mut seat).unwrap();
+                let fight = hot.fight.as_ref().unwrap();
+                assert_eq!((fight.may_ask, fight.asked), (ok, None));
+            }
+            let asked = fight_auto(&mut seat, |s| hot.serve(s).unwrap(), |_| true);
+            assert_eq!(asked, [], "answered {ok:?}");
+            let text = hot.record(red).unwrap();
+            let battles = h3_view::game_record::parse(&text).unwrap().battles();
+            let retreated = h3_protocol::wire::Outcome::Retreat {
+                side: Side::Attacker,
+            };
+            let result = battles[0].at.ended.map(|(_, result)| result);
+            assert_eq!(result == Some(retreated), ok == Some(true), "{result:?}");
+            let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+            assert!(!view.hero_list.contains(&ours), "{:?}", view.hero_list);
+            assert_eq!(monsters(&hot, red), [north]);
+            views_are_the_engine_s(&hot, &rules);
+            assert_eq!(hot.returned(), Some(red));
+        }
+    }
+
+    #[test]
     fn a_human_s_hero_lost_in_its_battle_leaves_the_map() {
         // E24 M5 T6a: a lone Pikeman defending against fifty Peasants: the hero lost leaves the
         // view, Red's turn runs on with its other hero, the Peasants stay.
@@ -1367,7 +1622,9 @@ pub(crate) mod tests {
         };
         assert_eq!(shown(red), shown(blue));
         assert_eq!(shown(red).iter().filter(|&&s| s).count(), 1);
-        assert_eq!(hot.returned(), Some(red));
+        // E10 T4 (GAM-END-001, -004): the loser, left without a hero or a town on the duel map,
+        // is out at the battle's check and the winner's team has won: no turn runs on.
+        assert_eq!(hot.returned(), None);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
     }
 

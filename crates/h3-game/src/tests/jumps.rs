@@ -149,6 +149,8 @@ fn facing(
     setup.heroes[0].details.experience = Some(999);
     setup.heroes[1].pos = at;
     setup.heroes[1].army = imps(count);
+    // E10 T4: blue stays in the game once its hero lost (GAM-END-001).
+    setup.heroes.push(bystander(BLUE, Pos::new(0, 3, 0)));
     GameState::new(rules, &setup, 7).unwrap()
 }
 

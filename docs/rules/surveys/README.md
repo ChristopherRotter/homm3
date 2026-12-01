@@ -70,6 +70,12 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 |---|---|
 | [E16-timer-survey.md](../../epics/E16-timer-survey.md) | the original's turn timer: the record and the eleven durations (humans only, never a campaign), when it starts, stops and pauses (every battle, a town screen's build; a load restarts the turn whole), the warnings' schedule and texts, the turn's end (a move finishes first; the screens and dialogs close, the message boxes answered by style or after 15 s, a two-picture box at random), the level-up's time (the turn's, 15 s, at once, unlimited after a battle), the "your turn" windows, VCMI compared, the comparison with SRV-Q31 and SRV-Q32 (SRV-Q33) |
 
+## E18 (E18 T1, 2026-12-01; shared)
+
+| File | Contents |
+|---|---|
+| [E18-extensions.md](E18-extensions.md) | the counts audit: HotA's and WoG's counts (towns, creatures, levels to 8, the town tree, heroes, classes, specialties, artifacts, skills, terrains, spells, war machines, map sides, formats, banks, objects, battlefields, vehicles) against every core crate; 118 findings CT-1 to CT-118 by lane (hard, soft, a port's), the town tree's shape (lines and steps), the new state seen in passing, the open points O1 to O4 (ADR-0031) and L1 to L9 (the lanes), the inbox rows per lane for T6 |
+
 ## E23 (E23 T1b, 2026-10-20; battle lane)
 
 | File | Contents |

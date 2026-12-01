@@ -14,7 +14,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 
-use super::play::{FAITHFUL, Step, options, resolve};
+use super::play::{FAITHFUL, Step, endless_without_towns, options, resolve};
 use crate::model::Rewards;
 use crate::writer as w;
 use crate::{Limits, import, read};
@@ -205,7 +205,7 @@ fn a_map_full_of_boxes_or_stones_builds_plays_and_forks() {
         let rules = &*FAITHFUL;
         let m = committed(fill);
         let setup = import(&m, rules).unwrap();
-        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let mut state = endless_without_towns(GameState::new(rules, &setup, 1).unwrap());
         let steps = steps.new_tree(&mut runner).unwrap().current();
         let (played, rest) = steps.split_at(300);
         let mut visits = 0;

@@ -19,11 +19,11 @@ depends = []
 
 [[profile]]
 id = "on"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true, "quirk.rmg.neutral_town_value" = true, "quirk.rmg.town_count_by_zone" = true }
 
 [[profile]]
 id = "off"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false, "quirk.rmg.neutral_town_value" = false, "quirk.rmg.town_count_by_zone" = false }
 "#;
 
 /// An `objects.txt` line of `picture` with `extra` fields first (`before = 1, `).
@@ -218,11 +218,45 @@ fn the_synthetic_tables_compile_as_written() {
                 factor_low: [0, 2, 3, 4, 6, 6],
                 factor_high: [0, 2, 3, 4, 4, 6],
             },
+            objects: synthetic_object_generators(),
         })
     );
     let generator = part.generator().unwrap();
     assert!(generator.object_settings_of(53).unwrap().not_entered);
     assert_eq!(generator.object_settings_of(136).unwrap().class_group, 135);
+}
+
+/// The synthetic pack's object generators (E14 T5c): one of each shape, a looped kind's subtype 0.
+fn synthetic_object_generators() -> ObjectGeneratorTables {
+    use GeneratorKind as K;
+    let g = |kind, object_type, subtype, value, density, extra| ObjectGenerator {
+        kind,
+        object_type,
+        subtype,
+        value,
+        density,
+        extra,
+    };
+    ObjectGeneratorTables {
+        generators: vec![
+            g(K::Plain, 2, 0, 100, 20, [0; 3]),
+            g(K::Creature, 6, 0, -1, 3, [0; 3]),
+            g(K::Spells, 6, 0, 5000, 2, [1, 1, 15]),
+            g(K::Tent, 10, 0, 5000, 10, [0; 3]),
+            g(K::Dwelling, 17, 0, -1, 40, [0; 3]),
+            g(K::Prison, 62, 0, 2500, 30, [0; 3]),
+            g(K::SeerCreature, 83, 0, -1, 3, [0; 3]),
+            g(K::SeerGold, 83, 0, 2000, 10, [5000, 0, 0]),
+            g(K::Scroll, 93, 0, 500, 30, [1, 0, 0]),
+        ],
+        reward_budget: [5000, 7000, 9000, 12_000, 16_000, 21_000, 27_000],
+        reward_rounding: [50, 12, 5],
+        seer_reward_offset: 4000,
+        reward_creatures: [3, 4],
+        dwelling_subtypes: [1, 2],
+        prison_heroes: [3, 4],
+        dwelling_creatures: vec![0, 2],
+    }
 }
 
 /// The synthetic pack's object settings: class 53 not entered and from above, 5 removable, 136
@@ -332,6 +366,20 @@ fn the_generators_tables_are_checked_and_replaced() {
         ),
         // A class group past 231.
         ("[[136, 135]]", "[[136, 232]]"),
+        // The object generators' walks past the creatures, dwellings or heroes; a dwelling's
+        // creature past the creatures (E14 T5c).
+        ("reward_creatures = [3, 4]", "reward_creatures = [3, 146]"),
+        ("reward_creatures = [3, 4]", "reward_creatures = [-1, 4]"),
+        ("dwelling_subtypes = [1, 2]", "dwelling_subtypes = [1, 3]"),
+        ("prison_heroes = [3, 4]", "prison_heroes = [5, 4]"),
+        (
+            "dwelling_creatures = [0, 2]",
+            "dwelling_creatures = [0, 145]",
+        ),
+        (
+            "dwelling_creatures = [0, 2]",
+            "dwelling_creatures = [-1, 2]",
+        ),
     ] {
         let text = SYNTHETIC_RMG.replacen(from, to, 1);
         assert_eq!(
@@ -347,7 +395,10 @@ fn the_generators_tables_are_checked_and_replaced() {
          rock_pictures = []\nobject_not_entered = \"{none}\"\nobject_from_above = \"{none}\"\n\
          object_removable = \"{none}\"\nobject_class_groups = []\n\
          guard_threshold_low = {six:?}\nguard_threshold_high = {six:?}\n\
-         guard_factor_low = {six:?}\nguard_factor_high = {six:?}\n",
+         guard_factor_low = {six:?}\nguard_factor_high = {six:?}\nobject_generators = []\n\
+         reward_budget = [1, 2, 3, 4, 5, 6, 7]\nreward_rounding = [0, 0, 0]\n\
+         seer_reward_offset = 0\nreward_creatures = [0, 0]\ndwelling_subtypes = [0, 0]\n\
+         prison_heroes = [1, 1]\ndwelling_creatures = []\n",
         [[8, -1, 0, 0]; 9],
         [8; 9],
         "{ through_dirt = false, land = false, share = 0, pictures = [] }, ".repeat(9),
@@ -363,6 +414,7 @@ fn the_generators_tables_are_checked_and_replaced() {
     assert_eq!(part.generator().unwrap().native_terrains, [8; 9]);
     assert!(part.generator().unwrap().rock_pictures.is_empty());
     assert_eq!(part.generator().unwrap().guards.factor_high, [7; 6]);
+    assert!(part.generator().unwrap().objects.generators.is_empty());
     assert_eq!(
         part.generator().unwrap().object_settings_of(136).unwrap(),
         &ObjectSettings {
@@ -482,6 +534,31 @@ fn the_hash_covers_every_table() {
         ),
         ("guard_factor_low = [0", "guard_factor_low = [1"),
         ("guard_factor_high = [0", "guard_factor_high = [1"),
+        // The object generators and their constants (E14 T5c).
+        ("kind = \"plain\"", "kind = \"scholar\""),
+        ("type = 2, subtype = 0", "type = 3, subtype = 0"),
+        ("type = 2, subtype = 0", "type = 2, subtype = 1"),
+        ("value = 100, density = 20", "value = 101, density = 20"),
+        ("value = 100, density = 20", "value = 100, density = 21"),
+        ("levels = [1, 1]", "levels = [1, 2]"),
+        ("schools = 15", "schools = 14"),
+        ("amount = 5000", "amount = 5001"),
+        ("level = 1 }", "level = 2 }"),
+        ("reward_budget = [5000", "reward_budget = [5001"),
+        ("reward_rounding = [50", "reward_rounding = [51"),
+        ("seer_reward_offset = 4000", "seer_reward_offset = 4001"),
+        ("reward_creatures = [3", "reward_creatures = [2"),
+        ("dwelling_subtypes = [1", "dwelling_subtypes = [0"),
+        ("prison_heroes = [3", "prison_heroes = [2"),
+        ("dwelling_creatures = [0", "dwelling_creatures = [1"),
+        (
+            "dwelling_creatures = [0, 2]",
+            "dwelling_creatures = [0, 2, 1]",
+        ),
+        (
+            "  { kind = \"plain\", type = 2, subtype = 0, value = 100, density = 20 },\n",
+            "",
+        ),
     ] {
         assert!(SYNTHETIC_RMG.contains(from), "{from}");
         assert_ne!(base, hash(&SYNTHETIC_RMG.replacen(from, to, 1)), "{from}");
@@ -628,6 +705,18 @@ fn malformed_files_are_refused() {
         (
             "actions = \"100000000000000000000000000000000000000000000000\"",
             "actions = \"10000000000000000000000000000000000000000000000\"",
+        ),
+        // An object generator without its subtype, with one per prototype, with another kind's
+        // field or without its own (E14 T5c).
+        ("type = 2, subtype = 0, ", "type = 2, "),
+        ("type = 10, value", "type = 10, subtype = 0, value"),
+        ("density = 20 }", "density = 20, amount = 1 }"),
+        ("amount = 0 }", "level = 0 }"),
+        ("level = 1 }", "amount = 1 }"),
+        ("levels = [1, 1], schools = 15", "levels = [1, 1]"),
+        (
+            "value = -1, density = 40 }",
+            "value = -1, density = 40, schools = 1 }",
         ),
     ] {
         assert!(SYNTHETIC_RMG.contains(from), "{from}");
