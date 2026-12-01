@@ -64,6 +64,7 @@ mod settings;
 mod template;
 mod terrain;
 mod towns;
+mod treasures;
 mod triangulation;
 
 pub use cells::{Cell, Cells};
@@ -122,6 +123,7 @@ pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
     Town, TownCounts,
 };
+pub use treasures::{SITE_PILE_GUARD_CELL, SITE_PILE_OFFSET};
 
 /// The original's `rand` (`h3_kernel::rng::CrtRand`), the stream [`resolve_random`] draws from.
 pub use h3_kernel::rng::CrtRand;

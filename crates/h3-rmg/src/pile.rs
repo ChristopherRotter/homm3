@@ -10,8 +10,9 @@
 //! ([`Pile::mark_ring`], bit 23).
 //!
 //! The guard (`rmg_pile_guard_place`: the marks, the ring filtered and drawn, the ring traced
-//! again with [`Pile::retrace`]), the placing in a zone and the commit build on this: the pile's
-//! fields are open to them, its objects released and deleted by [`Pile::discard_objects`].
+//! again with [`Pile::retrace`]), the build as a whole, the placing in a zone and the commit are
+//! [`crate::treasures`]': the pile's fields are open to them, its objects released and deleted by
+//! [`Pile::discard_objects`].
 #![cfg_attr(
     not(test),
     expect(
@@ -50,7 +51,7 @@ pub(crate) const NO_BOX: [i32; 4] = [32_000, 32_000, -32_000, -32_000];
 const NO_ZONE: i32 = -1;
 
 /// The Border Guards' class (9): with the monsters' (54) `rmg_pile_site_fits`'s guard branch.
-const BORDER_GUARDS: u32 = 9;
+pub(crate) const BORDER_GUARDS: u32 = 9;
 
 /// The first object's tries (`rmg_pile_fill` 0x54657B to 0x546585).
 const FIRST_TRIES: usize = 3;
@@ -130,6 +131,10 @@ pub(crate) struct Pile {
     pub objects: Vec<PileObject>,
     /// +0x38: the ring ([`Pile::trace`]), (x, y) on the pile, repeats kept.
     pub ring: Vec<[i32; 2]>,
+    /// +0x48 set and +0x4C, +0x50: the guard's entrance as `rmg_pile_guard_place` records it
+    /// (the guard's cell less the last treasure's entrance offsets, RMG-TRS-006); none while the
+    /// pile is unguarded (`rmg_pile_build` clears +0x48).
+    pub guard: Option<[i32; 2]>,
 }
 
 impl Pile {
@@ -141,6 +146,7 @@ impl Pile {
             bounds: NO_BOX,
             objects: Vec::new(),
             ring: Vec::new(),
+            guard: None,
         }
     }
 
@@ -148,11 +154,12 @@ impl Pile {
     /// objects (not released nor deleted) and its ring emptied, every cell reset
     /// (`rmg_map_cell_reset`, [`Cell::RESET`]: bits 25 and 27, its object list emptied), then
     /// given land 0 with picture 0 and +0x28 bits 15 and 16 cleared (`rmg_map_cell_set_land`
-    /// 0x546940 with zeros). The box is kept.
+    /// 0x546940 with zeros); unguarded (+0x48 cleared). The box is kept.
     pub(crate) fn clear(&mut self) {
         self.objects.clear();
         self.ring.clear();
         self.cells = blank();
+        self.guard = None;
     }
 
     /// `rmg_map_place_object` 0x531EA0 on the pile: `item` listed last (+0x28) and put on the
@@ -555,9 +562,10 @@ fn blank() -> Cells {
     cells
 }
 
-/// The pile's free test (`rmg_pile_bounds_compute`, `rmg_pile_outline_trace`): +0x28 bit 22
-/// clear, bits 25 and 27 set, not rock; the cell's object list not read.
-fn free(c: &Cell) -> bool {
+/// The pile's free test (`rmg_pile_bounds_compute`, `rmg_pile_outline_trace`, the way in of
+/// `rmg_pile_fits_at`): +0x28 bit 22 clear, bits 25 and 27 set, not rock; the cell's object list
+/// not read.
+pub(crate) fn free(c: &Cell) -> bool {
     c.tile_data & ENTRANCE == 0
         && c.tile_data & FREE != 0
         && c.land() != u32::from(ROCK)
@@ -575,7 +583,7 @@ fn open(c: &Cell) -> bool {
 
 /// Whether `class`'s object settings +1 is set (`object_settings_pointer` 0x660428; none past
 /// the table).
-fn from_above(objects: &Objects, class: u32) -> bool {
+pub(crate) fn from_above(objects: &Objects, class: u32) -> bool {
     objects
         .settings_of(class as usize)
         .is_some_and(|s| s.from_above)

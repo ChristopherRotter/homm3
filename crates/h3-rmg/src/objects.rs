@@ -58,7 +58,8 @@ pub(crate) const NEIGHBOURS: [[i32; 2]; 8] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ObjectFault {
     /// `rmg_map_outline_clear`'s ring index `i mod 0`: a prototype without an outline (no blocked
-    /// cell on its anchor's row) tested by `rmg_map_can_place` (RMG-QUIRK-3); it is refused.
+    /// cell on its anchor's row) tested by `rmg_map_can_place`, or step 10's pile without a ring
+    /// (no cell not free) placed (RMG-QUIRK-3); it is refused.
     EmptyOutline,
     /// A footprint cell past the masks' 48 bits (a footprint past 8 × 6): `std::bitset`'s range
     /// error 0x41B410, which the original throws; the placing stops there, the test refuses.
@@ -70,7 +71,8 @@ pub enum ObjectFault {
     /// An entrance whose zone byte is past the zone generators (RMG-QUIRK-4): not counted.
     Zone,
     /// The cell below an entrance marked as an object's (bit 22) with none on it: the original
-    /// reads its list's first from nowhere (RMG-QUIRK-4); the test refuses.
+    /// reads its list's first from nowhere (RMG-QUIRK-4); the test refuses. Also step 10's pile
+    /// without an object tested at an offset (`rmg_pile_fits_at` reads its last past its vector).
     NoObject,
     /// A prototype taken by its index in a class group's vector past its end (steps 4 and 5's
     /// town of a type without its line: `rmg_town_place_central`'s +0x658 vector; step 6's
