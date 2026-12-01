@@ -15,6 +15,7 @@
 //! (BAT-SIE-001 to BAT-SIE-028): [`Place`].
 
 use std::num::NonZeroU32;
+use std::vec;
 use std::vec::Vec;
 
 use h3_content::{
@@ -157,6 +158,8 @@ fn arb_command() -> impl Strategy<Value = Command> {
         8 => arb_target().prop_map(|target| Command::CreatureCast { target }),
         1 => Just(Command::Retreat),
         1 => Just(Command::Surrender),
+        // The automatic Ballista's turn handed to its side (BAT-WAR-009).
+        2 => any::<bool>().prop_map(|ask_no_more| Command::Automatic { ask_no_more }),
     ]
 }
 
@@ -203,7 +206,8 @@ struct Ground {
     /// The place.
     place: Place,
     /// The game's difficulty and which sides are human, which the computer's choices for the
-    /// turrets and the automatic Ballista read (BAT-SIE-023, BAT-WAR-008).
+    /// turrets and the automatic Ballista read (BAT-SIE-023, BAT-WAR-008); the human sides are
+    /// asked at their automatic Ballista's turn (BAT-WAR-009).
     computer: (u8, [bool; 2]),
 }
 
@@ -545,6 +549,9 @@ fn game_setup(
     let mut setup = make_setup(r, attacker, defender, &ground.obstacles, machines);
     situate(r, &mut setup, ground.place);
     (setup.difficulty, setup.human) = ground.computer;
+    // The human sides are asked at their automatic Ballista's turn (BAT-WAR-009), as a client
+    // that copies the original's question marks them.
+    setup.leave_question = setup.human;
     for (hero, hidden) in setup.heroes.iter_mut().zip(hidden) {
         hero.iter_mut().for_each(|hero| conceal(r, hero, hidden));
     }
@@ -1202,7 +1209,9 @@ proptest! {
                     // the stack it last struck, the berserk stack that has yet to act, and the
                     // one that has attacked: its own attack ends its Berserk before the next turn
                     // starts, unless it died in it (BAT-MAG-025).
-                    let (mut acting, mut commanded, mut struck) = (mover, true, None);
+                    // `Automatic` plays the handed Ballista's turn as its own (BAT-WAR-009).
+                    let handed = matches!(cmd, Command::Automatic { .. });
+                    let (mut acting, mut commanded, mut struck) = (mover, !handed, None);
                     let (mut due, mut attacked) = (None, None);
                     let calmed = |live: &Tracked, stack: Option<StackId>| {
                         stack.is_none_or(|s| !berserk(&r, live, s) || !state.stacks()[s.index()].is_alive())

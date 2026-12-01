@@ -1,6 +1,6 @@
 # E18 — HotA and WoG playable together: the extension shape
 
-Status: **in progress** (refined 2026-12-01, Q60; T1 to T3 done, ADR-0031 accepted, Q61; T4 next) · Lane: **shared** (a `shared/` session per task;
+Status: **done** (refined 2026-12-01, Q60; ADR-0031 accepted, Q61; T1 to T6 done, closed with the user 2026-12-01) · Lane: **shared** (a `shared/` session per task;
 the owning lanes build their parts from their inboxes) · Builds on: ADR-0006 (tiers, packs,
 overrides), ADR-0007 (profiles and quirk flags), the requirements of E34's survey
 (`docs/rules/surveys/E34-hota.md` §6, items (1) to (8)) and E35's (`docs/rules/surveys/E35-wog.md`
@@ -57,7 +57,7 @@ Already settled before this refinement, and kept:
 
 The user, 2026-12-01 (Q61): ADR-0031 accepted as drafted, with the agent defaults below and the
 audit's proposals (O1 to O4, its points 7 and 9); T3 and T4 in parallel, then T5, against the
-design note `docs/epics/E18-design.md`; T4 may record the options in other lanes' files
+design note (deleted at T6; its content is in the log and the code's docs); T4 may record the options in other lanes' files
 (`cross-lane`):
 
 - **The primitives are always compiled in** (no Cargo feature per extension): one binary, one test
@@ -108,18 +108,23 @@ design note `docs/epics/E18-design.md`; T4 may record the options in other lanes
   `docs/rules/surveys/E18-extensions.md`, 118 findings (47 hard, 48 soft, 23 a port's), the town
   tree's shape, the open points O1 to O4 for the ADR and L1 to L9 for the lanes; log.
 - **T2 — The ADR draft**: done 2026-12-01 (`shared/e18-t1-t2`, `shared/e18-design`): ADR-0031
-  accepted at the checkpoint Q61; the design note `docs/epics/E18-design.md` for T3 to T5; log.
+  accepted at the checkpoint Q61; the design note for T3 to T5 (deleted at T6); log.
 - **T3 — The packs' ranking**: done 2026-12-01 (`shared/e18-t3`, PR #1280): `RulesetSetup` with
   the ranking, `compile_setup`, the load order with it, three setup errors, `Ruleset::overlaps()`;
   every existing order and hash unchanged; log.
-- **T4 — The game options**: the registry in pack data, the setup's validation (unknown, out of
-  range, a pack not enabled, a broken dependency), hashing and recording; the protocol's part to
-  the server lane's inbox.
-- **T5 — The switches**: the registry per context, resolution by rank and toggle, a variant's
-  subsumed flags, the edition variants; tested on synthetic variants; the first real switches are
-  built by their lanes with their rules.
-- **T6 — Closure**: the inboxes sent (counts from T1; E11's battle lane note; the hota and wog
-  queues' E18 blocks lifted), the README's and BACKLOG's rows, a checkpoint with the user.
+- **T4 — The game options**: done 2026-12-01 (`shared/e18-t4`, `cross-lane`): `options.toml`
+  (`h3_pack::parse_options`), the registry with its compile checks, `RulesetSetup::with_options`
+  and the setup's checks, the dense values, the hash section only when declared; the replay
+  headers and files record the ranking and the options that differ; `h3-files` compiles the core
+  once from the setup; every hash and golden replay unchanged; log.
+- **T5 — The switches**: done 2026-12-01 (`shared/e18-t5`): `SwitchRegistry` per context (the
+  core's empty), `[[switch]]` rows in `core.toml`, resolution by name in load order with toggles
+  as the pack's bool options, the parts' helper (`for_registry`, `effective_quirks`), the hash
+  section only when provided; the parts' registries and the editions' rows are the lanes'; log.
+- **T6 — Closure**: done 2026-12-01 (`shared/e18-t5`): ADR-0006 and ADR-0007 amended; the inboxes
+  of the eight lanes (the counts, the profile-only compiles, the scenario fields, E11 and the wog
+  draft to ADR-0031, the hota and wog blocks lifted); the README's and BACKLOG's rows; the design
+  note deleted; the user's closing checkpoint; log.
 
 ## Exit criteria
 

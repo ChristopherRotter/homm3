@@ -306,6 +306,11 @@ pub enum CommandError {
     /// (BAT-SIE-010), or a living stack stands on its hex for a shooter other than the Catapult
     /// (the open gate, BAT-SIE-013).
     NoSuchPart,
+    /// The active stack is the automatic Ballista whose turn is handed to its side: the side may
+    /// only leave the battle or let the machine act (`Automatic`; BAT-WAR-009).
+    AutomaticOnly,
+    /// `Automatic` outside the turn of an automatic Ballista handed to its side (BAT-WAR-009).
+    NotAutomatic,
 }
 
 impl fmt::Display for CommandError {
@@ -342,6 +347,8 @@ impl fmt::Display for CommandError {
             Self::SpellLevelBarred => "the spell's level is above the battle's limit",
             Self::CannotShootWalls => "the stack cannot shoot the walls",
             Self::NoSuchPart => "no such standing wall part, or a stack stands on it",
+            Self::AutomaticOnly => "the machine's side may only leave or let it act",
+            Self::NotAutomatic => "no automatic turn awaits the side's decision",
         })
     }
 }
@@ -566,6 +573,14 @@ mod tests {
             (
                 CommandError::NoSuchPart,
                 "no such standing wall part, or a stack stands on it",
+            ),
+            (
+                CommandError::AutomaticOnly,
+                "the machine's side may only leave or let it act",
+            ),
+            (
+                CommandError::NotAutomatic,
+                "no automatic turn awaits the side's decision",
             ),
             (
                 CommandError::NotAPatient,

@@ -22,8 +22,8 @@ commands = [
 ]
 checkpoints = [
     "0xcc765a75940295bd",
-    "0xab9fb18d1cc915ff",
-    "0xfbc042ac3f58e5a3",
+    "0x062cd871d8573dba",
+    "0xce95f0c740707e81",
     "0xfcad33f3d1d63daf",
 ]
 

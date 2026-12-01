@@ -18,6 +18,28 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
+  clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
+  human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map
+  with End Turn alone until it presses it; the engine has already passed the turn (decision 19),
+  so the client keeps the map before showing the next turn (row GAM-1-7). (2) Before a computer's
+  siege of a human's town the original shows GENRLTXT 48 (a town under attack) to the town's owner
+  (row GAM-1-8); no engine event names it: the battle's start does.
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
+  chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
+  automatic Ballista's turn (its hero without Artillery; never the Tent's, the Catapult's or a
+  tower's: `installation.md` §7.68) as a decision: `BattleState::automatic_turn()`, the legal
+  commands `Automatic { ask_no_more: false }`, `Automatic { ask_no_more: true }`, `Retreat` and
+  `Surrender` where allowed; anything else is `AutomaticOnly`. The original's flow for a human
+  (0x477EE0, `E17-design.md` §12.19): ask `h3_battle_ai::Decision::human()`'s `retreat_test`; on
+  no send `Automatic { ask_no_more: false }`; on yes, while the side's
+  `Observation::leave_question` is set, the question GENRLTXT 414: Cancel sends `Automatic {
+  ask_no_more: true }`, OK goes on to `Decision::leaving` (the offer GENRLTXT 130: Surrender or
+  Retreat). On the wire: `Command::Automatic`, `RejectCode::AutomaticOnly`/`NotAutomatic`,
+  `SideView::leave_question` (protocol v93). Your call sites compile with the new variant
+  (matched where the build asked); the client marks no side yet, so nothing changes until it
+  marks its human seats (with the server's setup) and shows the question.
 - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
   design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In

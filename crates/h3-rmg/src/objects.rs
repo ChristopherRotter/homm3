@@ -58,7 +58,8 @@ pub(crate) const NEIGHBOURS: [[i32; 2]; 8] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ObjectFault {
     /// `rmg_map_outline_clear`'s ring index `i mod 0`: a prototype without an outline (no blocked
-    /// cell on its anchor's row) tested by `rmg_map_can_place` (RMG-QUIRK-3); it is refused.
+    /// cell on its anchor's row) tested by `rmg_map_can_place`, or step 10's pile without a ring
+    /// (no cell not free) placed (RMG-QUIRK-3); it is refused.
     EmptyOutline,
     /// A footprint cell past the masks' 48 bits (a footprint past 8 × 6): `std::bitset`'s range
     /// error 0x41B410, which the original throws; the placing stops there, the test refuses.
@@ -70,7 +71,8 @@ pub enum ObjectFault {
     /// An entrance whose zone byte is past the zone generators (RMG-QUIRK-4): not counted.
     Zone,
     /// The cell below an entrance marked as an object's (bit 22) with none on it: the original
-    /// reads its list's first from nowhere (RMG-QUIRK-4); the test refuses.
+    /// reads its list's first from nowhere (RMG-QUIRK-4); the test refuses. Also step 10's pile
+    /// without an object tested at an offset (`rmg_pile_fits_at` reads its last past its vector).
     NoObject,
     /// A prototype taken by its index in a class group's vector past its end (steps 4 and 5's
     /// town of a type without its line: `rmg_town_place_central`'s +0x658 vector; step 6's
@@ -118,6 +120,18 @@ pub enum ObjectFault {
         /// The zone generator's index.
         zone: usize,
     },
+    /// Step 10's density filter for a template without a cell that is not passable or is an
+    /// entrance: the original divides the value by their count 0 (`rmg_object_choose` 0x546398,
+    /// RMG-QUIRK-3); the candidate refused.
+    Density,
+    /// Step 10's weighted choice over generators whose densities sum to 0: `rand() % 0` after
+    /// its draw (`rmg_object_choose` 0x546492, RMG-QUIRK-3); or whose walk passes the last (a
+    /// negative density: the original reads past its vector, RMG-QUIRK-4); no object.
+    Weight,
+    /// Step 10's fill of a pile already holding as many objects as its map has cells: objects
+    /// without a blocked or entrance cell take no room, and the original's loop (`rmg_pile_fill`
+    /// 0x5465F4 to 0x5466BA) would add them until memory runs out (RMG-QUIRK-4); the fill ends.
+    PileFull,
 }
 
 /// An object template as the generator's copy (`rmg_object_template`, 0x4C bytes) holds what the
@@ -367,6 +381,12 @@ impl Objects {
             .and_then(|o| self.settings.get(o.class as usize))
     }
 
+    /// The object settings (`object_settings_pointer` 0x660428's 16-byte records) of `class`;
+    /// none past the table.
+    pub(crate) fn settings_of(&self, class: usize) -> Option<&ObjectSettings> {
+        self.settings.get(class)
+    }
+
     /// The placed objects by type (+0x1110).
     pub fn count_by_type(&self) -> &[i32] {
         &self.count_by_type
@@ -451,6 +471,12 @@ impl Objects {
     /// count (+0x8) raised.
     pub fn created(&mut self, prototype: usize) {
         self.prototypes[prototype].used += 1;
+    }
+
+    /// An object of `prototype` deleted unplaced (`rmg_object_destroy` 0x5338D0, the steps'
+    /// cleanups): its use count (+0x8) less 1.
+    pub(crate) fn deleted(&mut self, prototype: usize) {
+        self.prototypes[prototype].used -= 1;
     }
 
     /// The generator's slot 1, `rmg_generator_add_object` 0x5402A0, how every step places an

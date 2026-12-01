@@ -14,7 +14,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use h3_content::HeroTypeId;
+use h3_content::{HeroTypeId, OptionValue};
 use h3_game::{
     Actor, FactionChoice, GAME_STATE_HASH_VERSION, GameCommand, GameCommandError, GameRuleset,
     GameSetup, GameSetupError, GameState, NoopSink, apply,
@@ -85,6 +85,10 @@ pub struct ReplayHeader {
     pub packs: Vec<(String, String)>,
     /// Profile key.
     pub profile: String,
+    /// The game options that differ from their defaults, in key order (E18 T4,
+    /// `Ruleset::options_differing`); empty for a game at the defaults, as every replay before
+    /// the options.
+    pub options: Vec<(String, OptionValue)>,
     /// The core ruleset's content hash.
     pub ruleset_hash: u64,
     /// The adventure part's content hash (ADR-0015 point 2: every part's hash).
@@ -113,6 +117,7 @@ impl ReplayHeader {
             engine_version: env!("CARGO_PKG_VERSION").to_owned(),
             packs: rules.core().packs().to_vec(),
             profile: rules.core().profile().as_str().to_owned(),
+            options: rules.core().options_differing(),
             ruleset_hash: rules.core().content_hash(),
             adventure_ruleset_hash: rules.adventure().content_hash(),
             town_ruleset_hash: rules.towns().content_hash(),
@@ -132,10 +137,11 @@ impl ReplayHeader {
     /// [`ReplayError::Incompatible`] naming the first field that differs.
     pub fn check(&self, rules: &GameRuleset) -> Result<(), ReplayError> {
         let now = Self::current(rules);
-        let fields: [(&'static str, bool); 9] = [
+        let fields: [(&'static str, bool); 10] = [
             ("format_version", self.format_version == now.format_version),
             ("packs", self.packs == now.packs),
             ("profile", self.profile == now.profile),
+            ("options", self.options == now.options),
             ("ruleset_hash", self.ruleset_hash == now.ruleset_hash),
             (
                 "adventure_ruleset_hash",

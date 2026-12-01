@@ -1,11 +1,12 @@
-//! War machines (BAT-WAR-001..007): their automatic turns and which of them their side commands.
+//! War machines (BAT-WAR-001..009): their automatic turns and which of them their side commands.
 //!
 //! Without a hero's Artillery or First Aid skill war machines are controlled by the engine: when
 //! one becomes active it acts at once and its turn ends. The Ballista shoots the target the
 //! original's computer picks (BAT-WAR-002, BAT-WAR-008: [`crate::aim::ballista_target`]), the First
 //! Aid Tent heals the most hurt stack of its side (BAT-WAR-003); the Ammo Cart never becomes
 //! active (BAT-WAR-004). A hero with Artillery commands its side's Ballista instead (BAT-WAR-006),
-//! one with First Aid its tent (BAT-WAR-007).
+//! one with First Aid its tent (BAT-WAR-007). A side the setup marks decides at its automatic
+//! Ballista's turn whether to leave the battle or let the machine act ([`handed`], BAT-WAR-009).
 
 use h3_content::FULL_BP;
 use h3_content::SINGLE_PRECISION_RATES;
@@ -19,7 +20,7 @@ use crate::event::{Event, EventKind, Sink};
 use crate::geometry::Field;
 use crate::hero;
 use crate::magic::hero_rate;
-use crate::state::{BattleState, STACK_CAPACITY, StackId, StackTraits};
+use crate::state::{BattleState, STACK_CAPACITY, Stack, StackId, StackTraits};
 
 /// How the side of stack `id` commands it, if `id` is a shooting war machine (the Ballista) and
 /// the side's hero has Artillery (BAT-WAR-006).
@@ -59,6 +60,23 @@ pub(crate) fn is_commanded(
         // rule: BAT-SIE-011
         || (state.at(id).is_catapult()
             && crate::siege::commanded_wall_shots(state, ruleset, id).is_some())
+}
+
+/// Whether the turn of the active stack `s` is handed to its side (BAT-WAR-009, BAT-Q65 (b)):
+/// it is the automatic Ballista (a shooting war machine, not a turret, the Catapult no shooter; its
+/// side's hero without Artillery; a side brings war machines only with a hero, BAT-WAR-001) of a
+/// side that the setup marks and whose Cancel has not cleared its mark
+/// (`BattleState::leave_question`). The original runs its computer's action
+/// for it, whose first step is the retreat test and, for a human's side, the question
+/// (0x477EE0); the automatic First Aid Tent, Catapult and arrow towers act in their own handlers
+/// before that and are never asked (`installation.md` §7.68).
+// rule: BAT-WAR-009
+pub(crate) fn handed(state: &BattleState, s: &Stack) -> bool {
+    s.has(StackTraits::WAR_MACHINE)
+        && s.has(StackTraits::SHOOTER)
+        && !s.is_turret()
+        && state.leave_question[s.side.index()]
+        && hero::ballista(&state.heroes, s.side).is_none()
 }
 
 /// Whether the first-aid war machine `healer` may heal stack `target`: a stack of its own side,

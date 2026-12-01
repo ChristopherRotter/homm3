@@ -23,8 +23,10 @@
 //! step 7, the junction zones' paths (E14 T4e); step 8, the mines with their guards and
 //! resources ([`Mined`], E14 T5b); the towns counted ([`TownCounts`]) and step 9, the zones' free
 //! cells joined again (E14 T5b); the object generators step 10 chooses among, their values and
-//! the objects they create ([`ObjectGenerators`], E14 T5c). Steps 10 to 15 come with increments
-//! 5 and 6, the writer's content with 7.
+//! the objects they create ([`ObjectGenerators`], E14 T5c); step 10's object choice among them
+//! (E14 T5d) and step 10, the treasure piles built, guarded, placed and committed
+//! ([`Treasured`], E14 T5d; their placed hooks with T5e). Steps 11 to 15 come with increments 5
+//! and 6, the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -47,6 +49,7 @@
 extern crate alloc;
 
 mod cells;
+mod choose;
 mod generate;
 mod generators;
 mod guards;
@@ -57,14 +60,17 @@ mod objects;
 mod painter;
 mod part;
 mod partition;
+mod pile;
 mod plan;
 mod settings;
 mod template;
 mod terrain;
 mod towns;
+mod treasures;
 mod triangulation;
 
 pub use cells::{Cell, Cells};
+pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
     GenerateError, GeneratedMap, NoTrace, RMG_GENERATOR_VERSION, SITE_TEMPLATE, SITE_WATER,
     StepState, Trace, generate,
@@ -102,6 +108,7 @@ pub use part::{
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };
+pub use pile::{SITE_PILE_OBJECT_CELL, SITE_PILE_TARGET};
 pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,
     SITE_ISLET_RADIUS, SITE_ISLET_TERRAIN, SITE_LANE_JITTER, SITE_LANE_ORIENTATION,
@@ -118,6 +125,7 @@ pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
     Town, TownCounts,
 };
+pub use treasures::{SITE_PILE_GUARD_CELL, SITE_PILE_OFFSET, Treasure, Treasured};
 
 /// The original's `rand` (`h3_kernel::rng::CrtRand`), the stream [`resolve_random`] draws from.
 pub use h3_kernel::rng::CrtRand;

@@ -578,10 +578,12 @@ dependencies = [
  "h3-game",
  "h3-kernel",
  "h3-map",
+ "h3-pack",
  "h3-pack-adventure",
  "h3-pack-battle",
  "h3-pack-towns",
  "h3-sim",
+ "h3-towns",
  "serde",
  "toml",
 ]
