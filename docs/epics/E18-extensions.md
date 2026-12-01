@@ -1,6 +1,6 @@
 # E18 — HotA and WoG playable together: the extension shape
 
-Status: **in progress** (refined 2026-12-01, Q60; T1 to T4 done, ADR-0031 accepted, Q61; T5 next) · Lane: **shared** (a `shared/` session per task;
+Status: **in progress** (refined 2026-12-01, Q60; T1 to T5 done, ADR-0031 accepted, Q61; T6, the closure) · Lane: **shared** (a `shared/` session per task;
 the owning lanes build their parts from their inboxes) · Builds on: ADR-0006 (tiers, packs,
 overrides), ADR-0007 (profiles and quirk flags), the requirements of E34's survey
 (`docs/rules/surveys/E34-hota.md` §6, items (1) to (8)) and E35's (`docs/rules/surveys/E35-wog.md`
@@ -117,9 +117,10 @@ design note `docs/epics/E18-design.md`; T4 may record the options in other lanes
   and the setup's checks, the dense values, the hash section only when declared; the replay
   headers and files record the ranking and the options that differ; `h3-files` compiles the core
   once from the setup; every hash and golden replay unchanged; log.
-- **T5 — The switches**: the registry per context, resolution by rank and toggle, a variant's
-  subsumed flags, the edition variants; tested on synthetic variants; the first real switches are
-  built by their lanes with their rules.
+- **T5 — The switches**: done 2026-12-01 (`shared/e18-t5`): `SwitchRegistry` per context (the
+  core's empty), `[[switch]]` rows in `core.toml`, resolution by name in load order with toggles
+  as the pack's bool options, the parts' helper (`for_registry`, `effective_quirks`), the hash
+  section only when provided; the parts' registries and the editions' rows are the lanes'; log.
 - **T6 — Closure**: the inboxes sent (counts from T1; E11's battle lane note; the hota and wog
   queues' E18 blocks lifted), the README's and BACKLOG's rows, a checkpoint with the user.
 

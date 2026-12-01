@@ -88,3 +88,29 @@ The full record of each done task (the epic file keeps one line per task).
   new games and benches, `h3-ffi`'s scenarios, the clients, `h3-harvest`; and test fixtures.
   They play no ranking and no options until their lanes pass a `RulesetSetup` (T6's inboxes).
 
+## T5 — The switches (2026-12-01, `shared/e18-t5`)
+
+- **Done** (a worker sub-agent in two phases, the design note §6): `h3-content`'s `switches.rs`:
+  `SwitchRegistry` (a closed list per context, index = position; entries `<context>.<name>` with
+  variants by source name, the first the default, each with the quirk flags it subsumes;
+  `SWITCH_CONTEXTS` = content, battle, adventure, town, rmg), `CORE_SWITCHES` (context `content`,
+  empty). `ContentPack.switches` from `[[switch]]` rows of `core.toml` (`switch`, `variant`,
+  optional `toggle`). The core resolves by name: of the enabled packs providing a variant, the
+  last in load order whose toggle is on (or that has none) wins, else the default; a toggle must
+  be a bool option of the providing pack (T4's registry; its value the setup's choice or the
+  default). `Ruleset::switches()` (`ResolvedSwitches`: rows, `variant(key)`,
+  `for_registry(&registry) -> SwitchValues` with dense ids and `effective_quirks`); the core
+  reads its own quirks through `CORE_SWITCHES` (a no-op while it is empty), `Ruleset::quirks()`
+  and the hash keep the profile's bits. Errors: `InvalidSwitchKey`, `SwitchProvidedTwice`,
+  `ToggleOutsidePack`, `ToggleNotBool`, `UnknownSwitch`, `UnknownSwitchVariant`. The hash's
+  trailing section after the options' only when a variant is provided.
+- **Notes:** `for_registry` checks every provision of its prefix, not only the winner's, so a bad
+  name behind a toggle that is off is refused too; rows of a context with no registry yet pass
+  the core unchecked until its lane adds one. The options now compile right after the profile's
+  quirks (before the content), so an option error is reported before a content error.
+- **Tests:** editions `base`/`ab`/`sod` (the last loaded wins); `ext-a`/`ext-b` with `hota`/`era`
+  decided by the ranking; a subsumed flag reads off under its variant; toggles off leave the
+  switch to a lower pack or the default; a toggle must be a bool option of the pack's own; every
+  compile error; the hash unchanged without switches; `h3-pack`'s `[[switch]]` with an
+  `options.toml`.
+
