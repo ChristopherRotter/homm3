@@ -604,6 +604,26 @@ fn the_staged_damage_reproduces_batch_1a() {
     assert_eq!(staged_damage(u64::MAX, (0, 0), (0, 0), p), u64::MAX);
 }
 
+// With a hero for the striker's controller the executable's stage 1 runs the hero's step at a
+// rate of 0 too (0x44371C to 0x443759, installation.md §7.66): `trunc(0 × f32(base) + f32(B))`,
+// so a sum `B` above 2^24 passes through an `f32`.
+// covers: BAT-DMG-002, BAT-HER-004
+#[test]
+fn the_hero_step_rounds_b_through_single_precision_at_rate_0() {
+    let r = ruleset();
+    let p = r.battle();
+    // 4 000 003 base, lucky (+b), attack 70 against defense 10 (the +300 % cap: 3b), hate 50 %:
+    // B = 18 000 013, as an `f32` 18 000 012 (a tie, to even).
+    let mut s = Strike::new(70, 10);
+    s.lucky = true;
+    s.hate_percent = 50;
+    assert_eq!(s.stage_one(4_000_003, p, true), 22_000_016);
+    s.hero = true;
+    assert_eq!(s.stage_one(4_000_003, p, true), 22_000_015);
+    // Exact arithmetic has no such step.
+    assert_eq!(s.stage_one(4_000_003, p, false), 22_000_016);
+}
+
 // covers: BAT-DMG-002
 #[test]
 fn the_staged_damage_reproduces_batch_2b() {
@@ -671,6 +691,7 @@ fn the_stages_truncate_each_bonus_and_factor() {
     // Offense (0.5) stay 10; rounded once, 11.
     let mut both = Strike::new(11, 10);
     both.hero_bonus = Rate::bp(500);
+    both.hero = true;
     assert_eq!(both.damage(10, p, true), 10);
     assert_eq!(both.damage(10, p, false), 11);
     // Jousting (5 % per hex, 3 hexes on 10 base: 1.5, cut to 1), hate (+50 %: 5), luck,
@@ -694,6 +715,7 @@ fn the_stages_truncate_each_bonus_and_factor() {
     // Offense specialist's 22.5 % kept as 0.2250000089… gives 200 · 1.225… = 245 in stages,
     // f32(0.225) = 0.2249999940… only 244; exact, 245.
     let mut grown = Strike::new(10, 10);
+    grown.hero = true;
     grown.hero_bonus = Rate {
         bp: 2250,
         single: core::num::NonZeroU32::new(0x3e66_6667),

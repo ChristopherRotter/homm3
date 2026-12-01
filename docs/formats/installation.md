@@ -148,7 +148,7 @@ executable's `.data` section:
   `0x200` king 1/2/3, `0x400` mind immunity, `0x1000` no melee penalty, `0x4000` fire immunity,
   `0x8000` strikes twice, `0x10000` no enemy retaliation, `0x20000` no morale, `0x40000` undead,
   `0x80000` multi-headed attack (hydras, Cerberus, psychic/magic elementals), `0x100000` area (ball) ranged attack (ids 45, 64, 65),
-  `0x80000000` dragon. `0x800` is set on ids 35, 74, 75 and not identified yet; `0x2000` and bits
+  `0x80000000` dragon. `0x800` (ids 35, 74, 75) is the ray shooters' (shot_animation 0x43F523 draws a ray; no rule reads it, §7.66); `0x2000` and bits
   21–30 are unused by all 150 records.
 
 The harvester cross-checks the flags with the `CRTRAITS` attribute column. Where they disagree
@@ -996,7 +996,8 @@ only set `0x2` on their hexes and have no object, so nothing can remove them. Re
 (0x466B30, re-read in T5b) clears all six bits `0x3F` and the index (−1) of each hex its
 descriptor names, then the bit `0x1` and the index of its anchor hex (the bit `0x2` stays), and
 its graphic: a hex the removed object shared with another (a later object blocking an earlier
-one's anchor, or two objects with one anchor hex) leads to no object afterwards. At every round start
+one's anchor, or two objects with one anchor hex) leads to no object afterwards (the original's
+obstacle placement never makes such a pair, §7.66). At every round start
 (0x476152, after the stacks' effects, §7.9) each object with rounds left loses one; at 0 it is
 removed.
 
@@ -5706,8 +5707,9 @@ and its cost becomes 1 (unless marked at 1 already), and for a two-hex record it
 
 **The stale stops** (survey slip 30). 0x436300 adds a turn at a stop (+0x68 at the cell's hex,
 0x4363BA to 0x4363C9), and 0x4B3400 marks the stops for its own stack at every search's start
-(0x4B3290 from 0x4B353E: none for a flyer, else the moat and the pits its controller sees but its own
-hexes). With the destination map the plan so reads the stops of the last search before it. In
+(0x4B3290 from 0x4B353E: none for a flyer, else the moat by the stack's controller and the pits of
+its own side (+0xF4) or revealed, but its own hexes; corrected 2026-11-30, §7.63: this read "the
+pits its controller sees", which is the engine's port, Q-0002's fix, not the original). With the destination map the plan so reads the stops of the last search before it. In
 0x421F80 with the flag 1 those are 0x422B20's with flag 1 (each record of the side it does not pass
 over, R left out, §7.38) and then 0x420260's (each enemy it does not pass over that cannot shoot now,
 on Normal and above or for a human side, §7.36): the last of 0x420260's searches, else the last of
@@ -5935,6 +5937,714 @@ column toward the enemy (BAT-GEO-002; batch E13's E13-4, survey §14). The reade
 `h3_formats::exe::bank_hexes` (the build's `KnownBuild::bank_hexes_va`); `h3-harvest` reads it
 into `Inputs::bank_hexes` and writes `[battle]`'s `bank_positions` as `[x, y]` (`packs/README.md`).
 It checks each value is a hex number 0 to 255 (`FormatError` otherwise). Nothing copied (Q29).
+
+### 7.63 Code reading: the controller against the owner, and the walk's stops (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "The controller against the owner", "The walk's stops: whose pits"). Read: the heads of
+0x467510 (0x46751A to 0x4675D7) and 0x467600 (0x46760C to 0x467658), 0x4428F0's artifact test
+(0x44292E to 0x44296D), the turn start's Elixir test (0x446EE4 to 0x446F05), 0x465330's head
+(0x465389 to 0x4653AE), the dispatcher's hero cast (0x479036 to 0x479060) and its pick (0x479C6A to
+0x479C87), every write of +0x132C0, 0x4762F0, 0x465830, 0x4658B0 and 0x4B3290 in full. The path:
+the human player's (no `ai_*` caller). Insight only, nothing copied (Q29).
+
+**The bows: the controller's hero.** shot_wall_test 0x467510 takes as its side the stack's
+controller, `1 − +0xF4` while Hypnotize's duration +0x288 is not 0, else +0xF4 (0x46751A to
+0x46753A), and after the creature and row tests asks that side's hero (+0x53CC + 4 × side) for
+artifact 91 (Golden Bow) and 137 (Bow of the Sharpshooter) (0x4675AE to 0x4675D7).
+shot_full_damage_distance 0x467600 takes the same side and asks the same two (0x46760C to
+0x467658); stack_can_shoot_now 0x4428F0 takes it too for the shot beside an enemy, artifact 137
+(0x44292E to 0x44296D). The Elixir of Life's regeneration (stack_turn_start, artifact 131) asks the
+owner's hero, +0xF4 without +0x288 (0x446EE4 to 0x446F05). The Archery artifacts (Bow of Elven
+Cherrywood, Bowstring of the Unicorn's Mane, Angel Feather Arrows) count in the hero's ranged rate,
+which the damage's stages take from the controller (0x443898, §7.14; BAT-HER-004; not re-read). So a
+hypnotized shooter shoots unhalved beyond ten hexes and over the walls, and shoots beside an enemy,
+when the hero of the side that controls it wears the bow, whatever its owner's hero wears.
+**The engine:** `hero::trait_effects` (`h3-battle/src/hero.rs`), called once per stack when the state
+is built (`state.rs`, with `setup.heroes[side]`), sets `NO_DISTANCE_PENALTY` and `NO_WALL_PENALTY`
+(`NoRangePenalty`) and `SHOOTS_WHEN_ADJACENT` (`ShootWhenAdjacent`) from the owner's hero for the
+whole battle; `combat.rs` (the penalty, `siege::wall_penalty`, the shot test) and `computer.rs` read
+the bits. A hypnotized shooter keeps its owner's bows and never takes its controller's: the two
+differ when exactly one hero wears a bow (a factor 2 on a shot, or a shot against a melee strike).
+The regeneration agrees. **Sources:** the wiki's Hypnotize page says a hypnotized stack "inherits
+properties of artifacts which provide magic immunity from their opponent instead of their hero" (the
+controller's, as the reading, for other artifacts); it and the Archery page are silent on the bows.
+VCMI 1.7.5 hangs a battle stack's bonuses on its own army (`lib/CStack.cpp` L63-L80, `localInit`),
+which Hypnotize does not change, and asks the shooter's bonuses for both penalties
+(`lib/battle/CBattleInfoCallback.cpp` L261-L275, L2018-L2027): the owner's hero, as the engine (it
+reads Archery so too, where the engine takes the controller, BAT-HER-004). A conflict of sources:
+question BAT-Q67, with batch 2i's row CO-1 (`docs/experiments/README.md`).
+
+**Hypnotize ending in the active stack's turn.** stack_activation 0x465330 sets the acting side
++0x132C0 to the active stack's controller (0x465389 to 0x4653AE). The other writes of +0x132C0 are
+the battle's construction and start (0x46282F, 0x462D24, 0x462EB3, 0x463FB5) and the retaliation's
+swap and swap back around the struck stack's strike (melee_attack, 0x441E2F to 0x441E52). The hero's
+cast (action 1, the dispatcher's case 0x479036; its index is the action less 1, 0x479025) casts
+(0x479056) and ends the turn only when the active stack's count is 0 (0x47905B to 0x479060); else
+the dispatcher picks no stack (0x479C6A) and no activation runs. So a cast of the controlling hero
+that ends the active stack's Hypnotize, Dispel at Advanced (any stack) or Expert (every stack,
+BAT-MAG-016), leaves the acting side the controller's until the next activation: the controls
+(0x4782D0), the cursor (0x476490) and an area spell's hero (0x5A4A05, §7.21) stay the controller's,
+so the controlling player gives that stack's action, and the cursor, which judges a target by the
+acting side against the target's side (§7.14), lets the freed stack attack its own side's stacks;
+the other side's hero casts nothing in that turn. Berserk ends Hypnotize too, but a berserk active
+stack acts at once in both (BAT-MAG-025, `turn::berserk_now`). A good-morale re-entry goes through
+the pick 0x465080 and so the activation again: the owner's then (not traced further). **The engine:** `BattleState::side_to_act` (`state.rs`) is
+the active stack's `Stack::controller` at every call, and `command::plan` (`command.rs`) checks it at
+every command: once Hypnotize ends, the owner commands the rest of the turn at once, its hero may
+cast if it has not cast this round, and it may retreat or surrender. **Sources:** VCMI 1.7.5 as the
+engine (after a hero's cast the active stack stays, `server/battles/BattleFlowProcessor.cpp`
+L815-L826, and every action is checked against `battleGetOwner(active)`,
+`server/battles/BattleActionProcessor.cpp` L1739-L1745); the wiki silent ("Berserk dispels the
+spell" only). A conflict of sources: question BAT-Q68, batch 2i's row CO-2.
+
+**The battle's end with only hypnotized stacks.** battle_is_over 0x465830 walks each side's own
+records (+0x54CC + 0x6EE8 × side, records 0 to 19: the creature +0x34 not −1, the flags +0x84 not
+dead, bit 21, nor a war machine, bit 6), side_qualifies_as_winner 0x4658B0 the same records with
+summoned stacks left out too (bit 22); neither reads +0x288, and battle_winner 0x4762F0 asks both
+with the acting side first. The records are filed by the real side, so a hypnotized stack counts for
+its owner: a side whose living stacks are all hypnotized has not lost. **Agrees:**
+`combat::check_end` counts `Stack::side` (BAT-END-001, BAT-MAG-026; the test
+`a_hypnotized_stack_fights_for_the_other_side`, its second battle, `h3-battle/src/tests/control.rs`);
+VCMI counts `unitSide()` (`CBattleInfoCallback::battleIsFinished`, L2408-L2438); the wiki is silent.
+
+**The walk's stops, whose pits.** mark_walk_stops 0x4B3290 (`this` the pathfinder; the stack)
+clears the stops (+0x68); none for a flyer (flag `0x2`) or creature 54, 55 (0x4B32A9 to 0x4B32C8).
+With a moat (+0x53A8) it marks the 11 hexes of 0x63BCE8, with +0x53A9 those of 0x63BCF4 too, and
+clears the sixth of each (95, 94) again unless the gate is closed (+0x53A4 = 3) and the stack's
+**controller**, `1 − +0xF4` while +0x288 is not 0, is the attacker (0x4B331F to 0x4B3379). Then
+every hex whose object bit `0x4` (Quicksand; the manager's +0x1D4 + 0x70 × hex) is set and whose
+object (+0x1D8, the 24-byte records from +0x13D5C) has its owner byte (+9) equal to the stack's
+**+0xF4** or its revealed byte (+0xA) set (0x4B3384 to 0x4B33D4): the pits of its **own side**, no
++0x288 test. Its own hexes last (0x4B33D6 to 0x4B33F5). So §7.16 is right ("+0xF4, the real side
+even when hypnotized") and §7.58's "the pits its controller sees" was wrong (corrected there). The
+original's hypnotized walker stops at its owner's pits, hidden from its controller (the leak Q-0002
+fixes), and its path crosses its controller's own hidden pits, where its step test stops it and
+reveals the pit (0x441FA0, §7.16). **The engine:** `pathfinder::stops`, `Search::run`'s inline copy
+and `movement::reachable_within` take the pits the controller sees
+(`obstacles::seen_pits(state, mover.controller())`) and the moat by the controller
+(`siege::stops`): the moat agrees (BAT-SIE-004); the pits are Q-0002's recorded fix (the quirks
+ledger; BAT-MAG-031, BAT-MAG-032; the test `a_hypnotized_walker_uses_its_controllers_view`,
+`h3-battle/src/tests/pits.rs`). Nothing to change in the rules; the doc comments of
+`pathfinder::stops` and `computer::search_stops`, which credited 0x4B3290 with the controller's
+pits, say so (2026-12-01).
+
+### 7.64 Code reading: war machines, the bank battle, the surrender's price (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": the block's opening sentence on D-69 and the bank flag, "War machines", "The
+surrender's price"). Read: the army loop of battle_war_machine_stacks 0x463600 (0x463652 to
+0x46375D), stack_setup_with_hero 0x43D8B0 in full with stack_setup_from_creature's writes of the
+side, the facing and the position (0x43D824 to 0x43D858), every instruction naming +0x53C0 to
++0x53C7, stack_shot's supply test (0x43F9E1 to 0x43FA03) and every write of a stack's shots +0xD8,
+hero_remove_war_machine 0x4D9260 in full and its three call sites, every caller of stack_death
+0x444120, the dispatcher's Defend case (0x479706 to 0x4798F3) with its registers at the switch
+(0x478F83 to 0x47902F), stack_can_shoot_now 0x4428F0 in full, the surrender button's price (0x474FE9
+to 0x47507F), hero_surrender_factor 0x4E4580 in full and the computer's price 0x477A00 at its end
+(0x477A8D to 0x477AA6). The path: the human player's (the battle AI's functions only where named).
+Insight only, nothing copied (Q29).
+
+**The bank's two-hex guard (D-69).** The army loop passes each stack's hex, with the bank flag the
+table's (0x4636B7, §7.62), as stack_setup_with_hero's sixth argument (creature, count, hero, side,
+ordinal, hex, slot; 0x46370A to 0x463721). stack_setup_from_creature stores it unchanged as the
+position +0x38 and sets the facing +0x44 to `1 − side` (0x43D824 to 0x43D858); stack_setup_with_hero
+then marks the position's hex record and, for a two-hex creature (flag `0x1`), the hex `position + 1`
+when the facing is set (the attacker) or `position − 1` (the defender) (0x43D91A to 0x43D970).
+Nothing moves a stack that does not fit and nothing tests the second hex's column. So the guards on
+172, 2 and 87 stand on 171-172, 1-2 and 86-87, the attacker's two-hex stacks on 57-58 and so on: the
+table's hex is the rear hex, the front one column toward the other side's edge. **Agrees:** batch
+E13's E13-4 observed these cells (survey `E08-banks.md` §14, D-69 dissolved); the engine places the
+stack by `Field::footprint` (the position the rear hex, the front by `front_direction(side)`;
+`state.rs`'s bank branch; BAT-SET-001, BAT-GEO-002; the test
+`a_banks_stacks_stand_at_the_bank_positions_by_their_ordinal`, `h3-battle/src/tests/banks.rs`);
+VCMI 1.7.5's `creatureBankWide` (171, 1, 86) names the front hex of the same cells.
+
+**The battle AI and the bank flag.** +0x53C5 is written once, by battle_side_setup (0x463C48), and
+read three times, all at the battle's start: the tactics phase's test (battle_start, 0x462C5D), the
+setup's argument to battle_war_machine_stacks (0x46400D) and battle_obstacles (0x4662B3). No other
+instruction names it; the neighbours the battle AI reads, the special field +0x53C0 (a dword) and
+the anti-magic garrison's byte +0x53C4 (`ai_area_threat`, `ai_creature_cast_entry`,
+`ai_hero_cast_turn` and others), are byte or dword reads that do not cover it. So the computer's
+battle choices never read the flag: in a bank they meet only its effects (the places, no obstacles,
+no tactics phase, no war machines). **Agrees:** `h3-battle-ai` reads no `creature_bank` either (the
+guards play by `h3_battle_ai::choose` as any neutral side; E08 increment 13's design note §13 and §21, `E08-log.md`).
+
+**The Ammo Cart's test.** stack_shot 0x43F900 takes one shot off +0xD8 after the shot's animation
+(0x43FA03) unless the hero of the shooter's own side, +0x53CC + 4 × +0xF4 (no +0x288 test), wears
+artifact 5 (0x43F9E1 to 0x43FA01); no other instruction lowers a stack's shots (the other `dec`,
+`sub` and `mov` on an offset +0xD8 are other structures'). It tests no cart stack, but the cart's death takes
+the artifact: the routines that kill, strike_animation's end (0x4692C4 to 0x4692DD) and the two area
+routines (0x5A515D to 0x5A5175, 0x5A6BE0 to 0x5A6BF9), call hero_remove_war_machine 0x4D9260 for a
+dying war machine (flag `0x40`) with the hero of its record's side: creature 146 takes artifact 4,
+147 artifact 6, 148 artifact 5 off the 19 worn positions (hero_remove_artifact 0x4E2BD0), 145 (the
+Catapult) nothing. stack_shot runs strike_animation for every shot (0x43FCF1), so a cart killed by
+one shot no longer supplies the next. The other callers of stack_death remove nothing: a clone's
+last round (stack_round_start, 0x44731E), never a war machine, and a typed code's instant win
+(battle_win_by_code 0x4693A0: the game's cheated flag set, every record of the side given but a
+turret emptied and killed, 0x46941B), which ends the battle. So outside a bank the test holds exactly while the cart stands; in a bank (no war
+machine set up, 0x463758) a hero with the cart is supplied all battle. A side effect outside the
+battle's rules: the hero loses a machine's artifact at its death, not at the battle's end.
+**Agrees:** `combat::ammo_supplied` (a living `AMMO_SUPPLY` stack of the side, or `bank_supply`;
+BAT-WAR-004; the tests `the_ammo_cart_keeps_shots_full_until_it_is_destroyed_and_never_acts`,
+`tests/war.rs`, and `a_banks_battle_sets_up_no_war_machine_and_keeps_the_ammo_carts_supply`,
+`tests/banks.rs`); the wiki's War Machine page ("until the Ammo Cart is destroyed"; in a creature
+bank "it still provides unlimited ammo") and VCMI 1.7.5 (`unitHasAmmoCart`: a living cart) agree.
+The review's r3 ("no test that the cart stands") is answered: the artifact goes with the cart.
+
+**Defend: a war machine, the tactics phase.** The dispatcher's case 3 (0x479706; `ebx` the active
+stack, `esi` the battle, `edi` 0 since 0x478F83): a stack whose acted or defending bit (`0x4000000`,
+`0x8000000`) is set already gets nothing (0x47970C); else the acted bit is set (0x479717) and, in the
+tactics phase (+0x13D68) or for a war machine (flag `0x40`), the stored bonus +0x4DC is 0 (0x479722
+to 0x479735, 0x4798C3), the defending bit stays clear and no log line is written; otherwise
+`max(1, defense × 20 / 100)` as §7.9 has it. The turn ends either way (0x4798DD to 0x4798F3).
+**The engine:** the tactics phase refuses Defend (`command::plan_tactics`,
+`CommandError::InTacticsPhase`; BAT-TAC-002) and passes by Wait (`Plan::Pass`, the game's "next
+creature", batch 2a R7): no bonus in either, so the phase **agrees** (whether the original's panel
+offers Defend in the phase is a UI path, not read; it would be the same pass). An automatic war
+machine never defends in the engine (the tent without a patient does nothing, BAT-WAR-003, as the
+original's Defend there changes nothing, BAT-Q51). But a commanded Ballista (BAT-WAR-006) or First
+Aid Tent (BAT-WAR-007) is offered Defend (`legal::turn_commands`; only the Catapult is refused,
+`command::not_the_catapult`), and `Plan::Defend` sets `StackFlags::DEFENDING`, which
+`damage::effective_defense` turns into the bonus (BAT-TRN-004): such a war machine is harder to hurt
+until its next turn in the engine, not in the original. **Sources:** VCMI 1.7.5's `doDefendAction`
+(`server/battles/BattleActionProcessor.cpp` L160-L214) gives every unit the bonus, a war machine too,
+as the engine; the wiki (Combat, War Machine) is silent. A conflict of sources: question BAT-Q69, with
+batch 2i's row WM-1.
+
+**The usefulness tests and a Ballista without shots.** stack_can_shoot_now 0x4428F0 answers yes at
+once for creature 146 (the Ballista) and 149 (an Arrow Tower) (0x4428F6 to 0x442909): no test of the
+shots, the blockers or Forgetfulness. spell_useful_on_stack 0x447A80, the Master Genie's and the
+Enchanters' test, asks it (0x447C0E, 0x447CB9). So the original counts a Ballista as a shooter
+whatever its shots (it never runs dry, Q-0004), and a turret too. **The engine:** `casters::useful`
+(BAT-MAG-050, BAT-MAG-053) asks `combat::can_shoot`, whose `has_ammunition` wants shots left or
+`StackTraits::UNLIMITED_SHOTS`, which the setup gives the Ballista under Q-0004 (`state.rs`'s
+`war_machines`; BAT-WAR-002). **Agrees** in `faithful` (the Ballista always counts); in
+`strict-fixed` the fixed Ballista runs dry and then neither shoots nor counts, as that fix intends.
+One difference stayed: a turret has 99 shots (the pack's `arrow_tower`) and never spends one
+(`combat::shoot` hands it to `turret_shot` first; the reading first said it spent one), but a pack's
+turret without shots was no shooter for `can_shoot` (no command under Artillery, not counted by the
+usefulness tests), where the original always counts it. Since 2026-12-01 (B-2) `has_ammunition` asks
+a turret for no shots (BAT-SIE-018).
+
+**The surrender's price.** (§7.19's review re-read, read again.) The surrender button sums `gold cost
+× (creatures − temporary)` over the acting side's records (0x474FE9 to 0x47505D, §7.19), asks
+hero_surrender_factor 0x4E4580 for `1 − discount` (left on the x87 stack, not stored: 1 less the
+discount's `f32`, at 53 bits), halves the integer sum toward 0 (`cdq`, `sub`, `sar 1`: 0x47506B to
+0x475073), stores the half as an `f32` (0x475076 to 0x475079), multiplies it by the factor and
+truncates (crt_ftol, 0x47507C to 0x47507F) into the price 0x695030. So the price is
+`trunc(f32(trunc(sum / 2)) × (1 − f32(discount)))`, two truncations with the halving's first: one
+Pixie (25 gold) at a discount of 10 % costs `trunc(12 × 0.9)` = 10. The half's `f32` is exact for a
+sum below 2^25. The discount: the Diplomacy value (`f32`), grown for a specialist, then + `f32(0.1)`
+for each of the artifacts 66, 67, 68 worn, each sum stored as an `f32`, at most `f32(0.9)`; for the
+observed 0.2 + 0.1 + 0.1 the stored sums give `f32(0.4)`, the engine's one summed rate (Q-0005's
+note), not pursued further. The computer's price 0x477A00 does the same steps (0x477A8D to
+0x477AA6). **The engine:** `flee::surrender_price` (BAT-FLE-002) computed `floor(sum × cost_percent
+× (1 − discount) / 100)` exactly (the discount's `f32` under Q-0005): one rounding at the end, 11 for
+the Pixie, one gold above the original whenever the sum is odd and a discount applies (11.25 against
+10.8). Its own computer's estimate, `retreat::price` (BAT-AI-024), already halved first; since
+2026-12-01 (B-1) the price does so too, in every profile, the half an `f32` under Q-0005. **Sources:**
+the wiki ("half the recruitment cost") and VCMI 1.7.5 (`battleGetSurrenderCost`,
+`lib/battle/CBattleInfoCallback.cpp` L2347-L2369: the full cost of the army's units times one less
+the discounts, rounded once; not the original's factor, BAT-FLE-002) are silent on the order. The
+code settles it (integer steps and one product, no table loaded at run time): no experiment; fix
+candidate B-1.
+
+### 7.65 Code reading: turns, a rebirth on the way, the facing at a strike (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "Turns"). Read: move_and_attack 0x478900 in full, stack_walk's step loop (0x442266 to
+0x4423FE), enter_hex 0x46A570, stack_fly 0x4B49C0, phoenix_rebirth_check 0x469440 in full with its
+callers, the dispatcher's hero cast (0x479036 to 0x4790EB), Defend's tests (0x479706 to 0x479735),
+Wait (0x479906 to 0x479AE4) and the common tail (0x479BD3 to 0x479DA1), the battle loop's action
+part (0x474482 to 0x474656), the Magic Mirror's redirect (0x59EE7A to 0x59EF96), every read of
+Blind's duration +0x290, strike_action's side choice (0x445BC2 to 0x445CBF), stack_neighbor 0x523DF0,
+hex_neighbor 0x523D90, melee_strike's head (0x441610 to 0x441784), adjacent_enemies_mask 0x523B20,
+the multi-headed loop's head (0x440310 to 0x44037E), stack_direction_to 0x4458B0, the turns of
+walk_step (0x43F0C7 to 0x43F0E5), the flight (0x4B4A53 to 0x4B4AF7), the teleporting move
+(0x4B4E90, stack_teleport_animation's head 0x4B4F18 to 0x4B4F76), the creature cast (0x44830B to
+0x44832D, 0x448714 to 0x44872F) and raise_stack (0x5A7665 to 0x5A767D), the army loop's hex
+(0x4636D2 to 0x463721) and berserk_candidates 0x445490 in full. The path: the human player's (the
+computer's routines only where named). Insight only, nothing copied (Q29).
+
+**A rebirth on the way (r5b).** The walker steps, enters the new hexes (enter_hex at 0x44237E: Fire
+Wall 0x59FCD0, Land Mine 0x59FB40, the moat) and walks on while the count +0x4C is above 0 (0x442383
+to 0x44238D); at 0 it stops and answers "stopped early" (0x442395). Both triggers end with the
+rebirth check (0x59FDD0, 0x59FCB2), which raises a dead creature-131 record with a cast left at once
+(raise_stack clears the dead bit, 0x5A7867) and sets its acted bit (0x46950A to 0x469516): the reborn
+stack has creatures when the walker tests, and walks on. move_and_attack strikes when the move
+answered true and the dead bit is clear (0x478976 to 0x478990): the reborn stack attacks. The
+Phoenix flies (flag `0x2`): stack_fly enters only its landing hexes, after the flight (0x4B4A1E), and
+the move handler answers true for a flight (0x4459EB); in the game the case is a Phoenix landing on a
+mine or Fire Wall to attack, reborn there, striking; a walker with `rebirth` (none in SoD) walks on.
+**Agrees:** `obstacles::enter` returns whether the stack lives after `raise::rebirths`,
+`travel_through` walks on and `travel` answers arrived, and `command::apply`'s `Plan::Attack` then
+strikes (BAT-MAG-059, BAT-MAG-028, BAT-MAG-033; the test `a_damage_spell_a_shot_and_a_mine_bring_the_rebirth_too`,
+its landing and its return, `h3-battle/src/tests/rebirth.rs`); VCMI 1.7.5 too (the unit comes back at
+its death, and `handleObstacleTriggersForUnit` answers `unit.alive() && !movementStopped`,
+`lib/battle/CBattleInfoCallback.cpp` L1237-L1296, which `doAttackAction` alone stops on,
+`server/battles/BattleActionProcessor.cpp` L242-L257); the wiki silent.
+
+**The active Phoenix its own hero's spell kills (r1).** The hero's cast (action 1) casts (0x479056)
+and ends the turn only when the active stack's count is 0 (0x47905B to 0x479060). The damage cases
+and the area and mass handlers run the rebirth check before they return (cast_spell's six calls,
+0x5A4B95, 0x5A524B, 0x5A6C61), so a reborn active Phoenix has creatures and keeps the turn, with its
+acted bit set. In that turn a move, an attack or a shot never test the bit (a good-morale roll after
+them clears it, BAT-MOR-003); Wait sets the waited bit and the pick 0x465080 passes over an acted
+stack, so a wait is its last action of the round; **Defend** tests it: a stack whose acted or
+defending bit is set gets no bonus, no defending bit and no log line, and its turn ends (0x47970C to
+0x479711, on to 0x4798DD; §7.64). **Agrees** on the turn: `Plan::Cast` ends the active stack's turn
+only when it is dead, and `raise::rebirths` marks the reborn stack `ACTED` (BAT-MAG-001, BAT-MAG-059;
+the test `an_active_phoenix_its_heros_spell_killed_comes_back_having_acted`, `tests/rebirth.rs`);
+VCMI keeps an active unit that lives after a hero's cast too (`server/battles/BattleFlowProcessor.cpp`
+L816-L831), without an acted mark (BAT-MAG-059's VCMI source). **Differs** on Defend: `Plan::Defend`
+sets `DEFENDING` whatever the stack's marks and `damage::effective_defense` gives the bonus
+(BAT-TRN-004), as VCMI's `doDefendAction` (L160-L214, no test) and the wiki's Combat page ("Defending
+grants them a 20% bonus", BAT-TRN-004's source). Only a reborn active stack is marked acted in its
+own turn (the engine sets `ACTED` at the turn's end, `turn::end_turn`): question BAT-Q70, with BAT-Q69
+(the same test), batch 2i's row TU-1.
+
+**A Blind the Magic Mirror redirects to the active stack (r2b).** The redirect (0x59EE7A to 0x59EF96:
+not Dispel, a target of the other side than the acting side +0x132C0, alive, the chance drawn) draws
+the new target among the acting side's records, passing over the dead and the arrow towers only
+(0x59EEE8 to 0x59EF54): the active stack is one. The hero's cast keeps the turn (above), and nothing
+after it reads Blind's duration for the active stack: +0x290's readers are the pick (0x465222), the
+melee attack (0x441D9C, 0x441E91), the Harpies' return (0x478A0D), the Enchanters (0x4481C2) and the
+computer's routines; the dispatcher's tail picks no stack (0x479C6A), and the battle loop asks only
+for Berserk (+0x284, 0x4745DF) before the controls (0x474625) or the computer (0x4744C0, 0x4744CF).
+So the blinded active stack acts in the turn it is in and passes from its next pick (a hypnotized
+active stack its controller's hero blinds alike). **Agrees:** BAT-MAG-024 says so (`Plan::Cast`
+tests only death and, through `turn::berserk_now`, Berserk; no test). VCMI 1.7.5 ends the turn of an
+active unit a hero's cast left unable to move (`!activeStack->canMove()`, Blind's `NOT_ACTIVE`;
+`BattleFlowProcessor.cpp` L816-L831, its comment naming "reflected spell like blind"); the wiki not
+consulted. The engine follows the reading against VCMI: question BAT-Q71, batch 2i's row TU-2.
+
+**The facing at a strike (§7.25's leads).** stack_neighbor 0x523DF0 takes a two-hex stack's
+directions 0 to 2 from its right hex and 3 to 5 from its left hex (its position or position ± 1 by
+the facing +0x44), 6 and 7 (above and below its middle) from its front hex as 5 and 3 facing right,
+0 and 2 facing left; hex_neighbor 0x523D90 maps 6 and 7 the same way. Turning around (0x446720)
+keeps the two hexes, so stack_neighbor names the same hex for a direction before and after a turn.
+The strike (0x445BC2 to 0x445C40) tries the directions 0 to 7 from the position for the target's
+hexes and takes the first on its current front side (0 to 2 facing right, 3 to 5 facing left), else
+6 or 7 (no turn), else the first on its back side, after which it turns around (0x445C6A); the
+struck stack picks its side the same way (stack_direction_to 0x4458B0). melee_strike's breath
+(0x44171B to 0x441762) is the stack on the hex one further than the struck hex in that direction
+(hex_neighbor of stack_neighbor of the position; for 6 and 7 by the current facing, on the line from
+the front hex through the target), the target itself excluded (its mark +0xF0, 0x441714); the
+Cerberi (creature 47, 0x441663 to 0x44170C) keep of the neighbour mask (a set bit: no enemy there,
+0x523B20) only that direction and the place on each side of it around the stack (0x660878,
+0x660898), and the loop 0x440310 strikes from the position after the turn (0x440344). So the
+strike's own turn moves nothing they measure (§7.25's question), but the facing at the strike picks
+the direction among several touching hexes and, for 6 and 7, the breath's line. That facing is the
+side's (1 − side, 0x43D846) but inside move_and_attack, whose move passes 0 (0x47896C): a walker
+faces its last step (walk_step: right for 0 to 2, left for 3 to 5), a flyer or teleporter the side
+its landing column lies on (0x4B4A53 to 0x4B4AF7, 0x4B4F18 to 0x4B4F76), and it turns back only
+after the strike (0x478A35 to 0x478A57). (A raised or reborn stack faces its side's way again,
+unanimated, 0x5A7665 to 0x5A767D. In a hidden battle the creature cast does not turn its caster
+back, 0x448722: not followed.) **The engine** (`combat::pattern_hexes`, VCMI's port; BAT-ATK-003)
+starts from the front hex by side, else the rear hex, toward the target's rear hex if adjacent, else
+its front hex. A brute force over every touching placement of a two-hex striker and a one- or
+two-hex target inside columns 1 to 15, both sides each (the side columns' missing table entries
+taken alike, BAT-QUIRK-28), agrees exactly at the side's facing against the other side's stacks
+(4 820 placements). It differs against a two-hex stack of the striker's own side (a berserk or
+hypnotized striker; the breath on 486 of 2 608 placements, the Cerberi's heads on 540) and with the
+facing turned (the breath on 504 of 2 212 one-hex and 972 of 2 608 two-hex placements, the heads on
+1 080 two-hex placements of the other side): an attacker's Dragon that flew leftwards onto (5, 6) and
+(6, 6) and strikes a stack on (6, 5), above its middle, breathes on (6, 4), the engine on (5, 4).
+VCMI keeps no facing (its head is the front hex by side); the wiki gives no geometry: question BAT-Q72,
+batch 2i's row TU-3. The computer's own breath and multi-headed estimates (0x436760 through 0x445840, 0x448AB0)
+were not re-read.
+
+**The placement (#150's call 2).** Without the bank flag the army loop takes a stack's hex from
+battle_army_hexes 0x63D0A8 (rows 0, 2, 4, 5, 6, 8, 10 of column 1 or 15) by its ordinal's place in
+loose_formation_slots 0x63D118 or tight_formation_slots 0x63D1DC (0x4636D2 to 0x463703; the
+tight one for a human side's hero with the tight bit, 0x463671 to 0x463688), and stack_setup_with_hero stores it as the position (§7.64):
+the table hex is the rear hex, the front hex one column in, without a search or a test of the other
+hex. **Agrees:** the pack's `loose_formation` and `tight_formation` name the same rows by the same
+ordinals (all 14 tables compared), and `state::closest_free` (BAT-SET-001) puts the front hex nearest
+the desired edge hex, which the front hex itself cannot take (its rear hex would stand in a side
+column), so on free hexes the rear hex lands on the table hex. The engine's search past a taken
+footprint has no counterpart in the original (whether its obstacles or war machines can take an
+army hex is the obstacle generator's point, not read).
+
+**The berserk shooter's distance (#150's call 2).** berserk_candidates 0x445490 measures a shooter's
+candidates by hex_distance 0x469670 between the two positions +0x38 (0x4455E5 to 0x4455EB): for a
+two-hex stack the hex behind it by its facing, at a berserk turn its side's, the rear hex; a walker's
+by the pathfinder's cost at the candidate's position (§7.41). The nearest are kept and one is drawn
+(0x4456D0). **Differs:** `control::searched` (BAT-MAG-025) measures between the front hexes, as VCMI
+(`getBerserkForcedAction`, `getPosition()` its head, `lib/battle/CBattleInfoCallback.cpp`
+L1542-L1563); the wiki not consulted. With a two-hex shooter (Medusas, Ice Elementals) or candidate
+the nearest set moves by a hex: berserk Archers five hexes from a defending Dragon's front hex (six
+from its rear) and from a one-hex stack shoot the one-hex stack in the original, either in the
+engine. Question BAT-Q73, batch 2i's row TU-4.
+
+### 7.66 Code reading: numbers, draws and the other readings (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "Numbers and draws", "Other readings"). Read: fire_shield_factor 0x443130 whole,
+damage_stage1_bonus's hero step (0x4436F0 to 0x44377D), the resistance draws of cast_spell
+(0x5A02CB to 0x5A0312, Death Ripple 0x5A0CA5 to 0x5A0D9E, Destroy Undead 0x5A0EA2 to 0x5A0F44,
+Berserk 0x5A1D80 to 0x5A1E40), area_spell_handler's loop (0x5A49C3 to 0x5A4AB3), area_stacks
+0x5A46F0 and stacks_in_area 0x5A4810 whole, mass_damage_handler's loop (0x5A4BC0 to 0x5A4CDA),
+chain_lightning_next 0x5A61F0 to 0x5A632B, mass_spell_handler's loop (0x5A66D0 to 0x5A67A6),
+the Magic Mirror's draws in the book (0x59EE7A to 0x59EF96), strike_spell_test 0x5A8640 whole,
+the morale and luck draws' guards (0x464920 to 0x4649DA, 0x464B40 to 0x464BD5, 0x441810 to
+0x44183E), random_between 0x50B230, the Catapult's and Earthquake's tie draws (0x473D9B to
+0x473DC8, 0x5A7DD3 to 0x5A7DF7), place_usual_obstacles 0x466010 and place_battle_object 0x4669B0
+whole, stack_death's corpse lists (0x444297 to 0x4443F9), phoenix_rebirth_check's head (0x469440
+to 0x469516), the readers of the stack bit `0x4000000` and of the creature bit `0x800` (by
+`grep`), spell_target_cursor's Chain Lightning test (0x59F7A3 to 0x59F800), turret_info_line
+0x47A2D0 whole. The path: the human player's. Insight only, nothing copied (Q29).
+
+**Fire Shield's factor (r2b).** fire_shield_factor 0x443130 returns the cast spell's stored `f32`
+(+0x4A0) whenever its duration (+0x20C) is not 0, else 0.2 (`f32`) for creature 53, else 0: the
+cast one first, whatever its value. `magic::reflection` took the larger of a cast shield and the
+creature's own (BAT-MAG-058). Every pack value of Fire Shield is at least 20 (the Sultans' own),
+so with the shipped packs both give the same: a difference only with pack data (a cast value
+below the creature's, or a creature's own above the cast one). Since 2026-12-01 (D-1) it takes the
+cast one first.
+
+**Stage 1's hero step (r2a).** With a hero for the striker's controller (+0x53CC by
+1 − side under +0x288, 0x4436F0 to 0x44371E) the step always runs: the rate (hero_archery 0x4E4160
+or hero_offense 0x4E42B0, 0 without the skill) times `f32(base)` plus `f32(B)`, truncated
+(crt_ftol, 0x443759), then the Bless specialist's bonus (0x443776). At a rate of 0 the sum `B`
+still goes through an `f32`, which changes it only above 2^24. `Strike::staged_one` (Q-0005's
+staged arithmetic, BAT-DMG-002, BAT-HER-004) skipped the step at a rate of 0 (only past 2^24: a
+stack's summed base damage above about 3.7 million); since 2026-12-01 (D-2) it runs it whenever
+the striker's controller has a hero (`Strike::hero`).
+
+**Rolls at 0 and 100, and the orders (r1).** `random_between` 0x50B230 draws one `rand()` for
+`a < b` and none for equal bounds (0x50B236). The original draws these whatever the chance:
+
+- The aimed stack of a hero's or an opening spell's cast (0x5A02EA; not for caster kind 1,
+  0x5A02CB): `random(1, 100) <= trunc(f × 100)` also for a positive spell (f 1) and Dispel.
+- The area spells (area_spell_handler 0x5A4A54: Fireball, Frost Ring, Inferno, Meteor Shower):
+  every stack of the vector area_stacks fills, the immune included (f 0), walked from its last
+  entry to its first (0x5A4A2F to 0x5A4A46); area_stacks walks area_hexes from the last hex and
+  appends each stack once, so the stacks roll in the order of area_hexes' list (§7.35), a
+  two-hex stack at its later hex in it. Berserk (cast_spell 0x5A1D80, stacks_in_area
+  0x5A4810 over berserk_area_hexes): every stack of the vector, from its first entry to its
+  last, rolled (0x5A1DF0).
+- Death Ripple (0x5A0CE6), Destroy Undead (0x5A0EE3), Armageddon (0x5A4C2E) and the mass timed
+  spells (0x5A674C; a hypnotized record is passed over, 0x5A6713): every record of side 0, then
+  of side 1, from the first to the last (+0x54BC counts), one draw each, the dead and the
+  unaffected included.
+- Chain Lightning's next target (0x5A6272, at each jump for real): every record not struck yet,
+  side 0's first (BAT-Q28's side order), dead or not, one draw each.
+- The Magic Mirror (0x59EEDB, the book's aim, before the cast routine): one draw for every
+  targeted cast at a living enemy stack but Dispel, whatever the chance (0 without the spell);
+  a redirect then draws its target with a sampler over the acting side's records (0x50C6E0,
+  0x50C740: `rand() % n` over the records not drawn yet, none for the last) until one is alive
+  and no arrow tower. Then the cast routine draws Eagle Eye (0x59FF9F) and the aimed roll.
+- The strike spells' resistance (strike_spell_test 0x5A8676): one draw also at f 1.
+- Good morale (0x4649D3) and bad morale (0x464BC7): one draw at every call past the record's
+  guards (tactics, defending, the good-morale bit, no creatures), whatever the morale, 0 and the
+  other sign included; their callers' own conditions not re-read. Luck draws only above 0
+  (0x441810), as the engine.
+
+The engine (`magic::resists`, `magic::reach_stacks`, `magic::next_in_chain`, `magic::mirror`,
+`after_strike`'s tests, `morale::good_morale`, `morale::bad_morale`) draws nothing at a chance of
+0 or 100, at a morale of the other sign or 0, or for a stack it does not reach; it walks every
+area and battle-wide set by stack id (the defender's created stacks after the attacker's), draws
+Eagle Eye before the Mirror, and the Mirror's target with one draw among the living. Only the
+random stream differs: no outcome's chance moves (BAT-MAG-006 to BAT-MAG-008, BAT-MAG-022,
+BAT-MAG-040, BAT-MOR-003, BAT-MOR-004). Not read: the strike spells' own chance draws and the
+other creature abilities' (after_strike's `chance < 100` tests), Fear's guards, Land Mine's and
+Fire Wall's triggers. Fix candidate D-3 (re-hashes every replay that casts or rolls morale): **not
+built** (2026-12-01). The battle's draws are not meant to follow the original's stream: the fidelity
+target leaves differences to the random seed and rollouts and makes no bit-exact replay a goal
+(`docs/04-rules-and-sources.md` §1), the engine draws from its own generator (ADR-0003 §7; the
+original's `CrtRand` only for the map generator's port, ADR-0029 point 3), the obstacles' generator
+draws once where the original draws until a type fits (BAT-GEO-004), and draw-exactness is a non-goal
+of the computer's policy (ADR-0027 point 5, E23). No chance moves, so nothing is changed.
+
+**One candidate, no draw.** catapult_turn's automatic aim calls `random_between(1, k)` among the
+k weakest standing walls (0x473DA0), and Earthquake `random_between(1, k)` per hit
+(0x5A7DD8): for k = 1 nothing is drawn. `siege::aim_with` (BAT-SIE-011, and the policy's
+BAT-AI-021 on its own stream) and `siege::earthquake` (BAT-SIE-015) call
+`Rng::range_inclusive(1, n)`, which draws one value for n = 1 (`below(1)` takes a `next_u32`).
+Same target, one draw more. Fix candidate D-4: **not built** (2026-12-01), as D-3 above (the stream
+alone; BAT-AI-021 documents the policy's draw for one). The berserk turn's draw among its nearest
+(0x50B230, `control::draw`) already draws only for several, as the original.
+
+**The obstacles' anchors (BAT-GEO-004, ADV-QUIRK-5).** place_usual_obstacles 0x466010 tests the
+anchor's hex flags against `0x3F` (0x4660BD) and every blocked hex's (0x46612B); placing
+(place_battle_object 0x4669B0) gives each blocked hex its bit (2 for these) and the anchor bit
+`0x1` (0x466A5D) even where the type does not block its anchor. So **a later obstacle never
+blocks an earlier one's anchor, nor anchors there**; an absolute obstacle sets only bit `0x2`
+(0x4668A0) and no anchor. 32 of the base pack's 61 usual types leave their anchor unblocked.
+`terrain::placement` tests only the blocked hexes, as VCMI 1.7.5 (`BattleInfo::setupBattle`
+inserts the blocked tiles alone, `lib/battle/BattleInfo.cpp` L252-L287); the wiki is silent.
+BAT-Q50 (1) chose the original's generator over VCMI's: since 2026-12-01 (D-5) `placement` refuses
+an anchor or a blocked hex among the hexes blocked and the earlier usual obstacles' anchors. (§7.15's
+removal of a hex two obstacles share then concerns the engine's own draws only.) **Draw-exactness**, for
+ADV-QUIRK-5's "the layouts match the original's": the C runtime's `rand` seeded at 0x463A08 from
+the tile, then 0x466290's draws (random(5, 12), random(1, 100), the absolute sampler, the type
+sampler over 0 to 90 set up once, an anchor sampler over 18 to 168 per tried type, each through
+0x50C740's `rand() % n`), with the anchor test above, over the tables in their order (91 usual
+types, 34 absolute; the packs' order must equal them). `h3_kernel::rng::CrtRand` exists (ADR-0029
+point 3). Not read: the draws between the seed and the obstacles (0x463A08 to 0x466290). The
+Stronghold's siege branch (0x466147) is E11's (`docs/epics/E11-historical-rules.md`, TWN-STUB-8).
+Out of scope here: a task of its own, about 300 lines and a seam (the generator fed a `CrtRand`
+seeded from the tile under ADV-QUIRK-5, `cross-lane` with the adventure lane), its oracle
+MCL-Q49's observation (`battle-won`'s Peasants on (5, 4): a pond, rocks and a stump).
+
+**The corpse limit.** stack_death 0x444120 appends a dead stack (not sacrificed or summoned,
+0x4442C5) to its position hex's corpse list and, for a two-hex stack, its other hex's, only when
+the position hex holds fewer than 14 (0x4442FA) and the other hex too (0x44430E); else to
+neither (0x4443F9): such a stack lies nowhere, and Resurrection, Animate Dead, Sacrifice's raise
+and the Pit Lord (their searches walk the lists, §7.18) never find it. The engine keeps every
+corpse (`raise::mark_corpses`'s order; BAT-MAG-035, BAT-MAG-036, BAT-MAG-052), as VCMI (dead
+units kept whole); the wiki is silent. It takes 15 stacks dead on one hex at once (42 records at
+most, a raised stack's corpse leaving the lists). Whether to model a capacity limit of the
+original's record or treat it as fixed: question BAT-Q74.
+
+**The stack bit `0x4000000`** is the acted bit (structs.toml +0x84): set at the end of every
+action (the creature cast at 0x47938D, a walk, a strike, a shot, Defend, the tent 0x478C2B),
+by the rebirth (0x469510), bad morale (0x464C04) and Fear (0x464E13); cleared by good morale
+(0x4649E6) and the round start (0x44713F). Its readers: the pick (next_stack_to_act 0x46511C:
+an acted stack is passed over), Defend's test (0x47970C, §7.65), spell_useful_on_stack 0x447B15
+(the casters' "has not acted" usefulness) and the computer's evaluators (0x41F1E5 and the
+`ai_value_*` routines, §7.45). **Agrees:** `turn::end_turn` marks `ACTED` after a creature's cast
+as after any action, `turn::pickable` passes over it, `Usefulness::NotActed` reads it
+(BAT-TRN-001, BAT-MOR-003, BAT-MAG-050, BAT-MAG-053).
+
+**A rebirth with several casts.** phoenix_rebirth_check 0x469440 takes a cast from every dead
+creature-131 record with casts left that is no clone (0x46947A to 0x4694C3) at every check, drawn
+creatures or none (`rand() % 5 == 0` per remainder creature, 0x4694EA). With more than one cast a
+record that drew none is checked again at each later damaging action and may come back then, on
+its hexes (as BAT-QUIRK-17's, over whatever stands there). The Phoenix has one cast (every pack),
+so nothing differs; `raise::rebirths` checks only the stacks dead in this action and says so
+(BAT-MAG-059's summary): **agrees** with the shipped packs, the data-only difference documented.
+**BAT-QUIRK-17's later variant** (a sacrificed Phoenix reborn right after the sacrifice) is the
+user's noted option (BAT-Q18, the ledger's Class line): nothing to read.
+
+**The creature bit `0x800`** (creatures 35, 74, 75) has one reader: shot_animation 0x43F523,
+which draws a ray instead of a projectile (E17 design §7.12). No rule reads it: §5 is corrected;
+`h3-harvest` leaves it out (`UNHARVESTED_BITS`): out of scope for the rules (the clients'). Its
+report and doc called it "unidentified" until 2026-12-01 (D-6: "a ray shooter").
+
+**The Faerie Dragon's F key under the Orb (BAT-Q32 (1)).** spell_target_cursor 0x59F700, the
+key path's aim, refuses Chain Lightning (19) at a hex whose stack's own side (+0xF4) is the
+acting side (0x59F7BF to 0x59F7FE); the mouse path accepts any stack but the caster. Under the
+Orb of Inhibition, an anti-magic garrison or on Cursed Ground the mouse path is closed (0x41F890,
+§7.23) and the key path is the only one: no Chain Lightning at the side's own stacks. The engine
+offered it there (`casters::ready` lifts the block for `ignores_magic_block`, BAT-MAG-061;
+`magic::creature_targets`, BAT-MAG-049). The wiki is silent for SoD (HotA 1.5.4's "cannot aim
+Chain Lightning at allied stacks" concerns the mouse); VCMI not compared. Since 2026-12-01 (D-7,
+before BAT-Q32 (1)'s area targets) `magic::drawn_stacks` leaves the side's own stacks out of a
+chain's targets under a block.
+
+**The knights' Curse (BAT-Q28 row 13).** strike_spell_choice draws `random(1, 100)` at 0x44070C
+and puts Curse in the target's pending spell at 25 or less (`cmp eax, 0x19`, 0x440711; the
+Black and Dread Knights and the Mummies, §7.20's table), cast at mastery 0 (§7.20, step 2); the
+wiki and VCMI give the knights 20 % and Advanced. A constant in the code, but a reading against
+both: batch 2i's row KC-1 (a forced roll at a new harness site, 0x44070C).
+
+**The turrets' counts (E04c's security review).** turret_info 0x47A380 (the right button on the
+keep or a tower, battle_right_click 0x4769C0, with no test of the side or the turn; also a left
+press on a turret, 0x476E2F) shows per turret, through turret_info_line 0x47A2D0, its name, the attack skill and
+twice and three times its count (the keep town_turret_count 0x5BF4F0's, a tower (count + 1) / 2),
+or "destroyed". So either side learns the count, and with it the town's built buildings.
+**Agrees:** the engine's public turret counts (BAT-SIE-016, the observation's per-stack count).
+How long one command runs when many rounds of automatic turns (turrets, the Catapult) run inside
+it is a measurement, not a reading (D-8, measured 2026-12-01; the test
+`one_command_runs_the_automatic_turns_until_blind_ends`, `h3-battle` `tests/turrets.rs`). The
+automatic turns run until a stack awaits a command: with every creature stack of both sides blind
+(or petrified, paralysed) only a shot that hits one, or the effect's end, gives one back (bad
+morale and Fear pass a turn too, by chance only). So one command runs at most as many rounds as
+the longest such effect lasts: a hero's cast, power (a `u8`) plus its duration bonus (the
+Conjuring artifacts' +6): 261. The turrets did not shoot the blind stacks (`aim::score`'s divisor
+for a stack without turns), so the run took all of them.
+Measured on the test ruleset, seven blind stacks a side, the attacker's Catapult and tent, one
+Defend: at a Castle with three turrets 261 rounds, 3 967 turns, 51 turret shots (all at the war
+machines), 10.2 million instructions (callgrind, release) and about 2 ms; on the open field 3 915
+turns, 7.7 million instructions, under 1 ms. Up to 20 records a side scale it about linearly (the
+turrets' aim about quadratically). The engine's own ceiling is the cast's `u16` rounds (a setup
+whose hero's effects sum to a duration bonus far beyond the game's: 65 535 rounds, about 2.5
+billion instructions); setups are the orchestrator's (trusted), so no bound is proposed.
+
+### 7.67 Code reading: the original battle AI's leftovers and the client's walk (battle inbox, 2026-11-30)
+
+Read for the battle lane's inbox (`docs/experiments/README.md`, "From the battle queue's inbox,
+2026-11-30": "For E23 (the original's battle AI)" and the client lane's note of 2026-11-05). Read:
+ai_threat_records 0x422B20 in full and ai_pathfinder_map 0x4B2DA0's marks after its search
+(0x4B2E05 to 0x4B2EF4), with §7.40's search; berserk_walk_and_attack 0x4222C0 and berserk_turn
+0x4456D0 in full, walk_towards_hex 0x41F580's search (0x41F580 to 0x41F5EB), the pathfinder's end
+(0x4B3A95 to 0x4B3B07), battle_loop_turn from 0x4745A8 to 0x474634 and 0x474477 to 0x4744D4,
+battle_controls_state's writes of the action +0x3C (0x4783BB, 0x47885E, 0x47887A); catapult_turn
+0x473C00 from 0x473CAF to 0x473D60; stack_automatic's creature and player cases (0x474CDF to
+0x474D60) and battle_is_hidden 0x46A4A0. The client's walk is worked out from the walker's choice
+as §7.35, §7.37 and §7.47 read it and `h3-battle-ai` ports it (nothing read anew), with Python
+models of `pathfinder::Search` and of the values. The paths: the computer's (0x422B20 for the
+turrets' and the Ballista's choices, the walker's), the berserk turn's for any side. ai_battle_action
+0x477EE0 is not read here (§7.68's). Insight only, nothing copied (Q29).
+
+**The threat records' search (0x422B20) against `aim.rs`.** For a stack that cannot shoot now
+0x422B20 runs 0x4B2DA0 with the side whose records it fills, range 127 (its speed with flag 1),
+the tactics byte and the speed −1 (0x422C2E to 0x422C51). 0x4B2DA0 runs the pathfinder 0x4B3400
+(§7.40) and then sets the hex record's mark +0x4A of every cell reached within the speed and not
+flown over (0x4B2E05 to 0x4B2E69), beside the attack marks the search wrote. The enemy loop
+(0x422C87 to 0x422D68) passes over only the arrow towers (149) and, with flag 1, a rank not below
+the stack's: it has no test of life. An enemy counts when the +0x4A of its position hex is set
+(0x422CC5), at the cost its position's cell holds (+0x18; 0x422CF5 to 0x422D0F); a stack of speed
+0 records none at a cost above 0 (0x422D1C); the run-up is that cost within the speed (0x422D27
+to 0x422D36). So the cost is the cell's last write: the least attack mark (a whole move more from
+a stop), unless a flyer passed over the hex afterwards (the push 0x4B3BB0 writes a cell no step
+had reached, 0x4B39C4 to 0x4B39EE) and no mark at no more came after it; for a dead enemy its
+place's least cost within the speed, or a living stack's mark on it.
+
+`aim::turns` (the turrets' scores, BAT-SIE-020; the automatic Ballista's and every computer
+shooter's shot values through `Threats`, BAT-WAR-008; `computer::records_no_enemy`) searches on
+its own (`aim::costs`: Dial's buckets, last in first out within a cost) and takes per living enemy
+the least cost of a free attack position (`Field::attack_positions`), plus the speed on a stop; a
+flyer reaches every free position at its hex distance. The spell context's records
+(`aim::threat`, flag 0) and the walker's (`gain.rs`, flag 1) already read `pathfinder::Search`'s
+marks (`computer::map`, `computer::turn_map`). Where `aim::turns` gives other turns:
+
+- **Walkers:** none from the search. A uniform-cost search's least costs and marks do not depend
+  on its tie order, and a mark is the least cost of a reached position whose footprint touches the
+  enemy, the set `attack_positions` lists (around a two-hex walker the six steps' hexes and their
+  hexes beside are its eight neighbours). But the stops differ: `aim::costs` stops at the pits
+  both sides see (BAT-MAG-031: the automatic turrets' and Ballista's choices read no pit hidden
+  from either side), the original and `Search` at those of the stack's side (§7.63).
+- **Flyers**, three ways. (a) A flyer marks an enemy from a hex it passes over (an obstacle or a
+  stack beside the enemy), where `aim::costs` needs a free position beside it: an enemy closed in
+  on its near side counts from its far side or not at all. (b) The pass over the enemy's position
+  hex after its first mark writes the cell one more, and only another mark at no more restores
+  it: an enemy on one of the six lines through the flyer's hex, at hex distance `D`, has a single
+  neighbour at `D − 1`, so its cell holds `D`. A model of `Search` for a one-hex flyer of speed 9
+  on an empty field: 10 hexes along a row, cell 10, two turns; 10 hexes off the lines, cell 9,
+  one turn; `aim::costs` 9 and one turn for both. The turns differ when `D − 1` is a multiple of
+  the speed. (c) A flyer passes over fewer than its speed less one hexes in a row (0x4B39E7): a
+  longer blocked run stops it (rare: the walls are two hexes deep).
+- **The moat's avoidance:** `aim::turns` asks `avoids_stops` with the player's test, as
+  0x4B3400's prologue does (0x474BF0); `aim::threat` asks `computer::map`, which leaves the test
+  out (`fears_moat`, right for the stacks the computer moves): for a weak stack of a human side at
+  a town the spell context's records avoid the moat where the original's do not.
+- **Dead enemies:** a dead enemy's place within the speed, as 0x4B2E69 (a living stack's mark on
+  that hex aside).
+
+The tie order matters only through (b). **Fix candidate E-1**: `aim::turns` on `pathfinder::Search`
+(`Goal::Map`, the record's side spared, range 127, the tactics flag, `avoids_stops`), the public
+pits kept by a query option; and `aim::threat`'s avoidance with the player's test for the other
+side's stacks. VCMI has no such records (its towers shoot as the automatic Ballista, §7.31); the
+wiki's classes (Arrow tower) say nothing of the costs. Built 2026-12-01 (E-1): `aim::turns` reads
+`Search`'s cells (`Query::public_pits`; `aim::costs` removed), `computer::threat_map` tests the
+player for a stack of the other side than the context's (`last_searched`'s map too);
+`POLICY_VERSION` 21. Tests: `a_flyer_in_line_counts_its_pass_over_the_enemy`,
+`a_flyer_marks_an_enemy_closed_in_on_its_near_side`,
+`the_spell_contexts_records_of_a_human_sides_weak_walker_cross_the_moat`.
+
+**T1b's readings at risk after T1c** (E23 T1c), re-read against `pathfinder.rs` and `control.rs`:
+
+- **S-11's three outcomes agree.** 0x4222C0 searches for the target's position hex with the side
+  −1, range 127 and the tactics byte (0x4222E0 to 0x42232C); an empty path is action 12 (0x42234A,
+  nothing); a path of the target's cell alone an attack from where it stands (0x42236C); else the
+  cost in the target's position cell (0x4223C2 to 0x4223E1: the mark the two-hex target's other
+  hex may have written) against the speed decides an attack, action 6, from the path's second
+  cell (0x422405; out of the move the move fails and the strike is skipped, §7.41) or the walk
+  0x41F580. `control::walk_and_attack` does each (`tests/control.rs`:
+  `with_bat_quirk_24_a_berserk_walker_attacks_a_two_hex_stack_only_from_beside_its_position`,
+  `a_berserk_stack_out_of_reach_walks_towards_its_target_or_passes`); the batch row is the
+  survey's 4a P1 (`E23-battle-ai.md`, not staged).
+- **The war machine aimed at by its front agrees.** For a two-hex target in column 0 or 16 the
+  search's hex is its other hex (0x4222F1 to 0x42230D); the cost read stays its position's cell
+  (0x4223C2): `walk_and_attack`'s `edge` (`a_berserk_walker_aims_at_a_war_machines_hex_on_the_field`).
+- **A berserk flyer whose search ends on a hex it passed over.** Within its speed: agrees (action
+  6 at a hex it does not fit on; the move fails, 0x445950). Beyond its speed the walk 0x41F580
+  searches anew (0x41F5B6 to 0x41F5CA: the acting side +0x132C0, the hex, the tactics byte, range
+  127, speed −1; +0x10 and +0x14 are −1 since 0x4223E5). That search keeps as its end only a hex
+  taken not flown over (§7.40) and, without a target stack, traces only when that hex is the hex
+  asked (0x4B3ACA to 0x4B3AF7): no path, so 0x41F580 returns false (0x41F5DA, 0x41F5EB) **and sets
+  no action**. berserk_turn returns (0x445812) and the battle loop goes on (0x4745FA: no winner, to
+  0x474477) with +0x3C as the turn's start left it (battle_controls_state clears it, 0x47885E and
+  0x47887A, before the computer's hero cast 0x422DA0). With no action, a hidden battle or a stack
+  0x474BF0 calls automatic gets the computer's action 0x477EE0 (0x4744CF; what it does for a
+  berserk stack is §7.68's reading), any other the human's input (battle_buttons 0x474D80 with
+  the message, 0x474625): the human commands the berserk stack. The engine passes the turn
+  (`walk.flown(from) > 0`; `a_berserk_flyer_passes_over_what_blocks_it_but_never_lands_there`).
+  **Question BAT-Q75**, batch 2i's row BE-1.
+- **A walk beyond the speed into its side's seen pit.** Outside a town it agrees: 0x41F580's own
+  search has the berserk search's costs and tie order, so the same path, and its walk ends after a
+  stop it enters (§7.38; the stack's own side's pits, §7.63), as `walk_and_attack`'s
+  `reach.stops_at` (`a_berserk_walker_beyond_its_speed_stops_in_a_pit_on_its_path`). At a town it
+  can differ: 0x41F580 passes the acting side where 0x4222C0 passed −1, so 0x4B3400's prologue
+  (§7.31) keeps a berserk **defender** that 0x474BF0 calls automatic out of its stops with up to
+  40 times the moat damage in hit points although the gate is closed, where the berserk search did
+  so only up to 4 times. Such a walker (`4d < h ≤ 40d`) takes a detour round its seen pits and the
+  moat, or, when every way to the target crosses the moat, finds no path and sets no action (as
+  above). The engine walked the berserk search's path; since 2026-12-01 (E-2) `walk_and_attack`
+  searches anew with the acting side (`a_computer_s_weak_berserk_walker_keeps_out_of_the_moat`:
+  29 go round, 281 wade in) and passes the turn without a path (BAT-Q75).
+
+**The automatic Catapult with Ballistics (§7.29).** catapult_turn 0x473C00 reads the controlling
+hero's Ballistics (0x473CAF) and aims itself in a hidden battle (0x473CBD) or when 0x474BF0 calls
+the Catapult automatic (0x473CF9: not in the tactics phase; yes with Auto Combat and Combat
+Catapult 0x69879C; yes without Ballistics; else the player's test): with Ballistics the gate
+while it stands (0x473D0A to 0x473D23), the weakest of the four walls only while all four stand
+(0x473D59 to 0x473D60), then 0x670198's first and the first standing. A Catapult with Ballistics
+that is not automatic is its player's to aim (0x473D02). **Agrees since E23 T6:** the engine
+leaves a Catapult with Ballistics to its seat's command, and the computer's seat aims as the
+original's automatic one (`h3_battle_ai`'s commanded Catapult: `computer::catapult_aim`,
+`siege::aim_with` at the hero's level, BAT-AI-021; level 0 is the rules' own automatic Catapult,
+BAT-SIE-011). The inbox's "not modelled: the agent aims" predates T6. Who plays the seat in a
+hidden battle or under Auto Combat with Combat Catapult is the next point's question and, for the
+war machines' own turns, BAT-Q65's: nothing of its own to build.
+
+**The moat avoidance's other "automatic" cases (0x474BF0; BAT-SIE-022).** For a creature (the
+default case, 0x474CDF to 0x474D60) 0x474BF0 answers yes in a hidden battle, with Auto Combat on
+(+0x132C4) and Combat Auto Creatures (0x698794), on a remote turn (the byte 0x691209 with
++0x132B4), else by the controlling side's player (player_id_is_human 0x4CE940: no for a human).
+battle_is_hidden 0x46A4A0 is the Quick Combat option (0x69877C), in a network game both players'
+copies of it, never in the tutorial. The engine keys the avoidance on `BattleSetup.human` of the
+stack's controller (`aim::avoids_stops`; BAT-Q33's answer: the rules read whether the side's player
+is human, ADR-0023 point 7) and the computer's own searches leave the test out (`fears_moat`). So:
+
+- **a hidden battle** the engine meets when a game or a client plays a human's battle by the
+  computer on both seats (a quick combat). The original then makes the human's stacks automatic:
+  the turrets' records of them (E-1's `turns`), the computer's reach maps of them
+  (`computer::reach_map`) and their berserk searches avoid the moat; but `human` must stay set for
+  the rules that read the player itself (BAT-QUIRK-27's let-off, the branches for Hard);
+- **Auto Combat with Combat Auto Creatures** the engine meets as the client's Auto Combat (E17 M6):
+  the same, switched on and off within a battle;
+- **a remote turn** is the original's network play, each machine running the battle;
+  the engine's server holds the one state (ADR-0004, ADR-0018): **out of scope**.
+
+Both need an input the battle lacks: whether a side's stacks act on their own now, apart from its
+player's kind (a setup flag for a hidden battle; a command or a seat's state for Auto Combat,
+which changes within a battle). **Question BAT-Q76**, with BAT-Q65 (its option (b)'s per-side flag
+could carry the hidden battle); BAT-Q33 settles the player's test only, and an orchestrator must
+not clear `human` to get the avoidance.
+
+**The client's walk in `seq-auto-cast.toml` (the client lane, 2026-11-05).** The battle: the
+attacker's 5 Champions on 35 (rear) and 36 and 10 Marksmen on 137; the defender's 30 Wolf Riders
+on 49 (rear) and 48 and 15 Goblins on 151; obstacles on 58 to 61, 75 to 78, 91, 92, 122 and 123;
+grass, Castle's native terrain (BAT-TER-001), so the Champions' speed is 10, as the recording's
+walk shows (ten steps: 35 to 44 along row 2, then 62). Orrin's and Crag Hack's attack and defense
+are 1. The Champions' turn under Auto Combat takes the branches for Hard (a human side, ADR-0027
+point 8). By the walker's choice (0x421680, `walker.rs`) with a model of its map and paths:
+
+- Neither enemy can be struck this turn; both are two turns away. The plans: the Wolf Riders from
+  46 (cost 11; 30, 31, 64 and 65 cost more); the Goblins from 149 (cost 15; no hex around 151
+  takes a two-hex attacker, so the three left of 150 count: 167 at 16, 149 and 133 at 15, the
+  first at the least cost kept).
+- Every hex score is 0: both enemies' strikes on the Champions value below 0 (the Wolf Riders
+  about −1 060, the Goblins about −630: no reach penalty, 0x420260), no area threat, no shooter
+  to block.
+- The values (0x435C70, no run-up at two turns): the Wolf Riders 2 327 for 179 damage less 548 to
+  661 for their retaliation of 29 to 35 (Crag Hack's Offense or not): 1 666 to 1 779; the Goblins
+  900 (all their 75 hit points, no retaliation).
+- The draw `random(75, 100)` per enemy in record order, the Wolf Riders first (0x421B02), and the
+  comparison of the candidate's whole drawn value with the best's per turn (§7.47; at a tie the
+  lower cost to the plan's hex, the Wolf Riders'): the Goblins win when
+  `900 · r₂ / 100 > (v · r₁ / 100) / 2`, in 366 to 492 of the 676 pairs (54 to 73 %).
+- The walk (careful, every score 0) takes the path's first ten steps: towards 46 along row 2 to
+  45; towards 149 along row 2 to 44, then 62 (the search takes 45 before 62 at cost 10, so the
+  rows below hang from 62: 79, 97, 114, 132, 149).
+
+So the original's walk to 62 is the walker's choice of the Goblins, the engine's to 45 (seed 1)
+its choice of the Wolf Riders: **agrees, a draw** (batch 4a W3 played such a draw). The recording
+also bears out the comparison's reading: with both values per turn the Wolf Riders always win.
 
 ### 7.68 Code reading: the automatic war machines' and arrow towers' turns and the retreat question (BAT-Q65, 2026-11-30)
 
