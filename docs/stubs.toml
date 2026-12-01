@@ -153,11 +153,6 @@ epic   = "E16"
 # reason = "A whole game's battle played live through its host's game (E17 M7 T3b2) takes no Auto Combat switch, as a seat on a server: the computer's choices for the human's side (h3_battle_ai over the battle's state) need the state only the host's game holds; the original switches it on against a monster. Lifted when the host plays the human's side under Auto Combat (a ToHost request) or the seat gets what the choice needs"
 # epic   = "E17"
 # [[stub]]
-# id     = "CLT-STUB-5"
-# where  = "clients/crates/h3-battle-client/src/battle.rs::Ground::load_game"
-# reason = "A hot-seat battle between two of the host's humans (the M7 review's R3-5, E17 M7 T4; the user, 2026-11-11: not built now) is not played: a whole game's battle played live through its host's game makes the seat's player's side alone human here (one header, one player), the other side the host's to play; the original plays such a battle on one combat screen, both sides by mouse (read at E24 M5 T6b, E24 design section 5.34: no box or cover, the panel in the acting side's colours, Surrender, Retreat and the spell book the acting side's, Auto Combat off, the winner's result window alone; recorded `seat-human-*`). Lifted with E24 M5 T6c (hot seat): a seat over both players of a battle, each command played as its side's player's, or another answer then"
-# epic   = "E17"
-# [[stub]]
 # id     = "CLT-STUB-6"
 # where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
 # reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
@@ -213,13 +208,6 @@ epic   = "E16"
 # reason = "A record's random artifact and dwelling keep their random templates (E24 M4 T3a, design section 5.9): the original draws each as what it became (an artifact's ava%04d.def of its id, a dwelling's template of its class and subclass; design sections 2.7, 2.9), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19) and a drawn dwelling's class and subclass are the import's table (crate-private in h3-map). A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
 # epic   = "E24"
 
-# MCL-STUB-3, a comment for the same reason; its marker `// stub: MCL-STUB-3` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-3"
-# where  = "clients/crates/h3-map-view/src/engine/played.rs::played"
-# reason = "A battle the record's viewer defends (another player's hero attacking the viewer's hero or town in that player's turn) is not handed over to the battle client in the map's window (E24 M4 T5b1, design section 5.20): only a battle begun by one of the viewer's walks or answers is; the original's defended battle was read and recorded at E24 M5 T6b (design section 5.34: the cover and its box only for a computer's attack on a human in a hot seat of two humans or more; the sequences `seat-defend-*` in clients/map/to-record.toml). Lifted by E24 M5 T6c (built: the record player's first, play's once a computer takes its turns, MCL-STUB-5; E24 M4 T5b2 built the switch for the viewer's own battles only)"
-# epic   = "E24"
-
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-4"
@@ -267,6 +255,20 @@ epic   = "E16"
 # id     = "MCL-STUB-11"
 # where  = "clients/crates/h3-map-client/src/audio.rs::ask"
 # reason = "The terrain's track asked again at a battle's return (E24 M5 T6a, design section 5.33, `Cue::Again`) comes back where its name's last fade began, not from its start as the user heard it (MCL-Q78 (b)): the host's music (`h3_ui::music` and the battle client's `HostSound`, the client lane's) forgets no track's place. Lifted with MCL-Q78's answer: a request that forgets the place when it is taken, additive in `h3_ui::music` and `HostSound` (with the client lane), or every reopened track from its start under (a)"
+# epic   = "E24"
+
+# MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-12"
+# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::record_finds"
+# reason = "A battle between two humans of a hot seat that ends without a beaten hero or a captured town (E24 M5 T6c, design section 5.34: a draw against a hero, both sides fled or surrendered) returns to the map with the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap) and of a captured town (flags, list, minimap) is built, no other ending of a fight against a player's side was recorded. Lifted with a recording of such an ending and its map's side, or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-13"
+# where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
+# reason = "A battle between a human and a computer colour's side of a hot seat is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so the host refuses such a battle with an error. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

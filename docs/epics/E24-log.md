@@ -4142,3 +4142,38 @@ garrison hero still Red's only). **Questions:** MCL-Q79, MCL-Q80. **Stubs:** `MC
 `CLT-STUB-5`'s reasons name the reading (lifted by T6c). **Traps:** the level-up's hero in another
 player's turn; a battle plan's late attack mark and an unplayed war machine. **Tests:** h3-map-view
 576 (2 new or changed).
+
+### M5 T6c — the defended and the two humans' battles built (2026-11-30 to 12-01)
+
+Kept whole by the user at its start (a cut in three was offered). One runner and six worker
+sub-agents in turn (the prerequisites; the two humans' seat; its map's side; the record player's
+defended battle; the original's frames under Wine, set up at the user's request mid-task; the
+fixes those frames found), about twelve hours; the user's usage limit stopped a worker once, the
+session's server and the VM restarted three times (each worker resumed from its transcript; one
+Wine run lost). Found at the start: RUSTSEC-2026-0620 (`curve25519-dalek` 5.0.0) failed
+`master`'s scheduled advisories job; both lockfiles at 5.1.0 in PR #1234 (merged). Built (design
+§5.35): a situation's town garrison in the map (the writer already wrote it; no engine crate
+changed); the harness's level-up hero from the battle's winner (`seat-defend-level`: Yog, 96,
+level 2; a test checks every recorded level-up's portrait); one battle seat over both humans
+(`h3-battle-client`, cross-lane: `GameSeat::both`, `ToHost`'s `side`, `Remote`'s `humans`,
+`acting`, `turn_opening`, `before_first_turn`, `Ground::view_as`; `CLT-STUB-5` lifted); the map's
+side of a player's defeat (`Told::Fight`'s beaten hero and captured town, `AfterBattle::Beaten`,
+`Captured`); the record player's defended battle (`Defended`, `timeline/defend.rs`; `MCL-STUB-3`
+lifted; two catalogue keys `map.turn.under-attack`, `map.turn.attacked`); the situations' start
+written fully for `seat-human-*` (`explored = "start"`, `resources`, Blue's town named
+Greywatch; both recorded again twice under Wine, alike); Tan's army split as the original's
+(`army split`), its hero put back on its tile at the battle's start. **Sequences moved in**
+(`to-record.toml` removed): `seat-human-hero` (7 frames differing: MCL-Q39, MCL-Q49),
+`seat-human-town` (0), `seat-defend-hero` (17 gaps), `-level` (23; `engine_seed = 55`), `-town`
+(51), `-garrison` (49): each `drawn` as recorded, the four defended ones' frames differing only at
+the battle's fade-in, the End Turn button under the hand-over cover (MCL-Q82) and, for the town and
+garrison, the water after the return (MCL-Q81, the palette's phase). **Questions:** MCL-Q81 (the
+palette's first step after a return), MCL-Q82 (the `walk` group at a hot seat's start), MCL-Q83 (a
+scripted computer recorded as human: Auto Combat greyed); MCL-Q79's note (the box's frame
+inferred). **Stubs:** `MCL-STUB-12` (a draw against a player's side), `MCL-STUB-13` (play's battle
+against a computer's side, until `MCL-STUB-5`). **Tests:** h3-map-view 586 and 47 engine
+(coverage 100 % lines and regions), h3-battle-client 213, h3-map-client 53; `drawn` over every
+situation and sequence the same. **Traps:** the level-up's hero; a sequence's start written fully;
+a hot seat's record start; a scripted computer; a battle's fade-in before its first activation;
+play's view; the water after a return; `frames --reuse`.
+

@@ -30,6 +30,18 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
   replay's game by `Replay::new_game` (the adventure replay format v32 records the fixtures' switch,
   `endless`, E10 decision 26: the env's games are endless until E10 T6, so the save tests' recorded
   games are), one line; its save tests pass. CLT-STUB-9 and -10 stay E10 increment 3's.
+- 2026-12-01 (the map-client lane, E24 M5 T6c; **for your review; nothing breaks in the
+  workspace**): `CLT-STUB-5` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6c`; E24
+  design §5.35). In `h3-battle-client`: `GameSeat::both` and `receive_other` (one seat over both
+  humans' sides: the other human's turns, acceptances and refusals read into the attacker's
+  record); `ToHost::Command` and `Query` carry a `side` (a host matching on them must name it);
+  `Remote` gained three default methods (`humans`, `acting`, `turn_opening`); `choice()` and
+  `serve_turn` follow the acting side; `before_first_turn` (a battle against a player's defender
+  fades in as built, in the defender's colours); `Ground::view_as` (a defended battle's result
+  window in the highest human's colours, MCL-Q79 (a)). Two catalogue keys in
+  `clients/text/keys.toml`: `map.turn.under-attack`, `map.turn.attacked`. Traps: the seat relies on
+  the session's order (the acceptance first, each player's events with its snapshot, then the
+  turns).
 
 - 2026-11-28 (the map-client lane, E24 M5 T6; **for your review when it comes; nothing to do
   now**): the user cut M5 T6 (the battles in play) in four at its start and gave the battle

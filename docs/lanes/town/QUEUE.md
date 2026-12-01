@@ -4,23 +4,32 @@ Pre-refined tasks of the town lane, in order, then the inbox of discovered work.
 
 ## Tasks
 
-Epic: `docs/epics/E09-towns.md` (increment 6: the town's trades, refined at T51, `TWN-Q34`,
-decisions 196 to 199; its survey T52 with the checkpoint `TWN-Q35`, decisions 200 to 207; its
-drafts, cut and exit criteria by T53, `TWN-Q36`, `TWN-Q37`, decisions 208 to 217; batch TWN-6
-by T54, decision 218; T55 `shared/`, decision 219; T56, decision 220; T57, decisions 221 to
-223; T58, decisions 224 to 226; T59a, decision 227; T59b, decisions 228, 229; T60, decisions 230 to 232; the buildings for heroes and the map are increment 7, travel
-and the Grail 8, decision 197); done
-tasks in `E09-log.md`; increments 1 to 5 (closed by T10, T20, T30, T41 and T51) in
-`E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
-Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E09-towns.md` (increment 7: the buildings for heroes and the map with the
+town's creature upgrade, refined at T61, `TWN-Q38`, decisions 233 to 237; travel and the Grail
+are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (closed by T10,
+T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
+entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T61** (queued, design §118's round 8; its cut confirmed at its start): T60 done (decision
-230: T60a the census and the stock's properties, #1231; T60b the plans meet every service,
-decision 231; T60c the town trades map, its eight replays and the workload `legal-trades-36`,
-decision 232). **T61** the audit against §119's twelve criteria (criterion 12's gates: the
-scoped verify with `--with-original-data` on `master` after T60c), increment 6 closed (its scope,
-decisions 196 to 232 and tasks to `E09-archive.md`, the README's row in a `shared/` pull
-request), increment 7 (the buildings for heroes and the map, decision 197) refined with the user.
+**E09 T62** (queued, increment 7's first round, decision 235; its cut confirmed at its start):
+the survey `docs/rules/surveys/E09-hero-buildings.md` with its checkpoint `TWN-Q39`, as T52: the
+code reading of `Heroes3.exe` for decision 197's buildings (the Wall of Knowledge, the Order of
+Fire, the Academy of Battle Scholars, the Hall of Valhalla and the Cage of Warlords with a hero's
+marks of a town, `AI-STUB-19`'s; the Stables; the Treasury; the Mystic Pond; the Lighthouse,
+A-30; the Necromancy Amplifier and the Cover of Darkness, the inbox's T19a2b and T8a notes; the
+Lookout Tower) and for the town's creature upgrade (decision 234: the town screen's creature
+dialog, its price against E08's Hill Fort, the computer's visit upgrades of
+`E31-computer-player.md` §3.3), VCMI and the wiki compared, a census of the 160 shipped maps'
+towns with these buildings; the Thieves' Guild's tie-break read again for its build task
+(decision 236 (1), E08 T141a's note in `QUEUE-ARCHIVE.md`); the quirk candidate T-29 classified
+at the checkpoint (decision 236 (2), E10 T3c1's reading in `QUEUE-ARCHIVE.md`); batch TWN-7's
+rows. Needs the original data.
+
+**E09 T63** (queued, after T62's checkpoint; decision 235): the ADR amendment drafts, the design
+note's Part I (§121 on), the cut and the exit criteria with their checkpoint, accepted before
+anything is built. The cut places T61's audit note: the plans' trades cover test
+(`h3-map`'s `play/services.rs`, `Served`) counts no town war machine, so `BuyWarMachine` is
+picked and checked (`check_town_machine`) but never shown to occur there; the first build task
+that touches the plans adds the count.
 
 ## Inbox
 
@@ -102,7 +111,6 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   layers are one a team (`AdventureState::explored(player)` is its team's; adventure state hash
   v31), `PlayerSetup::team` new (map import v30, game state hash v41). A new `PlayerSetup` or
   adventure `Seat` literal of yours needs `team`.
-
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **in your paths later, for your
   planning; nothing to do now**): E10 increment 1 (the teams and the game's end) is designed
   (`docs/epics/E10-design.md`). The user chose (E10 decision 17) that **the adventure lane builds
@@ -123,16 +131,6 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   the town's faction at the new game, the same for every player, kept by a save; recommended (a):
   the engine draws it at the game's start, so `Town.name` is always some (the server lane told).
 
-- 2026-11-26 (the AI lane, E31 T2d, `ai/e31-t2d`, `cross-lane` with the user's consent, AI-Q35;
-  **in your paths, nothing to do**): `h3_game::GameState::growth_inputs(rules)` is new and public
-  in `src/town/growth.rs` (your `inputs`, by `TownId`): the computer's turn start adds the next
-  week's growth (`h3_towns::growth`) to a town's available creatures from the week's fifth day
-  (`ai_resource_weights` 0x428740 over `town_dwelling_growth` 0x5BFB60). Three of your tests'
-  builders are `pub(crate)` now (`towns_core_pack`, `town_pack`, `rules_with_adventure` in
-  `src/town/tests.rs`) for the computer's tests. The weights' rate counts the towns whose
-  buildable mask holds the Marketplace by T56's role `marketplace` (E31 T2e; the request is
-  dropped).
-
 - 2026-11-24 (the AI lane, E31 T1b, `ai/e31-t1b`, docs only; **for your decision and your
   planning, nothing to build now**): the original's computer player's rules in towns (survey
   `docs/rules/surveys/E31-computer-player.md` §3.6; E31 decision 2: you decide whether the engine
@@ -148,6 +146,9 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   (§3.1); no rule for a town's creature upgrade turned up in the catalog: where is it planned? Every other
   town decision of the computer is a choice the policy issues as your commands (§3.6's choices);
   what it reads of your API: `docs/epics/E31-design.md` §3, at E31's increment 3.
+  **The town lane's answer (E09 T61, 2026-12-01):** the town's creature upgrade is increment 7's
+  (E09 decision 234, with the buildings a hero visits; survey T62); row 5 (the Castle Gate) is
+  increment 8's, row 7 (the computer's merchants' price) E10's (design §116, §120).
 
 - 2026-11-24 (the rmg lane, E14 T1c2, `rmg/e14-t1c2`; **a question for you**: survey
   `docs/rules/surveys/E14-generator.md` §3.3.4): the generator writes each colour's main town as
@@ -162,28 +163,6 @@ request), increment 7 (the buildings for heroes and the map, decision 197) refin
   **Update (E14 T1c3, RMG-Q2):** the user chose the writer with its gaps closed, so (a) and (b)
   in `writer/town.rs` are needed before E14 increment 7 (after E14's increments 2 to 6); one
   still open then is closed by the rmg lane, `cross-lane` with the user's consent.
-- 2026-11-23 (the adventure lane, E08 T141a, `adventure/e08-t141a`, `cross-lane` with the user's
-  consent, E08 decisions 412, 413; **in your paths, for your review**): the Prison. (1) The pool:
-  `GameSetup::prisoners` are `GamePrisonerSetup`s (the body read as a placed hero's): `HeroPool::new`
-  takes each `hero_type` as a prisoner's (TWN-SET-005 kept), `GameSetup::validate` refuses a
-  prisoner's type the ruleset lacks, a placed hero's or an earlier prisoner's
-  (`GameSetupError::PrisonerType`), each prisoner is a hero of the store after the build's heroes
-  with its type's record (`set_record`), and the freeing calls the new `HeroPool::free_prisoner`
-  (taken, the colour's bit added); `import::town::pool` no longer reads the bodies (its third
-  output gone). `town::rows::most_heroes` and `TavernHeroView::new` are `pub(crate)`. (2) **Each
-  player's list of heroes** (GAM-HER-003): `HeroOnMap::listed`, kept by the adventure in your
-  `town::rows` (`arrive` puts a hero last, `enter` and `swap` take the visitor out first, as the
-  original's `town_garrison_to_visitor`, `town_visitor_to_garrison` and `town_swap_heroes`) and in
-  `place_hired` through `arrive`; a hired hero's literal in `h3-game`'s `town/hire.rs` gives
-  `listed: 0` (replaced). The Thieves' Guild's best hero row takes the first strictly greater in
-  the original's list order (survey `E09-tavern.md` §3): `AdventureState::hero_list` now gives
-  that order, if you want the row's tie-break to follow it (today by id). (3) Your tests:
-  `town::tests` is `pub(crate)` with `towns_rules` and `towns_setup` (the game's prison tests use
-  them); the tests with prisoners put a Prison on their maps (`crate::tests::imprison`, `held`);
-  `custom.rs`' records moved one id up (the prisoner's record first). (4) `h3-map`'s
-  `play.rs`: the town check now expects the week's start to fill every town's Vortex flag (T49a2's
-  `Towns::start_week`, found by this branch's property run: the "rebuilt" check failed on it).
-
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
@@ -213,8 +192,6 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
 - (adventure archive, 2026-10-14, T19a2b) The Necropolis buildings' +10/+20 % Necromancy
   (0x4E3CD0 with the building bits 0x66CE40, 0x66CE68). Increment 7, the buildings for heroes
   and the map (decision 197).
-- (adventure archive, 2026-10-03, E04a T3b) Combination artifacts' costs (blank in the original):
-  the Artifact Merchants. Increment 6, the town's trades (decision 197).
 - (adventure archive, 2026-10-11, T8a; T34b) The new day's reveal around owned objects after a
   Cover of Darkness hid tiles (0x4C7BA0). Increment 7, the buildings for heroes and the map
   (decision 197).

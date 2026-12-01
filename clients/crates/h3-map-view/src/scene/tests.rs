@@ -175,6 +175,7 @@ fn a_hot_seat_s_cover() {
         quests: false,
         resources: None,
         started: false,
+        lists: false,
     };
     live.covered = Some(cover);
     let scene = still(&art, &live, at(0, 0), Bugs::Fixed);

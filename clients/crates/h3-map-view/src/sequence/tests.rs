@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 124);
+    assert_eq!(sequences.sequence.len(), 130);
     // A scripted game's engine commands (E24 M4 T4a2): read, the viewer plays its record; since
     // E24 M4 T4b1 its engine's seed, accepted.
     let walk = sequences.get("game-walk").unwrap();
@@ -64,13 +64,27 @@ fn reads_the_recorded_sequences() {
     assert_eq!(sequences.get("game-level").unwrap().engine_seed, Some(74));
     // The battle step's plan (E24 M4 T5b2): accepted, one or one per battle.
     let won = sequences.get("battle-won").unwrap();
-    assert_eq!(won.battle, Some(BattlePlan::One("auto".into())));
+    assert_eq!(won.battle, Some(BattlePlan::One(Plan::Word("auto".into()))));
     assert_eq!(walk.battle, None);
     let each = one("battle = [\"auto\", \"retreat\"]");
     assert_eq!(
         each.battle,
-        Some(BattlePlan::Each(vec!["auto".into(), "retreat".into()]))
+        Some(BattlePlan::Each(vec![
+            Plan::Word("auto".into()),
+            Plan::Word("retreat".into())
+        ]))
     );
+    // A table (E24 M5 T6c: a battle of two humans), its values words or lists of words.
+    let table = one("battle = [{ attack = [\"Skeleton\"], by = \"attacker\" }, \"auto\"]");
+    let Some(BattlePlan::Each(plans)) = table.battle else {
+        panic!("{:?}", table.battle);
+    };
+    let Plan::Table(first) = &plans[0] else {
+        panic!("{plans:?}");
+    };
+    assert_eq!(first["attack"], PlanValue::Words(vec!["Skeleton".into()]));
+    assert_eq!(first["by"], PlanValue::Word("attacker".into()));
+    assert_eq!(sequences.get("seat-human-hero").unwrap().script.len(), 6);
     // The status window's kind asked at 0 (E24 M3 T5b2).
     let date = sequences.get("status-date-end").unwrap();
     assert_eq!(date.asked(), Ok(Some(Asked { kind: 1, end: 3000 })));

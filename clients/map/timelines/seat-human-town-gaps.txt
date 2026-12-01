@@ -1,0 +1,17 @@
+# The record's gaps from the original's timeline (E24 M5 T6c, design §5.34): `h3-map-view
+# sequences seat-human-town --record` plays the sequence from its script's engine record and lists
+# its timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in
+# order; they must be these.
+# MCL-Q81: the palettes' first step after the battle's return, 20 ms after the map is back in the
+# viewer (`battle-*`'s), came 50 ms after it here (the harness's battle runs on real time, its
+# pending step written back), and every step after it 30 ms later than ours.
+- 1260 cycles 4 4
++ 1230 cycles 4 4
+- 1460 cycles 5 5
++ 1430 cycles 5 5
+- 1660 cycles 6 6
++ 1630 cycles 6 6
++ 1830 cycles 7 7
+- 1860 cycles 7 7
++ 2030 cycles 8 8
+- 2060 cycles 8 8
