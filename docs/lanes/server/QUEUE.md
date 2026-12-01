@@ -12,6 +12,19 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane` with the user's consent,
+  E10 decision 28; **in your paths, for your review; yours: the policy of a seat that leaves**): the
+  host's hand-over (GAM-END-008). **Protocol v93** (`h3-protocol`): `SystemCommand::HandOver {
+  player }` (the system actor's alone: clears a human player's `human` flag, then the end's check,
+  so the last human handed over ends the game, `GameOver` with `NoHumanLeft`; refused `GameOver`,
+  `WaitingForLevelUp` for another player's hold, `Defeated`, `UnknownPlayer`, `NotHuman`), the
+  rejection `GameReject::NotHuman { player }`, the public event `PlayerHandedOver { player }`
+  (folded into `Player::human`); the mapping tests. The golden count 138 to 139
+  (`towns-handover-s1`: two hand-overs, the game ended): `game_fold`, `game_session` (which now
+  admits the host's own commands, never in `system_legal`, and counts 139 restores),
+  `h3-server`'s `tests::record`. **For you:** when a seat that leaves (a resign, a dropped
+  connection) is handed over and how the host plays the colour after it (its turns ended by the
+  clock until E31) is yours (E10 design note §14, §16); nothing in `h3-server` calls it yet.
 - 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). `h3-server`'s `record.rs` pin was substituted. A branch of yours pinning the old hash needs the same substitution.
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
   E10 decision 25; **in your paths, for your review; yours next: a hosted game's end**): games end

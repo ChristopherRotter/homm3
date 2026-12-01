@@ -18,6 +18,13 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
+  the clients' workspace**): protocol v93 adds the host's hand-over (GAM-END-008):
+  `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
+  name, as the original's dropped seat), `GameReject::NotHuman { player }`,
+  `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
+  from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
+  `NoHumanLeft`). Your matches have wildcard arms; no line changed.
 - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
   design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In

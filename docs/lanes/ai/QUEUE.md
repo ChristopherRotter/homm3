@@ -47,6 +47,11 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E31, informational; nothing
+  breaks**): `h3_game::SystemCommand::HandOver { player }` (GAM-END-008, the host's alone) makes a
+  human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
+  turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
+  replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for
   your planning**): games now end (GAM-END-001 to -007: a player with no hero and no town defeated,
   one with heroes and no town after seven of its own turns; conquest, no human left; every command
