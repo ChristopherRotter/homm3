@@ -98,9 +98,9 @@ pub const TITLE: u16 = 105;
 /// screen's (a new single scenario's built since M3 T1a, the hot seat's since M3 T4a, a single
 /// load's since M4 T4b1, the hot seat's load since M4 T5b1; the campaign's and the tutorial's
 /// loads until E20 and CLT-Q84) shows over the game type menu it was reached from (Load Game's
-/// Campaign or Tutorial), its OK back there. Play's (E27 M3 T6, CLT-STUB-13: until E24 M5 hosts
-/// the game) shows over the main menu after the loading screen's fade ([`super::play`]), its OK
-/// the main menu.
+/// Campaign or Tutorial), its OK back there. Play's (E27 M3 T6) shows over the main menu after
+/// the loading screen's fade where no play is hosted (a load's: CLT-STUB-13; a refusal; the replay
+/// and the words: [`super::play`]), its OK the main menu.
 pub const STUBS: [(Screen, Kind, Ended); 5] = [
     (Screen::Campaigns, Kind::GameType(Game::New), Ended::Back),
     (Screen::Tutorial, Kind::GameType(Game::New), Ended::Back),

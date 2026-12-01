@@ -634,10 +634,10 @@ Decision 69: the system menu in play and Options (one dialog, decision 44), Save
 Restart, the end of a scenario's screens; refined with the user once the shell hosts play. Its
 prerequisites:
 
-- **E24 M5** (the map-client lane): the shell hosts play, taking the game from Begin (the filled
-  `GameSetup`, CLT-STUB-13) and from Load (`save::Loaded` with `save::Humans`: the hot seat's
-  names by colour, CLT-Q160 (a); a single load's current player alone, CLT-Q170 (a)); the
-  map-client lane's inbox (2026-11-21).
+- **E24 M5** (the map-client lane): the shell hosts play, taking the game from Begin (**done**
+  2026-12-01, below) and from Load (`save::Loaded` with `save::Humans`: the hot seat's names by
+  colour, CLT-Q160 (a); a single load's current player alone, CLT-Q170 (a); `CLT-STUB-13`: play's
+  entry for a loaded game); the map-client lane's inbox (2026-11-21).
 - **The engine** (the adventure lane's inbox, 2026-11-21): a step that changes a loaded game's
   human flags (the two answers above); a `Replay` function returning the state for the load
   (review item 19); E10 for victory and defeat (the end screens), the starting bonus and the
@@ -645,7 +645,12 @@ prerequisites:
 - **The shell's own crate** (E24 M5 T2b's ask; cut by the user in two on 2026-12-01): the crate
   `h3-client` on top of the battle client, its binary the player's program, **done** 2026-12-01
   (`E27-log.md`, "Before M5: the shell's own crate"); Begin calling the map client's play
-  (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load) queued next (the lane's queue).
+  **done** 2026-12-01 (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load; `E27-log.md`,
+  "Before M5: Begin calls play"). **The shell hosts play: M5 can be refined with the user.**
+- **For M5's Restart** (found at "Begin calls play"): play's `End::Restart` begins the kept game
+  again with a new seed, at once (*provisional*): the restart's loading screen (§4.6) and CLT-Q97's
+  Random towns fixed as the engine drew them both wait for M5 (play hands back no drawn factions
+  yet: play's `End::Restart` would carry them, or the setup with them fixed).
 - **What M5 builds on:** the recorded groups `options` (7 recipes), `end` (30) and `scn-save`,
   `scn-save-none` (CLT-Q155's 37 recipes, every one through the adventure screen); the save
   file (T3b, its table v2 since T6) written by Save from play, its name `.GM<n>` counting the

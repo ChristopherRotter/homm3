@@ -13,11 +13,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and who is human after it kept for E24 M5: `save::Loaded`, `save::Humans`). Since 2026-12-01
   the shell is a crate of its own on top of the battle client, `clients/crates/h3-client` (its
   binary `h3-client` the player's program: `h3-client shell`, `h3-client save`; E24 M5 T2b's ask,
-  cut by the user in two). **Next: the queued task "Begin calls play"** (the ask's second half:
-  `h3_map_client::play::play` from Begin, `CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load;
-  the map-client lane's T7 waits on it). M5 (in play: decision 69) is refined with the user once
-  the shell hosts play; its prerequisites are the epic's "M5" section. Later: E28 (`BACKLOG.md`),
-  E29 (refined 2026-11-30, after E27).
+  cut by the user in two), and **the window plays a game begun** (2026-12-01: Begin hands it to
+  `h3_map_client::play::play` at the loading screen's black, play's end the shell's;
+  `CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load). **Next: M5's refinement with the user**
+  (in play: decision 69; its prerequisites and the restart's open points are the epic's "M5"
+  section); nothing queued. Later: E28 (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (all: the epic's list): the dialogs' input one implementation (20;
   `h3_ui::input`); the shell's code as the battle's (21); every pixel of a Smacker clip through
   its palette (24); every clip's sound at the effects setting (27); the client draws whole where
@@ -26,7 +26,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   reworked later to be independent of the engine's version); the shell's recipes pinned to a
   time zone (`tz`); a disabled button takes no hotkey; the names decide who is human after a
   hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open pull
-  request: the shell's crate, branch `client/e27-shell-crate` (watch it until it merges). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the
+  request: Begin calls play, branch `client/e27-begin-play` (watch it until it merges). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the
   epic's "Placed at the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`),
   gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -40,7 +40,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   `CLT-STUB-4` (no Auto Combat switch in a live game's battle), `CLT-STUB-5` (a hot-seat
   battle between two of the host's humans) and `CLT-STUB-6` (the Multiplayer dialog's network
-  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-11` (the turn's timer), `CLT-STUB-12` (the random map's generation) and `CLT-STUB-13` (play: the game begun or loaded, kept for E24 M5) are commented in `docs/stubs.toml` until
+  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation) and `CLT-STUB-13` (play takes no loaded game yet) are commented in `docs/stubs.toml` until
   `check-stubs` scans `clients/` (a `shared/` change). An engine change the lane needs goes as a
   small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q174, CLT-STUB-16.
 - Stage from `original-data/install/`: the four LODs (one per call), `h3maped.exe`, both `.snd`, `MP3/COMBAT01`–`04` and the end tunes, `Heroes3.exe`, the five DLLs (`MP3DEC.ASI` there too since 2026-11-17), `H3ab_ahd.vid`, and `original-data/battle-videos.vid` (the result window's clips: the harness's `VIDEO.VID`, the viewer's stand-in) and `original-data/shell-videos.vid` (E27's, 184 MB since T1b3a, a call of its own), `original-data/games/` (the installation's three saved games, copied at T1b1 for the load and save screens) and the 39 non-campaign MP3s (63 files); `cp -rn` the staged `original-data/.` into the clone. Frames stay in the sandbox.
@@ -62,6 +62,12 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-01, E27: Begin calls play (done; `client/e27-begin-play`).** The PC's 64 files staged
+  (sums checked) before it went offline. `begin::Game::for_play`; the window hands a begun game
+  to play at the black, play's `End` through `Shell::end` (`play_ended`), a refusal the notice;
+  a restart plays the kept game again (provisional until M5). By hand under Xvfb: Arrogance
+  begun, played, Escape back to the main menu. `drawn` as recorded. Next: M5's refinement.
+  Record: `E27-log.md`, "Before M5: Begin calls play".
 - **2026-12-01, E27: the shell's own crate (done; `client/e27-shell-crate`).** The inbox read:
   the map-client lane's T7 waits on E24 M5 T2b's ask (the shell on top, calling play); cut by the
   user in two. The PC's 74 files staged (as the sums list) before it went offline. Built
@@ -75,9 +81,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   (24 fixes, design §44; the reading of Delete over the advanced options), every recipe played
   again (95, as kept; three with a first run a step off, as kept alone), `drawn` as recorded. M4
   to the archive, M5's prerequisites recorded, the inboxes told. Record: `E27-log.md`, "M4 T6".
-- **2026-11-21, E27 M4 T5b2 (done; `client/e27-m4-t5b2`).** The PC's 71 files staged and checked
-  as T5b1's. Kept whole. Read Random Map's case 130 (every item drawn
-  and the redraw after its toggle, in a load too). Built a flag's press in a load (the saved
-  choices taken, the client's profile's press only on a saved human's colour) and Random Map's
-  whole redraw there. `adv-load` 19 of 19 exact. T6 cut in two (decision 77), T6a next session.
-  Record: `E27-log.md`, "M4 T5b2".
