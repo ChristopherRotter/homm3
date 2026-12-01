@@ -382,6 +382,8 @@ impl Prepared {
             difficulty: self.difficulty,
             // None: the offer's setup (E27 M4 T3a; the seats' choices are the server lane's).
             players: Vec::new(),
+            // A hosted game always ends (E10 decision 26).
+            endless: false,
             commands: Vec::new(),
             checkpoint_every: self.options.checkpoint_every,
             checkpoints: Vec::new(),

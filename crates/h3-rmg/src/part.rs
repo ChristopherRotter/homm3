@@ -27,6 +27,7 @@ use h3_kernel::hash::hash_of;
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::RMG_RULESET_HASH_VERSION;
+use crate::guards::GUARD_CREATURES;
 use crate::settings::{MapFormat, TOWN_TYPES};
 
 /// A zone's kind: the last of `rmg.txt`'s columns 4 to 7 set, a treasure zone when none is
@@ -287,6 +288,125 @@ pub struct GuardTables {
     pub factor_high: [i32; GUARD_STRENGTHS],
 }
 
+/// The creature levels a creature reward's budget covers (0 to 6, `rmg_creature_reward_budget`
+/// 0x6824E0).
+pub const CREATURE_LEVELS: usize = 7;
+
+/// An object generator's kind: the vtable its record ends with (`rmg_object_generators_create`
+/// 0x538B10; survey §2.1, "The object generators"), which names its methods (create, value, the
+/// constant test).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum GeneratorKind {
+    /// 0x640B64: a plain object of its type and subtype, valued its value.
+    Plain,
+    /// 0x640B70: a random artifact (types 66 to 69).
+    RandomArtifact,
+    /// 0x640B7C: a Pandora's Box of a creature, one per creature (+0x14, its count +0x18).
+    Creature,
+    /// 0x640B88: a Pandora's Box of experience (+0x14).
+    Experience,
+    /// 0x640B94: a Pandora's Box of gold (+0x14).
+    Gold,
+    /// 0x640BA0: a Pandora's Box of every spell of the levels +0x14 to +0x18 and schools +0x1C.
+    Spells,
+    /// 0x640C30: a Keymaster's Tent, one per tent prototype (its subtype).
+    Tent,
+    /// 0x640BB8: a creature dwelling, one per subtype.
+    Dwelling,
+    /// 0x640BC4: a resource (types 76 and 79).
+    Resource,
+    /// 0x640BD0: a prison, its hero's experience +0x14.
+    Prison,
+    /// 0x640BDC: the Scholar.
+    Scholar,
+    /// 0x640BE8: a shrine (types 88 to 90).
+    Shrine,
+    /// 0x640BF4: the Witch Hut.
+    WitchHut,
+    /// 0x640C00: a seer hut rewarding a creature, one per seer hut prototype (its subtype) and
+    /// creature (+0x14, its count +0x18).
+    SeerCreature,
+    /// 0x640C0C: a seer hut rewarding experience (+0x14), one per seer hut prototype.
+    SeerExperience,
+    /// 0x640C18: a seer hut rewarding gold (+0x14), one per seer hut prototype.
+    SeerGold,
+    /// 0x640C24: a spell scroll of the level +0x14.
+    Scroll,
+}
+
+impl GeneratorKind {
+    /// Its number in the part's hash: its place in this list.
+    pub const fn value(self) -> u8 {
+        self as u8
+    }
+
+    /// The subtype is a loop's: a dwelling's subtype, a tent's or seer hut's prototype (the
+    /// part's entry holds 0).
+    pub const fn looped_subtype(self) -> bool {
+        matches!(
+            self,
+            Self::Tent
+                | Self::Dwelling
+                | Self::SeerCreature
+                | Self::SeerExperience
+                | Self::SeerGold
+        )
+    }
+}
+
+/// An object generator (`rmg_object_generator`, 0x14 to 0x20 bytes). In the part's table an entry
+/// of a looped kind stands for its loop (a creature reward for every creature, a dwelling for
+/// every subtype, a tent's or seer hut's entries for every prototype), its looped fields 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ObjectGenerator {
+    /// The vtable's kind.
+    pub kind: GeneratorKind,
+    /// +0x4: the object type.
+    pub object_type: i32,
+    /// +0x8: the subtype.
+    pub subtype: i32,
+    /// +0xC: the value (-1 for the kinds that compute theirs).
+    pub value: i32,
+    /// +0x10: the density, its weight in the choice.
+    pub density: i32,
+    /// +0x14 to +0x1C: a creature reward's creature and count; the amount (experience, gold, a
+    /// prison's hero's experience, a seer hut's reward); a scroll's level; the spells' least and
+    /// greatest level and their schools (air 1, fire 2, water 4, earth 8). Zeros past them.
+    pub extra: [i32; 3],
+}
+
+/// The object generators' table and the constants their methods read, from SoD's executable
+/// (`rmg_object_generators_create` 0x538B10 and the methods; E14 T5c).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ObjectGeneratorTables {
+    /// The generators in their order, each looped kind's entry once.
+    pub generators: Vec<ObjectGenerator>,
+    /// A creature reward's budget by creature level (`rmg_creature_reward_budget` 0x6824E0).
+    pub reward_budget: [i32; CREATURE_LEVELS],
+    /// A creature reward's count's rounding thresholds (`rmg_creature_generator_init` 0x534250):
+    /// over the first to tens, over the second to fives, over the third up to even.
+    pub reward_rounding: [i32; 3],
+    /// What a seer hut's creature reward's value loses before its two thirds are taken
+    /// (`rmg_seer_creature_value` 0x534AF0: (2v − 4000) / 3).
+    pub seer_reward_offset: i32,
+    /// The creature ids the creature rewards walk down from: RoE's (118), the expansions' (145).
+    pub reward_creatures: [i32; 2],
+    /// The dwelling subtypes walked down from: RoE's (58), the expansions' (80).
+    pub dwelling_subtypes: [i32; 2],
+    /// The heroes a prison draws among (`rmg_hero_draw` 0x54B100): RoE's (128), the expansions'
+    /// (145).
+    pub prison_heroes: [i32; 2],
+    /// The creature of each class 17 dwelling by subtype (`dwelling_creatures` 0x63D570).
+    pub dwelling_creatures: Vec<i32>,
+}
+
+impl ObjectGeneratorTables {
+    /// The per-format count of `pair` (RoE's, the expansions'): the code's `version < 1` test.
+    pub fn by_format(pair: [i32; 2], format: MapFormat) -> i32 {
+        pair[usize::from(format.version() >= 1)]
+    }
+}
+
 /// One terrain's picture set of the game's terrain painter (`terrain_picture_set_init` 0x5B3780
 /// with its static initializer's arguments; survey §2.7.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -360,6 +480,8 @@ pub struct GeneratorTables {
     pub object_settings: Vec<ObjectSettings>,
     /// The connections' guard value tables (E14 T4d2).
     pub guards: GuardTables,
+    /// The object generators (E14 T5c).
+    pub objects: ObjectGeneratorTables,
 }
 
 /// The limits by object type the generator places under, per map and per zone (RMG-SET-009).
@@ -507,7 +629,8 @@ pub enum RmgCompileError {
         obstacle: usize,
     },
     /// The generator's hero bytes are not one each per hero, a limit's object type is past
-    /// [`OBJECT_TYPES`], or another of its tables is not of its shape.
+    /// [`OBJECT_TYPES`], an object generators' walk is past what it indexes, or another of its
+    /// tables is not of its shape.
     GeneratorTables(String),
 }
 
@@ -559,8 +682,9 @@ impl fmt::Display for RmgCompileError {
                 "pack `{pack}`: the generator's hero bytes need one each per hero, its limits \
                  object types below {OBJECT_TYPES}, its layout {LAYOUT_POINTS} cosines and sines, \
                  its terrain towns {TERRAINS} rows of town types (-1 to 8), its native terrains \
-                 one terrain (0 to 8) per town type and its object settings one per class below \
-                 {OBJECT_TYPES}"
+                 one terrain (0 to 8) per town type, its object settings one per class below \
+                 {OBJECT_TYPES} and its object generators' walks within the creatures, dwellings \
+                 and heroes they index"
             ),
         }
     }
@@ -671,7 +795,8 @@ impl CanonicalHash for RmgRuleset {
     /// then each list with its number in [`GeneratorTables`]' order, a pair its type and limit,
     /// a terrain's town types without their number, E14 T3c; an object settings' fields in
     /// [`ObjectSettings`]' order, E14 T4b; the guard tables in [`GuardTables`]' order without
-    /// their number, E14 T4d2).
+    /// their number, E14 T4d2; the object generators in [`ObjectGeneratorTables`]' order, each
+    /// generator its kind's number and its fields, the arrays without their number, E14 T5c).
     /// The core's hash is not part of it.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RMG_RULESET_HASH_VERSION);
@@ -773,6 +898,21 @@ impl CanonicalHash for RmgRuleset {
             ] {
                 write_i32s(h, table);
             }
+            let o = &g.objects;
+            h.write_len(o.generators.len());
+            for g in &o.generators {
+                h.write_u8(g.kind.value());
+                write_i32s(h, &[g.object_type, g.subtype, g.value, g.density]);
+                write_i32s(h, &g.extra);
+            }
+            write_i32s(h, &o.reward_budget);
+            write_i32s(h, &o.reward_rounding);
+            h.write_i32(o.seer_reward_offset);
+            for pair in [o.reward_creatures, o.dwelling_subtypes, o.prison_heroes] {
+                write_i32s(h, &pair);
+            }
+            h.write_len(o.dwelling_creatures.len());
+            write_i32s(h, &o.dwelling_creatures);
         }
     }
 }
@@ -977,13 +1117,27 @@ impl Tables {
             && generator
                 .object_settings
                 .iter()
-                .all(|o| usize::from(o.class_group) < OBJECT_TYPES);
+                .all(|o| usize::from(o.class_group) < OBJECT_TYPES)
+            && objects_fit(&generator.objects, heroes);
         if !fits {
             return Err(RmgCompileError::GeneratorTables(String::from(scope.id)));
         }
         self.generator = Some(generator.clone());
         Ok(())
     }
+}
+
+/// The object generators' counts within what they index: the creature rewards' walk within the
+/// creature table the generator reads ([`GUARD_CREATURES`]), the dwellings' within their
+/// creatures, each a creature of that table, the prisons' heroes within the heroes.
+fn objects_fit(o: &ObjectGeneratorTables, heroes: usize) -> bool {
+    let within = |pair: [i32; 2], n: usize| pair.iter().all(|&k| (0..=n as i32).contains(&k));
+    within(o.reward_creatures, GUARD_CREATURES)
+        && within(o.dwelling_subtypes, o.dwelling_creatures.len())
+        && within(o.prison_heroes, heroes)
+        && o.dwelling_creatures
+            .iter()
+            .all(|&c| (0..GUARD_CREATURES as i32).contains(&c))
 }
 
 /// The packs in the core's load order, each with its closure as places in that order.

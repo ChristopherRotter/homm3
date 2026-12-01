@@ -804,3 +804,33 @@ fn the_players_choices_round_trip_through_the_file() {
         "{e}"
     );
 }
+
+/// Since format v32 (E10 T4, decision 26): the fixtures' switch round-trips through the file, its
+/// key `endless = true` in `[replay]` written only when set; a file without it reads as a game
+/// that ends by the rules, and an endless game's file verifies as endless.
+#[test]
+fn the_endless_switch_round_trips_through_the_file() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let ids = ["base", "ab", "sod"].map(String::from);
+    let rules = load_rules(&root.join("packs"), &ids, "base:faithful").unwrap();
+    let (map, setup) = load_map(&root, "fixtures/maps/e09-towns-36.h3m", &rules).unwrap();
+    let commands = vec![(Actor::Player(PlayerId::new(0)), GameCommand::EndTurn)];
+    let replay = Replay::record_endless_commands(&rules, (&setup, map), 3, commands, 1).unwrap();
+    let text = replay_to_toml(&replay).unwrap();
+    assert!(text.contains("\nendless = true\n"), "{text}");
+    assert_eq!(parse_replay(&text).unwrap(), replay);
+    let dir = std::env::temp_dir().join(format!("h3-files-endless-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("r.toml");
+    std::fs::write(&file, &text).unwrap();
+    let verified = verify_file(&file, &root.join("packs"), &root).unwrap();
+    assert_eq!(verified.final_hash, replay.final_hash);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let plain = Replay {
+        endless: false,
+        ..replay
+    };
+    let text = replay_to_toml(&plain).unwrap();
+    assert!(!text.contains("endless"), "{text}");
+    assert_eq!(parse_replay(&text).unwrap(), plain);
+}

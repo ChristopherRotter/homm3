@@ -309,10 +309,18 @@ pub mod wire;
 /// `wire::game::KnownPart` (a part of what an ally's visit taught the viewer of an object: a
 /// Shrine's spell, a Witch Hut's skill, the Tree's price entry by entry, a Wagon's, a Tomb's or a
 /// Pyramid's emptying, a Fountain's visit), folded into `Adventure::known`.
-/// v92 (BAT-Q65 (b), the battle lane's, `cross-lane`): the automatic Ballista's turn handed to a
+/// v92 (E10 T4, the adventure lane's, `cross-lane`; E10's increment 1's design note §8, §13, §15):
+/// the game's end: `GameEvent::LastTownLost`, `DaysLeft` (the viewer's days without a town),
+/// `PlayerDefeated` (`wire::game::Defeat`'s reason, public) and `GameOver` (`GameResult`, public);
+/// `AdventureEvent::ObjectFreed` (an ownable made neutral by its owner's defeat); the refusals
+/// `GameReject::Defeated` and `GameOver`; `Player::human` and `Player::defeated`,
+/// `GameObservation::days_without_town` (the viewer's own) and `GameObservation::result`;
+/// `ThievesGuild::of` (the players the guild shows, a defeated one left out: the rows' places and
+/// the players by their place in it, no longer by player id).
+/// v93 (BAT-Q65 (b), the battle lane's, `cross-lane`): the automatic Ballista's turn handed to a
 /// side its setup marks (BAT-WAR-009): the command `Automatic { ask_no_more }`, the rejections
 /// `AutomaticOnly` and `NotAutomatic`, and each side's `SideView::leave_question`.
-pub const PROTOCOL_VERSION: u32 = 92;
+pub const PROTOCOL_VERSION: u32 = 93;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

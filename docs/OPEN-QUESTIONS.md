@@ -34,6 +34,19 @@ Wiki (Cavalier page): the bonus is "calculated based on the distance between sta
 
 The original picks Chain Lightning's next target by screen distance; the y position of each stack is lifted by half of `267 − the top offset of its creature's sprite frame` (`docs/formats/installation.md` §7.8). The offset comes from the creature's DEF file (`H3sprite.lod`), a graphics value the packs do not hold. **Implemented (user, 2026-10-06):** hex-centre geometry with the two-hex shift and the original's tie order, without the offset (BAT-MAG-006); batch 2a checks the geometry. **Options later:** harvest the offset per creature (stage `H3sprite.lod`, a minimal DEF reader in `h3-harvest`, a creature field), or keep the approximation. Matters only when two candidates are nearly equally far; decide after batch 2a. **Batch 2a** (R1, R2) confirmed the screen geometry and the tie order with stacks of one creature type, where the offset cancels; it says nothing about mixed types. Still the agent's recommendation: keep the approximation until a task needs the sprite data anyway. **Client lane (E17 M1 T4, 2026-10-13):** the offset is the top offset of frame 0 of group 2 (standing) of the creature's DEF: 0x43D9F0 stores 267 minus it at stack +0x16C (`docs/epics/E17-design.md` §5); the client's asset tables name each creature's DEF (`clients/assets/`), so a harvest of the value needs no new reading.
 
+### Q61 — ADR-0031, the extension shape: the checkpoint (E18 T2)
+
+E18's T2 drafted `docs/adr/0031-extensions.md` (Proposed) from the epic's scope, the wog draft's
+shared points, E11's T4 and T1's counts audit (`docs/rules/surveys/E18-extensions.md`). To
+decide: (1) **accept the ADR** as drafted, or name the points to change; (2) **the agent
+defaults**: the primitives always compiled in, no Cargo feature (point 10); options declared in
+pack data (point 5); ranking, options and switches as ruleset values that keep today's hash
+(point 6); (3) **the audit's proposals** folded into point 7: a town's dwellings are lines and
+steps everywhere (O2); a growing count keeps SoD's hashes (O3); ports of one original keep its
+tables, keyed by content key, and refuse what they cannot read (O1); and into point 9: unknown
+formats and object classes refused (O4). **Recommended:** accept all three; then T3 (the ranking)
+starts in a `shared/` session.
+
 ### Battle lane (`BAT-Q<n>`)
 
 #### BAT-Q28 — The review's readings against VCMI or the wiki (E04b T11b)

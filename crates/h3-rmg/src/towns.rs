@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use crate::cells::{Cells, KEPT, OBSTACLES};
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
-use crate::objects::{ObjectFault, Objects, PlaceZone};
+use crate::objects::{Object, ObjectFault, Objects, PlaceZone};
 use crate::part::Zone;
 use crate::settings::{COLOURS, MapFormat, TOWN_TYPES};
 
@@ -132,10 +132,10 @@ pub struct Placed {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TownCounts {
     /// +0xF60: the zone generators with a town (+0x3C), a zone generator of town type -1 counted
-    /// twice.
+    /// twice (RMG-QUIRK-28 on); off, the towns placed.
     pub all: i32,
     /// +0xF64: the zone generators with a town by their town type (+0x4), whatever type their
-    /// towns are.
+    /// towns are (RMG-QUIRK-28 on); off, the towns placed by their own type.
     pub by_type: [i32; TOWN_TYPES as usize],
 }
 
@@ -501,9 +501,30 @@ pub(crate) fn towns<T: Trace>(
 /// first town of step 5's redrawn type counts by +0x4); a town type of -1 (a zone without town
 /// types whose towns step 5 drew) indexes +0xF60 itself, which then counts that zone generator
 /// twice. The town types are -1 to 8 (`rmg_zone_generator_init`'s draw, a colour's choice): the
-/// clamp only keeps the index on the words.
+/// clamp only keeps the index on the words. That is RMG-QUIRK-28, `by_zone` on
+/// (`quirk.rmg.town_count_by_zone`); off, each town of `towns` (steps 4 and 5's) counts once in
+/// all and once by its own type, its placed object's subclass among `objects` (the town
+/// prototype's subtype, 0 to 8), whatever its zone generator's type.
 // rule: RMG-CON-022
-pub(crate) fn counted(gens: &[ZoneGenerator]) -> TownCounts {
+pub(crate) fn counted(
+    gens: &[ZoneGenerator],
+    towns: &[Town],
+    objects: &[Object],
+    by_zone: bool,
+) -> TownCounts {
+    if !by_zone {
+        let mut counts = TownCounts::default();
+        for t in towns {
+            counts.all += 1;
+            let own = objects
+                .get(t.object)
+                .and_then(|o| usize::try_from(o.subclass).ok());
+            if let Some(n) = own.and_then(|k| counts.by_type.get_mut(k)) {
+                *n += 1;
+            }
+        }
+        return counts;
+    }
     // +0xF60, then +0xF64 + 4 × type.
     let mut words = [0; 1 + TOWN_TYPES as usize];
     for g in gens.iter().filter(|g| g.town.is_some()) {

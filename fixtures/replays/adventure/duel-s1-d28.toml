@@ -583,36 +583,37 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x064dccbfa84044e8",
-    "0xd0e732c4dfaebede",
-    "0xcfac5964efedfb79",
-    "0x3b55adc6e4241b3c",
-    "0x2955fe2e511b273c",
-    "0x0f6ae110f29af0db",
-    "0xbfbbced456e94dfb",
-    "0xd24d9c06ac0960ed",
-    "0xfa402d1e4d1b0dd2",
-    "0x88a77465806a6b34",
-    "0x1979f86de7cfb54a",
-    "0x365c0e491bb13a5f",
-    "0x384126d81ab7d2ba",
-    "0x36b6349ea3e50e67",
-    "0xb2f624e8895d49c7",
-    "0x9792b09757b8c5cb",
-    "0x1d4cc4f2a1912f44",
-    "0x4b5e876aadaafeea",
-    "0x2a4733232d286340",
-    "0xe2539647b9086bfb",
-    "0x07b9ce6f547d43af",
-    "0xda489be3f0d7fae5",
-    "0xf20b7c7aeadbc492",
+    "0xf850d23e55554fd0",
+    "0x06999fe4b92f29db",
+    "0x5d553a3626cdf0e2",
+    "0x06051e007cf46084",
+    "0xb69e35fefe9ad0ce",
+    "0xb73b0c29535eb4ba",
+    "0x5e6ae3dd60d8edcc",
+    "0xd1a3ed067786861c",
+    "0xed1409201a88e3a9",
+    "0x7239514c2e696ee6",
+    "0xadd803c7a002cd86",
+    "0x4938c25544241e21",
+    "0x0b6922c618f65a9a",
+    "0x9d3ba97254831491",
+    "0xc6d01173f8385e8b",
+    "0x20bf7836dd5c9a66",
+    "0x55b9c7812602f0ba",
+    "0xf0da295419d15951",
+    "0xca905190cc428bcd",
+    "0x4b0d277b0daab5d4",
+    "0x5153ad2e8de9beaf",
+    "0x4f4a4ef080163352",
+    "0xa79c4c66cbc88dad",
 ]
 
 [replay]
-format = 31
+format = 32
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
+endless = true
 packs = [
     [
     "base",
@@ -628,14 +629,14 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x2f61a695365759ba"
+ruleset_hash = "0x7cb49b851afd2cea"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 42
+game_state_hash_version = 43
 adventure_state_hash_version = 31
 checkpoint_every = 25
 
@@ -646,7 +647,7 @@ import_version = 30
 
 [result]
 day = 29
-final_hash = "0x5397398585ebc0dc"
+final_hash = "0x546c4882fbc623cb"
 
 [[players]]
 colour = 0

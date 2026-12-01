@@ -18,7 +18,7 @@ const WOOD: ResourceId = ResourceId::from_raw(1);
 /// one but the ring (the one treasure), and three entered markets at five Marketplaces: `t:post`
 /// (trade, transfer), `t:guild` (sell) and `t:black` (buy: one treasure, the ring), with the base
 /// pack's rates for the two resources.
-fn market_rules() -> GameRuleset {
+pub(super) fn market_rules() -> GameRuleset {
     let mut pack = core_pack(false);
     pack.resources.push(ResourceDef {
         key: key("t:wood"),
@@ -86,7 +86,15 @@ fn market_rules() -> GameRuleset {
 /// A game with a market of type `k` at [`AT`], red's hero visiting it: the game and the events of
 /// the visit.
 fn at_market(rules: &GameRuleset, k: &str) -> (GameState, Vec<GameEvent>) {
-    let mut setup = setup();
+    at_market_with(rules, setup(), k)
+}
+
+/// [`at_market`] on `setup` (E10 T4: a third player, `defeat.rs`).
+pub(super) fn at_market_with(
+    rules: &GameRuleset,
+    mut setup: GameSetup,
+    k: &str,
+) -> (GameState, Vec<GameEvent>) {
     setup.map.objects = vec![reward_at(rules, k, Holds::Nothing)];
     let mut state = GameState::new(rules, &setup, 7).unwrap();
     let events = visit(&mut state, rules);
@@ -94,12 +102,12 @@ fn at_market(rules: &GameRuleset, k: &str) -> (GameState, Vec<GameEvent>) {
 }
 
 /// A market's answer as red's command.
-const fn market(answer: MarketAnswer) -> GameCommand {
+pub(super) const fn market(answer: MarketAnswer) -> GameCommand {
     answered(Answer::Market(answer))
 }
 
 /// The market's view red sees.
-fn view(state: &GameState, rules: &GameRuleset) -> MarketView {
+pub(super) fn view(state: &GameState, rules: &GameRuleset) -> MarketView {
     match observe(state, rules, Viewer::Player(RED)).decision {
         Some(DecisionView::Market(view)) => view,
         other => panic!("{other:?}"),
@@ -112,7 +120,7 @@ fn held(state: &GameState, resource: ResourceId) -> u32 {
 }
 
 /// The refusal of a market's answer.
-const fn refused(error: MarketError) -> Result<Vec<GameEvent>, GameCommandError> {
+pub(super) const fn refused(error: MarketError) -> Result<Vec<GameEvent>, GameCommandError> {
     Err(GameCommandError::Market(error))
 }
 
@@ -477,6 +485,7 @@ fn a_black_markets_stock_is_never_redrawn_by_a_new_month() {
     while state.day() < 29 {
         told.clear();
         for player in [RED, BLUE] {
+            keep_days(&mut state);
             told.extend(play(&mut state, &rules, player, GameCommand::EndTurn).unwrap());
         }
     }

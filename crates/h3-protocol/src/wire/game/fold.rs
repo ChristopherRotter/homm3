@@ -30,11 +30,11 @@ use alloc::vec::Vec;
 
 use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, Artifact,
-    ArtifactPlace, Boat, Bonuses, DaySpells, Decision, GameEvent, GameObservation, GameReveal,
-    Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo, HiredPart,
-    Known, KnownObject, KnownPart, LevelUp, MapGarrison, MapHero, MeetingPart, Monster, Object,
-    ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea, RevealedView, SkillLevel,
-    TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
+    ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, GameEvent, GameObservation,
+    GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo,
+    HiredPart, Known, KnownObject, KnownPart, LevelUp, MapGarrison, MapHero, MeetingPart, Monster,
+    Object, ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea, RevealedView,
+    SkillLevel, TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -84,7 +84,14 @@ impl GameObservation {
     /// [`Self::fold`]'s event.
     fn fold_event(&mut self, event: &GameEvent) {
         match *event {
-            GameEvent::TurnEnded { player } => self.set_acting(player, false),
+            GameEvent::TurnEnded { player } => {
+                self.set_acting(player, false);
+                // E10 T4 (v92, GAM-END-002): the count-down at the viewer's turn's end, its days
+                // lowered by one when above 0; a defeat's end of its turn counts none.
+                if player == self.viewer && !self.is_defeated(player) {
+                    self.days_without_town = self.days_without_town.map(|d| d.saturating_sub(1));
+                }
+            }
             GameEvent::DayStarted { day } => {
                 // The spell points a new day restores are not carried (stub: SRV-STUB-6).
                 self.day = day;
@@ -489,6 +496,31 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
+            // check; one told after the viewer ended its turn in its group's running turn is its
+            // turn end's check (the game's first, which follows no check), the count-down after
+            // it lowering them at once.
+            GameEvent::LastTownLost { player } => {
+                let ended = !self.acting(player) && self.turn_group.contains(&player);
+                self.days_without_town = Some(if ended { 6 } else { 7 });
+            }
+            GameEvent::DaysLeft { player: _, days } => self.days_without_town = Some(days),
+            // E10 T4 (v92, GAM-END-003): the defeat at the fold's day, the check's; its turn's
+            // end, its ownables' and its heroes' come as their own events.
+            GameEvent::PlayerDefeated { player, why } => {
+                let day = self.day;
+                if let Some(view) = self.players.get_mut(usize::from(player)) {
+                    view.defeated = Some(Defeat { day, why });
+                }
+            }
+            // E10 T4 (v92, GAM-END-007): the result; the check that ended the game ended the
+            // acting players' turns and dropped every open decision without their events.
+            GameEvent::GameOver { result } => {
+                self.result = Some(result);
+                self.players.iter_mut().for_each(|view| view.acting = false);
+                self.decision = None;
+                self.battle = None;
+            }
         }
     }
 
@@ -649,12 +681,44 @@ impl GameObservation {
                     object.owner = Some(owner);
                 }
             }
-            // Its view after the capture comes as each viewer's `TownChanged` (E09 T18b2a).
+            // E10 T4 (v92, GAM-END-003): an ownable made neutral by its owner's defeat, its map
+            // garrison's view too: no team owns it, so what only the owner's team sees of it (a
+            // mine's production and its guards' stacks, a Shipyard's boat tile; ADV-OWN-003)
+            // nobody sees, its guards' hint kept.
+            AdventureEvent::ObjectFreed {
+                object_type,
+                anchor,
+            } => {
+                let at = ObjectRef {
+                    object_type,
+                    anchor,
+                };
+                if let Some(object) = self.adventure.object_mut(at) {
+                    object.owner = None;
+                    object.production = None;
+                    object.boat_tile = None;
+                    if let Some(guards) = object.guards.as_mut() {
+                        guards.army = None;
+                    }
+                }
+                let place = |view: &&mut MapGarrison| {
+                    (view.object_type, view.anchor) == (object_type, anchor)
+                };
+                if let Some(view) = self.garrisons.iter_mut().find(place) {
+                    view.owner = None;
+                }
+            }
+            // Its view after the capture comes as each viewer's `TownChanged` (E09 T18b2a); a
+            // capture by the viewer gives it a town, so its days without one end (E10 T4, v92,
+            // GAM-END-002: the capture's check clears them).
             AdventureEvent::TownCaptured {
                 town,
                 anchor: _,
                 owner,
             } => {
+                if owner == self.viewer {
+                    self.days_without_town = None;
+                }
                 if let Some(view) = self.town_mut(town) {
                     view.owner = Some(owner);
                 }
@@ -863,6 +927,13 @@ impl GameObservation {
         self.players
             .get(usize::from(player))
             .is_some_and(|view| view.acting)
+    }
+
+    /// Whether `player` is defeated (E10 T4, GAM-END-003).
+    fn is_defeated(&self, player: u8) -> bool {
+        self.players
+            .get(usize::from(player))
+            .is_some_and(|view| view.defeated.is_some())
     }
 
     /// Sets whether `player`'s turn is running.

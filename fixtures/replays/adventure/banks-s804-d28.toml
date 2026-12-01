@@ -592,36 +592,37 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x0c9cb3a9722689e8",
-    "0x9466d80833ec1dad",
-    "0xaabd40493214e874",
-    "0x3ff0837f02696f2f",
-    "0x081677b9cca753e2",
-    "0xf217c6002d095cc6",
-    "0x33ffbfc30732078b",
-    "0xd75586e5e5657f58",
-    "0x64829e1a5a97c622",
-    "0xad9b95facb267203",
-    "0xd5316399bf9956e9",
-    "0xd248be842e6c3a51",
-    "0x1367972258cdce1a",
-    "0x74a9fd6b0846cf76",
-    "0xf16f9d1696bc02f6",
-    "0x6bd30c2bbb4589dc",
-    "0x1e5f0ec587a07f76",
-    "0xef2e434a5982c643",
-    "0xf5ff28a0f461e1f0",
-    "0xd6b9fa7465351a60",
-    "0x08305aaad25c7804",
-    "0xc9f0beda43e5871b",
-    "0x6f9d69f646ae8afe",
+    "0x7ffeebd38bf2e9f9",
+    "0x520543c06c1727a3",
+    "0xd0cdc30ae7afe48b",
+    "0x3e5b948fea86eb91",
+    "0x6c7a0a2fa6e70301",
+    "0xacc36bc35474a9c4",
+    "0xfe9faa90e08d7cbe",
+    "0x959bae030a7bbd23",
+    "0xa2f09190c286ffa1",
+    "0x590a8c163760d8fc",
+    "0x5bb77e2c2872c5a4",
+    "0x6eb7e7e4828c573d",
+    "0xda1e1766e11c613b",
+    "0x97d27877c25ea35d",
+    "0x383f11c2ab3af23b",
+    "0x47d0f348d5cc85cb",
+    "0x2730081f7441ee96",
+    "0x4d7a993993a922aa",
+    "0xca04bca256e722fe",
+    "0x6a4d226b7fcaa21f",
+    "0x0d605dfb687c78af",
+    "0xd8e5799bf636c2a4",
+    "0x26670a2ecf7eb5dd",
 ]
 
 [replay]
-format = 31
+format = 32
 engine = "0.1.0"
 seed = "804"
 difficulty = 1
+endless = true
 packs = [
     [
     "base",
@@ -637,14 +638,14 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x2f61a695365759ba"
+ruleset_hash = "0x7cb49b851afd2cea"
 adventure_ruleset_hash = "0x8fd1f08c87914e35"
 town_ruleset_hash = "0xc830faa47b612bfc"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 42
+game_state_hash_version = 43
 adventure_state_hash_version = 31
 checkpoint_every = 25
 
@@ -655,7 +656,7 @@ import_version = 30
 
 [result]
 day = 29
-final_hash = "0x2ea093adbbd1541f"
+final_hash = "0xa50dbbb04d39d41e"
 
 [[players]]
 colour = 0

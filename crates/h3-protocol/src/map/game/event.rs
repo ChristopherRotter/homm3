@@ -17,9 +17,9 @@ use h3_kernel::handle::Handle;
 use super::command::{artifact_place, slot};
 use super::town_buildings;
 use super::{
-    amount, army_stack, artifact, fort_level, garrison_stack, guild_part, hire_seen, hire_target,
-    hired_part, market_seen, meeting_part, month_kind, pos, primary_skill, tavern_head,
-    tavern_part, university_seen, visit_bonus, week_kind,
+    amount, army_stack, artifact, defeat_reason, fort_level, game_result, garrison_stack,
+    guild_part, hire_seen, hire_target, hired_part, market_seen, meeting_part, month_kind, pos,
+    primary_skill, tavern_head, tavern_part, university_seen, visit_bonus, week_kind,
 };
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
@@ -547,6 +547,21 @@ fn event(e: &EngineEvent) -> GameEvent {
             town: town.raw(),
             event,
         },
+        // E10 T4 (v92).
+        EngineEvent::LastTownLost { player } => GameEvent::LastTownLost {
+            player: player.raw(),
+        },
+        EngineEvent::DaysLeft { player, days } => GameEvent::DaysLeft {
+            player: player.raw(),
+            days,
+        },
+        EngineEvent::PlayerDefeated { player, why } => GameEvent::PlayerDefeated {
+            player: player.raw(),
+            why: defeat_reason(why),
+        },
+        EngineEvent::GameOver { result } => GameEvent::GameOver {
+            result: game_result(result),
+        },
     }
 }
 
@@ -664,6 +679,14 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             object_type: object_type.raw(),
             anchor: pos(anchor),
             owner: owner.raw(),
+        },
+        // E10 T4 (v92).
+        K::ObjectFreed {
+            object_type,
+            anchor,
+        } => AdventureEvent::ObjectFreed {
+            object_type: object_type.raw(),
+            anchor: pos(anchor),
         },
         K::TownCaptured {
             town,

@@ -5,7 +5,8 @@
 # holds the readings (§3.2 the rules by phase). Increment 2 (E14 T2b, T2c): the settings, the
 # tables, the template and the positions; increment 3 (E14 T3c, T3d): steps 1 and 2, the zones;
 # increment 4 (E14 T4b): the object model the steps place with (RMG-OBJ-009 to -011), steps 4 and
-# 5, the towns (RMG-TWN-001 to -005).
+# 5, the towns (RMG-TWN-001 to -005); increment 5 (E14 T5c): the object generators (RMG-OBJ-001 to
+# -008).
 
 [[rule]]
 id       = "RMG-SET-001"
@@ -801,6 +802,116 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "RMG-OBJ-001"
+title    = "The object generators"
+context  = "rmg"
+status   = "implemented"
+summary  = "The generator's object generators (+0x10F0), built by rmg_object_generators_create from constants in its code (read into SoD's [generator] by running that code, E14 T5c): 126 entries in a fixed order (survey §2.1's 29 groups), each a kind (its vtable: plain, random artifact, creature, experience, gold, spells, Keymaster's Tent, dwelling, resource, prison, Scholar, shrine, Witch Hut, a seer hut's creature, experience or gold, scroll), an object type, a subtype, a value and a density and the kind's amount, level or spells' levels and schools. Looped: a creature reward once per creature (RMG-OBJ-002); a dwelling (type 17, density 40) once per subtype from 79 (RoE 57) down to 0; the five Keymaster's Tents (5000, 7500, 10000, 15000, 20000, density 10) once per tent prototype (class group 10), their subtype the prototype's index from the last down; the seer huts' nine (a creature reward per creature, density 3; experience and gold of 5000 to 20000 valued 2000, 5333, 8666, 12000, density 10) once per seer hut prototype (class group 83), their subtype its index from the first. No draw."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_object_generators_create 0x538B10 (the loops 0x538BDB, 0x53927B, 0x53979C, 0x53A4A4, 0x53A4F0; the dwellings' count 0x539786, 0x539790), the constructors 0x534160, 0x534250, 0x5349D0, 0x534EA0, 0x534A60, the vtables 0x640B64 to 0x640C30; read by h3_formats::exe::rmg_generators; survey E14-generator.md §2.1 (\"The object generators\")"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-002"
+title    = "A creature reward"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_creature_generator_init (a Pandora's Box's, a seer hut's): one per creature id from 117 (RoE) or 144 (AB, SoD) down to 0 whose level (the table's, from 0) is 0 or more; +0x14 the creature, +0x18 its count: the budget of its level (5000, 7000, 9000, 12000, 16000, 21000, 27000) divided by its AI value (signed), then over 50 rounded to tens ((n + 5) / 10 x 10), else over 12 to fives ((n + 2) / 5 x 5), else over 5 up to even ((n + 1) / 2 x 2); type 6 (a seer hut's 83), value -1, density 3. A creature worth more than its level's budget counts 0 (the Azure and Crystal Dragons). AI value 0 divides by zero (RMG-QUIRK-3), a level past the budgets reads past its table (RMG-QUIRK-4): count 0, a typed fault; none reached with the shipped tables."
+quirks   = ["RMG-QUIRK-3", "RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_creature_generator_init 0x534250 (the thresholds 0x5342A1, 0x5342CB, 0x5342EF), rmg_creature_reward_budget 0x6824E0, the walks 0x538BBC and 0x53A4CE; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-003"
+title    = "A generator's value for a zone"
+context  = "rmg"
+status   = "implemented"
+summary  = "Slot 1 (zone generator, generator; -1 refuses): a creature reward whose creature's town is not the zone generator's +0x8 town type is refused, else v = AI value x count (32-bit) raised by v x s / all when there are towns (s the towns of its town, +0xF64, none for -1; all +0xF60); a dwelling's creature (dwelling_creatures by its subtype) likewise refused, else v = AI value x growth raised the same, plus AI value x s / 2; every other kind but the seer huts' and tents' its value. RMG-QUIRK-18: a zone generator of town type -1 values the neutral creatures as its own (faithful); fixed, a neutral creature is refused."
+quirks   = ["RMG-QUIRK-18"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_creature_generator_value 0x534310, rmg_dwelling_generator_value 0x5347F0, rmg_object_generator_value 0x534190, dwelling_creatures 0x63D570; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-004"
+title    = "The seer huts' and Keymaster's Tents' conditions"
+context  = "rmg"
+status   = "implemented"
+summary  = "A seer hut's generators are valued only while the generator's +0xF58 is their prototype (their subtype) and +0x10B4 is clear, else -1: a creature reward (2v - 4000) / 3 with v as RMG-OBJ-003 gives it (a refused one -1, so -1334), experience and gold their value; a Keymaster's Tent only while +0xF5C (the Keymaster colour) is its subtype, else -1 (faithful never: RMG-QUIRK-27 leaves +0xF5C unset). The constant test (slot 2): true for the seer huts and the tents, false for the rest."
+quirks   = ["RMG-QUIRK-27"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_seer_creature_value 0x534AF0 (the offset 0x534B70), rmg_seer_reward_value 0x534C80, rmg_keymaster_generator_value 0x534FA0, the vtables' slot 2; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-005"
+title    = "Creating an object"
+context  = "rmg"
+status   = "implemented"
+summary  = "Slot 0 (prototype, generator) returns a new object, the prototype's use count raised: a Pandora's Box its creature and count, experience (+0x1C), gold (the seventh resource) or every spell of its levels from the greatest down, each level's by id, whose schools meet its mask and without the flag 0x2000 (Titan's Lightning Bolt); a Keymaster's Tent its generator's value; a prison a hero (RMG-OBJ-006; none when every hero is banned: no object), the generator's serial +0xF44 (then raised) and its experience; a scroll a spell (RMG-OBJ-007); a seer hut its reward (a creature and count, experience, or gold) and a quest artifact of class 65, subtype 0, for dirt (RMG-OBJ-008), the artifact the object returned with the hut hanging on it; every other kind a plain object (its writer's vtable by kind)."
+quirks   = ["RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_object_generator_create 0x5341A0, rmg_creature_pandora_create 0x534380, rmg_experience_pandora_create 0x534410, rmg_gold_pandora_create 0x534490, rmg_spell_pandora_create 0x534520, rmg_prison_generator_create 0x5348D0, rmg_scroll_generator_create 0x534ED0, rmg_seer_creature_create 0x534B90, rmg_seer_experience_create 0x534CC0, rmg_seer_gold_create 0x534DB0, rmg_keymaster_generator_create 0x534FD0; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-006"
+title    = "The prison's hero"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_hero_draw: the heroes below 128 (RoE) or 145 (AB, SoD) not banned (+0xF88); none: -1 without a draw (no prison). Else rand() % them (0x54B136) r, the hero the r-th not banned counting down from the highest index, now banned. SoD's heroes 145 to 155 are never drawn."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_hero_draw 0x54B100 (the counts 0x54B112, 0x54B14A), rmg_prison_hero_draw 0x54B136; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-007"
+title    = "The scroll's spell"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_scroll_generator_create: the spells of the hero spell table's 70 with a school, without the flag 0x2000 and of the scroll's level; rand() % their count (0x534F06) r, the r-th by id. A level without such a spell divides by zero after the draw (RMG-QUIRK-3): a typed fault, no scroll; none reached with the shipped tables."
+quirks   = ["RMG-QUIRK-3"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T5c): rmg_scroll_generator_create 0x534ED0, rmg_scroll_spell_draw 0x534F06; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-OBJ-008"
+title    = "rmg_prototype_draw"
+context  = "rmg"
+status   = "implemented"
+summary  = "For a terrain (0 to 9), a class group and a subtype: the group's prototypes in its vector's order whose template has that subclass and whose page (+0x24) is 4 or 5 with a terrain other than water, or else whose terrains (+0x18) hold the terrain (none for rock); rand() % them (unsigned, 0x546154), the r-th; none: null, no draw. A mine's resources then none, rmg_object_choose skips the generator; the seer huts' creates and rmg_path_carve use the null unchecked (RMG-QUIRK-4): a typed fault, no object."
+quirks   = ["RMG-QUIRK-4"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2a, T4a, T5c): rmg_prototype_draw 0x546040, rmg_prototype_choice_draw 0x546154; survey E14-generator.md §2.1"
+  confidence = "high"
+
+[[rule]]
 id       = "RMG-OBJ-009"
 title    = "The object templates, the prototypes and placing an object"
 context  = "rmg"
@@ -1492,8 +1603,8 @@ id       = "RMG-CON-022"
 title    = "The towns counted, then step 9: the zones' free cells joined again"
 context  = "rmg"
 status   = "implemented"
-summary  = "After step 8, inline in rmg_generate_map: the generator's +0xF60 and the nine words +0xF64 cleared; per zone generator in order whose +0x3C is set (rmg_town_place_central's: it holds a town) the word at +0xF64 + 4 x its town type (+0x4) and +0xF60 each + 1. So one count per zone generator, however many towns it holds and whatever their types (a first town of step 5's redrawn type counts by +0x4); a town type of -1 indexes +0xF60 itself, which then counts that zone generator twice and no type. Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards read the counts (rmg_creature_generator_value 0x534310, rmg_dwelling_generator_value 0x5347F0, rmg_seer_creature_value 0x534AF0). Then step 9: rmg_zone_paths_connect once more (RMG-CON-009 to -011 as step 6 runs them): every cell's floods reset, per zone generator its seed and cost flood and a carve from every kept-free cell left unjoined, each carve placing the pending Border Guards it crosses (the rings step 6's connections marked; none in faithful, RMG-QUIRK-27). A zone generator without an empty cell before any had one is refused (RMG-QUIRK-5); a carve's object fault ends the step. Nothing is drawn but the carves' Border Guard prototypes (0x546154)."
-quirks   = ["RMG-QUIRK-5", "RMG-QUIRK-27"]
+summary  = "After step 8, inline in rmg_generate_map: the generator's +0xF60 and the nine words +0xF64 cleared; per zone generator in order whose +0x3C is set (rmg_town_place_central's: it holds a town) the word at +0xF64 + 4 x its town type (+0x4) and +0xF60 each + 1. So one count per zone generator, however many towns it holds and whatever their types (a first town of step 5's redrawn type counts by +0x4); a town type of -1 indexes +0xF60 itself, which then counts that zone generator twice and no type (RMG-QUIRK-28, flag quirk.rmg.town_count_by_zone, on in faithful; off, the towns themselves: each town steps 4 and 5 placed once in +0xF60 and once in +0xF64 by its placed object's subclass, its own type, whatever its zone generator's; E14 T5c, decision 20). Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards read the counts (rmg_creature_generator_value 0x534310, rmg_dwelling_generator_value 0x5347F0, rmg_seer_creature_value 0x534AF0). Then step 9: rmg_zone_paths_connect once more (RMG-CON-009 to -011 as step 6 runs them): every cell's floods reset, per zone generator its seed and cost flood and a carve from every kept-free cell left unjoined, each carve placing the pending Border Guards it crosses (the rings step 6's connections marked; none in faithful, RMG-QUIRK-27). A zone generator without an empty cell before any had one is refused (RMG-QUIRK-5); a carve's object fault ends the step. Nothing is drawn but the carves' Border Guard prototypes (0x546154)."
+quirks   = ["RMG-QUIRK-5", "RMG-QUIRK-27", "RMG-QUIRK-28"]
 numeric  = "integer"
 
   [[rule.source]]

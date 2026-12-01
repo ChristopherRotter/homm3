@@ -30,10 +30,34 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
   `Observation::leave_question` is set, the question GENRLTXT 414: Cancel sends `Automatic {
   ask_no_more: true }`, OK goes on to `Decision::leaving` (the offer GENRLTXT 130: Surrender or
   Retreat). On the wire: `Command::Automatic`, `RejectCode::AutomaticOnly`/`NotAutomatic`,
-  `SideView::leave_question` (protocol v92). Your call sites compile with the new variant
+  `SideView::leave_question` (protocol v93). Your call sites compile with the new variant
   (matched where the build asked); the client marks no side yet, so nothing changes until it
   marks its human seats (with the server's setup) and shows the question.
+- 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
+  workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
+  design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In
+  `h3-battle-client`: `ToHost::Auto { seq, side, cast }` and `ToHost::Answer { seq, side, ok }`
+  (a host matching on `ToHost` gains two arms), `GameSeat::ask` (the host's question or offer
+  for a request); `Remote::takes_auto`, `auto`, `question`, `reply` with defaults (a server's
+  `Online` takes none: its button stays disabled; `GameSeat::both` neither); `Battle`'s
+  `takes_auto`, `auto_on`, `hand_over`, `panel`, `poll` (`auto_request`: a served turn Auto
+  Combat plays handed to the host as it starts, once a turn), `open_question` and `answer` for a
+  host's seat; the test host's two arms and `window::tests::hosted_to_close_pressed`. Local
+  battles (`Fight::Here`) unchanged. The question cannot come in a game's battle until
+  `ADV-STUB-9` (the game's retreat facts) is lifted.
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
+  engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
+  96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`
+  (to it; GENRLTXT 7 only when it is the one acting: A-55, `ADV-QUIRK-59`), `DaysLeft { player, days }`
+  (to it at each turn start with days counting; ArrayTxt 128, 129 at 1), `GameOver { result }`
+  (public; GENRLTXT 660 to a winning human), `GameReject::{Defeated, GameOver}`, the observation's
+  `Player::{human, defeated: { day, why }}`, `days_without_town` (the viewer's), `result: { winner
+  (a team), why: Conquest | NoHumanLeft }`. Your `h3-view` record test sets the two new fields to
+  none. **In your paths (`cross-lane`):** `h3-battle-client`'s `save.rs` `replayed` builds the
+  replay's game by `Replay::new_game` (the adventure replay format v32 records the fixtures' switch,
+  `endless`, E10 decision 26: the env's games are endless until E10 T6, so the save tests' recorded
+  games are), one line; its save tests pass. CLT-STUB-9 and -10 stay E10 increment 3's.
 - 2026-12-01 (the map-client lane, E24 M5 T6c; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-5` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6c`; E24
   design §5.35). In `h3-battle-client`: `GameSeat::both` and `receive_other` (one seat over both

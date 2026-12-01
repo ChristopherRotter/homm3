@@ -27,7 +27,7 @@ use super::play::{
     STRICT, Slots, Spot, Step, TELEPORTER_OBJECTS, TOWN_BLOCKED, TOWN_BUILDINGS, TOWN_ENTRANCE,
     TownPlan, WHIRLPOOL_OBJECT, add_town, all_objects, army, at_sea, experience, experienced,
     lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
-    slots, spell_steps, start_on, steps, teleporter_at, tile, town_boat_offsets,
+    slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile, town_boat_offsets,
 };
 use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack};
 
@@ -1759,13 +1759,17 @@ fn check_told(
             // E08 T84a: a flag and a mine's guards' hint, told to the players that see the object
             // (and the flag to its new owner): its owner, production and guards may change. E08
             // T84b1: a weekly object's mark, told to the players whose mark it set: its visited
-            // mark changes.
+            // mark changes. E10 T4: an ownable freed by its owner's defeat, as a flag.
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::ObjectFlagged {
                         object_type,
                         anchor,
                         ..
+                    }
+                    | AdventureEventKind::ObjectFreed {
+                        object_type,
+                        anchor,
                     }
                     | AdventureEventKind::GuardsChanged {
                         object_type,
@@ -2406,6 +2410,26 @@ fn check_told(
                     started = true;
                 }
                 group.push(player);
+            }
+            // E10 T4: the days without a town are the viewer's own (GAM-END-002); a defeat is
+            // public, its turn's end told apart (GAM-END-003); the game's end too, ending every
+            // turn without `TurnEnded` (GAM-END-007).
+            GameEvent::LastTownLost { player } | GameEvent::DaysLeft { player, .. } => {
+                prop_assert_eq!(player, viewer);
+            }
+            // A defeated viewer's open decision is dropped (`h3_game`'s `state/end.rs`).
+            // its timed events too (`GameState::events_today`).
+            GameEvent::PlayerDefeated { player, .. } => {
+                if player == viewer {
+                    decision = None;
+                    today.clear();
+                }
+            }
+            GameEvent::GameOver { .. } => {
+                acting.iter_mut().for_each(|acts| *acts = false);
+                started = false;
+                decision = None;
+                today.clear();
             }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
@@ -3508,8 +3532,16 @@ proptest! {
             |spot| !near(spot),
             |(x, y, z)| !explored(x.into(), y.into(), z) && (strict || !near((x, y, z))),
         );
+        // E10 decision 26: the other game is endless as the first is (and as `end` was, which
+        // chose what the viewer never sees): `vary` gives the towns the viewer never sees other
+        // owners, which [`start_on`] would read. Where the first ends by the rules, a player of
+        // the other left without a town is defeated or counts its days there alone: a defeat is
+        // public and ends the comparison (below).
         let mut a = start_on(&m, rules, seed);
-        let mut b = start_on(&other, rules, unseen.seed.unwrap_or(seed));
+        let mut b = start_ending_on(&other, rules, unseen.seed.unwrap_or(seed));
+        if a.is_endless() {
+            b = b.endless();
+        }
         // E08 T142b: with `ADV-QUIRK-15` on (`faithful`) a flight's reach and prices read the
         // tiles it has not explored (the original's leak, increment 15's design note §4), so the
         // comparison holds there only while none of the viewer's heroes flies; off, throughout
@@ -3916,6 +3948,20 @@ proptest! {
                     prop_assert_eq!(ta, tb);
                     break;
                 }
+            }
+            // E10 T4: a defeat and the game's end are public (GAM-END-003, -007) and follow what
+            // the viewer may not see (another player's heroes and towns): where the two games'
+            // differ, the comparison ends.
+            let ended = |told: &[GameEvent]| {
+                told.iter().any(|e| {
+                    matches!(
+                        e,
+                        GameEvent::PlayerDefeated { .. } | GameEvent::GameOver { .. }
+                    )
+                })
+            };
+            if (ended(&ta) || ended(&tb)) && ta != tb {
+                break;
             }
             prop_assert_eq!(ta, tb);
             if leaks(&a) || leaks(&b) {
