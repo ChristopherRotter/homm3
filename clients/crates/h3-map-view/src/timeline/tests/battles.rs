@@ -1494,12 +1494,17 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
         nth: 0,
         pick: Pick::Yes,
     };
+    let other = AnswerKey { find: 1, ..key };
     let mut start = live("battle-mine", record_walk(AT, None), Vec::new());
     start.host = Some(Hosted {
-        answers: vec![(key, mine_answer())],
+        answers: vec![(key, mine_answer()), (other, Answer::default())],
         ..Hosted::default()
     });
     start.add_rest(BATTLE, &renewed);
+    assert_eq!(
+        start.host.as_ref().and_then(|h| h.answer(other)),
+        Some(&Answer::default())
+    );
     assert_eq!(
         start.host.as_ref().and_then(|h| h.answer(key)),
         Some(&Answer {
