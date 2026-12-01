@@ -7641,3 +7641,11 @@ lane's the part's roles for the harvest; the three increment-7 notes of the lane
 Lighthouse, the Necromancy, the Cover's reveal) archived. No version moved. Ids: questions next
 `TWN-Q42`; decisions next 255; disputes `TD-37`; quirk candidates `T-33`; quirks `TWN-QUIRK-24`;
 stubs `TWN-STUB-23`; experiment batch `TWN-7` (planned, T64).
+
+**Verify** (T62 and T63, docs and `docs/exe/` only): after merging `master` (09cacf3, E10 T4 among
+it: the inboxes rebuilt from `master`'s with T63's notes, 0x54D330 named `point_vector_insert` as
+E14 T5a's), `scripts/verify-once.sh engine --base origin/master -- --scope town --summary
+--with-original-data` ran the light gates only (no fingerprinted path changed); `check-docs`,
+`check-rules`, `check-stubs`, `check-exe-map`, `check-lane --base origin/master`, `doc-drift`, and
+`scripts/exe.py check` and `cited` (9 202 cited addresses, none uncovered) ok. CI on the pull
+request is the record.
