@@ -1479,14 +1479,32 @@ then three times with it**; a built pile goes to `rmg_pile_place_in_zone` (spaci
 cannot be placed is released (its objects' slot 1, then deleted) and the pile cleared. A band is
 exhausted when one pick's six tries all fail; the step ends when every band is.
 
-- **A pile** (`rmg_treasure_pile`: a 16 × 16 one-level map, its objects, its outline): target t =
-  low + `rand() %` (high − low) (high when high ≤ low); `rmg_pile_fill`: a first object worth t/4 to t
-  (any type; three tries) at the pile's centre, then while the total is below t and the rest is 1500
-  or more or at least half the total, an object worth rest/4 to 5 × rest/4 (not a type whose object
-  settings +0 is set and +2 clear) beside the others: its entrance on a neighbour of an earlier
-  object's entrance (all 8 when that type's settings +1 is set, else SE, S, SW), kept off the pile's
-  edges and allowed by `rmg_pile_site_fits`, one drawn; three null choices or three failed additions
-  end the fill.
+- **A pile** (`rmg_treasure_pile`: a 16 × 16 one-level map, its objects, its outline; ported in
+  T5d, `h3-rmg`'s `pile.rs`): `rmg_pile_build` empties it (its objects, not released, and its ring;
+  every cell `rmg_map_cell_reset`, then land 0 with picture 0, `rmg_map_cell_set_land` with zeros);
+  target t = low + `rand() %` (high − low) (high when high ≤ low, no draw); `rmg_pile_fill`: a first
+  object worth t/4 to t (any type; three tries; none: the fill gives 0 and computes no box) placed
+  **without a test** at ((16 + w) / 2, (16 + h) / 2) (`shr`), then while the total is below t and
+  the rest is 1500 or more or at least half the total (truncated), an object worth rest/4 to
+  5 × rest/4 (not a type whose object settings +0 is set and +2 clear) beside the others; three
+  null choices in a row end the fill; a chosen object that finds no position is released and
+  deleted (slot 1, then slot 0: a prison's hero free again, the prototype's use count back, a quest
+  artifact's seer hut deleted too) and another chosen, **the null choices counted afresh**
+  (0x546631), the third failed addition for that object ending the fill (its counter reset per
+  object, 0x546612); then `rmg_pile_bounds_compute`. It gives the total: a first object of value 0
+  for a target of 0 gives 0, which `rmg_pile_build` takes for no pile (false, the objects left in
+  the pile unreleased until the next build empties it). `rmg_pile_object_add`: per pile object in
+  order, per neighbour of its entrance from `rmg_neighbours`' last down (all 8, NE, N, NW, W, SW,
+  S, SE, E, when that type's settings +1 is set, else SW, S, SE: the order the draw indexes), the
+  position putting the new object's entrance there, kept when x is in w + 2 to 12 and y in h + 2
+  to 12 (`< W − 3`) and `rmg_pile_site_fits` takes it, repeats kept; none: false, no draw; else
+  `rand() %` them (0x535B31). `rmg_pile_site_fits` (its entrance e): with settings +1 clear, **no
+  entrance (bit 22; the object lists are not read)** on e's NW, N, NE; an entrance on e's E, SE, S,
+  SW or W only of an object (the cell's first) whose type has +1 and +2; a monster or Border Guard
+  its footprint free (zone −1, flag 0) and one of e's 8 neighbours open (no bit 22, bit 25, not
+  rock, no bit 26); any other its footprint free with flag 1. So a type with settings +1 clear is
+  never added below an entrance of its own kind: later objects go beside the types entered from
+  above.
 - **Choosing an object** (`rmg_object_choose`; ported in T5d, `h3-rmg`'s `choose.rs`). Over the
   object generators (+0x10F0, §2.1's order), each tested in this order: with the caller's any-type
   byte clear (the pile's later objects, the replacements), its type's object settings not +0 set
@@ -1675,7 +1693,8 @@ are not undone.
 
 **Clocks, retries, limits, failures:** no clock. **Step 10 retries:** each pick tries six times
 (three without, three with the density filter) and a band ends at a pick that fails all six; the
-first object of a pile gets three tries, each later one three null choices and three placements; the
+first object of a pile gets three tries, each later one three placements, each placement three null
+choices (counted afresh after a failed one); the
 step's loop has no cap: it ends when the zone stops taking piles. Elsewhere one pass: step 7 per
 passage point, step 8 until each resource's first failure, step 13 until its stack is empty.
 **Give-ups:** a mine or pile with no position is dropped silently; a pile whose guard finds no
@@ -1687,7 +1706,10 @@ of size 0, a division by zero in `rmg_object_choose` for a template with no bloc
 id; the pile ring (T5a): `rmg_map_outline_clear` over an empty ring (a pile without a non-free cell:
 i mod 0, RMG-QUIRK-3's class) and a ring off the pile's map (a body within two cells of its edge: the
 walk lists cells outside, which the guard's filter, the bit 23 loops and `rmg_pile_fits_at` read or
-write unchecked, RMG-QUIRK-4's class). Progress: +3900 (mines), 6900 / zones per zone
+write unchecked, RMG-QUIRK-4's class); the fill (T5d): `rmg_pile_site_fits` reading an entrance's
+neighbours off the pile (unchecked, row-major) and objects with no blocked or entrance cell, which
+take no room and could be added until memory runs out (the port ends the fill at 256 objects,
+`ObjectFault::PileFull`; RMG-QUIRK-4's class). Progress: +3900 (mines), 6900 / zones per zone
 (treasures), +1200 twice (rock), 276300 / n per obstacle cell.
 
 **Outside callees** (24): mapped already 11 (`crt_rand`, `crt_sqrt`, `crt_ftol`, `vector_length_int`,
@@ -2693,7 +2715,7 @@ Limits: each resource to its first failure; a mine without a site dropped.
 |---|---|---|---|
 | RMG-TRS-001 | Per zone (water too): bands with high ≥ 100 and density > 0; r = trunc(sqrt(800 / S)) (1600 water); keys as TWN-004 from 0; each pick tries a pile 3× without, 3× with the density filter; built: placed, else released; a band ends when six tries fail. Draws of failed tries stand. | TRS-002–008's | §2.4 |
 | RMG-TRS-002 | Pile target t = low + rand % (high − low) (high when high ≤ low), on a 16 × 16 map. | 0x546771 %(high−low) | §2.4 |
-| RMG-TRS-003 | Fill: first object t/4..t, its anchor at ((16 + w) / 2, (16 + h) / 2) (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4, its entrance on a neighbour of an earlier entrance (8, or SE, S, SW), its anchor in w + 2..12 × h + 2..12 (every body in 3..12); 3 null or 3 failed end it. Then the box: min and max + 1 of the cells not free (bit 22, no 25, rock or no 27; none: 32000, −32000). | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
+| RMG-TRS-003 | Fill: first object t/4..t, its anchor at ((16 + w) / 2, (16 + h) / 2) untested (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4, its entrance on a neighbour of an earlier entrance (per object, from the last neighbour down: 8, or SW, S, SE; repeats kept), its anchor in w + 2..12 × h + 2..12 (every body in 3..12), `rmg_pile_site_fits` (bit 22 tests); 3 null in a row (afresh after a failure) or 3 failed (released, deleted) end it. Then the box: min and max + 1 of the cells not free (bit 22, no 25, rock or no 27; none: 32000, −32000). *(T5d: a total 0 is no pile)* | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
 | RMG-TRS-004 | Candidates in generator order, tested: settings (+0 set, +2 clear refuse unless any type), constant test (unless allowed), map and zone counts under the limits, value ≥ 0 and in [min, max]; then a prototype drawn for type, subtype, terrain; at a point the footprint free (flag set); density filter d = value / occupied cells: below 3B/4 refused, B < 3d/4 empties the list (B = d; B the last such d, 0 at first). *(QC: a draw per candidate; running best)* | per candidate 0x546154 | §2.4 |
 | RMG-TRS-005 | rand % the kept densities, the first at which the remainder less the densities so far turns negative; its value read again; created with the drawn prototype (OBJ-005). Constant test (no huts, tents) only for TRS-009/010's replacements. | 0x546489 %densities; OBJ-005's | §2.4 |
 | RMG-TRS-006 | The ring (only while empty): from the cell above the first cell (row-major) not free, a right-hand walk of orthogonal steps (right, straight, left, back; off the pile counts free), each cell listed as entered, until back at the start: the outside free cells round that cell's 8-group, clockwise, once per pass (a notch cell up to 4 times). Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: the ring round the objects; the entrances' neighbours marked (bit 26; their 3 × 3 lose 27); the ring's marked cells where the monster fits kept, order and repeats kept; one drawn; its neighbours freed; box and ring again. No monster: unguarded, the ring at the end. No cell: refused. Every ring cell gets bit 23. *(QC: unguarded; repeats weigh the draw)* | CON-021's; 0x5353B9 %cells with repeats | §2.4 |
@@ -2702,7 +2724,7 @@ Limits: each resource to its first failure; a mine without a site dropped.
 | RMG-TRS-009 | A tent: its colour's Border Guard, next colour; a pile of 1.5 × its value behind it in a near zone; fails: tent removed, an object v..1.5v there. Chains. *(QC: removed, not deleted: template still written)* | fill, guard cell, TRS-011's, offset | §2.4 |
 | RMG-TRS-010 | A quest artifact: treasure artifacts 0–143 free (< 20 left blocks huts), one drawn; the hut alone in a near zone; +0xF58 to the next seer prototype; fails: replaced, hut deleted. *(QC: 0–143 every version)* | 0x54B511 %free; TRS-011's; offset | §2.4 |
 | RMG-TRS-011 | Near zones: keys 10 × hops + rand % 10, a neighbour 1000 + rand % 10, drawn per zone in order; not this, junctions, water; ≤ 2000; tried by key. *(QC: neighbours last)* | per zone 0x54B366 or 0x54B382 %10 | §2.4 |
-| RMG-TRS-012 | A released prison frees its hero. | — | §2.4 |
+| RMG-TRS-012 | A released prison frees its hero (its serial kept); a deleted object gives its prototype's use back, a quest artifact its seer hut's too. | — | §2.4 |
 
 Reads: bands, generators and counts, limits, artifact class and disabled, settings +0..+2. Floats:
 trunc(sqrt(f64(800 or 1600 / S))). Limits: six tries per pick, three per object; no cap on the loop;

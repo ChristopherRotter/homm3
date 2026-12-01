@@ -32,6 +32,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## The port's code
 
+- A pile's map (`pile.rs`, step 10) is a `Cells` of its own whose object lists hold indices among the pile's objects, not the generator's placed objects: commit a pile through `Objects::add` per object, never by copying its lists; its free test (bits 22, 25, 27, rock) is not `footprint_blocked`'s.
 - The towns' counts (+0xF60, +0xF64; `TownCounts`, step 9) and the object generators (`GeneratedMap.generators`, T5c) are in no oracle dump: step 10's draws are their first check against the original (RMG-QUIRK-28's `faithful` side included).
 - `cargo xtask verify --with-original-data`'s `original-data` step runs every crate's `original_data` example, `h3-sim`'s too, which plays all 160 shipped maps with the computer player in a debug build: over an hour since E31 T2j (E14 T5b stopped it at 59 minutes; the ai lane's inbox has it). Until it is fast or scoped, run the scoped verify without the flag and the lane's check directly: `cargo run -q -p h3-pack-rmg --example original_data -- original-data/install` (its order in the step: `h3-harvest`, `h3-map`, `h3-pack-adventure`, `h3-pack-rmg`, then `h3-sim`).
 - `h3-rmg`'s gate is 100 % lines and regions: every `?` and every `if` needs both outcomes in a test. A fault the original would not survive and the corpus never reaches goes into the step's per-level record (`Level::fail`, checked once per level) or a documented fallback (the triangulation's), not a `?` at each call (T3d).
