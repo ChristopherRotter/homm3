@@ -145,6 +145,9 @@ objects' values and the guards' strengths read from the original rather than gue
    past the zone's, 0 of 52 432); harmless, no flag: the ring's repeats weighing the guard's draw
    and refusing an offset, the creature rewards of 0 dragons (never kept; T5e checks the
    replacements) and a pile totalling 0 (no shipped band reaches it).
+23. **T5e's two candidates** (the user, 2026-12-01): harmless, no flag: a removed quest artifact
+   counted out under class 5 where it was counted in under 65 (no shipped limit reads either), and
+   a seer hut that blocks the huts and then fails getting no replacement (not in the corpus).
 
 **Agent decisions** (change freely):
 
