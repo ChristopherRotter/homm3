@@ -92,6 +92,7 @@ use h3_protocol::wire::game::{
     GameRecordHeader, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
+use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
 use crate::play::Game;
 
@@ -323,6 +324,9 @@ pub struct HotSeat<'r> {
     /// The original's battle AI's stream for the unowned battle side (E24 M5 T6a, *provisional*):
     /// the game's seed's `StreamId::AGENT`, apart from the engine's streams and the views' picks.
     sides: Rng,
+    /// The map file as the game's replay names it (E24 M5 T7a, [`HotSeat::replay`]): its name, its
+    /// bytes' hash, the import's version.
+    map: MapRef,
 }
 
 impl std::fmt::Debug for HotSeat<'_> {
@@ -396,6 +400,7 @@ impl<'r> HotSeat<'r> {
             seq: 0,
             fight: None,
             sides: Rng::for_stream(game.seed, StreamId::AGENT),
+            map,
         };
         hot.deliver(out)?;
         hot.settle()?;
@@ -455,6 +460,44 @@ impl<'r> HotSeat<'r> {
         self.deliver(out)?;
         self.settle()?;
         Ok(played.err())
+    }
+
+    /// The humans of the battle the host holds by side, attacker first (E24 M5 T7a: a script's
+    /// battle line is the side's that acts); none without one.
+    #[must_use]
+    pub fn fighters(&self) -> [Option<PlayerId>; 2] {
+        self.fight.as_ref().map_or([None, None], |f| f.humans)
+    }
+
+    /// The game so far as an adventure replay (E24 M5 T7a, design §5.38): the session's journal,
+    /// every command it accepted with its actor (the humans', the computers' End Turns, the
+    /// unowned battle side's and the clock's system commands), over the map file, the seed, the
+    /// difficulty and the players' choices `game` began with (the game this host started), its
+    /// day and state hash now. `h3 adventure verify` checks it (`h3_files::adventure::replay_to_toml`
+    /// writes it) and `h3-server record` gives each player's record from it.
+    ///
+    /// # Errors
+    /// The session keeps no commands (a game of connections; never this host's).
+    pub fn replay(&self, game: &Game) -> Result<Replay, String> {
+        let journal = self.session.journal();
+        let commands = journal
+            .commands
+            .clone()
+            .ok_or("the session keeps no commands")?;
+        let state = self.session.state();
+        Ok(Replay {
+            header: ReplayHeader::current(self.rules),
+            map: self.map.clone(),
+            seed: game.seed,
+            difficulty: game.setup.difficulty,
+            players: PlayerChoices::of(&game.setup),
+            endless: false,
+            commands,
+            checkpoint_every: journal.checkpoint_every,
+            checkpoints: journal.checkpoints.clone(),
+            final_day: state.day(),
+            final_hash: state.state_hash(),
+        })
     }
 
     /// The human whose battle the host holds (E24 M5 T6a), from the command that began it until
