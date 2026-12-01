@@ -426,15 +426,48 @@ impl Map {
 /// the predictions' stacks, E23 T4: such a stack has no turn.)
 // rule: BAT-AI-005, BAT-AI-023, BAT-SIE-022
 pub fn map(state: &BattleState, ruleset: &BattleRuleset, id: StackId, side: BattleSide) -> Map {
+    let avoid = aim::fears_moat(state, ruleset, state.at(id), Some(side));
+    map_avoiding(state, ruleset, (id, side), avoid)
+}
+
+/// The map of stack `id`'s threat record in the spell context of the computer's `side` (0x422B20
+/// with flag 0, its 0x4B2DA0 at 0x422C51 with the stack's side; E23 T4b1): [`map`] for a stack of
+/// `side`, which the computer plays; a stack of the other side keeps out of its stops only when
+/// its controller's player is no human (0x474BF0 in 0x4B3400's prologue, [`aim::avoids_stops`];
+/// `installation.md` §7.67).
+// rule: BAT-AI-005, BAT-SIE-022
+pub fn threat_map(
+    state: &BattleState,
+    ruleset: &BattleRuleset,
+    id: StackId,
+    side: BattleSide,
+) -> Map {
+    let me = state.at(id);
+    let avoid = if me.side == side {
+        aim::fears_moat(state, ruleset, me, Some(me.side))
+    } else {
+        aim::avoids_stops(state, ruleset, me, Some(me.side))
+    };
+    map_avoiding(state, ruleset, (id, me.side), avoid)
+}
+
+/// [`map`] of stack `id` for `side` with the stop avoidance `avoid`.
+fn map_avoiding(
+    state: &BattleState,
+    ruleset: &BattleRuleset,
+    (id, side): (StackId, BattleSide),
+    avoid: bool,
+) -> Map {
     let field = Field::new(ruleset.battle().field);
     let me = state.at(id);
     let query = Query {
         goal: Goal::Map,
         range: AI_RANGE,
-        avoid: aim::fears_moat(state, ruleset, me, Some(side)),
+        avoid,
         spare: Some(side),
         speed: None,
         tactics: state.tactics.is_some(),
+        public_pits: false,
     };
     Map(Search::run(state, field, (id, me), query))
 }
@@ -456,6 +489,7 @@ pub fn reach_map(state: &BattleState, ruleset: &BattleRuleset, id: StackId) -> M
         spare: Some(me.side),
         speed: Some(speed),
         tactics: false,
+        public_pits: false,
     };
     Map(Search::run(state, field, (id, me), query))
 }
@@ -590,6 +624,7 @@ pub fn path(
         spare: Some(side),
         speed: None,
         tactics: state.tactics.is_some(),
+        public_pits: false,
     };
     let search = Search::run(state, field, (id, me), query);
     let (hexes, len) = search.path();
@@ -630,6 +665,7 @@ pub fn turn_map(
         spare: Some(side),
         speed: None,
         tactics: state.tactics.is_some(),
+        public_pits: false,
     };
     Map(Search::run(state, field, (id, me), query))
 }
@@ -1135,6 +1171,7 @@ pub fn map_within(
         spare: Some(side),
         speed: None,
         tactics: state.tactics.is_some(),
+        public_pits: false,
     };
     Map(Search::run(state, field, (id, me), query))
 }

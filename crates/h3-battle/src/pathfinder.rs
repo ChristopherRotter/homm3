@@ -17,6 +17,10 @@
 //! A search may leave the stacks of one side unmarked (the walker's map of the original's battle
 //! AI asks with its own side, 0x4217BE; the berserk turn with none, side −1).
 //!
+//! A search may stop at the pits both sides see in place of its controller's (the turns of the
+//! computer's threat records, `aim::turns`, for the automatic turrets and Ballista and every
+//! computer shooter: BAT-MAG-031, a choice both sides are told reads no hidden pit).
+//!
 //! A search may count with a turn's speed other than the stack's (the walker's hex scores ask
 //! each enemy's reach with its speed + 1 as range and speed, 0x420260): a stop then costs up to
 //! that speed's next multiple and a mark from a stop that speed more; with the range within the
@@ -110,6 +114,10 @@ pub(crate) struct Query {
     /// The original's tactics flag (0x4B34DE): the range and the turn's speed are both
     /// [`TACTICS_RANGE`], for a bound stack or one without speed too.
     pub(crate) tactics: bool,
+    /// Whether the stops are the pits both sides see in place of those the stack's controller
+    /// sees (the turns of the computer's threat records for the automatic turrets and Ballista
+    /// and every computer shooter, BAT-MAG-031: a choice both sides are told reads no hidden pit).
+    pub(crate) public_pits: bool,
 }
 
 /// The queue: a bucket per cost, first in first out within one.
@@ -224,9 +232,12 @@ impl Search {
                     own.insert(h);
                     own
                 });
-            obstacles::seen_pits(state, side)
-                .union(siege::stops(state, side))
-                .without(own)
+            let pits = if query.public_pits {
+                obstacles::public_pits(state)
+            } else {
+                obstacles::seen_pits(state, side)
+            };
+            pits.union(siege::stops(state, side)).without(own)
         };
         // A walk's search reads no marks (its target is a free position): none are made.
         let (ends, occupant) = match query.goal {

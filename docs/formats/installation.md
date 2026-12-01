@@ -6520,7 +6520,12 @@ The tie order matters only through (b). **Fix candidate E-1**: `aim::turns` on `
 (`Goal::Map`, the record's side spared, range 127, the tactics flag, `avoids_stops`), the public
 pits kept by a query option; and `aim::threat`'s avoidance with the player's test for the other
 side's stacks. VCMI has no such records (its towers shoot as the automatic Ballista, §7.31); the
-wiki's classes (Arrow tower) say nothing of the costs.
+wiki's classes (Arrow tower) say nothing of the costs. Built 2026-12-01 (E-1): `aim::turns` reads
+`Search`'s cells (`Query::public_pits`; `aim::costs` removed), `computer::threat_map` tests the
+player for a stack of the other side than the context's (`last_searched`'s map too);
+`POLICY_VERSION` 21. Tests: `a_flyer_in_line_counts_its_pass_over_the_enemy`,
+`a_flyer_marks_an_enemy_closed_in_on_its_near_side`,
+`the_spell_contexts_records_of_a_human_sides_weak_walker_cross_the_moat`.
 
 **T1b's readings at risk after T1c** (E23 T1c), re-read against `pathfinder.rs` and `control.rs`:
 

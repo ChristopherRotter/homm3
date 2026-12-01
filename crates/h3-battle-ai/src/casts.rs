@@ -582,7 +582,7 @@ fn dragon(
     let planned = predict::plan(w.state, w.ruleset, w.side, rng);
     let cast = dragon_cast(w, (mastery, per_creature), value);
     if slips(w.ruleset) && (cast.is_none() || w.tracks_search()) {
-        hold(w, last_searched(w.state, w.ruleset), cast.is_some());
+        hold(w, last_searched(w.state, w.ruleset, w.side), cast.is_some());
     }
     if slips(w.ruleset) {
         w.planned_by_entry(planned);

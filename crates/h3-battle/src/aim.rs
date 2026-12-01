@@ -24,37 +24,20 @@ use h3_content_battle::{
 use h3_contracts::{BattleSide, FortLevel};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, X87};
 
-use crate::binds;
 use crate::combat::{can_shoot, can_shoot_without, estimated_damage, spares};
 use crate::damage::{Strike, effective_defense, frenzied};
 use crate::effects::{DamageRoll, Status};
 use crate::estimate;
 use crate::event::StrikeFlags;
-use crate::geometry::{Field, Hex, HexSet};
+use crate::geometry::{Field, Hex};
 use crate::hero;
 use crate::magic;
-use crate::movement::fits;
-use crate::obstacles;
+use crate::pathfinder::{self, Goal, Query, Search};
 use crate::siege;
 use crate::state::{BattleState, CREATED_SLOT, STACK_CAPACITY, Stack, StackId, StackTraits};
 
-/// The pathfinder's range (0x422B20 asks 0x4B2DA0 for 127 steps).
-const AI_RANGE: u32 = 127;
-
 /// The most turns the score divides by (0x41E190: more count as 5).
 const MAX_TURNS: i32 = 5;
-
-/// A cost no position has.
-const UNREACHED: u32 = u32::MAX;
-
-/// The cost buckets: every cost up to the range.
-const BUCKETS: usize = AI_RANGE as usize + 1;
-
-/// The queue's entries: every position at most once.
-const ENTRIES: usize = h3_content_battle::MAX_FIELD_HEXES + 1;
-
-/// No entry.
-const NO_ENTRY: u16 = u16::MAX;
 
 /// The worth of every creature in desperate mode (0x442FD0: 1000.0).
 const DESPERATE_WORTH: u64 = 1000;
@@ -500,26 +483,6 @@ pub(crate) fn context(
     ctx
 }
 
-/// The hexes `mover` covers at the position `hex` (none off the field).
-fn covered(field: Field, mover: &Stack, hex: Hex) -> HexSet {
-    field
-        .footprint(hex, mover.is_two_hex(), mover.side)
-        .map_or(HexSet::new(), |fp| {
-            fp.hexes().fold(HexSet::new(), |mut set, h| {
-                set.insert(h);
-                set
-            })
-        })
-}
-
-/// The hexes where a walk of `mover` stops: the moat and the pits both sides see (BAT-SIE-004,
-/// BAT-MAG-031: a hidden pit must not change a choice both sides are told), not its own hexes.
-fn stops(state: &BattleState, field: Field, mover: &Stack) -> HexSet {
-    obstacles::public_pits(state)
-        .union(siege::stops(state, mover.controller()))
-        .without(covered(field, mover, mover.hex))
-}
-
 /// Whether the computer's pathfinder keeps `mover` out of its stops (0x4B3400's prologue,
 /// 0x4B3420–0x4B34B2, read at 0x4B375C; BAT-SIE-022, BAT-MAG-025): at a town, for a stack whose
 /// controller's player is no human (0x474BF0), with at most 4 times the town's moat damage in hit
@@ -560,103 +523,6 @@ pub(crate) fn fears_moat(
     hp <= 4 * damage || ((records == Some(BattleSide::Defender) || !closed) && hp <= 40 * damage)
 }
 
-/// Whether `mover` stepping from the position `from` to `to` enters a hex of `stops`: one it
-/// covers at `to` and not at `from` (0x4B3701–0x4B3725: a two-hex walker's rear on the stop its
-/// front leaves is no new stop).
-// rule: BAT-SIE-022
-fn on_stop(field: Field, mover: &Stack, (from, to): (Hex, Hex), stops: HexSet) -> bool {
-    covered(field, mover, to)
-        .without(covered(field, mover, from))
-        .intersects(stops)
-}
-
-/// Dial's buckets by cost (Dijkstra for small integer costs, without allocation).
-struct Buckets {
-    head: [u16; BUCKETS],
-    entries: [(Hex, u16); ENTRIES],
-    len: usize,
-}
-
-impl Buckets {
-    /// Queues `hex` at cost `c`, at most the range. A position's first cost is its least (a
-    /// step costs 1, a stop's entry the rest of the turn, which never falls as the cost grows),
-    /// so each is queued once: at most the field's positions.
-    fn push(&mut self, c: u32, hex: Hex) {
-        let c = usize::try_from(c).unwrap_or(0);
-        self.entries[self.len] = (hex, self.head[c]);
-        self.head[c] = u16::try_from(self.len).unwrap_or(NO_ENTRY);
-        self.len += 1;
-    }
-
-    /// Takes a position of cost `c`, if one is queued.
-    fn pop(&mut self, c: u32) -> Option<Hex> {
-        let c = usize::try_from(c).unwrap_or(0);
-        let &(hex, next) = self.entries.get(usize::from(self.head[c]))?;
-        self.head[c] = next;
-        Some(hex)
-    }
-}
-
-/// Where `mover` (stack `id`) can stand for the computer and at what cost (0x4B3400 with range
-/// 127, BAT-SIE-022), with its walk's stops: walkers step between free positions, entering a
-/// stop costs the rest of the turn's move and they go on from it, unless the computer keeps them
-/// out of their stops ([`avoids_stops`]); flyers (and teleporters) reach every free position at
-/// its hex distance; a bound stack stays. Costs above the range are not reached.
-fn costs(
-    state: &BattleState,
-    (ruleset, field): (&BattleRuleset, Field),
-    id: StackId,
-) -> ([u32; 256], HexSet) {
-    let mover = state.at(id);
-    let blocked = state.blocked_for(field, id);
-    let speed = u32::from(mover.speed_now());
-    let range = if binds::is_bound(state, id) {
-        0
-    } else {
-        AI_RANGE
-    };
-    let mut cost = [UNREACHED; 256];
-    if mover.has(StackTraits::FLIES) {
-        for (h, c) in (0u8..).zip(cost.iter_mut().take(field.hex_count())) {
-            let d = field.distance(mover.hex, Hex(h));
-            if d <= range && (d == 0 || fits(field, mover, Hex(h), blocked)) {
-                *c = d;
-            }
-        }
-        return (cost, HexSet::new());
-    }
-    let stops = stops(state, field, mover);
-    let avoids = avoids_stops(state, ruleset, mover, Some(mover.side));
-    let mut queue = Buckets {
-        head: [NO_ENTRY; BUCKETS],
-        entries: [(Hex(0), NO_ENTRY); ENTRIES],
-        len: 0,
-    };
-    cost[mover.hex.index()] = 0;
-    queue.push(0, mover.hex);
-    // A stack that walks has a speed of at least 1 (a slowed one too, BAT-MAG-011).
-    let speed = speed.max(1);
-    for c in 0..=range {
-        while let Some(hex) = queue.pop(c) {
-            for to in field.neighbors(hex).into_iter().flatten() {
-                if !fits(field, mover, to, blocked) {
-                    continue;
-                }
-                let stop = on_stop(field, mover, (hex, to), stops);
-                if stop && avoids {
-                    continue;
-                }
-                let step = if stop { speed - c % speed } else { 1 };
-                if c + step <= range && c + step < cost[to.index()] {
-                    cost[to.index()] = c + step;
-                    queue.push(c + step, to);
-                }
-            }
-        }
-    }
-    (cost, stops)
-}
-
 /// Whether stack `id` is blind or turned to stone for more than one round (0x422BD0 to 0x422BE9:
 /// the durations of Blind and of the Medusas' stone above 1): the computer records no enemy for
 /// it. Only a stack that loses its turns can be.
@@ -675,13 +541,15 @@ pub(crate) fn kept_out(state: &BattleState, ruleset: &BattleRuleset, id: StackId
 }
 
 /// The turns attacker stack `id` needs before it can attack, for the computer (0x422B20,
-/// 0x448840, 0x448BD0; BAT-SIE-022): 1 while it can shoot; else from the least cost of a
-/// position next to a defender (a full move more from a stop), or of a dead defender's place
-/// within its speed: that cost over its speed, rounded up, at least 1. `None` for a stack the
-/// computer gives no target (a war machine but the Ballista, a hypnotized or berserk stack, one
-/// blind or turned to stone for more than a round) or that reaches none within the range. In a
-/// prediction with the damage `planned` (E23 T4b2) neither the stack nor an enemy without hit
-/// points left after it counts.
+/// 0x448840, 0x448BD0; BAT-SIE-022): 1 while it can shoot; else from the least cost the
+/// computer's pathfinder leaves in an enemy's position hex (`installation.md` §7.67: 0x4B2DA0 with
+/// the stack's side, range 127 and the tactics flag; its stops the pits both sides see,
+/// BAT-MAG-031): the mark of a living one (a full move more from a stop, raised where a flyer
+/// passes over the hex after it), a dead one's place within its speed: that cost over its speed,
+/// rounded up, at least 1. `None` for a stack the computer gives no target (a war machine but the
+/// Ballista, a hypnotized or berserk stack, one blind or turned to stone for more than a round)
+/// or that reaches none within the range. In a prediction with the damage `planned` (E23 T4b2)
+/// neither the stack nor an enemy without hit points left after it counts.
 pub(crate) fn turns(
     state: &BattleState,
     (ruleset, field): (&BattleRuleset, Field),
@@ -711,32 +579,30 @@ pub(crate) fn turns(
         });
         return any.then_some(1);
     }
-    let (cost, stops) = costs(state, (ruleset, field), id);
+    // rule: BAT-SIE-022, BAT-MAG-031
+    let query = Query {
+        goal: Goal::Map,
+        range: pathfinder::AI_RANGE,
+        avoid: avoids_stops(state, ruleset, me, Some(me.side)),
+        spare: Some(me.side),
+        speed: None,
+        tactics: state.tactics.is_some(),
+        public_pits: true,
+    };
+    let map = Search::run(state, field, (id, me), query);
     let speed = u32::from(me.speed_now());
-    let reached = |hex: Hex| cost.get(hex.index()).copied().filter(|&c| c != UNREACHED);
     let mut least: Option<u32> = None;
     for (j, t) in (0u8..).zip(state.stacks.iter()) {
         if t.side == me.side || t.is_turret() || !left(StackId(j)) {
             continue;
         }
-        let found = if t.is_alive() {
-            field
-                .attack_positions(me.is_two_hex(), me.side, t.footprint(field))
-                .into_iter()
-                .flatten()
-                .filter_map(|p| {
-                    let c = reached(p)?;
-                    // rule: BAT-SIE-022
-                    let c = c + if stops.contains(p) { speed } else { 0 };
-                    (c <= AI_RANGE).then_some(c)
-                })
-                .min()
-        } else {
-            // A dead defender's place counts as a target where the stack can stand this turn
-            // (the pathfinder's marks, 0x4B2E69, read by 0x422CC5).
-            reached(t.hex).filter(|&c| c <= speed)
-        };
-        if let Some(c) = found {
+        // The cost its position hex's cell holds (0x422CC5, 0x422CF5 to 0x422D0F): its mark, a
+        // flyer's pass over it after the mark raising it; a dead one's place where the stack
+        // stands within its speed (0x4B2E69), else a living stack's mark on it.
+        let place = (!t.is_alive() && map.reached(t.hex) && map.flown(t.hex) == 0)
+            .then(|| u32::from(map.cell_cost(t.hex)))
+            .filter(|&c| c <= speed);
+        if let Some(c) = place.or_else(|| map.mark_of(t.hex).map(u32::from)) {
             least = Some(least.map_or(c, |l| l.min(c)));
         }
     }
@@ -840,8 +706,9 @@ pub(crate) fn last_searched(state: &BattleState, ruleset: &BattleRuleset) -> Opt
 /// T4b1): none for a dead stack, a war machine but the Ballista, one blind or turned to stone for
 /// more than a round ([`kept_out`]), a hypnotized or berserk one. A stack that can shoot now takes
 /// every living enemy but the turrets at one turn, valued by its shot ([`kill_shot_value`]);
-/// another searches the walker's map ([`computer::map`](crate::computer::map): range 127, its
-/// side not marked) and takes the living enemies but the turrets whose position hex is marked, at
+/// another searches its map ([`computer::threat_map`](crate::computer::threat_map): range 127, its
+/// side not marked, at a town the player's test for a stack of the other side than the
+/// context's) and takes the living enemies but the turrets whose position hex is marked, at
 /// that mark's cost `c`, valued by its strike ([`strike_value`]) with `c` as the run-up when
 /// within its speed `s`, `max(1, ⌈c / s⌉)` turns (the original passes over a cost above 0 for a
 /// stack of speed 0: none searches here, the war machines left out and the Ballista shooting).
@@ -864,7 +731,7 @@ pub(crate) fn threat(
         return None;
     }
     let shooter = shoots(state, field, id);
-    let map = (!shooter).then(|| crate::computer::map(state, ruleset, id, me.side));
+    let map = (!shooter).then(|| crate::computer::threat_map(state, ruleset, id, ctx.side));
     let speed = u16::from(me.speed_now());
     let mut best: Option<(Threat, i32)> = None;
     let mut mask = 0u64;

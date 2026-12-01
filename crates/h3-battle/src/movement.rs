@@ -248,6 +248,7 @@ pub(crate) fn path(
         spare: None,
         speed: None,
         tactics: false,
+        public_pits: false,
     };
     Search::run(state, field, (id, mover), query).path()
 }
@@ -271,6 +272,7 @@ pub(crate) fn placement_path(
         spare: None,
         speed: None,
         tactics: true,
+        public_pits: false,
     };
     Search::run(state, field, (id, mover), query).path()
 }
