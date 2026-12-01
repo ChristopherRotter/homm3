@@ -41,3 +41,23 @@ The full record of each done task (the epic file keeps one line per task).
   for the packs ranked before it; the empty ranking is today's order), the overlaps, the hash
   (the ranking through the packs' load order; options and switches as trailing sections only
   when present), `options.toml`, the switches' data and resolution by name, and who touches what.
+
+## T3 — The packs' ranking (2026-12-01, `shared/e18-t3`, PR #1280)
+
+- **Done** (a worker sub-agent, the design note §1 to §4): `h3-content/src/setup.rs`
+  (`RulesetSetup::new(profile).with_ranking(ids)`), `Ruleset::compile_setup` and
+  `compile_setup_with`; `compile` and `compile_with` delegate with no ranking, so every order and
+  hash stays. `load_order`: a ranked pack is ready once every pack ranked before it is loaded,
+  the smallest ready id first; errors `UnknownRankedPack`, `PackRankedTwice`,
+  `RankingContradictsDependencies` (a dead end is the dependencies' cycle when they alone have
+  one). `overlap.rs`: `Ruleset::overlaps()`, one row per (key, field, kind) set by override in
+  two or more enabled packs, packs in load order; a definition is no overlap, a gated override
+  that does not apply sets nothing; field names are the pack format's
+  (`abilities_outside_battle`).
+- **Tests** (`setup::tests`): `ext-a`/`ext-b` fixtures on the hero tests' base; the empty ranking
+  equals `compile`; the two rankings swap the winner field by field for a creature, a hero, a
+  class and a slot; a whole-order ranking reproduces it; the three errors and their messages;
+  all 326 rankings of five packs respect the dependencies or are refused.
+- **Notes:** a pack ranked alone orders nothing (unranked packs keep the order by id), as §2
+  says. `packs/README.md` ("ties broken by pack id") is still true; the ranking's sentence goes
+  to the battle lane's inbox at T6 (`packs/` is theirs).
