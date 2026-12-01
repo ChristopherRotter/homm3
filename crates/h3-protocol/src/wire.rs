@@ -154,6 +154,13 @@ pub enum Command {
         /// The target's index (0 upper tower to 7 keep in the original's field).
         part: u8,
     },
+    /// At the automatic Ballista's turn handed to its side, the machine acts on its own (v92,
+    /// BAT-Q65 (b)); with `ask_no_more` the side is not asked again this battle (the original's
+    /// question's Cancel).
+    Automatic {
+        /// Not asked again this battle.
+        ask_no_more: bool,
+    },
 }
 
 /// How a battle ended.
@@ -229,6 +236,10 @@ pub enum RejectCode {
     CannotShootWalls,
     /// No such standing wall part (v31).
     NoSuchPart,
+    /// At the automatic Ballista's turn handed to its side only leaving or `Automatic` (v92).
+    AutomaticOnly,
+    /// No automatic turn awaits the side's decision (v92).
+    NotAutomatic,
     /// The connection holds no seat that may act (a spectator, or not joined).
     NotSeated,
     /// The game has not started (a seat is still empty).
@@ -867,6 +878,10 @@ pub struct SideView {
     pub spell_level_limit: Option<u8>,
     /// Its player is human (v32, ADR-0023 point 7).
     pub human: bool,
+    /// It is still asked at its automatic Ballista's turn whether to leave the battle (v92,
+    /// BAT-Q65 (b)): the setup marked it and its `Automatic { ask_no_more: true }` has not
+    /// cleared it.
+    pub leave_question: bool,
     /// Its player's colour, 0 red to 7 pink, for viewers (v35, CLT-Q6): `None` no player or not
     /// known (a viewer takes red for the attacker, blue for the defender).
     pub colour: Option<u8>,

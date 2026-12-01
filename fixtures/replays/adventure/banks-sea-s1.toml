@@ -20,9 +20,9 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x755ad48e0ad5ce68",
-    "0xbeb7ec89c072a1d6",
-    "0xa8dba7250f0d0ebd",
+    "0xf49d41f36f7e990b",
+    "0x7f3110703f54fad0",
+    "0x698f63d0302d1504",
 ]
 
 [replay]

@@ -16,7 +16,7 @@ commands = [
 ]
 checkpoints = [
     "0x17e243d10f791c15",
-    "0x29bf8787b723f1d6",
+    "0x8cd2dd256d0ad60c",
 ]
 
 [replay]

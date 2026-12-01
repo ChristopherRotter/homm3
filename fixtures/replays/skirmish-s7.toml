@@ -400,25 +400,25 @@ commands = [
     "D attack 0 127",
 ]
 checkpoints = [
-    "0xa9f750da4f73e8f2",
-    "0xaefcf0bf207af0b8",
-    "0x331b66508e495cfd",
-    "0xb2d415162548e04c",
-    "0x1ff757c15770defe",
-    "0x75233898afd648a6",
-    "0xc1bc6e19a6626c6e",
-    "0x0a7525dac181e197",
-    "0xd448642f1f603464",
-    "0x07386aad6770f808",
-    "0xc50ab6545d7e18a0",
-    "0x61fa68d262934521",
-    "0x1982531d385fe8da",
-    "0xb5d62759f8394666",
-    "0xee99cb4f5d40bb2d",
+    "0x7fdc0435d559e09d",
+    "0x907b52ac9e44fd97",
+    "0x81cb3d2defff5c7a",
+    "0x4faee9ec4df71273",
+    "0x7a42a9a202890201",
+    "0x03a58560b5472755",
+    "0x30a409e1257d4d2d",
+    "0xc9e7fdd0df60eff8",
+    "0xf7ab754c9d324eef",
+    "0x14ecb442f43bdcb7",
+    "0xb7f69593aa18c177",
+    "0xa9ba817c22c442da",
+    "0x54d927fc0570c6f1",
+    "0xf3d8e3918ce8ea3d",
+    "0xfc9642082ea7a05e",
 ]
 
 [replay]
-format = 32
+format = 33
 engine = "0.1.0"
 scenario = "skirmish"
 seed = "7"
@@ -433,7 +433,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-battle_state_hash_version = 56
+battle_state_hash_version = 57
 checkpoint_every = 25
 
 [setup]
@@ -480,4 +480,4 @@ count = 15
 
 [result]
 winner = "defender"
-final_hash = "0xe6057399bba2be4f"
+final_hash = "0x489219fe2db375d8"

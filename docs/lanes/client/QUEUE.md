@@ -18,6 +18,22 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
+  chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
+  automatic Ballista's turn (its hero without Artillery; never the Tent's, the Catapult's or a
+  tower's: `installation.md` §7.68) as a decision: `BattleState::automatic_turn()`, the legal
+  commands `Automatic { ask_no_more: false }`, `Automatic { ask_no_more: true }`, `Retreat` and
+  `Surrender` where allowed; anything else is `AutomaticOnly`. The original's flow for a human
+  (0x477EE0, `E17-design.md` §12.19): ask `h3_battle_ai::Decision::human()`'s `retreat_test`; on
+  no send `Automatic { ask_no_more: false }`; on yes, while the side's
+  `Observation::leave_question` is set, the question GENRLTXT 414: Cancel sends `Automatic {
+  ask_no_more: true }`, OK goes on to `Decision::leaving` (the offer GENRLTXT 130: Surrender or
+  Retreat). On the wire: `Command::Automatic`, `RejectCode::AutomaticOnly`/`NotAutomatic`,
+  `SideView::leave_question` (protocol v92). Your call sites compile with the new variant
+  (matched where the build asked); the client marks no side yet, so nothing changes until it
+  marks its human seats (with the server's setup) and shows the question.
+
 - 2026-11-28 (the map-client lane, E24 M5 T6; **for your review when it comes; nothing to do
   now**): the user cut M5 T6 (the battles in play) in four at its start and gave the battle
   client's parts of `CLT-STUB-4` (Auto Combat in a live game's battle: the host plays the human's

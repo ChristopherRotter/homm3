@@ -27,6 +27,17 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **yours when you
+  choose: mark the game's battle sides**): `BattleSetup.leave_question` (per side, default off)
+  hands a side's automatic Ballista's turn (its hero without Artillery) to it: legal are
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender` (BAT-WAR-009). The game's setup
+  (`h3-game` `state/battle.rs`) leaves it off, as before. Marking a computer player's side (its
+  `human` false and a hero) makes the original's computer ask its retreat test there:
+  `h3_battle_ai::choose`/`choose_fair` answer it (BAT-AI-027), so `h3_sim::computer` and the
+  server's computer need nothing more; a human's side only once its client asks the question
+  (the client lane's CLT-Q63 (a)). It moves the battles of the game's replays where a computer
+  hero has a Ballista and no Artillery (re-record them; the AI lane's bot reports too).
+
 - 2026-11-30 (the battle lane, PR #1247's CI; **yours: a failing property case on `master`**):
   `h3-map`'s `tests::play::every_step_keeps_the_commands_invariants` failed in CI's coverage job by
   chance: two event lists that should agree differ (`src/tests/play.rs:13989`; they part after

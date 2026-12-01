@@ -89,6 +89,14 @@ pub enum Command {
         /// The wall-shot target aimed at (the siege field's index).
         part: u8,
     },
+    /// At the automatic Ballista's turn handed to its side (BAT-WAR-009, BAT-Q65 (b)): the
+    /// machine acts as it would on its own (BAT-WAR-002, BAT-WAR-008); the only command there
+    /// besides leaving the battle.
+    Automatic {
+        /// The side is not asked again this battle: its machines act on their own from now on
+        /// (the original's question's Cancel, which clears +0x1402F).
+        ask_no_more: bool,
+    },
 }
 
 impl Command {
@@ -163,6 +171,12 @@ enum Plan<'r> {
         part: u8,
         level: u8,
     },
+    /// The automatic Ballista's turn handed to its side, played as the machine's own
+    /// (BAT-WAR-009).
+    Automatic {
+        mover: StackId,
+        ask_no_more: bool,
+    },
 }
 
 /// Checks `command` for `actor` without changing anything. Shared by `apply` and
@@ -224,7 +238,28 @@ fn plan<'r>(
     if let Some(phase) = state.tactics {
         return plan_tactics(state, ruleset, (phase, actor), (id, &mover), command);
     }
+    // rule: BAT-WAR-009
+    // The automatic Ballista's turn handed to its side: leave the battle or let it act.
+    let handed = war::handed(state, &mover);
+    if handed
+        && !matches!(
+            command,
+            Command::Retreat | Command::Surrender | Command::Automatic { .. }
+        )
+    {
+        return Err(CommandError::AutomaticOnly);
+    }
     match command {
+        Command::Automatic { ask_no_more } => {
+            if handed {
+                Ok(Plan::Automatic {
+                    mover: id,
+                    ask_no_more,
+                })
+            } else {
+                Err(CommandError::NotAutomatic)
+            }
+        }
         Command::EndTactics => Err(CommandError::NoTacticsPhase),
         Command::Retreat => retreat(state, actor),
         Command::Surrender => surrender(state, ruleset, actor),
@@ -426,7 +461,8 @@ fn plan_tactics(
         | Command::Heal { .. }
         | Command::Cast { .. }
         | Command::CreatureCast { .. }
-        | Command::ShootWall { .. } => Err(CommandError::InTacticsPhase),
+        | Command::ShootWall { .. }
+        | Command::Automatic { .. } => Err(CommandError::InTacticsPhase),
     }
 }
 
@@ -557,6 +593,16 @@ pub fn apply<S: Sink>(
             ruleset.siege_field().into_iter().for_each(|field| {
                 crate::siege::shoot_walls(state, field, (mover, part, level), sink);
             });
+            end_turn(state, ruleset, mover, TurnEnd::Acted, sink);
+        }
+        Plan::Automatic { mover, ask_no_more } => {
+            // rule: BAT-WAR-009
+            // The machine's own turn (BAT-WAR-002, BAT-WAR-008), as `turn::begins` plays an
+            // unmarked side's; the Cancel stops the question for the rest of the battle.
+            if ask_no_more {
+                state.leave_question[state.at(mover).side.index()] = false;
+            }
+            war::act(state, ruleset, mover, sink);
             end_turn(state, ruleset, mover, TurnEnd::Acted, sink);
         }
     }

@@ -31,8 +31,10 @@ pub type LegalCommands = FixedVec<Command, MAX_LEGAL_COMMANDS>;
 /// two-hex target's rear hex) or its melee attacks by canonical position slot
 /// (`Field::attack_positions`; never for war machines, BAT-WAR-001), then for a commanded First Aid
 /// Tent its heals by stack id (BAT-WAR-007), then the wall shots by target of a stack that may
-/// shoot the walls (BAT-SIE-011, BAT-SIE-013). Last in both cases, Retreat if the side may retreat
-/// (BAT-FLE-001) and Surrender if it may surrender and can pay (BAT-FLE-002). Casts are not listed:
+/// shoot the walls (BAT-SIE-011, BAT-SIE-013). At the automatic Ballista's turn handed to its side
+/// (BAT-WAR-009): `Automatic` without, then with `ask_no_more`. Last in every case, Retreat if the
+/// side may retreat (BAT-FLE-001) and Surrender if it may surrender and can pay (BAT-FLE-002).
+/// Casts are not listed (none at a handed turn):
 /// a hero's are [`crate::cast_targets`] × [`crate::second_targets`] (BAT-MAG-001), a stack's
 /// [`crate::creature_cast_targets`] (BAT-MAG-048).
 pub fn legal_commands(
@@ -61,6 +63,12 @@ pub fn legal_commands(
                 let _ = out.push(Command::Move { to: hex });
             }
         }
+    } else if war::handed(state, &mover) {
+        // rule: BAT-WAR-009
+        // The automatic Ballista's turn handed to its side: the machine acts, its side asked
+        // again or not; or the side leaves (below).
+        let _ = out.push(Command::Automatic { ask_no_more: false });
+        let _ = out.push(Command::Automatic { ask_no_more: true });
     } else {
         // rule: BAT-SIE-011
         // The commanded Catapult only shoots the walls: no Wait, no Defend (BAT-Q50).

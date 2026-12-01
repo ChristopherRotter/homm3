@@ -309,7 +309,10 @@ pub mod wire;
 /// `wire::game::KnownPart` (a part of what an ally's visit taught the viewer of an object: a
 /// Shrine's spell, a Witch Hut's skill, the Tree's price entry by entry, a Wagon's, a Tomb's or a
 /// Pyramid's emptying, a Fountain's visit), folded into `Adventure::known`.
-pub const PROTOCOL_VERSION: u32 = 91;
+/// v92 (BAT-Q65 (b), the battle lane's, `cross-lane`): the automatic Ballista's turn handed to a
+/// side its setup marks (BAT-WAR-009): the command `Automatic { ask_no_more }`, the rejections
+/// `AutomaticOnly` and `NotAutomatic`, and each side's `SideView::leave_question`.
+pub const PROTOCOL_VERSION: u32 = 92;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

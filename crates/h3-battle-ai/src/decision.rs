@@ -135,7 +135,9 @@ impl<'a> Decision<'a> {
 
     /// The active stack's action without the hero's cast and the retreat test (0x4221F0 and the
     /// machines' turns; BAT-AI-001): in the tactics phase the phase's turn (BAT-AI-023), else the
-    /// Catapult's shot, the Tent's heal, a shooter's shot or a walker's turn, a creature's cast
+    /// Catapult's shot, the Tent's heal, at the automatic Ballista's turn handed to its side the
+    /// machine's own turn (`Automatic`, BAT-AI-027: a human's client sends it with `ask_no_more`
+    /// on its question's Cancel), a shooter's shot or a walker's turn, a creature's cast
     /// the engine refuses (on the fair world) decided again without a creature cast, as
     /// [`crate::choose_fair`] decides it; checked as [`crate::choose`]'s (Defend for a side not to
     /// act).

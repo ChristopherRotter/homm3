@@ -52,6 +52,17 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **in your paths; for
+  your review, nothing to do while the env marks no side**): `BattleSetup.leave_question` (per
+  side, default off) hands a marked side's automatic Ballista's turn to it (BAT-WAR-009:
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender`). The env leaves it off, so the
+  action space, the observation encoding and the speed are as before; `h3-sim`'s `encode_entry`
+  maps `Automatic` to no entry, and the observation's `leave_question` is not encoded (encode
+  it with an entry if the env ever marks a side). Replay format **v33** (`REPLAY_FORMAT_VERSION`:
+  the setup's `leave_question` key and the `automatic` command text); battle state hash v57.
+  `POLICY_VERSION` stays 20: the policy's choices on unmarked sides are unchanged (BAT-AI-027
+  answers only at a marked side's handed turn).
+
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
