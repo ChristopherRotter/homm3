@@ -9,7 +9,7 @@
 //!   count of humans still playing), so the list's rows show the same names. Up to 5 000 files of
 //!   the pattern `*.gm?` (any case), as the original's search, read in the order of their names.
 //! - **An entry** ([`entry`]): the map the save's replay names, read from the installation's `Maps`
-//!   as a new game's list reads it (`crate::maps::entry`: its header and heroes), the save's file's
+//!   as a new game's list reads it (`h3_battle_client::maps::entry`: its header and heroes), the save's file's
 //!   name, its difficulty and its file's last-write time ([`Saved`]); for the hot seat's load (E27
 //!   M4 T5b1) the colours it holds as human, each colour's choices (the replay's players' faction
 //!   and hero, the table's bonus and handicap) and the turn's duration ([`saved`]).
@@ -36,7 +36,7 @@ use h3_map::Limits;
 use h3_sim::adventure::replay::Replay;
 use h3_view::shell::scenario::{self, Begun, Bonus, Entry, Heroes, Record, Saved, Seat, UNLIMITED};
 
-use crate::maps::MAPS;
+use h3_battle_client::maps::MAPS;
 
 /// The window's saves' folder in the working directory (*provisional*).
 pub const GAMES: &str = "games";
@@ -221,7 +221,7 @@ fn map_of(path: &Path, install: &Path, rules: &GameRuleset) -> Result<(Entry, Sa
         return Err(format!("{}: not the save's map", replay.map.path));
     }
     let raw = h3_map::read(&bytes, &Limits::default()).map_err(|e| e.to_string())?;
-    let entry = crate::maps::entry(replay.map.path.clone(), &raw, rules);
+    let entry = h3_battle_client::maps::entry(replay.map.path.clone(), &raw, rules);
     Ok((entry, saved(&save)))
 }
 
@@ -271,7 +271,7 @@ pub fn saved(save: &crate::save::Save) -> Saved {
 pub const MADE_SEED: u64 = 1;
 
 /// A save named `name` of a single game begun on the installation's map `map` at `difficulty`,
-/// the turns ended until day `day` begins (E27 M4 T4b1: the harness's made saves, `h3-view save`,
+/// the turns ended until day `day` begins (E27 M4 T4b1: the harness's made saves, `h3-client save`,
 /// matching the original's the maker recipes make, design §38.2): the single player's colour the
 /// map's (`Entry::local`, as the screen's Begin with the advanced options untouched: Random
 /// town, hero and bonus, no handicap, unlimited turns), every other colour the computer's; each
@@ -381,7 +381,7 @@ pub fn made_with(
 ) -> Result<crate::save::Save, String> {
     let raw = crate::begin::read(&crate::begin::map_path(install, map))?;
     let (records, names) = if seated.players.is_empty() {
-        let local = crate::maps::entry(map.to_owned(), &raw, rules).local();
+        let local = h3_battle_client::maps::entry(map.to_owned(), &raw, rules).local();
         let records = core::array::from_fn(|c| Record {
             colour: local.filter(|&l| l == c).and_then(|l| u8::try_from(l).ok()),
             town: None,
@@ -452,7 +452,7 @@ pub fn made_with(
     Ok(crate::save::Save::of(name, &game, replay).with_drawn(drawn))
 }
 
-/// `h3-view save`'s options (E27 M4 T4b1: the harness's made saves, `h3shell.py drawn`).
+/// `h3-client save`'s options (E27 M4 T4b1: the harness's made saves, `h3shell.py drawn`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
     map: String,
@@ -537,7 +537,7 @@ impl Options {
 /// Writes the save the options name ([`made`]).
 #[must_use]
 pub fn run(options: &Options) -> std::process::ExitCode {
-    let done = crate::maps::rules().and_then(|rules| {
+    let done = h3_battle_client::maps::rules().and_then(|rules| {
         let at = (options.difficulty, options.day);
         let (map, seated) = (&options.map, &options.seated);
         let save = made_with(&options.install, &rules, map, at, seated, &options.name)?;
@@ -546,7 +546,7 @@ pub fn run(options: &Options) -> std::process::ExitCode {
     match done {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("h3-view save: {e}");
+            eprintln!("h3-client save: {e}");
             std::process::ExitCode::FAILURE
         }
     }

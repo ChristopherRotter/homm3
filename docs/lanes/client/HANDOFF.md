@@ -10,10 +10,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the hot seat's names, the scenario screen and a game's begin (the setup kept for E24 M5, play's
   stub `CLT-STUB-13`), High Scores, Credits, the save file (the engine's adventure replay with
   the setup's choices and the client's table v2), Load Game single and hot seat (the loaded game
-  and who is human after it kept for E24 M5: `save::Loaded`, `save::Humans`). **Next: none
-  queued.** M5 (in play: decision 69) is refined with the user once E24 M5 hosts play; its
-  prerequisites are the epic's "M5" section (the map-client and adventure lanes' inboxes told,
-  2026-11-21); until then the lane's next work is the user's choice (E28: `BACKLOG.md`; E29, refined 2026-11-30, after E27).
+  and who is human after it kept for E24 M5: `save::Loaded`, `save::Humans`). Since 2026-12-01
+  the shell is a crate of its own on top of the battle client, `clients/crates/h3-client` (its
+  binary `h3-client` the player's program: `h3-client shell`, `h3-client save`; E24 M5 T2b's ask,
+  cut by the user in two). **Next: the queued task "Begin calls play"** (the ask's second half:
+  `h3_map_client::play::play` from Begin, `CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load;
+  the map-client lane's T7 waits on it). M5 (in play: decision 69) is refined with the user once
+  the shell hosts play; its prerequisites are the epic's "M5" section. Later: E28 (`BACKLOG.md`),
+  E29 (refined 2026-11-30, after E27).
   Decisions to carry (all: the epic's list): the dialogs' input one implementation (20;
   `h3_ui::input`); the shell's code as the battle's (21); every pixel of a Smacker clip through
   its palette (24); every clip's sound at the effects setting (27); the client draws whole where
@@ -22,8 +26,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   reworked later to be independent of the engine's version); the shell's recipes pinned to a
   time zone (`tz`); a disabled button takes no hotkey; the names decide who is human after a
   hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open pull
-  requests: T6's, branch `client/e27-m4-t6`, and the README's row, #1104
-  (`shared/e27-m4-closure`): watch both until they merge. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the
+  request: the shell's crate, branch `client/e27-shell-crate` (watch it until it merges). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the
   epic's "Placed at the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`),
   gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -59,6 +62,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-01, E27: the shell's own crate (done; `client/e27-shell-crate`).** The inbox read:
+  the map-client lane's T7 waits on E24 M5 T2b's ask (the shell on top, calling play); cut by the
+  user in two. The PC's 74 files staged (as the sums list) before it went offline. Built
+  `h3-client` (the shell, the begin, the saves moved as they were; `h3-client shell`, `save`),
+  and the inbox's BUTTON.WAV fix (`audio::stem`). `drawn` as recorded (748 of 1 039 drawn, 740
+  exact, as M4 T6). Next: "Begin calls play". Record: `E27-log.md`, "Before M5: the shell's own
+  crate".
 - **2026-11-21, E27 M4 T6 (done; `client/e27-m4-t6`, `shared/e27-m4-closure`).** The PC's 71
   files staged (sizes and `installation.md`'s SHA-256). T6 in one session (decision 78): three
   fresh reviews (35 items kept, 7 changed, 28 findings, CLT-Q162 to CLT-Q173 answered), one fixer
@@ -71,10 +81,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   choices taken, the client's profile's press only on a saved human's colour) and Random Map's
   whole redraw there. `adv-load` 19 of 19 exact. T6 cut in two (decision 77), T6a next session.
   Record: `E27-log.md`, "M4 T5b2".
-- **2026-11-21, E27 M4 T5b1 (done; `client/e27-m4-t5b1`).** The PC's 64 files, the manuals and
-  the help files staged (the PC's shell down: sizes against its listing, the LODs and executables
-  against `installation.md`'s SHA-256). T5b cut in two, CLT-Q160 (a), CLT-Q161 (b) (decision 76).
-  Read the load's dimmed duration bar (`dialog_item_darken`). Built the hot seat's load mode, the
-  save's rows and duration, the names placed (§41.1), `Scenario::seated`, `h3-view save
-  --player/--duration` and the makers' `viewer` players. `mp-load` 6 of 6, `adv-load` 14 of 19,
-  `adv-load-more` 2 of 2. Record: `E27-log.md`, "M4 T5b1".
