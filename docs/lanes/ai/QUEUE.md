@@ -47,6 +47,14 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T5b): **`cargo xtask verify --with-original-data` now takes over an
+  hour in any lane's scope.** Its `original-data` step runs every crate's `original_data` example,
+  `h3-sim`'s too (E31 T2a: the computer player on all 160 shipped maps at five difficulties to day 7,
+  five to day 28), in a debug build: 59 minutes and unfinished in a cloud sandbox after E31 T2j (the
+  walk). Either make it fast enough for every lane's local verify (a release build, fewer maps or
+  days outside the ai scope) or run it only in the ai lane's scope (`xtask`'s
+  `original_data_examples`, a `shared/` change). Until then the rmg lane runs its own check directly
+  (`cargo run -p h3-pack-rmg --example original_data -- original-data/install`).
 - 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
   note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
   for E31's and E13's refinement): (1) a battle without a human side decided by the simulated

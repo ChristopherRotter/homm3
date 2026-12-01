@@ -206,4 +206,10 @@ its checkpoint), increment 3's (T3a to T3e, its checkpoint) and increment 4's (T
 - Increment 4's checkpoint (2026-11-30, decision 19): increment 4 closed, increment 5 cut into T5a
   to T5e; RMG-QUIRK-1's form until step 10; the ledger's eight open items classified or deferred;
   log `## Increment 4's checkpoint`.
+- T5a (2026-12-01): the pile ring read (`rmg_pile_outline_trace`, `rmg_pile_bounds_compute`, their
+  users; `rmg_map_outline_clear` refuses nothing the ring needs) into survey §2.4, TRS-003, -006,
+  -007 rewritten; three quirk candidates; log `## T5a`.
+- T5b (2026-12-01): steps 8 and 9 (RMG-MIN-001 to -006, RMG-CON-022; `mines.rs`, the towns'
+  count, step 9's joining again): draws and cells equal the phase oracle on 25 of 25 to step 9;
+  the cost-1 cell measured; two quirk candidates; log `## T5b`.
 
