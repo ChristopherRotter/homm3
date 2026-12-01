@@ -56,7 +56,9 @@ resumes (the epic file); its tasks are cut then.
   `computer/plan/tests.rs` (`a_hero_on_a_town_waits_there…`) and `computer/walk/tests.rs`
   (`a_hero_walks_to_a_pile…`, E31 T2j's, merged from `master`) make their games endless (decision
   27: a one-team game ends at its first check; a blue with no hero and no town is out at the first
-  command's). For E31: a defeated player's hero list is
+  command's); `examples/original_data.rs` builds its games endless (with the end on, Adventures
+  of Jared Haret's games stopped on day 7, its red out, and Island of Fire's on day 1, one team).
+  For E31: a defeated player's hero list is
   empty (its heroes in the pool); the comments "none is defeated before E10" at
   `computer/plan/danger.rs:48` and `computer/start.rs:135` are yours to update; the observation
   holds `PlayerView::{human, defeated}`, `GameObservation::{days_without_town, result}`.
