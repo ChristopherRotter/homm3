@@ -442,7 +442,8 @@ pub struct Begun {
     /// The name of the human record holding each colour (the hot seat's names, the single
     /// player's edit), red first; none for a computer's.
     pub names: [Option<String>; 8],
-    /// The turn's duration (`turndur.txt`'s record; no timer runs it yet, `CLT-STUB-11`).
+    /// The turn's duration (`turndur.txt`'s record; play's session's clock runs it since the shell
+    /// calls play, E27's "Begin calls play").
     pub duration: u8,
 }
 
@@ -1244,7 +1245,7 @@ impl Scenario {
     }
 
     /// The turn's duration the advanced options chose (E27 M3 T3c2: `turndur.txt`'s record, 10
-    /// unlimited; no timer runs it yet, `CLT-STUB-11`), none without the options.
+    /// unlimited; play's clock runs it), none without the options.
     #[must_use]
     pub fn duration(&self) -> Option<u8> {
         self.advanced.as_ref().map(Advanced::duration)

@@ -7,8 +7,8 @@ use h3_content::{
     TerrainId, UNLIMITED_BALLISTA_SHOTS,
 };
 use h3_content_battle::{
-    Ability, AreaShot, BattleRuleset, BattlefieldId, CreatureType, MAX_SIDE_STACKS, MAX_TURRETS,
-    WAR_MACHINE_KINDS, WallKind,
+    Ability, AreaShot, BattleRuleset, BattlefieldId, CreatureType, MACHINE_ROLES, MAX_SIDE_STACKS,
+    MAX_TURRETS, MAX_WAR_MACHINE_KINDS, MachineRole, WallKind,
 };
 
 use h3_contracts::{
@@ -34,29 +34,21 @@ use crate::tactics::{self, TacticsPhase, TacticsRounds};
 use crate::vitality::Vitality;
 use crate::{flee, terrain, turn};
 
-/// Most war machines per side, one of each kind (BAT-WAR-001), the attacker's Catapult in a
-/// siege included (BAT-SIE-009).
-pub const MAX_WAR_MACHINES: usize = WAR_MACHINE_KINDS + 1;
+/// Most war machines per side, one of each kind the ruleset places (BAT-WAR-001, E18's CT-4:
+/// [`BattleRuleset::war_machine_kinds`]), the attacker's Catapult in a siege included
+/// (BAT-SIE-009).
+pub const MAX_WAR_MACHINES: usize = MAX_WAR_MACHINE_KINDS + 1;
 
-/// The Catapult's war-machine kind: after the kinds the ruleset places (BAT-SIE-009).
-pub(crate) const CATAPULT_KIND: usize = WAR_MACHINE_KINDS;
-/// The ammunition supply's kind among the war machines (shooting machine 0, ammo supply 1, first
-/// aid 2; BAT-WAR-001).
-const AMMO_SUPPLY_KIND: usize = 1;
+/// The Catapult's index among a side's war machines while they are set up: after the kinds.
+const CATAPULT_KIND: usize = MAX_WAR_MACHINE_KINDS;
 
-/// The war machines' kinds in the order the original gives them records after the army (E04c
-/// T10a, `docs/formats/installation.md` §7.27; 0x463600): the siege's Catapult, the Ballista, the
-/// First Aid Tent, the Ammo Cart. Their stack ids follow it, so every tie-break and draw over
-/// stack ids sees the original's order (the later stack wins the computer's ties).
-const RECORD_ORDER: [usize; MAX_WAR_MACHINES] = [CATAPULT_KIND, 0, 2, 1];
-
-/// The Catapult's army slot ([`Stack::slot`]): after the army slots and the other war machines.
-// `MAX_ARMY_SLOTS + MAX_WAR_MACHINES <= SIDE_STACK_SLOTS` (asserted below).
+/// The Catapult's army slot ([`Stack::slot`]): after the army slots and the roles' war machines
+/// (a pack row's machine takes a slot after the turrets', [`machine_slot`]).
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "below SIDE_STACK_SLOTS = 21"
+    reason = "MAX_ARMY_SLOTS + MACHINE_ROLES = 19"
 )]
-pub(crate) const CATAPULT_SLOT: u8 = (MAX_ARMY_SLOTS + CATAPULT_KIND) as u8;
+pub(crate) const CATAPULT_SLOT: u8 = (MAX_ARMY_SLOTS + MACHINE_ROLES) as u8;
 
 /// The keep's army slot ([`Stack::slot`], E04c T7, BAT-SIE-016): after the Catapult's; then the
 /// upper tower's and the lower tower's (the original's records after the war machines: the keep,
@@ -72,8 +64,50 @@ pub const SIDE_STACK_SLOTS: usize = 21;
 pub const STACK_CAPACITY: usize = 2 * SIDE_STACK_SLOTS;
 
 // A side's army slots and war machines fit its stack slots for every ruleset (the content
-// allows at most `MAX_ARMY_SLOTS` army slots).
+// allows at most `MAX_ARMY_SLOTS` army slots, the battle part `MAX_WAR_MACHINE_KINDS` kinds;
+// E18's CT-10).
 const _: () = assert!(MAX_ARMY_SLOTS + MAX_WAR_MACHINES <= SIDE_STACK_SLOTS);
+// A pack row's machine slot (`machine_slot`) stays below `CREATED_SLOT`.
+const _: () = assert!(
+    (TURRET_SLOT as usize) + MAX_TURRETS + MAX_WAR_MACHINE_KINDS - MACHINE_ROLES
+        < CREATED_SLOT as usize
+);
+
+/// The war machines' indices (the kinds', then the Catapult's [`CATAPULT_KIND`]) in the order the
+/// original gives them records after the army (E04c T10a, `docs/formats/installation.md` §7.27;
+/// 0x463600): the siege's Catapult, then by role the Ballista, the First Aid Tent, the Ammo Cart
+/// ([`MachineRole::RECORD_ORDER`]), a pack row's kind after its role's place. Their stack ids
+/// follow it, so every tie-break and draw over stack ids sees the original's order (the later
+/// stack wins the computer's ties).
+fn record_order(ruleset: &BattleRuleset) -> FixedVec<usize, MAX_WAR_MACHINES> {
+    let mut order: FixedVec<usize, MAX_WAR_MACHINES> = FixedVec::new();
+    // At most `MAX_WAR_MACHINE_KINDS` kinds and the Catapult: every push fits.
+    let _ = order.push(CATAPULT_KIND);
+    let kinds = ruleset.war_machine_kinds();
+    for role in MachineRole::RECORD_ORDER {
+        for (kind, k) in kinds.iter().enumerate() {
+            if k.role == role {
+                let _ = order.push(kind);
+            }
+        }
+    }
+    order
+}
+
+/// The army slot ([`Stack::slot`]) of the war machine of kind `kind`: a role's place after the
+/// army slots (`MAX_ARMY_SLOTS` + its role's index, SoD's three before the Catapult's), a pack
+/// row's after the turrets' (E18's CT-4: SoD's slots unchanged).
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "below CREATED_SLOT, asserted above"
+)]
+const fn machine_slot(kind: usize) -> u8 {
+    if kind < MACHINE_ROLES {
+        (MAX_ARMY_SLOTS + kind) as u8
+    } else {
+        (TURRET_SLOT as usize + MAX_TURRETS + kind - MACHINE_ROLES) as u8
+    }
+}
 // A side never has more stacks than its slots: it creates stacks only below the side stack
 // limit, which the content keeps at most `MAX_SIDE_STACKS` (BAT-MAG-037).
 const _: () = assert!(MAX_SIDE_STACKS <= SIDE_STACK_SLOTS);
@@ -360,30 +394,6 @@ impl StackTraits {
     }
 }
 
-/// The kind of a war machine, which decides its place (BAT-WAR-001): a shooting machine
-/// (Ballista), an ammunition supply (Ammo Cart), first aid (First Aid Tent) or the siege's
-/// Catapult (flag `catapult`, BAT-SIE-009).
-fn war_machine_kind(
-    creature: &CreatureType,
-    abilities: &[h3_content_battle::CompiledAbility],
-) -> Option<usize> {
-    let has = |f: fn(&h3_content_battle::CompiledAbility) -> bool| abilities.iter().any(f);
-    if !creature.flags.contains(CreatureFlag::WarMachine) || has(|a| matches!(a, Ability::Turret)) {
-        // A town's turret is set up by the battle, never listed (BAT-SIE-016).
-        None
-    } else if creature.flags.contains(CreatureFlag::Catapult) {
-        Some(CATAPULT_KIND)
-    } else if creature.flags.contains(CreatureFlag::Shooter) {
-        Some(0)
-    } else if has(|a| matches!(a, Ability::AmmoSupply)) {
-        Some(AMMO_SUPPLY_KIND)
-    } else if has(|a| matches!(a, Ability::FirstAid { .. })) {
-        Some(2)
-    } else {
-        None
-    }
-}
-
 /// The war machine stacks of `side`, by kind, placed with their front hexes on the ruleset's
 /// hexes (mirrored for the defender) and reserved in `taken` (BAT-WAR-001); none for a side
 /// without a hero, whose listed machines are checked but not set up (the original's 0x463600 sets
@@ -398,20 +408,21 @@ fn war_machines(
     side: BattleSide,
     taken: &mut HexSet,
 ) -> Result<([Option<Stack>; MAX_WAR_MACHINES], bool), SetupError> {
-    let params = ruleset.battle();
+    let kinds = ruleset.war_machine_kinds();
     let mut out: [Option<Stack>; MAX_WAR_MACHINES] = [None; MAX_WAR_MACHINES];
-    let mut listed = [false; MAX_WAR_MACHINES];
+    let mut listed = [false; MAX_WAR_MACHINE_KINDS];
     let mut supplied = false;
     // rule: BAT-SIE-029
     let walled = siege.is_some_and(|s| s.fort >= h3_contracts::FortLevel::Fort);
     for &id in &setup.war_machines[side.index()] {
         let invalid = SetupError::InvalidWarMachine { side };
         let creature = ruleset.creature(id).ok_or(invalid)?;
-        let kind = war_machine_kind(creature, ruleset.abilities(id)).ok_or(invalid)?;
-        if listed[kind] || kind == CATAPULT_KIND {
+        // A kind's place holds one machine: two of a role without rows of their own are refused
+        // (HotA's Cannon in the Ballista's place, CT-4).
+        let (kind, role) = ruleset.war_machine_kind(id).ok_or(invalid)?;
+        if core::mem::replace(&mut listed[kind], true) {
             return Err(invalid);
         }
-        listed[kind] = true;
         // A side without a hero brings none (0x46374D to 0x463752; VCMI takes them from the
         // hero's artifacts too).
         if setup.heroes[side.index()].is_none() {
@@ -422,24 +433,24 @@ fn war_machines(
         // hero keeps them, and a listed ammunition supply still supplies the side's shooters
         // (the original's test at 0x43F9E1 reads the hero's artifact, not the stack).
         if setup.creature_bank {
-            supplied |= kind == AMMO_SUPPLY_KIND;
+            supplied |= role == MachineRole::AmmoSupply;
             continue;
         }
         // With quirk BAT-QUIRK-23 a town with a fort sets up no Ballista for its defender (the
         // original's 0x463600): the hero keeps it, the battle leaves it out.
         if walled
             && side == BattleSide::Defender
-            && kind == 0
+            && role == MachineRole::Shooter
             && ruleset.quirks().is_enabled(NO_DEFENDER_BALLISTA_AT_FORT)
         {
             continue;
         }
-        // `kind < MAX_WAR_MACHINES <= MAX_ARMY_SLOTS`.
-        let slot = u8::try_from(MAX_ARMY_SLOTS + kind).unwrap_or(u8::MAX);
-        let (x, y) = params.war_machine_positions[kind];
+        let slot = machine_slot(kind);
+        // `kind` is an index of the kinds (`war_machine_kind`).
+        let (x, y) = kinds.get(kind).map_or((0, 0), |k| k.position);
         let x = match side {
             BattleSide::Attacker => i32::from(x),
-            BattleSide::Defender => i32::from(params.field.width) - 1 - i32::from(x),
+            BattleSide::Defender => i32::from(ruleset.battle().field.width) - 1 - i32::from(x),
         };
         // The compiler checked that the front hexes are on the field, with room behind them.
         let front = field.hex(x, i32::from(y)).unwrap_or_default();
@@ -453,7 +464,7 @@ fn war_machines(
         // rule: BAT-WAR-002
         stack.traits = stack.traits.with(
             StackTraits::UNLIMITED_SHOTS,
-            kind == 0 && ruleset.quirks().is_enabled(UNLIMITED_BALLISTA_SHOTS),
+            role == MachineRole::Shooter && ruleset.quirks().is_enabled(UNLIMITED_BALLISTA_SHOTS),
         );
         out[kind] = Some(stack);
     }
@@ -664,7 +675,7 @@ pub struct Stack {
     pub creature: CreatureTypeId,
     /// Owning side.
     pub side: BattleSide,
-    /// Army slot it came from (war machines: `MAX_ARMY_SLOTS` + kind; created stacks:
+    /// Army slot it came from (war machines: `machine_slot` of their kind; created stacks:
     /// [`CREATED_SLOT`]).
     pub slot: u8,
     /// Position: a one-hex stack's hex, a two-hex stack's rear hex (BAT-GEO-002).
@@ -1323,7 +1334,10 @@ impl BattleState {
                 len += 1;
             }
             // rule: BAT-WAR-001
-            for stack in RECORD_ORDER.iter().filter_map(|&kind| machines[kind]) {
+            for stack in record_order(ruleset)
+                .iter()
+                .filter_map(|&kind| machines.get(kind).copied().flatten())
+            {
                 placed[len] = stack;
                 len += 1;
             }

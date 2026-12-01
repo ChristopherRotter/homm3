@@ -12,6 +12,32 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
+  consent, E10 decisions 26 and 28; **in your paths, for your review; nothing to do**): the env
+  (`h3_sim::adventure::AdventureEnv`) now ends its games by the rules, `AdventureEnv::endless()`
+  the fixtures' switch. So that nothing of yours changes: `h3-protocol`'s random plays on the E08
+  fixture maps (`tests/game.rs`, `game_bounds.rs`, `game_command.rs`, `game_event.rs`) build the
+  env endless as before, `h3-server`'s journal measure (`measure.rs`, `busy` and its
+  `RecordOptions`) too (its days are its marks'); `tests/game_fold.rs`' golden count 139 to 140 (the
+  new `teams-conquest-s1`: an allies' meeting, the team's fog, a conquest; its `GameOver` folded).
+  A hosted game is untouched (it was never endless).
+- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane` with the user's consent,
+  E10 decision 28; **in your paths, for your review; yours: the policy of a seat that leaves**): the
+  host's hand-over (GAM-END-008). **Protocol v94** (`h3-protocol`; v93 at T6a, renumbered by T6b's
+  merge of `master`, whose BAT-Q65 (b) had taken v93): `SystemCommand::HandOver {
+  player }` (the system actor's alone: clears a human player's `human` flag, then the end's check,
+  so the last human handed over ends the game, `GameOver` with `NoHumanLeft`; refused `GameOver`,
+  `WaitingForLevelUp` for another player's hold, `Defeated`, `UnknownPlayer`, `NotHuman`), the
+  rejection `GameReject::NotHuman { player }`, the public event `PlayerHandedOver { player }`
+  (folded into `Player::human`); the mapping tests. The golden count 138 to 139
+  (`towns-handover-s1`: two hand-overs, the game ended; 140 with T6b's `teams-conquest-s1`):
+  `game_fold`, `game_session` (which now admits the host's own commands, never in `system_legal`,
+  and counts the restores),
+  `h3-server`'s `tests::record`. **For you:** when a seat that leaves (a resign, a dropped
+  connection) is handed over and how the host plays the colour after it (its turns ended by the
+  clock until E31) is yours (E10 design note §14, §16); nothing in `h3-server` calls it yet.
+- 2026-12-01 (the town lane, E09 T65, `shared/e09-t65`, `cross-lane` with the user's consent, E09 decision 255; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0xcc3e7f05f5f9ac47` to `0x4d623c166cba313d` (`TWN-QUIRK-24`'s flag `quirk.town.lighthouse_every_owner` registered, position 73; `strict-fixed`'s unchanged; supersedes the hash of E14 T5e's note). `h3-server`'s `tests/record.rs` literal re-hashed.
+
 - 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3` #1287; **yours: a flaky test**):
   `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
   failed once in CI's coverage job (run 46672979481, `crates/h3-server/src/tests/clock.rs:801`:

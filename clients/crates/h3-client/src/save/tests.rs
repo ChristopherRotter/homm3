@@ -77,6 +77,9 @@ fn record(install: &Path, game: &Game, rules: &GameRuleset) -> Replay {
         max_days: 0,
         max_steps: 60,
         checkpoint_every: 10,
+        // The duel map's players hold no town: the env's games endless as before E10 T6 gave it
+        // the terminal (E10 decision 26), so the 60 commands are played whatever the days.
+        endless: true,
     };
     let map = map(install, &game.file).unwrap();
     Replay::record_random(rules, Arc::new(game.setup.clone()), map, options).unwrap()

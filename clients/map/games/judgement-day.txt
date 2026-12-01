@@ -1,5 +1,5 @@
-# E24 M5 T7a (design §5.38): a whole two-human hot-seat game, headless by a script (the user's cut of
-# T7 at its start, 2026-12-01: this script here, the same game in the window by hand T7b).
+# E24 M5 T7a and T7b (design §5.38, §5.39): a whole two-human hot-seat game, headless by this script
+# (T7a) and in play's window by hand (T7b: `judgement-day.window.txt`, the same game's input).
 #
 # The map: the shipped `Judgement Day.h3m` (36 × 36, one level): Red (player 0) and Blue (player 1)
 # the humans, Purple the computer's (its turns ended at once, MCL-STUB-5; nobody meets it), the
@@ -12,24 +12,27 @@
 # Each line a human's command as `h3_map_client::script` reads it: `<player> to <hero> <x,y,z>` a
 # walk as a click on the tile gives it, `<player> auto` the player's battle by Auto Combat, any
 # other an adventure replay's command line. What it plays: the finds, mines and dwellings within
-# reach (both humans' mines and dwellings flagged in turn, creatures joining and hired), a chest's
-# gold, an Idol of Fortune, a key's step into the town refused, Space's revisit of a dwelling,
-# Blue's Griffins fought by Auto Combat (day 4), Red's hero attacking Blue's (day 8: the two
-# humans' battle, each side's commands its player's). The game's report ends `103 lines: 118
-# commands accepted, 1 refused, 2 battles; day 8`; its replay (138 commands with the computer's End
-# Turns and the Griffins' turns) verifies (`h3 adventure verify`), and `h3-server record` of it gives
-# each human's record as the hot seat's (but the refused step and the commands' numbers).
+# reach (both humans' mines and dwellings flagged in turn), chests' gold, two Idols of Fortune, a
+# Mercenary Camp, a key's step into the town refused, Space's revisit of a dwelling, Blue's Griffins
+# fought by Auto Combat (day 4), Red's hero attacking Blue's (day 8: the two humans' battle, each
+# side's commands its player's, the attacker winning). Every dwelling's offer is declined (T7b, the
+# user's choice: in play a dwelling's recruit question is still M7's notice, whose OK declines it,
+# MCL-STUB-7; T7a's game hired there). The game's report ends `88 lines: 103 commands accepted, 1
+# refused, 2 battles; day 8`; its replay (128 commands with the computer's End Turns and the
+# Griffins' turns, final hash 0x4848a783813540f6) verifies (`h3 adventure verify`) and is the window
+# game's, byte for byte.
 #
-# Written with a simple policy's help (the nearest find, mine, dwelling or monster in today's reach,
-# the answers' first acceptance; from day 7 the heroes toward each other) and edited by hand (the
-# refused step, the revisit); the walks' comments name the object the policy chose.
+# Written with a simple policy's help (the nearest find, mine, dwelling or monster in today's reach;
+# from day 7 the heroes toward each other; the battle's lines a plain player's: shoot, strike, else
+# walk toward the nearest enemy) and edited by hand (the refused step, the revisit); the walks'
+# comments name the object the policy chose.
 
 # day 1, colour 0
 0 move 0 3,34,0  # a step east into the town: refused
 0 to 0 3,29,0  # AVTsulf0.def at 3,29
 0 to 0 2,29,0  # AVTgems0.def at 2,29
 0 to 0 1,30,0  # AVGgnll0.def at 1,30
-0 answer offer accept
+0 answer offer decline
 0 to 0 1,29,0  # AVTgems0.def at 1,29
 0 end-turn
 # day 1, colour 1
@@ -63,15 +66,13 @@
 1 to 1 32,27,0  # AVTgems0.def at 32,27
 1 to 1 33,28,0  # AVTgold0.def at 33,28
 1 to 1 25,25,0  # AVGogre0.def at 25,25
-1 answer offer accept
-1 answer hire buy 90 4
+1 answer offer decline
 1 end-turn
 # day 4, colour 0
 0 to 0 10,25,0  # AVTchst0.def at 10,25
 0 answer chest gold
 0 to 0 8,23,0  # AVGlzrd0.def at 8,23
-0 answer offer accept
-0 answer hire buy 100 9
+0 answer offer decline
 0 end-turn
 # day 4, colour 1
 1 to 1 22,22,0  # AVWmon3.def at 21,21
@@ -85,7 +86,7 @@
 0 answer chest gold
 0 to 0 10,18,0  # AVMsulf0.def at 11,18
 0 to 0 12,22,0  # AVGtrog0.def at 12,22
-0 answer offer accept
+0 answer offer decline
 0 end-turn
 # day 5, colour 1
 1 to 1 24,17,0  # AVMalch0.def at 25,17
@@ -96,11 +97,9 @@
 # day 6, colour 0
 0 to 0 16,24,0  # AVMcrsu0.def at 17,24
 0 to 0 20,26,0  # AVGorcg0.def at 20,26
-0 answer offer accept
-0 answer hire buy 88 7
+0 answer offer decline
 0 revisit 0  # the Orc dwelling again (Space)
-0 answer offer accept
-0 answer hire close  # nothing bought
+0 answer offer decline
 0 end-turn
 # day 6, colour 1
 1 to 1 32,19,0  # AVSmerc0.def at 33,19
@@ -108,38 +107,27 @@
 # day 7, colour 0
 0 to 0 25,24,0  # toward colour 1's hero at 32,19
 0 to 0 25,25,0  # AVGogre0.def at 25,25
-0 answer offer accept
-0 answer hire close
+0 answer offer decline
 0 end-turn
 # day 7, colour 1
 1 to 1 23,23,0  # toward colour 0's hero at 25,25
 1 end-turn
 # day 8, colour 0
 0 to 0 23,23,0  # attack colour 1's hero
-0 battle move 42
-1 battle shoot 0 1
+0 battle move 144
+1 battle shoot 0 35
 0 battle move 23
-1 battle defend
-0 battle move 90
-1 battle defend
-0 battle shoot 5 49
-0 battle shoot 5 49
-0 battle attack 5 66
+1 battle move 28
+0 battle attack 2 29
 1 battle shoot 0 23
-0 battle move 28
-1 battle attack 0 29
-0 battle move 127
-1 battle defend
-0 battle shoot 6 100
-0 battle shoot 6 100
-0 battle move 66
-0 battle move 49
-1 battle attack 1 83
-0 battle move 131
-0 battle shoot 7 83
-0 battle shoot 7 83
-0 battle attack 7 100
-0 battle attack 7 100
+0 battle attack 2 44
+0 battle attack 2 29
+0 battle attack 3 168
+1 battle shoot 0 29
+0 battle move 116
+0 battle attack 3 168
+1 battle shoot 0 116
+0 battle attack 3 168
 0 to 0 21,20,0  # AVMgosb0.def at 22,20
 0 end-turn
 # day 8, colour 1

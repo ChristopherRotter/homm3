@@ -45,8 +45,8 @@ pub struct RunOptions {
 }
 
 /// Plays a game of uniformly random legal agents on a map at the options' difficulty and returns
-/// the replay and its TOML. The env's games are endless until E10 T6 gives the env its terminal
-/// (E10 decision 26), and so is the replay, with `--endless` or without.
+/// the replay and its TOML: to the game's end or a limit (E10 T6b), endless with `--endless` (E10
+/// decision 26; [`RecordOptions::endless`]), as the replay records.
 ///
 /// # Errors
 ///

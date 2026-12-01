@@ -12,6 +12,7 @@ description = "the reachable-tiles query of every walking hero of the acting pla
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-towns-36.h3m",
     "--workload",

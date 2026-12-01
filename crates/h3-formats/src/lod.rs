@@ -20,6 +20,9 @@ use crate::{FormatError, le};
 pub const TABLE_OFFSET: usize = 92;
 /// Size of one entry record.
 pub const ENTRY_SIZE: usize = 32;
+/// The other value a plain archive's header holds at offset 12 (`H3sprite.lod`'s; HotA reads an
+/// archive with 0 or this as plain).
+const PLAIN_KEY: u32 = 0x007E_0213;
 /// Number of entry slots in the table (observed in all four archives of the installation).
 pub const TABLE_CAPACITY: usize = 10_000;
 /// Largest uncompressed entry this reader inflates (the largest observed entry is ≈ 1.5 MB).
@@ -94,6 +97,16 @@ impl LodTable {
         }
         let kind = le::u32_at(head, 4, "LOD header")?;
         let count = le::u32_at(head, 8, "LOD header")?;
+        // A plain directory has 0 (or, `H3sprite.lod`, 0x7E0213) at offset 12; HotA's `HotA.lod`
+        // keeps a key there and hashes its names (`docs/rules/surveys/E34-installation.md` §4):
+        // refused, not misread (E18's CT-29; HotA's archives are E34's reader's).
+        let key = le::u32_at(head, 12, "LOD header")?;
+        if key != 0 && key != PLAIN_KEY {
+            return Err(FormatError::OutOfRange {
+                what: "LOD directory key (a hashed directory)",
+                value: u64::from(key),
+            });
+        }
         let count = usize::try_from(count)
             .ok()
             .filter(|&c| c <= TABLE_CAPACITY)
@@ -356,6 +369,23 @@ mod tests {
             LodArchive::parse(&lod),
             Err(FormatError::Truncated { .. })
         ));
+    }
+
+    // E18's CT-29: a hashed directory (HotA.lod's key at offset 12) is refused, the two plain
+    // values are read.
+    #[test]
+    fn rejects_a_hashed_directory() {
+        let mut lod = build(200, &[("A.TXT", b"x", false)]);
+        lod[12..16].copy_from_slice(&0xB5A4_D744u32.to_le_bytes());
+        assert_eq!(
+            LodArchive::parse(&lod).unwrap_err(),
+            FormatError::OutOfRange {
+                what: "LOD directory key (a hashed directory)",
+                value: 0xB5A4_D744,
+            }
+        );
+        lod[12..16].copy_from_slice(&PLAIN_KEY.to_le_bytes());
+        assert_eq!(LodArchive::parse(&lod).unwrap().entries().len(), 1);
     }
 
     #[test]

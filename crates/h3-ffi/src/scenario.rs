@@ -34,9 +34,8 @@ pub fn builtin_pack(id: &str) -> Option<(&'static str, &'static str)> {
 /// packs' compilation, or the battle's setup.
 pub fn scenario_env(text: &str, seed: u64, max_steps: u32) -> Result<BattleEnv, String> {
     let def = h3_pack_battle::parse_scenario(text).map_err(|e| format!("scenario: {e}"))?;
-    let packs = packs(&def)?;
-    let ruleset =
-        h3_pack_battle::compile(&packs, &def.profile).map_err(|e| format!("packs: {e}"))?;
+    let ruleset = h3_pack_battle::compile_setup(&packs(&def)?, &def.ruleset_setup())
+        .map_err(|e| format!("packs: {e}"))?;
     let setup = def
         .resolve(&ruleset)
         .map_err(|e| format!("scenario: {e}"))?;
@@ -48,24 +47,28 @@ pub fn scenario_env(text: &str, seed: u64, max_steps: u32) -> Result<BattleEnv, 
     create(Arc::new(ruleset), Arc::new(setup), seed, max_steps).map_err(|e| format!("setup: {e}"))
 }
 
-/// The texts of the built-in packs `def` names.
-fn packs(def: &ScenarioDef) -> Result<Vec<(&'static str, &'static str)>, String> {
+/// The texts of the built-in packs `def` names, as `h3_pack_battle::compile_setup` takes them
+/// (none of them has an options file; E18 T4).
+fn packs(def: &ScenarioDef) -> Result<Vec<[&'static str; 3]>, String> {
     def.packs
         .iter()
         .map(|id| {
-            builtin_pack(id).ok_or_else(|| {
-                format!(
-                    "unknown pack `{id}` (built-in packs: {})",
-                    BUILTIN_PACKS.join(", ")
-                )
-            })
+            builtin_pack(id)
+                .map(|(core, battle)| [core, "", battle])
+                .ok_or_else(|| {
+                    format!(
+                        "unknown pack `{id}` (built-in packs: {})",
+                        BUILTIN_PACKS.join(", ")
+                    )
+                })
         })
         .collect()
 }
 
 /// Adds the scenario `text` on the built-in packs it names to `batch` with `weight` and `seats`
-/// (E05 T3d). Scenarios on the same packs and profile share one ruleset (ADR-0025 point 9):
-/// `rulesets` holds, per packs and profile, the index of the first scenario that compiled it.
+/// (E05 T3d). Scenarios on the same packs and profile, without a ranking or game options, share
+/// one ruleset (ADR-0025 point 9): `rulesets` holds, per packs and profile, the index of the
+/// first such scenario, which compiled it; a scenario with either compiles its own.
 ///
 /// # Errors
 /// A message naming the stage that failed, as [`scenario_env`]'s, or the batch's refusal (seats,
@@ -78,16 +81,20 @@ pub fn add_to_batch(
     seats: [Seat; 2],
 ) -> Result<(), String> {
     let def = h3_pack_battle::parse_scenario(text).map_err(|e| format!("scenario: {e}"))?;
+    // Only a scenario with the profile alone shares: a ranking or options make its ruleset its
+    // own (E18 T4).
+    let plain = def.ranking.is_empty() && def.options.is_empty();
     let shared = rulesets
         .iter()
+        .filter(|_| plain)
         .find(|(packs, profile, _)| *packs == def.packs && *profile == def.profile)
         .and_then(|&(_, _, index)| batch.scenarios().get(index))
         .map(|s| s.ruleset().clone());
-    let compiled = shared.is_none();
+    let compiled = plain && shared.is_none();
     let ruleset = match shared {
         Some(ruleset) => ruleset,
         None => Arc::new(
-            h3_pack_battle::compile(&packs(&def)?, &def.profile)
+            h3_pack_battle::compile_setup(&packs(&def)?, &def.ruleset_setup())
                 .map_err(|e| format!("packs: {e}"))?,
         ),
     };

@@ -2768,13 +2768,19 @@ numeric  = "integer"
 id       = "ADV-OWN-004"
 title    = "A defeated player's ownables become neutral, their guards kept"
 context  = "adventure"
-status   = "implemented"
+status   = "verified"
 summary  = "At its owner's defeat (GAM-END-003) every ownable object the player owns is made neutral in the original's order, each kind in object order: its Shipyards, then its mines and Lighthouses (a mine's guards kept; a Lighthouse's sea points stop counting for it), its dwellings (their counts and guards kept; their first creatures stop counting for its towns' growth, TWN-GRO-001, which reads the owners) and its map garrisons (their armies kept). Each is told as `ObjectFreed { object_type, anchor }` to the players that see it, as its flag would be (ADV-OWN-001), and to the old owner; named by type and anchor, never by index (ADR-0016 point 6). Its towns are not touched (it holds none, GAM-END-001 and -002), nor an ally's objects; a player owning none writes nothing (a fork keeps sharing the owners' block). Reserved by E08's survey `E08-economy.md` (A-29) for E10. E10 T4 (`AdventureState::free_owned`)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E10-teams.md section 3; survey E08-economy.md section 2.5): player_defeated 0x4F11A0 calls set_shipyard_owner 0x4C6A30, set_mine_owner 0x4C66E0 (how 1: its message record, the guards kept), set_dwelling_owner 0x4C67B0 and garrison_set_owner 0x4C6960 with -1 for every record of the colour"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-1b.md and -run2.md, GAM-1-3 (stamp 606ad95f, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-01; scored in survey E10-teams.md section 10.1): after Tan's defeat its sawmill, Lighthouse, Guardhouse (its 14 Pikemen to hire kept), garrison (its 5 Pikemen kept) and Shipyard owned by none"
+  retrieved  = "2026-12-01"
   confidence = "high"
 
   [[rule.source]]

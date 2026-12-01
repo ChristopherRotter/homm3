@@ -809,3 +809,106 @@ fn the_end_s_encodings_tell_each_reason_and_winner_apart() {
         hash_of(&out(DefeatReason::DaysOut))
     );
 }
+
+/// The players of `teams` relabelled by first appearance, so that they are dense (each team below
+/// the number of players, every team below the highest used held by a player).
+fn dense(teams: [u8; 3]) -> [u8; 3] {
+    let mut seen: Vec<u8> = Vec::new();
+    teams.map(|team| {
+        let label = seen.iter().position(|&t| t == team).unwrap_or_else(|| {
+            seen.push(team);
+            seen.len() - 1
+        });
+        u8::try_from(label).unwrap()
+    })
+}
+
+/// A defeated player owns nothing and is in no loop over players (GAM-END-003; design note §17's
+/// properties): no hero on the map or in a town, no town, no ownable object, not acting, waited
+/// for by no decision, nothing legal, no tavern offer.
+fn check_out(state: &GameState, rules: &GameRuleset, player: PlayerId) {
+    let adventure = state.adventure();
+    assert!(adventure.heroes().iter().all(|hero| hero.owner != player));
+    assert!((adventure.town_heroes().iter()).all(|(_, hero)| hero.owner != player));
+    let objects = adventure.map().objects().len();
+    assert!((0..objects).all(|index| adventure.owner(index) != Some(player)));
+    assert!(!state.is_acting(player));
+    assert_ne!(state.waiting_for(), Some(player));
+    assert!(legal_commands(state, rules, Actor::Player(player)).is_empty());
+    let tavern = state.player_tavern(player).unwrap();
+    assert_eq!(tavern.slots, [None, None]);
+}
+
+// covers: GAM-END-003, GAM-END-006, GAM-END-007, GAM-END-008, GAM-TEM-002
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig {
+        cases: 64,
+        ..proptest::prelude::ProptestConfig::default()
+    })]
+
+    /// E10 increment 1's properties (design note §17) over random End Turns and hand-overs of
+    /// three players, each human or not, on random teams: the check is idempotent (a second run
+    /// changes nothing and tells nothing) in every state; a hand-over accepted tells
+    /// `PlayerHandedOver` first and clears that player's flag alone (GAM-END-008); a defeated
+    /// player owns nothing and is in no loop ([`check_out`]); the members of a team see the same
+    /// tiles (GAM-TEM-002); after the end every command is refused (`GameOver`) and nothing is
+    /// legal (GAM-END-007). A rejected command changes nothing (`play`).
+    #[test]
+    fn random_turns_and_hand_overs_keep_the_ends_invariants(
+        humans in proptest::prelude::any::<[bool; 3]>(),
+        teams in proptest::prelude::any::<[u8; 3]>(),
+        seed in 0u64..64,
+        moves in proptest::collection::vec((0u8..24, 0u8..4), 0..160),
+    ) {
+        let rules = rules();
+        let teams = dense(teams.map(|t| t % 3));
+        let mut state = GameState::new(&rules, &three(humans, teams), seed).unwrap();
+        let players = [RED, BLUE, GREEN];
+        for (kind, raw) in moves {
+            let player = PlayerId::new(raw);
+            let (actor, command) = match kind {
+                0..=19 => (Actor::Player(player), GameCommand::EndTurn),
+                20..=22 => (Actor::System, GameCommand::System(SystemCommand::EndTurn { player })),
+                _ => (Actor::System, GameCommand::System(SystemCommand::HandOver { player })),
+            };
+            let (over, before) = (state.is_over(), state.clone());
+            let result = play(&mut state, &rules, actor, command.clone());
+            if over {
+                proptest::prop_assert_eq!(&result, &Err(GameCommandError::GameOver));
+                for actor in players.map(Actor::Player).into_iter().chain([Actor::System]) {
+                    proptest::prop_assert!(legal_commands(&state, &rules, actor).is_empty());
+                }
+            }
+            if let (Ok(events), GameCommand::System(SystemCommand::HandOver { player })) =
+                (&result, &command)
+            {
+                proptest::prop_assert_eq!(
+                    events.first(),
+                    Some(&GameEvent::PlayerHandedOver { player: *player })
+                );
+                for other in players {
+                    let human = before.human(other).unwrap() && other != *player;
+                    proptest::prop_assert_eq!(state.human(other), Some(human));
+                }
+            }
+            // The check twice: the second changes nothing and tells nothing.
+            let mut once = state.clone();
+            check(&mut once, &rules);
+            let mut twice = once.clone();
+            proptest::prop_assert_eq!(check(&mut twice, &rules), []);
+            proptest::prop_assert_eq!(&twice, &once);
+            proptest::prop_assert_eq!(twice.state_hash(), once.state_hash());
+            for player in players {
+                if state.defeated(player).is_some() {
+                    check_out(&state, &rules, player);
+                }
+                for other in players {
+                    if state.team(player) == state.team(other) {
+                        let explored = |p| state.adventure().explored(p).unwrap();
+                        proptest::prop_assert_eq!(explored(player), explored(other));
+                    }
+                }
+            }
+        }
+    }
+}

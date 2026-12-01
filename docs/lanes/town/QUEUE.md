@@ -11,18 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T64** (queued, increment 7's second round; design note §136, §138; decision 251; its cut
-confirmed at its start): batch TWN-7, the survey's nine rows (`E09-hero-buildings.md` §14 but
-TWN-7-10): the specs `experiments/specs/E09-batch-7*.toml` and templates, the harness's reads (a
-hero's primary skills, experience and points, the sea points, the explored tiles, the raised
-counts, the treasury), the recipes, the runs, the scoring. Needs the original data and the client
-lane's harness (`cross-lane` in `h3-experiment` and `docs/experiments/README.md` with consent).
-
-**E09 T65** (queued, after T64): `shared/` (`cross-lane`): the five drafts
-(`docs/lanes/town/adr-drafts/*-increment-7.md`) applied with T64's verdicts, the glossary (the
-marks, the visit, the towns' sea points, the hide), `docs/06-security.md`'s lines (a team's lost
-tiles), `TWN-QUIRK-24`'s flag once row TWN-7-6 confirms it (the quirk flags 56).
-
 **E09 T66** (queued): the town part v11 (TWN-HBL-001; §122): the roles and parameters, the packs,
 the harvest where it writes them (`cross-lane`, the battle lane told).
 
@@ -72,6 +60,9 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   a seen town's Mage Guild level 1 `[15, 54, 41, 32, 37]` against `[5, 15, 41, 35, 0]`. Every
   lane's CI meets it by chance until the guilds' draws go through `hygienic_town` (your TRAPS, "A
   public draw under the hygiene property"). Not added to `proptest-regressions/tests/view.txt`.
+  A third seed, the same guild difference, in E10 T6's PR #1296 (CI run 46734882982, coverage):
+  `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
+  against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
 - 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
   build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read:
   GAM-1-8 (`experiments/results/E10-batch-GAM-1e.md`, `-run2.md`): Tan the computer besieged Red's

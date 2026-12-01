@@ -66,6 +66,18 @@ are computed before the seam (03-domain). The seam must change once for E04a and
    increment 4 progression (point 12), from increment 5 its movement and scouting (point 13), from
    increment 6 its artifact moves (point 14), from increment 7 its rewards (point 15); no context
    keeps its own copy, and no adventure profile seam copies them (E08 decision 5 withdrawn).
+   **From E09 increment 7** (TWN-NEC-001; the heroes' Necromancy rule HER-NEC-001 amended; E09
+   decisions 243, 245 (8), 249; design note `E09-design.md` §130) `h3_heroes::necromancy` takes a
+   derived input, **the towns' basis points**: `h3-game`'s sum of the `necromancy` role over the
+   ever-built sets of the hero's owner's towns (ADR-0028 point 2: the Necromancy Amplifier's
+   1 000, the Soul Prison's 2 000; an ally's town none), added to the share **only when the hero
+   has the Necromancy skill** (without it the Cloak's 0.30 alone: TD-36 the original's), **before
+   the cap** (10 000); confirmed by batch TWN-7's TWN-7-8 (E09 T64: the Cloak alone 0.30 beside
+   an own Amplifier, Basic Necromancy with two Amplifiers 0.30). The input is a plain number: the
+   crate knows no town, and nothing is an effect on the owner's heroes (decision 249). Read at a
+   battle's end (GAM-BAT-006; ADR-0017 point 11) and by the computer's estimate
+   (`computer/fight.rs`), both `cross-lane` (T69); its term in Q-0005's single-precision sum: T69
+   decides. No seam changes (`BattleOutcome` as today).
 3. **Effects are data.** Artifacts, skill levels and specialties carry a closed `HeroEffect` enum in
    content (Tier 3, like `Ability`, ADR-0012); the translation resolves them into a closed
    `BattleEffect` enum in contracts. Its morale and luck kinds and alignment groups carry their
@@ -230,7 +242,14 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        input. From increment 9 the sea points also add an input the adventure gives: its
        owner's **Lighthouses**, each owned one's points (500, the kind's; ADV-OWN-005), after the
        artifacts', never grown by Navigation (the original's `hero_max_land_movement` 0x4E4A18
-       adds the count × 500 last), saturating. The Castle's Lighthouse building (A-30) is E09's.
+       adds the count × 500 last), saturating. From E09 increment 7 the adventure adds **its
+       player's towns' sea points** (TWN-LHT-001; ADR-0016 points 1 and 4; E09 decisions 241,
+       245 (6), 250 call 4; design note `E09-design.md` §127) after the owned Lighthouses'
+       points, saturating: the adventure part's Lighthouse points times the towns with a standing
+       `lighthouse` building, every town of the map in `faithful`, the player's own in
+       `strict-fixed` (A-30 and T-30, `TWN-QUIRK-24`, `fix-optional`; T-30 confirmed by batch
+       TWN-7's TWN-7-6, E09 T64: 1 500 + 3 × 500 with a rival's and two neutral towns); the hero
+       model sees one more number.
     7. **Free boarding** (E08 increment 8): whether the hero wears an artifact type with
        `free_boarding` (or a combination holding one; the original tests the Admiral's Hat,
        `hero_wears_artifact` 0x4D91F0 with 136, so its two parts worn apart do not count). The
@@ -326,6 +345,20 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        the test and the `LearnSpell` changes. Batch TWN-5 confirmed it (E09 T44, survey
        `E09-guild.md` §21: TWN-5-2's Aurora taught the map's ban, T-18; TWN-5-3's visitor learned
        the shown spells and the Library's spares).
+    6. **A town's building visited once** (E09 increment 7; TWN-ONC-001; E09 decisions 239,
+       245 (2), (3), 246; design note `E09-design.md` §123, §124): the town's part names the role
+       (ADR-0028 points 2 and 5), the hero's side is point 12's pattern: a `visit_primary` gain is
+       `HeroChange::GainPrimary` (point 2: added and saturating at the core's `primary_max`,
+       ADV-QUIRK-13's fix, A-9's class); a `visit_experience` gain is the Learning Stone's
+       experience of point 15.3 (`learning_experience`: the amount × the Learning factor,
+       truncated, HER-EXP-001: 1 000, 1 050, 1 100, 1 150 for the Academy), then the levels that
+       follow (point 12; the scenario's level limit, 12.2, caps it, the mark still set). The
+       once-per-hero mark and the triggers are the adventure's and the game's (ADR-0016 point 1,
+       ADR-0017 point 10), confirmed by batch TWN-7 (E09 T64): TWN-7-1 the garrison hero then the
+       visitor, no gain at a capture or a Town Portal's arrival (TD-32); TWN-7-2 the Academy's
+       1 150 with Expert Learning, +1 at a build, the mark kept through dismissal and re-hire.
+       The Stables' 400 stays point 13.1's week input (the map's mark; batch TWN-7's TWN-7-3: at
+       once and on the land days, none at sea, cleared on day 8).
 
 16. **The day's income and spell points are `h3-heroes`' derivations** (E08 increment 9; pure
     functions of the details, the ruleset and explicit inputs; the game calls them at the day's
@@ -632,3 +665,10 @@ are computed before the seam (03-domain). The seam must change once for E04a and
   amended: the automatic Ballista's turn handed to a side the setup marks (`leave_question`,
   `Command::Automatic`, the Cancel's per-side bit); the arrow towers, the Tent and the Catapult
   stay automatic, as the reading found (`installation.md` §7.68).
+- 2026-12-01 (E09 T65 `shared/`; E09 decisions 239 to 254; `TWN-Q39` to `TWN-Q41`): points 2
+  and 13.6 amended and point 15.6 added for E09 increment 7, the buildings for heroes and the
+  map: the towns' basis points as a derived input of `h3_heroes::necromancy`, added only with
+  the skill (TD-36); the player's towns' sea points after the Lighthouses' (T-30's flag); a
+  town's building visited once through `GainPrimary` and the Learning Stone's experience.
+  Drafted in E09 T63 (design note `E09-design.md` Part I §123, §127, §130), accepted at
+  `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).

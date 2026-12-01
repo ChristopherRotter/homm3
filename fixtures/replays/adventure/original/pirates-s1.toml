@@ -1,0 +1,104 @@
+commands = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+    "2 end-turn",
+    "3 end-turn",
+    "4 end-turn",
+    "0 end-turn",
+    "1 end-turn",
+]
+checkpoints = [
+    "0x60aa4b4b84ecb7df",
+    "0xf6df6358dc775c38",
+    "0xd21a3b0fffa78ca1",
+]
+
+[replay]
+format = 33
+engine = "0.1.0"
+seed = "1"
+difficulty = 0
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x4d623c166cba313d"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0xc830faa47b612bfc"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 43
+adventure_state_hash_version = 31
+checkpoint_every = 10
+
+[map]
+path = "original-data/install/Maps/Pirates.h3m"
+hash = "0x9d4b4bba1b9e233f"
+import_version = 30
+
+[result]
+day = 7
+final_hash = "0x0730878d02e00050"
+
+[[players]]
+colour = 0
+human = true
+faction = "random"
+
+[[players]]
+colour = 2
+human = false
+faction = 7
+
+[[players]]
+colour = 4
+human = false
+faction = 6
+
+[[players]]
+colour = 5
+human = false
+faction = 2
+
+[[players]]
+colour = 6
+human = false
+faction = 0

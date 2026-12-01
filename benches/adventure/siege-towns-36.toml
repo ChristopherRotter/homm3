@@ -12,6 +12,7 @@ description = "the step that opens a siege in each of 16 games on the town map (
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-towns-36.h3m",
     "--workload",

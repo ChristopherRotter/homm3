@@ -176,12 +176,6 @@ epic   = "E16"
 # epic   = "E27"
 #
 # [[stub]]
-# id     = "CLT-STUB-11"
-# where  = "clients/crates/h3-view/src/shell/scenario/advanced.rs::Advanced"
-# reason = "The turn's duration of the advanced options (E27 M3 T3c2, decision 6; design section 27) is chosen with its bar and shown (turndur.txt's eleven texts) but no timer runs it: the engine has no turn timer and the hot seat's clock is E24 M5's. Lifted when the begin (M3 T6) hands it to the hot seat's clock"
-# epic   = "E27"
-#
-# [[stub]]
 # id     = "CLT-STUB-12"
 # where  = "clients/crates/h3-view/src/shell/scenario.rs::Scenario::begin"
 # reason = "Begin with a random map chosen (E27 decision 13, CLT-Q92; M3 T5b, design section 31) shows a notice in the client's words: the engine has no random map generator (the epic's non-goals), so the original's generation into random_maps (random_map_generate 0x5860E0, its window and its failures' messages) is not built, and Show Random Maps lists the client's own random maps, none. Lifted if a generator is ever planned"
@@ -190,7 +184,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-13"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
-# reason = "A game begun from the scenario screen (E27 decision 44, CLT-Q135 (a); M3 T6, design section 32) has its setup built and validated by the engine and kept (h3-client's begin::Game; h3-battle-client's until the shell's own crate, 2026-12-01), or a save loaded by the engine and kept (M4 T4b2, design section 40: save::Loaded), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: nothing hosts the game yet. Lifted by E24 M5 (the hot seat), which starts the game from the kept setup or state"
+# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) has its game loaded by the engine and kept (h3-client's save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: play takes no loaded game yet (a game begun from the scenario screen is played since E27's \"Begin calls play\", 2026-12-01). Lifted when play takes a loaded game (its entry for save::Loaded, and the engine's step that sets a loaded game's humans: E27 M5's prerequisites)"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
@@ -250,6 +244,20 @@ epic   = "E16"
 # id     = "MCL-STUB-16"
 # where  = "clients/crates/h3-map-client/src/records.rs::play"
 # reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Lifted with the record player taking a defended battle from the viewer's record as play shows it, or another answer then"
+# epic   = "E24"
+
+# MCL-STUB-17, a comment for the same reason; its marker `// stub: MCL-STUB-17` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-17"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
+# reason = "A visit of an object class the client builds no find for tells nothing in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp): no box, though the original shows the object's, the hero's gain (the Idol's `OnceMarkChanged`, the Camp's `HeroChanged` `GainPrimary`) on the panels only at the view's next start, the mouse-over's mark still 'not visited'. The facts are the record's; the boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a, the primary-skill objects), as the Temple's and the Star Axis' are"
+# epic   = "E24"
+
+# MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-18"
+# where  = "clients/crates/h3-map-client/src/paint.rs::live_walks"
+# reason = "The objects of tiles a walk reveals in play are drawn as the map file has them until the view's next start (E24 M5 T7b, design section 5.39, found in the window): a random monster as its template's placeholder ('MON 3', Judgement Day's Griffins in Blue's day-3 view), an object another human took still standing (the Griffins Blue beat on day 4, in Red's day-6 view). The engine's reveal names the revealed tiles' objects (`GameReveal`'s objects), which the live walks do not lay over the map's; a view's start takes the engine's. Lifted with a walk's reveal laying its objects over the map's (the record player's too)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
@@ -446,3 +454,9 @@ id     = "AI-STUB-26"
 where  = "crates/h3-game/src/computer/start.rs::buildable_now"
 reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5 #80, a slip): its resource demand (ai_resource_weights 0x428740) counts the Grail's building (26), which town_buildable_now 0x5C0F20 keeps while it is not built and not forbidden (its requirement mask is 0), at the cost building_cost 0x5C1080 reads past the faction's nine rows of special_building_costs 0x6A82DC: the next faction's building 17 (the Castle's the Rampart's Mystic Pond, 2 of each resource and 2 000 gold), the Conflux's superseded_buildings 0x6A8BB8's first row (1 ore, 3 crystal, 7 gold; both observed). The engine's demand leaves the Grail's building out: the town pack does not carry the original's building ids that the cost's row needs (the user, AI-Q45: stubbed); lifted in increment 3 (the towns), whose builds key on those ids"
 epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-27"
+where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
+reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
+epic   = "E09"

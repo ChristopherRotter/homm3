@@ -806,6 +806,36 @@ fn a_battles_setup_carries_the_difficulty_the_human_sides_colours_and_sexes() {
     assert_ne!(hash(&other), hash(&setup));
 }
 
+/// GAM-END-008 (E10 T6a, design note §14): a battle started after the host handed red over reads
+/// its cleared flag: red's side is a computer's (BAT-MOR-004's human side), blue's still human.
+// covers: GAM-END-008, GAM-BAT-010
+#[test]
+fn a_battle_after_a_hand_over_takes_the_colour_for_a_computers() {
+    let rules = rules();
+    let mut game = GameState::new(&rules, &three_players(), 5).unwrap();
+    let hand_over = GameCommand::System(SystemCommand::HandOver { player: RED });
+    apply(&mut game, &rules, Actor::System, hand_over, &mut Vec::new()).unwrap();
+    assert_eq!(game.human(RED), Some(false));
+    let before = game.clone();
+    apply(
+        &mut game,
+        &rules,
+        Actor::Player(RED),
+        attack(),
+        &mut Vec::new(),
+    )
+    .unwrap();
+    let battle = game.battle(RED).unwrap().state();
+    assert!(!h3_battle::computer::human(battle, BattleSide::Attacker));
+    assert!(h3_battle::computer::human(battle, BattleSide::Defender));
+    let mut stream = before.stream(RED);
+    let seed = stream.next_u64();
+    let expected = expected_setup(&before, &rules, stream.next_u64());
+    assert_eq!(expected.human, [false, true]);
+    let started = BattleState::start(rules.battle(), &expected, seed, &mut Vec::new()).unwrap();
+    assert_eq!(battle, &started);
+}
+
 // covers: GAM-BAT-001
 #[test]
 fn the_obstacles_follow_the_tile_under_adv_quirk_5() {

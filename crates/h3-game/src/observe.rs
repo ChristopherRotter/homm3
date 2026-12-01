@@ -786,8 +786,9 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::LastTownLost { player: owner }
         | GameEvent::DaysLeft { player: owner, .. }
         | GameEvent::TimedEventFired { player: owner, .. } => (owner == player).then_some(*event),
-        // rule: GAM-END-003, GAM-END-007
+        // rule: GAM-END-003, GAM-END-007, GAM-END-008
         GameEvent::PlayerDefeated { .. }
+        | GameEvent::PlayerHandedOver { .. }
         | GameEvent::GameOver { .. }
         | GameEvent::TurnEnded { .. }
         | GameEvent::DayStarted { .. }
