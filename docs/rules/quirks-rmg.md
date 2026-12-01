@@ -186,7 +186,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Sources: code reading (survey §2.4)
 - Flag: `quirk.rmg.pile_unguarded`
 - Defaults: faithful = on, fixed = off
-- Regression test: when step 10 is ported
+- Regression test: the `faithful` side since E14 T5d (`h3-rmg`'s `a_pile_without_a_fitting_monster_stays_unguarded`; the point `Pile::build` in `treasures.rs`); the flag and its other side at T5e
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-16 — Generated Witch Huts' 16-bit skill mask
@@ -239,14 +239,14 @@ Known differences between the original's random map generator (GOG Complete's `H
 
 ### RMG-QUIRK-20 — A pile's box one cell past its zone
 - Class: fix-optional (the user, 2026-11-24, T1c2)
-- Context / rules affected: step 10, `rmg_pile_place_in_zone` 0x5470D0; survey §2.4
+- Context / rules affected: step 10, `rmg_pile_place_in_zone` 0x5470D0; survey §2.4. E14 T5d's reading: both boxes' greatest are already + 1 (`rmg_zone_bounds_compute` 0x53BC40, `rmg_pile_bounds_compute` 0x535DF0), so the box ends at the zone's greatest cell at most and as read `faithful` equals the intended; to be settled with the flag at T5e
 - Original behavior: the pile's offsets run to the zone's maximum + 1 − the pile's size, so its box may end one cell past the zone's; the fit test still applies.
 - Intended/expected behavior: the box inside the zone's.
 - Impact: gameplay-altering (minor)
 - Sources: code reading (survey §2.4)
 - Flag: `quirk.rmg.pile_box_past_zone`
 - Defaults: faithful = on, fixed = off
-- Regression test: when step 10 is ported
+- Regression test: the `faithful` side since E14 T5d (`h3-rmg`'s `the_offsets_keep_the_box_in_the_zones_box`; the point `Pile::place_in_zone` in `treasures.rs`); the flag at T5e
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-21 — Cosmetic: the painters' pictures, rivers under objects, the description
@@ -402,9 +402,10 @@ Reproduced in every profile, no flag (the user, 2026-11-24, T1c2: group E of the
 |---|---|---|
 | T4c: beside a wall, water of no zone loses bit 27 (kept free) with the walled cell's other 3×3 empties | whether a later step reads it there (steps 11 to 13): deferred to increment 6 (the user, 2026-11-30, E14 decision 19) | §2.3 |
 | T4c: a zone's enclosed free pockets become joined regions of their own, with no path to the rest of the zone | whether a later step places objects there (no hero can reach them): deferred to increment 7's census (decision 19) | §2.3 |
-| T5a: the pile ring lists a cell in a one-cell notch up to 4 times, and the guard's `rand() %` (0x5353B9) counts the repeats | as read or fixed: the guard's cell and the stream, probably in most guarded piles; the user's classification before T5d | §2.4 |
-| T5a: the ring's repeats add open-to-closed changes in `rmg_map_outline_clear`'s test: an offset that cuts nothing apart can be refused | how often (T5d measures on the corpus): the offsets kept, the draw, a pile placed elsewhere or not at all | §2.4 |
-| T5a: `rmg_pile_fits_at` does not test the way-in cell's zone: a pile can open into a neighbouring zone | how often (T5d measures); a pile of zone A entered from zone B | §2.4 |
+| T5a: the pile ring lists a cell in a one-cell notch up to 4 times, and the guard's `rand() %` (0x5353B9) counts the repeats | as read or fixed: the guard's cell and the stream, probably in most guarded piles; the user's classification before T5d (ported as read: `treasures.rs`'s `Pile::guard`, its draw) | §2.4 |
+| T5a: the ring's repeats add open-to-closed changes in `rmg_map_outline_clear`'s test: an offset that cuts nothing apart can be refused | how often (T5d measures on the corpus): the offsets kept, the draw, a pile placed elsewhere or not at all (ported as read: `treasures.rs`'s `Pile::fits_at`, its `outline_clear`) | §2.4 |
+| T5a: `rmg_pile_fits_at` does not test the way-in cell's zone: a pile can open into a neighbouring zone | how often (T5d measures); a pile of zone A entered from zone B (ported as read: `treasures.rs`'s `Pile::fits_at`, its way in) | §2.4 |
+| T5d: `rmg_pile_guard_place` frees the cells round the guard's cell less the last treasure's entrance offsets (0x535405 reads the template the marks' loop left in a register, not the monster's) and records that cell as the guard's entrance, which `rmg_pile_fits_at` keeps in 1..W − 2 and away from monsters: after a treasure entered off its anchor the freed cells (so the marks left to become obstacles, the ring, the box) are shifted | how often (a census: the last treasure's template's entrance offsets not (0, 0)); ported as read (`treasures.rs`'s `Pile::guard`) | §2.4 |
 | T5c: a creature reward's count is its level's budget over its AI value: the Azure Dragon (132, AI 78 845) and the Crystal Dragon (133, 39 338), level 7 against 27 000, count 0 in AB and SoD, so a Pandora's Box or seer hut of 0 dragons is a generator, valued 0 (a seer hut's (0 − 4000) / 3 = −1333) | whether step 10's bands admit a 0-count reward (T5d measures); the user, 2026-12-01, decision 20 | §2.1 |
 | T5d: a pile whose fill totals 0 (a first object of value 0, possible only for a target below 4) is no pile: `rmg_pile_build` returns false without releasing or deleting its objects (their prototypes' use counts stay raised, so their templates may be written; a prison's hero stays drawn), the next build drops them. **Never with the shipped bands (every low 100 or more)** | whether a band can ask for so little (a census of other templates) | §2.4 |
 | T3b: the borders' edge walk draws straight to the re-entry point whenever it shares x or y with the current point, also across the map: a cell whose one side on the map is axis-aligned gets a straight chord over its jagged side, in both zones' ids; the cells between are reached by no fill (water on level 0, rock on level 1, as read). **T3d: never in the corpus** | cosmetic or a fix, once a census shows it (increment 7's census, E14 decision 11) | §2.2 |

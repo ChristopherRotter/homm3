@@ -1531,20 +1531,26 @@ exhausted when one pick's six tries all fail; the step ends when every band is.
   `rmg_pile_fill` (any type for the first object only; constant allowed; the pile's density flag;
   no point) and the Keymaster's Tent's and seer hut's replacements (v to 1.5 v; neither byte; no
   filter; the removed object's position).
-- **The guard** (`rmg_pile_build`): none when the zone's strength is 0; else the guard value of the
-  pile's total (index as for mines) and, when 2000 or more, `rmg_guard_monster_create`; no monster:
-  the pile stays unguarded. `rmg_pile_guard_place` marks the empty cells before each entrance (bit 26;
-  their 3 × 3 loses bit 27), keeps the ring's cells among them (its repeats too: "The pile ring"
-  below) where the monster fits (one of its entrance's neighbours open), draws one, places the
-  monster and frees its entrance's 8 neighbours (not those of bit 26 for a Border Guard) and one or
-  three cells beyond each when unmarked; none: the pile is refused.
+- **The guard** (`rmg_pile_build`; ported in T5d, `h3-rmg`'s `treasures.rs`): none when the zone's
+  strength is 0; else the guard value of the pile's total (index as for mines) and, when 2000 or
+  more, `rmg_guard_monster_create` (the zone generator's town type +0x4); no monster: the pile stays
+  unguarded. `rmg_pile_guard_place` marks the empty cells before each entrance (all 8 with settings
+  +1, else W, SW, S, SE, E; passable, not rock, no entrance: bit 26, their 3 × 3 loses bit 27),
+  keeps the ring's cells among them (its repeats too: "The pile ring" below) where the monster fits
+  (one of its entrance's neighbours open), draws one, places the monster and frees the 8 neighbours
+  of **that cell less the last treasure's entrance offsets** (T5d: 0x535405 reads them from the
+  register the marks' loop left, the last treasure's template, never the monster's; recorded as the
+  guard's entrance +0x4C, +0x50; not those of bit 26 for a Border Guard) and one or three cells
+  beyond each when unmarked; none: the pile is refused (its objects released, the monster deleted).
 - **Placing it** (`rmg_pile_place_in_zone`): per offset that keeps the pile's box in the zone's (rows
-  outer), the zone cell under the pile's box centre must be in the zone with an object distance of at
-  least r, and `rmg_pile_fits_at` true: every footprint free on the map, the guard's 3 × 3 holding no
-  monster, the last object's entrance (the guard's) beside a free ring cell (bit 23) over a map cell
-  kept free (bit 27; water exactly in a water zone; its zone not tested), `rmg_map_outline_clear` over
-  the ring, no pile cell without bit 27 over a map entrance (bit 22). **The farthest such offset
-  from the objects** (ties: one drawn). `rmg_pile_commit` places the objects through slot 1, makes
+  outer; both boxes' greatest are + 1, so the box ends at the zone's greatest cell at most, T5d),
+  the zone cell under the pile's box centre must be in the zone with an object distance of at
+  least r and of the greatest so far (unsigned), and `rmg_pile_fits_at` true: every footprint free
+  on the map, the guard's recorded entrance in 1..W − 2 × 1..H − 2 and its 3 × 3 holding no
+  monster's entrance, the last object's entrance (the guard's, from its own template) beside a free
+  ring cell (bit 23) over a map cell kept free (bit 27; water exactly in a water zone; its zone not
+  tested), `rmg_map_outline_clear` over the ring, no pile cell of the box without bit 27 over a map
+  entrance (bit 22). **The farthest such offset from the objects** (ties: one drawn). `rmg_pile_commit` places the objects through slot 1, makes
   map obstacles under the pile's cells of bit 26 (the marked entrance cells the guard does not
   cover: **the guard is the only way in**), takes bit 27 off the map cells under the pile's non-free
   empty cells, then calls each object's slot 2.
@@ -1742,7 +1748,13 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   would fill with obstacles.
 - `rmg_obstacle_fill_from`'s SoD test (types 222 and on) refuses none of the 45 types.
 - `rmg_pile_place_in_zone` lets the pile's box end one cell past the zone's (its offsets run to the
-  zone's max + 1 − the pile's); the fit test still applies.
+  zone's max + 1 − the pile's); the fit test still applies. *(T5d: both maxima are already + 1,
+  `rmg_zone_bounds_compute` 0x53BC40 and `rmg_pile_bounds_compute`, so the box ends at the zone's
+  greatest cell at most: as read RMG-QUIRK-20 changes nothing; for T5e.)*
+- *(T5d, not classified yet.)* `rmg_pile_guard_place` frees the cells round the guard's cell less
+  the last treasure's entrance offsets (0x535405, a register the marks' loop left) and records that
+  cell as the guard's entrance, which `rmg_pile_fits_at` keeps off the map's edge and away from
+  other monsters; after a treasure whose entrance is not its anchor the freed cells are shifted.
 - *(T5a, not classified yet.)* The pile ring lists a cell once per pass of the walk (a cell in a
   one-cell notch or gap twice, up to four times): `rmg_pile_guard_place`'s draw (0x5353B9) is
   `rand() %` the guard cells with their repeats, so such a cell weighs double (or more) and the
@@ -2718,9 +2730,9 @@ Limits: each resource to its first failure; a mine without a site dropped.
 | RMG-TRS-003 | Fill: first object t/4..t, its anchor at ((16 + w) / 2, (16 + h) / 2) untested (3 tries); while short and the rest ≥ 1500 or ≥ half, rest/4..5rest/4, its entrance on a neighbour of an earlier entrance (per object, from the last neighbour down: 8, or SW, S, SE; repeats kept), its anchor in w + 2..12 × h + 2..12 (every body in 3..12), `rmg_pile_site_fits` (bit 22 tests); 3 null in a row (afresh after a failure) or 3 failed (released, deleted) end it. Then the box: min and max + 1 of the cells not free (bit 22, no 25, rock or no 27; none: 32000, −32000). *(T5d: a total 0 is no pile)* | per object TRS-004, -005; then 0x535B31 %positions | §2.4 |
 | RMG-TRS-004 | Candidates in generator order, tested: settings (+0 set, +2 clear refuse unless any type), constant test (unless allowed), map and zone counts under the limits, value ≥ 0 and in [min, max]; then a prototype drawn for type, subtype, terrain; at a point the footprint free (flag set); density filter d = value / occupied cells: below 3B/4 refused, B < 3d/4 empties the list (B = d; B the last such d, 0 at first). *(QC: a draw per candidate; running best)* | per candidate 0x546154 | §2.4 |
 | RMG-TRS-005 | rand % the kept densities, the first at which the remainder less the densities so far turns negative; its value read again; created with the drawn prototype (OBJ-005). Constant test (no huts, tents) only for TRS-009/010's replacements. | 0x546489 %densities; OBJ-005's | §2.4 |
-| RMG-TRS-006 | The ring (only while empty): from the cell above the first cell (row-major) not free, a right-hand walk of orthogonal steps (right, straight, left, back; off the pile counts free), each cell listed as entered, until back at the start: the outside free cells round that cell's 8-group, clockwise, once per pass (a notch cell up to 4 times). Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: the ring round the objects; the entrances' neighbours marked (bit 26; their 3 × 3 lose 27); the ring's marked cells where the monster fits kept, order and repeats kept; one drawn; its neighbours freed; box and ring again. No monster: unguarded, the ring at the end. No cell: refused. Every ring cell gets bit 23. *(QC: unguarded; repeats weigh the draw)* | CON-021's; 0x5353B9 %cells with repeats | §2.4 |
-| RMG-TRS-007 | Placing: offsets keeping the box in the zone's; centre cell in the zone at distance ≥ r; the fit: footprints free on the map; the guard's entrance in 1..W − 2 × 1..H − 2, its 3 × 3 without a monster's entrance; the last entrance (the guard's) beside a ring cell (bit 23) whose map cell is water as the zone, free and kept (zone untested); OBJ-011's arc test over the ring (offset as position, kept; object flag: all settings +2, unguarded); no pile cell without bit 27 over a map entrance; the farthest, ties drawn. *(QC: box may pass the zone's by one; repeats refuse; way in from another zone)* | 0x5472F0 %farthest | §2.4 |
-| RMG-TRS-008 | Commit: objects placed, obstacles under the pile's bit-26 cells (only through the guard), bit 27 off under its non-free empties; each object's placed hook in order. | the hooks' | §2.4 |
+| RMG-TRS-006 | The ring (only while empty): from the cell above the first cell (row-major) not free, a right-hand walk of orthogonal steps (right, straight, left, back; off the pile counts free), each cell listed as entered, until back at the start: the outside free cells round that cell's 8-group, clockwise, once per pass (a notch cell up to 4 times). Guard: none at zone strength 0; value of the total (MIN-005's index) ≥ 2000: the ring round the objects; the entrances' neighbours marked (bit 26; their 3 × 3 lose 27); the ring's marked cells where the monster fits kept, order and repeats kept; one drawn; the neighbours of that cell less the last treasure's entrance offsets freed (bit 27; beyond: 1 or 3 unmarked cells) and recorded as the guard's entrance; box and ring again. No monster: unguarded, the ring at the end. No cell: released, refused. Every ring cell gets bit 23. *(QC: unguarded; repeats weigh the draw; T5d: the freeing's stale offsets)* | CON-021's; 0x5353B9 %cells with repeats | §2.4 |
+| RMG-TRS-007 | Placing: offsets keeping the box in the zone's; centre cell in the zone at distance ≥ r; the fit: footprints free on the map; the guard's entrance in 1..W − 2 × 1..H − 2, its 3 × 3 without a monster's entrance; the last entrance (the guard's) beside a ring cell (bit 23) whose map cell is water as the zone, free and kept (zone untested); OBJ-011's arc test over the ring (offset as position, kept; object flag: all settings +2, unguarded); no pile cell without bit 27 over a map entrance; the farthest (unsigned, from r), ties drawn. *(QC: box may pass the zone's by one, T5d: not as read; repeats refuse; way in from another zone)* | 0x5472F0 %farthest | §2.4 |
+| RMG-TRS-008 | Commit: objects placed (slot 1, the offset's level), then on land map cells passable, no entrance, not pending under pile cells passable, no entrance, without bit 27: bit 27 off, obstacles (bit 26) under the pile's bit-26 cells (only through the guard); each object's placed hook in order (a tent's, a quest artifact's; the rest none). | the hooks' | §2.4 |
 | RMG-TRS-009 | A tent: its colour's Border Guard, next colour; a pile of 1.5 × its value behind it in a near zone; fails: tent removed, an object v..1.5v there. Chains. *(QC: removed, not deleted: template still written)* | fill, guard cell, TRS-011's, offset | §2.4 |
 | RMG-TRS-010 | A quest artifact: treasure artifacts 0–143 free (< 20 left blocks huts), one drawn; the hut alone in a near zone; +0xF58 to the next seer prototype; fails: replaced, hut deleted. *(QC: 0–143 every version)* | 0x54B511 %free; TRS-011's; offset | §2.4 |
 | RMG-TRS-011 | Near zones: keys 10 × hops + rand % 10, a neighbour 1000 + rand % 10, drawn per zone in order; not this, junctions, water; ≤ 2000; tried by key. *(QC: neighbours last)* | per zone 0x54B366 or 0x54B382 %10 | §2.4 |
