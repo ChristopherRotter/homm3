@@ -24,7 +24,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - `computer-turns-towns-36` is lane-only and counts inside `h3_game::computer::choose`, which
   reads the adventure state and `h3_heroes::primary_skills`: a `POLICY_VERSION` bump or a drift
   from `master` moves it (re-baseline, naming the cause). `h3 ai computer --checked true` asks
-  each command twice: never in the workload.
+  each command twice: never in the workload. It is lane-only, so CI never runs it: after another
+  lane's merge, run it before trusting it (E10 T4's game end broke it unseen until E31 T3). A
+  game of `h3_sim::computer::play` is built `.endless()` (E10 decisions 26, 27): an ended game
+  leaves `choose` nothing to play and reports `Stalled`.
 - A `Memory` is the host's, one per computer player, never the game's: a host that rebuilds a
   game (a load, a replay) starts it empty (its turn restarts; ADR-0030 point 5).
 - The turn's start runs one computer search per enemy hero (the threat fold, `start.rs`; since
