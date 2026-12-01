@@ -522,7 +522,8 @@ fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its
 fn the_record_lists_the_turn_s_events_and_changes_no_command_or_memory() {
     let rules = fixture::rules();
     let pile = object(&rules, "t:pile", p(3, 0));
-    let game = || fixture::game(&rules, vec![pile.clone()], |s| s.heroes.truncate(1));
+    // E10 T4 (decisions 26, 27): the fixtures' switch keeps the turn going past the first check.
+    let game = || fixture::game(&rules, vec![pile.clone()], |s| s.heroes.truncate(1)).endless();
     let (mut plain, mut recorded) = (game(), game());
     let mut unrecorded = Memory::new();
     let played = red_turn(&mut plain, &rules, &mut unrecorded);
