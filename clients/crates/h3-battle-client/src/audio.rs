@@ -123,7 +123,8 @@ pub struct Library {
     /// The battle's own sounds by cue, upper-cased: the tent's heal (E17 M3 T3b), a resisted
     /// spell's and the cast spells' (E17 M3 T7b-1).
     named: BTreeMap<Sound, String>,
-    /// The buttons' press sample, upper-cased (E17 M6 T4a: the combat options dialog's).
+    /// The buttons' press sample, its archive name ([`stem`]; E17 M6 T4a: the combat options
+    /// dialog's).
     button: String,
 }
 
@@ -172,7 +173,7 @@ impl Library {
             .chain(std::iter::once(&start))
             .chain(named.values())
             .map(|n| n.to_ascii_uppercase())
-            .chain(std::iter::once(button.to_ascii_uppercase()))
+            .chain(std::iter::once(stem(button)))
             .collect();
         wanted.sort_unstable();
         wanted.dedup();
@@ -197,7 +198,7 @@ impl Library {
             took: 0,
             voices,
             named,
-            button: button.to_ascii_uppercase(),
+            button: stem(button),
         })
     }
 
@@ -275,9 +276,19 @@ pub fn lengths(
     Ok(library.lengths())
 }
 
+/// A sample's name as the sound archives name it (`button.wav` → `BUTTON`): upper-cased, its
+/// `.wav` left out. `SndArchive::find` compares whole names and the archives' entries carry no
+/// extension, so the layout's `[options] sound = "button.wav"` found nothing and the combat
+/// options dialog's buttons pressed silently (the map-client lane's report, 2026-11-23).
+#[must_use]
+pub fn stem(name: &str) -> String {
+    let upper = name.to_ascii_uppercase();
+    upper.strip_suffix(".WAV").unwrap_or(&upper).to_owned()
+}
+
 /// The sound archives' entries `wanted` (upper-cased), decoded; a missing or undecodable one
 /// noted in `lines`.
-pub(crate) fn clips(
+pub fn clips(
     install: &Path,
     wanted: &[String],
     lines: &mut Vec<String>,
@@ -1002,11 +1013,7 @@ fn stops_on(c: &Channel, cue: &Cue) -> bool {
 
 /// The MP3 `stem` of the installation's `MP3` folder (found ignoring case), decoded; none, noted in
 /// `lines`, when it is missing or holds no audio.
-pub(crate) fn mp3(
-    install: &Path,
-    stem: &str,
-    lines: &mut Vec<String>,
-) -> Result<Option<Music>, String> {
+pub fn mp3(install: &Path, stem: &str, lines: &mut Vec<String>) -> Result<Option<Music>, String> {
     let file = format!("{stem}.mp3");
     match find_ci(install, "MP3").and_then(|d| find_ci(&d, &file)) {
         Ok(path) => {
@@ -1102,6 +1109,37 @@ pub(crate) mod tests {
         let music = (&tunes[..], kept);
         let library = Library::load(install, (opening, "BUTTON"), sounds, music, &mut lines);
         (library.unwrap(), lines)
+    }
+
+    #[test]
+    fn the_button_sample_is_looked_up_by_the_archives_name() {
+        // The map-client lane's report (2026-11-23): the layout names the combat options dialog's
+        // press sample `button.wav`, the archives' entry is `BUTTON`.
+        assert_eq!(stem("button.wav"), "BUTTON");
+        assert_eq!(stem("BUTTON"), "BUTTON");
+        assert_eq!(stem("LoopAnim.wav"), "LOOPANIM");
+        let install = bare_install("button-stem");
+        let mut lines = Vec::new();
+        let opening = h3_view::sound::opening(1);
+        let sounds = (Voices::default(), BTreeMap::new());
+        let (tunes, kept): (&[Tune], Kept<'_>) = (&[], &|_| false);
+        let music = (tunes, kept);
+        let library = Library::load(
+            install.as_path(),
+            (opening, "button.wav"),
+            sounds,
+            music,
+            &mut lines,
+        );
+        assert_eq!(library.unwrap().button, "BUTTON");
+        let missing = lines
+            .iter()
+            .find(|l| l.starts_with("sound: not found: "))
+            .unwrap();
+        assert!(
+            missing.contains("BUTTON") && !missing.contains(".WAV"),
+            "{missing}"
+        );
     }
 
     #[test]

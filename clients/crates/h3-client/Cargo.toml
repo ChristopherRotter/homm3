@@ -1,0 +1,40 @@
+[package]
+name = "h3-client"
+description = "The game shell (E27): the main menu and every screen outside play, a game's begin and the saves, on top of the battle client (and, from E27's next task, the map client's play), and the `h3-client` command line over it, the player's program (E24 M5 T2b's agreement)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The battle client's adapters the shell draws and sounds with (the archives, the string catalogue,
+# the window's key table, the sound, the scenario screen's maps and the game's rules).
+h3-battle-client.workspace = true
+# The scene model (pure): the shell's screens (`h3_view::shell`).
+h3-view.workspace = true
+h3-assets.workspace = true
+# The start's clips (E27 M2 T1, T5a): Smacker, and Bink where a clip is one.
+h3-smacker.workspace = true
+h3-bink.workspace = true
+h3-formats.workspace = true
+h3-render.workspace = true
+# The window (through the platform adapter).
+h3-sdl.workspace = true
+# What both viewers share: the dialogs' input, the key table, the string catalogue.
+h3-ui.workspace = true
+# A game's begin (E27 M3 T6): a map's import, the engine's setup and its validation.
+h3-content.workspace = true
+h3-contracts.workspace = true
+h3-files.workspace = true
+h3-game.workspace = true
+h3-map.workspace = true
+# A saved game (E27 M4 T3b): the engine's adventure replay beside the client's table.
+h3-sim.workspace = true
+serde.workspace = true
+toml.workspace = true
+# The scenario screen's background drawn at random (E27 M3 T1a).
+getrandom.workspace = true
+
+[lints]
+workspace = true

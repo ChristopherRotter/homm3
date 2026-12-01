@@ -52,7 +52,7 @@ pub struct Game {
 /// no setup, so no map of the harness's own reaches the begin).
 #[must_use]
 pub fn map_path(install: &Path, file: &str) -> PathBuf {
-    install.join(crate::maps::MAPS).join(file)
+    install.join(h3_battle_client::maps::MAPS).join(file)
 }
 
 /// The map at `path`, read whole.
@@ -133,7 +133,9 @@ mod tests {
             || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../original-data/install"),
             PathBuf::from,
         );
-        dir.join(crate::maps::MAPS).is_dir().then_some(dir)
+        dir.join(h3_battle_client::maps::MAPS)
+            .is_dir()
+            .then_some(dir)
     }
 
     const NONE: Record = Record {
@@ -166,7 +168,7 @@ mod tests {
     /// alone is refused, not made human.
     #[test]
     fn a_human_record_takes_only_a_colour_a_human_may_play() {
-        let rules = crate::maps::rules().unwrap();
+        let rules = h3_battle_client::maps::rules().unwrap();
         let mut map = fixture("e08-duel-36.h3m");
         let imported = h3_map::import(&map, &rules).unwrap();
         let first = imported.players.iter().find(|p| p.human).unwrap().colour;
@@ -200,7 +202,7 @@ mod tests {
         let Some(install) = staged() else {
             return;
         };
-        let rules = crate::maps::rules().unwrap();
+        let rules = h3_battle_client::maps::rules().unwrap();
         let map = read(&map_path(&install, "Arrogance.h3m")).unwrap();
         let mut records = [NONE; 8];
         records[0] = Record {
