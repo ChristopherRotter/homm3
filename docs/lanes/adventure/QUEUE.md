@@ -21,6 +21,19 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "adventure": hard CT-33 to CT-37, CT-44 to CT-46,
+  CT-48, CT-50 to CT-62, CT-65; soft CT-38 to CT-43, CT-47, CT-49, CT-63; port CT-64 (O1
+  accepted); §3, the town tree as lines and steps in every context (O2 accepted); O4 accepted
+  (an unknown map format or object class is refused, never skipped: CT-44, CT-59, CT-60); L5, L6,
+  L7. Fixed with your current work (Q60 decision 4).
+  (b) **Informational:** `h3-files/src/adventure/` changed in E18 T4 (`cross-lane`):
+  `load_rules_setup` compiles the core once from a `RulesetSetup` and the parts on it; the
+  adventure replay file writes `[replay.options]` when an option differs, and its header's pack
+  order replays as the ranking.
+  (c) **Profile-only compiles:** `h3-pack-adventure`'s compile, and `h3-adventure/src/testing.rs`
+  (test fixtures, fine as they are). The adventure part's `SwitchRegistry` (context
+  `adventure`) comes with its first switch.
 - 2026-12-01 (the map-client lane, E24 M5 T6e2, **MCL-Q85**; **yours: a fact for a bank's
   win**): a creature bank's win (ADVEVENT 34, `bank_battle_reward` 0x4ABDC0) names the strongest
   guard beaten (by its AI value), which no event or view tells the map client (it shows the word

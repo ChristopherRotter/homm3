@@ -114,3 +114,26 @@ The full record of each done task (the epic file keeps one line per task).
   compile error; the hash unchanged without switches; `h3-pack`'s `[[switch]]` with an
   `options.toml`.
 
+## T6 — Closure (2026-12-01, `shared/e18-t5`)
+
+- **ADR-0006 amended** (the setup's ranking, overrides by independent packs, game options,
+  switches, always compiled in) and **ADR-0007** (profiles set flags only; a variant subsumes
+  flags). ADR-0031's working-detail comment points to the code's docs.
+- **The inboxes** (one item per lane): battle (its count rows, `packs/README.md` for the
+  ranking, `options.toml` and `[[switch]]`, the scenario's `ranking` and `options` into
+  `ScenarioDef`, its profile-only compiles in `h3-cli` and `h3-ffi`, E11's T4 to ADR-0031 point
+  4), adventure, town (CT-1 with CT-66 as a `shared/` PR), rmg, ai, server (the protocol's part
+  of point 6: the ranking and the options in the manifest and the lobby, `h3-server`'s
+  profile-only compiles), hota and wog (E18's block lifted; the wog draft amended by the lane).
+  Exit criterion 1's "the wog draft and E11 point to it" is theirs, from these items.
+- **The design note** `docs/epics/E18-design.md` is deleted: what was built is in this log and
+  the code's docs (`h3_pack::parse_options`, `h3-pack`'s module doc, `h3-content`'s
+  `switches.rs`, `options.rs`, `setup.rs`); what is unbuilt (the parts' registries, the editions'
+  rows) is in the lanes' items.
+- **The process:** T3 and T4 ran in parallel as worker sub-agents against the design note, T5
+  stacked on both; each PR squash-merged in turn, the next rebased with `--onto` past the
+  squashed commits. Two catches: the clients' lockfile (`h3-files`' new dependencies; CI's
+  Clients job) and the parts' adapters compiling the core from a profile only (resolved by
+  `h3-files` compiling the core once).
+- **Closing checkpoint** (the user, 2026-12-01): E18 closes with this pull request.
+

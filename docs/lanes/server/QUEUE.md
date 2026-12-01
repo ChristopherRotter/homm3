@@ -12,6 +12,15 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "server": hard CT-109; soft CT-110 to CT-118; §3 (the
+  wire addresses a dwelling by line and step, O2). Fixed with your current work (Q60 decision 4).
+  (b) **The protocol's part of ADR-0031 point 6:** a game's setup carries the packs' **ranking**
+  and the **game options**; the manifest and the lobby (`h3-protocol`) record the ranking (as the
+  packs' load order) and only the options that differ from their defaults; the server validates
+  a setup through `Ruleset::compile_setup` (its `CompileError`s refuse it). `h3-server` compiles
+  with a profile only: `record.rs:77` (a replay: use `h3-files`' `ReplayDoc::setup()`),
+  `game.rs:288` and `whole.rs:116` (new games).
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **in your paths, mapped; for your review, and yours to mark seats later**):
   **protocol v93**: the command `Automatic { ask_no_more }`, the rejections `AutomaticOnly` and
