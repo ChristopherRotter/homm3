@@ -3265,7 +3265,9 @@ fn war_machine_rows_parse_and_compile() {
         Err(BattlePackError::Key(_))
     ));
     assert!(matches!(
-        parse_pack(&row("creature = \"bolt_thrower\"\nposition = [3, 5]\nslot = 1")),
+        parse_pack(&row(
+            "creature = \"bolt_thrower\"\nposition = [3, 5]\nslot = 1"
+        )),
         Err(BattlePackError::Syntax(_))
     ));
     assert!(matches!(

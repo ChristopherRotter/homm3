@@ -16,8 +16,9 @@ const BASE: u64 = 100;
 /// A percentage's divisor.
 const PERCENT: u64 = 100;
 
-/// The highest spell level (the Protections' and Magic Mirror's limit, 5).
-const MAX_LEVEL: u8 = 5;
+/// The highest spell level (the Protections' and Magic Mirror's limit, 5; the content's, E18's
+/// CT-15).
+const MAX_LEVEL: u8 = h3_content::MAX_SPELL_LEVEL;
 
 impl View<'_> {
     /// A protection's value (0x4387C0; BAT-AI-016) for stack `s` against the threat `e` over
