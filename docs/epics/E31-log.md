@@ -1189,3 +1189,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   packages' `original_data` examples (the rmg and town lanes' notes: `h3-sim`'s sweep took about an
   hour in every lane's local verify), the README's row, the workload's row in `benches/README.md`,
   ADR-0030's notes on points 4 and 6.
+- **The workload repaired:** the scoped verify's bench-check found `computer-turns-towns-36` failing
+  on `master` (`Stalled { day: 7 }`): since E10 T4 the town map's games end on day 7 and the
+  computer has nothing to play after `GameOver`; the lane-only workload never runs in CI. `h3 ai
+  computer` builds its games `.endless()` as `h3-sim`'s example does (E10 decisions 26, 27): 224
+  turns and 6 080 commands as at T2j, 20 187 064 388 Ir (+1.18 % on T2j's baseline, the drift of
+  the merges since; not re-baselined). `TRAPS.md` says so.

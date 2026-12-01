@@ -81,7 +81,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   uncommitted), gone before the end: T3g stages it again. One `AskUserQuestion` round (AI-Q46);
   the cut measured from the address map's sizes. Also the shared PR #1283 (the original-data step
   by scope, the rmg and town lanes' notes), E10 T4's two stale comments, the inbox trimmed to the
-  archive (39 to 19 KB). The VM restarted once during the setup.
+  archive (39 to 19 KB). `h3 ai computer` builds endless games (E10 T4 had broken the lane-only
+  workload unseen). The VM restarted once during the setup.
 
 ### 2026-12-01 — E31 T2k: trace T-A, increment 2 closed
 
