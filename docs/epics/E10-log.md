@@ -573,3 +573,107 @@ the main clone; batch GAM-1's outcome (T5, survey `E10-teams.md` §10.1) folded 
   (the server lane's: golden counts 140, the error count, their random play and measure endless),
   the client lane's tests. Inboxes: AI (the terminal and its API), server (the hand-over's policy
   is theirs; v94), client.
+
+### Increment 1, round 7: T7, the audit; increment 1 closed (2026-12-01, `adventure/e10-t7`, `shared/e10-t7`, `cross-lane`)
+
+One session, the user present at the start. Starting point: `master` 5e33c75 (T6's #1296
+merged). The user's computer was connected: 57 originals staged (the LODs, the executables, the
+five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, `maps.tar`, `extracted.tar`, the 40
+non-campaign MP3s; SHA-256 checked against the PC's), then the PC went away. **At its start**
+(the user): T7 whole, the audit and the `shared/` task in one session (decision 32); `GameOver`
+moved last (decision 31). The rules' tests were listed by a script over the `covers:` markers.
+
+**Decision 31 built** (`h3-game`): `end` sets the result and stops the turns but tells nothing;
+`apply` tells `GameOver { result }` once, after its tells, when the command ended the game (the
+state was not over before it), so it is the last event of every such command, an `EndTurn` whose
+turn start's check ended the game too (until now the new turn's `MovementChanged`… followed it).
+No state or hash moved, no replay changed (they hash the state); the wire's order moved only in
+that case (no protocol version: no type changed). `h3-map`'s random play to the end checks
+`GameOver` last for every command (its exception and `tell` gone); `h3-game`'s tests' `check`
+tells the end as `apply` does. GAM-END-007's summary, the TRAPS line.
+
+**The audit of increment 1's exit criteria** (design note §20), on the branch's code:
+
+1. **The teams from the map.** `h3-map`'s `original_data` now checks the census (E10 T7): all 160
+   shipped maps import whole, **51 with teams and 109 each colour its own** (survey §1), each
+   player of the import's setup on the map's team for its colour (else its index), the built
+   game's teams those and two players allied exactly within a team (`built_teams`); `h3-map`'s
+   `a_maps_teams_carry_over_else_each_colour_is_its_own`, `h3-adventure`'s
+   `the_seats_teams_must_be_dense`, `players_of_one_team_are_allies`, `h3-game`'s
+   `the_players_teams_come_from_the_setup`; no command changes a team (no diplomacy: GAM-TEM-001's
+   scope; the protocol has no such command). `allied` at the 22 sites (T3a) and §4's rules re-tested
+   with allies (T3a's list), Red playing Blue's dwelling on batch E10's map. **Holds.**
+2. **The fog per team.** `a_team_shares_one_explored_layer`; the random plays' oracles (`h3-game`'s
+   `random_turns_and_hand_overs_keep_the_ends_invariants`, `h3-map`'s
+   `random_play_to_the_end_keeps_the_ends_invariants`: the members of a team see the same tiles);
+   `teams-conquest-s1`'s shared fog; GAM-1-4 (Blue's explored tiles grown by Red's walk). **Holds.**
+3. **An ally's things.** The meeting with gifts only (`allies.rs`: `a_step_toward_an_ally_s_hero_
+   opens_the_visitor_s_meeting_with_that_hero_shown`, `onto_an_ally_s_hero_in_a_meeting_only_gifts_
+   pass_each_told_to_its_owner`, `a_meeting_with_an_ally_s_hero_lists_the_gifts_alone`; `h3-
+   adventure`'s `a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone`), the
+   ownables unflagged and the garrison passed (`an_ally_s_mine_or_lighthouse_is_not_flagged_…`,
+   `an_ally_s_garrison_is_crossed_exchanged_unflagged_and_only_takes_stacks`, `an_ally_s_shipyard_
+   offers_its_boat_unflagged_…`), the dwelling read-only (`an_ally_s_dwelling_opens_its_dialog_read_
+   only_whatever_its_levels`), the views (`a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_
+   never_an_enemy_s`, `each_slot_a_command_changes_in_a_hero_s_army_is_told_to_its_owner_s_ally_
+   alone`, `what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it`), an
+   ally's town entered (`a_town_of_the_heros_team_is_entered_and_ends_the_walk`), taught
+   (`an_ally_entering_a_town_learns_…`), traded at (`market/`, `university/`, `smith/`,
+   `transform/`, `boat/ally.rs`), its visitor besieged on the owner's side (`siege/ally.rs`);
+   GAM-1-4, GAM-1-8. **Gap closed:** no test said an ally's visitor neither builds nor recruits
+   there (TD-11's "the owner's alone" was tested against an enemy's town only): `market/ally.rs`'s
+   `an_ally_s_visitor_neither_builds_nor_recruits_at_the_ally_s_town` (`NotOwner`, nothing
+   changed; the town lane's file, `cross-lane` under decision 17). **Holds.**
+4. **The defeat by the standard loss and the seven days.** `tests/end.rs`' `the_check_sets_counts_
+   and_clears_the_days_and_defeats_a_player_with_nothing`, `a_player_without_a_town_is_defeated_
+   after_seven_of_its_own_turns`, `a_town_lost_sets_the_days_at_the_captures_check_and_one_taken_
+   clears_them`; the three shipped maps without a starting town replayed (`the_shipped_maps_
+   replays_end_with_reds_seven_days`: `DaysLeft` 6 to 1 on days 2 to 7, Red out at the next
+   colour's End Turn); GAM-1-1, GAM-1-2. **Holds.**
+5. **A defeated player.** `tests/defeat.rs`' seven (the ownables neutral with their guards and
+   armies, the heroes into the pool from the last, the tavern offers, the income, the tavern fill,
+   the Thieves' Guild, the market's recipients), `h3-adventure`'s `freed.rs` (four;
+   ADV-OWN-004), `the_turn_order_passes_over_a_defeated_player`, the random plays' "owns nothing,
+   in no loop"; the env's `a_defeated_seat_is_never_to_move`; GAM-1-3. **Holds.**
+6. **The verdict at the original's moments.** `the_verdict_ends_by_conquest_or_for_want_of_a_
+   human`, `a_computers_turn_start_checks_nothing_and_its_end_turn_ends_the_last_humans_game`,
+   `the_games_first_turn_start_runs_no_check` (A-57), `a_turn_start_check_that_ends_the_game_
+   starts_nobody_after_it`, `an_acting_player_defeated_by_its_commands_check_loses_its_decision_
+   and_its_turn`; `teams-conquest-s1`; GAM-1-5, GAM-1-6. The design note's §21 risk (a days'
+   defeat at the next player's first command): on the shipped maps' replays the defeat lands at
+   the next colour's End Turn, the same turn and days as the original's (GAM-1-1's at Blue's
+   human turn start); only the events' order could differ, and no replay shows it. **Holds.**
+7. **After the end.** `after_the_end_every_command_is_refused_and_nothing_is_legal`; both random
+   plays (every command listed before the end, every player's End Turn and a hand-over refused
+   `GameOver`, the state unchanged); `towns-handover-s1`'s last command. **Holds.**
+8. **The hand-over.** `handover.rs`' three (`the_host_hands_a_human_over_and_the_last_ends_the_
+   game`, `the_hand_over_keeps_the_turn_the_decisions_and_the_pieces`, `a_defeated_player_is_not_
+   handed_over`; a player's hand-over `SystemOnly`), `battles.rs`' `a_battle_after_a_hand_over_
+   takes_the_colour_for_a_computers`; `towns-handover-s1`. **Holds.**
+9. **The views, the wire, the env, the replays.** The projections (`observe.rs`: the days its
+   owner's, the defeats, the hand-overs and the end public) checked by `h3-protocol`'s
+   `the_fold_against_observe_over_the_golden_replays` (the end's replays among them) and
+   `the_fold_keeps_the_days_the_defeats_and_the_result`, the events' and rejections' mappings
+   (`game_event.rs`, `game_command.rs`); `freed.rs`' `a_freed_object_is_told_to_the_players_that_
+   see_it_and_its_old_owner`; the env's `the_episode_ends_with_the_game_and_reports_the_defeat`,
+   `the_day_limit_truncates_before_the_end`, `an_endless_env_plays_on`; protocol v94, replay
+   format v33 (§16, §17 as built). **Holds.**
+10. **Ids, sources, tests; the gates; batch GAM-1.** GAM-TEM-001 to -004, GAM-END-001 to -008 and
+    ADV-OWN-004 each with sources (the reading, batch GAM-1's observations, the design) and tests
+    (3 to 23 `covers:` each); ADV-QUIRK-59 to -62 in the ledger; `check-rules` passes. Batch
+    GAM-1 run twice and scored (T5): every row as read but GAM-1-7 (A-58, decision 30); its rows'
+    rules `verified` (T6); GAM-END-007 and -008 `implemented` (no row reads them). The gates:
+    T6's scoped verify passed every step (coverage, determinism with the new and rehashed
+    replays, bench-check); this task's below. **Holds.**
+
+**Increment 1 closed:** its scope (the sketch's item 1), decisions 8 to 32 and the task list moved
+to `E10-archive.md`; the design note stays in `E10-design.md` (§15 to §18 as built).
+
+**The `shared/` task** (`shared/e10-t7`, `cross-lane`): ADR-0016 points 1, 4 and 6, ADR-0017
+points 1, 2, 6, 8 and 9, ADR-0028 point 6 as built; `docs/06-security.md`'s town view, an ally's
+visit, the trades' owner and the increment's section as built; the README's E10 row (1 of 3) and
+`docs/BACKLOG.md`'s status.
+
+**The queue:** T7 left it; **T8a** (increment 2's survey: the special victory and loss conditions
+and the score, its cut at its start) and **T8b** (the design note, the drafts, the cut; the
+checkpoint) queued.
