@@ -5008,7 +5008,8 @@ T4's acceptance game. No reading: the original's walk and its keys are M2's and 
   nothing; given, the loop runs again from the latest change kept before it, so a headless play
   of the start with every answer in it is the same):
   - **the selected hero's reach where it stands** (`Loop::reach_asked`, `Stand`: its place among
-    the map's heroes, the engine's walks and the turns' starts taken so far), at a click on the
+    the map's heroes, the engine's walks and the turns' starts taken so far; since T4b the
+    answers, since T8 the battles given, §5.40), at a click on the
     view and the mouse over it; the window answers with the session's `GameQuery::Moves` as a
     `Reach`: each reachable tile's path as a click shows it (`timeline::arrows`, every arrow green)
     and the points the path costs (the cursor's, `Hover::cursor_by`; the day group 0). A click's
