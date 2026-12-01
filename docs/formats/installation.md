@@ -5968,7 +5968,7 @@ only, nothing copied (Q29).
   yes for the computer's, 0x474D58). A computer side's towers under a hero with Artillery thus
   shoot `turret_automatic_shot`'s target (`ai_turret_target` 0x41E190, BAT-SIE-020) without a
   retreat test, where the engine hands them to the side (BAT-SIE-016) and `h3-battle-ai` asks its
-  retreat test and its shooter (0x41F060) at each tower's turn: BAT-Q67.
+  retreat test and its shooter (0x41F060) at each tower's turn: BAT-Q77.
 - **The automatic Ballista takes the computer's action.** No handler takes the Ballista (146): at
   0x474477 the active stack that plays itself (0x4744C0, the case above) goes to
   `ai_battle_action` (0x4744CF). Its order: whether the acting side's player (+0x54A8 + side) is
