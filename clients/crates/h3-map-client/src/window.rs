@@ -401,6 +401,59 @@ pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer>
     }
 }
 
+/// A kind of the host's questions a live view answers (E24 M5 T8, R2-5), in the order a
+/// millisecond's are answered: the reach first (it changes nothing, and every question of a run
+/// is of the state before the first answered), then the commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Asked {
+    /// The selected hero's reach.
+    Reach,
+    /// A walk.
+    Walk,
+    /// A question's answer.
+    Answer,
+    /// A level-up's offer.
+    Level,
+    /// Space's revisit.
+    Revisit,
+}
+
+/// The kind of `asked` (each kind with the millisecond it was asked at, if it was) answered
+/// first (E24 M5 T8, R2-5): the earliest, in one millisecond by [`Asked`]'s order.
+fn first_asked(asked: [(Asked, Option<u32>); 5]) -> Option<Asked> {
+    asked
+        .into_iter()
+        .filter_map(|(kind, at)| Some((at?, kind)))
+        .min()
+        .map(|(_, kind)| kind)
+}
+
+/// The reach of the host's `Moves` answer `moves` asked at `t` (E24 M5 T4a; `table` the walk's
+/// arrows) and play's report line for it (E24 M5 T8, R2-7): the engine's none (not the viewer's
+/// turn, a decision of its open: an empty reach) told apart from a reach of no tile.
+///
+/// # Errors
+/// An answer whose tree does not read (malformed, a tile off the map's 256 columns or rows, a
+/// pair of steps the table has no arrow for): play ends, as at a record that does not read.
+fn reach_of(t: u32, moves: Option<&Moves>, table: &[u8]) -> Result<(Reach, String), String> {
+    let Some(moves) = moves else {
+        let line = format!("{t} ms: the selected hero's reach: none (the engine answered none)");
+        return Ok((Reach::default(), line));
+    };
+    let reach = Reach::of(moves, table).ok_or_else(|| {
+        format!(
+            "{t} ms: the engine's reach of the selected hero does not read ({} steps from {:?})",
+            moves.steps.len(),
+            moves.origin
+        )
+    })?;
+    let line = format!(
+        "{t} ms: the selected hero's reach: {} tiles",
+        reach.paths.len()
+    );
+    Ok((reach, line))
+}
+
 /// The window's clock in milliseconds (the session's host's clock, E24 M5 T3b).
 fn host_ms(win: &Window) -> u64 {
     win.ticks_ns() / 1_000_000
@@ -1514,10 +1567,20 @@ pub(crate) fn window(
             renew = true;
             continue;
         }
+        // The host's questions answered in the order of their milliseconds (E24 M5 T8, R2-5): a
+        // run to the clock may ask several, each of the state before the first.
+        let first = first_asked([
+            (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
+            (Asked::Walk, replay.walk_asked().map(|a| a.at)),
+            (Asked::Answer, replay.answer_asked().map(|a| a.at)),
+            (Asked::Level, replay.level_asked().map(|a| a.at)),
+            (Asked::Revisit, replay.revisit_asked().map(|a| a.at)),
+        ]);
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
         // before it), refused, nothing.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Walk)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.walk_asked().cloned()
         {
             let t = asked.at;
@@ -1590,7 +1653,8 @@ pub(crate) fn window(
         // from the record (its answer's events), with the levels the visit opens (the answer's
         // change made again from before it). An answer the engine refuses, or a button no answer
         // takes, shows nothing (the visit ends; the decision stays open).
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Answer)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.answer_asked()
         {
             let t = asked.at;
@@ -1685,7 +1749,8 @@ pub(crate) fn window(
         }
         // A level-up's offer asked of the host (E24 M5 T4b): the session plays it; the levels the
         // engine opens after it are those after its level in the visit's find laid out again.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Level)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.level_asked()
         {
             let t = asked.at;
@@ -1747,7 +1812,8 @@ pub(crate) fn window(
         // Space's revisit asked of the host (E24 M5 T4b, design §5.27): the session plays the
         // engine's `Revisit`; taken, the find its visit tells from the record (the key's change
         // made again from before it), refused or telling nothing, nothing.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Revisit)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.revisit_asked()
         {
             let t = asked.at;
@@ -1802,7 +1868,8 @@ pub(crate) fn window(
         }
         // The selected hero's reach asked of the host where it stands (E24 M5 T4a): the session's
         // `Moves` answer, a click's paths and the cursor's costs (none: no tile reached).
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Reach)
+            && let Some(s) = session.as_deref_mut()
             && let Some((t, stand)) = replay.reach_asked()
         {
             let id = ids
@@ -1810,13 +1877,8 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == stand.hero)
                 .map(|&(id, _)| id);
             let moves = id.and_then(|id| s.moves(id));
-            let reach = moves
-                .and_then(|m| Reach::of(&m, &tables.map.walk.arrows))
-                .unwrap_or_default();
-            lines.push(format!(
-                "{t} ms: the selected hero's reach: {} tiles",
-                reach.paths.len()
-            ));
+            let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+            lines.push(line);
             let reach = Arc::new(reach);
             hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
             replay.add_reach(t, stand, &reach);
@@ -2542,6 +2604,62 @@ mod tests {
         UniversityAnswer, UniversitySeen, UniversityVisit,
     };
     use h3_ui::keys::Chord;
+
+    #[test]
+    fn the_host_s_questions_are_answered_in_their_order() {
+        // E24 M5 T8 (R2-5): the earliest first, whatever its kind; in one millisecond the reach
+        // (of the state before the walk) before the walk; none asked, none.
+        let asked = |reach, walk, revisit| {
+            first_asked([
+                (Asked::Reach, reach),
+                (Asked::Walk, walk),
+                (Asked::Answer, None),
+                (Asked::Level, None),
+                (Asked::Revisit, revisit),
+            ])
+        };
+        assert_eq!(asked(Some(9), Some(4), None), Some(Asked::Walk));
+        assert_eq!(asked(Some(4), Some(9), Some(6)), Some(Asked::Reach));
+        assert_eq!(asked(Some(4), Some(4), None), Some(Asked::Reach));
+        assert_eq!(asked(None, Some(7), Some(3)), Some(Asked::Revisit));
+        assert_eq!(asked(None, None, None), None);
+    }
+
+    #[test]
+    fn the_engine_s_no_reach_is_told_from_a_reach_of_no_tile() {
+        // E24 M5 T8 (R2-7): the engine's none an empty reach with its own line, a tree reaching
+        // nothing a reach of 0 tiles, a tree that does not read an error.
+        let table: Vec<u8> = (0..64).collect();
+        let origin = WirePos {
+            x: 5,
+            y: 5,
+            level: 0,
+        };
+        let (reach, line) = reach_of(3, None, &table).unwrap();
+        assert_eq!(reach, Reach::default());
+        assert_eq!(
+            line,
+            "3 ms: the selected hero's reach: none (the engine answered none)"
+        );
+        let mut moves = Moves {
+            origin,
+            points: 0,
+            steps: Vec::new(),
+            left: Vec::new(),
+        };
+        let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
+        assert_eq!(reach, Reach::default());
+        assert_eq!(line, "3 ms: the selected hero's reach: 0 tiles");
+        // One step east, 100 points left of 200.
+        (moves.points, moves.steps, moves.left) = (200, vec![2], vec![101]);
+        let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
+        assert_eq!((reach.paths.len(), reach.costs[&(6, 5)]), (1, 100));
+        assert_eq!(line, "3 ms: the selected hero's reach: 1 tiles");
+        // Malformed: `left` shorter than `steps`.
+        moves.left.clear();
+        let error = reach_of(3, Some(&moves), &table).unwrap_err();
+        assert!(error.contains("does not read"), "{error}");
+    }
 
     #[test]
     fn a_decision_s_answer_by_its_button() {

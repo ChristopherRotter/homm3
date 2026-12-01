@@ -6349,3 +6349,16 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   the hosted click takes the engine's paths in their order alone (its `chain` fallback served
   only the tests' unordered reach) and `walk_to` calls `in_order`; `Reach::of` reads the tree
   once (R2-9).
+- **F2, R2-1:** after a plain cut's battle (another player's garrison attacked) a click did
+  nothing and the cursor was the arrow until the next walk, turn or answer: the mouse-over asked
+  the reach where the walk ended in the hand-over's millisecond, the window answered it while the
+  engine held the battle open (none: an empty reach) and kept it for a stand the battle did not
+  change. A stand counts the battles handed over whose results the host gave (`Stand::battles`):
+  the reach (and a walk refused) after the battle is the next stand's. Test
+  `a_plain_cut_s_battle_given_makes_the_hero_s_stand_another`.
+- **F2, R2-5, R2-7:** the window answers the host's questions in the order of their milliseconds
+  (in one millisecond the reach first), no longer by kind: a reach asked before a walk in one run
+  is the stand's before the walk. The engine's no reach has its own line in play's report ("none
+  (the engine answered none)", apart from "0 tiles"), and a `Moves` answer that does not read ends
+  play. Tests `the_host_s_questions_are_answered_in_their_order`,
+  `the_engine_s_no_reach_is_told_from_a_reach_of_no_tile`.

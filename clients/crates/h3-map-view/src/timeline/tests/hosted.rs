@@ -45,6 +45,7 @@ fn stand(walks: usize) -> Stand {
         walks,
         turns: 0,
         answers: 0,
+        battles: 0,
     }
 }
 
@@ -265,6 +266,56 @@ fn the_cursor_over_the_view_by_the_host_s_reach() {
     assert_eq!(cursor(today), frame::ATTACK);
     // Not reached today: the arrow (MCL-Q37: no later day's cost).
     assert_eq!(cursor(Reach::default()), rules(Bugs::Fixed).arrow);
+}
+
+#[test]
+fn a_plain_cut_s_battle_given_makes_the_hero_s_stand_another() {
+    // E24 M5 T8 (R2-1): a walk's battle no find tells (another player's garrison: a plain cut)
+    // handed over with the pointer on the view: the mouse-over asks the reach where the walk
+    // ended in that millisecond, while the engine holds the battle open (its answer none, an
+    // empty reach). Once the battle's result is given the stand counts it: the reach is asked
+    // again, not the empty one kept.
+    let mut l = hovering(true, Bugs::Fixed);
+    l.index = Some(0);
+    let walk = Move {
+        tiles: vec![at(4, 4)],
+        points: vec![Some(0)],
+        revealed: vec![Vec::new()],
+        battle: Some(9),
+        ..east_walk()
+    };
+    l.moves = Some(Arc::new(vec![walk]));
+    l.host = Some(Arc::new(Hosted {
+        reaches: vec![(stand(0), Arc::default())],
+        ..Hosted::default()
+    }));
+    l.run(1, &[Action::Pointer(on(6, 6))]).unwrap();
+    let before = l.clone();
+    // To the battle's hand-over: its millisecond.
+    let handed = |l: &mut Loop| {
+        l.run(2, &[Action::Step(Direction::South)]).unwrap();
+        (3..=600)
+            .find(|&t| {
+                l.run(t, &[]).unwrap();
+                l.battle_asked().is_some() || l.battles().len() == 1
+            })
+            .unwrap()
+    };
+    let t = handed(&mut l);
+    let ended = stand(1);
+    assert_eq!(l.reach_asked(), Some((t, ended)));
+    // The empty reach given (the battle open), then the battle's result: the stand after it is
+    // asked.
+    let mut l = before;
+    l.add_reach(ended, &Arc::default());
+    l.add_battle(9, None);
+    let t = handed(&mut l);
+    assert_eq!(l.battle_asked(), None);
+    let after = Stand {
+        battles: 1,
+        ..ended
+    };
+    assert_eq!(l.reach_asked(), Some((t, after)));
 }
 
 #[test]

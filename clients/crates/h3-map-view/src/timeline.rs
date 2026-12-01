@@ -6632,7 +6632,7 @@ impl Loop {
         let Some(host) = &self.host else {
             return false;
         };
-        let stand = self.stand_of(self.index.unwrap_or_default());
+        let stand = self.stand_of(self.index.unwrap_or_default(), host);
         match host.revisit(stand) {
             Some(told) => {
                 self.answers_taken += 1;
@@ -7032,7 +7032,7 @@ impl Loop {
         let (Some(host), Some(hero)) = (&self.host, self.index) else {
             return Reached::Unhosted;
         };
-        let stand = self.stand_of(hero);
+        let stand = self.stand_of(hero, host);
         if let Some(reach) = host.reach(stand) {
             return Reached::Given(Arc::clone(reach));
         }
@@ -7040,13 +7040,19 @@ impl Loop {
         Reached::Asked
     }
 
-    /// The selected hero `hero`'s stand now (E24 M5 T4a): the walks and turns taken so far.
-    fn stand_of(&self, hero: usize) -> Stand {
+    /// The selected hero `hero`'s stand now (E24 M5 T4a): the walks and turns taken so far; since
+    /// E24 M5 T8 (R2-1) the battles handed over whose results `host` gave.
+    fn stand_of(&self, hero: usize, host: &Hosted) -> Stand {
         Stand {
             hero,
             walks: self.next_move,
             turns: self.next_turn,
             answers: self.answers_taken,
+            battles: self
+                .battles
+                .iter()
+                .filter(|&&(_, n)| host.fought(n))
+                .count(),
         }
     }
 
@@ -7058,7 +7064,7 @@ impl Loop {
         let Some(host) = self.host.as_ref().filter(|_| !tiles.is_empty()) else {
             return false;
         };
-        let stand = self.stand_of(self.index.unwrap_or_default());
+        let stand = self.stand_of(self.index.unwrap_or_default(), host);
         if host.refuses(stand, &tiles) {
             return true;
         }

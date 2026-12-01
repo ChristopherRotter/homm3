@@ -3,8 +3,9 @@
 //! a recording's.
 //!
 //! - **A stand** ([`Stand`]): the selected hero standing between two of the engine's commands, by
-//!   its place among the map's heroes and the walks and turns the loop took so far. The engine's
-//!   answer for it holds until the next walk or turn, so the loop asks it once per stand.
+//!   its place among the map's heroes and the walks and turns the loop took so far (since T4b the
+//!   answers, since T8 the battles given). The engine's answer for it holds until the next of
+//!   them, so the loop asks it once per stand.
 //! - **The reach** ([`Reach`]): the selected hero's moves today (`GameQuery::Moves`, the engine's
 //!   `h3_adventure::Reach`): each tile it reaches with the path there as a click shows it (every
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
@@ -72,6 +73,9 @@ pub struct Stand {
     /// The host's answers taken so far (E24 M5 T4b: a reach asked under a decision the engine
     /// held open is none, and an answer may change it).
     pub answers: usize,
+    /// The battles handed over whose results the host gave (E24 M5 T8, R2-1: a reach asked at a
+    /// walk's plain cut, the engine holding its battle open, is none, and the battle changes it).
+    pub battles: usize,
 }
 
 /// The selected hero's reach today, as the engine answers it (E24 M5 T4a).
