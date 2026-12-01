@@ -118,6 +118,14 @@ pub enum ObjectFault {
         /// The zone generator's index.
         zone: usize,
     },
+    /// Step 10's density filter for a template without a cell that is not passable or is an
+    /// entrance: the original divides the value by their count 0 (`rmg_object_choose` 0x546398,
+    /// RMG-QUIRK-3); the candidate refused.
+    Density,
+    /// Step 10's weighted choice over generators whose densities sum to 0: `rand() % 0` after
+    /// its draw (`rmg_object_choose` 0x546492, RMG-QUIRK-3); or whose walk passes the last (a
+    /// negative density: the original reads past its vector, RMG-QUIRK-4); no object.
+    Weight,
 }
 
 /// An object template as the generator's copy (`rmg_object_template`, 0x4C bytes) holds what the
@@ -365,6 +373,12 @@ impl Objects {
             .first()
             .and_then(|&i| self.placed.get(i as usize))
             .and_then(|o| self.settings.get(o.class as usize))
+    }
+
+    /// The object settings (`object_settings_pointer` 0x660428's 16-byte records) of `class`;
+    /// none past the table.
+    pub(crate) fn settings_of(&self, class: usize) -> Option<&ObjectSettings> {
+        self.settings.get(class)
     }
 
     /// The placed objects by type (+0x1110).

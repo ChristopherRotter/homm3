@@ -23,8 +23,8 @@
 //! step 7, the junction zones' paths (E14 T4e); step 8, the mines with their guards and
 //! resources ([`Mined`], E14 T5b); the towns counted ([`TownCounts`]) and step 9, the zones' free
 //! cells joined again (E14 T5b); the object generators step 10 chooses among, their values and
-//! the objects they create ([`ObjectGenerators`], E14 T5c). Steps 10 to 15 come with increments
-//! 5 and 6, the writer's content with 7.
+//! the objects they create ([`ObjectGenerators`], E14 T5c); step 10's object choice among them
+//! (E14 T5d). Steps 10 to 15 come with increments 5 and 6, the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -47,6 +47,7 @@
 extern crate alloc;
 
 mod cells;
+mod choose;
 mod generate;
 mod generators;
 mod guards;
@@ -65,6 +66,7 @@ mod towns;
 mod triangulation;
 
 pub use cells::{Cell, Cells};
+pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
     GenerateError, GeneratedMap, NoTrace, RMG_GENERATOR_VERSION, SITE_TEMPLATE, SITE_WATER,
     StepState, Trace, generate,
