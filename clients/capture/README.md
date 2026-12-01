@@ -1826,7 +1826,7 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   (`[[recipe.made_games]]`: `by`, the maker, and `file`: the run's saves from there, the maker
   played first when they are missing or its recipe changed; a save's bytes differ from run to
   run, so none is kept or committed; since E27 M4 T4b1 `drawn` gives the viewer the client's saves
-  of the same names, made by `h3-view save` on the maker's first map with its `viewer` table,
+  of the same names, made by `h3-client save` (`h3-view save` until E27's shell crate) on the maker's first map with its `viewer` table,
   `difficulty` and `day`, left out of the maker's digest, into the run's own `--games` folder,
   empty without them), `tz` (the run's time zone, default UTC: Wine's local time is
   `TZ`'s, the load and save lists show a save's local time; a zone without daylight saving time,
@@ -1883,8 +1883,8 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   `unmask`: what the machine draws, TCP/IP's address in `mp-tcp`. A mask changes the recipe's
   kept digests: record it again.
 - **The viewer's side** (E27 M2 T4; from `clients/` after `cargo build --release -p
-  h3-battle-client`): `drawn` gives each recipe's steps (the masks left out) to `h3-view shell
-  --steps <file> --frames <dir>` (`--no-intro` unless the recipe sets `Show Intro`; since M2 T5a
+  h3-client`, `h3-battle-client` until E27's shell crate): `drawn` gives each recipe's steps (the
+  masks left out) to `h3-client shell --steps <file> --frames <dir>` (`--no-intro` unless the recipe sets `Show Intro`; since M2 T5a
   `--video-quality low` for its `Bink Video = 0`), which plays
   them on the shell's own clock as `run` passes the original's (an input then 100 ms, `until` and
   clips in 10 ms steps) and writes each shot's 5-6-5 frame (`.565`); each shot and clip is then

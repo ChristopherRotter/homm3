@@ -53,7 +53,8 @@ const COLOURS: usize = 8;
 /// The handicaps (the record's: 0 none, 1 mild, 2 severe).
 const HANDICAPS: u8 = 3;
 
-/// The comment a save's file begins with.
+/// The comment a save's file begins with (the program's name of M4 T3b, kept when the shell moved
+/// to `h3-client`: a save's bytes do not change with a crate's name).
 const HEADER: &str = "# A saved game of the h3-view shell (E27 M4 T3b): the engine's adventure replay\n\
                       # (h3-files' format), then the client's table from the line [save] on.\n";
 
@@ -365,7 +366,8 @@ pub fn read_file(path: &Path) -> Result<Save, String> {
 /// The save's writer's, or the file does not write.
 pub fn write_file(path: &Path, save: &Save) -> Result<(), String> {
     let text = save.write()?;
-    crate::window::write_whole(path, &text).map_err(|e| format!("{}: {e}", path.display()))
+    h3_battle_client::window::write_whole(path, &text)
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// How a save's replay names the installation's map `file` (the file's name in `Maps`, the folder
@@ -375,7 +377,7 @@ pub fn write_file(path: &Path, save: &Save) -> Result<(), String> {
 /// Not a relative path that stays below `install`'s `Maps` (`h3_files`' `check_map_path`: its
 /// plain components, resolved there), the file does not read, or is over `h3-map`'s size limit.
 pub fn map(install: &Path, file: &str) -> Result<MapRef, String> {
-    h3_files::adventure::read_map(&install.join(crate::maps::MAPS), file)
+    h3_files::adventure::read_map(&install.join(h3_battle_client::maps::MAPS), file)
         .map(|(_, map)| map)
         .map_err(|e| e.to_string())
 }
@@ -435,9 +437,11 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
     // `verify_file`).
     replay.header.check(rules).map_err(refused)?;
     // The map by its name and hash before its bytes are parsed.
-    let (bytes, map) =
-        h3_files::adventure::read_map(&install.join(crate::maps::MAPS), &replay.map.path)
-            .map_err(|e| e.to_string())?;
+    let (bytes, map) = h3_files::adventure::read_map(
+        &install.join(h3_battle_client::maps::MAPS),
+        &replay.map.path,
+    )
+    .map_err(|e| e.to_string())?;
     if map.content_hash != replay.map.content_hash {
         return Err(refused(ReplayError::Incompatible("map.hash")));
     }

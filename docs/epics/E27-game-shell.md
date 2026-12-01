@@ -642,6 +642,10 @@ prerequisites:
   human flags (the two answers above); a `Replay` function returning the state for the load
   (review item 19); E10 for victory and defeat (the end screens), the starting bonus and the
   handicap; E13 for the computers' turns behind the end screens' recipes.
+- **The shell's own crate** (E24 M5 T2b's ask; cut by the user in two on 2026-12-01): the crate
+  `h3-client` on top of the battle client, its binary the player's program, **done** 2026-12-01
+  (`E27-log.md`, "Before M5: the shell's own crate"); Begin calling the map client's play
+  (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load) queued next (the lane's queue).
 - **What M5 builds on:** the recorded groups `options` (7 recipes), `end` (30) and `scn-save`,
   `scn-save-none` (CLT-Q155's 37 recipes, every one through the adventure screen); the save
   file (T3b, its table v2 since T6) written by Save from play, its name `.GM<n>` counting the
