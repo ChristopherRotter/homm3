@@ -1627,7 +1627,7 @@ id       = "RMG-TRS-001"
 title    = "Step 10: the treasure bands"
 context  = "rmg"
 status   = "implemented"
-summary  = "rmg_zone_treasures_place per zone generator in order (+0x10E4, the water zones too; a progress step of 6900 / zones each, no draw), a pile of its own (a 16 x 16 one-level map, rmg_map_init and rmg_pile_reset): the template zone's three bands (+0xA0, 12 bytes each: low, high, density d; rmg.txt columns 67 to 75) count when high is 100 or more and d is positive (signed), the others exhausted from the start; S and P the counted densities' sum and product (32-bit); S = 0: done, no draw. The spacing r = trunc(sqrt(800 / S)) (1600 / S for a water zone, terrain +0xC 8; the division integer and signed, the root a binary64 one, crt_ftol truncating: as trunc_sqrt); per counted band its step P / d (signed) and its key 0. Repeatedly the band not exhausted with the least key (the first on ties) adds its step to its key, then tries: three times rmg_pile_build for its low and high without the density filter, then three times with it (RMG-TRS-002 to -006), each pile built going to rmg_pile_place_in_zone at spacing r (RMG-TRS-007); the first placed ends the pick; a built pile that is not placed is released (each object's slot 1, then deleted, RMG-TRS-012) and the pile cleared (its ring, its cells reset, unguarded); a build that fails is tried again without a release. A pick whose six tries all fail exhausts its band; the step ends when every band is. Every draw of a failed try stands. The generator's +0xF58 (the seer hut prototype valued) and +0x10B4 (the seer huts blocked) hold the constructor's 0 until a quest artifact's placed hook writes them (RMG-TRS-010)."
+summary  = "rmg_zone_treasures_place per zone generator in order (+0x10E4, the water zones too; a progress step of 6900 / zones each, no draw), a pile of its own (a 16 x 16 one-level map, rmg_map_init and rmg_pile_reset): the template zone's three bands (+0xA0, 12 bytes each: low, high, density d; rmg.txt columns 67 to 75) count when high is 100 or more and d is positive (signed), the others exhausted from the start; S and P the counted densities' sum and product (32-bit); S = 0: done, no draw. The spacing r = trunc(sqrt(800 / S)) (1600 / S for a water zone, terrain +0xC 8; the division integer and signed, the root a binary64 one, crt_ftol truncating: as trunc_sqrt); per counted band its step P / d (signed) and its key 0. Repeatedly the band not exhausted with the least key (the first on ties) adds its step to its key, then tries: three times rmg_pile_build for its low and high without the density filter, then three times with it (RMG-TRS-002 to -006), each pile built going to rmg_pile_place_in_zone at spacing r (RMG-TRS-007); the first placed ends the pick; a built pile that is not placed is released (each object's slot 1, then deleted, RMG-TRS-012) and the pile cleared (its ring, its cells reset, unguarded); a build that fails is tried again without a release. A pick whose six tries all fail exhausts its band; the step ends when every band is. Every draw of a failed try stands. The generator's +0xF58 (the seer hut prototype valued) and +0x10B4 (the seer huts blocked) hold the constructor's 0 until a quest artifact's placed hook writes them (RMG-TRS-010); each committed pile's placed hooks run right after its commit (RMG-TRS-009, -010)."
 quirks   = []
 numeric  = "float"
 
@@ -1638,7 +1638,7 @@ numeric  = "float"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d, clients/capture/rmg/phases.txt and the whole logs clients/out/rmg/<case>/run1/clock/rmg1.draws): the 6 corpus cases whose step 10 places no seer hut's quest artifact draw (13 803 to 40 820) and dump step 10 as the port; the other 19 draw as the port up to the original's first draw in rmg_seer_hut_place (0x54B511; 171 to 46 779 step-10 draws), the port's first placed hook (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10)"
+  ref        = "The phase oracle (E14 T5d, clients/capture/rmg/phases.txt and the whole logs clients/out/rmg/<case>/run1/clock/rmg1.draws): every corpus case's step 10 draws (13 803 to 286 599) and dumps as the port's, its placed hooks with it (E14 T5e; T5d: the 6 cases without a quest artifact whole, the other 19 up to their first hook) (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10)"
   confidence = "high"
 
 [[rule]]
@@ -1676,7 +1676,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"
 
 [[rule]]
@@ -1699,7 +1699,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"
 
 [[rule]]
@@ -1723,7 +1723,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"
 
 [[rule]]
@@ -1752,7 +1752,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"
 
 [[rule]]
@@ -1776,7 +1776,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"
 
 [[rule]]
@@ -1794,7 +1794,62 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-TRS-009"
+title    = "Step 10: a Keymaster's Tent's guarded pile"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_keymaster_object_placed for a committed Keymaster's Tent worth v (+0x20, its generator's value): rmg_keymaster_guard_pile_place with 1.5 v (signed, truncated). Its colour c is the tent's template subtype; the first Border Guard prototype of subtype c (class group 9; none: false, nothing drawn); the zone generator of the zone byte of the tent's anchor cell (+0x10E4); a Border Guard object created (its prototype's use raised), c marked in +0x1100 and +0xF5C moved to the first colour not marked, so the fill may choose a tent of the next colour; a fresh 16 x 16 pile filled to 1.5 v for that zone generator (rmg_pile_fill without the density filter, RMG-TRS-003). A total of 0 or a Border Guard that finds no ring cell (rmg_pile_guard_place, RMG-TRS-006): the Border Guard deleted; else the box, the ring (traced already) marked with bit 23 and the pile placed in a near zone (RMG-TRS-011): true. Not placed (any of the three): the pile's objects released and deleted (RMG-TRS-012), c unmarked and +0xF5C moved again: false. False: the tent removed (rmg_generator_remove_object: taken out of the placed objects; the counts of its current template's class lowered, +0x1110 and, at its entrance, its zone's +0x44; a Border Guard's colour unmarked; each footprint cell not passable or an entrance unlisted, its object distance 32700 and, its list empty, bit 22 cleared and bit 25 set; not deleted, its template still used) and, in its anchor's zone, an object worth v to 1.5 v chosen at its position (rmg_object_choose with neither the any-type nor the constant flag, so no seer hut or tent, no density filter, the footprint tested there, RMG-TRS-004) and placed through slot 1, its own hook not run. The new pile's commit runs its own hooks in turn (a tent of the next colour behind this Border Guard chains). Never reached in faithful: +0xF5C is never written there (RMG-QUIRK-27), so no tent is valued or chosen."
+quirks   = ["RMG-QUIRK-27"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5e): rmg_keymaster_object_placed 0x5338E0 (1.5 v 0x5338EB to 0x5338F7, the call 0x5338FB, the removal 0x53392A, the zone byte 0x53392F to 0x533960, rmg_object_choose 0x533987 with v and 1.5 v, flags 0 and the position, slot 1 0x5339A8); rmg_keymaster_guard_pile_place 0x54B8C0 (the colour 0x54B8F0, the Border Guard prototype 0x54B8F6 to 0x54B937, the zone 0x54B93D to 0x54B97C, the object 0x54B9CF to 0x54BA11, the mark 0x54BA15 to 0x54BA5A, rmg_pile_fill 0x54BA6E with density 0, rmg_pile_guard_place 0x54BA82, the box, trace and bit 23 0x54BA8F to 0x54BADF, rmg_pile_place_in_near_zone 0x54BAEE, the failures 0x54BB39 to 0x54BBC7); rmg_generator_remove_object 0x54BC50 (the list 0x54BC74 to 0x54BCD9, +0x1110 0x54BCDC, the entrance's zone 0x54BCF0 to 0x54BD30, a Border Guard's colour 0x54BD34 to 0x54BD84, the footprint 0x54BD86 to 0x54BEEF: the list erased, bits 22 and 25 when empty 0x54BEA3, the distance 0x54BEB5 whenever listed); survey E14-generator.md §2.4 (\"The placed hooks\"), §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "No corpus map places a Keymaster's Tent (faithful, RMG-QUIRK-27; the phase oracle never draws at rmg_keymaster_guard_pile_place's callees for one); the strict-fixed side rests on the reading alone (h3-rmg's hooks tests)"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-TRS-010"
+title    = "Step 10: a quest artifact's seer hut"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_quest_artifact_object_placed for a committed seer hut's quest artifact: rmg_seer_hut_place. The artifacts 0 to 143 (every format) of the treasure class (artifact setup +0xC bit 1, ARTRAITS.TXT's T), not disabled (+0x1C: 141 to 143) and not asked for by a placed seer hut (the generator's +0x1024) are counted; under 20, the seer huts are blocked for good (+0x10B4: no seer hut generator is valued again); none: false (the hut deleted, the artifact object left as created, a random artifact). Else rand() % them (0x54B511, signed) is the quest, the r-th by id (the hut's +0x1C); the artifact object takes the first prototype of class group 5 of that subtype (its former prototype's use lowered, the new one's raised; its counts by type and cells left as placed); the zone generator of its anchor cell's zone byte; a fresh 16 x 16 pile holding the hut alone at ((16 + width) / 2, (16 + height) / 2), its box, its ring traced and marked with bit 23, placed in a near zone (RMG-TRS-011). Placed: the quest marked asked for (+0x1024) and +0xF58 moved to the next seer hut prototype (+1 modulo their count, unsigned): true (the hut kept). Not placed: v the hut generator's value (+0x24's slot 1) for that zone generator now (+0x10B4 may have just been set: -1), the artifact removed (as RMG-TRS-009's tent: its counts lowered by its class now, 5) and, in its anchor's zone, an object worth v to 1.5 v chosen at its position and placed through slot 1; false, and the hut deleted."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5e): rmg_quest_artifact_object_placed 0x533A50 (true clears +0x20; false deletes the hut, slot 0, 0x533A6B to 0x533A78); rmg_seer_hut_place 0x54B490 (the count 0x54B4B6 to 0x54B4EA over artifact_setup_pointer 0x660B68's +0x1C and +0xC and +0x1024, +0x10B4 0x54B4F1, none 0x54B4FC, rmg_quest_artifact_draw 0x54B511 and the r-th 0x54B51F to 0x54B54B, the hut's +0x1C 0x54B557, the prototype 0x54B55A to 0x54B5A6, the zone 0x54B5A9 to 0x54B5E6, the pile 0x54B5E9 to 0x54B6E5, rmg_pile_place_in_near_zone 0x54B6F4, the failure 0x54B701 to 0x54B7AC, the success 0x54B80E to 0x54B83F); artifact_table_load 0x44CFFB (+0x1C for artifacts_disabled 0x63B98C: 141, 142, 143); rmg_generator_create 0x537CCD (+0x1024's 144 bytes cleared); rmg_seer_creature_create 0x534B90 (the artifact's +0x1C the generator, +0x20 the hut, +0x24 the object generator); survey E14-generator.md §2.4 (\"The placed hooks\"), §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle (E14 T5e): every corpus case's step 10 draws and dumps as the port's, 121 quests drawn in 19 cases, 120 seer huts placed, one not (xl1-6p-c2: its artifact removed and replaced by a Shrine), the seer huts blocked in xl1-6p-c2 and xl2-8p-t4-islands (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-TRS-011"
+title    = "Step 10: a hook's pile in a near zone"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_pile_place_in_near_zone for a pile (a tent's guarded pile, a seer hut's) from a zone generator: rmg_zone_hop_distances gives every zone generator +0x40 = 20000 and the source's 0, then walks the template zones' connection lists (+0xC4: the template's and step 2's connections, the other end's id naming its zone generator by +0x10E4), least distance first: the fewest connections from the source. Per zone generator in order a key: one hop away 1000 + rand() % 10 (0x54B366), else 10 x its hops + rand() % 10 (0x54B382; the source and the unreachable ones drawn too, signed). The zone generators other than the source, not junctions (type 3; step 2's water zones are), keyed 2000 or less and not water (terrain +0xC 8) are sorted by key, an equal key after those before it; the pile goes to the first that takes it (rmg_pile_place_in_zone at spacing 1, committed there with its own hooks, RMG-TRS-007, -008): true; none: false. So the neighbours come after every zone up to 99 hops away."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2d, T5e): rmg_zone_hop_distances 0x54B180 (20000 0x54B1B9, the source 0 0x54B1E7, the pop 0x54B211 to 0x54B21B, the neighbours 0x54B231 to 0x54B2D3 over the template zone's +0xC8 vector of 0x1C bytes, the sorted insertion 0x54B292 to 0x54B2BB); rmg_pile_place_in_near_zone 0x54B300 (the keys 0x54B33F to 0x54B39C, rmg_near_zone_neighbour_draw 0x54B366 and rmg_near_zone_order_draw 0x54B382, the candidates 0x54B3A0 to 0x54B419: the source 0x54B3C2, type 3 0x54B3CB, 0x7D0 by jg 0x54B3D4, terrain 8 0x54B3DC, the insertion after equal keys 0x54B3E8 to 0x54B411; rmg_pile_place_in_zone with 1 at 0x54B440); survey E14-generator.md §2.4 (\"The placed hooks\"), §3.2.10"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle (E14 T5e): each seer hut's 0x54B511 is followed by one key per zone generator (0x54B366 or 0x54B382) and the hut pile's offset (0x5472F0) in the zone the keys order first, in all 120 placed (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10)"
   confidence = "high"
 
 [[rule]]
@@ -1812,5 +1867,5 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5d): step 10's draws and dump equal the port's in the 6 corpus cases without a placed hook, its draws up to the first hook in the other 19 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
+  ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10; RMG-TRS-001's source)"
   confidence = "high"

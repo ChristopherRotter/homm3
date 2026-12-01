@@ -1482,10 +1482,12 @@ exhausted when one pick's six tries all fail; the step ends when every band is. 
 root (no draw); the key is added before the tries; a failed build is tried again without a
 release (its objects stay in the pile until the next build empties it). +0xF58 and +0x10B4 hold
 the constructor's 0 (0x537CD3, 0x537C51) until `rmg_seer_hut_place` writes them (0x54B83F,
-0x54B4F1, T5e). On the corpus step 10 draws and dumps as the original's in the 6 cases whose piles
-hold no seer hut's quest artifact, and draws as it up to the first placed hook in the other 19 (the
-original's next draw is `rmg_seer_hut_place`'s 0x54B511); RMG-QUIRK-28's counts as read are
-needed for it (the towns placed differ before the hook in 6 cases).
+0x54B4F1). T5d drew and dumped as the original's in the 6 corpus cases whose piles hold no seer
+hut's quest artifact, the other 19 up to the first placed hook; **with the hooks (T5e, `h3-rmg`'s
+`hooks.rs`) every case's step 10 draws and dumps as the original's**: 121 quests drawn in 19
+cases, 120 seer huts placed, one not (`xl1-6p-c2`: the artifact replaced by a Shrine), the seer
+huts blocked in 2; RMG-QUIRK-28's counts as read are needed for it (the towns placed differ in 6
+cases).
 
 - **A pile** (`rmg_treasure_pile`: a 16 × 16 one-level map, its objects, its outline; ported in
   T5d, `h3-rmg`'s `pile.rs`): `rmg_pile_build` empties it (its objects, not released, and its ring;
@@ -1562,22 +1564,40 @@ needed for it (the towns placed differ before the hook in 6 cases).
   map obstacles under the pile's cells of bit 26 (the marked entrance cells the guard does not
   cover: **the guard is the only way in**), takes bit 27 off the map cells under the pile's non-free
   empty cells, then calls each object's slot 2.
-- **The placed hooks.** A Keymaster's Tent (`rmg_keymaster_object_placed`): its colour's Border Guard
-  prototype, the colour marked (+0x1100) and +0xF5C moved to the next unmarked colour, a new pile filled
-  to 1.5 × the tent's value in the tent's zone and guarded by that Border Guard, placed by
-  `rmg_pile_place_in_near_zone`; on failure the colour is unmarked, the tent removed
-  (`rmg_generator_remove_object`) and an object worth v to 1.5 v (not a seer hut or tent) put at its
-  position. A quest artifact (`rmg_quest_artifact_object_placed` → `rmg_seer_hut_place`): the treasure
-  artifacts (class 2) among 0-143 not disabled and not used, under 20 of them blocking further seer
-  huts (+0x10B4), one drawn as the quest, the artifact object given that artifact's prototype, the hut
-  alone in a pile placed by `rmg_pile_place_in_near_zone`; success marks the artifact used and moves
-  +0xF58 to the next seer hut prototype; failure removes the artifact and puts an object of the hut
-  generator's value v to 1.5 v at its position, the hut deleted. `rmg_pile_place_in_near_zone`: the
-  connection hops from the zone (`rmg_zone_hop_distances`), keys 10 × hops + `rand() % 10`, **a
-  neighbour (one hop) 1000 + `rand() % 10`**, the zones other than this one, not junctions, not
-  water, keyed at most 2000, tried in key order (stable): neighbours only after every farther reachable
-  zone. The new pile is committed in turn, so its own tents and quest artifacts chain the same way
-  (a tent of the next colour can sit behind a Border Guard).
+- **The placed hooks** (ported in T5e, `h3-rmg`'s `hooks.rs`; RMG-TRS-009 to -011). A Keymaster's
+  Tent (`rmg_keymaster_object_placed`): its colour's (its template's subtype) Border Guard prototype
+  (none: nothing drawn, the tent replaced), the zone generator of the tent's anchor cell's zone byte,
+  a Border Guard object created, the colour marked (+0x1100) and +0xF5C moved to the next unmarked
+  colour **before** the fill (so the fill may choose a tent of the next colour), a new pile filled to
+  1.5 × the tent's value (signed, truncated; no density filter) for that zone generator and guarded
+  by that Border Guard, placed by `rmg_pile_place_in_near_zone`; on failure (a fill of 0 or a guard
+  without a cell: the Border Guard deleted alone; no near zone: released with the pile) the pile's
+  objects released and deleted, the colour unmarked, the tent removed (`rmg_generator_remove_object`)
+  and an object worth v to 1.5 v (not a seer hut or tent) put at its position. A quest artifact
+  (`rmg_quest_artifact_object_placed` → `rmg_seer_hut_place`): the treasure artifacts (class 2) among
+  0-143 not disabled (141 to 143, `artifact_table_load`) and not used (+0x1024), under 20 of them
+  blocking further seer huts (+0x10B4, set before the draw), none: the hut deleted and the artifact
+  left a random artifact; else one drawn as the quest (the r-th by id), the artifact object given
+  the first prototype of class group 5 of its subtype (the use counts moved; its counts by type, of
+  class 65, and its cells left), the zone generator of its anchor cell's zone byte, the hut alone in
+  a pile placed by `rmg_pile_place_in_near_zone`; success marks the artifact used and moves +0xF58 to
+  the next seer hut prototype; failure reads v, the hut generator's value for that zone generator
+  **now** (−1 when this very hook just set +0x10B4), removes the artifact and puts an object worth v to
+  1.5 v at its position, the hut deleted. The replacement (both hooks): `rmg_object_choose` for the
+  zone of the anchor cell (read again after the removal, which keeps the zone byte), neither flag, no
+  density filter, its footprint tested at the position; placed through slot 1, its own hook not run.
+  `rmg_generator_remove_object`: the object out of the placed list, its **current** template's class
+  counted one less (+0x1110 and its entrance's zone's +0x44: a quest artifact by class 5, where its
+  placing counted 65), a Border Guard's colour unmarked, its blocked and entrance cells unlisted,
+  each such cell's object distance 32700 and, its list empty, bit 22 cleared and bit 25 set; not
+  deleted (its template still used). `rmg_pile_place_in_near_zone`: the connection hops from the zone
+  (`rmg_zone_hop_distances`, a walk least distance first over the template zones' lists, 20000 where
+  none reaches), per zone generator in order a key 10 × hops + `rand() % 10` (0x54B382), **a
+  neighbour (one hop) 1000 + `rand() % 10`** (0x54B366), the source's and the unreachable ones' drawn
+  too; the zones other than this one, not junctions, not water, keyed at most 2000, tried in key order
+  (an equal key after those before it): neighbours only after every farther reachable zone. The new
+  pile is committed in turn, so its own tents and quest artifacts chain the same way, depth first (a
+  tent of the next colour can sit behind a Border Guard).
 
 **The pile ring (T5a; RMG-TRS-003, -006, -007).** Read on the pile's own map only (level 0, the cell
 (x, y) at cells + (16 y + x) × 0x30). A pile cell is **free** when its +0x28 has bit 22 clear (no
