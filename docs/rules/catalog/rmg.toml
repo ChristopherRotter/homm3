@@ -1112,7 +1112,7 @@ id       = "RMG-CON-010"
 title    = "The zone cost flood"
 context  = "rmg"
 status   = "implemented"
-summary  = "rmg_zone_cost_flood (the joining's, step 7's junction paths'; the connections read it) from a seed of zone Z (its zone byte, unchecked) with a water flag: the seed takes +0x1C bits 0-15 0 and +0x10 to +0x18 -1; least cost first (two vectors kept sorted from the highest, a binary search putting a new entry before its equals, the last taken: equal costs first listed first; a cell listed again expands at its current cost, read in +0x1C bits 0-15 when of zone Z, else bits 16-31). A taken cell steps rmg_neighbours from the last index to the first (NE, N, NW, W, SW, S, SE, E), only indices 4 down to 0 (W, SW, S, SE, E) when it is an entrance (+0x28 bit 22) whose first object's class has object settings byte +1 clear; onto a cell on the map's columns and rows (the seed's level) of a zone (its zone byte not negative), passable (bit 25), not rock, and when an entrance, not one whose first object's settings have +0 set and +2 clear, nor one with +1 clear entered by SE, S or SW. Into a zone other than Z, from a cell of Z or of that zone: cost + 10, when below its +0x1C bits 16-31, written there with +0x28 bits 12-14 the step back ((k + 4) mod 8) and +0x20 bits 24-31 Z. Into Z, from a cell of Z: cost + 1, + 10 onto water, when below its bits 0-15; then 0 when the cost is 0 and the cell kept free (bit 27), not water unless the flag; written with +0x10 to +0x18 the cell it came from. Costs stay below 32000."
+summary  = "rmg_zone_cost_flood (the joining's, steps 6 and 9, step 7's junction paths'; the connections read it) from a seed of zone Z (its zone byte, unchecked) with a water flag: the seed takes +0x1C bits 0-15 0 and +0x10 to +0x18 -1; least cost first (two vectors kept sorted from the highest, a binary search putting a new entry before its equals, the last taken: equal costs first listed first; a cell listed again expands at its current cost, read in +0x1C bits 0-15 when of zone Z, else bits 16-31). A taken cell steps rmg_neighbours from the last index to the first (NE, N, NW, W, SW, S, SE, E), only indices 4 down to 0 (W, SW, S, SE, E) when it is an entrance (+0x28 bit 22) whose first object's class has object settings byte +1 clear; onto a cell on the map's columns and rows (the seed's level) of a zone (its zone byte not negative), passable (bit 25), not rock, and when an entrance, not one whose first object's settings have +0 set and +2 clear, nor one with +1 clear entered by SE, S or SW. Into a zone other than Z, from a cell of Z or of that zone: cost + 10, when below its +0x1C bits 16-31, written there with +0x28 bits 12-14 the step back ((k + 4) mod 8) and +0x20 bits 24-31 Z. Into Z, from a cell of Z: cost + 1, + 10 onto water, when below its bits 0-15; then 0 when the cost is 0 and the cell kept free (bit 27), not water unless the flag; written with +0x10 to +0x18 the cell it came from. Costs stay below 32000. The test comes before the 0: a kept-free cell already at 1 beside a cell of 0 stays 1 and is not expanded (a carve's last cell on a later flood of the same joining: the joining carves it again when the scan reaches it, else it keeps 1; the ledger's open candidate, measured in E14 T5b)."
 quirks   = []
 numeric  = "integer"
 
@@ -1123,7 +1123,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the port's costs, previous cells, flooding zones and steps back after the plan equal step 6's dump on every cell; the seals they select draw as the original's (plan.txt)"
+  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the port's costs, previous cells, flooding zones and steps back after the plan equal step 6's dump on every cell; the seals they select draw as the original's (plan.txt); since E14 T5b step 9's floods equal dump 9 on the 25 cases"
   confidence = "high"
 
 [[rule]]
@@ -1131,7 +1131,7 @@ id       = "RMG-CON-011"
 title    = "The carve"
 context  = "rmg"
 status   = "implemented"
-summary  = "rmg_path_carve from a cell with its flag clear (the joining's): when its cost (+0x1C bits 0-15) is 1 to 29999, back along the cells it was entered from (+0x10 to +0x18, unchecked) while their cost is above 0: each cell kept free (bit 27 set, 26 cleared), and the cells of the start's zone in its 3 x 3 clamped to the map without +0x2C bit 0 lose bit 26; the cell of cost 0 reached is left. The walk ends: every cost on it is below the one before. A cell on the walk with +0x2C bit 0 first gets its pending Border Guard (E14 T4d2, marked by RMG-CON-019's rings): rmg_prototype_draw 0x546040 for dirt (terrain 0) over class group 9's prototypes of the colour in +0x2C bits 1-4, those of page (+0x24) 4 or 5 or whose +0x18 holds dirt, rand() % them (0x546154, unsigned); the guard created and placed there by the generator's slot 1, +0x2C bits 0-4 cleared (none fitting: the original uses the null, a fault, ObjectFault::NoPrototype, the mark cleared). With the flag set (rmg_connection_by_land's: the connection's Border Guard flag, +9) the 3 x 3 is not cleared (E14 T4d1)."
+summary  = "rmg_path_carve from a cell with its flag clear (the joining's, steps 6 and 9): when its cost (+0x1C bits 0-15) is 1 to 29999, back along the cells it was entered from (+0x10 to +0x18, unchecked) while their cost is above 0: each cell kept free (bit 27 set, 26 cleared), and the cells of the start's zone in its 3 x 3 clamped to the map without +0x2C bit 0 lose bit 26; the cell of cost 0 reached is left. The walk ends: every cost on it is below the one before. A cell on the walk with +0x2C bit 0 first gets its pending Border Guard (E14 T4d2, marked by RMG-CON-019's rings): rmg_prototype_draw 0x546040 for dirt (terrain 0) over class group 9's prototypes of the colour in +0x2C bits 1-4, those of page (+0x24) 4 or 5 or whose +0x18 holds dirt, rand() % them (0x546154, unsigned); the guard created and placed there by the generator's slot 1, +0x2C bits 0-4 cleared (none fitting: the original uses the null, a fault, ObjectFault::NoPrototype, the mark cleared). With the flag set (rmg_connection_by_land's: the connection's Border Guard flag, +9) the 3 x 3 is not cleared (E14 T4d1)."
 quirks   = ["RMG-QUIRK-4"]
 numeric  = "integer"
 
@@ -1142,7 +1142,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the floods after the carves equal step 6's dump on every cell; the carves' marks are checked with step 6's dump after E14 T4d"
+  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the floods after the carves equal step 6's dump on every cell; the carves' marks are checked with step 6's dump after E14 T4d, with step 9's since E14 T5b (25 cases, no pending Border Guard crossed)"
   confidence = "medium"
 
 [[rule]]

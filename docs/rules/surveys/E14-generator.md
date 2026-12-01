@@ -113,7 +113,7 @@ the archives' priority, not read here (T1b observes it, T1c records it).
 | 6 | `rmg_paths_and_connections` 0x544920 | once | which cells take obstacles and which stay free (lanes, zone walls, islets in water zones, each zone's free cells joined, unconnected shores sealed), then the template's connections: land passages, shipyards, subterranean gates, monoliths, with their guards (§2.3) | 35, 23.9 kB, 21 |
 | 7 | `rmg_junction_zone_paths` 0x5446A0 | per junction zone (type 3) not on water | every empty cell an obstacle, then jagged free paths joining its passage points (§2.4) | 2, 1.4 kB, 1 |
 | 8 | `rmg_mines_place` 0x545F60 | once (per zone inside) | each resource's minimum mines (zone +0x4C; the first wood and ore of a start zone with a town near it), then mines by density; each guarded, up to 3 resources beside it (§2.4) | 5, 2.7 kB, 3 |
-| — | inline | once | the towns counted, in all and by type | — |
+| — | inline (0x549BAE to 0x549C0C) | once | the towns counted: per zone generator with a town (+0x3C) +0xF60 and the word at +0xF64 + 4 × its town type +0x4 each + 1 (a type of −1 is +0xF60 itself; §2.4's quirk candidate); read by step 10's creature generators (RMG-CON-022) | — |
 | 9 | `rmg_zone_paths_connect` 0x5405D0 | once (also in step 6, and per monolith border guard) | the zone floods reset; per zone a flood from a free cell and a path carved to every free cell it did not reach (§2.3) | (in step 6's) |
 | 10 | `rmg_zone_treasures_place` 0x547360 | per zone | treasure piles by band density: objects chosen by value and density on a 16 × 16 pile, guarded, placed farthest from the objects; a placed Keymaster's Tent or quest artifact sends its Border Guard or seer hut to a near zone (§2.4) | 22 and 8 reached through the objects' vtables, 9.9 + 3.7 kB, 5 + 3 |
 | 11 | `rmg_underground_rock_paint` 0x5439E0 | with two levels | level 1's cells neither free nor holding an object painted rock, the zones' free rock cells given back their terrain (§2.4) | 1, 0.6 kB, 0 |
@@ -1260,6 +1260,31 @@ destructor and copy, an 8-byte point vector's insert, a 0x24-byte vector's inser
 not read). UI: the progress window's +8 only. No file. Tables read in place:
 `object_settings_pointer` 0x660428 (the flood), `creature_table_pointer` 0x6747B0 (the monster).
 
+**Step 9 as ported (T5b; `h3-rmg`'s `plan::rejoin`, RMG-CON-022).** `rmg_generate_map` calls
+`rmg_zone_paths_connect` at 0x549C10 right after the towns' count (0x549BAE to 0x549C0C, which
+writes only +0xF60 to +0xF84): the port runs step 6's joining (`plan/join.rs`) again over the zone
+generators and the objects as step 8 left them. On the 25 corpus cases step 9 draws nothing (no
+pending Border Guard in `faithful`, RMG-QUIRK-27) and its dump equals the original's. A carve's
+object fault (a pending Border Guard without a prototype, `fixed` only) ends the step; a zone
+generator without an empty cell before any had one is RMG-QUIRK-5's refusal, as in step 6.
+**The cost-1 cell carved again** (T4c's open candidate, measured with a probe not kept): every
+carve's walk ends at a cell of cost 1 beside the joined region (its last step onto land is + 1),
+and the flood from the carve's start reaches it from a cell of 0 with 1, not below its own 1, so
+it stays 1 and is not expanded (the test before the zero rule). After the start in the scan, the
+scan carves it again: a walk of that one cell (its 3 × 3 cleared and its pending guard placed
+already: no mark, object or draw) and a flood from it, which rewrites the floods around it and can
+redirect the pass's later carves; before the start, it stays kept free at cost 1 until the next
+reset. On the 25 cases: in step 6's joining 242 of the 1 341 carves are such re-carves, in step
+9's 489 of 1 507, in every case; none changed a mark, an object or the stream; their floods
+rewrote the fields of 2 067 and 3 550 cells; after step 9, 519 kept-free cells (4 to 90 a case)
+are left at cost 1. `rmg_monolith_border_guard`'s joining never runs in the corpus. With the zero
+rule tested first (no re-carve, none left at 1), in step 9 alone: the same draws, the floods
+different in all 25 cases, the marks of 18 cells in 4 (`m2-3p-c2-islands` 9, 3 of them kept free
+elsewhere; 3 cells of bit 26 beside a path in `l2-2p-c4-islands`, `xl1-6p-c2`, `xl2-4p-seed0`); in
+every joining: the stream diverges in 6 cases (step 6's connections in 4, step 7 in 1, step 8 in
+1) and step 6's marks in 6 of the other 19. The readings of steps 10 to 13 name no read of the
+costs; step 14 resets them before its floods.
+
 **Quirk candidates (as read; classified in `docs/rules/quirks-rmg.md`, T1c2):**
 
 - Border guards are tried on both sides: at P with the tent in the other zone, then at Q with the
@@ -1670,6 +1695,16 @@ class, +0x1C disabled), `rmg_neighbours` 0x69CDC0, the guard tables (§2.3).
   part only, never below its leftmost one or two columns. Every corpus case has such a mine (the
   oracle's coins confirm the stale width); a table whose mines' entrances differ would guard and
   keep free a cell beside the entrance instead.
+- *(T5b, not classified yet.)* The towns counted after step 8 (+0xF60, +0xF64; RMG-CON-022) are
+  zone generators with a town (+0x3C), by the zone generator's town type +0x4, not the towns by
+  their own types; a zone generator of town type −1 (no town types: its towns of step 5's type
+  drawn among all, 0x544E22) indexes +0xF60 itself (+0xF64 − 4), so it counts twice in all and in
+  no type. The shipped templates have 29 zones asking for towns without town types (Ring's 8,
+  Dragons' 18, one each in Ready or Not, Worlds at War, Newcomers); in the corpus `m2-2p` and
+  `l2-2p-c4-islands` have 18 such zone generators each (all 42 = 6 + 2 × 18), `l1-4p-c` 4,
+  `m1-2p-ready` 1. Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards
+  divide by +0xF60, so their town-type share is smaller there. The counts are not in the dump:
+  step 10's oracle checks them.
 
 **Not read:** the increments of `rmg_prototype_depth_grid`'s values (only that they order two
 obstacles); what the object settings bytes +0, +1, +2 mean beyond the tests above; the library
@@ -2600,9 +2635,9 @@ Reads: step 6's passage points. Floats: lengths. Limits: one pass per point.
 | RMG-MIN-004 | Site: box row by row, placeable; near the town entrances 4..200 away (squared ≤ 144 as 144), the least, a nearer one resetting the bests to 0; skipped below the best anchor distance so far (first the spacing) or best obstacle-outline count (≤ 5, dy ≤ 0); a better one empties the list. *(QC: running best)* | 0x54591A %kept | §2.4 |
 | RMG-MIN-005 | Guard: value 1500 (wood, ore), 7000 (gold), 3500, index zone + map strength − 3 (0..5); none at strength 0 or < 2000; monster below the entrance. *(QC: index differs from connections')* | CON-021's | §2.4 |
 | RMG-MIN-006 | Resources: a prototype (79) drawn; per cell of the row below, x − width (the class's last template's: 3)..x + 1, while ≤ 2 placed, a coin: 0 places one. | 0x546154; per cell 0x545D0C &1 | §2.4 |
-| RMG-CON-022 | Then the towns counted; step 9 runs CON-009–011 once more. | CON-011's | §1.5, §2.3 |
+| RMG-CON-022 | Then per zone generator with a town (+0x3C) +0xF60 and +0xF64 + 4 × its town type +0x4 each + 1 (−1: +0xF60 twice) *(QC: by zone generator, −1 aliasing, T5b)*; step 9 runs CON-009–011 once more, its carves placing the pending Border Guards. | CON-011's | §1.5, §2.3 |
 
-Reads: least mines, densities, strengths, town entrances. Floats: trunc(sqrt(f64(82944 / S))).
+Reads: least mines, densities, strengths, town entrances; the zone generators' towns and town types; step 9 the marks, objects and pending guards. Floats: trunc(sqrt(f64(82944 / S))).
 Limits: each resource to its first failure; a mine without a site dropped.
 
 #### 3.2.10 Step 10: the treasures
