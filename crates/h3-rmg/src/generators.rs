@@ -515,10 +515,6 @@ impl ObjectGenerators {
     /// (RMG-OBJ-008: the original uses a null prototype unchecked, RMG-QUIRK-4: no object,
     /// [`ObjectFault::NoPrototype`]); every other a plain object.
     // rule: RMG-OBJ-005
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "step 10 (E14 T5d) creates its objects through it")
-    )]
     pub(crate) fn create<T: Trace>(
         &self,
         stream: &mut Stream<'_, T>,

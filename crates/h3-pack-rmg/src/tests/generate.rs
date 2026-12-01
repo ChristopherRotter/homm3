@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use h3_rmg::{
-    Choices, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GeneratorKind,
+    Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GeneratorKind,
     GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters, Objects, PaintFault,
     PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
     SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
@@ -26,6 +26,8 @@ struct Log {
     draws: Vec<(u32, u32)>,
     steps: Vec<u8>,
     ends: Vec<usize>,
+    /// The draws made before each placed hook the port does not run (RMG-STUB-4).
+    hooks: Vec<usize>,
 }
 
 impl Log {
@@ -43,6 +45,10 @@ impl Trace for Log {
     fn step_end(&mut self, step: u8, _state: StepState<'_>) {
         self.steps.push(step);
         self.ends.push(self.draws.len());
+    }
+
+    fn hook(&mut self, _step: u8) {
+        self.hooks.push(self.draws.len());
     }
 }
 
@@ -96,6 +102,10 @@ impl Trace for Phases {
 
     fn zone_memory(&mut self, _kind: MemoryZone, index: usize) -> Option<ZoneMemory> {
         self.memory.get(index).copied()
+    }
+
+    fn hook(&mut self, step: u8) {
+        self.log.hook(step);
     }
 }
 
@@ -294,7 +304,7 @@ fn the_corpus_draws_the_originals_templates() {
         let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "{id}");
+        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "{id}");
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
     }
@@ -352,7 +362,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -566,7 +576,7 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 9 over the
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 10 over the
     /// original tables without a panic (exit criterion (d)); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
@@ -590,7 +600,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -643,9 +653,20 @@ proptest! {
                 prop_assert_eq!([o.position[0] - ex, o.position[1] - ey, o.position[2]], [x, y, z]);
             }
             let mine_guards = &map.mined.monsters;
-            prop_assert_eq!(
-                map.objects.serial(),
-                (placed.towns.len() + guards.len() + mine_guards.len()) as i32 + 1
+            // Step 10's guard monsters and prisons take serials too, a released one's kept.
+            let treasured = &map.treasured;
+            let prisons = treasured
+                .treasures
+                .iter()
+                .filter(|t| matches!(t.content, Content::Prison { .. }))
+                .count();
+            prop_assert!(
+                map.objects.serial()
+                    > (placed.towns.len()
+                        + guards.len()
+                        + mine_guards.len()
+                        + treasured.monsters.len()
+                        + prisons) as i32
             );
             for (k, t) in placed.towns.iter().enumerate() {
                 let o = &map.objects.placed()[t.object];
@@ -712,8 +733,34 @@ proptest! {
                 prop_assert_eq!(m.serial, (after + k) as i32 + 1);
                 prop_assert!(m.count >= 1);
             }
-            let resources = objects.iter().filter(|o| o.class == 79).count();
+            let mut step_10: Vec<usize> = treasured
+                .treasures
+                .iter()
+                .map(|t| t.object)
+                .chain(treasured.monsters.iter().map(|m| m.object))
+                .collect();
+            step_10.sort_unstable();
+            let resources = objects[..objects.len() - step_10.len()]
+                .iter()
+                .filter(|o| o.class == 79)
+                .count();
             prop_assert!(resources <= 3 * map.mined.mines.len());
+            // Step 10: its treasures and guard monsters are the objects it placed, the last ones;
+            // each pile one treasure or more; each guard of class 54, a count of 1 or more; each
+            // prison's hero banned.
+            let from = objects.len() - step_10.len();
+            prop_assert_eq!(step_10, (from..objects.len()).collect::<Vec<_>>());
+            prop_assert!(treasured.piles <= treasured.treasures.len());
+            prop_assert!(treasured.monsters.len() <= treasured.piles);
+            for m in &treasured.monsters {
+                prop_assert_eq!(objects[m.object].class, 54);
+                prop_assert!(m.count >= 1);
+            }
+            for t in &treasured.treasures {
+                if let Content::Prison { hero, .. } = t.content {
+                    prop_assert!(map.banned_heroes[hero as usize]);
+                }
+            }
             // The towns counted (RMG-QUIRK-28): in `faithful` one per zone generator with a town
             // by its town type, one of type -1 twice in all; in `strict-fixed` each town placed
             // once in all and once by its object's subclass. Step 9 places no object in
@@ -894,8 +941,9 @@ fn the_guards_read_the_creature_table_by_the_originals_ids() {
 /// below 165 likewise; AB's and SoD's decorations 165 to 205 file among RoE's 114 to 161 (their
 /// class group); the monsters' prototypes rise by subclass. A generated map has them, its
 /// placed objects steps 4 and 5's towns, step 6's (`s1-2p-c1-islands`: guard monsters and
-/// two-way monoliths among them) and step 8's (mines, guards, resources), each prototype used
-/// once per object placed from it (a mine without a site deleted, its count back).
+/// two-way monoliths among them), step 8's (mines, guards, resources) and step 10's, each
+/// prototype used once per object placed from it (a mine without a site and a pile's objects
+/// released deleted, their counts back).
 #[test]
 fn the_originals_prototypes_are_filed_by_the_format() {
     let (_, part) = original("base:faithful");
@@ -944,11 +992,13 @@ fn the_originals_prototypes_are_filed_by_the_format() {
     let (_, s, seed, _) = corpus_settings(2);
     let map = generate(core, part, &s, seed, &mut Log::default()).unwrap();
     // Steps 4 and 5 placed towns, step 6 guard monsters, shipyards, gates and monoliths, step 8
-    // mines, their guards and resources.
+    // mines, their guards and resources, step 10 its treasures (no seer hut here) and guards.
     assert!(!map.connected.two_way.is_empty());
+    let step_10 = map.treasured.treasures.len() + map.treasured.monsters.len();
+    let before = map.objects.placed().len() - step_10;
+    assert!(step_10 > 0);
     assert!(
-        map.objects
-            .placed()
+        map.objects.placed()[..before]
             .iter()
             .all(|o| { [98, 54, 87, 103, 43, 44, 45, 53, 79].contains(&o.class) })
     );
@@ -1045,15 +1095,23 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// and resources (1 167), the row below a mine as wide as the class's last template (3; the
 /// sawmills are 5 wide), draw and dump as the original's. Step 9 (E14 T5b): the zones' free cells
 /// joined again draw nothing (no pending Border Guard, RMG-QUIRK-27) and dump as the original's.
+/// Step 10 (E14 T5d): the 6 cases whose piles place no seer hut's quest artifact draw and dump as
+/// the original's (13 803 to 40 820 draws); in the other 19 the port's draws equal the
+/// original's up to its first placed hook ([`HOOKED`]), where the original's
+/// `rmg_seer_hut_place` draws and the port's stream goes on without it (RMG-STUB-4, E14 T5e).
+/// RMG-QUIRK-28's `faithful` counts (towns by zone generator) read by the creature rewards' and
+/// dwellings' values give the original's draws; the towns placed instead differ before the
+/// first hook in 6 cases (`m2-2p`, `l1-4p-c`, `l2-4p`, `l2-2p-c4-islands`, `xl1-4p-seed1`,
+/// `m1-2p-ready`).
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_10() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
     let memory = kept_zone_memory();
     assert_eq!(kept.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
-    let mut junctions = 0;
+    let (mut junctions, mut hooked) = (0, 0);
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         let mut t = Phases {
@@ -1090,9 +1148,56 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9() {
             assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
             assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
         }
+        // Step 10 whole without a placed hook; with one, its draws before the first.
+        let step_10 = &t.log.draws[t.log.ends[9]..t.log.ends[10]];
+        match HOOKED.iter().find(|(case, ..)| *case == id) {
+            None => {
+                assert_eq!(t.log.hooks, [], "{id}");
+                assert_eq!(t.phases.get("10"), phases.get("10"), "{id} 10");
+                assert_eq!(t.cells.get(&10), cells.get(&10), "{id} cells 10");
+            }
+            Some(&(_, before, digest)) => {
+                assert_eq!(t.log.hooks.first(), Some(&(t.log.ends[9] + before)), "{id}");
+                assert_eq!(
+                    lines_digest(&step_10[..before]),
+                    (before, digest.to_string()),
+                    "{id} 10"
+                );
+                hooked += 1;
+            }
+        }
     }
     assert_eq!(junctions, 7);
+    assert_eq!(hooked, HOOKED.len());
 }
+
+/// The corpus cases whose step 10 places a seer hut's quest artifact (its placed hook,
+/// `rmg_quest_artifact_object_placed` → `rmg_seer_hut_place`, RMG-STUB-4): the original's draws
+/// in step 10 before its first draw at 0x54B511 (`rmg_seer_hut_place`'s artifact) and their
+/// lines' digest (`lines_digest`), read from the phase oracle's whole log (`rmg1.draws` of
+/// `clients/out/rmg/<case>/run1/clock`, E14 T5d), which `phases.txt` does not keep. E14 T5e
+/// runs the hooks and compares these cases' step 10 whole instead.
+const HOOKED: [(&str, usize, &str); 19] = [
+    ("s1-2p-dry", 6616, "d19451baf5db"),
+    ("s2-2p", 11738, "178eb8babea3"),
+    ("m1-4p", 6765, "5271dfe747ef"),
+    ("m1-4p-t2", 10289, "19a94ad601a2"),
+    ("m2-2p", 841, "5c0c2ca1443a"),
+    ("m2-4p", 25097, "4cbee2ff1390"),
+    ("m2-3p-c2-islands", 8442, "733753dfa716"),
+    ("l1-4p-a", 33030, "f2897eab2cec"),
+    ("l1-4p-b", 23434, "42a82a3716dd"),
+    ("l1-6p-t3", 7297, "8ca4f959fef6"),
+    ("l1-8p-dry", 2538, "4f331ab9c8e2"),
+    ("l2-4p", 171, "51bfe389d0b1"),
+    ("l2-2p-c4-islands", 16757, "5649c56eea84"),
+    ("xl1-4p-seed1", 4602, "728572bcd7b7"),
+    ("xl1-6p-c2", 7808, "9a3a777c10f8"),
+    ("xl2-4p-seed0", 608, "f096141466d6"),
+    ("xl2-8p-t4-islands", 46779, "270be982e1a4"),
+    ("m1-2p-t1", 2332, "0b57ec65cb4a"),
+    ("m1-2p-ready", 16023, "851b8fb70df1"),
+];
 
 // covers: RMG-ZON-010, RMG-ZON-011
 /// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water

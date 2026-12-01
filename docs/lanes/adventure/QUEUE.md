@@ -71,7 +71,9 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
   `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
   `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
-  46607828009, job `coverage`.
+  46607828009, job `coverage`. **Again on `master`** (the rmg lane, E14 T5d): 9b74c2c's CI (#1270's
+  merge) failed its coverage job on it, `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`
+  (an RoE plan, side 11, viewer `PlayerId(1)`); Actions run 46622119720.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
