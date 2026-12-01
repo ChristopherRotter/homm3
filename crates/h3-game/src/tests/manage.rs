@@ -109,7 +109,8 @@ pub(super) const fn artifact_move(
     GameCommand::Manage(Manage::Artifact { from, to })
 }
 
-/// Applies `actor`'s `command` and returns its events.
+/// Applies `actor`'s `command` and returns its events but the days without a town (E10 T4:
+/// [`undated`]).
 pub(super) fn run(
     game: &mut GameState,
     rules: &GameRuleset,
@@ -117,7 +118,7 @@ pub(super) fn run(
     command: GameCommand,
 ) -> Result<Vec<GameEvent>, GameCommandError> {
     let mut events = Vec::new();
-    apply(game, rules, actor, command, &mut events).map(|()| events)
+    apply(game, rules, actor, command, &mut events).map(|()| undated(events))
 }
 
 /// Applies `actor`'s `command`, which must be refused with `error`, nothing changed or told.

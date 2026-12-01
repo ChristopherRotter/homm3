@@ -530,6 +530,11 @@ pub struct GameObservation {
     /// The battle of the viewer's first open decision, as its side sees it (GAM-BAT-001); other
     /// players' battles never show.
     pub battle: Option<super::Observation>,
+    /// The turns the viewer's heroes have left to take a town, if they are counting down
+    /// (GAM-END-002; v92, E10 T4): the viewer's own, never another player's.
+    pub days_without_town: Option<u8>,
+    /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
+    pub result: Option<GameResult>,
 }
 
 /// A month's kind (GAM-CAL-003): drawn on each month's first day after the first.
@@ -577,6 +582,50 @@ pub struct Player {
     pub team: u8,
     /// Its turn is running: its group's turn has started and it has not ended its turn.
     pub acting: bool,
+    /// It counts as human (GAM-BAT-010; v92, E10 T4): public, as the original's scenario dialogs
+    /// show each colour's seat.
+    pub human: bool,
+    /// Its defeat, if a check found it (GAM-END-003; v92, E10 T4): public.
+    pub defeated: Option<Defeat>,
+}
+
+/// A player's defeat (`h3_game::Defeat`, GAM-END-003; v92, E10 T4): the day of the check that
+/// found it and why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Defeat {
+    /// The day, from 1.
+    pub day: u32,
+    /// Why.
+    pub why: DefeatReason,
+}
+
+/// Why a player was defeated (`h3_game::DefeatReason`, GAM-END-001, -002; v92, E10 T4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DefeatReason {
+    /// It had no hero and no town at a check.
+    NoHeroNoTown,
+    /// Its heroes held no town for seven of its own turns.
+    DaysOut,
+}
+
+/// The game's result (`h3_game::GameResult`, GAM-END-004 to -007; v92, E10 T4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameResult {
+    /// The winning team ([`Player::team`]), if one.
+    pub winner: Option<u8>,
+    /// Why the game ended.
+    pub why: EndReason,
+}
+
+/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum EndReason {
+    /// One team is left and a human is among its players.
+    Conquest,
+    /// No human is left among the players not defeated.
+    NoHumanLeft,
 }
 
 /// An open decision as its owner sees it; a battle is [`GameObservation::battle`].
@@ -1381,7 +1430,8 @@ pub enum GuildRow {
 pub struct GuildRanking {
     /// The row.
     pub row: GuildRow,
-    /// Each player's place, by player id.
+    /// Each player's place, by its place in the guild's players ([`ThievesGuild::of`]; by player
+    /// id before v92), 0 the first.
     pub places: Vec<u8>,
 }
 
@@ -1416,13 +1466,16 @@ pub struct ThievesGuild {
     pub level: u8,
     /// The rows the level shows, in [`GuildRow`]'s order.
     pub rows: Vec<GuildRanking>,
-    /// Every player of the game, by id.
+    /// The players it shows, in id order (v92, E10 T4): every player of the game but a defeated
+    /// one (GAM-END-003). The rows' places and [`Self::players`] are by the place here.
+    pub of: Vec<u8>,
+    /// Each player of [`Self::of`]'s parts beside the rows, in that order.
     pub players: Vec<GuildPlayer>,
 }
 
 /// A part of the Thieves' Guild a Den of Thieves' visit tells (`h3_game::GuildPart`; protocol
 /// v74): after its `ThievesGuildSeen`, every shown row's places (the rows in order, each row's
-/// players by id), then every player's parts by id.
+/// players in [`ThievesGuild::of`]'s order), then every shown player's parts in that order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GuildPart {
     /// A player's place in a row.
@@ -1450,13 +1503,15 @@ impl ThievesGuild {
         Self {
             level,
             rows: Vec::new(),
+            of: Vec::new(),
             players: Vec::new(),
         }
     }
 
     /// Adds a part after the ones before it (`GuildPartSeen`): a place to its row, a place of a
-    /// row other than the last one's beginning that row; a player's parts to the players. From
-    /// [`Self::at`] of the told level, the parts in order give the told guild.
+    /// row other than the last one's beginning that row; a player's parts to the players, the
+    /// player to [`Self::of`] (v92). From [`Self::at`] of the told level, the parts in order give
+    /// the told guild.
     pub fn see(&mut self, part: GuildPart) {
         match part {
             GuildPart::Place { row, of: _, place } => match self.rows.last_mut() {
@@ -1466,7 +1521,10 @@ impl ThievesGuild {
                     places: vec![place],
                 }),
             },
-            GuildPart::Player { of: _, shown } => self.players.push(shown),
+            GuildPart::Player { of, shown } => {
+                self.of.push(of);
+                self.players.push(shown);
+            }
         }
     }
 }

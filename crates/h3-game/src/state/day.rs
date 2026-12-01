@@ -206,7 +206,9 @@ impl GameState {
     }
 
     /// The day's income (GAM-RES-003 to -005; survey `E08-economy.md` §8, `new_day` 0x4C81E2), for
-    /// every player in id order (none is defeated before E10): the adventure's income of its mines
+    /// every player in id order but a defeated one (since E10 T4 it leaves the loop, GAM-END-003:
+    /// the original's `player_daily_income` 0x4B8B03 reads the defeated bytes; the mines it owned
+    /// are neutral by then): the adventure's income of its mines
     /// and, on a week's first day, its armies' weekly resources
     /// (`h3_adventure::AdventureState::income`), plus `h3_heroes::daily_income` of each of its
     /// heroes on the map (artifacts, Estates, specialists) and since E09 T28b1 of each of its
@@ -216,8 +218,12 @@ impl GameState {
     /// to the player alone). A mine flagged or a town captured today pays from the next day's
     /// start.
     // rule: GAM-RES-003, GAM-RES-004, GAM-RES-005, TWN-INC-001, TWN-INC-002, TWN-ROW-005
+    // rule: GAM-END-003
     fn pay_income<S: Sink>(&mut self, rules: &GameRuleset, week_start: bool, sink: &mut S) {
         for player in (0..=u8::MAX).take(self.players.len()).map(PlayerId::new) {
+            if self.defeated(player).is_some() {
+                continue;
+            }
             let income = self.day_income(rules, player, week_start);
             let gains: Vec<(ResourceId, u32)> = (0..=u16::MAX)
                 .map(ResourceId::from_raw)
@@ -303,7 +309,9 @@ impl GameState {
     /// increment 9's design note §14, decision 204), by their messages in the map's order; none
     /// before its turn starts today (its group after the running one) and for a player of no
     /// group. Derived from the day and the setup, so a client shows day 1's, which fire inside the
-    /// build. The player's own (`docs/06-security.md`).
+    /// build. The player's own (`docs/06-security.md`). Since E10 T4 none for a defeated player
+    /// (GAM-END-003: its turn starts no more) and none once the game is over (GAM-END-007: a
+    /// turn start's check that ends it fires no event).
     pub fn events_today(&self, player: PlayerId) -> Vec<u16> {
         let started = self
             .groups
@@ -313,6 +321,9 @@ impl GameState {
         let (Some(state), true) = (self.players.get(player.index()), started) else {
             return Vec::new();
         };
+        if state.defeated.is_some() || self.is_over() {
+            return Vec::new();
+        }
         self.events()
             .iter()
             .filter(|e| e.fires(player, state.human, self.day))

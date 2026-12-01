@@ -54,6 +54,22 @@ since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted). Next: T6e (the guar
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for `MCL-STUB-4`**): the seven
+  days' facts are on the wire (protocol v92): `LastTownLost { player }` (to it, at the check that
+  finds heroes and no town; GENRLTXT 7 only when it is the one acting, A-55, `ADV-QUIRK-59`),
+  `DaysLeft { player, days }` (to it at each turn start with days counting, after its events;
+  ArrayTxt 128, 129 at 1), `PlayerDefeated { player, why }` (public; GENRLTXT 9 for a days' defeat in
+  practice, A-56, `ADV-QUIRK-60`), `GameOver { result }`, `ObjectFreed` (a defeated player's
+  ownable made neutral), the observation's `days_without_town` (the viewer's). The fold keeps them
+  (`h3-protocol`'s `GameFold`). `MCL-STUB-4` is yours to lift. **In your paths (`cross-lane`):**
+  `h3-map-view`'s `tests/engine.rs` `session_records` hosts its game by `GameSession::start_endless`
+  (the fixtures' switch, E10 decision 26: the map's players hold no town, so the game would end
+  after seven of their turns), one line; `h3-map-client`'s hot seat test
+  `two_humans_battle_is_played_by_both_through_one_seat` (your E24 M5 T6c, merged from `master`)
+  now expects no turn to run on after the battle: on the duel map the loser holds no town and loses
+  its only hero, so it is out at the battle's check and the game is over (a hosted game ends by the
+  rules; `HotSeat::returned` is `None`). Your end screens and boxes come with that.
+
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
   road). The option it asked for: a step on a road of terrain x plays `HORSE2x` (no 28: water), the

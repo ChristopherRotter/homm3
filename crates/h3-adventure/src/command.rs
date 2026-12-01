@@ -1527,6 +1527,16 @@ pub enum AdventureEventKind {
         /// Its new owner.
         owner: PlayerId,
     },
+    /// An ownable object lost its owner to the owner's defeat (GAM-END-003; E10 T4, increment
+    /// 1's design note §11): a Shipyard, a mine or a Lighthouse (its guards kept), a dwelling or a
+    /// garrison (its army kept) made neutral. Seen by the players that see the object, as its flag
+    /// would be ([`Self::ObjectFlagged`]), and by the old owner; named by type and anchor.
+    ObjectFreed {
+        /// The object's type.
+        object_type: ObjectTypeId,
+        /// Its anchor.
+        anchor: Pos,
+    },
     /// A town got a new owner by its capture (TWN-CAP-001, E09 T8a2; the town epic's design note
     /// §11): an undefended town entered ([`crate::AdventureState::capture_town`]). Seen by the
     /// players that see the town, as a flag ([`Self::ObjectFlagged`]), and by its new owner. Its

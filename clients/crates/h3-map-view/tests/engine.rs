@@ -1556,7 +1556,10 @@ fn session_records(g: &Game, days: u32) -> Vec<String> {
     };
     let manifest = g.header.manifest.clone();
     let mut out = Vec::new();
-    let mut session = GameSession::start(rules, &setup, 7, manifest, options, &mut out).unwrap();
+    // E10 T4 (decision 26): the map's players hold no town, so its game would end after seven of
+    // their turns; the fixtures' switch keeps it going.
+    let mut session =
+        GameSession::start_endless(rules, &setup, 7, manifest, options, &mut out).unwrap();
     let hero = g
         .observation
         .adventure

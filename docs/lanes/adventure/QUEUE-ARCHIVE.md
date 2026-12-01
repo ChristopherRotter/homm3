@@ -2853,3 +2853,37 @@ The inbox note acted upon (E10's decisions 1 and 6 now name E31):
   team (adventure state hash v31); §4's rules re-tested with allies on batch E10's map; the teams'
   E10 marks swept; `ADV-STUB-20`'s reason gains Town Portal's team list. **Measured at its first
   build** against `master` (`homm3-bench-regression`: the reach's `allied` reads). **Done** 2026-11-27 (`adventure/e10-t3a`).
+
+## E10 T3 and T4 (moved from `QUEUE.md` on 2026-12-01, T4 done)
+
+**E10 T3 — the teams** (round 3; design note `E10-design.md` §1 to §7; `adventure/e10-t3a`…)
+
+- **T3a done** (2026-11-27, `adventure/e10-t3a`; `E10-log.md`): the setup's team, `allied` by
+  state, one explored layer a team, measured (`passage::Side`), §4 re-tested with allies.
+- **T3b1 done** (2026-11-28, `adventure/e10-t3b1`; decision 20; `E10-log.md`): the allies'
+  meeting with gifts only (GAM-TEM-003), an ally's dwelling read-only; protocol v89.
+- **T3b2 done** (2026-11-28, `adventure/e10-t3b2`; decision 21; `E10-log.md`): the team's views
+  (GAM-TEM-004, `HeroStackSeen`) and the team's knowledge (ADV-VIS-006, `ObjectKnown`); protocol v91.
+- **T3c1 done** (2026-11-30, `adventure/e10-t3c1`; decision 22; `E10-log.md`): the siege of an
+  ally's visitor read and built (the town owner's side, the hero's own facts its owner's;
+  TWN-SIE-001, -002 amended), the guild teaching an ally entering a town tested.
+- **T3c2 done** (2026-11-30, `adventure/e10-t3c2`; decisions 23, 24; `E10-log.md`): an ally's
+  town at a visit (the window where the merchants or the guild stand, the University, the
+  Transformer, the Blacksmith, the boat, at the actor's count and treasury; its buildings shown
+  while the visitor stays); an own town's ally visitor served nothing; `TWN-STUB-21` lifted.
+- **Inputs:** the design note §1 to §7, §18; the survey §6, §7; the adventure lane's `TRAPS.md`
+  (the state's storage, the fog) and the town lane's for its files.
+- **Depends on:** T2 (#1218), T3a (#1220), T3b1 (#1227) and T3b2 merged. **Status:** T3 done.
+
+**E10 T4 — the end** (round 4; design note `E10-design.md` §8 to §13, §15, §16; decision 25)
+
+- **T4** *in progress* (`adventure/e10-t4`, `cross-lane`: the town lane's files, `h3-protocol`): whole
+  (decision 25). The state (`PlayerState::defeated`, `days_without_town`, `GameState::result`;
+  game state hash v43), the check at the original's moments (GAM-END-006; none at the game's first
+  turn, A-57), elimination and the seven days (GAM-END-001, -002), a defeated player's steps and
+  its leaving every loop (GAM-END-003), the verdict (GAM-END-004, -005) and after the end
+  (GAM-END-007), the events (`LastTownLost`, `DaysLeft`, `PlayerDefeated`, `ObjectFreed`,
+  `GameOver`; ADV-QUIRK-59 to -61) and the wire (protocol v92). The hand-over (§14) is T6's.
+- **Inputs:** the design note §8 to §18; the survey `E10-teams.md` §2 to §4; the town lane's
+  `TRAPS.md` for its files.
+- **Depends on:** T3 merged (#1252).

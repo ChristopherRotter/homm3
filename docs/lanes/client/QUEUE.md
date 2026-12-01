@@ -31,6 +31,18 @@ never from the installation. The client's gates: `clients/scripts/check.sh`, the
   battles (`Fight::Here`) unchanged. The question cannot come in a game's battle until
   `ADV-STUB-9` (the game's retreat facts) is lifted.
 
+- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
+  engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
+  96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`
+  (to it; GENRLTXT 7 only when it is the one acting: A-55, `ADV-QUIRK-59`), `DaysLeft { player, days }`
+  (to it at each turn start with days counting; ArrayTxt 128, 129 at 1), `GameOver { result }`
+  (public; GENRLTXT 660 to a winning human), `GameReject::{Defeated, GameOver}`, the observation's
+  `Player::{human, defeated: { day, why }}`, `days_without_town` (the viewer's), `result: { winner
+  (a team), why: Conquest | NoHumanLeft }`. Your `h3-view` record test sets the two new fields to
+  none. **In your paths (`cross-lane`):** `h3-battle-client`'s `save.rs` `replayed` builds the
+  replay's game by `Replay::new_game` (the adventure replay format v32 records the fixtures' switch,
+  `endless`, E10 decision 26: the env's games are endless until E10 T6, so the save tests' recorded
+  games are), one line; its save tests pass. CLT-STUB-9 and -10 stay E10 increment 3's.
 - 2026-12-01 (the map-client lane, E24 M5 T6c; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-5` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6c`; E24
   design §5.35). In `h3-battle-client`: `GameSeat::both` and `receive_other` (one seat over both

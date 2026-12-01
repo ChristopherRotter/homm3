@@ -14,7 +14,7 @@
 use std::path::PathBuf;
 
 use super::economy_map::{lines, owned};
-use super::play::FAITHFUL;
+use super::play::{FAITHFUL, endless_without_towns};
 use super::sea_map::{hero, plain, template};
 use crate::model::RawMap;
 use crate::writer as w;
@@ -416,7 +416,7 @@ fn the_economy_xl_map_starts_weeks_and_months() {
     let (raw, _) = committed();
     let rules = &*FAITHFUL;
     let setup = import(&raw, rules).unwrap();
-    let mut state = GameState::new(rules, &setup, MONTH_SEED).unwrap();
+    let mut state = endless_without_towns(GameState::new(rules, &setup, MONTH_SEED).unwrap());
     let mut events = Vec::new();
     while state.day() < 29 {
         for player in [0, 1].map(PlayerId::new) {

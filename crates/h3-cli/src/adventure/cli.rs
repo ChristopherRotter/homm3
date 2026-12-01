@@ -4,13 +4,14 @@
 //! ```text
 //! h3 adventure run --map <file.h3m> [--packs-dir packs] [--root .] [--profile base:faithful]
 //!                  [--difficulty 1] [--seed N] [--agent-seed N] [--days N] [--max-steps N]
-//!                  [--checkpoint-every N] [--script <commands.txt|replay.toml>]
+//!                  [--checkpoint-every N] [--script <commands.txt|replay.toml>] [--endless]
 //!                  [--record <out.toml>]
 //! h3 adventure verify [--packs-dir packs] [--root .] <replay.toml>...
 //! h3 adventure bench --map <file.h3m> [--workload play|reach|fork|manage|day-start|siege]
 //!                    [--packs-dir packs] [--root .] [--profile base:faithful] [--difficulty 1]
 //!                    [--games N] [--days N] [--seed N] [--forks N] [--observe 0|1] [--masks 0|1]
 //!                    [--battle 0|1] [--meeting 0|1] [--dwelling 0|1] [--spring 0|1] [--queries N]
+//!                    [--endless]
 //! ```
 //!
 //! `--root` is the directory map paths are relative to (the repository's root for the fixtures);
@@ -20,7 +21,12 @@
 //! records it and `verify` plays at it. `--script` (E08 T52) plays its commands in place of the
 //! random agents (a text file of one command per line, as a replay writes them, or a replay
 //! file's commands: re-recording it), without the agents' options; the scripted golden replays
-//! of a meeting and an army dialog are recorded so.
+//! of a meeting and an army dialog are recorded so. `--endless` (E10 T4, decision 26: the
+//! fixtures' switch, a flag without a value) makes the game endless: it defeats nobody and never
+//! ends, and the replay records it (`endless = true`), which `verify` honours; the E08 fixture
+//! maps, whose players start without a town, play long games so. The random agents' games are
+//! the env's, endless until E10 T6 gives the env its terminal, with the flag or without; so are
+//! the bench's, whose `build` workload builds its games endless with the flag.
 
 use std::path::PathBuf;
 
@@ -36,15 +42,19 @@ use super::{
 pub const USAGE: &str = "usage:
   h3 adventure run --map <file.h3m> [--packs-dir packs] [--root .] [--profile base:faithful]
                    [--difficulty 1] [--seed N] [--agent-seed N] [--days N] [--max-steps N]
-                   [--checkpoint-every N] [--script <commands.txt|replay.toml>]
+                   [--checkpoint-every N] [--script <commands.txt|replay.toml>] [--endless]
                    [--record <out.toml>]
   h3 adventure verify [--packs-dir packs] [--root .] <replay.toml>...
   h3 adventure bench --map <file.h3m> [--workload play|reach|fork|manage|day-start|siege]
                      [--packs-dir packs] [--root .] [--profile base:faithful] [--difficulty 1]
                      [--games N] [--days N] [--seed N] [--forks N] [--observe 0|1] [--masks 0|1]
-                     [--battle 0|1] [--meeting 0|1] [--dwelling 0|1] [--spring 0|1] [--queries N]";
+                     [--battle 0|1] [--meeting 0|1] [--dwelling 0|1] [--spring 0|1] [--queries N]
+                     [--endless]";
 
-/// Parsed arguments: `--name value` options and positional words.
+/// The options that take no value: flags, set by their name alone.
+const FLAGS: [&str; 1] = ["endless"];
+
+/// Parsed arguments: `--name value` options, `--flag` flags ([`FLAGS`]) and positional words.
 struct Args {
     positional: Vec<String>,
     options: Vec<(String, String)>,
@@ -56,8 +66,14 @@ impl Args {
         let mut it = raw.iter();
         while let Some(a) = it.next() {
             if let Some(name) = a.strip_prefix("--") {
-                let value = it.next().ok_or_else(|| format!("--{name} needs a value"))?;
-                options.push((name.to_owned(), value.clone()));
+                let value = if FLAGS.contains(&name) {
+                    String::new()
+                } else {
+                    it.next()
+                        .ok_or_else(|| format!("--{name} needs a value"))?
+                        .clone()
+                };
+                options.push((name.to_owned(), value));
             } else {
                 positional.push(a.clone());
             }
@@ -74,6 +90,11 @@ impl Args {
             .rev()
             .find(|(n, _)| n == name)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// Whether the flag `name` ([`FLAGS`]) was given.
+    fn flag(&self, name: &str) -> bool {
+        self.get(name).is_some()
     }
 
     fn num<T: std::str::FromStr>(&self, name: &str, default: T) -> Result<T, String> {
@@ -131,6 +152,7 @@ fn run(args: &Args) -> Result<(), String> {
         "checkpoint-every",
         "script",
         "record",
+        "endless",
     ])?;
     if let Some(script) = args.get("script") {
         return run_scripted(args, script);
@@ -174,6 +196,7 @@ fn run_scripted(args: &Args, script: &str) -> Result<(), String> {
         difficulty: args.num("difficulty", DEFAULT_DIFFICULTY)?,
         seed: args.num("seed", 1)?,
         checkpoint_every: args.num("checkpoint-every", 25)?,
+        endless: args.flag("endless"),
     };
     let (replay, text) = run_script(
         &args.path("packs-dir", "packs"),
@@ -242,6 +265,7 @@ fn bench(args: &Args) -> Result<(), String> {
         "dwelling",
         "spring",
         "queries",
+        "endless",
     ])?;
     let workload = match args.get("workload").unwrap_or("play") {
         "play" => Workload::Play,
@@ -275,6 +299,7 @@ fn bench(args: &Args) -> Result<(), String> {
         dwelling: args.num("dwelling", 0u8)? != 0,
         spring: args.num("spring", 0u8)? != 0,
         queries: args.num("queries", 1_000)?,
+        endless: args.flag("endless"),
     };
     if options.days == 0 {
         return Err("a game ends only by its day limit: --days must be above 0".to_owned());

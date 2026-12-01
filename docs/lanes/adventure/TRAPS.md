@@ -134,4 +134,5 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   state through the older grid, so a missing part shows there), and the server lane's fold gate
   (`SRV-STUB-1`'s parts) relies on it.
 
+- **The game ends (E10 T4):** the E08 fixture maps start players without a town (some with nothing), so a game on them ends after seven own turns or at its first command, and a game of one team at its first check (decision 27). Their golden replays (`endless = true`, 44 of 130), the env (until E10 T6), `h3-map`'s plans (`endless_without_towns`; their oracles skip a command whose check defeated a player or ended the game) and `h3-game`'s ally tests (`endless_if_one_team`) build such games endless (`GameState::endless`, `GameSession::start_endless`, `h3 adventure run --endless`; decision 26). A new test or fixture on those maps needs the same; a hosted game never does.
 - **Procedures as skills:** for a speed or replay question use the skills `homm3-bench-regression` and `homm3-rerecord-replays`; measure right after the first build (`AGENTS.md`, "Measure before you polish").

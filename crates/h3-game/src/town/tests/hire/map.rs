@@ -356,10 +356,12 @@ fn each_refusal_of_a_map_taverns_hire_changes_nothing_and_leaves_it_open() {
 }
 
 /// The Thieves' Guild a command's events told: its head's player and level, then the view its
-/// parts make (a place of a row other than the one before begins that row), as a client folds
-/// them; none without a head.
+/// parts make (a place of a row other than the one before begins that row; the players' parts
+/// name the view's players, each row's places the same players in the same order), as a client
+/// folds them; none without a head.
 fn told_guild(events: &[GameEvent]) -> Option<(PlayerId, ThievesGuildView)> {
     let mut told: Option<(PlayerId, ThievesGuildView)> = None;
+    let mut placed: Vec<Vec<PlayerId>> = Vec::new();
     for event in events {
         match *event {
             GameEvent::ThievesGuildSeen { player, level } => {
@@ -367,6 +369,7 @@ fn told_guild(events: &[GameEvent]) -> Option<(PlayerId, ThievesGuildView)> {
                 let view = ThievesGuildView {
                     level,
                     rows: Vec::new(),
+                    of: Vec::new(),
                     players: Vec::new(),
                 };
                 told = Some((player, view));
@@ -381,19 +384,22 @@ fn told_guild(events: &[GameEvent]) -> Option<(PlayerId, ThievesGuildView)> {
                                 row,
                                 places: Vec::new(),
                             });
+                            placed.push(Vec::new());
                         }
-                        let ranking = view.rows.last_mut().unwrap();
-                        assert_eq!(usize::from(of.raw()), ranking.places.len());
-                        ranking.places.push(place);
+                        view.rows.last_mut().unwrap().places.push(place);
+                        placed.last_mut().unwrap().push(of);
                     }
                     GuildPart::Player { of, shown } => {
-                        assert_eq!(usize::from(of.raw()), view.players.len());
+                        view.of.push(of);
                         view.players.push(shown);
                     }
                 }
             }
             _ => {}
         }
+    }
+    if let Some((_, view)) = &told {
+        assert!(placed.iter().all(|of| *of == view.of));
     }
     told
 }
