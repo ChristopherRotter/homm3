@@ -633,7 +633,9 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     && let Some(battle) = visits.get_mut(k).and_then(|v| v.battle.as_mut())
                 {
                     // Its rest after a level-up's answer (E24 M5 T6e2): the reward's events.
-                    battle.ended.extend(events.iter().map(|e| loaded.creatures.event(e)));
+                    battle
+                        .ended
+                        .extend(events.iter().map(|e| loaded.creatures.event(e)));
                     ended = Some(k);
                 }
                 // A battle the viewer defends ended (E24 M5 T6c): its winner and what its end

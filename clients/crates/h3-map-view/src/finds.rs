@@ -1123,7 +1123,10 @@ pub fn bank_won(rewards: &Rewards, texts: &Catalogue) -> (Told, Gain) {
     for (stack, slot) in rewards.creatures.iter().zip(&mut army) {
         let (creature, count) = (i32::from(stack.creature), i32::from(stack.count));
         let named = texts
-            .known(&format!("creature.{creature}"), &Args::new().count(count.into()))
+            .known(
+                &format!("creature.{creature}"),
+                &Args::new().count(count.into()),
+            )
             .unwrap_or_default();
         let args = Args::new()
             .number("amount", i64::from(count))
@@ -1159,7 +1162,11 @@ pub fn bank_won(rewards: &Rewards, texts: &Catalogue) -> (Told, Gain) {
     let last = items.len().saturating_sub(1);
     for (i, item) in items.iter().enumerate() {
         if i > 0 {
-            let joint = if i == last { "map.hint.and" } else { "map.hint.comma" };
+            let joint = if i == last {
+                "map.hint.and"
+            } else {
+                "map.hint.comma"
+            };
             listed.push_str(&texts.text(joint, &Args::new()));
         }
         listed.push_str(item);

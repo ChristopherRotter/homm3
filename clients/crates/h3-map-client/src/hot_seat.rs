@@ -1856,7 +1856,18 @@ pub(crate) mod tests {
                 format!("{{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, {guards} }}"),
                 gold.clone(),
                 [79, 6],
-                |s| matches!(s, Spoils::Find(Find::Pile { resource: 6, amount: 500 }, _)),
+                |s| {
+                    matches!(
+                        s,
+                        Spoils::Find(
+                            Find::Pile {
+                                resource: 6,
+                                amount: 500
+                            },
+                            _
+                        )
+                    )
+                },
             ),
             (
                 "artifact",
@@ -1923,14 +1934,17 @@ pub(crate) mod tests {
                 assert!(Notice::of(&hire).is_some(), "{hire:?}");
             }
             if name == "pandora" {
-                let open = [(0, Decision::Offer {
-                    offer: h3_protocol::wire::game::Offer {
-                        hero: ours,
-                        object_type: 0,
-                        anchor: north,
-                        kind: h3_protocol::wire::game::OfferKind::OpenBox {},
+                let open = [(
+                    0,
+                    Decision::Offer {
+                        offer: h3_protocol::wire::game::Offer {
+                            hero: ours,
+                            object_type: 0,
+                            anchor: north,
+                            kind: h3_protocol::wire::game::OfferKind::OpenBox {},
+                        },
                     },
-                })];
+                )];
                 let laid = visits::lay(
                     std::slice::from_ref(&visit),
                     Some(&open),
@@ -1955,7 +1969,10 @@ pub(crate) mod tests {
                     panic!("Pandora's: {laid:?}");
                 };
                 assert_eq!(rewards.resources[6], 1500);
-                assert_eq!(rewards.experience, 0, "the battle's experience none of them");
+                assert_eq!(
+                    rewards.experience, 0,
+                    "the battle's experience none of them"
+                );
             }
         }
         // Lost: one Pikeman against a pile's 30 Archangels; no rest, the hero gone.
@@ -1989,7 +2006,11 @@ pub(crate) mod tests {
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
         assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
-        assert_eq!(hot.fighting(), Some(red), "the event's guards fight at once");
+        assert_eq!(
+            hot.fighting(),
+            Some(red),
+            "the event's guards fight at once"
+        );
         let mut seat = hot.battle().unwrap();
         fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
         level_ups(&mut hot, red);

@@ -1423,7 +1423,15 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         .collect();
     let guarded = bodies
         .iter()
-        .find(|b| matches!(b, RewardBody::Pandora { message: Some(_), .. }))
+        .find(|b| {
+            matches!(
+                b,
+                RewardBody::Pandora {
+                    message: Some(_),
+                    ..
+                }
+            )
+        })
         .unwrap();
     assert_eq!(
         **guarded,

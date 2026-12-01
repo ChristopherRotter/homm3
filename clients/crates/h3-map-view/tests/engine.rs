@@ -4510,7 +4510,8 @@ fn a_visit_s_battle_in_a_record() {
             ended: vec![ended, removed, flagged],
             tile: Some(h3_map::model::Pos { x: 11, y: 10, z: 0 }),
         })
-    );    assert_eq!(visit.flag, Some(0));
+    );
+    assert_eq!(visit.flag, Some(0));
 }
 
 #[test]
@@ -6250,9 +6251,10 @@ fn what_a_won_guards_battle_leaves() {
         visits::spoils(&rest(Vec::new()), [53, 2]),
         Some(Spoils::Mine { resource: 2 })
     );
-    let Some(Spoils::Bank(reward)) =
-        visits::spoils(&rest(vec![joined.clone(), artifact.clone(), gold(2000)]), [16, 3])
-    else {
+    let Some(Spoils::Bank(reward)) = visits::spoils(
+        &rest(vec![joined.clone(), artifact.clone(), gold(2000)]),
+        [16, 3],
+    ) else {
         panic!("a bank's reward");
     };
     assert_eq!(
@@ -6309,7 +6311,10 @@ fn what_a_won_guards_battle_leaves() {
         Some(Spoils::Taken)
     );
     assert_eq!(
-        visits::spoils(&fought(vec![won.clone(), removed.clone(), experience(5)]), [93, 0]),
+        visits::spoils(
+            &fought(vec![won.clone(), removed.clone(), experience(5)]),
+            [93, 0]
+        ),
         None
     );
     // Another player's mine's guards: its own question (ADVEVENT 187), by the view's flag.
@@ -6339,7 +6344,12 @@ fn what_a_won_guards_battle_leaves() {
         ask: Ask::OpenBox { rewards, .. },
         answered: Answered::Yes,
         ..
-    }) = visits::live(&box_rest, &offer(OfferKind::OpenBox {}), ([6, 0], None), "Rion")
+    }) = visits::live(
+        &box_rest,
+        &offer(OfferKind::OpenBox {}),
+        ([6, 0], None),
+        "Rion",
+    )
     else {
         panic!("Pandora's question");
     };

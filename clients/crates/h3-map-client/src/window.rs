@@ -1714,7 +1714,9 @@ pub(crate) fn window(
                 && let Some(answer) = fought_after(&mut painter, s, (&start, &mut opened), battle)?
                     .and_then(|f| f.answer)
             {
-                lines.push(format!("{t} ms: the battle's rest laid out after its level-ups"));
+                lines.push(format!(
+                    "{t} ms: the battle's rest laid out after its level-ups"
+                ));
                 start.add_rest(battle, &answer);
                 replay.add_rest(battle, &answer);
             }

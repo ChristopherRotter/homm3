@@ -1139,7 +1139,8 @@ fn laid_live(
 // stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
-    let fought = class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
+    let fought =
+        class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
     (fought && visit.answers.is_empty()).then(|| fight_of(battle, visit.hero, subclass))
 }
 

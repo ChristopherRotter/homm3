@@ -2201,7 +2201,9 @@ impl<'a> Painter<'a> {
         {
             let ([class, subclass], owner) = hover
                 .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
-                .map_or(([0, 0], None), |tile| ([tile.class, tile.subclass], tile.owner));
+                .map_or(([0, 0], None), |tile| {
+                    ([tile.class, tile.subclass], tile.owner)
+                });
             let mut found = Found {
                 at: pos,
                 first: Vec::new(),
