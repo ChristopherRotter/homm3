@@ -14,6 +14,13 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18 no longer blocks M2: ADR-0031 is accepted (Q61) and the shared core is
+  built (the setup's ranking, game options, switches); M2 still waits for the base game's epics
+  (decision 4). For T2b: the counts in ADR-0031 point 7's shape (a town's lines and steps; ports
+  keyed by content key), the number-to-key table of 0x20 by sub-version (point 9), HotA's options
+  in `packs/hota/options.toml`, its rule changes as switch variants `hota` (`[[switch]]` rows of
+  `core.toml`; `h3_pack::parse_options` and `h3-pack`'s module doc, `h3-content`'s `switches.rs`). The audit's L points with HotA: L1 (battle),
+  L2, L3 (town), L6, L7 (adventure).
 - *(2026-12-01, shared, E18's refinement, Q60)* **E18 is refined** (`docs/epics/E18-extensions.md`):
   the ADR (ADR-0031) and the shared core (the packs' ranking, game options, switches) are built
   now on synthetic packs; toggles are game options at setup; editions and extensions share one

@@ -49,6 +49,14 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "town": hard CT-66 to CT-78; soft CT-79 to CT-82, CT-84,
+  CT-85; port CT-83; §3, **a town's dwellings are lines and steps** everywhere (O2 accepted,
+  ADR-0031 point 7); L2, L3, L4. **CT-1** (`h3-content`'s `TOWN_GROWTH_LEVELS = 7`, shared) goes
+  with CT-66 as a small `shared/` pull request. Fixed with your current work (Q60 decision 4).
+  (b) **Profile-only compiles:** `h3-pack-towns`'s compile; `h3-towns/src/fixture.rs` (tests).
+  `h3-files` now depends on `h3-towns` (E18 T4: it builds the town part on a core compiled once).
+  The town part's `SwitchRegistry` (context `town`) comes with its first switch.
 - 2026-12-01 (the adventure lane, E10 T5; **`master`'s CI red, yours (the user: left to you)**): the
   same hygiene property as T4's note below met a second seed on `master` 9b74c2c (#1270's merge, CI
   run 46622119720, the coverage job): `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`,

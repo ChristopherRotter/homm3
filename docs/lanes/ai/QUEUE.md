@@ -33,6 +33,14 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
+  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "ai": hard CT-99, CT-103, CT-104; soft CT-100 to
+  CT-102, CT-105, CT-106, CT-108; port CT-107 (O1 accepted); §3 (lines and steps); L8, L9.
+  Fixed with your current work (Q60 decision 4).
+  (b) **Informational:** both `ReplayHeader`s in `h3-sim` carry `options` (the game options that
+  differ from their defaults, compared in `check`; E18 T4, `cross-lane`); a header without them is
+  unchanged. Profile-only compiles: `h3-cli/src/ai/bench.rs:199`, `:208`, `ai/census.rs:254`,
+  `:261`, `:263` (fine until a workload plays an extension).
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **in your paths; for
   your review, nothing to do while the env marks no side**): `BattleSetup.leave_question` (per
   side, default off) hands a marked side's automatic Ballista's turn to it (BAT-WAR-009:

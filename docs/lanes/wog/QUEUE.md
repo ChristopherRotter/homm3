@@ -15,6 +15,12 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18 no longer blocks increment 2: ADR-0031 is accepted (Q61) and the shared
+  core is built (the setup's ranking, game options, switches); the building still waits for the
+  base game's epics (decision 4). **Amend the draft** `adr-drafts/wog-extension.md`: its points 3,
+  4 and the registries of point 8 are ADR-0031's points 4 to 6, point 5's toggles fall (Q60
+  decision 2). For T2e: the options in `packs/wog/options.toml` (bool, choice, bounded int,
+  `requires`), ERA's toggles as toggles of `era` or `wog` switch variants (`h3_pack::parse_options` and `h3-pack`'s module doc, `h3-content`'s `switches.rs`). L4 (WoG's 8th level as a line) is the town lane's.
 - *(2026-12-01, shared, E18's refinement, Q60)* **E18 is refined** (`docs/epics/E18-extensions.md`):
   the ADR (ADR-0031) and the shared core (the packs' ranking, game options, switches) are built
   now on synthetic packs; toggles are game options at setup; editions and extensions share one
