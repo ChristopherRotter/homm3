@@ -2021,3 +2021,59 @@ bounded jobs: three fresh reviewers one after another, one fixer in the clone (n
   release `h3-client` by group (the start's a recipe at a time): every recipe as recorded, 748 of
   1 039 shots drawn, 740 exact, as before (the replay stops at play); `cargo xtask verify --scope
   client --summary --with-original-data`: no failing step (exit 2).
+
+## M5 T0 — M5 refined with the user (2026-12-01)
+
+- **The task:** the lane HANDOFF's next step once the shell hosts play (#1298 merged 2026-12-01):
+  M5's refinement. One session, docs only; the PC staged the 64 files first (sums checked against
+  the PC's `sha256sum`) for the next task.
+- **Read for it:** the epic's M5 prerequisites (below, verbatim), design §4 and §5, the recipe
+  groups `options` (7), `end` (30) and `scenario`'s `scn-save`, `scn-save-none`; play's API
+  (`h3_map_client::play`: `Game`, `Folders`, `End` with `MainMenu`, `Load`, `Restart`, `Quit`; the
+  System Options button `unbuilt` in play's timeline, `panels::id` 10); E24 M5's state (T7b done,
+  T8 next); E10 (increment 1's end on the wire since T4, protocol v92; increment 2, the special
+  conditions and the score, and increment 3 not started); the adventure lane's inbox (the step
+  that changes a loaded game's humans, asked 2026-11-21, not built).
+- **Asked and answered** (each as recommended): CLT-Q174 (a) play hosts the shell's dialogs
+  through a trait in its API, `cross-lane` in `h3-map-client` (decision 79); CLT-Q175 (a) the
+  boxes in play the map client's, the screens after play the shell's (decision 80); CLT-Q176 (a)
+  the end screens built now, the score a `CLT-STUB` until E10 increment 2 (decision 81); CLT-Q177
+  (a) a loaded game played in M5 with its humans as saved (decision 82). Then the task list in the
+  order proposed, T1's cut (API first, the replay into play second, or whole) left to T1's start
+  (decision 83).
+- **Written:** the epic's M5 section (scope, what it rests on, what is not built here, the
+  restart's open points, the recipes, T0 to T7); decisions 9 to 78 moved verbatim to
+  `E27-archive.md` (the epic was 51 KB against its 35 KB aim; a pointer names those M5 builds
+  on); the queue's tasks T1 to T7; the map-client lane's inbox (the API change it will review, the
+  boxes at a scenario's end and the settings' effects in play theirs); the HANDOFF.
+- **The prerequisites as M4 T6 recorded them** (moved verbatim from the epic, with its heading):
+
+### M5 — in play (not refined: its prerequisites, recorded at M4 T6)
+
+Decision 69: the system menu in play and Options (one dialog, decision 44), Save from play,
+Restart, the end of a scenario's screens; refined with the user once the shell hosts play. Its
+prerequisites:
+
+- **E24 M5** (the map-client lane): the shell hosts play, taking the game from Begin (**done**
+  2026-12-01, below) and from Load (`save::Loaded` with `save::Humans`: the hot seat's names by
+  colour, CLT-Q160 (a); a single load's current player alone, CLT-Q170 (a); `CLT-STUB-13`: play's
+  entry for a loaded game); the map-client lane's inbox (2026-11-21).
+- **The engine** (the adventure lane's inbox, 2026-11-21): a step that changes a loaded game's
+  human flags (the two answers above); a `Replay` function returning the state for the load
+  (review item 19); E10 for victory and defeat (the end screens), the starting bonus and the
+  handicap; E13 for the computers' turns behind the end screens' recipes.
+- **The shell's own crate** (E24 M5 T2b's ask; cut by the user in two on 2026-12-01): the crate
+  `h3-client` on top of the battle client, its binary the player's program, **done** 2026-12-01
+  (`E27-log.md`, "Before M5: the shell's own crate"); Begin calling the map client's play
+  **done** 2026-12-01 (`CLT-STUB-11` lifted, `CLT-STUB-13` narrowed to Load; `E27-log.md`,
+  "Before M5: Begin calls play"). **The shell hosts play: M5 can be refined with the user.**
+- **For M5's Restart** (found at "Begin calls play"): play's `End::Restart` begins the kept game
+  again with a new seed, at once (*provisional*): the restart's loading screen (§4.6) and CLT-Q97's
+  Random towns fixed as the engine drew them both wait for M5 (play hands back no drawn factions
+  yet: play's `End::Restart` would carry them, or the setup with them fixed).
+- **What M5 builds on:** the recorded groups `options` (7 recipes), `end` (30) and `scn-save`,
+  `scn-save-none` (CLT-Q155's 37 recipes, every one through the adventure screen); the save
+  file (T3b, its table v2 since T6) written by Save from play, its name `.GM<n>` counting the
+  humans at the begin (CLT-Q169 (b)); High Scores' entry after a won scenario (Reset's newest
+  rows since T6, CLT-Q162 (b)); the saves to be reworked to be independent of the engine's
+  version later (CLT-Q173), not M5's unless the user says so.
