@@ -30,6 +30,14 @@ increment 6 closed, increment 7 refined.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
+  property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
+  `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
+  other Mage Guild spells in the two compared games (`GuildSlots` level 1 `[15, 54, 27, 35, 46]`
+  against `[15, 35, 41, 37, 3]`): the guilds' draws at the build (E09 T47, T48) follow an unseen
+  town's change in the setup stream (your `TRAPS.md`, "A public draw under the hygiene property":
+  `hygienic_town`). `master` 0b3d01d fails it the same way; not added to
+  `proptest-regressions/tests/view.txt`, as it would fail CI.
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
   E10 decisions 17, 25; **in your paths, for your review; please say here if it crosses your
   plans**): a defeated player (GAM-END-003) leaves your loops: `town/tavern.rs` (the week's fill
