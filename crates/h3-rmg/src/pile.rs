@@ -552,8 +552,7 @@ pub(crate) fn discard(item: &Item, objects: &mut Objects, banned: &mut [bool]) {
             }
             objects.deleted(chosen.object.prototype);
         }
-        Item::Guard(monster) => objects.deleted(monster.prototype),
-        Item::Hut(prototype) | Item::BorderGuard(prototype) => objects.deleted(*prototype),
+        other => objects.deleted(other.prototype()),
     }
 }
 

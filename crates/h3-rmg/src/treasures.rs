@@ -17,11 +17,13 @@
 //! (`Treasuring::committed`, [`crate::hooks`]): each places a pile of its own in a near zone,
 //! committed in turn, so the hooks chain depth first as the original's calls nest.
 //!
-//! Where the quirks act (decision 21: T5d ports `faithful` only, a later task adds the flags):
-//! RMG-QUIRK-15 in [`Pile::build`] (a guard value without a monster: unguarded), RMG-QUIRK-20 in
-//! [`Pile::place_in_zone`] (the offsets' ends); the three T5a candidates (the ledger's "Open"
-//! table) in [`Pile::guard`] (the ring's repeats weigh the draw), [`Pile::fits_at`] (the way in's
-//! zone not tested) and `rmg_map_outline_clear` over the ring ([`Pile::fits_at`], its repeats).
+//! Where the quirks act (decisions 21 and 22: `faithful` ported, the flags added by a later task):
+//! RMG-QUIRK-15 in [`Pile::build`] (a guard value without a monster: unguarded), RMG-QUIRK-29 in
+//! [`Pile::guard`] (the freed cells round the guard's cell less the last treasure's offsets),
+//! RMG-QUIRK-30 in [`Pile::fits_at`] (the way in's zone not tested). Considered, not quirks
+//! (decision 22): the ring's repeats weighing the guard's draw ([`Pile::guard`]) and walked by
+//! `rmg_map_outline_clear` ([`Pile::fits_at`]), the offsets' ends ([`Pile::place_in_zone`],
+//! RMG-QUIRK-20 retired).
 use alloc::vec::Vec;
 
 use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES, RING};
@@ -436,7 +438,7 @@ impl Pile {
             let value = guard_value(total, index, guards.values);
             if value > 0 {
                 // RMG-QUIRK-15 (`faithful`): no monster fits the value, the pile stays unguarded
-                // (T5e adds `strict-fixed`'s branch here).
+                // (its flag's `strict-fixed` branch comes here, decision 22).
                 if let Some(monster) = create(
                     stream,
                     guards,
@@ -519,11 +521,12 @@ impl Pile {
         if self.ring.is_empty() {
             return false;
         }
-        // T5a candidate (the ledger's "Open" table): a cell the walk passed twice or more is
-        // listed as often, so it weighs as often in this draw and the modulus counts the repeats.
+        // Considered, not a quirk (decision 22): a cell the walk passed twice or more is listed
+        // as often, so it weighs as often in this draw and the modulus counts the repeats.
         // `rand()` is at most 0x7FFF: an unsigned division.
         let [x, y] = self.ring[stream.draw(SITE_PILE_GUARD_CELL) as usize % self.ring.len()];
-        // The marks' loop left the last treasure's template in the register (0x535405).
+        // RMG-QUIRK-29 (`faithful`): the marks' loop left the last treasure's template in the
+        // register (0x535405).
         let offsets = self.objects.last().map_or([0, 0], |o| {
             objects.prototypes()[o.prototype()].shape.entrance
         });
@@ -684,8 +687,8 @@ impl Pile {
             let Some(m) = cells.get(u.wrapping_add(x), v.wrapping_add(y), z) else {
                 continue;
             };
-            // T5a candidate (the ledger's "Open" table): the map cell's zone is not tested, so
-            // the way in may open into a neighbouring zone.
+            // RMG-QUIRK-30 (`faithful`): the map cell's zone is not tested, so the way in may open
+            // into a neighbouring zone.
             if (m.land() == u32::from(WATER)) == zone.water
                 && m.tile_data & FREE != 0
                 && m.land() != u32::from(ROCK)
@@ -705,8 +708,8 @@ impl Pile {
                     .settings_of(prototypes[o.prototype()].shape.class as usize)
                     .is_some_and(|s| s.removable)
             });
-        // T5a candidate (the ledger's "Open" table): the ring is walked with its repeats, so a
-        // closed cell at a one-cell notch's end adds an open-to-closed change and may refuse.
+        // Considered, not a quirk (decision 22): the ring is walked with its repeats, so a closed
+        // cell at a one-cell notch's end adds an open-to-closed change and may refuse.
         if !outline_clear(cells, &self.ring, [x, y, z], object, zone, true)? {
             return Ok(false);
         }
@@ -762,10 +765,10 @@ impl Pile {
         let centre = [bx0.wrapping_add(bx1) / 2, by0.wrapping_add(by1) / 2];
         let mut farthest = spacing.cast_unsigned();
         let mut kept: Vec<[i32; 3]> = Vec::new();
-        // RMG-QUIRK-20 (`faithful`): the offsets run to the zone's greatest x + 1, plus 1, less
-        // the box's greatest x + 1 (y alike). Both greatests are + 1 (`rmg_zone_bounds_compute`
-        // 0x53BC40, `rmg_pile_bounds_compute`): the box ends at the zone's greatest cell at most
-        // (E14 T5d; T5e adds `strict-fixed`'s branch here).
+        // The offsets run to the zone's greatest x + 1, plus 1, less the box's greatest x + 1 (y
+        // alike). Both greatests are + 1 (`rmg_zone_bounds_compute` 0x53BC40,
+        // `rmg_pile_bounds_compute`): the box ends at the zone's greatest cell at most (E14 T5d;
+        // RMG-QUIRK-20 retired, decision 22).
         let xs = zx0.wrapping_sub(bx0)..zx1.wrapping_add(1).wrapping_sub(bx1);
         let ys = zy0.wrapping_sub(by0)..zy1.wrapping_add(1).wrapping_sub(by1);
         for y in ys {

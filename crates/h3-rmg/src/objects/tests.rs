@@ -346,7 +346,8 @@ fn placing_marks_the_footprint_and_lists_the_object() {
 /// blocked and entrance cells unlisted (passable ones and those off the map skipped), their
 /// distance 32 700, bit 22 cleared and 25 set once empty, a shared cell keeping its other
 /// object; its prototype's use kept. A Border Guard's colour unmarked. A retyped object keeps
-/// its counts and cells and is counted out by its new class.
+/// its counts and cells and is counted out by its new class, its new footprint's cells that
+/// never listed it left alone.
 #[test]
 fn a_removed_object_leaves_its_cells_and_counts() {
     let mut t = line(5, 0);
@@ -359,7 +360,13 @@ fn a_removed_object_leaves_its_cells_and_counts() {
         actions: 1,
         ..line(class, subclass)
     };
-    let lines = [t, door(5, 1), door(9, 0), door(10, 0), door(6, 0)];
+    // The last a 2 × 1 artifact (both cells blocked) a retyped 1 × 1 takes.
+    let wide = ObjectTemplate {
+        passability: MASK48 & !0b11,
+        width: 2,
+        ..door(6, 0)
+    };
+    let lines = [t, door(5, 1), door(9, 0), door(10, 0), wide];
     let mut o = objects(&lines, 1);
     let mut cells = grass(5, 1);
     let [big, small, guard, _, other] = [0, 1, 2, 3, 4];
@@ -397,7 +404,11 @@ fn a_removed_object_leaves_its_cells_and_counts() {
     let k = o.add(&mut cells, small, [1, 1, 0]);
     o.retype(k, other);
     assert_eq!((o.placed()[k].class, o.prototypes()[small].used), (6, -1));
+    // Its new footprint's (0, 1) never listed it: left as it was.
+    let before = at(&cells, 0, 1);
     o.remove(&mut cells, k);
+    assert_eq!(at(&cells, 0, 1), before);
+    assert_eq!(cells.objects_at(1, 1, 0), []);
     assert_eq!((o.count_by_type()[5], o.count_by_type()[6]), (3, -1));
     assert_eq!((o.zone_count(0)[5], o.zone_count(0)[6]), (3, -1));
     assert_eq!(o.take_fault(), None);
