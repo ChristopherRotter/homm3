@@ -16,9 +16,11 @@
 //! - **The other commands' adapters:** [`gate`] (the real-asset gate), [`render`] (the headless
 //!   renderer), [`sequences`] (the harness's sequences), [`scenario`] (a scenario file and its
 //!   packs), [`sprite`], [`text`], [`video`], [`assets`] (the asset tables and layouts read).
-//! - **The game shell** (E27; CLT-Q103, decision 21): [`shell`] (`h3-view shell`, its headless
-//!   driver; E27 M2 T3a), [`maps`] and [`begin`] (a game's setup, M3), [`save`] (a saved game
-//!   and its load, M4 T3b).
+//! - **What the game shell takes from here** (E27): [`maps`] (the scenario screen's maps and the
+//!   game's rules, which the map client's play reads too). The shell itself (its screens, a
+//!   game's begin, the saves) moved to the crate `h3-client` on top of this one and of
+//!   `h3-map-client` (E24 M5 T2b's agreement; E27, the shell's own crate), whose binary is the
+//!   player's program.
 //!
 //! An adapter, not pure: it reads files and the archives, measures time, prints, runs threads and
 //! drives the window and the audio device through `h3-sdl`. Left out of the coverage gate as the
@@ -31,7 +33,6 @@ pub mod aims;
 pub mod assets;
 pub mod audio;
 pub mod battle;
-pub mod begin;
 pub mod bot;
 pub mod boxes;
 #[cfg(test)]
@@ -49,11 +50,8 @@ pub mod online;
 pub mod pointer;
 pub mod render;
 pub mod results;
-pub mod save;
-pub mod saves;
 pub mod scenario;
 pub mod sequences;
-pub mod shell;
 pub mod sounds;
 pub mod spellbook;
 pub mod sprite;

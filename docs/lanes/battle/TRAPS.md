@@ -23,7 +23,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - The hero's cast (`hero.rs`) comes first in `unchecked` (not for a war machine); only the engine's castable spells and targets. Test `hero(0)` has no book. Casts take only the engine's targets (`creature_cast_targets`; a mass version's `None`).
 - `Walker::teleport_turns` runs stacks that are not the active one: their entry reads their own targets and draw (`computer::creature_cast_targets_of`, `drawn_spell`).
 - The predictions (`predict.rs`, §7.52) run whole walker and shooter turns in a predicting context (`Context::predicting`): where the original passes the context's flag to 0x443080 read `Context::left`, where it passes a stack without hit points left over test `Context::spent`. A predicted walk, wait or fallback plans nothing and is not built.
-- The spell context's threat records (`computer::threat`, 0x422B20 flag 0: range 127, no rank test, a shooter every enemy at one turn) are not the walker's (`gain.rs`, flag 1). `spells.rs` caches them per decision.
+- The spell context's threat records (`computer::threat`, 0x422B20 flag 0: range 127, no rank test, a shooter every enemy at one turn) are not the walker's (`gain.rs`, flag 1). `spells.rs` caches them per decision. Their map (`computer::threat_map`) tests the player for the other side's stacks, as `aim::turns`' search does (`avoids_stops`), but not for the context's side (`fears_moat`).
 - `spells.rs`: a root (records, halves, tables: the battle's, built once) and `View`s on a state; a removal values on a clone (`View::on`), with BAT-QUIRK-25 on a lone copy (`View::on_copy`: `lone` is the battle, whose records never meet the copy; slip 24). Slip 22: a cast entry that built a context and cast nothing sets `Walker::held`; the fallbacks read `Walker::cells`, their walks the walker's own map.
 - At a town the computer's choices (`aim.rs`: turrets, the automatic Ballista, a weak walker's moat avoidance) read `BattleSetup.human` and Fight Values, which test creatures lack (`fighting_turret_ruleset`); `BattleState::new` has fired the keep's first shot.
 
@@ -33,6 +33,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 - Defend spoils exact damage expectations: skip turns with `activate`. `BattleState::new` drops the first activation's events (use `start`).
 - `legal_commands` lists no casts: a property over legal commands adds `cast_targets` × `second_targets`. `properties.rs` plays at every `Place`.
 - Tests patch the synthetic pack by text (`Texts`): each patch asserts it matched.
+- A new battle `Command` or `CommandError` variant also goes into `h3-protocol`'s test lists (`tests/mapping.rs`: `engine_commands`, `ENGINE_ERRORS`; `tests/game_command.rs`: the rejections' count): the battle scope's coverage does not gate `h3-protocol`, CI's does (#1276).
 - A creature the test table lacks: `support::ruleset_with_creatures` adds a test's own, `CREATURES` stays. On the harvested packs a pit lies where Quicksand draws it: loop over seeds (`harvested_control_and_field.rs`).
 
 **Packs, replays, benchmarks**
@@ -47,6 +48,7 @@ Area traps live where they are used: experiments in `docs/experiments/README.md`
 
 **Process**
 - Edit the long docs (`installation.md`, the catalog) by targeted replacements, never by rewriting from memory.
+- `--with-original-data` needs the four LODs (`H3bitmap`, `H3ab_bmp`, `H3sprite`, `H3ab_spr`), `Heroes3.exe`, `maps.tar` and `extracted.tar` staged: the harvest step fails without the sprite LODs (2026-12-01).
 - The user merges with merge commits or squashes: rebase a stacked branch with `git rebase --onto origin/master <old base head>`; fetch `master` again before a pull request that bumps a shared version.
 
 - **Procedures as skills:** for a speed or replay question use the skills `homm3-bench-regression` and `homm3-rerecord-replays`; measure right after the first build (`AGENTS.md`, "Measure before you polish").

@@ -45,7 +45,8 @@ impl Danger {
 /// 0x5263B1; survey §1.3 step 4, §1.9; CPU-PLN-001): every tile 0 (the buffer cleared at
 /// 0x526378); unless the game is on Easy and no human plays on the current player's team
 /// (0x526381..0x5263AA, `team_has_human` 0x42B9E0), for each player in order not of the hero's
-/// team (and not defeated: none before E10) each hero of its list (GAM-HER-003): the fight
+/// team (and not defeated: a defeated player's list is empty, its heroes in the pool since E10 T4)
+/// each hero of its list (GAM-HER-003): the fight
 /// estimate of the hero against that hero and its army, at no tile and no town (0x42DEEF); a
 /// negative one runs that hero's search from its tile (mode 3, in a boat as it is, its day's
 /// maximum as it would start a turn now plus 300 as bound and points, no danger: the

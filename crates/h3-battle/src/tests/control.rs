@@ -652,8 +652,8 @@ fn a_computer_s_weak_berserk_walker_keeps_out_of_the_moat() {
     // path to the slow up the moat's column: the moat's (9, 4) (BAT-MOV-003's order, the step
     // into the moat costing only its turn's last step), where a human player's stack stops and
     // takes 70. The computer's pathfinder keeps a weak stack out of its stops in the berserk turn
-    // too (0x445582, 0x42232C: 0x4B3400 with the side argument -1), so only the gate counts for
-    // the 40 times: with at most 4 times the moat's damage (28 fixed), or at most 40 times (29)
+    // too (0x445582, 0x42232C: 0x4B3400 with the side argument -1, where only the gate counts for
+    // the 40 times): with at most 4 times the moat's damage (28 fixed), or at most 40 times (29)
     // with the gate open, it goes round by (9, 5).
     let r = ruleset();
     let walk = |count, human, open| {
@@ -665,10 +665,12 @@ fn a_computer_s_weak_berserk_walker_keeps_out_of_the_moat() {
     let (moat, beside) = (at(&r, 9, 4), at(&r, 9, 5));
     assert_eq!(walk(28, [false, true], false), (moat, 21));
     assert_eq!(walk(28, [false, false], false), (beside, 28));
-    // Its own side's records do not count (the aim's 40 times for the defender): with the gate
-    // closed, 29 wade in.
-    assert_eq!(walk(29, [false, false], false), (moat, 22));
     assert_eq!(walk(29, [false, false], true), (beside, 29));
+    // Its target beyond its speed, the walk searches anew with the acting side (0x41F580,
+    // §7.67): the defender's 40 times count there although the gate is closed, so 29 go round
+    // too (they waded in before E-2), and only above 40 times (281) they wade in.
+    assert_eq!(walk(29, [false, false], false), (beside, 29));
+    assert_eq!(walk(281, [false, false], false), (moat, 274));
 }
 
 // covers: BAT-MAG-025

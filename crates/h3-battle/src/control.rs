@@ -96,6 +96,7 @@ pub(crate) fn searched(
         spare: None,
         speed: None,
         tactics: false,
+        public_pits: false,
     };
     let map = Search::run(state, field, (id, &me), query);
     // The start, reached at cost 0, is the stack's own position (0x4B2DA0 marks it).
@@ -115,10 +116,12 @@ pub(crate) fn searched(
 /// from there. Else, if the target's mark is within its speed, it attacks from that position
 /// where its move reaches it (a seen pit there stops it before the attack, BAT-MAG-032; out of
 /// its move, BAT-QUIRK-24's case, it does nothing, as the original's move fails, 0x445950); if
-/// not, it walks along the path towards that position, at most its speed in steps, and ends after
-/// a stop it enters (§7.38: 0x41F580 without scores, its own search to that position finding the
-/// same path); a flyer ends where it does not pass over, and does nothing when that position is
-/// one it passes over (the new search reaches it on no step it stands on).
+/// not, it walks towards that position along the path of a new search for it with the acting side
+/// (§7.38, §7.67: 0x41F580 without scores; outside a town the same path), at most its speed in
+/// steps, and ends after a stop it enters; at a town that search keeps a defender with up to 40
+/// times the moat damage out of its stops ([`aim::avoids_stops`] with its side's records). A flyer
+/// ends where it does not pass over; it does nothing when the new search reaches that position on
+/// no step it stands on (a flyer's pass), or not at all.
 // rule: BAT-MAG-025
 fn walk_and_attack<S: Sink>(
     state: &mut BattleState,
@@ -151,6 +154,7 @@ fn walk_and_attack<S: Sink>(
         spare: None,
         speed: None,
         tactics: false,
+        public_pits: false,
     };
     let walk = Search::run(state, field, (id, me), query);
     let Some(from) = walk.end() else {
@@ -173,9 +177,21 @@ fn walk_and_attack<S: Sink>(
         }
         return true;
     }
-    // The walk searches anew for that position (0x41F580), which reaches none it passes over:
-    // a flyer whose search ended on such a hex does nothing.
-    if walk.flown(from) > 0 {
+    // The walk searches anew for that position (0x41F580, §7.67) with the acting side, where the
+    // berserk search passed none (0x41F5B6 to 0x41F5CA): at a town the computer keeps a defender
+    // with up to 40 times the moat damage out of its stops (BAT-SIE-022). It reaches no position
+    // it passes over: a flyer whose search ended on such a hex, or a walker with no way there
+    // round its stops, does nothing.
+    // rule: BAT-MAG-025, BAT-SIE-022
+    let side = me.controller();
+    let query = Query {
+        goal: Goal::Reach(from),
+        avoid: aim::avoids_stops(state, ruleset, me, Some(side)),
+        spare: Some(side),
+        ..query
+    };
+    let walk = Search::run(state, field, (id, me), query);
+    if walk.end().is_none() {
         return passes(id, sink);
     }
     let (path, len) = walk.path();

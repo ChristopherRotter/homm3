@@ -6179,3 +6179,59 @@ T6e3 (one worker; no new reading: the switch is §5.21's, the rest §5.37's T6e2
   and a guarded artifact's battles hosted and won, every frame read back exact and every change
   the headless loop's; each run's record played to its end by `h3-map-view record` (the battle by
   the switch) and by `window --record --check` (every frame read back exact, every change the headless loop's).
+
+### 5.38 A whole game by a script (M5 T7a)
+
+The user's cut of T7 at its start (2026-12-01): **T7a** the two-human game headless by a script
+(this), **T7b** the same game in the window by hand (from the shell's Begin if it hosts play by
+then, else from `h3-map-view play`); the shell's move into its own crate is the client lane's, done
+first and beside them (its inbox); the game played to **day 8** (each human's turns of days 1 to
+8). *Provisional* below unless the user decided it.
+
+- **The script** (`h3_map_client::script`): a human's command a line, played through the hosted
+  session as play plays it (`HotSeat::play`, `HotSeat::end_turn`): an adventure replay's command
+  line (`h3_files::adventure::parse_command`; the player the setup's index), or one of two lines
+  of the player's own, `<player> to <hero> <x,y,z>` (the walk a click on the tile gives: the
+  engine's path of today's reach, `GameQuery::Moves`, as play's click, §5.26) and `<player> auto`
+  (its battle by Auto Combat, the host playing each turn as the panel's switch asks it, §5.36, the
+  hero's cast asked first as Combat Auto Spells' first run sets it, a question's Cancel); `#` a
+  comment. A line's player must be the human whose turn runs; the engine's refusal is a line's
+  outcome and the game goes on. The system actor's lines are refused: the computers' End Turns,
+  the unowned battle side's turns and the clock's are the host's. **A battle** (a walk's or an
+  answer's) is played through the battle client's seat as the window plays it (`HotSeat::battle`,
+  `HotSeat::serve`): while the host holds it only its humans' battle lines play (`<player> battle
+  <command>`, the player the side's that acts; `HotSeat::fighters`) or Auto Combat's; at its end
+  it is handed back. `script::Run` steps a script line by line (a battle's seat kept between
+  lines). `h3-map-view play <map> --script <file>` plays it, a line for each.
+- **The game's replay** (`HotSeat::replay`, `play --replay <file>`): the session's journal (every
+  command it accepted, with its actor: the humans', the computers' End Turns, the unowned side's
+  and the clock's system commands) over the map file, the seed, the difficulty and the players'
+  choices of the game begun, its day and state hash: an adventure replay that `h3 adventure
+  verify` checks and `h3-server record` records.
+- **The game** (`clients/map/games/judgement-day.txt`): the shipped `Judgement Day.h3m` (36 × 36,
+  one level; Red and Blue the humans, Purple the computer's, never met), seed 0, unlimited turns.
+  103 lines: the finds, mines and dwellings within reach (each human's flagged by the other too,
+  creatures joining and hired), chests' gold, an Idol of Fortune, a key's step into the town
+  refused, Space's revisit of a dwelling (its question, then its hire window closed), Blue's
+  Griffins (a monster zone's walk) by Auto Combat on day 4, Red's hero attacking Blue's on day 8
+  (the two humans' battle, 24 lines of each side's commands, the attacker winning: Blue has no hero
+  left). Report: `103 lines: 118 commands accepted, 1 refused, 2 battles; day 8`; replay 138
+  commands. The lines were written with a scratch policy's help (the nearest find, mine, dwelling
+  or monster in today's reach through the same `script::Run`, the answers' first acceptance; from
+  day 7 the heroes toward each other, the host's knowledge choosing the target) and edited by hand
+  (the refused step, the revisit); the policy is not kept. A test plays the game where the
+  installation's copy is (skipped without it, as on CI): its report, its replay verified, each
+  human's record read by the record player's reader.
+- **Checked:** `h3 adventure verify` of the replay (ok, day 8, the final hash
+  0x11570cd944fee196); `h3-server record` of it gives each human's record as the hot seat's, but
+  the refused step's `GameRejected` (only the hot seat's) and the commands' numbers (the host's one
+  sequence, the server's per player); both records played to their end by `h3-map-view record`.
+  Each seat's folded view against the engine's projection after every line out of a battle: the
+  differences are the server's registered stubs only (a hero sighted without a reveal
+  `SRV-STUB-3`, an open offer's view `SRV-STUB-5`, the mana a new day restores `SRV-STUB-6`,
+  joined creatures `SRV-STUB-9`, a flagged mine's production `SRV-STUB-10`): for T7b to watch on
+  screen (the army panel after a hire, the other human's hero when it comes into sight).
+- **Gap placed:** the record player of the defender's record (Blue's) shows no battle of Red's
+  attack: it hands over the viewer's walks' and answers' battles only, the other human's turn
+  passing as a computer's, and the beaten hero is gone at Blue's next start; play shows it (§5.34).
+  **`MCL-STUB-16`** (new).

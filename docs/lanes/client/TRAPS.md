@@ -338,8 +338,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   keydown` of a held key gives no X event. The original's saves differ run to run in three bytes
   (heap pointers after the file's name): never compare a save's digest; a made save's name has no
   space (the kept lines split on it).
-- **The shell's viewer side** (E27 M2 T4): `h3shell.py drawn` runs the release `h3-view`
-  (rebuild it after a change, or it compares the old one); a recipe's `mask` steps are Python's,
+- **The shell's viewer side** (E27 M2 T4): `h3shell.py drawn` runs the release `h3-client`
+  (`h3-view` until the shell's own crate; rebuild it after a change, or it compares the old one); a recipe's `mask` steps are Python's,
   left out of the viewer's steps (its `stop <k>` counts the viewer's). The window under Xvfb:
   SDL's default renderer (EGL over Mesa) dumps black with `xwd`; `SDL_RENDER_DRIVER=software`
   shows it (the hardware cursor is never in the dump). With no window manager the window takes
@@ -353,7 +353,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   past them), so a recipe whose original opening shows `gamselb1.pcx` lists it. **A recipe's
   maps** (E27 M3 T1b1): `drawn` gives a recipe's `maps` to the viewer (`--maps`); without it the
   viewer lists every shipped map, the original only the recipe's. **A recipe's saves** (E27 M4
-  T4b1): `drawn` makes the client's saves of `made_games` with the release `h3-view save` (its
+  T4b1): `drawn` makes the client's saves of `made_games` with the release `h3-client save` (its
   maker's `viewer` table) into the run's own `--games` folder at each run, so an engine change of
   the rules or a hash version moves nothing kept, but a maker without `viewer` stops the recipe. **A maker's draws** (E27 M4 T5a): a choice left Random in a maker (a town, a hero, a bonus, a computer's hero) is the original's draw, which no client's save repeats: choose every one by the arrows (every colour human in a hot seat), or mask the drawn cells (`adv-load-more`). The list's rows lie at y 135 + 25 *k*. **The scenario screen's
   redraws** (E27 M3 T1b1, CLT-Q138): each command of the screen is a whole redraw or the select's

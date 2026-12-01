@@ -269,6 +269,48 @@ fn a_defender_with_artillery_commands_its_turrets() {
     assert_eq!(s.active(), Some(StackId(2)));
 }
 
+// A turret can always shoot, without shots left too (the original's 0x4428F0 answers yes for
+// creature 149 before it asks the shots; installation.md §7.64): an attacker's helpful caster
+// counts it as an enemy shooter (Air Shield, BAT-MAG-050) and its side with Artillery commands
+// its shot.
+// covers: BAT-SIE-018, BAT-MAG-050
+#[test]
+fn a_turret_without_shots_still_counts_as_an_enemy_shooter() {
+    let r = turret_ruleset("t:faithful");
+    let setup = at(
+        &r,
+        town(&r, FortLevel::Citadel, 0),
+        [None, Some(gunner(&r))],
+        &[(0, "fixed", 20)],
+        &[(0, "fast", 20)],
+    );
+    let (mut s, _) = start(&r, &setup, 3);
+    let keep = StackId(2);
+    assert!(s.at(keep).is_turret());
+    let air = spell(&r, "airshield");
+    let useful = |s: &BattleState| {
+        crate::casters::useful(
+            s,
+            &r,
+            BattleSide::Attacker,
+            (air, r.spell(air).unwrap()),
+            StackId(0),
+        )
+    };
+    assert!(useful(&s));
+    s.stacks.as_mut_slice()[2].shots = 0;
+    assert!(useful(&s));
+    assert_eq!(s.active(), Some(keep));
+    let mut out = LegalCommands::new();
+    legal_commands(&s, &r, BattleSide::Defender, &mut out);
+    let at = s.stacks()[0].footprint(field(&r)).front;
+    assert!(out.iter().any(|c| *c
+        == Command::Shoot {
+            target: StackId(0),
+            at
+        }));
+}
+
 // covers: BAT-DMG-011, BAT-SIE-018
 #[test]
 fn a_commanded_turret_s_shot_lands_within_its_preview() {
@@ -741,4 +783,67 @@ fn sacrifice_never_takes_a_turret_whatever_the_spell_s_conditions() {
         ),
         Err(CommandError::InvalidSpellTarget)
     );
+}
+
+// ---------------------------------------------------------------- one command's automatic turns
+
+/// The state and events of one Defend by the active stack once every creature stack of both
+/// sides is blind for `rounds` rounds, the active one too (as after a retaliation that blinds
+/// it): every later turn is automatic until a stack awaits a command again.
+fn blind_run(r: &BattleRuleset, setup: &BattleSetup, rounds: u16) -> (BattleState, Vec<Event>) {
+    let (mut s, _) = start(r, setup, 1);
+    let blind = spell(r, "blind");
+    for i in 0..u8::try_from(s.stacks().len()).unwrap() {
+        let st = &s.stacks()[usize::from(i)];
+        if st.has(StackTraits::WAR_MACHINE) {
+            continue;
+        }
+        let cast = crate::effects::TimedCast {
+            id: blind,
+            spell: r.spell(blind).unwrap(),
+            mastery: 3,
+            rounds,
+            own: crate::magic::SpellBonus::default(),
+        };
+        crate::effects::apply(&mut s, r, cast, StackId(i), &mut Vec::<Event>::new());
+    }
+    let events = act(&mut s, r, Command::Defend).unwrap();
+    (s, events)
+}
+
+// E04c's security review ("Bounded work"; the battle inbox's D-8, installation.md §7.66): one
+// command runs every automatic turn until a stack awaits a command. Seven blind creature stacks
+// a side for the longest a hero's cast lasts (power 255, plus 6 from the three Conjuring
+// artifacts), the attacker's Catapult and First Aid Tent, at a Castle with its three turrets
+// (the costliest case found) and on the open field: the command runs the 261 rounds to Blind's
+// end; the turrets' shots all go to the war machines, none to a blind stack. In a release build
+// about 10 million instructions and 2 ms at the Castle, 8 million on the open field.
+// covers: BAT-SIE-020, BAT-MAG-024
+#[test]
+fn one_command_runs_the_automatic_turns_until_blind_ends() {
+    let r = turret_ruleset("t:faithful");
+    let army: Vec<Spec> = (0..7).map(|i| (i, "fixed", 10)).collect();
+    for (siege, turns, shots) in [
+        (Some(town(&r, FortLevel::Castle, 3)), 3967, 51),
+        (None, 3915, 0),
+    ] {
+        let mut setup = BattleSetup {
+            heroes: [Some(hero(&r)), Some(hero(&r))],
+            siege,
+            ..setup(&r, &army, &army)
+        };
+        setup.war_machines[0] = vec![r.creature_by_key("t:tent").unwrap()];
+        let (s, events) = blind_run(&r, &setup, 261);
+        let count = |f: fn(&EventKind) -> bool| events.iter().filter(|e| f(&e.kind)).count();
+        assert_eq!(count(|k| matches!(k, EventKind::RoundStarted { .. })), 261);
+        assert_eq!(count(|k| matches!(k, EventKind::TurnStarted { .. })), turns);
+        assert_eq!(strikes(&events).len(), shots);
+        let machines = |t: u8| s.at(StackId(t)).has(StackTraits::WAR_MACHINE);
+        assert!(strikes(&events).iter().all(|&(_, t, _)| machines(t)));
+        // Blind ended: a creature stack awaits its command in round 262.
+        assert_eq!((s.round(), s.result()), (262, None));
+        let active = s.active().unwrap();
+        assert!(!s.at(active).has(StackTraits::WAR_MACHINE));
+        assert!(!s.at(active).spells.status.contains(Status::NO_TURNS));
+    }
 }

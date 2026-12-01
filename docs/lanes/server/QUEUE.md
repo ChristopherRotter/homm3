@@ -36,6 +36,12 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   `h3-server`'s `tests::record`. **For you:** when a seat that leaves (a resign, a dropped
   connection) is handed over and how the host plays the colour after it (its turns ended by the
   clock until E31) is yours (E10 design note §14, §16); nothing in `h3-server` calls it yet.
+- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3` #1287; **yours: a flaky test**):
+  `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void`
+  failed once in CI's coverage job (run 46672979481, `crates/h3-server/src/tests/clock.rs:801`:
+  `told[0].and_then(|c| c.turn).unwrap()` on `None`, the first player's clock told without a
+  turn) on a branch that touches no server code, and passed on the re-run: a race in what the
+  stop tells the seats.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "server": hard CT-109; soft CT-110 to CT-118; §3 (the
   wire addresses a dwelling by line and step, O2). Fixed with your current work (Q60 decision 4).

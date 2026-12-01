@@ -23,6 +23,10 @@ members = [
     # h3-map-view's binary until then).
     "crates/h3-map-view",
     "crates/h3-map-client",
+    # The game shell (E27; the client lane): its adapters on top of the battle client (and the map
+    # client's play from E27's next task), and the `h3-client` command line, the player's program
+    # (E24 M5 T2b's agreement: the shell moved out of h3-battle-client into a crate of its own).
+    "crates/h3-client",
 ]
 
 [workspace.package]
