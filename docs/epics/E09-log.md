@@ -7699,3 +7699,49 @@ two at a time: the harness's reads and the specs side by side, then the recipes 
 **Verify:** the harness's unit tests (`test_h3adv` and the other `test_h3*`), `scripts/exe.py
 check`, the harness check batch (23 steps), `cargo test -p h3-experiment`, `cargo xtask
 check-docs`. CI on the pull request is the record.
+
+### T65 — `shared/`: increment 7's drafts into the ADRs, the glossary, the security section, `TWN-QUIRK-24`'s flag (2026-12-01)
+
+The same session as T64 (decision 255); branch `shared/e09-t65`, `cross-lane` (the ADRs, the
+glossary, `docs/06-security.md`, `h3-content` and `h3-pack` shared; the harvester and
+`packs/base` the battle lane's, the golden adventure replays the adventure lane's, the neutral
+bots' record the AI lane's, one test literal the server lane's). Sub-agents two at a time beside
+T64's runs: two applied the drafts (0013, 0015 and 0028; 0016 and 0017), one added the verdicts,
+one the flag and the re-hash.
+
+- **The ADRs** (the five drafts of T63, accepted at `TWN-Q41`, deleted from `adr-drafts/`):
+  ADR-0013 points 2, 13.6, 15.6 (new); ADR-0015 point 4 (T-29's refusal), its Consequences and
+  Alternatives; ADR-0016 points 1, 3 to 6 (the fog may now lose tiles), Consequences,
+  Alternatives; ADR-0017 points 1 to 4, 8 to 11, Consequences, Alternatives; ADR-0028's header,
+  points 2, 5, 6, 9, Consequences, Alternatives; each revision line and index row. Each block
+  cites the batch TWN-7 row that confirmed it (survey §14.1; ADR-0015's has none). The drafts'
+  `*Why:*` lines folded into each block's citation; ADR-0017 point 9's E10 T4 named as merged;
+  "the quirk flags 56" made the registry's next position (73: the rmg lane took 56 to 72 since
+  T63).
+- **The docs:** `docs/03-domain.md`'s town's visit, mark of a town, towns' sea points and the
+  hide; `docs/06-security.md`'s section "The buildings for heroes and the map, the creature
+  upgrade (E09 increment 7)" (a team's lost tiles told to that team alone, the derived gains, the
+  marks and sea points their owner's, `Upgrade`'s checks, T-29's refusal and fallback, the events).
+- **The flag:** `quirk.town.lighthouse_every_owner` (`QuirkFlag(73)`, `LIGHTHOUSE_EVERY_OWNER`,
+  T-30, confirmed by TWN-7-6; read from T68), on in `faithful`, off in `strict-fixed`, every
+  expansion: the registry's 74 positions and its tests, `h3-pack`'s
+  `the_harvested_flag_of_e09_increment_7`, the harvester's two profiles and `packs/base/core.toml`'s
+  lines (the harvest check matches the installation). `faithful`'s core hash `0xcc3e7f05f5f9ac47`
+  → `0x4d623c166cba313d` (`strict-fixed`'s unchanged): the 131 `faithful` golden adventure
+  replays re-hashed (their hash lines alone; the 7 `strict-fixed` ones unchanged), the neutral
+  bots' record regenerated (no result moved), `h3-server`'s record literal; the three lanes told
+  (their inboxes, in T64's branch). No version moved. `master` merged twice meanwhile (#1288,
+  #1291: the rmg lane's flags 70 to 72 and its re-hash), the flag renumbered and re-hashed again.
+
+**Verify** (on the branch, `master` merged): `cargo fmt --check`, `cargo clippy --workspace
+--all-targets -D warnings`, `cargo check --workspace --all-targets`, the touched crates' tests,
+`h3-cli`'s replays and `h3-server`'s record test, `cargo xtask check-lane --cross-lane --base
+origin/master`, `check-docs`; the harvest check and `h3-pack-adventure`'s original-data example.
+Before the second merge `cargo xtask verify --scope town --summary --with-original-data --skip
+coverage` passed every step to `doc-drift` (test 35.8 minutes, determinism 11.4, bench-check
+18.6; `check-lane` by design); its original-data step was stopped in `h3-sim`'s example (the
+computer on the 160 maps at five difficulties in a debug build: over 80 minutes here, nothing in
+it reads the flag), as was the setup's baseline, which passed every step before it (CI's green
+run on 4db455f stands for `master`). `master`'s CI is red since #1288 in an `h3-sim` test (the AI
+lane's inbox, E14 T5e's note); a failure of that test alone on these pull requests is that.
+CI on the pull request is the record.

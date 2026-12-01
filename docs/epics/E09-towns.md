@@ -81,7 +81,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T62** the survey with its checkpoint (`TWN-Q39`; decisions 235, 236). Done 2026-12-01 (decisions 238–245; `E09-log.md`; survey `E09-hero-buildings.md`).
 - **T63** the ADR amendment drafts, the design note's Part I, the cut and the exit criteria (decision 235). Done 2026-12-01 (decisions 246–254; `E09-log.md`; design note Part I §121 to §140).
 - **T64** batch TWN-7 (nine rows). Done 2026-12-01 (decision 255; `E09-log.md`; survey `E09-hero-buildings.md` §14.1: every row as read, T-30 confirmed).
-- **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. **T66** the town part v11. **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. Done 2026-12-01 (decision 255; `E09-log.md`; the flag `QuirkFlag(73)`).
+- **T66** the town part v11. **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 
