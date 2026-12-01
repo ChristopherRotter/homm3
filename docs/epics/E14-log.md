@@ -1133,3 +1133,21 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   packs' tables runs steps 8 to 10 in both profiles; (e) the pile ring read (T5a).
 - **The user** (decision 24): increment 5 closed; RMG-QUIRK-1's form final (the model's own
   bytes); RMG-QUIRK-15's fixed side the pile not placed; increment 6 refined in a later session.
+
+## Increment 6's refinement (2026-12-01, decision 25)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (67 files: the 58 of
+  `sync/staged-sums-2026-11-25.txt`, all equal, SoD's three tables, `games/` (3), Complete's two
+  generated maps, the sums file) and ERA's `CHANGELOG.md`; the PC's repo folder 16 commits behind
+  GitHub; #1291 (T5e) had merged.
+- **The proposal** (from survey §3.2.11, §3.2.12, §3.2.14, §3.2.15, the ledger, `map.toml`'s sizes
+  and `phases.txt`'s draws per step): steps 11 to 13 about 6.4 kB of code (11 of the 25 cases run
+  step 11, all 25 step 13, 142 to 3 940 draws), the painter and step 14 about 6.7 kB (115 to
+  2 998 draws), step 15 and the teams about 5 kB (step 15 draws in 17 cases, up to 224 410 in
+  `xl1-4p-seed1`; the `write` phase 4 to 8 in the 7 team cases). Each task ends at a step the
+  phase oracle dumps. The depth grid reads the prototypes' passable and visible masks only
+  (`map.toml`), no graphics: nothing to harvest from the pictures.
+- **The user's answers:** four tasks, T6a to T6d, as proposed; this session the cut, T6a and T6b;
+  E18's audit rows in passing, the rest at increment 7. The flags at T6d's one re-hash, as
+  decision 21's pattern.
+

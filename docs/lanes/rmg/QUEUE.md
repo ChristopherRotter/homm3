@@ -6,7 +6,12 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 5 closed, the last 2026-12-01, decision 24). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
 
-None queued. **Next: increment 6** (rock, shores, obstacles, roads, rivers: steps 11 to 15, the road and river painter, the teams' draw; the epic's increments table) is refined with the user and cut into tasks; each task needs the oracle's set staged from the PC.
+Increment 6 (rock, shores, obstacles, roads, rivers: steps 11 to 15, the road and river painter, the teams' draw), refined 2026-12-01 (decision 25); the epic's "Increment 6's tasks" has each task's scope and output. Each needs the oracle's set staged from the PC.
+
+- **T6a** — exit (e)'s two items not read (the depth grid, OBS-006; the river strokes, RDR-010), the deferred bit-27 candidate, the wog lane's gate check (the inbox's second item). Code reading only. Status: `ready`.
+- **T6b** — steps 11 to 13 (RMG-TER-004, RMG-OBS-003 to -007): the cells after them and the draws equal on the corpus. After T6a. Status: `ready`.
+- **T6c** — the road and river painter and step 14 (RMG-RDR-001 to -004, -010 to -014). After T6b. Status: `ready`.
+- **T6d** — step 15 and the teams' draw (RMG-RDR-005 to -009, RMG-WRT-004); RMG-QUIRK-2's and -17's flags in the one re-hash (`cross-lane`); the increment's exit, the whole stream. After T6c. Status: `ready`.
 
 ## Inbox
 
@@ -14,7 +19,8 @@ None queued. **Next: increment 6** (rock, shores, obstacles, roads, rivers: step
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "rmg": hard CT-88, CT-89; soft CT-90, CT-95, CT-97;
   ports CT-86, CT-87, CT-91 to CT-94, CT-96, CT-98 (O1 accepted: the ported generator keeps SoD's
   tables, keyed by content key, and refuses content it has no row for; HotA's generator is a port
-  of its own, HT-62). Fixed with your current work (Q60 decision 4).
+  of its own, HT-62). Fixed with your current work (Q60 decision 4). **Decision 25:** a row whose file increment 6
+  touches is fixed in passing; the rest, CT-88 and CT-89 among them, at increment 7.
   (b) `h3-pack-rmg`'s compile takes a profile only; the rmg part's `SwitchRegistry` (context
   `rmg`) comes with its first switch.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: a SoD generator bug ERA fixes, a check for
