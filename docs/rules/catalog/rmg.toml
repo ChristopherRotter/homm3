@@ -857,7 +857,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -876,7 +876,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -895,7 +895,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -914,7 +914,7 @@ numeric  = "float"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -933,7 +933,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4b): the 24 corpus cases' draws in steps 4 and 5 and their dumps 4 and 5 (the cells and the towns' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -952,7 +952,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): on the 24 corpus cases the port's draws after step 5 are the original's plan, its lanes first, with plan.txt's count and digest (the walls, the cells of no zone and the joining draw nothing); since E14 T4d1 all of step 6, its draws and its dump, equals phases.txt's on the 25 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): on the 24 corpus cases the port's draws after step 5 are the original's plan, its lanes first, with plan.txt's count and digest (the walls, the cells of no zone and the joining draw nothing); since E14 T4d1 all of step 6, its draws and its dump, equals phases.txt's on the 25 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -971,7 +971,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -990,7 +990,7 @@ numeric  = "float"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1009,7 +1009,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5, the branches' segments drawing among them (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): the 24 corpus cases' lanes' draws (0x543EB8 and 0x54403E, their count and digest) equal the port's first draws after step 5, the branches' segments drawing among them (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1028,7 +1028,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): in the 11 corpus cases whose plan draws nothing after the lanes the port draws no more, the walls among them (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8); the walls' cells are checked with step 6's dump after E14 T4d"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): in the 11 corpus cases whose plan draws nothing after the lanes the port draws no more, the walls among them (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); the walls' cells are checked with step 6's dump after E14 T4d"
   confidence = "medium"
 
 [[rule]]
@@ -1047,7 +1047,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): in the 11 corpus cases whose plan draws nothing after the lanes the port draws no more (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8); the cells are checked with step 6's dump after E14 T4d"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt): in the 11 corpus cases whose plan draws nothing after the lanes the port draws no more (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); the cells are checked with step 6's dump after E14 T4d"
   confidence = "medium"
 
 [[rule]]
@@ -1104,7 +1104,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the port's floods after the plan (+0x10 to +0x18, +0x1C, +0x20 bits 24-31, +0x28 bits 12-14) equal step 6's dump on every cell, l1-4p-c's ninth zone generator (a water zone without a cell) seeding nothing; the joining draws nothing (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4c, clients/out/rmg/<case>/run1/clock/rmg1-6.cells): on the 24 corpus cases the port's floods after the plan (+0x10 to +0x18, +0x1C, +0x20 bits 24-31, +0x28 bits 12-14) equal step 6's dump on every cell, l1-4p-c's ninth zone generator (a water zone without a cell) seeding nothing; the joining draws nothing (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1161,7 +1161,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt and rmg1-6.cells): the 11 corpus cases that seal draw as the original's to the plan's end (s1-2p-c1-islands 1395 draws after the lanes; m2-3p-c2-islands, l1-4p-b, l2-2p-c4-islands, xl2-4p-seed0 and xl2-8p-t4-islands heavily; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8); the terrain and pictures after the plan equal step 6's dump on every cell of the 24"
+  ref        = "The phase oracle (E14 T4c, clients/capture/rmg/plan.txt and rmg1-6.cells): the 11 corpus cases that seal draw as the original's to the plan's end (s1-2p-c1-islands 1395 draws after the lanes; m2-3p-c2-islands, l1-4p-b, l2-2p-c4-islands, xl2-4p-seed0 and xl2-8p-t4-islands heavily; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); the terrain and pictures after the plan equal step 6's dump on every cell of the 24"
   confidence = "high"
 
 [[rule]]
@@ -1180,7 +1180,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4d1, clients/out/rmg/<case>/run1/clock/rmg1.draws and rmg1-6.cells): on the 25 corpus cases all of step 6's draws and its dump (bit 24 among them) equal the oracle's and phases.txt's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8); l1-4p-a's self-connection of zone 13 is made twice by monoliths, as the original's"
+  ref        = "The phase oracle (E14 T4d1, clients/out/rmg/<case>/run1/clock/rmg1.draws and rmg1-6.cells): on the 25 corpus cases all of step 6's draws and its dump (bit 24 among them) equal the oracle's and phases.txt's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); l1-4p-a's self-connection of zone 13 is made twice by monoliths, as the original's"
   confidence = "high"
 
 [[rule]]
@@ -1256,7 +1256,7 @@ summary  = "rmg_connection_by_monoliths for the land zone generators k and f (pa
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4d1, clients/out/rmg/<case>/run1/clock/rmg1.draws and rmg1-6.cells): the corpus's monolith draws (0x542A8F per monolith placed; 20 of the 25 cases, 2 to 40 a case; two-way monoliths in all 20, one-way in l1-4p-a, xl1-6p-c2 and xl2-8p-t4-islands) equal the original's, and all of step 6's draws and its dump, the monoliths' objects among them, equal phases.txt's on the 25 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4d1, clients/out/rmg/<case>/run1/clock/rmg1.draws and rmg1-6.cells): the corpus's monolith draws (0x542A8F per monolith placed; 20 of the 25 cases, 2 to 40 a case; two-way monoliths in all 20, one-way in l1-4p-a, xl1-6p-c2 and xl2-8p-t4-islands) equal the original's, and all of step 6's draws and its dump, the monoliths' objects among them, equal phases.txt's on the 25 (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1351,7 +1351,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4e, clients/capture/rmg/phases.txt): on the 7 corpus cases with a junction zone (m2-2p, l1-4p-a, l1-6p-t3, l2-4p, l2-2p-c4-islands, xl1-4p-seed1, xl2-4p-seed0) the port's step 7 draws and its dump equal the oracle's; the other 18 record no step 7 and the port draws nothing in it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4e, clients/capture/rmg/phases.txt): on the 7 corpus cases with a junction zone (m2-2p, l1-4p-a, l1-6p-t3, l2-4p, l2-2p-c4-islands, xl1-4p-seed1, xl2-4p-seed0) the port's step 7 draws and its dump equal the oracle's; the other 18 record no step 7 and the port draws nothing in it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1370,7 +1370,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T4e, clients/capture/rmg/phases.txt): the 7 corpus cases with a junction zone draw at 0x5444B4 as the original (68 to 492 draws a case) and dump step 7 as its (the floods' costs and previous cells, bits 26 and 27) (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T4e, clients/capture/rmg/phases.txt): the 7 corpus cases with a junction zone draw at 0x5444B4 as the original (68 to 492 draws a case) and dump step 7 as its (the floods' costs and previous cells, bits 26 and 27) (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1389,7 +1389,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b, clients/capture/rmg/phases.txt): the 25 corpus cases' step 8 draws (117 to 742 a case) and dump 8 (the cells and the 830 mines' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b, clients/capture/rmg/phases.txt): the 25 corpus cases' step 8 draws (117 to 742 a case) and dump 8 (the cells and the 830 mines' objects) equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1408,7 +1408,7 @@ numeric  = "float"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' step 8 draws and dumps equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' step 8 draws and dumps equal the port's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1427,7 +1427,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases draw their mines' prototypes as the port; with the drawn mine's own width every case's resource coins diverge at its first mine wider than 3 (a sawmill is 5 wide), with the class's last template's they all equal the oracle's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases draw their mines' prototypes as the port; with the drawn mine's own width every case's resource coins diverge at its first mine wider than 3 (a sawmill is 5 wide), with the class's last template's they all equal the oracle's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1446,7 +1446,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' mines go where the original's do (dump 8; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' mines go where the original's do (dump 8; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1465,7 +1465,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' 424 mine guards draw (0x540C61, 0x540CCE, 0x540CD8) and stand as the original's (dump 8; none in xl1-6p-c2; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' 424 mine guards draw (0x540C61, 0x540CCE, 0x540CD8) and stand as the original's (dump 8; none in xl1-6p-c2; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
   confidence = "high"
 
 [[rule]]
@@ -1484,5 +1484,24 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "observation"
-  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' 1 167 resources beside mines draw and stand as the original's (dump 8; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8)"
+  ref        = "The phase oracle (E14 T5b): the 25 corpus cases' 1 167 resources beside mines draw and stand as the original's (dump 8; h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-CON-022"
+title    = "The towns counted, then step 9: the zones' free cells joined again"
+context  = "rmg"
+status   = "implemented"
+summary  = "After step 8, inline in rmg_generate_map: the generator's +0xF60 and the nine words +0xF64 cleared; per zone generator in order whose +0x3C is set (rmg_town_place_central's: it holds a town) the word at +0xF64 + 4 x its town type (+0x4) and +0xF60 each + 1. So one count per zone generator, however many towns it holds and whatever their types (a first town of step 5's redrawn type counts by +0x4); a town type of -1 indexes +0xF60 itself, which then counts that zone generator twice and no type. Step 10's creature Pandora's Boxes, dwellings and seer huts' creature rewards read the counts (rmg_creature_generator_value 0x534310, rmg_dwelling_generator_value 0x5347F0, rmg_seer_creature_value 0x534AF0). Then step 9: rmg_zone_paths_connect once more (RMG-CON-009 to -011 as step 6 runs them): every cell's floods reset, per zone generator its seed and cost flood and a carve from every kept-free cell left unjoined, each carve placing the pending Border Guards it crosses (the rings step 6's connections marked; none in faithful, RMG-QUIRK-27). A zone generator without an empty cell before any had one is refused (RMG-QUIRK-5); a carve's object fault ends the step. Nothing is drawn but the carves' Border Guard prototypes (0x546154)."
+quirks   = ["RMG-QUIRK-5", "RMG-QUIRK-27"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a1, T5b): rmg_generate_map 0x549BAE to 0x549C0C (the count), 0x549C10 (step 9's call of rmg_zone_paths_connect 0x5405D0); the readers of +0xF60 and +0xF64 (exe.py grep): rmg_creature_generator_value 0x534310, rmg_dwelling_generator_value 0x5347F0, rmg_seer_creature_value 0x534AF0; survey E14-generator.md §1.5, §2.3 (\"Step 9 as ported (T5b)\"), §3.2.9"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle (E14 T5b, clients/capture/rmg/phases.txt): on the 25 corpus cases step 9 draws nothing, as the original's, and its dump 9 (the cells' floods, marks and the objects) equals the original's (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9); the counts are not dumped (step 10 checks them)"
   confidence = "high"

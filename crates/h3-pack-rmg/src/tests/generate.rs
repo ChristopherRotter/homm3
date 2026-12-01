@@ -293,7 +293,7 @@ fn the_corpus_draws_the_originals_templates() {
         let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8], "{id}");
+        assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "{id}");
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
     }
@@ -351,7 +351,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -565,7 +565,7 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 8 over the
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 9 over the
     /// original tables without a panic (exit criterion (d)); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
@@ -589,7 +589,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -713,6 +713,18 @@ proptest! {
             }
             let resources = objects.iter().filter(|o| o.class == 79).count();
             prop_assert!(resources <= 3 * map.mined.mines.len());
+            // The towns counted: one per zone generator with a town by its town type, one of
+            // type -1 twice in all; step 9 places no object in `faithful` (RMG-QUIRK-27).
+            let towned: Vec<i32> = map.zones.iter().filter(|g| g.town.is_some()).map(|g| g.town_type).collect();
+            let counts = map.town_counts;
+            for (t, &n) in counts.by_type.iter().enumerate() {
+                prop_assert_eq!(n as usize, towned.iter().filter(|&&k| k == t as i32).count());
+            }
+            let none = towned.iter().filter(|&&k| k == -1).count();
+            prop_assert_eq!(counts.all as usize, towned.len() + none);
+            if !fixed {
+                prop_assert!(objects.iter().all(|o| o.class != 9));
+            }
         }
     }
 }
@@ -889,9 +901,10 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-013, RMG-CON-014, RMG-CON-015, RMG-CON-017, RMG-CON-018, RMG-CON-020
 // covers: RMG-CON-019, RMG-CON-021, RMG-TER-005, RMG-OBS-001, RMG-OBS-002
 // covers: RMG-MIN-001, RMG-MIN-002, RMG-MIN-003, RMG-MIN-004, RMG-MIN-005, RMG-MIN-006
+// covers: RMG-CON-022
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
-/// in it and in steps 2 to 8, and its dumps after the frame and after steps 1 to 8 (the objects
+/// in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
 /// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 25
 /// cases. RMG-QUIRK-13 and -25 in `faithful` are among them: `xl1-4p-seed1`'s zone 3 and
 /// `xl2-8p-t4-islands`' zone 4, human starts with only their border cells, get no town. Step 6
@@ -909,9 +922,10 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// 18 (no call of `rmg_junction_zone_paths`), where the port's draws nothing. Step 8 (E14 T5b):
 /// every case's mines (830 in all, 13 to 72 a case), their guards (424; none in `xl1-6p-c2`)
 /// and resources (1 167), the row below a mine as wide as the class's last template (3; the
-/// sawmills are 5 wide), draw and dump as the original's.
+/// sawmills are 5 wide), draw and dump as the original's. Step 9 (E14 T5b): the zones' free cells
+/// joined again draw nothing (no pending Border Guard, RMG-QUIRK-27) and dump as the original's.
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_9() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
@@ -950,8 +964,11 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_8() {
         } else {
             assert_eq!(t.phases["7"].0, 0, "{id} 7");
         }
-        assert_eq!(t.phases.get("8"), phases.get("8"), "{id} 8");
-        assert_eq!(t.cells.get(&8), cells.get(&8), "{id} cells 8");
+        for step in [8, 9] {
+            let phase = step.to_string();
+            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
     }
     assert_eq!(junctions, 7);
 }
