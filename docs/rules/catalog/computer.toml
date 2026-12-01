@@ -791,7 +791,7 @@ id       = "CPU-TRD-004"
 title    = "The trades"
 context  = "computer"
 status   = "implemented"
-summary  = "ai_market_trades on the balance after the affordable count: for each resource s with a surplus, for each t short while s's surplus lasts, so many of s for t; t's balance held at most 0. The original writes its treasury at its own factor (market_trade_factor: never better than the human's lot) in no window; until the town lane and the user decide (survey section 5.3 row 10, AI-Q47) the policy plans as a human: the engine's lot of s for t at the trader's count (TWN-MKT-001, the same Marketplaces), G of s for T of t, the lots the shortage needs (its balance over T, rounded up) and those the surplus pays (its balance over G, truncated), the fewer; none is no trade."
+summary  = "ai_market_trades on the balance after the affordable count: for each resource s with a surplus, for each t short while s's surplus lasts, so many of s for t; t's balance held at most 0. The original writes its treasury at its own factor (market_trade_factor: never better than the human's lot) in no window; until the town lane builds it as the user's faithful quirk (AI-Q47, survey section 5.3 row 10) the policy plans as a human: the engine's lot of s for t at the trader's count (TWN-MKT-001, the same Marketplaces), G of s for T of t, the lots the shortage needs (its balance over T, rounded up) and those the surplus pays (its balance over G, truncated), the fewer; none is no trade."
 numeric  = "integer"
 
   [[rule.source]]
@@ -801,7 +801,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "ADR-0030's consequences: the policy plans as a human until each lane decides (survey section 5.3 row 10, AI-Q47)"
+  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 10; AI-Q47: a faithful quirk, the town lane's)"
   confidence = "high"
 
 [[rule]]

@@ -8,8 +8,9 @@
 //!
 //! The original trades by writing its treasury at its own lot (`market_trade_factor` 0x5ECD20:
 //! ⌈f⌉-like of the given for one wanted, or one for ⌊1/f⌋; never better than the human's) in no
-//! window; the engine has no such command, and the policy plans as a human until the town lane and
-//! the user decide (ADR-0030's consequences; survey §5.3 row 10, AI-Q47): the trades are the
+//! window; the engine has no such command, and the policy plans as a human until the town lane
+//! builds it (the user's answer AI-Q47: a faithful quirk, the town lane's; ADR-0030's
+//! consequences; survey §5.3 row 10): the trades are the
 //! human's (`TownCommand::Market` at the player's first town with a Marketplace standing, the
 //! window's `MarketAnswer::Trade`s, `Leave`), at the engine's lot at the trader's count
 //! (TWN-MKT-001, the original's same count of Marketplaces), in the original's order. The balance

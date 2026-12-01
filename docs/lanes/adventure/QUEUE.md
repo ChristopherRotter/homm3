@@ -21,6 +21,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a failing property case on `master`**):
+  `h3-map`'s `tests::view::a_viewer_learns_nothing_it_cannot_see` failed twice in T3a's scoped
+  verifies with random cases (an RoE plan, side 10, two levels; the panic at
+  `crates/h3-map/src/tests/view.rs:3413`, the viewer's `GameObservation` differing). T3a changes
+  only `h3_game::computer`, and the seed below fails again on its branch's unchanged `h3-map`
+  (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
+  `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
+  `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
+  was lost with its log).
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "adventure": hard CT-33 to CT-37, CT-44 to CT-46,
   CT-48, CT-50 to CT-62, CT-65; soft CT-38 to CT-43, CT-47, CT-49, CT-63; port CT-64 (O1

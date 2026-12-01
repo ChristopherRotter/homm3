@@ -23,12 +23,11 @@ resumes (the epic file); its tasks are cut then.
 
 - **E31 increment 3, the towns** (refined 2026-12-01, AI-Q46; the epic file's "Increment 3",
   its record `E31-log.md` T3): seven tasks by dependency, about one session each, T3a and T3b
-  small enough to pair. **Next: T3a** the trades (`ai_pay_with_trades` 0x42A470 and its four:
-  Marketplaces bought, the Marketplace's trades; first compare the computer's rounding with the
-  human's `TownCommand::Market` trade, a rule row for the town lane and the user if they differ)
-  and the army plan's real purchases (`ai_army_plan_run` 0x42D690 with the trades, the formation
-  `ai_army_arrange` 0x42D8E0) as recruit, army-move and formation commands, from a command queue
-  that spans calls as the walk does. Then T3b the defence recruits (AI-STUB-12) and the join
+  small enough to pair. **T3a done** (2026-12-01: the trades, the run's real purchases, the
+  formation and the frame's errands, `E31-log.md` T3a; no caller yet; AI-Q47 the computer's own
+  trade lot a faithful quirk for the town lane). **Next: T3b** the defence recruits (AI-STUB-12;
+  the first caller of the run: `Run` on the upper bar with no spare, a replaced stack dismissed,
+  trades on) and the join
   without room; T3c the build choice (its first pull request the original's building ids on the
   town pack's buildings, harvested, `cross-lane` with the user's consent: the town and battle
   lanes told; AI-STUB-26 lifted); T3d the hires, the allies' shares, the middle whole (AI-STUB-3

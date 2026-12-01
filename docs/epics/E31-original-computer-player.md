@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks, T3a next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a done, T3b next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -118,7 +118,17 @@ the victory town's hold and the victory values (E10 increment 2).
 
 ### Tasks done
 
-None yet.
+- **T3a** (2026-12-01, whole, AI-Q47): the frame's errands (`computer/errand.rs`, CPU-TRN-006: a
+  routine the original runs in one call as the human's commands, one a call, resumed before an
+  open decision; memory encoding v7), the trades (`computer/trades.rs`, CPU-TRD-001 to -005: the
+  balance, the affordable count, the Marketplaces as `TownCommand::Build`, the trades as the human's
+  market at the engine's lot, the payment with the weights recomputed after its trades), the run
+  with real purchases (`computer/armies/run.rs`, CPU-ARM-006: recruits into the upper bar with the
+  moves, splits and dismissals that realise the plan's puts) and the formation
+  (`computer/armies/arrange.rs`, CPU-ARM-007); no caller before T3b, so `POLICY_VERSION` 2;
+  `market_trade_factor` 0x5ECD20 read; the computer's trade at its own lot a faithful quirk for the
+  town lane (AI-Q47, survey §5.3 row 10); §5.5 #81 and #82 exploit-fixes; AI-STUB-27 and -28.
+  Record: `E31-log.md` T3a.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
