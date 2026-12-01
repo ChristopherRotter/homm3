@@ -68,6 +68,7 @@ paths = [
     "docs/epics/R0*",
     # E18 (the extension shape) is shared work (Q60).
     "docs/epics/E18*",
+    "docs/rules/surveys/E18*",
     "docs/pull_request_template.md",
     "docs/adr/",
     "docs/rules/catalog/README.md",

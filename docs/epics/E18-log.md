@@ -1,0 +1,34 @@
+# E18 log
+
+The full record of each done task (the epic file keeps one line per task).
+
+## T1 — The counts audit (2026-12-01, `shared/e18-t1-t2`)
+
+- **Done:** `docs/rules/surveys/E18-extensions.md`. Every count of E34's survey (§6) and E35's
+  (§5.1) against every core crate (`clients/` out, E18's non-goals): 118 findings, CT-1 to CT-118,
+  by lane — shared 3, battle 29 (the harvest, formats and tools among them), adventure 33, town 20,
+  rmg 13, ai 10, server 10; 47 hard (13 of them silent), 48 soft, 23 a port's (SoD's harvest, the
+  ported generator, SoD's writer, the measuring tools: right for SoD, to refuse what they cannot
+  read). The town tree (HotA's (4), WoG's W10) needs lines and steps in place of (level,
+  upgraded) in every context and on the wire (§3); TWN-GRO-001 indexes 7 levels.
+- **How:** seven read-only sub-agents by lane (Sonnet for the six grep audits, Opus for the town's
+  tree), at most three at once, each to one brief (`/home/claude/e18-audit/BRIEF.md` in the
+  session's sandbox: the counts, the patterns, a fixed report table); the shared core read by the
+  session; six hard rows spot-checked against the code. One agent's hash fix was corrected (a list
+  whose length the ruleset fixes is hashed without a length, so SoD's hashes stay: CT-73).
+- **Open points:** O1 to O4 go into ADR-0031 (points 7 and 9) for T2's checkpoint; L1 to L9 are
+  the lanes' when they build (the Cannon, Factory's and Cove's lines, WoG's 8th level, the
+  search's `u16` cost, the random level-7 dwelling, a vehicle record, the encounter sampler, the
+  creature embedding's capacity).
+- **Inboxes:** at T6 (the user, 2026-12-01: as the epic plans), each lane's section of §2 with §3
+  and its L points; the survey's §6 lists the rows per lane.
+
+## T2 — The ADR draft (2026-12-01, `shared/e18-t1-t2`; in progress)
+
+- `docs/adr/0031-extensions.md`, Proposed: eleven points (what an extension adds and changes; the
+  ranking; overrides by independent packs field by field; switches with variants, toggles,
+  subsumed flags and the editions; game options in pack data; ranking, options and switches as
+  ruleset values with today's hash kept; counts as parameters with the town's lines and steps and
+  the ports' rule; new state through the seams; number-to-key tables per edition and format; always
+  compiled in; the combination). The wog draft's points 3, 4 and the registries of point 8 and
+  E11's T4 fold into it. **Waiting for the user's checkpoint (Q61).**

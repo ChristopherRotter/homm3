@@ -23,6 +23,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
+  decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
+  docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`
+  (an RoE plan, side 6; shrinking stopped at 192). The two observations differ only in the
+  viewer's own town's `TownBuildingsView.guild` (level 1: `[37, 15, 53, 46, 0, 255]` against
+  `[3, 15, 27, 37, 53, 255]`): the guild's draw seems to depend on something the viewer does not
+  see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
+  `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
+  `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
+  46607828009, job `coverage`.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
