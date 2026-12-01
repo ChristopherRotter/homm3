@@ -72,10 +72,12 @@ are computed before the seam (03-domain). The seam must change once for E04a and
    ever-built sets of the hero's owner's towns (ADR-0028 point 2: the Necromancy Amplifier's
    1 000, the Soul Prison's 2 000; an ally's town none), added to the share **only when the hero
    has the Necromancy skill** (without it the Cloak's 0.30 alone: TD-36 the original's), **before
-   the cap** (10 000). The input is a plain number: the crate knows no town, and nothing is an
-   effect on the owner's heroes (decision 249). Read at a battle's end (GAM-BAT-006; ADR-0017
-   point 11) and by the computer's estimate (`computer/fight.rs`), both `cross-lane` (T69); its
-   term in Q-0005's single-precision sum: T69 decides. No seam changes (`BattleOutcome` as today).
+   the cap** (10 000); confirmed by batch TWN-7's TWN-7-8 (E09 T64: the Cloak alone 0.30 beside
+   an own Amplifier, Basic Necromancy with two Amplifiers 0.30). The input is a plain number: the
+   crate knows no town, and nothing is an effect on the owner's heroes (decision 249). Read at a
+   battle's end (GAM-BAT-006; ADR-0017 point 11) and by the computer's estimate
+   (`computer/fight.rs`), both `cross-lane` (T69); its term in Q-0005's single-precision sum: T69
+   decides. No seam changes (`BattleOutcome` as today).
 3. **Effects are data.** Artifacts, skill levels and specialties carry a closed `HeroEffect` enum in
    content (Tier 3, like `Ability`, ADR-0012); the translation resolves them into a closed
    `BattleEffect` enum in contracts. Its morale and luck kinds and alignment groups carry their
@@ -245,8 +247,9 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        245 (6), 250 call 4; design note `E09-design.md` §127) after the owned Lighthouses'
        points, saturating: the adventure part's Lighthouse points times the towns with a standing
        `lighthouse` building, every town of the map in `faithful`, the player's own in
-       `strict-fixed` (A-30 and T-30, `TWN-QUIRK-24`, `fix-optional`); the hero model sees one more
-       number.
+       `strict-fixed` (A-30 and T-30, `TWN-QUIRK-24`, `fix-optional`; T-30 confirmed by batch
+       TWN-7's TWN-7-6, E09 T64: 1 500 + 3 × 500 with a rival's and two neutral towns); the hero
+       model sees one more number.
     7. **Free boarding** (E08 increment 8): whether the hero wears an artifact type with
        `free_boarding` (or a combination holding one; the original tests the Admiral's Hat,
        `hero_wears_artifact` 0x4D91F0 with 136, so its two parts worn apart do not count). The
@@ -351,7 +354,11 @@ are computed before the seam (03-domain). The seam must change once for E04a and
        truncated, HER-EXP-001: 1 000, 1 050, 1 100, 1 150 for the Academy), then the levels that
        follow (point 12; the scenario's level limit, 12.2, caps it, the mark still set). The
        once-per-hero mark and the triggers are the adventure's and the game's (ADR-0016 point 1,
-       ADR-0017 point 10). The Stables' 400 stays point 13.1's week input (the map's mark).
+       ADR-0017 point 10), confirmed by batch TWN-7 (E09 T64): TWN-7-1 the garrison hero then the
+       visitor, no gain at a capture or a Town Portal's arrival (TD-32); TWN-7-2 the Academy's
+       1 150 with Expert Learning, +1 at a build, the mark kept through dismissal and re-hire.
+       The Stables' 400 stays point 13.1's week input (the map's mark; batch TWN-7's TWN-7-3: at
+       once and on the land days, none at sea, cleared on day 8).
 
 16. **The day's income and spell points are `h3-heroes`' derivations** (E08 increment 9; pure
     functions of the details, the ruleset and explicit inputs; the game calls them at the day's
@@ -664,4 +671,4 @@ are computed before the seam (03-domain). The seam must change once for E04a and
   the skill (TD-36); the player's towns' sea points after the Lighthouses' (T-30's flag); a
   town's building visited once through `GainPrimary` and the Learning Stone's experience.
   Drafted in E09 T63 (design note `E09-design.md` Part I §123, §127, §130), accepted at
-  `TWN-Q41`.
+  `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).

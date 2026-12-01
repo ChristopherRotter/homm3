@@ -246,12 +246,14 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    max(0, Δ) × count of each resource; its player's, in its turn, with no decision open
    (GAM-DEC-001), any number a turn, each refusal typed and changing nothing; listed by
    `legal_commands` for each stack the actor may upgrade and afford, with the town's target only
-   until `TWN-STUB-23` is lifted (§121 call 7). **The state.** A town's record gains the Pond's
-   week (the town state hash v5); the adventure state the towns' sea points per player (ADR-0016
-   point 1); a hero's mark of a town is E08's once-per-hero mark of the town's object (decision
-   246). **The build** sets each player's towns' sea points after the towns' records exist
-   (point 10), draws no Pond (the first week empty) and gives no building's visit (the Vortex's
-   triggers, decision 239: the start teaches alone, TD-10).
+   until `TWN-STUB-23` is lifted (§121 call 7). Confirmed by batch TWN-7's TWN-7-9 (E09 T64: the
+   cost difference times the count; from the Kingdom Overview with no visit; a specialty's target
+   in the town screen only; a visitor of an ally's town pays itself). **The state.** A town's
+   record gains the Pond's week (the town state hash v5); the adventure state the towns' sea
+   points per player (ADR-0016 point 1); a hero's mark of a town is E08's once-per-hero mark of
+   the town's object (decision 246). **The build** sets each player's towns' sea points after the
+   towns' records exist (point 10), draws no Pond (the first week empty) and gives no building's
+   visit (the Vortex's triggers, decision 239: the start teaches alone, TD-10).
    **Increment 10** (dwellings and hiring; E08 decision 231) adds no command: a dwelling's or a
    Refugee Camp's visit is a step of `MoveHero` (both kinds are entered), and the free creatures
    and the purchases are answers (point 6). The setup gains nothing beyond ADR-0016's (the
@@ -421,7 +423,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    Guild 5 shows 5, 4, 3, 2, 1 spells by level, with the Library 6, 5, 4, 3, 2, the spares at once).
    **E09's increment 7** (TWN-VEW-006; E09 decisions 236, 245 (10); design note `E09-design.md`
    Part I §126, §129, §132, §133): the owner's town view gains **the Pond's week line** (none
-   before the first draw; a capture's new owner sees the week's draw); a hero's view its marks of
+   before the first draw, in week 1 by batch TWN-7's TWN-7-5; a capture's new owner sees the
+   week's draw); a hero's view its marks of
    towns as E08's visit marks; a team's lost tiles are told as **`TilesHidden`** to that team
    (ADR-0016 points 5 and 6); the upgrade and the visit's gains as the existing events
    (`StackChanged`, the treasury's, `HeroChanged`, the levels). The fold gate maps the new event.
@@ -595,7 +598,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    every player's owned objects re-reveal (ADR-0016 point 5); then **the income**, which on a
    week's first day carries the owned Treasuries' gold and the owned Ponds' resources (point 10).
    **No turn start gives a building's visit** (TD-32, decision 239): a capturing hero gains at the
-   next opening or visit.
+   next opening or visit. Batch TWN-7 confirmed it (E09 T64): TWN-7-1 (no gain at a capture or a
+   Town Portal's arrival, +1 at the next visit or opening), TWN-7-4 and TWN-7-5 (the Treasury's
+   gold and the Pond's draw in the week's income, no draw in week 1), TWN-7-7 (no hide on day 1).
    From increment 10 **the adventure's week step** first refills **every dwelling**, owned or not
    (each count its creature's growth, set; the guards the kind's full guards; no week's or month's
    kind), then draws the weekly objects' contents and **the camps' creatures** in one pass in
@@ -729,6 +734,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    Ponds from the towns' stream** (`StreamId::TOWNS`) on every week's first day (point 3),
    ADR-0028 point 2's draw; the stream's later draws move where a Pond stands, so the replays and
    plans with a Pond town re-record and re-seed (T68). Nothing else of the increment draws.
+   Batch TWN-7's TWN-7-5 (E09 T64) saw no draw in week 1 and a new draw each week after.
    **Increment 10's setup placeholders**: in the static map's placement walk, in object order,
    each **random dwelling's faction** (uniform among its set) then **level** (uniform in its
    range), after E09's placeholders and **before every other existing one** (the drawn type's
@@ -1482,28 +1488,32 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     town's hire** (the hired hero, after its learning), the town's part (ADR-0028 point 2) gives,
     per hero (the garrison hero, then the visitor), the Mana Vortex, the Stables, the building
     visited once; the learning stays where increment 5 has it. **Not a siege's end** (it teaches
-    alone) **nor a turn's start**.
+    alone) **nor a turn's start**. Confirmed by batch TWN-7's TWN-7-1 (E09 T64; TD-32).
     **The Stables** (decision 245 (3)): a hero without the week's Stables mark gets it and today's
     points and day's maximum gain the adventure part's 400, as `visit_stables` without its
-    Cavalier upgrade. **The building visited once** (decision 246): the mark set
-    (`Visits::mark`), then the gain (ADR-0013 point 15.6), then `give_levels`; the mark kept
-    through dismissal, defeat and re-hire, saved with the state; a campaign's carried hero (E12)
-    starts without it.
+    Cavalier upgrade (batch TWN-7's TWN-7-3). **The building visited once** (decision 246): the
+    mark set (`Visits::mark`), then the gain (ADR-0013 point 15.6), then `give_levels`; the mark
+    kept through dismissal, defeat and re-hire, saved with the state; a campaign's carried hero
+    (E12) starts without it (batch TWN-7's TWN-7-2: the Academy's 1 150 with Expert Learning, +1
+    at a build, the mark kept through dismissal and re-hire).
     **The week's economy** (decisions 244, 245 (4), (5)): in the day's income (`day_income`) on a
     week's first day, for each owned town with a `treasury` building ever built, in `TownId`
     order, the owner's gold income gains trunc(G × percent / 100), G its gold **before** the day's
     income (each Treasury the same G), in 64 bits, the treasury saturating (GAM-RES-001; T-32
     fixed by construction, `TWN-QUIRK-27`); each owned Pond town pays its week's amount of its
     resource; an ally's nothing; the handicap and the computer's bonus wait (TD-33,
-    `TWN-STUB-24`).
+    `TWN-STUB-24`). Confirmed by batch TWN-7's TWN-7-4 (10 % of the gold before the income, two
+    Treasuries not compounded) and TWN-7-5 (the week's draw paid with no visit, none in week 1).
     **The upgrade** (TWN-UPG-001): ADR-0028 point 6's checks, then the price paid, the slot's
-    creature replaced in place, its count kept; no visit, no movement point.
+    creature replaced in place, its count kept; no visit, no movement point (batch TWN-7's
+    TWN-7-9).
     **The derived values** (§121 call 4; decisions 241, 249): the game sets each player's **towns'
     sea points** at the new game, a build, a capture and a town's loss (the adventure part's
     Lighthouse points times every town of the map with a standing `lighthouse` building in
-    `faithful`, times the player's own in `strict-fixed`: T-30, `TWN-QUIRK-24`) and passes **the
-    towns' basis points** of the hero's owner's towns to `h3_heroes::necromancy` (point 11; the
-    computer's estimate, `computer/fight.rs`, `cross-lane`). **The Lookout's reveal at the
+    `faithful`, times the player's own in `strict-fixed`: T-30, confirmed by batch TWN-7's
+    TWN-7-6, `TWN-QUIRK-24`) and passes **the towns' basis points** of the hero's owner's towns to
+    `h3_heroes::necromancy` (point 11, batch TWN-7's TWN-7-8; the computer's estimate,
+    `computer/fight.rs`, `cross-lane`). **The Lookout's reveal at the
     build** (TWN-SGT-001): a build of a building with a `reveal` role reveals at once for the
     owner's team (`TownReveal`), told as the capture's.
     **Increment 12's outcomes:** the exchange is an outcome the game opens (or holds after a
@@ -1638,10 +1648,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     **From E09 increment 7** (E09 decisions 240, 243, 249; design note `E09-design.md` Part I
     §130, §132): the outcome's Necromancy (GAM-BAT-006) reads the share with the towns' basis
     points of the hero's owner's towns (TWN-NEC-001; ADR-0013 point 2; `state/battle.rs`,
-    `cross-lane`). **T-29's fallback** (TWN-VIS-002, TWN-SIE-001 amended; decision 240;
-    `TWN-QUIRK-25`): another team's hero on a player's own town's entrance is no visitor
-    (ADR-0016 point 3): no service, gain, learning or siege; a step onto it is a field battle
-    against it alone (GAM-BAT-004); `siege::defending_side` loses its TWN-SET-010 case.
+    `cross-lane`); confirmed by batch TWN-7's TWN-7-8 (E09 T64: the Cloak alone 0.30 beside an own
+    Amplifier, TD-36; Basic Necromancy with two Amplifiers 0.30). **T-29's fallback**
+    (TWN-VIS-002, TWN-SIE-001 amended; decision 240; `TWN-QUIRK-25`): another team's hero on a
+    player's own town's entrance is no visitor (ADR-0016 point 3): no service, gain, learning or
+    siege; a step onto it is a field battle against it alone (GAM-BAT-004);
+    `siege::defending_side` loses its TWN-SET-010 case.
     **Increment 10's battles** (GAM-BAT-001 amended): a dwelling's guards defend on its entrance
     as an army without a hero, unsplit and **unowned**, played by the neutral seat whoever owns
     the dwelling (D-51 as the original, E08 decision 238; an owned mine's guards stay their
@@ -2134,4 +2146,5 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   upgrade's outcome, the towns' sea points and basis points derived, the Lookout's reveal at the
   build; the Necromancy's towns part at a battle's end and T-29's fallback; the increment 5 list's
   arrivals moved to increment 8; the Consequences and Alternatives. Drafted in E09 T63 (design
-  note `E09-design.md` Part I §121 to §135, §137, §140), accepted at `TWN-Q41`.
+  note `E09-design.md` Part I §121 to §135, §137, §140), accepted at `TWN-Q41`, with batch
+  TWN-7's verdicts (E09 T64).

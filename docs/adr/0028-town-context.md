@@ -233,27 +233,38 @@ same record (the day's construction, the available creatures, the guild's spells
        then the gain: `visit_primary`'s skill and amount, `visit_experience`'s amount); then the
        guild's learning as today. No owner, team or day test: an ally's visitor and an ally's
        garrison hero take it (TD-32, decision 239). One mark a town (a pack's second visit
-       building in one town: T67a decides).
+       building in one town: T67a decides). Confirmed by batch TWN-7 (E09 T64): TWN-7-1 (the
+       garrison hero then the visitor; no gain at a capture or a Town Portal's arrival), TWN-7-2
+       (the Academy's 1 150 with Expert Learning, +1 at a build, the mark kept through dismissal
+       and re-hire), TWN-7-3 (the Stables' +400 at once and on the land days, none at sea,
+       cleared on day 8).
      - **The Treasury** (TWN-TRS-001; §125): the percent of a `treasury` building ever built (10);
-       the gold it gives is the game's (ADR-0017 point 10).
+       the gold it gives is the game's (ADR-0017 point 10). Confirmed by batch TWN-7's TWN-7-4
+       (10 % of the gold before the income, two not compounded).
      - **The Pond's draw** (TWN-PND-001; §126): on a week's first day, with draws from the towns'
        stream the game passes, every town with a `pond` building ever built, neutral included, in
        `TownId` order: the resource (uniform over the parameter's four), then the amount (uniform
        over its range, 1 to 4); every other town's week cleared. The payment is the game's, an
-       owned town's alone.
+       owned town's alone. Confirmed by batch TWN-7's TWN-7-5 (no draw in week 1, the week's draw
+       paid with no visit, again the next week).
      - **The Lighthouse** (TWN-LHT-001; §127): whether a `lighthouse` building stands; the count
-       over the map's towns or the player's is the game's (`TWN-QUIRK-24`'s flag).
+       over the map's towns or the player's is the game's (`TWN-QUIRK-24`'s flag; T-30, every
+       town of the map whatever its owner, confirmed by batch TWN-7's TWN-7-6: 1 500 + 3 × 500).
      - **The Cover of Darkness** (TWN-COV-001; §129): a standing `cover` building's radius (20);
-       the hide is the adventure's (ADR-0016 point 5).
+       the hide is the adventure's (ADR-0016 point 5). Confirmed by batch TWN-7's TWN-7-7 (TD-34,
+       TD-35: from day 2, the disc round the entrance, for every other team).
      - **The Necromancy's towns part** (TWN-NEC-001; §130, decision 249): the sum of the
        `necromancy` basis points of the ever-built sets of the towns the game names (the hero's
        owner's: the store knows no owners, as the count's); a derived input of
        `h3_heroes::necromancy` (ADR-0013 point 2), never an effect on the owner's heroes.
+       Confirmed by batch TWN-7's TWN-7-8 (the Cloak alone 0.30, TD-36; Basic Necromancy with two
+       Amplifiers 0.30).
      - **The upgrade** (TWN-UPG-001; §131): a stack's creature the town faction's base creature of
        a level whose upgraded dwelling is ever built and the target that level's upgrade, else
        `NoUpgrade` (a type-6 specialty's target `TWN-STUB-23`); the price per resource
        max(0, target's cost − creature's cost) × count in 64 bits (T-31 fixed by construction,
-       `TWN-QUIRK-26`, as the Hill Fort's `upgrade_price`).
+       `TWN-QUIRK-26`, as the Hill Fort's `upgrade_price`). Confirmed by batch TWN-7's TWN-7-9
+       (the difference times the count; a specialty's target in the town screen only).
      - **The Lookout Tower** keeps increment 1's reveal radius (20), read at its build too
        (TWN-SGT-001; §128; ADR-0016 point 5).
    - **The adventure** holds the map object of kind `Town` (ADR-0016 points 1, 3 and 4, E09's amendment): its static
@@ -391,7 +402,9 @@ same record (the day's construction, the available creatures, the guild's spells
    amount range (1 to 4). The Stables' points, the Lighthouse's sea points and the week mark are
    the adventure part's (one value for the map's and the town's, §121 call 3), the Lookout's 20
    increment 1's `reveal`. Each is tier-2 data of the reading, harvested or the harvest's gap-fill
-   (`h3-harvest`, `cross-lane`).
+   (`h3-harvest`, `cross-lane`). Batch TWN-7 (E09 T64) confirmed the values: the Academy's 1 000
+   (TWN-7-2), the Stables' 400 (TWN-7-3), the Treasury's 10 (TWN-7-4), the Pond's draw (TWN-7-5),
+   the Lighthouse's 500 (TWN-7-6), the Amplifier's 1 000 (TWN-7-8).
 6. **Seams.** `h3-towns` and `h3-adventure` never import each other; `h3-game` reads both. The
    only new contract type of increment 1 is `TownId`. The siege's facts cross to the battle as
    ADR-0023's `Siege` (point 7). From increment 5 a town's service reads a hero's details by
@@ -515,10 +528,12 @@ same record (the day's construction, the available creatures, the guild's spells
    (`NoStack`; T70 decides whether it is increment 6's `EmptySlot`, as `Transform`'s); the upgrade
    of point 2 (`NoUpgrade`); the price within the actor's treasury (the game's `CannotPay`, as
    every price's). Then the price paid, the slot's creature replaced in place, its count kept; no
-   visit, no movement point, nothing drawn. **The visit's gains** cross as the services'
-   (increment 5): `h3-towns` names the role, the game applies the `h3_heroes::HeroChange`s and
-   the adventure's marks (`Visits::mark` with the town's object index, the Stables' week mark) in
-   one infallible application at ADR-0017 point 10's triggers. **The derived values** cross as
+   visit, no movement point, nothing drawn (batch TWN-7's TWN-7-9, E09 T64: from the Kingdom
+   Overview with no visit; a visitor of an ally's town pays itself). **The visit's gains** cross
+   as the services' (increment 5): `h3-towns` names the role, the game applies the
+   `h3_heroes::HeroChange`s and the adventure's marks (`Visits::mark` with the town's object
+   index, the Stables' week mark) in one infallible application at ADR-0017 point 10's triggers
+   (batch TWN-7's TWN-7-1). **The derived values** cross as
    plain inputs: the towns' sea points written into the adventure (ADR-0016 point 1), the towns'
    basis points passed to `h3_heroes::necromancy` (ADR-0013 point 2); the adventure never reads
    the store. No new contract type.
@@ -610,9 +625,10 @@ same record (the day's construction, the available creatures, the guild's spells
    Cover's, the Treasury's and the visit's replays re-recorded); the protocol (the server lane's,
    the next at merge: 92 → 93) and the env's action encoding (the AI lane's, 26 → 27), each
    `cross-lane` (ADR-0017 points 8, 9); `h3-harvest`'s roles and parameters (the battle lane's,
-   `cross-lane`). `shared/` (E09 T65): `TWN-QUIRK-24`'s flag once batch TWN-7's TWN-7-6 confirms
-   T-30 (the registry's next position, its 71st since the rmg lane's flags 56 to 69; the
-   profiles' ruleset hashes move); no new stream. Each number is the
+   `cross-lane`). `shared/` (E09 T65): `TWN-QUIRK-24`'s flag
+   `quirk.town.lighthouse_every_owner` (`QuirkFlag(70)`, the registry's next position, its 71st
+   since the rmg lane's flags 56 to 69; the profiles' ruleset hashes move), added by E09 T65 once
+   batch TWN-7's TWN-7-6 confirmed T-30 (E09 T64); no new stream. Each number is the
    next at merge, in merge order with the adventure lane's open work (E10 T4, the game state hash
    v43): the second to merge rebases and bumps again.
 
@@ -776,4 +792,5 @@ same record (the day's construction, the available creatures, the guild's spells
   Treasury, the Pond's draw, the Lighthouse, the Cover, the Necromancy's towns part, the upgrade;
   the eight roles and the Pond's parameters; `TownCommand::Upgrade`, the visit's gains and the
   derived values; the versions; the header, the Consequences and Alternatives. Drafted in E09 T63
-  (design note `E09-design.md` Part I §121 to §140), accepted at `TWN-Q41`.
+  (design note `E09-design.md` Part I §121 to §140), accepted at `TWN-Q41`, with batch TWN-7's
+  verdicts (E09 T64).

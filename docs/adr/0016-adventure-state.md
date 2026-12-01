@@ -207,10 +207,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    - **E09's increment 7** (the buildings for heroes and the map; E09 decisions 246, 250 call 4;
      design note `E09-design.md` Part I §123, §127): **the once-per-hero marks** take the town
      objects too (`Visits::mark` with the town's object index; TWN-ONC-001), no new field, kept
-     through dismissal, defeat and re-hire as every mark by hero id. **The towns' sea points**,
-     per player (TWN-LHT-001): a derived value the game sets at the new game, a build, a capture
-     and a town's loss (ADR-0017 point 10), never read from the town store, in the adventure state
-     hash (v32), shared until written; the adventure lane's fields (`cross-lane`, T67a, T68).
+     through dismissal, defeat and re-hire as every mark by hero id (batch TWN-7's TWN-7-2,
+     E09 T64: kept through dismissal and re-hire). **The towns' sea points**, per player
+     (TWN-LHT-001; T-30 confirmed by batch TWN-7's TWN-7-6): a derived value the game sets at the
+     new game, a build, a capture and a town's loss (ADR-0017 point 10), never read from the town
+     store, in the adventure state hash (v32), shared until written; the adventure lane's fields
+     (`cross-lane`, T67a, T68).
    - **E10's increment 1** (the teams and the game's end; E10 decisions 2, 10; design note
      `E10-design.md` §2, §3): the **teams** (a team per player, from the setup) are static: in
      the shared static part, hashed once; `AdventureState::allied(a, b)` reads them (a player
@@ -321,7 +323,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    Each is dropped when the hero leaves the map. **From E09's increment 7 the Stables' week
    mark** is one for the map's Stables and the town's (TWN-STB-001; E09 decision 245 (3); design
    note `E09-design.md` §121 call 3, §124): the town's visit sets it (ADR-0017 point 10) with the
-   same lifetime and week points (`week_land_points`, `drop_timed_marks`). The army commands
+   same lifetime and week points (`week_land_points`, `drop_timed_marks`); confirmed by batch
+   TWN-7's TWN-7-3 (E09 T64: +400 at once and on the land days, none at sea, cleared on day 8).
+   The army commands
    gain **one owner rule** for the armies they name (E08 decision 299, D-61): each army has a
    **bar owner**: a hero's army its
    owner, a map garrison's (the reference `MapGarrison` by its object) its owner when removable
@@ -644,7 +648,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        E09's increment 7 (TWN-LHT-001; T-30 `fix-optional`, `TWN-QUIRK-24`; E09 decisions 241,
        245 (6); design note `E09-design.md` §127) `sea_day_points` adds the player's towns' sea
        points (point 1) after its owned Lighthouses', read at a turn's start in a boat and at
-       boarding, as theirs (E08), so a build changes no hero already at sea.
+       boarding, as theirs (E08), so a build changes no hero already at sea. T-30 confirmed by
+       batch TWN-7's TWN-7-6 (E09 T64: 1 500 + 3 × 500 with a rival's and two neutral towns).
      - **Shipyards** (`shipyard`: the boat's price and type, the offsets; ADV-SHY-001 to -003):
        the boat tile is the first of the kind's twelve offsets around the entrance, on its level,
        that is water no object blocks and no object is visited from, when the game is built; none
@@ -1155,7 +1160,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    (never day 1) after the day's town work and before the income (ADR-0017 point 3), each town
    with a standing `cover` building, whatever its owner, clears from the explored tiles of every
    team but its owner's (every team's for a neutral town) the tiles of its level with
-   dx² + dy² ≤ (radius + 0.5)² around it (420 for 20). Once after all the hides, **every
+   dx² + dy² ≤ (radius + 0.5)² around it (420 for 20); confirmed by batch TWN-7's TWN-7-7 (E09
+   T64; TD-34, TD-35: nothing on day 1, from day 2 the disc round the entrance hidden for every
+   other team, kept round the allies' objects). Once after all the hides, **every
    player's owned objects re-reveal** around themselves as the original's `reveal_owned`
    (ADV-OWN-002 widened: the start's reveal with the heroes' scouting radius added; T69 checks the
    kinds against survey `E09-hero-buildings.md` §6.2), each for its team. A **town's build** of a
@@ -1719,4 +1726,4 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   `TWN-QUIRK-24`); the fog may lose tiles (the Cover of Darkness, every player's re-reveal), the
   Lookout's reveal at the build; `TilesHidden`; the Consequences and Alternatives. Drafted in E09
   T63 (design note `E09-design.md` Part I §121, §123, §124, §127 to §129, §132, §133), accepted
-  at `TWN-Q41`.
+  at `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).
