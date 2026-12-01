@@ -18,6 +18,7 @@ mod economy;
 mod economy_map;
 mod economy_xl_map;
 mod encode;
+mod end;
 mod fixtures;
 mod full_maps;
 mod garrisons_bonuses;
