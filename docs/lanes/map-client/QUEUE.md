@@ -63,6 +63,11 @@ since T6c). Next: T6e (the guards' fights) or T6d (Auto Combat), the user's pick
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
+  do now**): from E09 T69 a team's explored tiles can be lost (the Cover of Darkness hides a disc
+  of radius 20 on each new day from day 2, decision 247; a new adventure event `TilesHidden`): the
+  map's fog must take tiles back. From T70 a town's creature upgrade (`TownCommand::Upgrade`,
+  the original's creature dialog with its Upgrade button, also from the Kingdom Overview).
 - 2026-11-27 (this lane, E24 M5 T5; **for the user to place**): MCL-Q11 (c) is settled by ear
   (the M4 hand test's part 5: each `HORSE2x` is its terrain's `HORSE0x` with more footsteps, as on a
   road). The option it asked for: a step on a road of terrain x plays `HORSE2x` (no 28: water), the

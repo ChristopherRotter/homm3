@@ -7591,3 +7591,53 @@ claims: nine confirmed, one in part (the hero constructors also clear the marks)
 
 **The queue:** T62 out; T63 next in the same session. Ids: decisions next 246; disputes `TD-37`;
 quirk candidates `T-33`; questions `TWN-Q40`.
+
+### T63 — increment 7's drafts, the design note's Part I, the cut, the checkpoints (2026-12-01)
+
+The same session as T62 (decision 238), on its branch `town/e09-t62`, docs only (the five drafts,
+the design note, the epic, the log, the answered questions, the lane's queue, archive and HANDOFF,
+five lanes' inboxes). No original data needed beyond T62's.
+
+**Sub-agents** (two at a time, decision 238): two read-only reports of the paths increment 7 reuses
+(the town's visit, commands, part, day and store; the adventure's hero state and object marks, the
+Stables, the Lighthouses and sea points, the fog, the Necromancy share, the Hill Fort), which framed
+the ADR-level round; then one writer of the five drafts from Part I, the existing amendments as the
+model. Their findings: the Lookout's radius already a role (increment 1) but never revealed at a
+build; nothing hides tiles yet (ADR-0016 point 5 already allows it); no pack gives Gelu's or
+Dracon's upgrade specialty (`TWN-STUB-23`); a hero's last stack already kept (ADV-ARM-004); the
+drafts' writer's five inconsistencies with the ADRs' text, three fixed in Part I (`EmptySlot`, the
+upgrade's two rows, the start's reveal already covering garrisons and dwellings), one in the 0017
+draft (Town Portal's and the Castle Gate's arrivals are increment 8's).
+
+**The ADR-level choices** (`TWN-Q40`, one round of four; decisions 246–249, each as recommended):
+the marks as E08's object marks; the Cover clearing the teams' explored tiles; the upgrade a
+one-shot `TownCommand::Upgrade`; the Necromancy's towns part a derived input.
+
+**Written:**
+- **The drafts** (`docs/lanes/town/adr-drafts/`): `0028-increment-7.md` (points 2, 5, 6, 9: the
+  Pond's week in the record, the part v11, `Upgrade`, the versions), `0017-increment-7.md` (points
+  1 to 4, 8 to 11: the visit's triggers, the day's order, the derived values, the env's 14 entries),
+  `0016-increment-7.md` (points 1, 3 to 6: the fog losing tiles with `TilesHidden`, the marks, the
+  towns' sea points, T-29's fallback), `0015-increment-7.md` (point 4: the refusal),
+  `0013-increment-7.md` (points 2, 13.6 and a new 15.6: the Necromancy input, the Lighthouse left to
+  E09 now placed, the visit's gains).
+- **The design note** Part I, §121 to §140: scope and choices (§121, eight agent's calls), the part
+  v11 (§122), the buildings visited once (§123), the Stables (§124), the Treasury (§125), the Pond
+  (§126), the Lighthouse (§127), the Lookout's reveal at the build (§128), the Cover (§129), the
+  Necromancy's towns part (§130), the upgrade (§131), T-29 and the tie (§132), the views (§133), the
+  env, the protocol and the replays (§134), ids and versions (§135), the gates and batch TWN-7
+  (§136), the order with the other lanes (§137), the tasks T64 to T72 (§138), the twelve exit
+  criteria (§139), the risks (§140).
+- **The checkpoint** `TWN-Q41` (one round of four; decisions 251–254, each as recommended): the cut,
+  the exit criteria, the env's 14 entries, the drafts and the agent's calls (decision 250).
+- **New ids** (planned): rules TWN-HBL-001, TWN-ONC-001, TWN-STB-001, TWN-TRS-001, TWN-PND-001,
+  TWN-LHT-001, TWN-SGT-001, TWN-COV-001, TWN-NEC-001, TWN-UPG-001, TWN-VEW-006; quirks
+  `TWN-QUIRK-24` (T-30, a flag) to `-27`; stubs `TWN-STUB-23`, `-24`; no new dispute or candidate.
+
+**The queue:** T62 and T63 out; T64 next, T65 to T72 queued. The adventure lane's inbox told the
+planned `cross-lane` changes in its crates, the AI lane's the env's entries and the fog's loss, the
+server lane's the protocol's additions, the map-client lane's the fog and the upgrade, the battle
+lane's the part's roles for the harvest; the three increment-7 notes of the lane's inbox (the
+Lighthouse, the Necromancy, the Cover's reveal) archived. No version moved. Ids: questions next
+`TWN-Q42`; decisions next 255; disputes `TD-37`; quirk candidates `T-33`; quirks `TWN-QUIRK-24`;
+stubs `TWN-STUB-23`; experiment batch `TWN-7` (planned, T64).

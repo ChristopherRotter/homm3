@@ -684,3 +684,15 @@ with `town_views`, is in `TRAPS.md`'s views group).
   (`a_town_explored_since_a_grid_is_revealed_with_its_view`); `town/tests/capture.rs`' `step`
   drops the `MovementChanged` events a command now tells last (SRV-Q26 (b)). Keep `views_of` in
   step with `town_views` when the views change.
+
+Folded into increment 7's design (E09 T63, 2026-12-01; design note Part I §127, §129, §130),
+moved from the inbox verbatim:
+
+- (ADR-0013 point 13.6; E08 decision 199, A-30) The Castle's Lighthouse building (sea movement).
+  Increment 7, the buildings for heroes and the map (decision 197).
+- (adventure archive, 2026-10-14, T19a2b) The Necropolis buildings' +10/+20 % Necromancy
+  (0x4E3CD0 with the building bits 0x66CE40, 0x66CE68). Increment 7, the buildings for heroes
+  and the map (decision 197).
+- (adventure archive, 2026-10-11, T8a; T34b) The new day's reveal around owned objects after a
+  Cover of Darkness hid tiles (0x4C7BA0). Increment 7, the buildings for heroes and the map
+  (decision 197).

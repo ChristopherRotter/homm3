@@ -6,18 +6,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E09** (towns): increments 1 to 6 closed (T10, T20, T30, T41, T51, T61; `E09-archive.md`,
   design notes Parts A to H). **Increment 7** (the buildings for heroes and the map with the
-  town's creature upgrade; refined at T61, `TWN-Q38`, decisions 233–237): **next T62** the survey
-  `docs/rules/surveys/E09-hero-buildings.md` with its checkpoint `TWN-Q39` (decision 235; the
-  Thieves' Guild's tie in the list order and the quirk candidate T-29, decision 236, read there),
-  then T63 the drafts, Part I (§121 on), the cut and the exit criteria (the plans' cover test's
-  war-machine count placed there, T61's audit note). In the inbox: E10 T1b's (T4a: a defeated
-  player's tavern and Thieves' Guild rows, `cross-lane`), MCL-Q67 (a town's name drawn at the
-  start), E14 T1c2's (the writer's main towns before E14 increment 7), the older notes of
-  increments 7 and 8. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13` (Visions'
-  reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment 8), `-18`
-  (E13).
-- **Open pull requests:** T61's **#1267** (`town/e09-t61`, docs and TWN-VEW-005's markers); watch it until it
-  merges (its `shared/e09-t61`, #1263, merged 2026-12-01).
+  town's creature upgrade) refined at T61 (`TWN-Q38`), surveyed at T62 (`E09-hero-buildings.md`,
+  `TWN-Q39`) and designed at T63 (Part I §121 to §140, the five drafts
+  `adr-drafts/*-increment-7.md`, `TWN-Q40`, `TWN-Q41`; decisions 238–254). **Next T64**, batch
+  TWN-7 (nine rows; needs the original data and the harness), then T65 to T72 (`QUEUE.md`, design
+  §138). In the inbox: E10 T1b's (T4a: a defeated player's tavern and Thieves' Guild rows,
+  `cross-lane`), MCL-Q67 (a town's name drawn at the start), E14 T1c2's (the writer's main towns
+  before E14 increment 7). Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`
+  (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss condition), `-17` (increment
+  8), `-18` (E13).
+- **Open pull requests:** T62 and T63's **one** on `town/e09-t62` (docs, `docs/exe/` entries and
+  five lanes' inbox notes); watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -27,12 +26,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, v10: T56; the goldens' town hash
   0xc830faa47b612bfc), both in `h3-towns`; the adventure lane's (game state hash v42 by T59b1,
   map import v30, adventure part v26, adventure state hash v31, replay format v31 by T59b2), the
-  env's action encoding (v26 by T59b2) and the protocol's (v90 by T59b2) are bumped `cross-lane`
-  (each task's record in `E09-log.md`; the protocol v91 since E10 T3b2). Shared: core ruleset hash v53 (T55's base `faithful` hash 0x3f1f68842dab4e0c,
-  `strict-fixed` 0x0bd901a144728cc7), pack format v53, quirk flags 55.
-- **Ids** (next): questions `TWN-Q39`; decisions 238; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`; experiment batch `TWN-7`; disputes
-  `TD-32`; quirk candidates `T-30` (T-29 named, decision 236). ADR-0028 is the lane's; no drafts
-  open; every TWN-GLD rule `verified` but TWN-GLD-007.
+  env's action encoding (v26 by T59b2) and the protocol's (v91 since E10 T3b2) are bumped
+  `cross-lane`. Shared: core ruleset hash v53, pack format v53, quirk flags 55. Increment 7 plans
+  part v11, town state v5, adventure state v32, encoding v27 (design §135).
+- **Ids** (next): questions `TWN-Q42`; decisions 255; quirks `TWN-QUIRK-24`; stubs `TWN-STUB-23`;
+  experiment batch `TWN-7`; disputes `TD-37`; quirk candidates `T-33`. ADR-0028 is the lane's;
+  five drafts open (increment 7's); every TWN-GLD rule `verified` but TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
   each round; the user confirms seams and ADRs; tokens first.
 
@@ -42,14 +41,15 @@ In `TRAPS.md`.
 
 ## Recent sessions
 
-### 2026-12-01 — T62 then T63 (in progress)
+### 2026-12-01 — T62 and T63: increment 7's survey and design
 
-Baseline defa5b8 (#1267 merged; CI green; the setup's light gates only). 58 files staged from the PC
-(SHA-256 as its sums); the PC then went offline. Decision 238: T62 then T63, sub-agents two at a
-time. **T62 done** on `town/e09-t62` (pushed, no PR yet): the survey `E09-hero-buildings.md`, 78 map
-entries, the checkpoint `TWN-Q39` (decisions 239–245; T-29 the user's own option: such maps refused,
-VCMI's fix the fallback). **Next:** T63 on the same branch (the report of the reused paths, the
-ADR-level round `TWN-Q40`, the drafts, Part I from §121, the cut, `TWN-Q41`), then one PR for both.
+Baseline defa5b8 (#1267 merged; CI green; the setup's light gates only). 58 files staged from the
+PC (SHA-256 as its sums; the PC's repository two merges behind GitHub); the PC went offline later.
+Decision 238: T62 then T63 in one session, sub-agents two at a time (15 ran: the census, five code
+readings, VCMI, the wiki, a second look, the map's merge, two reports of the reused paths, the
+drafts' writer). T62: the survey, 78 map entries, `TWN-Q39` (T-29 the user's own option: such maps
+refused, VCMI's fix the fallback). T63: Part I, five drafts, `TWN-Q40`, `TWN-Q41` (all as
+recommended). One PR for both.
 
 ### 2026-12-01 — T61: the audit, increment 6 closed, increment 7 refined
 
