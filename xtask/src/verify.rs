@@ -298,10 +298,22 @@ fn original_data_examples(root: &Path) -> Vec<String> {
     crates
 }
 
-/// Runs each crate's `original_data` example with the installation copy as its one argument
-/// (read-only on `install`); a crate's example fails the gate with a non-zero exit.
-fn crate_checks(root: &Path, install: &str) -> Result<(), String> {
-    for name in original_data_examples(root) {
+/// The crates of `crates` whose `original_data` example a run checks: all of them in a full
+/// verify, under `--scope <lane>` only the scope's packages (the rmg lane's note, E14 T5b:
+/// `h3-sim`'s example plays the computer player on every shipped map, about an hour in a debug
+/// build, the ai lane's cost alone).
+fn scoped_examples(crates: Vec<String>, scope: Option<&LaneScope>) -> Vec<String> {
+    crates
+        .into_iter()
+        .filter(|name| scope.is_none_or(|s| s.packages.iter().any(|p| p == name)))
+        .collect()
+}
+
+/// Runs each crate's `original_data` example in scope ([`scoped_examples`]) with the installation
+/// copy as its one argument (read-only on `install`); a crate's example fails the gate with a
+/// non-zero exit.
+fn crate_checks(root: &Path, install: &str, scope: Option<&LaneScope>) -> Result<(), String> {
+    for name in scoped_examples(original_data_examples(root), scope) {
         let mut cmd = cargo();
         cmd.args([
             "run",
@@ -533,7 +545,7 @@ fn run_step(
         let install = install.unwrap_or(DEFAULT_ORIGINAL_DATA);
         return harvest_check(install)
             .and_then(|()| exe_check(&workspace_root()))
-            .and_then(|()| crate_checks(&workspace_root(), install))
+            .and_then(|()| crate_checks(&workspace_root(), install, scope))
             .map(|()| Status::Passed);
     }
     let step = STEPS
@@ -883,7 +895,26 @@ mod tests {
         assert_eq!(original_data_examples(dir.path()), ["h3-a", "h3-b"]);
         let empty = TempDir::new("original-data-examples-none");
         assert!(original_data_examples(empty.path()).is_empty());
-        assert_eq!(crate_checks(empty.path(), "original-data/install"), Ok(()));
+        assert_eq!(
+            crate_checks(empty.path(), "original-data/install", None),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn a_scoped_run_checks_only_its_own_crates_examples() {
+        let crates = || vec!["h3-map".to_owned(), "h3-sim".to_owned()];
+        assert_eq!(scoped_examples(crates(), None), ["h3-map", "h3-sim"]);
+        let scope = |packages: &[&str]| LaneScope {
+            lane: "rmg".to_owned(),
+            lanes: vec!["rmg".to_owned()],
+            packages: packages.iter().map(|p| (*p).to_owned()).collect(),
+            replays: false,
+        };
+        let rmg = scope(&["h3-rmg", "h3-map"]);
+        assert_eq!(scoped_examples(crates(), Some(&rmg)), ["h3-map"]);
+        let docs = scope(&[]);
+        assert!(scoped_examples(crates(), Some(&docs)).is_empty());
     }
 
     #[test]

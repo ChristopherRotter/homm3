@@ -806,7 +806,8 @@ fn a_building_beyond_every_record_is_refused_before_the_engine() {
 #[test]
 fn every_rejection_maps_back_and_round_trips() {
     let errors = every_rejection();
-    // 16 of the game's own (E16 M5 T14: `SystemOnly`), 31 of the battle's, 22 of the adventure's
+    // 16 of the game's own (E16 M5 T14: `SystemOnly`), 33 of the battle's (BAT-Q65 (b):
+    // `AutomaticOnly`, `NotAutomatic`), 22 of the adventure's
     // (E08 T105b2: `NothingToRevisit`), 13 of the army's (E08 T114a2: `NoGarrison`, `NotOwn`,
     // `OnlyEmpty`), 6 of an artifact's move, 3 of a combination's, 5 of a hire's, 35 of a town's
     // (E09 T27: `NotRecruiting`, `NotStanding`, `NothingSummoned`; E09 T28a: `GarrisonHeld` to
@@ -820,7 +821,7 @@ fn every_rejection_maps_back_and_round_trips() {
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone); E10 T3b1: a hire's `ReadOnly`, the
     // game's `AllyHero`; E10 T4: the game's `Defeated`, `GameOver`.
-    assert_eq!(errors.len(), 182);
+    assert_eq!(errors.len(), 184);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {

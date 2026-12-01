@@ -11,7 +11,7 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x72dc024ec7c0b0a9",
+    "0xf03dda061fe62f5b",
     "0x42a6ce3d355bf35b",
 ]
 

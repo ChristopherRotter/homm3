@@ -34,6 +34,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
   survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
   wire (the server lane's projection after yours). No deadline; blocks nothing.
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65`, `cross-lane`; **yours when you
+  choose: mark the game's battle sides**): `BattleSetup.leave_question` (per side, default off)
+  hands a side's automatic Ballista's turn (its hero without Artillery) to it: legal are
+  `Command::Automatic { ask_no_more }`, `Retreat`, `Surrender` (BAT-WAR-009). The game's setup
+  (`h3-game` `state/battle.rs`) leaves it off, as before. Marking a computer player's side (its
+  `human` false and a hero) makes the original's computer ask its retreat test there:
+  `h3_battle_ai::choose`/`choose_fair` answer it (BAT-AI-027), so `h3_sim::computer` and the
+  server's computer need nothing more; a human's side only once its client asks the question
+  (the client lane's CLT-Q63 (a)). It moves the battles of the game's replays where a computer
+  hero has a Ballista and no Artillery (re-record them; the AI lane's bot reports too).
 - 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **in your paths later, for your
   planning; nothing to do now; please say here if it crosses your E10 T4**): E09 increment 7 is
   designed (`docs/epics/E09-design.md` Part I, §121 to §140; survey

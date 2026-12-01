@@ -28,8 +28,10 @@ use h3_kernel::{Rng, StreamId};
 /// setup names each side's retreat facts and the attacking hero's own ground (E23 T6, ADR-0027
 /// point 14). 31: for viewers, the setup names the battlefield picture's variant and each side's
 /// player colour, a hero its sex where its map gave it one (CLT-Q4, CLT-Q6). 32: a hero's morale
-/// and luck effects name their sources, a town its morale and luck buildings (CLT-Q40).
-pub const REPLAY_FORMAT_VERSION: u32 = 32;
+/// and luck effects name their sources, a town its morale and luck buildings (CLT-Q40). 33: the
+/// setup names the sides asked at their automatic Ballista's turn, the commands its `Automatic`
+/// (BAT-Q65 (b), BAT-WAR-009).
+pub const REPLAY_FORMAT_VERSION: u32 = 33;
 
 /// Identity of everything a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
