@@ -1852,7 +1852,7 @@ pub(crate) fn window(
             let mut serve = |seat: &mut GameSeat| s.serve(seat);
             let (sound, shown) =
                 battles::host_game(&mut *win, list, seat, &mut serve, (sound, run), &mut lines)?;
-            // A plain cut's return (MCL-STUB-9's battles) plays the loops and the map's track
+            // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
             if let (Some((library, player)), Some(sound)) = (&mut *audio, sound) {
                 if asked.switch {

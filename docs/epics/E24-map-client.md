@@ -219,8 +219,8 @@ clock and the battles as the original's.
   start; **done** 2026-12-01: the log's "M5 T6d", design §5.36; `CLT-STUB-4` lifted), T6e the guards' fights, cut in three
   by the user at its start (2026-12-01; design §5.37): T6e1 the guards' questions asked and an OK
   that fights (**done** 2026-12-01: the log's "M5 T6e1"; MCL-Q84, `MCL-STUB-7` narrowed), T6e2
-  each object's boxes and flag after the battle and an event's guards as a find (`MCL-STUB-10`,
-  `-9`), T6e3 the record player's battles by the switch, the sequences `drawn`, each kind under
+  each object's boxes and flag after the battle and an event's guards as a find (**done**
+  2026-12-01: the log's "M5 T6e2"; `MCL-STUB-10`, `-9` lifted, MCL-Q85, `MCL-STUB-14`), T6e3 the record player's battles by the switch, the sequences `drawn`, each kind under
   Xvfb and T6e's pull request; T7, a whole game;
   T8, M5's closure. A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human

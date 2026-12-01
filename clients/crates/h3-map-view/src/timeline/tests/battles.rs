@@ -1062,7 +1062,7 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
 #[test]
 fn a_live_walk_s_battle_with_no_find_is_asked_at_its_end() {
     // E24 M5 T6a: a battle no find of the map's tells (none laid out: a plain cut) asked at the
-    // walk's end; given with no find, nothing more (MCL-STUB-9), the map going on.
+    // walk's end; given with no find, nothing more (a battle no find tells), the map going on.
     let east = Pos { x: 6, y: 5, z: 0 };
     let start = live("battle-won", record_walk(east, Some(BATTLE)), Vec::new());
     let (shown, asked, start, actions) =

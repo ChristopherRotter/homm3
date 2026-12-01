@@ -35,15 +35,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   whole, design §5.36): Auto Combat in play's battles, the host playing the human's side on the
   seat's requests (`h3-battle-client`, `cross-lane`: `CLT-STUB-4` lifted; the question waits on
   `ADV-STUB-9`). **T6e** cut in three by the user (2026-12-01, design §5.37): T6e1 done,
-  **next T6e2**, then T6e3 (the PR). Open
-  questions: MCL-Q29 to MCL-Q46, MCL-Q48, MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q84 (none
+  T6e2 done, **next T6e3** (the PR). Open
+  questions: MCL-Q29 to MCL-Q46, MCL-Q48, MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q85 (none
   blocks; MCL-Q83 asks the server's record to keep a scripted computer a computer). Stubs:
   `MCL-STUB-1` (a random artifact's picture), `-4` (no days without a town on a record, E10), `-5`
   (a computer's turn ended at once, E31's increment 2), `-7` (an M6/M7 screen or window: its
-  notice), `-8` (no timed event's box in play), `-9` (a battle no find tells, T6e), `-10`
-  (an answer's battle's boxes and flag, T6e2), `-11` (the track's kept place at a battle's return,
+  notice), `-8` (no timed event's box in play), `-11` (the track's kept place at a battle's return,
   MCL-Q78), `-12` (a draw against a player's side), `-13` (play's battle against a computer's
-  side, with `-5`). Next ids **MCL-Q85**, **MCL-STUB-14**.
+  side, with `-5`), `-14` (a map event's rewards not told). Next ids **MCL-Q86**, **MCL-STUB-15**.
 - **Open pull requests** (2026-12-01): none (T6d's #1277 merged). T6e's branch
   `map-client/e24-m5-t6e` has `master` merged in since (its PR after T6e3). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review` are not for merging. Merged branches are the
@@ -75,7 +74,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   #1266 merged): Auto Combat in play (design §5.36), the seat's requests in `h3-battle-client`
   and the host's computer in `hot_seat`; checked under Xvfb (an attended `play`, A on Red's
   first turn) and in the record player. No new id. PR #1277. T6e follows in this session; **in
-  progress:** T6e1 done (the guards' questions asked, their OK the battle; MCL-Q84), T6e2 next.
+  progress:** T6e1 done (the guards' questions asked, their OK the battle; MCL-Q84); T6e2 done
+  (each object's rest after its guards' battle, an event's guards a find, the battle's close as
+  the headless loop's; MCL-Q85, `MCL-STUB-14`; #1277 merged and `master` merged in); T6e3 next.
 
 - **2026-11-30 to 12-01, E24 M5 T6c** (kept whole by the user; one runner, six workers in turn,
   about twelve hours; 58 originals staged at the start). Built the defended and the two humans'

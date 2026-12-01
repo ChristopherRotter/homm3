@@ -4223,3 +4223,34 @@ close not as the headless loop's (the switch's `ended`), also for a join decline
 the same build: found, not fixed (T6e3). The scoped verify: every step but `check-lane`, which
 counts T6d's `cross-lane` battle-client files (the branch is stacked on #1277). New: MCL-Q84 (the
 adventure lane's inbox told). Next ids **MCL-Q85**, **MCL-STUB-14**.
+
+### M5 T6e2 — each object's rest after its guards' battle, an event's guards as a find (2026-12-01)
+
+One worker (the VM restarted mid-task; T6d's #1277 merged meanwhile, `master` merged in, the branch
+no longer stacked). No new reading. **Built** (design §5.37's T6e2 part; `MCL-STUB-10`, `-9`
+lifted): `engine::visits::spoils` (the rest by class from the battle's end's events after the
+winner's part: a mine's boxes and flag, a bank's reward, a pile's and an artifact's take, a
+scroll taken, a dwelling's flag, Pandora's rewards), `engine::played` giving a visit's battle the
+batches of its level-ups' answers (the engine's reward after the levels), `paint::answer_fight` a
+guards' battle as a mine's, `Painter::spoiled` the OK's rest (`mine_beaten` shared with the record
+player), `finds::bank_won` (ADVEVENT 34, 45; **MCL-Q85**: the strongest guard's name, the word for
+creatures meanwhile), `Answer::found` (a pile's kind 6), the winner's level-ups before the rest
+(`After::Rest`) and the rest laid out again after the last hosted one (`add_rest`), a dwelling's
+hire as the reply's next question, an event's guards a live find's fight (its rewards not told:
+**`MCL-STUB-14`**), another player's mine's question (ADVEVENT 187, `Ask::MineOwned`), a situation's
+guarded Pandora's Box and event. **Found and fixed:** T6e1's change at a battle's close not as the
+headless loop's was a late window's latest change shown past a battle asked of the host (the
+switch's battle whole open, closed headless at that millisecond): no change at or past an asked
+battle's hand-over is shown before it is hosted (`window`). **Not settled:** a class-20 dwelling's
+name in GENRLTXT 422 (CrGen4) stays *provisional* (no reading or recording names it: the dwellings'
+survey's E10-1 records the size words alone). **Tests:** h3-map-view's engine tests (the spoils per
+kind, won, lost and not ended; Pandora's rewards without the battle's experience; an event's
+fight; another player's mine; the rest's batch after a level-up's answer), its timeline (the
+rest after the levels, renewed meanwhile; kind 6), `finds::bank_won`, a situation's guarded box
+and event; h3-map-client (each kind's OK fought through the host and won, the levels answered,
+the record's rest; a pile's battle lost: no rest, the hero gone; an event's guards fought at once
+and told as a find). **Under Xvfb** (`play --humans 0`): a join declined and fought, 494 of 494
+changes as the headless loop's (T6e1: 492 of 493); the abandoned mine's OK, Auto Combat, the
+level-up's offer clicked, then ADVEVENT 85's box, MINEEVNT's and the flag, 294 of 294 (every frame
+read back exact and as afresh). New: MCL-Q85 (the adventure lane's inbox told), `MCL-STUB-14`.
+Next ids **MCL-Q86**, **MCL-STUB-15**.

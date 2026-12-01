@@ -1134,7 +1134,9 @@ fn laid_live(
 /// timeline's `Loop::add_battle`); none for another visit (an answer's battle is its answer's).
 /// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same. Since E24 M5 T6e2
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
-/// question asked) the same, ended or not: live alone (the record player's is T6e3's).
+/// question asked) the same, ended or not: live alone (the record player's is T6e3's); its rewards
+/// after it not told, as an unguarded event's.
+// stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
     let fought = class == EVENT || (battle.ended.is_empty() && matches!(class, MONSTER | HERO | TOWN));
