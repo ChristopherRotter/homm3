@@ -5973,7 +5973,7 @@ VCMI 1.7.5 hangs a battle stack's bonuses on its own army (`lib/CStack.cpp` L63-
 which Hypnotize does not change, and asks the shooter's bonuses for both penalties
 (`lib/battle/CBattleInfoCallback.cpp` L261-L275, L2018-L2027): the owner's hero, as the engine (it
 reads Archery so too, where the engine takes the controller, BAT-HER-004). A conflict of sources:
-question A-Q1, with a confirmation row in the experiments block.
+question BAT-Q67, with batch 2i's row CO-1 (`docs/experiments/README.md`).
 
 **Hypnotize ending in the active stack's turn.** stack_activation 0x465330 sets the acting side
 +0x132C0 to the active stack's controller (0x465389 to 0x4653AE). The other writes of +0x132C0 are
@@ -5996,7 +5996,7 @@ cast if it has not cast this round, and it may retreat or surrender. **Sources:*
 engine (after a hero's cast the active stack stays, `server/battles/BattleFlowProcessor.cpp`
 L815-L826, and every action is checked against `battleGetOwner(active)`,
 `server/battles/BattleActionProcessor.cpp` L1739-L1745); the wiki silent ("Berserk dispels the
-spell" only). A conflict of sources: question A-Q2, with an experiment row.
+spell" only). A conflict of sources: question BAT-Q68, batch 2i's row CO-2.
 
 **The battle's end with only hypnotized stacks.** battle_is_over 0x465830 walks each side's own
 records (+0x54CC + 0x6EE8 × side, records 0 to 19: the creature +0x34 not −1, the flags +0x84 not
@@ -6107,8 +6107,8 @@ Aid Tent (BAT-WAR-007) is offered Defend (`legal::turn_commands`; only the Catap
 `damage::effective_defense` turns into the bonus (BAT-TRN-004): such a war machine is harder to hurt
 until its next turn in the engine, not in the original. **Sources:** VCMI 1.7.5's `doDefendAction`
 (`server/battles/BattleActionProcessor.cpp` L160-L214) gives every unit the bonus, a war machine too,
-as the engine; the wiki (Combat, War Machine) is silent. A conflict of sources: question B-Q1, with
-batch row WM-1.
+as the engine; the wiki (Combat, War Machine) is silent. A conflict of sources: question BAT-Q69, with
+batch 2i's row WM-1.
 
 **The usefulness tests and a Ballista without shots.** stack_can_shoot_now 0x4428F0 answers yes at
 once for creature 146 (the Ballista) and 149 (an Arrow Tower) (0x4428F6 to 0x442909): no test of the
@@ -6197,8 +6197,8 @@ L816-L831), without an acted mark (BAT-MAG-059's VCMI source). **Differs** on De
 sets `DEFENDING` whatever the stack's marks and `damage::effective_defense` gives the bonus
 (BAT-TRN-004), as VCMI's `doDefendAction` (L160-L214, no test) and the wiki's Combat page ("Defending
 grants them a 20% bonus", BAT-TRN-004's source). Only a reborn active stack is marked acted in its
-own turn (the engine sets `ACTED` at the turn's end, `turn::end_turn`): question C-Q1, with B-Q1
-(the same test), row TU-1.
+own turn (the engine sets `ACTED` at the turn's end, `turn::end_turn`): question BAT-Q70, with BAT-Q69
+(the same test), batch 2i's row TU-1.
 
 **A Blind the Magic Mirror redirects to the active stack (r2b).** The redirect (0x59EE7A to 0x59EF96:
 not Dispel, a target of the other side than the acting side +0x132C0, alive, the chance drawn) draws
@@ -6213,7 +6213,7 @@ active stack its controller's hero blinds alike). **Agrees:** BAT-MAG-024 says s
 tests only death and, through `turn::berserk_now`, Berserk; no test). VCMI 1.7.5 ends the turn of an
 active unit a hero's cast left unable to move (`!activeStack->canMove()`, Blind's `NOT_ACTIVE`;
 `BattleFlowProcessor.cpp` L816-L831, its comment naming "reflected spell like blind"); the wiki not
-consulted. The engine follows the reading against VCMI: question C-Q2, row TU-2.
+consulted. The engine follows the reading against VCMI: question BAT-Q71, batch 2i's row TU-2.
 
 **The facing at a strike (§7.25's leads).** stack_neighbor 0x523DF0 takes a two-hex stack's
 directions 0 to 2 from its right hex and 3 to 5 from its left hex (its position or position ± 1 by
@@ -6247,8 +6247,8 @@ hypnotized striker; the breath on 486 of 2 608 placements, the Cerberi's heads o
 facing turned (the breath on 504 of 2 212 one-hex and 972 of 2 608 two-hex placements, the heads on
 1 080 two-hex placements of the other side): an attacker's Dragon that flew leftwards onto (5, 6) and
 (6, 6) and strikes a stack on (6, 5), above its middle, breathes on (6, 4), the engine on (5, 4).
-VCMI keeps no facing (its head is the front hex by side); the wiki gives no geometry: question C-Q3,
-row TU-3. The computer's own breath and multi-headed estimates (0x436760 through 0x445840, 0x448AB0)
+VCMI keeps no facing (its head is the front hex by side); the wiki gives no geometry: question BAT-Q72,
+batch 2i's row TU-3. The computer's own breath and multi-headed estimates (0x436760 through 0x445840, 0x448AB0)
 were not re-read.
 
 **The placement (#150's call 2).** Without the bank flag the army loop takes a stack's hex from
@@ -6272,7 +6272,7 @@ by the pathfinder's cost at the candidate's position (§7.41). The nearest are k
 L1542-L1563); the wiki not consulted. With a two-hex shooter (Medusas, Ice Elementals) or candidate
 the nearest set moves by a hex: berserk Archers five hexes from a defending Dragon's front hex (six
 from its rear) and from a one-hex stack shoot the one-hex stack in the original, either in the
-engine. Question C-Q4, row TU-4.
+engine. Question BAT-Q73, batch 2i's row TU-4.
 
 ### 7.66 Code reading: numbers, draws and the other readings (battle inbox, 2026-11-30)
 
@@ -6382,7 +6382,7 @@ and the Pit Lord (their searches walk the lists, §7.18) never find it. The engi
 corpse (`raise::mark_corpses`'s order; BAT-MAG-035, BAT-MAG-036, BAT-MAG-052), as VCMI (dead
 units kept whole); the wiki is silent. It takes 15 stacks dead on one hex at once (42 records at
 most, a raised stack's corpse leaving the lists). Whether to model a capacity limit of the
-original's record or treat it as fixed: question D-Q1.
+original's record or treat it as fixed: question BAT-Q74.
 
 **The stack bit `0x4000000`** is the acted bit (structs.toml +0x84): set at the end of every
 action (the creature cast at 0x47938D, a walk, a strike, a shot, Defend, the tent 0x478C2B),
@@ -6423,7 +6423,7 @@ build with or before BAT-Q32 (1)'s area targets.
 and puts Curse in the target's pending spell at 25 or less (`cmp eax, 0x19`, 0x440711; the
 Black and Dread Knights and the Mummies, §7.20's table), cast at mastery 0 (§7.20, step 2); the
 wiki and VCMI give the knights 20 % and Advanced. A constant in the code, but a reading against
-both: a confirmation row, KC-1 (a forced roll at a new harness site, 0x44070C).
+both: batch 2i's row KC-1 (a forced roll at a new harness site, 0x44070C).
 
 **The turrets' counts (E04c's security review).** turret_info 0x47A380 (the right button on the
 keep or a tower, battle_right_click 0x4769C0, with no test of the side or the turn; also a left
@@ -6529,7 +6529,7 @@ wiki's classes (Arrow tower) say nothing of the costs.
   berserk stack is §7.68's reading), any other the human's input (battle_buttons 0x474D80 with
   the message, 0x474625): the human commands the berserk stack. The engine passes the turn
   (`walk.flown(from) > 0`; `a_berserk_flyer_passes_over_what_blocks_it_but_never_lands_there`).
-  **Question E-Q1.**
+  **Question BAT-Q75**, batch 2i's row BE-1.
 - **A walk beyond the speed into its side's seen pit.** Outside a town it agrees: 0x41F580's own
   search has the berserk search's costs and tie order, so the same path, and its walk ends after a
   stop it enters (§7.38; the stack's own side's pits, §7.63), as `walk_and_attack`'s
@@ -6541,7 +6541,7 @@ wiki's classes (Arrow tower) say nothing of the costs.
   moat, or, when every way to the target crosses the moat, finds no path and sets no action (as
   above). The engine walks the berserk search's path
   (`a_computer_s_weak_berserk_walker_keeps_out_of_the_moat` tests the `4d` bound only). **Fix
-  candidate E-2** for the detour; its no-path end goes with E-Q1.
+  candidate E-2** for the detour; its no-path end goes with BAT-Q75.
 
 **The automatic Catapult with Ballistics (§7.29).** catapult_turn 0x473C00 reads the controlling
 hero's Ballistics (0x473CAF) and aims itself in a hidden battle (0x473CBD) or when 0x474BF0 calls
@@ -6578,7 +6578,7 @@ is human, ADR-0023 point 7) and the computer's own searches leave the test out (
 
 Both need an input the battle lacks: whether a side's stacks act on their own now, apart from its
 player's kind (a setup flag for a hidden battle; a command or a seat's state for Auto Combat,
-which changes within a battle). **Question E-Q2**, with BAT-Q65 (its option (b)'s per-side flag
+which changes within a battle). **Question BAT-Q76**, with BAT-Q65 (its option (b)'s per-side flag
 could carry the hidden battle); BAT-Q33 settles the player's test only, and an orchestrator must
 not clear `human` to get the avoidance.
 
