@@ -35,8 +35,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards' question not
   shown by the record player), `-16` (a hot seat's defended battle not shown by the record
   player). Next ids **MCL-Q86**, **MCL-STUB-17**.
-- **Open pull requests** (2026-12-01): T7a's (`map-client/e24-m5-t7a`; its number in the newest
-  "Recent sessions" entry). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`
+- **Open pull requests** (2026-12-01): T7a's, PR #1289 (`map-client/e24-m5-t7a`). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`
   are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
@@ -67,6 +66,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   to day 8 by `clients/map/games/judgement-day.txt` (118 commands, 2 battles), its replay verified
   and its records equal to `h3-server record`'s; `MCL-STUB-16` (the record player's defended
   battle). The PC was needed only for the first minutes (58 originals staged, sums checked).
+  PR #1289.
 
 - **2026-12-01, E24 M5 T6d and T6e** (one runner session, four workers in turn: T6d kept whole,
   T6e cut in three by the user). T6d: Auto Combat in play (design §5.36), PR #1277 merged. T6e
