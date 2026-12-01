@@ -47,6 +47,9 @@ h3-kernel.workspace = true
 # A hot seat's game as an adventure replay (E24 M5 T7a: `play --replay`, its journal for `h3
 # adventure verify` and `h3-server record`).
 h3-sim.workspace = true
+# The factions and hero types a game drew, fixed in its setup for a restart (E27 M5 T1a, CLT-Q97 (a),
+# CLT-Q178 (a): `play::restarted`).
+h3-content.workspace = true
 
 [lints]
 workspace = true

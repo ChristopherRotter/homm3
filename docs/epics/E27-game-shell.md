@@ -105,6 +105,21 @@ The user, 2026-12-01 (M5 T0, once the shell hosts play; `CLT-Q174` to `CLT-Q177`
     order; T1's cut, offered as the API first and the replay into play second, or whole, left to
     T1's start after a measure of the code).
 
+The user, 2026-12-01 (M5 T1a's start):
+
+84. **T1 cut in three** (as recommended, after a measure of the code): T1a play's data hooks (the
+    scenario's end with its result, the restart's setup with the draws fixed, a loaded game's
+    entry), T1b the hosted dialogs' trait (the System Options button and its hotkey handing the
+    frame and the input to the shell's element over the running map, the settings in and out, a
+    stub element until T2), T1c the replay into play (the headless in-play loop, `drawn`'s in-play
+    shots, the masks, the map-client lane told). Not chosen: the whole API in one task; the trait
+    first.
+85. **Restart keeps the drawn starting hero too** (CLT-Q178 (a); design §4.6: the original's
+    restart copies each colour's faction and first hero back): the restart's setup fixes each
+    player's Random town and its starting hero's draw (the engine's pick, where the offer still
+    holds that type) as the first game drew them; the map's other draws new with the new seed.
+    Not chosen: the towns alone, as CLT-Q97 (a) was worded.
+
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
 bugs fixed, reproduced for the comparisons only (`h3_render::Bugs`); every text through the
@@ -205,7 +220,7 @@ is human after it for E24 M5 (`save::Loaded`, `save::Humans`).
 
 ### M5 — in play (refined 2026-12-01, M5 T0)
 
-Decisions 69 and 79 to 83 bind it: the screens play reaches (the system options, Save from play,
+Decisions 69 and 79 to 85 bind it: the screens play reaches (the system options, Save from play,
 Restart, Load from play and a loaded game played) and the screens after play's end (the lost and
 won screens, the score, the entry, High Scores). Play's own boxes, a scenario's end included, are
 the map client's (decision 80). Each screen exact against its group's shots, now through play: the
@@ -227,21 +242,24 @@ another colour than Red, the hotkeys' press frames, a hot-seat restart, a 40-cha
   computers' turns (E31, through the map-client lane's `MCL-STUB-5`); the starting bonus and the
   handicap (E10 increment 3: `CLT-STUB-9`, `-10`); saves independent of the engine's version
   (CLT-Q173, not refined).
-- **Restart's open points** (found at "Begin calls play"): play's `End::Restart` begins the kept
-  game again at once with a new seed (*provisional*); T3 builds the loading screen (§4.6) and
-  CLT-Q97's Random towns fixed as the engine drew them (T1's API hands them back).
+- **Restart's open points** (found at "Begin calls play"): play's `End::Restart` carries the
+  restart's setup since T1a (each Random town and drawn starting hero fixed, CLT-Q97 (a), CLT-Q178
+  (a)); the shell begins it again at once with a new seed (*provisional*); T3 builds the dialog's
+  Restart and the loading screen (§4.6).
 - **The recipes:** `options` (7), `end` (30: the after-play parts the shell's, the boxes the map
   client's), `scn-save`, `scn-save-none`, `scn-load`'s `load` clip and `map`.
 
 | Task | Scope | Status |
 |---|---|---|
 | T0 | M5 refined with the user (decisions 79 to 83, CLT-Q174 to CLT-Q177) | done 2026-12-01 |
-| T1 | Play's hooks and the shell's replay into play (decisions 79, 80, 82; `cross-lane` in `h3-map-client` with the user's consent): play's API gains the shell's trait (the system options and Save's screen as elements play hosts over its running map; the settings handed in, their changes back), an `End` for a scenario's end with its result, the Random towns as drawn (for T3's restart) and an entry for a loaded game (the humans as saved); the shell's recipes replayed on into play's headless loop at the recipe's clock, so `h3shell.py drawn` lists the in-play shots; the comparisons measured (whole frames where play's map is the original's, a mask recorded per shot where it cannot be, a question for any beyond the expected); the map-client lane told. Its cut offered at its start (decision 83) | ready |
-| T2 | The system options dialog (§4.1, §4.2, §4.5, §4.7; CLT-Q102): over the map in the viewing player's colours, every item, the presses on a release over them, the popups, the bars (the client never refuses one, CLT-Q44 (c)), the boxes and the rows; the settings in the client's `settings.toml` beside the combat options' (Autosave kept, no item), handed to play; exact against `opt-first`, `opt-rows`, `opt-bars` (another colour than Red recorded, §6.4) | after T1 |
+| T1a | Play's data hooks (decisions 80, 82, 84, 85; `cross-lane` in `h3-map-client`): `End::Over` with the engine's result, `End::Restart` with the restart's setup (`HotSeat::restarted`: each Random town and drawn starting hero fixed), `Game::played` (a loaded game restored by re-running its commands), `Loaded::for_play` | done 2026-12-01 |
+| T1b | The hosted dialogs' trait (decisions 79, 84): play's API gains the shell's trait (the system options and Save's screen as elements play hosts over its running map, the System Options button and its hotkey handing them the frame and the input; the settings handed in, their changes back); a stub element until T2; the map-client lane told | ready |
+| T1c | The shell's replay into play (decision 84): the shell's recipes replayed on into play's headless loop at the recipe's clock, so `h3shell.py drawn` lists the in-play shots; the comparisons measured (whole frames where play's map is the original's, a mask recorded per shot where it cannot be, a question for any beyond the expected); the inboxes' map-client notes (T6c, T6d) placed; the map-client lane told | after T1b |
+| T2 | The system options dialog (§4.1, §4.2, §4.5, §4.7; CLT-Q102): over the map in the viewing player's colours, every item, the presses on a release over them, the popups, the bars (the client never refuses one, CLT-Q44 (c)), the boxes and the rows; the settings in the client's `settings.toml` beside the combat options' (Autosave kept, no item), handed to play; exact against `opt-first`, `opt-rows`, `opt-bars` (another colour than Red recorded, §6.4) | after T1c |
 | T3 | The dialog's ends and Restart (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98): GENRLTXT 579 for Load, Main Menu and Quit (buttons, hotkeys, Cancel, Escape), Restart's 68 inside the dialog, Return and Escape; Load to Load Game's menu, Main Menu, Quit; Restart with the loading screen and its fade, each Random town as drawn, a new seed (play's provisional `End::Restart` replaced); exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit` (a hot-seat restart recorded, §6.4) | after T2 |
 | T4 | Save from play (§3.6, §4.4; CLT-Q169 (b)): the scenario screen's save mode over play (the list with the name's strip, rows to the name, the keys, Delete in the edit, the overwrite question both ways, a new name), the save written (the engine's replay so far and the client's table, `<name>.GM<n>` by the humans at the begin), GENRLTXT 351, back to play; exact against `scn-save`, `scn-save-none` | after T3 |
 | T5 | A loaded game played (decision 82; CLT-Q160 (a), CLT-Q170 (a)): Load Game's load into play through T1's entry (the loading screen and fade as a begin's), the humans as saved; a load whose names change the humans the notice until the engine's step (`CLT-STUB-13` narrowed); Load from play (T3) into it; exact against `scn-load`'s `load` clip and `map` | after T4 |
-| T6 | The end of a scenario after play (§5.3 to §5.6; decisions 80, 81; CLT-Q99, Q100, Q105, Q106): from play's end with its result, the lost screen (`LOSEGAME.SMK`, `UltimateLose`, the skip after 1.5 s), the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen; the score `CLT-STUB-16` until E10 increment 2), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row; the viewer driven by each recipe's end facts (the recipes poke the original's state, which the engine's game cannot take); exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`, `end-week`, `end-lost-week`, `end-lost-skip` | after T5 |
+| T6 | The end of a scenario after play (§5.3 to §5.6; decisions 80, 81; CLT-Q99, Q100, Q105, Q106): from play's end with its result (`End::Over`, T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`, 2026-12-01), the lost screen (`LOSEGAME.SMK`, `UltimateLose`, the skip after 1.5 s), the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen; the score `CLT-STUB-16` until E10 increment 2), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row; the viewer driven by each recipe's end facts (the recipes poke the original's state, which the engine's game cannot take); exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`, `end-week`, `end-lost-week`, `end-lost-skip` | after T5 |
 | T7 | M5's closure and E27's: fresh reviewers, M5's review list, every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows (`shared/`); what stays stubbed named (`CLT-STUB-16`, `CLT-STUB-13` narrowed, `CLT-STUB-9`, `-10`, `-12`) | after T6 |
 
 A task that grows is cut at a seam agreed with the user at its start.
