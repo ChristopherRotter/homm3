@@ -33,6 +33,20 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
+  consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
+  the env's terminal (`h3_sim::adventure::env`). `AdventureEnv::new` builds its games **by the
+  rules** (no longer endless): `StepResult` gains `result: Option<GameResult>` (the game's, at the
+  step that ended it: the episode's terminal, `done` and not `truncated`) and `defeated: Players`
+  (the players that step defeated, each told once); `is_done` covers the game's end, `truncated`
+  only the day limit; a defeated or ended seat is never `to_move`; `AdventureEnv::result()`.
+  `AdventureEnv::endless()` (decision 26) keeps a game and its resets' and forks' endless, for the
+  E08 fixture maps (their players start without a town): your tests in `adventure/tests*` call it
+  (behaviour as before), `RecordOptions::endless` records a random replay so. The action encoding
+  stays v26, the observation unchanged (`GameObservation` already holds the result and the
+  defeats). A game built with no human never ends by GAM-END-005 (it plays to one team): give the
+  env a day limit, and mark your seats' `human` flags as the game should read them (E10 §21). New
+  tests: `adventure/tests/end.rs`. E31's computer player: a defeated colour never acts again.
 - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane`; **in your paths, for
   your review; for E31**): `adventure/tests/hiring.rs`'s format literal 32 to 33 (and its doc
   line). `h3_game::SystemCommand::HandOver { player }` (GAM-END-008, the host's alone) makes a

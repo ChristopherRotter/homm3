@@ -12,6 +12,15 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
+  consent, E10 decisions 26 and 28; **in your paths, for your review; nothing to do**): the env
+  (`h3_sim::adventure::AdventureEnv`) now ends its games by the rules, `AdventureEnv::endless()`
+  the fixtures' switch. So that nothing of yours changes: `h3-protocol`'s random plays on the E08
+  fixture maps (`tests/game.rs`, `game_bounds.rs`, `game_command.rs`, `game_event.rs`) build the
+  env endless as before, `h3-server`'s journal measure (`measure.rs`, `busy` and its
+  `RecordOptions`) too (its days are its marks'); `tests/game_fold.rs`' golden count 139 to 140 (the
+  new `teams-conquest-s1`: an allies' meeting, the team's fog, a conquest; its `GameOver` folded).
+  A hosted game is untouched (it was never endless).
 - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`, `cross-lane` with the user's consent,
   E10 decision 28; **in your paths, for your review; yours: the policy of a seat that leaves**): the
   host's hand-over (GAM-END-008). **Protocol v93** (`h3-protocol`): `SystemCommand::HandOver {
