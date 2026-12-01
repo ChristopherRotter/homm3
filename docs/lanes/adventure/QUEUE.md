@@ -29,6 +29,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   does). The map client reads the map file's stack meanwhile, wrong after a battle the guards
   survived. Asked: the offer's view carries the first stack (creature, count word), additive on the
   wire (the server lane's projection after yours). No deadline; blocks nothing.
+- 2026-12-01 (shared, E18 T1, `shared/e18-t1-t2`, PR #1274's CI; **a seed of yours, for your
+  decision**): `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed CI's coverage run on a
+  docs-only branch (`master` 360fe56 passed): `cc b614b377b6540bbc81ba434c0b392e5fb9cf832e596296746b0fbec252e6aeae`
+  (an RoE plan, side 6; shrinking stopped at 192). The two observations differ only in the
+  viewer's own town's `TownBuildingsView.guild` (level 1: `[37, 15, 53, 46, 0, 255]` against
+  `[3, 15, 27, 37, 53, 255]`): the guild's draw seems to depend on something the viewer does not
+  see, or the oracle's guild (`h3_towns::shown_slots`, the town lane's T47b) is out of step with
+  `h3_game`'s `town/view.rs`; the town lane may be the owner. Not added to
+  `proptest-regressions/tests/view.txt` (it would fail CI); the run's log: Actions run
+  46607828009, job `coverage`.
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD adventure bugs ERA fixes, a check for
   `faithful`**): stale maximum movement points and route lengths; the Stables in the days' count; a
   University's visit registered; the Refugee Camp's Pikemen; Uland's Advanced Wisdom (data, a
@@ -61,7 +71,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
-- 2026-11-30 (the rmg lane, E14 T4d2, `shared/e14-t4d2`, `cross-lane` with the user's consent, E14 decisions 16 to 18; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x810a2c4eb5a0373f` to `0x2f61a695365759ba` (six `quirk.rmg` flags registered, positions 62 to 67; `strict-fixed`'s unchanged). Your 123 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash. Also found there: `fork-boxes-xl-144` and `fork-stones-xl-144` already measure +1.98 % on their baselines on `master` (262 400 024 and 262 800 024 Ir; CI's run on #1239 and the sandbox agree, the same on `master` and the branch), so the next small change near them trips the 2 % gate; `day-start-xl-144` was re-baselined in #1239 (glibc's allocator alone moved, its description).
+- 2026-12-01 (the rmg lane, E14 T5c, `shared/e14-t5c`, `cross-lane` with the user's consent, E14 decision 20; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x2f61a695365759ba` to `0x7cb49b851afd2cea` (two `quirk.rmg` flags registered, positions 68 and 69, and the rmg part's object generators, `RMG_RULESET_HASH_VERSION` 7; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T4d2). Your 131 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player

@@ -52,6 +52,7 @@ impl World {
             faction: -1,
             level: 0,
             ai_value: 100,
+            growth: 0,
             counts: [10, 30],
         };
         Self {

@@ -20,7 +20,7 @@ in four parts), T5 kept whole (done 2026-11-28 in five parts), T6 in four by the
 (2026-11-28: T6a, then T6b to T6d; the battle client's parts of T6c and T6d this lane's, in
 `cross-lane` pull requests; T6e cut out of T6a at its end). T6a done 2026-11-28 in three parts,
 T6b 2026-11-28 kept whole, T6c 2026-12-01 kept whole (six workers in turn; `MCL-STUB-12`, `-13`
-since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted; PR #1277). Next: T6e (the guards'
+since T6c), T6d 2026-12-01 kept whole (`CLT-STUB-4` lifted; PR #1277, merged). Next: T6e (the guards'
 fights), cut in three by the user at its start (2026-12-01): T6e1 done 2026-12-01, T6e2 next.
 
 ### E24 M5 T6e — the guards' fights in play

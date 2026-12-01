@@ -193,6 +193,8 @@ pub struct GuardCreature {
     pub level: i32,
     /// +0x40: its AI value.
     pub ai_value: i32,
+    /// +0x44: its weekly growth (a dwelling generator's value, E14 T5c).
+    pub growth: i32,
     /// +0x6C and +0x70: the adventure map's least and greatest count.
     pub counts: [i32; 2],
 }
@@ -204,13 +206,15 @@ impl GuardCreature {
         faction: 8,
         level: -1,
         ai_value: 0,
+        growth: 0,
         counts: [0, 0],
     };
 }
 
 /// The creature table the guards read, by the original's creature id, 0 to 144, from `core`'s
 /// creatures (`CREATURE_KEYS`): the faction's index (the packs' factions are Castle to Conflux
-/// in the original's order), the level less 1, the AI value, the adventure map's counts.
+/// in the original's order), the level less 1, the AI value, the growth, the adventure map's
+/// counts.
 // rule: RMG-CON-021
 pub fn guard_creatures(core: &Ruleset) -> Vec<GuardCreature> {
     CREATURE_KEYS
@@ -222,6 +226,7 @@ pub fn guard_creatures(core: &Ruleset) -> Vec<GuardCreature> {
                     faction: c.faction.map_or(-1, |f| f.index() as i32),
                     level: i32::from(c.level) - 1,
                     ai_value: c.ai_value.cast_signed(),
+                    growth: i32::from(c.growth),
                     counts: c.adventure_count.map(i32::from),
                 })
         })

@@ -65,6 +65,9 @@ pub struct Constants {
     /// 0x682438: the low and high thresholds, the low and high factors; E14 T4d2).
     pub guard_tables:
         [[i32; h3_formats::exe::RMG_GUARD_STRENGTHS]; h3_formats::exe::RMG_GUARD_TABLES],
+    /// The object generators and their methods' constants (`rmg_object_generators_create`
+    /// 0x538B10; E14 T5c).
+    pub generators: h3_formats::exe::RmgGeneratorData,
 }
 
 /// A picture's `.msk` as `msk_load` 0x514610 keeps it for a template: the width and height in
@@ -233,6 +236,68 @@ fn guard_lines(c: &Constants) -> String {
     )
 }
 
+/// The object generators' lines (E14 T5c): one per generator in order, its kind's own fields
+/// named; then their methods' constants, each named with its address.
+fn object_generator_lines(c: &Constants) -> String {
+    use h3_formats::exe::RmgGeneratorKind as K;
+    let g = &c.generators;
+    let list =
+        |v: &[i32]| -> String { v.iter().map(i32::to_string).collect::<Vec<_>>().join(", ") };
+    let mut out = String::from(
+        "# The object generators in their order (rmg_object_generators_create 0x538B10 and its \
+         constructors,\n# read by running their code; E14 T5c): the kind (its vtable), the \
+         object type, the subtype\n# (none: per tent or seer hut prototype or dwelling \
+         subtype), the value (-1: computed), the density\n# and the kind's own: the amount, the \
+         scroll's level, the spells' levels and schools. A creature\n# reward stands for one per \
+         creature.\nobject_generators = [\n",
+    );
+    for r in &g.generators {
+        let subtype = r
+            .subtype
+            .map(|s| format!(", subtype = {s}"))
+            .unwrap_or_default();
+        let own = match r.kind {
+            K::Experience | K::Gold | K::Prison | K::SeerExperience | K::SeerGold => {
+                format!(", amount = {}", r.extra[0])
+            }
+            K::Scroll => format!(", level = {}", r.extra[0]),
+            K::Spells => format!(
+                ", levels = [{}, {}], schools = {}",
+                r.extra[0], r.extra[1], r.extra[2]
+            ),
+            _ => String::new(),
+        };
+        let _ = writeln!(
+            out,
+            "  {{ kind = \"{}\", type = {}{subtype}, value = {}, density = {}{own} }},",
+            r.kind.name(),
+            r.object_type,
+            r.value,
+            r.density,
+        );
+    }
+    let _ = write!(
+        out,
+        "]\n# A creature reward's budget by creature level (rmg_creature_reward_budget 0x6824E0), \
+         its count's\n# rounding thresholds (rmg_creature_generator_init 0x5342A1, 0x5342CB, \
+         0x5342EF), the seer huts'\n# creature reward offset (rmg_seer_creature_value 0x534B70); \
+         RoE's and the expansions' creature\n# ids the creature rewards walk (0x538BBC, \
+         0x53A4CE), dwelling subtypes (0x539786) and heroes a\n# prison draws among \
+         (rmg_hero_draw 0x54B112); the creature of each dwelling subtype\n# \
+         (dwelling_creatures 0x63D570).\nreward_budget = [{}]\nreward_rounding = [{}]\n\
+         seer_reward_offset = {}\nreward_creatures = [{}]\ndwelling_subtypes = [{}]\n\
+         prison_heroes = [{}]\ndwelling_creatures = [{}]\n",
+        list(&g.budget),
+        list(&g.rounding),
+        g.seer_offset,
+        list(&g.reward_creatures),
+        list(&g.dwelling_subtypes),
+        list(&g.prison_heroes),
+        list(&g.dwelling_creatures),
+    );
+    out
+}
+
 /// SoD's pack's `[generator]`: the constants as mark strings by hero id and pairs in order.
 fn generator_section(c: &Constants) -> String {
     let marks = |k: usize| -> String {
@@ -266,7 +331,7 @@ fn generator_section(c: &Constants) -> String {
          (rmg_town_native_terrain 0x6408C8; E14 T3c).\n[generator]\nheroes_roe = \"{}\"\n\
          heroes_expansions = \"{}\"\nheroes_campaign = \"{}\"\nmap_limits = [{}]\n\
          zone_limits = [{}]\nlayout_cos = [{}]\nlayout_sin = [{}]\nterrain_towns = [{}]\n\
-         native_terrains = [{}]\n{}{}{}",
+         native_terrains = [{}]\n{}{}{}{}",
         marks(0),
         marks(1),
         marks(2),
@@ -279,6 +344,7 @@ fn generator_section(c: &Constants) -> String {
         picture_lines(c),
         settings_lines(c),
         guard_lines(c),
+        object_generator_lines(c),
     )
 }
 
