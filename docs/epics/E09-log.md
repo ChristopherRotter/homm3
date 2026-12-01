@@ -7531,3 +7531,63 @@ and `check-lane --base origin/master`; on `shared/e09-t61` (#1263, merged) `chec
 
 **The queue:** T61 out; T62 next, T63 queued. Ids: decisions next 238, questions `TWN-Q39`, quirk
 candidates T-30 (T-29 named by decision 236).
+
+### T62 — increment 7's survey and its checkpoint TWN-Q39 (2026-12-01)
+
+One session with T63 (decision 238), the user present at the start and at the checkpoint; branch
+`town/e09-t62`, docs only. Starting point: `master` at defa5b8 (#1267 merged; CI green there; the
+setup's light gates only, CI's fingerprint on the engine's code). The user's computer was connected
+for the first half hour: 58 files staged (the four LODs, `shell-videos.vid`, the executables, the
+five DLLs, both `.snd`, `H3ab_ahd.vid`, `battle-videos.vid`, both tars, `games/` (3), SoD's three
+tables, the sums file, the 40 non-campaign MP3s; Complete's `random_maps/Untitled.h3m`, `dbg.h3m`
+and `Maps/Untitled.h3m` beside them), SHA-256 as the PC's `sync/staged-sums-2026-11-25.txt` for
+all 58. The PC's repository lagged GitHub by two merges (#1259 and #1267). **At its start** (the
+user, `AskUserQuestion`): T62 then T63, sub-agents two at a time (decision 238). Ten ran, at most
+two at a time: the census (G), the buildings visited once and the marks (A), the upgrade (D), the
+Stables, the Treasury, the Pond and the Lighthouse (B), the Lookout, the Cover and the Necromancy
+factor (C), T-29 (T), VCMI 1.7.5 (E), the wiki (F), a fresh second look at ten deciding claims (H),
+the map's merge (M); each wrote a notes file outside the repository that the session merged. The
+session re-read the Thieves' Guild's tie itself.
+
+**Read** (survey `docs/rules/surveys/E09-hero-buildings.md` §2 to §11; `docs/exe/map.toml`):
+`town_visit_buildings` 0x5BD8E0 whole with its five callers; every writer and reader of the hero's
+marks +0x121/+0x125; `hero_learning`; the Stables' later days (`hero_max_land_movement` whole, the
+week's clearing); `player_daily_income` whole (the Treasury, the Pond's payment); `new_day`'s draws;
+the Lighthouse's sea branch; `reveal_owned`'s town loop, `cover_of_darkness_hide` and `hide_disk`
+whole; `hero_necromancy_power` whole; `creature_dialog` whole, `upgrade_cost`, the dialog's run and
+question, its twelve call sites (the Kingdom Overview's two); `placed_heroes_setup`, `hero_show`,
+`visit_hero` and the town screen's bars, hovers and services for T-29; `thieves_guild_fill`'s best
+hero loop (0x5DE05D to 0x5DE0DA). 78 map entries added or changed; `structs.toml`: the hero's
+`visited_towns`, the town's Pond fields, the creature dialog.
+
+**Found** (§0): the Order of Fire is the Inferno's 23, not 22; the five gains once per hero and town,
+a mark kept through re-hire, no owner or cap test (ADV-QUIRK-13's class), the Academy raised by
+Learning (1 050 exactly at Basic: `hero_learning` returns in st(0)); the gains at every opening of
+the town screen for the garrison hero then the visitor (TD-32); the Stables the map's flag; the
+Treasury before the income and outside the handicap (TD-33); the Pond paid automatically and drawn
+for neutral towns too; the Lighthouse with no owner test (T-30); the Cover from day 2 only, team
+vision spared (TD-34, TD-35); the Amplifier per town, only with the skill (TD-36); the upgrade from
+the town screen and the Kingdom Overview, the whole stack at max(0, Δ) × count, the price wrapping in
+32 bits (T-31); the Treasury's i32 growth (T-32); T-29's exploit (no battle, the services turned on
+the enemy hero; the engine's siege merging the owner's garrison into the enemy's army). VCMI 1.7.5
+agrees on most; it differs on TD-32, TD-33, TD-34 (day 1), TD-35, TD-36, T-30, the specialty's
+target and T-29 (a field battle). The wiki: 18 pages, no price rule for the upgrade; it calls T-30 a
+bug fixed by HotA. Batch TWN-7: ten rows (§14).
+
+**The census** (§1, a throwaway example over `h3_map::read`, `h3_map::import` and
+`GameState::new`, seed 0, not committed): 1 468 towns; the twelve buildings at the start in 26
+towns, 22 neutral; no hero in a town with a building visited once or the Stables, no garrison hero,
+no hero on water; 13 owned towns on 7 maps upgradable on day 1; T-29: no case.
+
+**The checkpoint** (`TWN-Q39`, survey §16; a round of four, one of three, the agent's calls one by
+one at the user's asking): TD-32 the original's (decision 239); T-29 such maps refused with VCMI's
+fix the fallback (240, the user's own option); T-30 `fix-optional` (241); TD-34 and TD-35 the
+original's (242); TD-36 the original's (243); TD-33 the original's (244); the agent's calls each
+accepted (245; T-31 and T-32 fixed by construction; batch TWN-7's nine rows).
+
+**Verify:** the engine's code is `master`'s. On the branch: `scripts/exe.py check` (the map agrees
+with the executable) and `cited` (9 108 cited addresses, none uncovered); the second look's ten
+claims: nine confirmed, one in part (the hero constructors also clear the marks).
+
+**The queue:** T62 out; T63 next in the same session. Ids: decisions next 246; disputes `TD-37`;
+quirk candidates `T-33`; questions `TWN-Q40`.

@@ -10,21 +10,7 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T62** (queued, increment 7's first round, decision 235; its cut confirmed at its start):
-the survey `docs/rules/surveys/E09-hero-buildings.md` with its checkpoint `TWN-Q39`, as T52: the
-code reading of `Heroes3.exe` for decision 197's buildings (the Wall of Knowledge, the Order of
-Fire, the Academy of Battle Scholars, the Hall of Valhalla and the Cage of Warlords with a hero's
-marks of a town, `AI-STUB-19`'s; the Stables; the Treasury; the Mystic Pond; the Lighthouse,
-A-30; the Necromancy Amplifier and the Cover of Darkness, the inbox's T19a2b and T8a notes; the
-Lookout Tower) and for the town's creature upgrade (decision 234: the town screen's creature
-dialog, its price against E08's Hill Fort, the computer's visit upgrades of
-`E31-computer-player.md` §3.3), VCMI and the wiki compared, a census of the 160 shipped maps'
-towns with these buildings; the Thieves' Guild's tie-break read again for its build task
-(decision 236 (1), E08 T141a's note in `QUEUE-ARCHIVE.md`); the quirk candidate T-29 classified
-at the checkpoint (decision 236 (2), E10 T3c1's reading in `QUEUE-ARCHIVE.md`); batch TWN-7's
-rows. Needs the original data.
-
-**E09 T63** (queued, after T62's checkpoint; decision 235): the ADR amendment drafts, the design
+**E09 T63** (in progress 2026-12-01, after T62's checkpoint `TWN-Q39`; decisions 235, 238): the ADR amendment drafts, the design
 note's Part I (§121 on), the cut and the exit criteria with their checkpoint, accepted before
 anything is built. The cut places T61's audit note: the plans' trades cover test
 (`h3-map`'s `play/services.rs`, `Served`) counts no town war machine, so `BuyWarMachine` is

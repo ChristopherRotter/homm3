@@ -748,3 +748,56 @@ into specs; each names what to set up and what to read.
 - No game-version branch (`[game]+0x1F698`) was met in the functions read, but the creature
   dialog's elementals (§8.2).
 
+## 16. The checkpoint (`TWN-Q39`, the user, 2026-12-01)
+
+Asked interactively (`AskUserQuestion`: a round of four, a round of three, then the agent's calls one
+by one at the user's asking, in rounds of four, a recommendation each); the epic's decisions 239 to
+245:
+
+- **TD-32** (decision 239): **the original's**. The buildings visited once and the Stables serve the
+  garrison hero, then the visitor, at the engine's triggers the Mana Vortex already has (the visit,
+  `TownCommand::Open`, a build, a hire; the Castle Gate's in increment 8), an ally's garrison hero
+  included; a siege's capture and a Town Portal's arrival give nothing until the next opening or
+  visit; over VCMI's entering hero alone. Row TWN-7-1.
+- **T-29** (decision 240, **the user's own option**): **such maps refused**, with **VCMI's fix as the
+  fallback** wherever the state still arises (a manipulated save, any other route): the import
+  refuses a map that places a hero on, or right of, the entrance of a town owned at the start by a
+  player not of its team (TWN-SET-010 amended), and a hero of another team standing on a player's own
+  town's entrance is not that town's visitor (no service, no gain, no guild) and a step onto it is a
+  field battle against it alone (TWN-VIS-002 amended); over VCMI's fix alone (recommended), the
+  engine's siege kept, the original's screen with owner tests, a `fix-optional` flag. Row TWN-7-10
+  dropped.
+- **T-30** (decision 241): **`fix-optional`**. `faithful` every Castle Lighthouse serves every hero,
+  `strict-fixed` the owner's heroes only (VCMI's); the flag waits for row TWN-7-6 ("Confirm before
+  flagging"); over the original with no flag and fixed in every profile.
+- **TD-34, TD-35** (decision 242): **the original's**. The Cover hides on each new day from day 2,
+  before the first player's turn, then every player's objects re-reveal with team vision; over VCMI's
+  day 1 and own-objects rule. Row TWN-7-7.
+- **TD-36** (decision 243): **the original's**. Without the skill the Cloak's 0.30 alone; over VCMI's
+  Amplifier with the Cloak. Row TWN-7-8.
+- **TD-33** (decision 244): **the original's**, recorded for when the handicap and the difficulty's
+  bonus are modelled (E10, E13): the Treasury's gold outside both, the Pond's resource inside; over
+  VCMI's scaling of both.
+- **The agent's calls** (decision 245, each asked and accepted as proposed): (1) the marks a set of
+  towns per hero, cleared only at a new game, kept through dismissal and re-hire, saved; (2) the +1
+  through ADV-QUIRK-13's bounded gain, the Academy's experience with Learning through the existing
+  path, the mark set at the level limit with the excess lost; (3) the Stables the map's flag and
+  amount, no Cavalier upgrade; (4) the Treasury trunc(G / 10) per Treasury before the day's income,
+  not compounded, saturating (T-32 fixed by construction); (5) the Pond drawn for every Pond town,
+  neutral included, from the towns' stream on a week's first day, paid to owners the same day, on
+  after the Fountain, the first week empty; (6) the Lighthouse read at the turn's start in a boat,
+  boarding and landing, as the map's, by T-30's profile; (7) the Lookout's 20 at the build, a
+  capture, the new game and the Cover's day, a neutral Cover hiding from every player; (8) the
+  Necromancy's towns part in the town context, read by the adventure lane's Necromancy (`cross-lane`
+  at the build, with the user's consent then); (9a) the upgrade a town command naming the stack (an
+  own town's garrison, its garrison hero's or visitor's army, an ally's visitor's own in the host
+  town), the whole stack, at any time of the actor's turn, the actor paying; (9b) its target the
+  town's upgrade or, for a hero's stack whose hero has a type-6 specialty, the specialty's, the price
+  max(0, Δ) × count in 64 bits, refused when short (T-31 fixed by construction); (10) the Thieves'
+  Guild's tie in `AdventureState::hero_list`'s order, a small build task with its test; (11) batch
+  TWN-7's nine rows (§14 without TWN-7-10) for T63's cut.
+
+**Next:** T63, the ADR amendment drafts (`docs/lanes/town/adr-drafts/*-increment-7.md`), the design
+note's Part I from §121, the cut and the exit criteria with their checkpoint, and §13.4's open points
+(with one more: whether the refusal of decision 240 extends to a hero placed on a **neutral** town's
+entrance, which the original also makes that town's visitor; no shipped map has either).
