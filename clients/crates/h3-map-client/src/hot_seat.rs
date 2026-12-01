@@ -1788,6 +1788,236 @@ pub(crate) mod tests {
         }
     }
 
+    #[test]
+    fn a_guards_battle_s_rest_is_the_record_s() {
+        // E24 M5 T6e2 (design §5.37; `MCL-STUB-10`, `-9` lifted): each guarded object's OK fought
+        // through the host's seat and won, the winner's level-ups answered; Red's record then lays
+        // the battle's rest out as the engine gave it: a mine's flag, a dwelling's flag and its
+        // hire next (a notice), a bank's reward, a pile's and an artifact's take, Pandora's
+        // rewards; the answer's fight a guards' (its rest after a win). Lost, no rest and the hero
+        // gone. An event's guards fought at once, told as a find's fight.
+        use h3_map_view::asks::Ask;
+        use h3_map_view::engine::visits::{self, Answered, Placed, Spoils, Told};
+        use h3_map_view::finds::Find;
+        use h3_map_view::notice::Notice;
+        use h3_map_view::timeline::AfterBattle;
+        use h3_protocol::wire::game::{Answer, Consent, SkillOffer};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let text = include_str!("../../../map/assets/base.toml");
+        let tables =
+            h3_map_view::tables::load(&[h3_map_view::tables::parse(text).unwrap()], "base")
+                .unwrap();
+        // Objects.txt's lines (the identifiers and numbers alone).
+        let line = |def: &str, class: u32, subclass: u32, enter: &str| {
+            format!(
+                "{def} 0{} 1{} 111111111 {enter} {class} {subclass} 0 0",
+                "1".repeat(47),
+                "0".repeat(47)
+            )
+        };
+        let mine = "AvMAbMG.def 000111111111111111111111111111111111111111111111 \
+            010000000000000000000000000000000000000000000000 111111111 000000100 53 7 0 0"
+            .to_owned();
+        let monastery = line("AVGmonk0.def", 17, 35, "011111111");
+        let imps = line("AVXbnk40.def", 16, 3, "011111111");
+        let gold = line("AVTgold0.def", 79, 6, "000000001");
+        let axe = line("AVA0007.def", 5, 7, "000000001");
+        let pandora = line("AVA0128.def", 6, 0, "000000001");
+        let event = line("AVZevnt0.def", 26, 0, "111111111");
+        let guards = "guards = { army = [[0, 10]], text = \"Fight?\" }";
+        let bare = "guards = { army = [[0, 10]] }";
+        let gold_reward = "rewards = { resources = [0, 0, 0, 0, 0, 0, 1500] }";
+        // Each kind: its name, its object, its template, its class and its rest.
+        type Kind = (&'static str, String, String, [u32; 2], fn(&Spoils) -> bool);
+        let kinds: [Kind; 6] = [
+            (
+                "mine",
+                "{ def = \"AvMAbMG.def\", at = [6, 4] }".into(),
+                mine.clone(),
+                [53, 7],
+                |s| *s == Spoils::Mine { resource: 7 },
+            ),
+            (
+                "dwelling",
+                "{ def = \"AVGmonk0.def\", at = [5, 4] }".into(),
+                monastery,
+                [17, 35],
+                |s| *s == Spoils::Flagged,
+            ),
+            (
+                "bank",
+                "{ def = \"AVXbnk40.def\", at = [5, 4] }".into(),
+                imps,
+                [16, 3],
+                |s| matches!(s, Spoils::Bank(r) if r.resources != [0; 7] || !r.creatures.is_empty()),
+            ),
+            (
+                "pile",
+                format!("{{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, {guards} }}"),
+                gold.clone(),
+                [79, 6],
+                |s| matches!(s, Spoils::Find(Find::Pile { resource: 6, amount: 500 }, _)),
+            ),
+            (
+                "artifact",
+                format!("{{ def = \"AVA0007.def\", at = [5, 4], {guards} }}"),
+                axe,
+                [5, 7],
+                |s| matches!(s, Spoils::Find(Find::Artifact { artifact: 7 }, _)),
+            ),
+            (
+                "pandora",
+                format!("{{ def = \"AVA0128.def\", at = [5, 4], {gold_reward}, {guards} }}"),
+                pandora,
+                [6, 0],
+                |s| *s == Spoils::Rewards,
+            ),
+        ];
+        let accept = Answer::Offer {
+            consent: Consent::Accept,
+        };
+        // The winner's level-ups answered, each its first offer.
+        let level_ups = |hot: &mut HotSeat<'_>, red| {
+            while let Some(Decision::LevelUp { .. }) = hot.decision(red) {
+                let answer = Answer::LevelUp {
+                    offer: SkillOffer::First,
+                };
+                assert_eq!(hot.play(GameCommand::Answer { answer }).unwrap(), None);
+            }
+        };
+        let laid_out = |hot: &HotSeat<'_>, red, bytes: &[u8]| {
+            let (record, live) = hot.since(red, None).unwrap();
+            let loaded = engine::live(record, bytes, &rules, live).unwrap();
+            let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
+            let played = engine::played(&loaded, &art, &rules).unwrap();
+            played.visits.into_iter().find(|v| v.walk == 0).unwrap()
+        };
+        for (name, object, template, class, rest) in kinds {
+            let file = MapFile::with(name, &guarded(&object), &[&template]);
+            let bytes = std::fs::read(&file.0).unwrap();
+            let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let red = PlayerId::new(0);
+            let (ours, at) = hero(&hot, red);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None, "{name}");
+            let answer = GameCommand::Answer { answer: accept };
+            assert_eq!(hot.play(answer).unwrap(), None, "{name}");
+            let mut seat = hot.battle().unwrap();
+            fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+            assert_eq!(hot.returned(), Some(red), "{name}");
+            level_ups(&mut hot, red);
+            let visit = laid_out(&hot, red, &bytes);
+            let spoils = visits::spoils(&visit, class);
+            assert!(spoils.as_ref().is_some_and(rest), "{name}: {spoils:?}");
+            let won = crate::paint::answer_fight(&visit, 0, (0, class[0])).unwrap();
+            assert_eq!((won.winner, won.after), (0, AfterBattle::Boxes), "{name}");
+            match name {
+                // The flag raised after the battle, in Red's colour.
+                "mine" | "dwelling" => assert_eq!(visit.flag, Some(0), "{name}"),
+                _ => {}
+            }
+            if name == "dwelling" {
+                // Its hire next, the engine's open decision: a notice in play (MCL-STUB-7).
+                let hire = hot.decision(red).unwrap();
+                assert!(Notice::of(&hire).is_some(), "{hire:?}");
+            }
+            if name == "pandora" {
+                let open = [(0, Decision::Offer {
+                    offer: h3_protocol::wire::game::Offer {
+                        hero: ours,
+                        object_type: 0,
+                        anchor: north,
+                        kind: h3_protocol::wire::game::OfferKind::OpenBox {},
+                    },
+                })];
+                let laid = visits::lay(
+                    std::slice::from_ref(&visit),
+                    Some(&open),
+                    |v| {
+                        Some(Placed {
+                            at: v.at,
+                            object: 0,
+                            class,
+                            word: None,
+                            beside: false,
+                        })
+                    },
+                    &tables.map.finds,
+                    |_| String::new(),
+                );
+                let Some(Told::Ask {
+                    ask: Ask::OpenBox { rewards, .. },
+                    answered: Answered::Yes,
+                    ..
+                }) = laid.first().map(|l| &l.told)
+                else {
+                    panic!("Pandora's: {laid:?}");
+                };
+                assert_eq!(rewards.resources[6], 1500);
+                assert_eq!(rewards.experience, 0, "the battle's experience none of them");
+            }
+        }
+        // Lost: one Pikeman against a pile's 30 Archangels; no rest, the hero gone.
+        let weak = "size = 36\nterrain = \"grass\"\n\
+             heroes = [{ at = [5, 5], class = 2, map_army = [[0, 1]] }, \
+             { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\n\
+             view = [0, 0, 0]\nobjects = [{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
+             guards = { army = [[13, 30]], text = \"Fight?\" } }]\n";
+        let file = MapFile::with("lost", weak, &[&gold]);
+        let bytes = std::fs::read(&file.0).unwrap();
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        let answer = GameCommand::Answer { answer: accept };
+        assert_eq!(hot.play(answer).unwrap(), None);
+        let mut seat = hot.battle().unwrap();
+        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+        let visit = laid_out(&hot, red, &bytes);
+        assert_eq!(visits::spoils(&visit, [79, 6]), None);
+        let lost = crate::paint::answer_fight(&visit, 0, (0, 79)).unwrap();
+        assert_eq!((lost.winner, lost.after), (1, AfterBattle::Lost));
+        // An event's guards: fought at once on its tile, no question; told as a find's fight.
+        let object = format!("{{ def = \"AVZevnt0.def\", at = [5, 4], {gold_reward}, {bare} }}");
+        let file = MapFile::with("event", &guarded(&object), &[&event]);
+        let bytes = std::fs::read(&file.0).unwrap();
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.fighting(), Some(red), "the event's guards fight at once");
+        let mut seat = hot.battle().unwrap();
+        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+        level_ups(&mut hot, red);
+        let visit = laid_out(&hot, red, &bytes);
+        let laid = visits::lay(
+            std::slice::from_ref(&visit),
+            Some(&[]),
+            |v| {
+                Some(Placed {
+                    at: v.at,
+                    object: 0,
+                    class: [26, 0],
+                    word: None,
+                    beside: false,
+                })
+            },
+            &tables.map.finds,
+            |_| String::new(),
+        );
+        assert!(
+            matches!(
+                laid.first().map(|l| &l.told),
+                Some(Told::Fight { winner: 0, .. })
+            ),
+            "{laid:?}"
+        );
+    }
+
     /// [`fight`] for a seat over both sides: each turn struck, the turns counted by side.
     fn fight_counting(
         seat: &mut GameSeat,

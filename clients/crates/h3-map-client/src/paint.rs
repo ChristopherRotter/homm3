@@ -695,7 +695,11 @@ pub fn live_reply(
 /// `MCL-STUB-10` lifted) an object's guards' as a mine's (`AfterBattle::of_guards`): won, the
 /// answer's rest after the winner's level-ups ([`Painter::spoiled`]: its boxes, its flag, its
 /// object taken), else the hero gone or nothing. None where the answer began none.
-fn answer_fight(visit: &engine::Visit, nth: usize, (object, class): (usize, u32)) -> Option<Fight> {
+pub(crate) fn answer_fight(
+    visit: &engine::Visit,
+    nth: usize,
+    (object, class): (usize, u32),
+) -> Option<Fight> {
     let Some(engine::visits::Told::Fight {
         battle,
         winner,
