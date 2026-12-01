@@ -1,5 +1,5 @@
-//! `h3-view shell` (E27 M2 T3a, T4; CLT-Q103, decision 21: the player's program until E24 M5
-//! hosts the shell): the game shell's frame, three ways.
+//! `h3-client shell` (E27 M2 T3a, T4; CLT-Q103, decision 21; `h3-view shell` until the shell's
+//! own crate, E24 M5 T2b's agreement): the game shell's frame, three ways.
 //!
 //! - **Headless by words** (T3a): `h3_view::shell::text`, a word a line: the screen on is printed
 //!   with the words it takes, each word read ends it and prints the next. The words come from
@@ -92,9 +92,9 @@ use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
 use h3_view::shell::{Ended, Game, Screen, Shell, text};
 
-use crate::assets;
-use crate::lods::Lods;
-use crate::videos::Videos;
+use h3_battle_client::assets;
+use h3_battle_client::lods::Lods;
+use h3_battle_client::videos::Videos;
 
 /// The original's screen.
 const WIDTH: u32 = 800;
@@ -347,7 +347,7 @@ pub fn run(options: &Options) -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("h3-view shell: {e}");
+            eprintln!("h3-client shell: {e}");
             ExitCode::FAILURE
         }
     }
@@ -361,7 +361,7 @@ fn words(intro: bool, script: Option<&Path>) -> ExitCode {
         Some(path) => match fs::read_to_string(path) {
             Ok(script) => script.lines().map(String::from).collect(),
             Err(e) => {
-                eprintln!("h3-view shell: {}: {e}", path.display());
+                eprintln!("h3-client shell: {}: {e}", path.display());
                 return ExitCode::FAILURE;
             }
         },
@@ -470,9 +470,10 @@ impl Drawer {
             bugs,
         )?;
         let mut lines = Vec::new();
-        let button = crate::audio::clips(install, &[BUTTON_ENTRY.to_owned()], &mut lines)?
-            .into_values()
-            .next();
+        let button =
+            h3_battle_client::audio::clips(install, &[BUTTON_ENTRY.to_owned()], &mut lines)?
+                .into_values()
+                .next();
         let rim = batch.picture(RIM).and_then(|pcx| {
             let mut pixels = Pixels::new(WIDTH, HEIGHT, FORMAT)?;
             draw_image(&mut pixels, pcx, 0, 0);
@@ -703,10 +704,10 @@ fn menus(
     (scores_tables, pictures): (ScoresTables, Pictures),
     bugs: Bugs,
 ) -> Result<(Menus, GameRuleset, PlayNotices, crate::saves::Broken), String> {
-    let exe = crate::text::executable(install)?;
-    let catalogue = crate::log::catalogue(tables, lods, &exe)?;
+    let exe = h3_battle_client::text::executable(install)?;
+    let catalogue = h3_battle_client::log::catalogue(tables, lods, &exe)?;
     // The game's rules (E27 M3 T3b1: the maps' heroes; T3b2: the hero types' classes).
-    let rules = crate::maps::rules()?;
+    let rules = h3_battle_client::maps::rules()?;
     let font = |name: &str| {
         batch
             .font(name)
@@ -1010,10 +1011,14 @@ fn menus(
                 layout.scenario.description.clone(),
             ),
             scenario_texts,
-            crate::maps::named(crate::maps::entries(install, &rules), maps, &rules),
+            h3_battle_client::maps::named(
+                h3_battle_client::maps::entries(install, &rules),
+                maps,
+                &rules,
+            ),
             bugs,
         )
-        .with_random_offers(crate::maps::random_offers(&rules)),
+        .with_random_offers(h3_battle_client::maps::random_offers(&rules)),
         load,
         // High Scores (E27 M4 T1a).
         scores: scores_screen,
@@ -1510,10 +1515,10 @@ fn in_window(
     let effects = options.effects.unwrap_or(5);
     let music_setting = h3_view::options::Settings::FIRST_RUN.music;
     let mut host = if effects > 0 || music_setting > 0 {
-        match crate::audio::HostSound::open(drawer.bugs) {
+        match h3_battle_client::audio::HostSound::open(drawer.bugs) {
             Ok(host) => Some(host),
             Err(e) => {
-                eprintln!("h3-view shell: no sound ({e})");
+                eprintln!("h3-client shell: no sound ({e})");
                 None
             }
         }
@@ -1528,7 +1533,7 @@ fn in_window(
         let bytes = bytes[k].clone()?;
         effects_heard.then_some(())?;
         thread::Builder::new()
-            .name("h3-view shell's clip sound".to_owned())
+            .name("h3-client shell's clip sound".to_owned())
             .spawn(move || {
                 let samples = match format {
                     h3_view::clip_sound::Format::Smacker => {
@@ -1550,16 +1555,17 @@ fn in_window(
     let install = options.install.clone();
     let mut music = host.as_ref().and_then(|_| {
         thread::Builder::new()
-            .name("h3-view shell's music".to_owned())
-            .spawn(move || crate::audio::mp3(&install, "MAINMENU", &mut Vec::new()))
+            .name("h3-client shell's music".to_owned())
+            .spawn(move || h3_battle_client::audio::mp3(&install, "MAINMENU", &mut Vec::new()))
             .ok()
     });
     let music_volume = h3_view::options::sound_volume(h3_view::sound::MUSIC_VOLUME, music_setting);
     let mut presses: Vec<usize> = Vec::new();
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
-    let (keys, keys_from) = crate::window::load_keys::<Command>(options.keys.as_deref())?;
-    eprintln!("h3-view shell: keys: {keys_from}");
+    let (keys, keys_from) =
+        h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
+    eprintln!("h3-client shell: keys: {keys_from}");
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
     let mut front: Option<Front> = None;
@@ -1581,7 +1587,7 @@ fn in_window(
     let (sender, words) = mpsc::channel();
     // Standard input's reader, beside the window's loop (as the connection's I/O thread, `net`).
     thread::Builder::new()
-        .name("h3-view shell's words".to_owned())
+        .name("h3-client shell's words".to_owned())
         .spawn(move || {
             for line in io::stdin().lock().lines() {
                 let Ok(line) = line else { break };
@@ -1592,7 +1598,7 @@ fn in_window(
         })
         .map_err(|e| format!("the words' thread: {e}"))?;
     let mut win = Window::open(&Config {
-        title: String::from("h3-view shell"),
+        title: String::from("h3-client shell"),
         width: WIDTH,
         height: HEIGHT,
         scale,
@@ -1693,7 +1699,7 @@ fn in_window(
             // the tables (the original's HiScore.dat); a failure told on standard error and by
             // the original's `file_error_box` over the dialog (T6, the review's item 7).
             if let Some(Front::Scores(s)) = front.as_mut() {
-                dirty |= save_scores(s, scores, crate::window::write_whole);
+                dirty |= save_scores(s, scores, h3_battle_client::window::write_whole);
             }
             // The load mode's Delete (E27 M4 T4b2): its OK deletes the file from the client's own
             // folder (the original does not check its `DeleteFileA`: a failure told).
@@ -1701,7 +1707,7 @@ fn in_window(
                 && let Some(file) = s.take_deleted()
                 && let Err(e) = crate::saves::delete(&drawer.games, &file)
             {
-                eprintln!("h3-view shell: delete: {e}");
+                eprintln!("h3-client shell: delete: {e}");
             }
             if did.sample
                 && effects_heard
@@ -1724,10 +1730,13 @@ fn in_window(
                 }
                 // The game kept for E24 M5 left as play's stub ends.
                 if let (Ended::Play(_), Some(game)) = (ended, game.take()) {
-                    eprintln!("h3-view shell: {} left (E24 M5 hosts it)", game.file);
+                    eprintln!("h3-client shell: {} left (E24 M5 hosts it)", game.file);
                 }
                 if let (Ended::Play(_), Some((loaded, _))) = (ended, loaded.take()) {
-                    eprintln!("h3-view shell: {} left (E24 M5 hosts it)", loaded.game.file);
+                    eprintln!(
+                        "h3-client shell: {} left (E24 M5 hosts it)",
+                        loaded.game.file
+                    );
                     seated = None;
                 }
                 let _ = shell.end(ended);
@@ -1794,7 +1803,7 @@ fn in_window(
         while let Ok(line) = words.try_recv() {
             let before = shell.screen();
             if let Some(refusal) = refused_word(before, &line) {
-                eprintln!("h3-view shell: {refusal}");
+                eprintln!("h3-client shell: {refusal}");
                 println!("{}", text::describe(before));
                 continue;
             }
@@ -1876,14 +1885,14 @@ fn in_window(
                 match outcome {
                     Some(Ok(begun)) => {
                         eprintln!(
-                            "h3-view shell: {} begun, {} players: the setup kept for E24 M5",
+                            "h3-client shell: {} begun, {} players: the setup kept for E24 M5",
                             begun.file,
                             begun.setup.players.len()
                         );
                         game = Some(begun);
                     }
                     Some(Err(e)) => {
-                        eprintln!("h3-view shell: the game's setup refused: {e}");
+                        eprintln!("h3-client shell: the game's setup refused: {e}");
                         if let Some(Front::Play(p)) = front.as_mut() {
                             p.notice(drawer.play.refused.clone());
                         }
@@ -1898,7 +1907,7 @@ fn in_window(
                 let notice = match outcome {
                     Some(Ok(game)) => {
                         eprintln!(
-                            "h3-view shell: {} loaded, day {}: the game kept for E24 M5",
+                            "h3-client shell: {} loaded, day {}: the game kept for E24 M5",
                             game.game.file,
                             game.state.day()
                         );
@@ -1906,12 +1915,12 @@ fn in_window(
                         // makes the current player the only one (E27 M4 T6, CLT-Q170 (a)): E24
                         // M5's to apply.
                         let humans = game.humans(seated.take());
-                        eprintln!("h3-view shell: who is human after the load: {humans:?}");
+                        eprintln!("h3-client shell: who is human after the load: {humans:?}");
                         loaded = Some((game, humans));
                         Some(&drawer.play.loaded)
                     }
                     Some(Err(e)) => {
-                        eprintln!("h3-view shell: the save refused: {e}");
+                        eprintln!("h3-client shell: the save refused: {e}");
                         Some(&drawer.play.load_refused)
                     }
                     None => None,
@@ -1960,7 +1969,7 @@ fn in_window(
 /// `crate::saves::Listing::unread`), a line each on standard error.
 fn tell_unread(unread: &[String]) {
     for line in unread {
-        eprintln!("h3-view shell: saves: {line}");
+        eprintln!("h3-client shell: saves: {line}");
     }
 }
 
@@ -1979,7 +1988,7 @@ fn save_scores(
     match write(path, &text) {
         Ok(()) => false,
         Err(e) => {
-            eprintln!("h3-view shell: scores: {}: {e}", path.display());
+            eprintln!("h3-client shell: scores: {}: {e}", path.display());
             s.write_failed()
         }
     }
@@ -2121,9 +2130,12 @@ mod tests {
         assert_eq!(Keys::<Command>::original().check(&known), Ok(()));
         // M2's review of E27: the window's table as the battle window's, the defaults without a
         // file here; a file named that is not there refused.
-        let (keys, from) = crate::window::load_keys::<Command>(None).unwrap();
+        let (keys, from) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
         assert_eq!((keys, from.as_str()), (Keys::original(), "the defaults"));
-        assert!(crate::window::load_keys::<Command>(Some(Path::new("no/such/keys.toml"))).is_err());
+        assert!(
+            h3_battle_client::window::load_keys::<Command>(Some(Path::new("no/such/keys.toml")))
+                .is_err()
+        );
     }
 
     /// E27 M3 T7 (the review's C6): the window's typed `begin` makes no setup, so it is refused on
@@ -2190,7 +2202,7 @@ mod tests {
     fn the_scores_file_is_read_when_there_is_one() {
         // E27 M4 T1b: none there yet is a first run's (the defaults); a file's text as it is;
         // one that cannot be read, an error naming it.
-        let dir = std::env::temp_dir().join(format!("h3-view-scores-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("h3-client-scores-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("scores.toml");
         let _ = fs::remove_file(&path);
@@ -2311,10 +2323,10 @@ mod tests {
     #[test]
     fn a_load_reads_the_save_and_loads_its_game_stepping_the_bar() {
         // E27 M4 T4b2: Load's end, over a save made on a committed map (CI runs it).
-        let rules = crate::maps::rules().unwrap();
-        let dir = std::env::temp_dir().join(format!("h3-view-load-{}", std::process::id()));
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let dir = std::env::temp_dir().join(format!("h3-client-load-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let maps = dir.join(crate::maps::MAPS);
+        let maps = dir.join(h3_battle_client::maps::MAPS);
         fs::create_dir_all(&maps).unwrap();
         let duel = "e08-duel-36.h3m";
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
@@ -2349,7 +2361,7 @@ mod tests {
         use h3_ui::ui::Item;
         use h3_view::message::{self, Key, Style};
         use h3_view::shell::scores::{Pictures, RESET, Scores, Tables, Texts};
-        let path = crate::assets::clients_dir()
+        let path = h3_battle_client::assets::clients_dir()
             .join("layouts")
             .join("shell.toml");
         let layout =
@@ -2416,7 +2428,11 @@ mod tests {
         assert!(written.is_some_and(|t| t.contains("version = 1")));
         assert!(s.question().is_none());
         reset_ok(&mut s);
-        assert!(save_scores(&mut s, dir, crate::window::write_whole));
+        assert!(save_scores(
+            &mut s,
+            dir,
+            h3_battle_client::window::write_whole
+        ));
         assert!(s.question().is_some());
     }
 }

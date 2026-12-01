@@ -16,7 +16,7 @@ const DUEL: &str = "e08-duel-36.h3m";
 /// An installation of the test's own (`tag` names it), its `Maps` holding [`DUEL`], and an empty
 /// saves' folder.
 fn dirs(tag: &str) -> (PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("h3-view-saves-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("h3-client-saves-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let maps = dir.join(MAPS);
     fs::create_dir_all(&maps).unwrap();
@@ -46,7 +46,7 @@ fn broken() -> Broken {
 /// of another pattern (left out), in the list's order.
 #[test]
 fn a_made_save_is_listed_with_its_map_its_difficulty_and_its_time() {
-    let rules = crate::maps::rules().unwrap();
+    let rules = h3_battle_client::maps::rules().unwrap();
     let (install, games) = dirs("listed");
     let save = made(&install, &rules, DUEL, (3, 2), "AUTOSAVE").unwrap();
     assert_eq!(save.name, "AUTOSAVE");
@@ -88,7 +88,7 @@ fn a_made_save_is_listed_with_its_map_its_difficulty_and_its_time() {
     assert!(saved.offset.is_some());
     // E27 M4 T5b1: the single player's colour the save's one human.
     assert_eq!(saved.humans.iter().filter(|h| **h).count(), 1);
-    let map = crate::maps::entry(
+    let map = h3_battle_client::maps::entry(
         DUEL.to_owned(),
         &crate::begin::read(&crate::begin::map_path(&install, DUEL)).unwrap(),
         &rules,
@@ -132,7 +132,7 @@ fn entries_of(dir: &Path, install: &Path, rules: &GameRuleset) -> Vec<Entry> {
 /// A save whose map is gone, or of other rules, is listed as broken.
 #[test]
 fn a_save_without_its_map_or_of_other_rules_is_broken() {
-    let rules = crate::maps::rules().unwrap();
+    let rules = h3_battle_client::maps::rules().unwrap();
     let (install, games) = dirs("broken");
     let mut save = made(&install, &rules, DUEL, (0, 1), "small").unwrap();
     assert_eq!(save.replay.commands, []);
@@ -214,7 +214,7 @@ fn delete_removes_a_listed_file_of_the_folder_alone() {
 /// and the turn's duration; its entry shows them (the hot seat's load's rows).
 #[test]
 fn a_hot_seat_save_holds_its_players_choices_and_duration() {
-    let rules = crate::maps::rules().unwrap();
+    let rules = h3_battle_client::maps::rules().unwrap();
     let (install, games) = dirs("hot-seat");
     let seated = Seated {
         players: vec![
@@ -385,7 +385,7 @@ fn the_save_command_takes_a_hot_seat_s_players_and_duration() {
 /// none generated); the save's file keeps them.
 #[test]
 fn a_made_save_holds_the_game_s_draws() {
-    let rules = crate::maps::rules().unwrap();
+    let rules = h3_battle_client::maps::rules().unwrap();
     let (install, games) = dirs("drawn");
     let towns = "e09-towns-36.h3m";
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
