@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use super::*;
 use h3_content::{
     Affects, ContentPack, CreatureSelector, CreatureStat, CreatureTypeId, Formation, HeroEffect,
-    SchoolId, SpellGrant, SpellId, SpellScope,
+    OptionValue, SchoolId, SpellGrant, SpellId, SpellScope,
 };
 use h3_contracts::{
     ArmyStack, BallistaControl, BattleEffect, BattleHero, BattleSide, DamageBonuses, EagleEye,
@@ -2509,7 +2509,9 @@ fn hero_content_syntax() {
             },
             effects: vec![SpellEffect::Timed(TimedChange::Speed)],
             mass_from: Some(3),
-            specialist: Some(SpecialistBonus::CreatureLevel([3, 3, 2, 2, 1, 1, 0])),
+            specialist: Some(SpecialistBonus::CreatureLevel(
+                LevelValues::new(&[3, 3, 2, 2, 1, 1, 0]).unwrap()
+            )),
             ..SpellMagic::default()
         }
     );
@@ -3138,4 +3140,141 @@ fn spells_carry_the_computers_categories_and_values() {
     let text =
         SYNTHETIC_PACK.battle_replace("ai = { values = [1, 1, 2, 2] }", "ai = { kinds = [] }");
     assert!(matches!(parse_pack(&text), Err(BattlePackError::Syntax(_))));
+}
+
+/// E18 T4: [`compile_setup`] reports each step's error, the options file's among them, and
+/// [`compile`] is it with no options files.
+#[test]
+fn compile_setup_reports_each_step() {
+    let core = h3_pack::SYNTHETIC_CORE;
+    let battle = SYNTHETIC_BATTLE;
+    let setup = RulesetSetup::new("synthetic:faithful");
+    let fails = |texts: [&str; 3], setup: &RulesetSetup| {
+        compile_setup(&[texts], setup).map(|_| ()).unwrap_err()
+    };
+    assert!(matches!(
+        fails(["x", "", ""], &setup),
+        BattlePackError::Syntax(_)
+    ));
+    assert!(matches!(
+        fails([core, "[[option]]\nname = 1\n", battle], &setup),
+        BattlePackError::Syntax(_)
+    ));
+    assert!(matches!(
+        fails([core, "", "x = 1"], &setup),
+        BattlePackError::Syntax(_)
+    ));
+    assert!(matches!(
+        fails([core, "", battle], &RulesetSetup::new("synthetic:nope")),
+        BattlePackError::Compile(_)
+    ));
+    assert!(matches!(
+        fails([core, "", ""], &setup),
+        BattlePackError::Battle(_)
+    ));
+    let hash = |r: &BattleRuleset| h3_kernel::hash::hash_of(r);
+    assert_eq!(
+        hash(&compile_setup(&[[core, "", battle]], &setup).unwrap()),
+        hash(&super::compile(&[(core, battle)], "synthetic:faithful").unwrap())
+    );
+}
+
+/// E18 T4: a scenario's `ranking` and `[scenario.options]` are its ruleset setup's; without them
+/// the setup is the profile alone.
+#[test]
+fn a_scenario_carries_its_ranking_and_options() {
+    let head =
+        "[scenario]\nid = \"s\"\npacks = [\"synthetic\"]\nprofile = \"synthetic:faithful\"\n";
+    let plain = parse_scenario(head).unwrap();
+    assert!(plain.ranking.is_empty() && plain.options.is_empty());
+    assert_eq!(
+        plain.ruleset_setup(),
+        RulesetSetup::new("synthetic:faithful")
+    );
+    let text = format!(
+        "{head}ranking = [\"synthetic\"]\n[scenario.options]\n\"option.a.on\" = true\n\
+         \"option.a.n\" = 3\n\"option.a.pick\" = \"two\"\n"
+    );
+    let def = parse_scenario(&text).unwrap();
+    assert_eq!(def.ranking, ["synthetic"]);
+    let options = vec![
+        ("option.a.n".to_owned(), OptionValue::Int(3)),
+        ("option.a.on".to_owned(), OptionValue::Bool(true)),
+        (
+            "option.a.pick".to_owned(),
+            OptionValue::Choice("two".to_owned()),
+        ),
+    ];
+    assert_eq!(def.options, options);
+    assert_eq!(
+        def.ruleset_setup(),
+        RulesetSetup::new("synthetic:faithful")
+            .with_ranking(["synthetic"])
+            .with_options(options.clone())
+    );
+    let back: Vec<OptionEntry> = options.iter().map(|(_, v)| v.into()).collect();
+    assert_eq!(
+        back,
+        [
+            OptionEntry::Int(3),
+            OptionEntry::Bool(true),
+            OptionEntry::Choice("two".to_owned())
+        ]
+    );
+    assert!(parse_scenario(&format!("{head}ranking = 3\n")).is_err());
+}
+
+/// E18's CT-7: a creature-level specialist table takes 1 to `MAX_SPECIALIST_LEVELS` values (an
+/// 8th level of its own), more or none is a syntax error.
+#[test]
+fn a_specialist_table_has_one_to_eight_levels() {
+    let table = "values = [3, 3, 2, 2, 1, 1, 0]";
+    let eight = SYNTHETIC_PACK.battle_replace(table, "values = [3, 3, 2, 2, 1, 1, 0, 9]");
+    assert!(compile(&[&eight], "synthetic:faithful").is_ok());
+    for bad in ["values = []", "values = [1, 1, 1, 1, 1, 1, 1, 1, 1]"] {
+        assert!(matches!(
+            parse_pack(&SYNTHETIC_PACK.battle_replace(table, bad)),
+            Err(BattlePackError::Syntax(_))
+        ));
+    }
+}
+
+/// E18's CT-4: `[[war_machine]]` rows (pack format v54) give a war machine a place of its own;
+/// the compiler checks them (`h3_content_battle::MachineKind`).
+#[test]
+fn war_machine_rows_parse_and_compile() {
+    let row = |text: &str| {
+        Texts::new(
+            &SYNTHETIC_PACK.core,
+            &format!("{}\n[[war_machine]]\n{text}\n", SYNTHETIC_PACK.battle),
+        )
+    };
+    let beside = row("creature = \"bolt_thrower\"\nposition = [3, 5]");
+    let (_, pack) = parse_pack_parts(&beside).unwrap();
+    assert_eq!(
+        pack.war_machines,
+        [WarMachineDef {
+            creature: ContentKey::parse("synthetic:bolt_thrower").unwrap(),
+            position: [3, 5],
+        }]
+    );
+    let r = compile(&[&beside], "synthetic:faithful").unwrap();
+    assert_eq!(r.war_machine_kinds().len(), 4);
+    assert!(matches!(
+        parse_pack(&row("creature = \"a b\"\nposition = [3, 5]")),
+        Err(BattlePackError::Key(_))
+    ));
+    assert!(matches!(
+        parse_pack(&row(
+            "creature = \"bolt_thrower\"\nposition = [3, 5]\nslot = 1"
+        )),
+        Err(BattlePackError::Syntax(_))
+    ));
+    assert!(matches!(
+        compile(
+            &[&row("creature = \"bolt_thrower\"\nposition = [1, 3]")],
+            "synthetic:faithful"
+        ),
+        Err(BattlePackError::Battle(_))
+    ));
 }

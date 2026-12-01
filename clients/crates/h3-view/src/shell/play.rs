@@ -1,7 +1,7 @@
-//! Play's start as far as the client goes before E24 M5 hosts the game (E27 M3 T6;
-//! `docs/epics/E27-design.md` §3.17, §32; CLT-Q135 (a), decision 44): the loading screen, its bar
-//! filled by the client's own steps, the fade out at play's start, then the client's stub (a
-//! notice over the main menu, its OK the main menu).
+//! Play's start (E27 M3 T6; `docs/epics/E27-design.md` §3.17, §32; CLT-Q135 (a), decision 44):
+//! the loading screen, its bar filled by the client's own steps, the fade out at play's start,
+//! then at the black play (the window's adapter hands a begun game to the map client's play: E27,
+//! "Begin calls play") or the client's notice over the main menu, its OK the main menu.
 //!
 //! - **The loading screen** (`loading_screen_open` 0x4ED350, from Begin's tail 0x58C255 and again
 //!   from the adventure manager's start 0x407517): `loadbar.pcx` copied whole to (0, 0), then the
@@ -20,10 +20,12 @@
 //!   ([`super::start::FADE_STEP`]); then black, where the original fades the map in (0x6032E0).
 //!   On the harness's frozen clock: the steps at Begin's release, + 100 ms (the input's step) and
 //!   + 150 (`adv-begin`'s `bar` clip: 1 100 and 1 150).
-//! - **The stub** (CLT-STUB-13, decision 44): at the black the client's notice over the main menu
+//! - **The notice** (decision 44): at the black ([`Play::noticing`]) the window's adapter plays a
+//!   begun game; otherwise the client's notice shows over the main menu
 //!   ([`super::menu::STUBS`]: `shell.stub.play`, or the adapter's own, [`Play::notice`]: the
-//!   engine's refusal of the setup, a load's end); its OK ends play with the main menu. A replay
-//!   stops under it ([`Play::noticing`]).
+//!   engine's or play's refusal of the game, a load's end: CLT-STUB-13, play takes no loaded game
+//!   yet); its OK ends play with the main menu. A replay and the words stop under it (no capture
+//!   of play's screens in the shell's recipes).
 //!
 //! The busy cursor of Begin's tail (before 0x58C255) is not drawn: the loading screen shows no cursor
 //! (*provisional*: no recording shows the screen before the fade, whose mouse is hidden).
@@ -73,7 +75,7 @@ enum State {
 }
 
 /// Play's start: the loading screen, then the stub's menu under its notice.
-// stub: CLT-STUB-13 (play: the game kept for E24 M5)
+// stub: CLT-STUB-13 (play: a loaded game kept, play takes none yet)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Play {
     count: u8,

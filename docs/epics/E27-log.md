@@ -1983,3 +1983,41 @@ bounded jobs: three fresh reviewers one after another, one fixer in the clone (n
   the text tables): the battle client's staged-data tests failed on a missing `H3sprite.lod` until
   the staged `original-data/.` was copied in with `cp -rn`, as the lane HANDOFF's staging line
   says.
+
+## Before M5: Begin calls play (2026-12-01)
+
+- **The task:** the second half of E24 M5 T2b's ask (the queue's task, archived verbatim in
+  `QUEUE-ARCHIVE.md` with the four inbox entries it acted on: the map-client lane's of 2026-12-01
+  (T7a), 2026-11-28 (T5), 2026-11-25 (T3a) and 2026-11-24 (T0)). One session; the PC staged the
+  64 files (sums checked) and went offline after.
+- **Built:** `h3-client` depends on `h3-map-client`. `begin::Game::for_play(install, seed)` makes
+  play's `Game` (the installation's `Maps/<file>`, the validated setup, the names by colour, the
+  duration: `CLT-STUB-11` lifted; the bonuses and handicaps stay the shell's, E10's). The window
+  (`shell::in_window`): at the loading screen's black (`Play::noticing`) a begun game is handed to
+  `h3_map_client::play::play` (`hosted`: the shell's rules, `Folders::new(install)` with the
+  shell's `--keys` and drawing, a seed from `getrandom::u64`, else the window's clock; the window
+  and the `HostSound` lent) before the notice is drawn; play's `End` becomes the shell's ending
+  (`play_ended`: `MainMenu` the main menu, `Load` Load Game's menu, `Restart` play again, `Quit`
+  the end, through `Shell::end` as the loop's top takes play's requests); an `Err` the notice
+  `shell.stub.play-refused` (the error on standard error). After play the cursor is set again
+  (`cursor_stale`; the key repeats and text input at the loop's top as before), the screen drawn
+  whole. A restart (`Screen::Play { restart: true }`, which opens no front) plays the kept game
+  again at once with a new seed (*provisional*: its loading screen, §4.6, and CLT-Q97's Random
+  towns fixed as drawn wait for M5: play hands back no drawn factions; the epic's M5 section).
+  The load keeps its notice (`CLT-STUB-13`, narrowed to Load: `docs/stubs.toml`, the markers and
+  docs in `h3-view`'s `play.rs`, `menu.rs`, `scenario.rs`, `advanced.rs` and `keys.toml`'s comment).
+  The replay and the words stop at play as before (no capture of play's screens).
+- **Tests:** `a_begun_game_is_handed_to_play_whole` (a committed map, no data) and the staged
+  recipe test's `for_play` check (`begin`); `play_s_ends_are_the_shell_s` (`shell`). `h3-client`'s
+  tests 24 (22 before).
+- **By hand under Xvfb** (the acceptance): the release `h3-client shell --window --no-intro
+  --scale 1` (`SDL_RENDER_DRIVER=software`, `SDL_AUDIODRIVER=dummy`) driven by `xdotool` at
+  `adv-begin`'s points (New Game 643,70; Single 649,65; Begin 497,555): Arrogance begun (4
+  players), played (play's report: the adventure map of colour 0's view, 140 frames in 25 s, the
+  music Dirt decoded), Escape held 0.3 s back to the main menu, the words' `quit` the end (exit
+  0); shots of each stage looked at.
+- **Gates:** `check.sh --no-coverage` with the data staged: every gate passed (the shell's crate
+  is left out of the coverage gate; `h3-view`'s changes are its docs only); `drawn` with the
+  release `h3-client` by group (the start's a recipe at a time): every recipe as recorded, 748 of
+  1 039 shots drawn, 740 exact, as before (the replay stops at play); `cargo xtask verify --scope
+  client --summary --with-original-data`: no failing step (exit 2).

@@ -367,6 +367,44 @@ gate checks that every change is told.
   transfer's recipient alone, `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
   the owner and to the viewers who see the army or the hero. The fold gate covers each.
 
+### The buildings for heroes and the map, the creature upgrade (E09 increment 7)
+
+ADR-0028 points 2, 5, 6 and 9, ADR-0017 points 1 to 4 and 8 to 11, ADR-0016 points 1 and 3 to 6,
+ADR-0015 point 4, ADR-0013 points 2, 13.6 and 15.6 (E09 decisions 239 to 250; the design note
+`epics/E09-design.md` §121 to §135; rules TWN-ONC-001, TWN-STB-001, TWN-TRS-001, TWN-PND-001,
+TWN-LHT-001, TWN-SGT-001, TWN-COV-001, TWN-NEC-001, TWN-UPG-001, TWN-VEW-006, TWN-SET-010,
+TWN-VIS-002). The build tasks E09 T66 to T71 implement it, each with its view tests; the fold
+gate checks that every change is told.
+
+- **A team's lost tiles:** the Cover of Darkness's hide takes tiles out of a team's explored grid
+  (ADR-0016 point 5: the fog may now shrink). Each team is told only its own lost tiles
+  (`TilesHidden`, the tiles alone, not the town), never another team's; the re-reveal around the
+  owned objects is told as every reveal (`TilesRevealed`, to the team that gains). The protocol's
+  fold and the server's projection treat a lost tile as one never explored (T69 builds both), so
+  a viewer is shown nothing on it until it is explored again.
+- **What a building gives is derived, never named:** the visit's gains (the primary skill, the
+  experience, the Stables' points), the Treasury's gold, the Pond's resource, the towns' sea
+  points and the Necromancy's towns part are the part's and the state's at the moment they
+  apply; no command names a building, a hero to gain or an amount. The Pond's draws come from
+  the towns' stream, server-only (ADR-0017 point 5), told only as the week's line in the owner's
+  town view (a capture's new owner sees the week's draw).
+- **The marks and the sea points:** a hero's marks of towns are E08's once-per-hero marks, seen
+  as its visit marks are (its owner's hero view); the towns' sea points are their player's; no
+  viewer learns another player's.
+- **`Upgrade { town, army, slot, target }`:** the actor's turn checked by the game; the army the
+  garrison row of the actor's own town, or the visitor row of a town of the actor's team whose
+  visitor is the actor's (`NotOwner`); a stack in the slot (`EmptySlot`); its creature the town
+  faction's base creature of a level whose upgraded dwelling was ever built, `target` that level's
+  upgrade (`NoUpgrade`); the price the part's cost difference times the count, in 64 bits, from
+  the actor's treasury (`CannotPay`). The payload's `target` is checked, never trusted as a
+  price; each refusal is typed (`TownCommandError`) and changes nothing.
+- **Another team's hero on an own town's entrance** (T-29, `TWN-QUIRK-25`): the import refuses a
+  map that places one (TWN-SET-010); wherever the state arises it is no visitor, so it takes no
+  service, gain or learning of the town and causes no siege (TWN-VIS-002).
+- **Events:** the gains, the payments, the upgrade and the reveals are existing events
+  (`HeroChanged`, `ResourceGained`, `ResourcePaid`, `StackChanged`, `TilesRevealed`), told to whom
+  E08 tells them; `TilesHidden` is the one new event (ADR-0016 point 6).
+
 ### The teams and the game's end (E10 increment 1)
 
 ADR-0016 points 1, 4, 5 and 6, ADR-0017 points 1, 2, 3, 6 and 8, ADR-0028 point 6 (E10 decisions

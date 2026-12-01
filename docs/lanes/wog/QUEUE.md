@@ -15,6 +15,13 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-01 (the battle lane, WOG-Q5's battle items, `battle/inbox-e18`; **for E35's ERA layer,
+  nothing to do now**): the user classed ERA 2.204's "fix for double damage for Ballista shots and
+  'Double Damage' skill like Death Knights" as an **ERA rule, not a SoD bug** (SoD adds +100 % to
+  the bonus sum, the base damage doubled; ERA doubles the whole damage, as its luck rewrite of
+  2.205): a battle switch with an `era` variant in E35, no `faithful` flag; §5.3's "New flags" row
+  loses it. The other six are prepared in the battle lane's `QUEUE.md` (WOG-Q5's entry).
+
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18 no longer blocks increment 2: ADR-0031 is accepted (Q61) and the shared
   core is built (the setup's ranking, game options, switches); the building still waits for the
   base game's epics (decision 4). **Amend the draft** `adr-drafts/wog-extension.md`: its points 3,

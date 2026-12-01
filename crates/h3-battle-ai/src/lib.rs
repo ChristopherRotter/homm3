@@ -97,6 +97,12 @@ mod walker;
 #[cfg(test)]
 mod tests;
 
+// The computer's stack masks are `u64` over stack ids (`hero::Targets`, the spell halves'
+// threats) and its threat records' bits `u32` over a side's records, as the original's (E18's
+// CT-14): a battle's stacks and a side's records must fit them.
+const _: () = assert!(h3_battle::STACK_CAPACITY <= 64);
+const _: () = assert!(h3_battle::SIDE_STACK_SLOTS <= 32);
+
 use alloc::vec::Vec;
 
 use h3_battle::{BattleSide, BattleState, Command, StackId, StackTraits, computer};

@@ -6,7 +6,7 @@ use std::num::NonZeroU32;
 
 use h3_content::{
     CompileError, ContentKey, CreatureFlag, CreatureSelector, CreatureTypeId, FactionId, Formation,
-    MAX_ALIGNMENT_FACTIONS, Ruleset, SchoolId, SpellId, SpellScope,
+    MAX_ALIGNMENT_FACTIONS, OptionValue, Ruleset, RulesetSetup, SchoolId, SpellId, SpellScope,
 };
 use h3_contracts::{
     Army, ArmyStack, BallistaControl, BattleEffect, BattleHero, BattleSetup, BattleSide,
@@ -86,6 +86,48 @@ struct ScenarioHeader {
     /// (`"attacker"`, `"defender"`; BAT-WAR-009; default none).
     #[serde(default)]
     leave_question: Vec<String>,
+    /// The packs' ranking: pack ids, the later applied last (ADR-0031 point 2, E18 T4; default
+    /// none: the tie-break by pack id).
+    #[serde(default)]
+    ranking: Vec<String>,
+    /// The game options that differ from their defaults, by key (`option.<pack>.<name>`;
+    /// ADR-0031 point 5, E18 T4; default none).
+    #[serde(default)]
+    options: BTreeMap<String, OptionEntry>,
+}
+
+/// A game option's value as scenario and replay files write it (E18 T4): a TOML bool, integer or
+/// string (a choice's name), as the option's kind takes it ([`OptionValue`]); the compile checks
+/// the kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum OptionEntry {
+    /// An on/off option's value.
+    Bool(bool),
+    /// A bounded integer option's value.
+    Int(i64),
+    /// A choice option's value: the choice's name.
+    Choice(String),
+}
+
+impl From<&OptionEntry> for OptionValue {
+    fn from(entry: &OptionEntry) -> Self {
+        match entry {
+            OptionEntry::Bool(on) => Self::Bool(*on),
+            OptionEntry::Int(v) => Self::Int(*v),
+            OptionEntry::Choice(name) => Self::Choice(name.clone()),
+        }
+    }
+}
+
+impl From<&OptionValue> for OptionEntry {
+    fn from(value: &OptionValue) -> Self {
+        match value {
+            OptionValue::Bool(on) => Self::Bool(*on),
+            OptionValue::Int(v) => Self::Int(*v),
+            OptionValue::Choice(name) => Self::Choice(name.clone()),
+        }
+    }
 }
 
 #[derive(Deserialize, Clone)]
@@ -1306,6 +1348,11 @@ pub struct ScenarioDef {
     pub packs: Vec<String>,
     /// Profile key the scenario is meant to run with.
     pub profile: String,
+    /// The packs' ranking (pack ids, the later applied last; ADR-0031 point 2): empty, the
+    /// tie-break by pack id.
+    pub ranking: Vec<String>,
+    /// The game options that differ from their defaults, in key order (ADR-0031 point 5).
+    pub options: Vec<(String, OptionValue)>,
     pub(crate) attacker: Vec<(u8, String, u32)>,
     pub(crate) defender: Vec<(u8, String, u32)>,
     pub(crate) obstacles: Vec<Obstacle>,
@@ -1383,6 +1430,15 @@ pub fn side_names(sides: [bool; 2]) -> Vec<String> {
 }
 
 impl ScenarioDef {
+    /// The ruleset setup the scenario's game is compiled with (E18 T4): its profile, ranking and
+    /// game options ([`crate::compile_setup`], `h3_files::load_scenario`).
+    #[must_use]
+    pub fn ruleset_setup(&self) -> RulesetSetup {
+        RulesetSetup::new(self.profile.as_str())
+            .with_ranking(self.ranking.iter().cloned())
+            .with_options(self.options.iter().cloned())
+    }
+
     /// Resolves creature, terrain and hero-type keys against `ruleset`. The battle context
     /// validates the setup itself (slots, counts, heroes) when the battle starts.
     pub fn resolve(&self, ruleset: &Ruleset) -> Result<BattleSetup, BattlePackError> {
@@ -1486,6 +1542,13 @@ pub fn parse_scenario(text: &str) -> Result<ScenarioDef, BattlePackError> {
         id: file.scenario.id,
         packs: file.scenario.packs,
         profile: file.scenario.profile,
+        ranking: file.scenario.ranking,
+        options: file
+            .scenario
+            .options
+            .iter()
+            .map(|(key, entry)| (key.clone(), entry.into()))
+            .collect(),
         attacker: convert(file.attacker),
         defender: convert(file.defender),
         obstacles: file

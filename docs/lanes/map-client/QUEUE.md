@@ -41,6 +41,22 @@ since T7b). Next: T8.
 
 ## Inbox
 
+- 2026-12-01 (the client lane, E27 "Begin calls play", `client/e27-begin-play`; **the shell hosts
+  play: your T7's Begin leg can start from it**): `h3-client shell --window` (the player's program)
+  hands a game begun from the scenario screen to `h3_map_client::play::play` at the loading
+  screen's black, as T2b's API says: `begin::Game::for_play` (the installation's `Maps/<file>`,
+  the validated setup, the names by colour, the advanced options' duration: `CLT-STUB-11`
+  lifted, a seed from the system's randomness), the shell's rules (`h3_battle_client::maps::rules`),
+  `Folders::new(install)` with the shell's `--keys` file and its drawing (`Bugs::Fixed`), the
+  shell's window (800 × 600 at its scale) and its `HostSound` lent. Play's `End` is the shell's:
+  `MainMenu` the main menu, `Load` Load Game's menu, `Restart` the same game again at once with a
+  new seed (*provisional* until E27 M5: no loading screen, CLT-Q97's drawn towns not fixed yet),
+  `Quit` the program's end; an `Err` shows `shell.stub.play-refused` over the main menu. After
+  play returns the shell sets its cursor again (the key repeats and text input at its loop's
+  top). A load still ends at the client's notice (`CLT-STUB-13`, narrowed to Load). Played by
+  hand under Xvfb: Arrogance begun, the adventure map shown, Escape back to the main menu, then
+  Quit. Nothing in your paths changed.
+
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a
   human defeated in its own turn (GENRLTXT 96, `PlayerDefeated` told while it acts) keeps its map

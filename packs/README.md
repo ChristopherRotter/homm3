@@ -42,13 +42,78 @@ Which packs are enabled is configuration (a scenario's `packs = [...]`, the CLI)
 
 - rejects an enabled pack whose `depends` are not all enabled (`MissingDependency`), unknown or
   duplicate pack ids, and dependency cycles;
-- loads packs in dependency order: dependencies first, ties broken by pack id. The order in which
-  packs are listed does not matter;
+- loads packs in dependency order: dependencies first; between two packs that do not depend on
+  each other the **setup's ranking** decides (ADR-0031 point 2, E18 T4: a list of pack ids, the
+  later applied last, recorded with the game), and only packs the ranking leaves out keep the
+  tie-break by pack id. The order in which packs are listed is no ranking. A ranking that names
+  a pack not enabled, names one twice or contradicts the dependencies is a setup error;
 - gives each pack a **dependency closure** (itself plus everything it depends on, transitively).
-  A pack may only refer to, or override, content of its closure.
+  A pack may only refer to, or override, content of its closure. Two packs that override the same
+  entity both apply, in load order, field by field (ADR-0031 point 3).
 
 For the harvested packs: `sod` depends on `ab`, `ab` on `base`. Enabling `sod` without `ab` is an
-error.
+error; with them alone there is nothing to rank.
+
+A game's **ruleset setup** (`h3_content::RulesetSetup`, compiled by `Ruleset::compile_setup`) is
+the profile, the ranking and the game options (below). Where it is written down: a scenario's
+`ranking` and `[scenario.options]` ("Scenarios"), a battle replay header's pack order (replayed as
+the ranking) and `[replay.options]`, the adventure replay's the same (`h3-files`).
+
+### Game options (`options.toml`, E18 T4)
+
+A pack may declare **game options** in an optional `options.toml` beside its `core.toml`
+(ADR-0031 point 5; parsed by `h3_pack::parse_options`, checked by the core compile). Each is a
+closed, typed choice for the game's creator, one set per game, chosen at setup; the key is
+`option.<pack>.<name>`, formed from the pack's id:
+
+```toml
+[[option]]
+kind = "bool"                  # "bool", "choice" or "int"
+name = "commanders"            # the key is option.<pack>.commanders
+default = true                 # what the pack's original plays
+requires = [{ option = "option.<pack>.other", is = true }]  # optional: other options' values
+
+[[option]]
+kind = "choice"
+name = "luck"
+choices = ["sod", "era"]       # the names, the first not necessarily the default
+default = "sod"
+
+[[option]]
+kind = "int"
+name = "rounds"
+min = 0                        # inclusive bounds (i32)
+max = 100
+default = 0
+```
+
+The setup refuses an unknown option, one of a pack not enabled, a value of the wrong kind or out
+of range, a key given twice and a broken requirement. An option of a pack not enabled reads as
+its rule's absence. Options are ruleset values (point 6): hashed so that a ruleset without
+options keeps its hash; a replay header records only the options that differ from their
+defaults. **Profiles stay about
+bugs** (ADR-0007): they set quirk flags only, never options. No harvested pack declares options
+yet.
+
+### Switch variants (`[[switch]]` in `core.toml`, E18 T5)
+
+A **switch** is an aspect of a rule that an edition or extension changes (ADR-0031 point 4): a
+closed registry per context in code (`h3_content::SwitchRegistry`; `content`, `battle`,
+`adventure`, `town`, `rmg`), each switch with variants named by their source (`base`, `ab`, `sod`,
+`hota`, `era`, `wog`, …), the first the engine's plain rule. A pack **provides** a variant in data:
+
+```toml
+[[switch]]
+switch = "battle.luck"          # "<context>.<name>", a switch of that context's registry
+variant = "hota"                # a variant of that switch
+toggle = "option.hota.luck"     # optional: a bool option of the pack's own (options.toml)
+```
+
+Of the enabled packs providing a variant of a switch, the last in load order whose toggle is on
+(or that has none) wins; otherwise the switch keeps its default. The resolved variants are ruleset
+values (a ruleset with every switch at its default keeps its hash). E11's edition differences are switches whose
+variants `base`, `ab` and `sod` those packs provide without toggles (point 4). A context's part
+gets its registry with its first switch; the battle part has none yet.
 
 ## Format v2 (E02)
 
@@ -335,7 +400,8 @@ effects = [{ kind = "timed", change = "speed" }]
 specialist = { kind = "creature_level", values = [3, 3, 2, 2, 1, 1, 0] }
                                    # v9: what a hero specialised in the spell adds to its value
                                    # by a rule of the spell's own: by the stack's creature level
-                                   # 1 to 7, `{ kind = "fixed", amount = 2 }` or `{ kind =
+                                   # from 1 (1 to 8 values, a higher level takes the last; E18's
+                                   # CT-7), `{ kind = "fixed", amount = 2 }` or `{ kind =
                                    # "total", value = 3 }` (the value becomes 3); without it the
                                    # hero's spell_specialty rate scales the value (BAT-MAG-020)
 
@@ -765,7 +831,19 @@ kind — shooting machine, ammo supply, first aid — mirrored for the defender,
 machine's kind follows from its data: flag `shooter`, ability `ammo_supply` or ability
 `first_aid`. Since E04a T4a the compiler also checks that the positions leave room for two-hex
 machines: each front hex has a hex behind it on the field (a two-hex machine's position), and no
-two footprints of either side (the defender's mirrored) share a hex. Since E04a T8 `tactics_zone_columns` (one width per skill
+two footprints of either side (the defender's mirrored) share a hex. These are the three
+**roles'** places (a role is a machine's behaviour, a closed set in code); every war machine of a
+role takes its role's place, so a side fields one machine per role. **Since pack format v54**
+(E18's CT-4) a pack may give a machine a place of its own beside its role's with a
+`[[war_machine]]` row (`creature = "cannon"`, `position = [x, y]`, the same front-hex rule; a
+machine that replaces SoD's of its role needs none): the rows of the enabled packs, in load
+order, follow the three places as further kinds, at most four kinds in all (the engine's
+capacity, room for HotA's Cannon beside the Ballista); a row's creature must be a placed war
+machine (flag `war_machine` with a role, not the Catapult or a turret) of the pack's dependency
+closure, in one row at most, its footprints apart from every other kind's. A row's machine
+records after its role's place (the original's order: the Catapult, the Ballista, the First Aid
+Tent, the Ammo Cart) and takes the army slot after the turrets'; rows are hashed only when there
+are any (battle part hash v8 kept). Since E04a T8 `tactics_zone_columns` (one width per skill
 level: the tactics zone of a side whose Tactics level exceeds the enemy's by `d` is
 `tactics_zone_columns[d - 1]` columns wide, each between 1 and the standable columns; `[3, 5, 7]`
 in `base`, BAT-TAC-001; ruleset hash v12). Since E04a T9b the optional `surrender = { resource,
@@ -1004,6 +1082,11 @@ difficulty = 2                   # optional: the game's difficulty, 0 Easy to 4 
 human = ["attacker"]             # optional: the sides whose player is human (both default to
                                  # a game of two computer players on Easy; ADR-0023 point 7:
                                  # only the computer's choices read them, BAT-SIE-023)
+ranking = ["synthetic"]          # optional: the packs' ranking, pack ids, the later applied last
+                                 # ("Enabling packs"; default: none, the tie-break by pack id)
+
+[scenario.options]               # optional: the game options that differ from their defaults
+# "option.<pack>.<name>" = true  # by key, a bool, an integer or a choice's name ("Game options")
 
 [scenario.attacker_hero]         # optional, per side (`defender_hero`): the battle hero leading
 hero_type = "synthetic:brea"     # the side, given directly (BAT-HER-001, Q31); a side without

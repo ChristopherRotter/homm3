@@ -183,6 +183,95 @@ fn war_machine_setups_are_validated() {
     );
 }
 
+/// The test ruleset with a second shooting machine, the Cannon, and with `row` a
+/// `[[war_machine]]` row of its own at that front hex (E18's CT-4).
+fn with_cannon(row: Option<[u8; 2]>) -> BattleRuleset {
+    const CANNON: Creature = (
+        "cannon",
+        10,
+        10,
+        4,
+        7,
+        200,
+        0,
+        &["shooter", "war_machine", "no_morale", "shots=8"],
+    );
+    ruleset_from(
+        "t:faithful",
+        |_| {},
+        |core, battle| {
+            let (mut c, mut b) = creature_defs(&[CANNON]);
+            core.creatures.append(&mut c);
+            battle.creatures.append(&mut b);
+            battle.war_machines = row
+                .map(|position| h3_content_battle::WarMachineDef {
+                    creature: h3_content::ContentKey::parse("t:cannon").unwrap(),
+                    position,
+                })
+                .into_iter()
+                .collect();
+        },
+    )
+}
+
+// covers: BAT-WAR-001
+#[test]
+fn a_machine_with_a_row_of_its_own_stands_beside_its_roles_place() {
+    // In its role's place (no row): the Cannon or the Ballista, never both.
+    let r = with_cannon(None);
+    let serf: &[Spec] = &[(0, "serf", 1)];
+    let s = start(&r, &with_machines(&r, serf, serf, [&["cannon"], &[]]), 1);
+    assert_eq!(
+        (s.stacks()[1].slot, field(&r).coords(s.stacks()[1].hex)),
+        (16, (1, 3))
+    );
+    assert_eq!(
+        BattleState::new(
+            &r,
+            &with_machines(&r, serf, serf, [&["ballista", "cannon"], &[]]),
+            1
+        )
+        .unwrap_err(),
+        SetupError::InvalidWarMachine {
+            side: BattleSide::Attacker
+        }
+    );
+    // A row of its own: a fourth kind, its slot after the turrets', its record after the
+    // Ballista's (its role's place), before the Tent's and the Ammo Cart's.
+    let r = with_cannon(Some([3, 5]));
+    let s = start(
+        &r,
+        &with_machines(
+            &r,
+            serf,
+            serf,
+            [&["cart", "cannon", "tent", "ballista"], &[]],
+        ),
+        1,
+    );
+    let placed: Vec<(&str, u8, (i32, i32))> = s
+        .stacks()
+        .iter()
+        .take(5)
+        .map(|st| {
+            let name = r.creature_key(st.creature).unwrap().name();
+            (name, st.slot, field(&r).coords(st.hex))
+        })
+        .collect();
+    assert_eq!(
+        placed,
+        [
+            ("serf", 0, (1, 5)),
+            ("ballista", 16, (0, 3)),
+            ("cannon", 23, (3, 5)),
+            ("tent", 18, (0, 9)),
+            ("cart", 17, (1, 1)),
+        ]
+    );
+    // A shooting machine: it shoots at its turn as the Ballista does (BAT-WAR-002).
+    assert!(s.stacks()[2].has(StackTraits::WAR_MACHINE) && s.stacks()[2].has(StackTraits::SHOOTER));
+}
+
 // covers: BAT-WAR-001
 #[test]
 fn a_side_without_a_hero_brings_no_war_machines() {

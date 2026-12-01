@@ -204,6 +204,15 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      written (the marks change only at the build and at each month's draw, the stock also at a
      purchase). The town lane's code lives in `h3-adventure`'s `src/town*`; the fields and the hash
      are the adventure lane's (`cross-lane`). A loaded game keeps them (the state is the save).
+   - **E09's increment 7** (the buildings for heroes and the map; E09 decisions 246, 250 call 4;
+     design note `E09-design.md` Part I §123, §127): **the once-per-hero marks** take the town
+     objects too (`Visits::mark` with the town's object index; TWN-ONC-001), no new field, kept
+     through dismissal, defeat and re-hire as every mark by hero id (batch TWN-7's TWN-7-2,
+     E09 T64: kept through dismissal and re-hire). **The towns' sea points**, per player
+     (TWN-LHT-001; T-30 confirmed by batch TWN-7's TWN-7-6): a derived value the game sets at the
+     new game, a build, a capture and a town's loss (ADR-0017 point 10), never read from the town
+     store, in the adventure state hash (v32), shared until written; the adventure lane's fields
+     (`cross-lane`, T67a, T68).
    - **E10's increment 1** (the teams and the game's end; E10 decisions 2, 10; design note
      `E10-design.md` §2, §3): the **teams** (a team per player, from the setup) are static: in
      the shared static part, hashed once; `AdventureState::allied(a, b)` reads them (a player
@@ -281,6 +290,13 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    screen's swap) comes with E09's increment 3. A hero on a town's entrance hides the town as on
    an owned object's: a step onto the tile meets it (its own team) or attacks the town (another
    team, point 4).
+   **From E09's increment 7** (TWN-VIS-002 amended; E09 decision 240; `TWN-QUIRK-25`; design
+   note `E09-design.md` Part I §121 call 8, §132): a hero on a town's entrance is its visitor
+   only when it is of the town owner's team or the town is neutral
+   (`AdventureState::town_visitor`, `besieges`); another team's hero on a player's own town's
+   entrance (a crafted save, a guard battle's aftermath: the import refuses the map, ADR-0015
+   point 4) is met as any hero on the map: no service, gain, learning or siege; a step onto it by
+   another team's hero is a field battle against it alone (GAM-BAT-004).
    From increment 10 **an own dwelling's visit opens no Leave Guards dialog**: a dwelling holds
    none of its owner's troops (E08 decision 238). Creatures a dwelling gives (free or hired) join
    the hero's army where the room rule puts a join (a stack of the type within the stack's most,
@@ -304,8 +320,14 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    object types whose day's or week's mark it holds (the Magic Well's, the Stables'), each kind
    naming its lifetime, dropped at the next day's or week's start; the week marks' kinds' points
    are added to its day's land points (`h3-heroes`' input, ADR-0013 point 13; E12-10, E12-14).
-   Each is dropped when the hero leaves the map. The army commands gain **one owner rule** for the
-   armies they name (E08 decision 299, D-61): each army has a **bar owner**: a hero's army its
+   Each is dropped when the hero leaves the map. **From E09's increment 7 the Stables' week
+   mark** is one for the map's Stables and the town's (TWN-STB-001; E09 decision 245 (3); design
+   note `E09-design.md` §121 call 3, §124): the town's visit sets it (ADR-0017 point 10) with the
+   same lifetime and week points (`week_land_points`, `drop_timed_marks`); confirmed by batch
+   TWN-7's TWN-7-3 (E09 T64: +400 at once and on the land days, none at sea, cleared on day 8).
+   The army commands
+   gain **one owner rule** for the armies they name (E08 decision 299, D-61): each army has a
+   **bar owner**: a hero's army its
    owner, a map garrison's (the reference `MapGarrison` by its object) its owner when removable
    and none when not, a town's garrison its town's owner (E09's), an army dialog's group its
    owner. A command takes a stack only from a bar of the acting player; into a bar of another
@@ -622,7 +644,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        bit past the seven resources (A-31: an input bound, no flag).
      - **Lighthouses** (`lighthouse`, the points it adds; ADV-OWN-005): flagged by a visit; each
        Lighthouse a player owns adds the kind's points (500) to the day's sea points of that
-       player's heroes (ADR-0013 point 13.6), read where the day's sea maximum is computed.
+       player's heroes (ADR-0013 point 13.6), read where the day's sea maximum is computed. From
+       E09's increment 7 (TWN-LHT-001; T-30 `fix-optional`, `TWN-QUIRK-24`; E09 decisions 241,
+       245 (6); design note `E09-design.md` §127) `sea_day_points` adds the player's towns' sea
+       points (point 1) after its owned Lighthouses', read at a turn's start in a boat and at
+       boarding, as theirs (E08), so a build changes no hero already at sea. T-30 confirmed by
+       batch TWN-7's TWN-7-6 (E09 T64: 1 500 + 3 × 500 with a rival's and two neutral towns).
      - **Shipyards** (`shipyard`: the boat's price and type, the offsets; ADV-SHY-001 to -003):
        the boat tile is the first of the kind's twelve offsets around the entrance, on its level,
        that is water no object blocks and no object is visited from, when the game is built; none
@@ -731,6 +758,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        Batch TWN-6 confirmed the spot (E09 T54, survey `E09-trades.md` §14, TWN-6-6: one fixed tile,
        TD-31, VCMI's second tile refuted; the original launching a second boat onto the first,
        T-21).
+     - **E09's increment 7** (TWN-VIS-002 amended; E09 decision 240; `TWN-QUIRK-25`; design note
+       `E09-design.md` §132): "a town of another team or none that is defended (a visiting
+       hero…)" reads the visitor of point 3; a step onto another team's hero on an own town's
+       entrance is point 3's field battle, not the town's entry or siege.
    - **E09's kind `Tavern`** (increment 4; class 95; E09 decision 106; survey `E09-tavern.md` §3):
      **visited from a neighbour** (its entrance blocked, VCMI's `blockVisit`), not visitable from
      above as the template says, no owner, no mark, no draw. A step toward its entrance from a
@@ -1124,6 +1155,20 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    door's, the Cartographer's, `strict-fixed`'s new day's, the failed casts' tiles) writes its
    team's, every hide clears every team's but the town owner's; a viewer reads its team's, the
    fringe its team's. "Shared vision of allies comes with teams" is built.
+   **From E09's increment 7** (TWN-COV-001; E09 decisions 242, 245 (7), 247; design note
+   `E09-design.md` Part I §121 call 6, §128, §129) **the fog may lose tiles**: on every new day
+   (never day 1) after the day's town work and before the income (ADR-0017 point 3), each town
+   with a standing `cover` building, whatever its owner, clears from the explored tiles of every
+   team but its owner's (every team's for a neutral town) the tiles of its level with
+   dx² + dy² ≤ (radius + 0.5)² around it (420 for 20); confirmed by batch TWN-7's TWN-7-7 (E09
+   T64; TD-34, TD-35: nothing on day 1, from day 2 the disc round the entrance hidden for every
+   other team, kept round the allies' objects). Once after all the hides, **every
+   player's owned objects re-reveal** around themselves as the original's `reveal_owned`
+   (ADV-OWN-002 widened: the start's reveal with the heroes' scouting radius added; T69 checks the
+   kinds against survey `E09-hero-buildings.md` §6.2), each for its team. A **town's build** of a
+   building with a `reveal` role (the Lookout Tower's 20) reveals at once for the owner's team,
+   E09's increment 1's town reveal (`TownReveal`; TWN-SGT-001), `reveal_owned` staying the new
+   game's and `capture_town` the capture's.
 6. **Information hiding.** `observe` and `project` take the viewer (ADR-0004 point 6). An
    event's visibility is resolved when it is emitted, with the state at hand: it carries the
    players who may see it (a move per step, since the fog changes during it), so `project`
@@ -1275,6 +1320,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    garrison of its team at level 3, a mine of its team's resource; a player whose hero enters an
    ally's town learns its buildings at that visit (built). A freed ownable is told to the players
    that see it and to its old owner. `docs/06-security.md` lists it (E10 T2).
+   **From E09's increment 7** (TWN-VEW-006; E09 decision 247; design note `E09-design.md` Part I
+   §129, §133) each team is told the tiles it lost, a new adventure event **`TilesHidden`**, to
+   that team alone; the re-reveals as E08's (the explored tiles). A hero's marks of towns are its
+   owner's, seen in its visit view as E08's marks; the towns' sea points are their player's. The
+   protocol's fold and the server's projection follow; `docs/06-security.md` lists a team's lost
+   tiles (E09 T65).
 
 ## Consequences
 
@@ -1372,6 +1423,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   being inert; the passage's row for unexplored tiles gains its two settings on the reach loop
   (measured at T142); the hygiene property holds under `strict-fixed` only, and its plans run that
   profile.
+- E09's increment 7: the explored layers shrink for the first time: the client's fog, the
+  server's projection, the env's observation and the AI's memory (E31) are told (T65, T69); the
+  Cover's daily hide on a map-sized grid is measured at T69 (the bench). The adventure state hash
+  moves once (v32).
 
 ## Alternatives considered
 
@@ -1485,6 +1540,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   kept; the Market of Time as an inert blocker with an entrance (no kind).
 - E10 increment 1 (ADV-Q65): an explored layer per player with each reveal written to every
   member (the original's bits; the same views with fixed teams, n writes and n layers hashed).
+- E09's increment 7 (`TWN-Q39`, `TWN-Q40`): a separate cover layer over a fog that only grows
+  (decision 247); VCMI's Cover, on day 1 too and re-revealing the hidden player's own objects
+  only (decision 242); VCMI's T-29 fix alone, or the engine's siege kept (decision 240).
 
 ## Revision history
 
@@ -1660,3 +1718,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   amended for E10 increment 1, the teams and a defeated player's objects; an alternative. Drafted
   in E10 T1b (design note `E10-design.md` §2 to §7, §11;
   `docs/lanes/adventure/adr-drafts/0016-e10-increment-1.md`, deleted); as built at T7.
+- 2026-12-01 (E09 T65 `shared/`; E09 decisions 239 to 254; `TWN-Q39` to `TWN-Q41`): points 1,
+  3, 4, 5 and 6 amended for E09 increment 7, the buildings for heroes and the map: a hero's marks
+  of towns as E08's once-per-hero marks and the towns' sea points per player in the state; a
+  town's visitor only of the owner's team or at a neutral town (T-29's fallback,
+  `TWN-QUIRK-25`), the Stables' one week mark; the towns' sea points after the Lighthouses' (T-30,
+  `TWN-QUIRK-24`); the fog may lose tiles (the Cover of Darkness, every player's re-reveal), the
+  Lookout's reveal at the build; `TilesHidden`; the Consequences and Alternatives. Drafted in E09
+  T63 (design note `E09-design.md` Part I §121, §123, §124, §127 to §129, §132, §133), accepted
+  at `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).

@@ -1,6 +1,6 @@
 [package]
 name = "h3-client"
-description = "The game shell (E27): the main menu and every screen outside play, a game's begin and the saves, on top of the battle client (and, from E27's next task, the map client's play), and the `h3-client` command line over it, the player's program (E24 M5 T2b's agreement)."
+description = "The game shell (E27): the main menu and every screen outside play, a game's begin and the saves, on top of the battle client and the map client's play, and the `h3-client` command line over it, the player's program (E24 M5 T2b's agreement)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,6 +11,9 @@ publish.workspace = true
 # The battle client's adapters the shell draws and sounds with (the archives, the string catalogue,
 # the window's key table, the sound, the scenario screen's maps and the game's rules).
 h3-battle-client.workspace = true
+# Play: a game begun handed to the map client's play, the window and the sound lent (E27, "Begin
+# calls play": E24 M5 T2b's API).
+h3-map-client.workspace = true
 # The scene model (pure): the shell's screens (`h3_view::shell`).
 h3-view.workspace = true
 h3-assets.workspace = true

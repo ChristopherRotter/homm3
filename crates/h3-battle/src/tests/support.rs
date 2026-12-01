@@ -15,10 +15,10 @@ use h3_content::{
 use h3_content_battle::{
     AbilityDef, AuraTarget, BallisticsRecord, BattleCompileError, BattleCreatureDef, BattlePack,
     BattleParamsDef, BattleRuleset, BattleSpellDef, BattlefieldDef, EffectDuration, EffectEnd,
-    FactionChangeDef, HexStep, ObstacleDef, ObstacleKind, ObstacleShape, SiegeDef, SiegeFieldDef,
-    SpecialistBonus, SpellAi, SpellArea, SpellChain, SpellEffect, SpellMagic, SpellPolarity,
-    SpellTarget, SurrenderDef, TargetConditions, TargetSide, TimedChange, Usefulness, WallKind,
-    WallTarget,
+    FactionChangeDef, HexStep, LevelValues, ObstacleDef, ObstacleKind, ObstacleShape, SiegeDef,
+    SiegeFieldDef, SpecialistBonus, SpellAi, SpellArea, SpellChain, SpellEffect, SpellMagic,
+    SpellPolarity, SpellTarget, SurrenderDef, TargetConditions, TargetSide, TimedChange,
+    Usefulness, WallKind, WallTarget,
 };
 pub use h3_contracts::Rate;
 use h3_contracts::{Army, ArmyStack, BattleHero, BattleSetup, BattleSide};
@@ -1692,7 +1692,7 @@ pub fn ruleset_with(profile: &str, edit: impl FnOnce(&mut BattleParamsDef)) -> B
 }
 
 /// The core and battle definitions of test creatures `table`.
-fn creature_defs(table: &[Creature]) -> (Vec<CreatureDef>, Vec<BattleCreatureDef>) {
+pub fn creature_defs(table: &[Creature]) -> (Vec<CreatureDef>, Vec<BattleCreatureDef>) {
     let mut creatures = Vec::new();
     let mut battle_creatures = Vec::new();
     for &(name, attack, defense, damage_min, damage_max, hit_points, speed, traits) in table {
@@ -2443,9 +2443,13 @@ fn timed_def(
             // The original's specialist rules (`installation.md` §7.12).
             specialist: match name {
                 "haste" | "prayer" | "weaken" | "skin" | "lust" | "aim" => {
-                    Some(SpecialistBonus::CreatureLevel([3, 3, 2, 2, 1, 1, 0]))
+                    Some(SpecialistBonus::CreatureLevel(
+                        LevelValues::new(&[3, 3, 2, 2, 1, 1, 0]).unwrap(),
+                    ))
                 }
-                "slayer" => Some(SpecialistBonus::CreatureLevel([4, 3, 2, 1, 0, 0, 0])),
+                "slayer" => Some(SpecialistBonus::CreatureLevel(
+                    LevelValues::new(&[4, 3, 2, 1, 0, 0, 0]).unwrap(),
+                )),
                 "ray" => Some(SpecialistBonus::Fixed(2)),
                 "fortune" => Some(SpecialistBonus::Total(3)),
                 _ => None,

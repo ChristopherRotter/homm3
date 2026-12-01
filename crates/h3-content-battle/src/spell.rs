@@ -726,16 +726,54 @@ impl Usefulness {
     }
 }
 
-/// Creature levels a [`SpecialistBonus::CreatureLevel`] table covers (1 to 7).
-pub const SPECIALIST_LEVELS: usize = 7;
+/// Most creature levels a [`SpecialistBonus::CreatureLevel`] table covers: an engine capacity
+/// with room for WoG's 8th level (ADR-0031 point 7, E18's CT-7); SoD's tables have 7.
+pub const MAX_SPECIALIST_LEVELS: usize = 8;
+
+/// A specialist's amounts by creature level, 1 to [`LevelValues::len`] (at most
+/// [`MAX_SPECIALIST_LEVELS`]); a higher level takes the last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LevelValues {
+    values: [u8; MAX_SPECIALIST_LEVELS],
+    len: u8,
+}
+
+impl LevelValues {
+    /// The amounts `values` by level from 1, or `None` when there are none or more than
+    /// [`MAX_SPECIALIST_LEVELS`].
+    pub fn new(values: &[u8]) -> Option<Self> {
+        if values.is_empty() || values.len() > MAX_SPECIALIST_LEVELS {
+            return None;
+        }
+        let mut out = [0; MAX_SPECIALIST_LEVELS];
+        out[..values.len()].copy_from_slice(values);
+        Some(Self {
+            values: out,
+            // `len <= MAX_SPECIALIST_LEVELS`.
+            len: u8::try_from(values.len()).unwrap_or(u8::MAX),
+        })
+    }
+
+    /// The amounts, by level from 1.
+    pub fn values(&self) -> &[u8] {
+        &self.values[..usize::from(self.len)]
+    }
+
+    /// The amount at creature level `level` (at least 1; a level above the table takes the
+    /// last).
+    pub fn at(&self, level: u8) -> u8 {
+        let values = self.values();
+        values[usize::from(level.max(1) - 1).min(values.len() - 1)]
+    }
+}
 
 /// What a hero specialised in a spell adds to the spell's value on a stack, when the spell has a
 /// rule of its own (`docs/formats/installation.md` §7.12; v9). Without one, the hero's
 /// `spell_specialty` rate scales the value (damage, Cure, Bless).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpecialistBonus {
-    /// An amount by the stack's creature level, 1 to 7 (higher levels: the last).
-    CreatureLevel([u8; SPECIALIST_LEVELS]),
+    /// An amount by the stack's creature level (higher levels: the last).
+    CreatureLevel(LevelValues),
     /// A fixed amount.
     Fixed(u16),
     /// The value becomes this total, whatever the mastery.
@@ -746,10 +784,7 @@ impl SpecialistBonus {
     /// The bonus to the value `t` on a stack of creature level `level` (at least 1).
     pub fn bonus(self, level: u8, t: u64) -> i64 {
         match self {
-            Self::CreatureLevel(values) => {
-                let i = usize::from(level.max(1) - 1).min(SPECIALIST_LEVELS - 1);
-                i64::from(values[i])
-            }
+            Self::CreatureLevel(values) => i64::from(values.at(level)),
             Self::Fixed(amount) => i64::from(amount),
             Self::Total(total) => i64::from(total) - i64::try_from(t).unwrap_or(i64::MAX),
         }
@@ -761,8 +796,9 @@ impl CanonicalHash for SpecialistBonus {
     fn hash_into(&self, h: &mut StateHasher) {
         match *self {
             Self::CreatureLevel(values) => {
+                // Without a length (ADR-0031 point 7): SoD's seven keep their hash.
                 h.write_u8(0);
-                h.write_bytes(&values);
+                h.write_bytes(values.values());
             }
             Self::Fixed(amount) => {
                 h.write_u8(1);
@@ -1825,13 +1861,20 @@ mod tests {
 
     #[test]
     fn specialist_bonuses_by_kind() {
-        let table = SpecialistBonus::CreatureLevel([3, 3, 2, 2, 1, 1, 0]);
+        let table =
+            SpecialistBonus::CreatureLevel(LevelValues::new(&[3, 3, 2, 2, 1, 1, 0]).unwrap());
         assert_eq!(table.bonus(1, 6), 3);
         assert_eq!(table.bonus(4, 6), 2);
         assert_eq!(table.bonus(7, 6), 0);
         // Level 0 counts as 1, levels above 7 as 7.
         assert_eq!(table.bonus(0, 6), 3);
         assert_eq!(table.bonus(9, 6), 0);
+        // An 8th level of its own (WoG's, CT-7); the capacity refuses a 9th and an empty table.
+        let eight = LevelValues::new(&[3, 3, 2, 2, 1, 1, 0, 5]).unwrap();
+        assert_eq!(SpecialistBonus::CreatureLevel(eight).bonus(8, 6), 5);
+        assert_eq!(eight.values().len(), MAX_SPECIALIST_LEVELS);
+        assert_eq!(LevelValues::new(&[1; MAX_SPECIALIST_LEVELS + 1]), None);
+        assert_eq!(LevelValues::new(&[]), None);
         assert_eq!(SpecialistBonus::Fixed(2).bonus(3, 5), 2);
         assert_eq!(SpecialistBonus::Total(3).bonus(3, 1), 2);
         assert_eq!(SpecialistBonus::Total(3).bonus(3, 5), -2);
@@ -1986,11 +2029,15 @@ mod tests {
                 ..base.clone()
             },
             SpellMagic {
-                specialist: Some(SpecialistBonus::CreatureLevel([3, 3, 2, 2, 1, 1, 0])),
+                specialist: Some(SpecialistBonus::CreatureLevel(
+                    LevelValues::new(&[3, 3, 2, 2, 1, 1, 0]).unwrap(),
+                )),
                 ..base.clone()
             },
             SpellMagic {
-                specialist: Some(SpecialistBonus::CreatureLevel([4, 3, 2, 1, 0, 0, 0])),
+                specialist: Some(SpecialistBonus::CreatureLevel(
+                    LevelValues::new(&[4, 3, 2, 1, 0, 0, 0]).unwrap(),
+                )),
                 ..base.clone()
             },
             SpellMagic {
