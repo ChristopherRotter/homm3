@@ -876,6 +876,29 @@ before, as category 3's handles). **Recommended (a)**: an audible part of the or
 that a player meets (unlike MCL-Q30's in-phase doubles, which add only level); (b) if the user
 finds it noise. Blocks nothing.
 
+#### MCL-Q91 — The music under the System Options' notice (E24 M5 T9b, the user's hand test)
+
+The user's hand test (`m5-notes.txt` part 1): in play the System Options button (or O) "Music is
+stopped at once, restarted later". Read: the original keeps the music playing under its dialog
+(`system_options_open` 0x41AC00, `system_options_create`, `_run` and `_proc` call nothing of the
+music but the Music Volume bar's `music_volume_apply` 0x59A1B0; the proc runs `adventure_tick`
+first; the music's own thread plays on). Play's code read for the stop: the hosted dialog's loop
+(`h3_map_client::dialogs::host`) runs the map and serves its cues and the music's queue (one second
+ahead) at every pass, at most 250 ms apart, as the main loop does; no cue fades the music there
+(`Cue::Fade` is the hand-over's cover's alone); no setting is applied (the host's settings are
+only read back); the shell's notice (`h3-client`'s `in_play`, the client lane's) touches no sound.
+The cause is not found by reading, and the sandbox has no sound device to hear it (the session's
+record has no line of that run: part 1 of the first run printed none). Found on the way: a focus
+change while a hosted dialog shows is dropped (`Window::wait` empties the focus changes at each
+pass and `dialogs::host` never reads them), so the music does not fade when the player switches
+windows with the notice open, where the original's `WM_ACTIVATEAPP` fades it everywhere. Options:
+(a) the user notes at the next hand test when the music stops (at the button's press, at the
+notice's draw, after a second) and whether the window kept the focus, play's report line `the
+host's system options hosted, … frames shown` with it; then fixed where it is; (b) besides, the
+focus changes during a hosted dialog given to the map's sound (play's: `dialogs::host` reporting
+them, the main loop's focus kept). **Built nothing.** **Recommended (a) and (b)** (b's a small
+change of play's, with T9c or the kit's fixes). Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

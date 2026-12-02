@@ -5461,6 +5461,7 @@ impl Loop {
     /// the step's ([`Loop::visited`]).
     fn visit_beside(&mut self, t: u32, direction: Direction, at: Pos, i: usize) {
         self.beside_start(t, direction, at);
+        self.visit_sound(t, Some(at));
         self.told.push(i);
         self.visiting(i);
         let finds = Arc::clone(&self.finds);
@@ -5566,6 +5567,7 @@ impl Loop {
     /// ([`Loop::visited`]'s for an object that blocks its tile), its events folded.
     fn pass_by(&mut self, t: u32, direction: Direction, next: Pos) {
         self.beside_start(t, direction, next);
+        self.visit_sound(t, Some(next));
         self.finish(t, true);
         self.idle_message(t);
     }
@@ -5574,8 +5576,10 @@ impl Loop {
     /// the mouse hidden; on one of the engine's walks (E24 M4 T4b1, design §5.14) a move onto the
     /// object's tile with no step, its points the move's (since E24 M4 T6, R5-1, a path's last
     /// node too, its walk under way: [`Loop::last_node`]); the hero lifted (the view centred on
-    /// it and drawn) and turned `direction` but left on its tile, its points spent, its slot and
-    /// the minimap drawn.
+    /// it and drawn) and turned `direction` but left on its tile, its standing group, frame 0 and
+    /// (E24 M5 T9b, design §5.42) the step sound stopped (`visit_from_neighbour` 0x480240 does
+    /// `hero_walk_end`'s work first, 0x480272 to 0x4802B3, so a path's walk to it falls silent
+    /// before its box), its points spent, its slot and the minimap drawn.
     fn beside_start(&mut self, t: u32, direction: Direction, at: Pos) {
         self.cursor.shown = false;
         self.walked = true;
@@ -5592,9 +5596,40 @@ impl Loop {
             ..hero
         });
         self.stand();
+        if let Some(sound) = &mut self.sound {
+            sound.walk_end(t);
+        }
         self.spend(t);
         self.draw_minimap();
         self.draw_slot();
+    }
+
+    /// A human's visit of the object on `at` begun (`visit_and_update` 0x4AAAA0, before
+    /// `visit_object`; E24 M5 T9b, design §5.42): its sound by the tile's class (`visit_sound`
+    /// 0x4AB410: a chest's `Chest.wav` with its box, an artifact's `Treasure.wav`, a mine's by
+    /// its guards), the tile as the mouse-over's facts hold it now with the visiting hero lifted
+    /// off its own (another hero or a boat there is what the tile records). Nothing on a tile
+    /// that is no entrance, without a tile (no hero), or without the facts (*provisional*: a
+    /// recording's without them).
+    fn visit_sound(&mut self, t: u32, at: Option<Pos>) {
+        let lifted = self.selection().map(|s| Selection { lifted: true, ..s });
+        let (Some(facts), Some(at)) = (&self.hover, at) else {
+            return;
+        };
+        let place = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
+        let Some(tile) = facts.current(place, lifted).filter(|t| t.entrance) else {
+            return;
+        };
+        // stub: MCL-STUB-25 (a mine's guards as the view's start's facts give them)
+        let guarded = tile
+            .object
+            .and_then(|o| facts.facts().contents.get(&o))
+            .is_some_and(
+                |c| matches!(c, hover::Content::Mine { guards, .. } if !guards.is_empty()),
+            );
+        if let Some(sound) = &mut self.sound {
+            sound.visit_object(t, tile.class, guarded);
+        }
     }
 
     /// The object `object` taken off the map (`remove_map_object` 0x4AABB0 between the view's
@@ -6818,6 +6853,9 @@ impl Loop {
             Some(told) => {
                 self.answers_taken += 1;
                 self.by = By::Space;
+                // The visit's sound first (`visit_and_update` 0x408E65; E24 M5 T9b), whatever
+                // the engine's revisit tells.
+                self.visit_sound(t, self.hero.map(|h| h.at));
                 if let Some(i) = told {
                     self.tell_found(t, i);
                 }
@@ -7524,6 +7562,9 @@ impl Loop {
                     dissolving.queued.append(&mut moving.queued);
                     return None;
                 }
+                // The visit of an entrance the walk ends on (`visit_and_update`, the path's
+                // 0x4080E9, a key's 0x4090A9; E24 M5 T9b): its sound first.
+                self.visit_sound(t, self.hero.map(|h| h.at));
                 // A find on its last tile told (E24 M4 T2a2): its box empties the queue.
                 if self.tell_find(t) {
                     moving.queued.clear();

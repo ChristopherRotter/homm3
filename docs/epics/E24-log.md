@@ -4565,3 +4565,15 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   (one sound's starts in one millisecond one, MCL-Q30); `Session::first_day`. Tests: the new
   `the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again`, two extended;
   the recorded hand-overs as recorded.
+- **Part 3, the walk's end's sounds and the music under System Options.** Read:
+  `visit_from_neighbour` 0x480240 whole (`hero_walk_end`'s work first), `hero_move_loop`'s and a
+  key's walk's end before `visit_and_update`, and `visit_sound` 0x4AB410 whole (new in `map.toml`:
+  a WAV by the visited tile's class on category 3, a mine's by its guards); the chest's visit and
+  `message_box` (no sound of their own); `system_options_open` and the dialog's functions (nothing
+  of the music). Found: play's visit from beside kept the step loop under its box, and no visit
+  had a sound. Built: `Loop::beside_start` stops the step sound; `Loop::visit_sound` at every human
+  visit (from beside, an entrance at a walk's end, Space's revisit) by the mouse-over's facts,
+  `Sound::visit_object`, `[map.sound]` `visits` and `guarded_mine` (MCL-STUB-25: a mine's guards
+  the view's start's). The System Options' music stop not found by reading (play's hosted dialog
+  serves the music as the main loop does): MCL-Q91, with the focus changes a hosted dialog drops.
+  Tests: four new, the tables' extended; `h3-map-view` at 100 % (lines and regions).

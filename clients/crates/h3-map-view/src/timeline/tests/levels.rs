@@ -11,6 +11,7 @@ use h3_ui::ui::State as Marked;
 
 use super::choices::chosen;
 use super::computers::hover_of;
+use super::flags::{cue_lines, sounding};
 use super::turns::{laid, started};
 use crate::levels::{self, FRAMES, LevelUp, Offer};
 use crate::reach::{Hosted, Reach, Stand};
@@ -359,6 +360,31 @@ fn a_chests_two_levels_after_its_dissolve() {
     );
     assert_eq!((morale, luck), (before.1 + 1, before.2));
     assert_eq!(l.cursor().frame, 4);
+}
+
+#[test]
+fn a_chest_s_sound_with_its_box_the_step_sound_stopped_first() {
+    // E24 M5 T9b (design §5.42; the user's hand test: the step sound looped under a chest's box
+    // at a walk's end, no chest's sound): a visit from beside does `hero_walk_end`'s work first
+    // (`visit_from_neighbour` 0x480240), then `visit_and_update` plays the class's sound
+    // (`visit_sound` 0x4AB410: `Chest.wav`) and the chest's box opens, all at 100.
+    let (mut start, actions, _, _) = levelling("level-up-twice");
+    sounding(&mut start, 101, false);
+    let mut l = run(&start, &actions, 99);
+    cue_lines(&mut l);
+    // A walk's step sound playing, as a path's walk to the chest leaves it.
+    let hero = l.hero.unwrap().at;
+    l.sound.as_mut().unwrap().walk_start(99, hero);
+    l.run(100, &actions[&100]).unwrap();
+    assert!(l.boxed.is_some());
+    assert_eq!(
+        cue_lines(&mut l),
+        [
+            "99 step horse02.wav",
+            "100 step-stop",
+            "100 effect Chest.wav"
+        ]
+    );
 }
 
 /// `level-up-twice` with the chest's experience as its answer's gain (Pandora's Box's way,

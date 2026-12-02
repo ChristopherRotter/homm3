@@ -6667,3 +6667,50 @@ had no new day's sound; does the original lower the music under them?).
   `an_attack_without_sound_or_a_turn_after_it` (the switch without sound),
   `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (`first_day`),
   `the_sounds_played_once_are_taken_in_turn_as_the_original_steps_them`.
+
+**The walk's end's visit: the step sound and the visit's sound** (the user: a chest's box at a
+walk's end opened with the horse's step sound looping until the box closed, and no "treasure
+found" sound).
+- **Read:** `visit_from_neighbour` 0x480240 whole: it starts with `hero_walk_end`'s work inlined
+  (0x480272 to 0x4802B3: the standing group, frame 0, the step sound stopped, both step-sound
+  globals 0, +0x204 0), then centres and draws the view, takes the points and runs the guard test;
+  `hero_move_loop`'s end (`hero_walk_end` 0x4080D2, then `visit_and_update` 0x4080E9 of the object
+  the last step returned) and a key's (0x40909B, 0x4090A9); `visit_and_update`'s start; the call
+  there before `visit_object`, `visit_sound` 0x4AB410 (*provisional* name), whole: a switch on the
+  visited tile's class names a WAV played by `play_sound_async` on category 3 (`Chest.wav` 82 and
+  101, `Treasure.wav` 5 and 86, a mine `flagmine.wav`, `mystery.wav` while its army holds creatures,
+  20 more groups; a resource, a monster, a town, a hero, a boat, an event or a scroll none: the
+  map's entry); `visit_treasure_chest` 0x4A6520 and `chest_gold_or_experience` 0x4A6440 (no sound of
+  their own before the box; the pickup's with the dissolve after it, as built); `message_box`
+  0x4F6570's callees (no sound).
+- **What play did:** a path's walk to an object visited from beside (a chest, a pile, an artifact,
+  a monster's offer, a guarded pile's question) opened its box with the step loop still playing:
+  its last node takes no step, so no step's end stopped it, and the view's walk's end
+  (`Loop::finish`) comes after the visit. No visit had a sound. An entrance at a walk's end (a
+  mine) had its step sound stopped by the last step already.
+- **Built:** `Loop::beside_start` stops the step sound as `visit_from_neighbour` does (every visit
+  from beside: `visit_beside`, `pass_by`). `Loop::visit_sound` at each human visit (from beside, an
+  entrance at a walk's or a key's step's end after `finish`, Space's hosted revisit), before the
+  visit's boxes: the tile's class from the mouse-over's facts with the visiting hero lifted
+  (`Hover::current`: another hero or a boat there is what the tile records), a mine's guards from
+  the facts' contents (`MCL-STUB-25`: the view's start's), cued by `Sound::visit_object` as a
+  `Cue::Effect` from the tables' new `[map.sound]` `visits` and `guarded_mine` (the 23 names
+  decoded with the effects). Nothing without the facts (*provisional*). Heard now: the step loop
+  stops at the chest, `Chest.wav` with its box, its pickup's sound at its removal.
+- **Moves nothing recorded:** no sound run visits an object with a sound (`seat-human-hero` a hero,
+  `seat-human-town` a town; the rest no visit); no frame changes; a silent sequence's cues log
+  gains the visits' lines. The window decodes 118 clips (was 96). Tests:
+  `a_chest_s_sound_with_its_box_the_step_sound_stopped_first`,
+  `a_mine_s_sound_at_the_step_s_end_before_its_box_by_its_guards`,
+  `a_visit_s_sound_needs_an_entrance_the_facts_and_the_sound`,
+  `a_visit_plays_its_class_s_sound_once`; the tables' tests extended.
+
+**The music under the System Options' notice** (the user: "Music is stopped at once, restarted
+later"). Read: the original keeps the music under its dialog (`system_options_open` 0x41AC00 and
+`system_options_create`, `_run`, `_proc` call nothing of the music but the Music Volume bar's
+`music_volume_apply` 0x59A1B0; the proc runs `adventure_tick` first). Play's hosted dialog
+(`dialogs::host`) serves the map's cues and the music's queue (a second ahead) at every pass, at
+most 250 ms apart, as the main loop; `Cue::Fade` is the cover's alone; the host's settings are only
+read back; the shell's notice touches no sound. Not found by reading and not heard here (no sound
+device): MCL-Q91, with a gap found on the way (a focus change during a hosted dialog dropped:
+`Window::wait` empties them each pass, `dialogs::host` never reads them). Nothing built.
