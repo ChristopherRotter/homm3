@@ -606,6 +606,15 @@ the fixtures' switch (game state hash **v44**: the victory's tag, goal code and 
 loss's tag and code; each latch as an option); `GameState::victory`, `loss` public. The view and
 its wire are T10a2b's (decision 44).
 
+*As built (T10a2b):* `GameObservation::conditions`, an `h3_game::ConditionsView` (`VictoryView`,
+`GoalView`, `LossView`: the state's types with a hero as `Option<HeroTypeId>`, the record's type,
+and goal 7 as `GoalView::Monster` with no field; always a type, the build dropping a goal or loss
+that names no placed hero), from `conditions::view` on the state's `victory` and `loss` alone, so
+no latch can reach it; the same for every viewer. The wire (protocol **v95**):
+`wire::game::Conditions` with `Victory`, `Goal`, `Loss` (handles and ids as `u16`, every variant
+a struct, as `Month`); no event, the fold keeping the snapshot's (`tests/game_fold.rs`' part "the
+conditions").
+
 ## Part F — the tests and the verdict
 
 ### 26. The moments (decision 36; GAM-VIC-004 to -014, GAM-LOS-001 to -003)

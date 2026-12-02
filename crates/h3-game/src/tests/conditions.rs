@@ -4,18 +4,20 @@
 //! past the setup's, a hero past its placed heroes or a monster that is no wandering monster;
 //! the build refuses such a setup before anything is drawn. Since E10 T10a2 (§24, §25) the build
 //! settles them (the standard flag, the drops, the victory's artifact out of the draws) and the
-//! state keeps and hashes them with their latches.
+//! state keeps and hashes them with their latches; since T10a2b every viewer sees them, a hero by
+//! its type and a goal's monster by nothing.
 
 use h3_adventure::{Holds, MonsterSetup, ObjectSetup, Scenery, TileMask};
-use h3_content::ResourceId;
+use h3_content::{HeroTypeId, ResourceId};
 use h3_contracts::TownId;
 use h3_kernel::hash::hash_of;
 
 use super::markets::market_rules;
 use super::rewards::reward_at;
 use super::*;
-use crate::conditions::{Conditions, check, victory_artifact};
+use crate::conditions::{Conditions, check, victory_artifact, view};
 use crate::town::tests::{towns_rules, towns_setup};
+use crate::{ConditionsView, GoalView, LossView, VictoryView};
 
 const GOLD: ResourceId = ResourceId::from_raw(0);
 const BOOK: ArtifactTypeId = ArtifactTypeId::from_raw(0);
@@ -448,4 +450,166 @@ fn every_settled_condition_and_latch_hashes_apart() {
     hashes.sort_unstable();
     hashes.dedup();
     assert_eq!(hashes.len(), count);
+}
+
+// covers: GAM-VIC-001
+#[test]
+fn the_view_names_every_goal_and_loss_as_settled_a_hero_by_its_type_a_monster_by_nothing() {
+    let town = TownId::new(1);
+    let hero = HeroId::new(1);
+    let ninth = HeroTypeId::from_raw(9);
+    // Hero 1 is of type 9; no other hero has a type.
+    let hero_type = |h: HeroId| (h == hero).then_some(ninth);
+    let goals = [
+        (Goal::Artifact(BOOK), GoalView::Artifact(BOOK)),
+        (
+            Goal::Creatures {
+                creature: GOG,
+                count: 500,
+            },
+            GoalView::Creatures {
+                creature: GOG,
+                count: 500,
+            },
+        ),
+        (
+            Goal::Resources {
+                resource: GOLD,
+                amount: 50,
+            },
+            GoalView::Resources {
+                resource: GOLD,
+                amount: 50,
+            },
+        ),
+        (
+            Goal::Upgrade {
+                town,
+                hall: 2,
+                fort: 1,
+            },
+            GoalView::Upgrade {
+                town,
+                hall: 2,
+                fort: 1,
+            },
+        ),
+        (Goal::Grail { town: None }, GoalView::Grail { town: None }),
+        (
+            Goal::Grail { town: Some(town) },
+            GoalView::Grail { town: Some(town) },
+        ),
+        (Goal::Hero(Some(hero)), GoalView::Hero(Some(ninth))),
+        (Goal::Hero(None), GoalView::Hero(None)),
+        (Goal::Capture(town), GoalView::Capture(town)),
+        (Goal::Monster(Some(2)), GoalView::Monster),
+        (Goal::Monster(None), GoalView::Monster),
+        (Goal::Dwellings, GoalView::Dwellings),
+        (Goal::Mines, GoalView::Mines),
+        (
+            Goal::Transport {
+                artifact: BOOK,
+                town,
+            },
+            GoalView::Transport {
+                artifact: BOOK,
+                town,
+            },
+        ),
+    ];
+    for (goal, seen) in goals {
+        for (standard_also, computers_too) in [(true, false), (false, true)] {
+            let victory = Victory::Special {
+                goal,
+                standard_also,
+                computers_too,
+            };
+            assert_eq!(
+                view(victory, Loss::Standard, hero_type),
+                ConditionsView {
+                    victory: VictoryView::Special {
+                        goal: seen,
+                        standard_also,
+                        computers_too,
+                    },
+                    loss: LossView::Standard,
+                },
+                "{goal:?}"
+            );
+        }
+    }
+    let losses = [
+        (Loss::Standard, LossView::Standard),
+        (Loss::Town(town), LossView::Town(town)),
+        (Loss::Hero(Some(hero)), LossView::Hero(Some(ninth))),
+        (Loss::Hero(None), LossView::Hero(None)),
+        (Loss::Time { days: 60 }, LossView::Time { days: 60 }),
+    ];
+    for (loss, seen) in losses {
+        assert_eq!(
+            view(Victory::Standard, loss, hero_type),
+            ConditionsView {
+                victory: VictoryView::Standard,
+                loss: seen,
+            },
+            "{loss:?}"
+        );
+    }
+}
+
+// covers: GAM-VIC-001
+#[test]
+fn every_viewer_sees_the_settled_conditions_the_heroes_by_their_types() {
+    let rules = towns_rules();
+    let observed = |setup: &GameSetup| {
+        let state = GameState::new(&rules, setup, 5).unwrap();
+        let types = [0, 1].map(|h| state.hero(HeroId::new(h)).map(|d| d.hero_type));
+        let views = [0, 1].map(|p| observe(&state, &rules, Viewer::Player(PlayerId::new(p))));
+        assert_eq!(views[0].conditions, views[1].conditions);
+        (views[0].conditions, types)
+    };
+    // The standard ones by default.
+    let standard = observed(&towns_setup(&rules)).0;
+    assert_eq!(standard, ConditionsView::default());
+    // Red human, blue a computer: blue's hero is the goal (its standard flag set by the build,
+    // GAM-VIC-002), red's the loss; both kept, each named by its type.
+    let setup = GameSetup {
+        victory: Victory::Special {
+            goal: Goal::Hero(Some(HeroId::new(1))),
+            standard_also: false,
+            computers_too: true,
+        },
+        loss: Loss::Hero(Some(HeroId::new(0))),
+        ..seated(&rules, (true, 0), (false, 1))
+    };
+    let (seen, [red, blue]) = observed(&setup);
+    assert!(red.is_some() && blue.is_some());
+    assert_eq!(
+        seen,
+        ConditionsView {
+            victory: VictoryView::Special {
+                goal: GoalView::Hero(blue),
+                standard_also: true,
+                computers_too: true,
+            },
+            loss: LossView::Hero(red),
+        }
+    );
+    // A goal's monster by nothing; the days.
+    let setup = GameSetup {
+        victory: special(Goal::Monster(Some(2))),
+        loss: Loss::Time { days: 30 },
+        ..seated(&rules, (true, 0), (false, 1))
+    };
+    assert_eq!(
+        observed(&setup).0,
+        ConditionsView {
+            victory: VictoryView::Special {
+                goal: GoalView::Monster,
+                standard_also: true,
+                computers_too: false,
+            },
+            loss: LossView::Time { days: 30 },
+        }
+    );
 }

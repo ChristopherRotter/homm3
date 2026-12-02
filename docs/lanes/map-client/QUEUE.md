@@ -75,6 +75,12 @@ whole by the user, a monster's word folded in) done 2026-12-02.
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`; **for your planning;
+  nothing to do now**): protocol v95: `GameObservation::conditions` (`wire::game::Conditions`):
+  the scenario's settled victory and loss, public, never changed by an event (the fold keeps the
+  snapshot's); a hero by its type, a goal's monster by nothing. The end messages' values (E27
+  §5.2) from it once T10b1 tells the end's reasons.
+
 - 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
   review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives
   each play view's start the lent window's pointer (`h3_sdl::Window::pointer`, new in `h3-sdl`:

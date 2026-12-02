@@ -859,3 +859,33 @@ the server lane's `h3-server/src/tests/record.rs` literals (the user's consent).
 - **Found, not this task's:** `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed on a random
   case (other guild slots under another seed) that fails the same on `master`'s code: the case
   left uncommitted, the lane's inbox has it.
+
+### Increment 2, round 3: T10a2b, the conditions' view and its wire (2026-12-02, `adventure/e10-t10a2b`, `cross-lane`)
+
+**Baseline:** `master` f6a6c12 (T10a2a's #1330 merged; CI's run on its code stood for the setup's
+baseline, only the light gates run). The user's computer was connected at the start: staged
+`Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the four LODs, the DLLs, `maps.tar`,
+`extracted.tar`. The cut was decision 44's; `cross-lane` for `h3-protocol` (the server lane's
+mapping, decision 42) and the client lane's `h3-view` test literal of a wire observation.
+
+- **Built:** `h3_game::ConditionsView` (`VictoryView`, `GoalView`, `LossView`) and
+  `conditions::view` on the state's settled `victory` and `loss` (the latches never passed in):
+  every field as the state holds it, a hero (goal 5, loss 1) as its record's `HeroTypeId` (an
+  `Option`, always one after the settling), goal 7 as `GoalView::Monster` with no field (no
+  object index, no tile); `GameObservation::conditions`, the same for every viewer. GAM-VIC-001
+  amended (the view). No new rule id.
+- **The wire** (protocol **v95**, `lib.rs`' line): `wire::game::Conditions { victory, loss }`,
+  `Victory`, `Goal`, `Loss` (handles and ids `u16`, every variant a struct, as `Month`),
+  `GameObservation::conditions`; `map::game::conditions_view`. No event: the conditions never change
+  after the build, so the fold keeps the snapshot's (`tests/game_fold.rs`' part "the conditions",
+  no stub).
+- **Tests:** `h3-game`'s `tests/conditions.rs`: every goal and loss through the view with both
+  flag pairs (a hero by its type, none without one, a monster by nothing); a built game's views
+  for both players equal, the standard ones by default, goal 5 and loss 1 by their records' types
+  with the build's flag, goal 7 and the time. `h3-protocol`'s `tests/game.rs`: every goal and loss
+  maps back and round-trips (`conditions_back`), the JSON's form; `every_game_part` with a
+  transport and the time; the fold's part over the golden replays. `h3-map`'s census
+  (`original_data`, `built_conditions`): the first player's view shows the settled kinds and names
+  each of the seven settled heroes by its record's type. The client lane's `h3-view`
+  `game_record` test builds its snapshot with the standard conditions.
+
