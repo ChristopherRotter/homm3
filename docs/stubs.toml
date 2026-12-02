@@ -367,6 +367,12 @@ where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
 reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there"
 epic   = "E09"
 
+[[stub]]
+id     = "TWN-STUB-24"
+where  = "crates/h3-game/src/town/income.rs::add_income"
+reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and, from T68b, the Mystic Pond's resource (TWN-PND-001) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
+epic   = "E09"
+
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]

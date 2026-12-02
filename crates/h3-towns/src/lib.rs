@@ -10,7 +10,8 @@
 //! So far: the ruleset part ([`TownRuleset`], its compiler and canonical hash; E09 T5a1), the
 //! buildings' ids and sets, a town's record ([`Town`], [`TownStatic`]) and the store of towns
 //! ([`Towns`]) with its canonical hash (E09 T6a), the derivations over a town and the part (E09
-//! T6b): the hall and the day's income ([`hall_level`], [`daily_income`]), the siege's facts
+//! T6b): the hall and the day's income ([`hall_level`], [`daily_income`]; E09 T68a the Treasury's
+//! gold, [`treasury_gold`]), the siege's facts
 //! ([`fort_level`], [`siege`], [`siege_obstacles`], [`defender_bonus`]), the reveal, the Tavern
 //! and the Capitol's limit with the store's first write ([`reveal`], [`has_tavern`],
 //! [`Towns::apply_capitol_limit`]), and the two version constants; the town's setup at the
@@ -94,7 +95,7 @@ pub use guild::{
 pub use h3_contracts::Moat;
 /// The primary skill a building's [`VisitPrimary`] gives (the hero model's, `h3-heroes`).
 pub use h3_heroes::PrimarySkill;
-pub use income::{daily_income, hall_level};
+pub use income::{daily_income, hall_level, treasury_gold};
 pub use market::{TownMarket, check_market, marketplaces};
 pub use portal::{has_portal, summon};
 pub use record::{CREATURE_INDEXES, MAX_AVAILABLE, Summoned, Town, TownEvent, TownStatic};
