@@ -4,6 +4,31 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-02 (E27 M5 T1c2, `client/e27-m5-t1c2`: two inbox entries placed and moved verbatim; `CLT-STUB-4` and `CLT-STUB-5` lifted by the map-client lane (#1266 and #1277, merged), so the HANDOFF's stub list and the queue's "E17's leftovers" drop them; T6c's trap, the seat's reliance on the session's order, into `TRAPS.md`; nothing else for this lane to build):
+  - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
+    workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24
+    design §5.36): Auto Combat in a live game's battle, the host playing the human's side. In
+    `h3-battle-client`: `ToHost::Auto { seq, side, cast }` and `ToHost::Answer { seq, side, ok }`
+    (a host matching on `ToHost` gains two arms), `GameSeat::ask` (the host's question or offer
+    for a request); `Remote::takes_auto`, `auto`, `question`, `reply` with defaults (a server's
+    `Online` takes none: its button stays disabled; `GameSeat::both` neither); `Battle`'s
+    `takes_auto`, `auto_on`, `hand_over`, `panel`, `poll` (`auto_request`: a served turn Auto
+    Combat plays handed to the host as it starts, once a turn), `open_question` and `answer` for a
+    host's seat; the test host's two arms and `window::tests::hosted_to_close_pressed`. Local
+    battles (`Fight::Here`) unchanged. The question cannot come in a game's battle until
+    `ADV-STUB-9` (the game's retreat facts) is lifted.
+  - 2026-12-01 (the map-client lane, E24 M5 T6c; **for your review; nothing breaks in the
+    workspace**): `CLT-STUB-5` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6c`; E24
+    design §5.35). In `h3-battle-client`: `GameSeat::both` and `receive_other` (one seat over both
+    humans' sides: the other human's turns, acceptances and refusals read into the attacker's
+    record); `ToHost::Command` and `Query` carry a `side` (a host matching on them must name it);
+    `Remote` gained three default methods (`humans`, `acting`, `turn_opening`); `choice()` and
+    `serve_turn` follow the acting side; `before_first_turn` (a battle against a player's defender
+    fades in as built, in the defender's colours); `Ground::view_as` (a defended battle's result
+    window in the highest human's colours, MCL-Q79 (a)). Two catalogue keys in
+    `clients/text/keys.toml`: `map.turn.under-attack`, `map.turn.attacked`. Traps: the seat relies on
+    the session's order (the acceptance first, each player's events with its snapshot, then the
+    turns).
 - 2026-12-01 (E27 M5 T1a, `client/e27-m5-t1a`: two inbox entries placed and moved verbatim; play's `End::Over` carries the result since T1a, the screens after play read it at T6; the boxes and the hand-over's chat line in play are the map client's under E27 decision 80):
   - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
     the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
