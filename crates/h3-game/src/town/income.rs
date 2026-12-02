@@ -50,16 +50,18 @@ pub(crate) fn add_income(
     });
     for town in owned {
         let daily = h3_towns::daily_income(town, part);
-        let pond = town.pond().filter(|_| week_start);
         for (resource, entry) in income.iter_mut().enumerate() {
             let amount = daily
                 .iter()
                 .find(|(r, _)| r.index() == resource)
                 .map_or(0, |&(_, amount)| amount);
-            let drawn = pond
-                .filter(|p| p.resource.index() == resource)
-                .map_or(0, |p| u32::from(p.amount));
-            *entry = entry.saturating_add(amount).saturating_add(drawn);
+            *entry = entry.saturating_add(amount);
+        }
+        let pond = town.pond().filter(|_| week_start);
+        if let Some((entry, amount)) =
+            pond.and_then(|p| income.get_mut(p.resource.index()).map(|e| (e, p.amount)))
+        {
+            *entry = entry.saturating_add(u32::from(amount));
         }
         if let Some((at, held)) = gold {
             let entry = &mut income[at];

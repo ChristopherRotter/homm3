@@ -9,7 +9,6 @@
 use h3_content::ResourceId;
 use h3_kernel::Rng;
 
-use crate::derive::Roles;
 use crate::record::Town;
 use crate::ruleset::TownRuleset;
 
@@ -24,9 +23,10 @@ pub struct PondDraw {
 }
 
 /// Whether `town` has ever built a building of role `pond` (TWN-PND-001: the original tests the
-/// every-built set, so the Fountain of Fortune superseding the Pond keeps it drawing).
+/// every-built set, so the Fountain of Fortune superseding the Pond keeps it drawing); one test of
+/// the part's derived set (the week's draw asks it of every town: `bench-check`'s day starts).
 pub fn has_pond(town: &Town, part: &TownRuleset) -> bool {
-    Roles::of(town, part).built_roles().any(|(_, r)| r.pond)
+    town.built().intersects(part.ponds(town.faction()))
 }
 
 /// `town`'s Pond's week (TWN-PND-001; design §126): for a town with a Pond ever built
@@ -69,9 +69,7 @@ mod tests {
         let mut seen = [[false; 5]; 2];
         for _ in 0..200 {
             let drawn = draw_pond(&town(&[MYSTIC_POND]), &part, &mut rng);
-            let Some(PondDraw { resource, amount }) = drawn else {
-                panic!("a Pond draws");
-            };
+            let PondDraw { resource, amount } = drawn.unwrap();
             assert!(resource == WOOD || resource == ORE, "{resource:?}");
             assert!((1..=4).contains(&amount), "{amount}");
             seen[usize::from(resource == ORE)][usize::from(amount)] = true;
