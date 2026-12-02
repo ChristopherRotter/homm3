@@ -18,7 +18,9 @@
 //! opt-in record of the turn's events (`super::trace`, [`Memory::record`]), beside the kept plans,
 //! which no encoding, hash or comparison reads. Since T3a the errand in progress
 //! (`super::errand::Errand`, CPU-TRN-006): a payment with trades, a run's purchases or a
-//! formation, spanning calls as the walk does.
+//! formation, spanning calls as the walk does. Since T3b the reach fold in progress at the turn's
+//! start and middle (`super::defence::Fold`, CPU-TWN-006: the enemies' searches and the defence
+//! fold's place), the two passes' new neighbours, and the join without room among the errands.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -27,6 +29,7 @@ use h3_adventure::{HeroOnMap, Pos};
 use h3_contracts::{HeroId, TownId};
 use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
+use super::defence::Fold;
 use super::errand::Errand;
 use super::plan::Danger;
 use super::spells::SpellGains;
@@ -39,8 +42,9 @@ use super::walk::Walk;
 /// turn's frame; v2 (T2d): its start's records; v3 (T2e): the heroes' spell gains beside their
 /// experience weights; v4 (T2f): the artifacts' mean after the mean weight; v5 (T2i): the heroes'
 /// kept plans after the turn; v6 (T2j): the selection with its danger map, the points overlay and
-/// the walk after the record; v7 (T3a): the errand after the walk.
-pub const MEMORY_ENCODING_VERSION: u32 = 7;
+/// the walk after the record; v7 (T3a): the errand after the walk; v8 (T3b): the passes of the
+/// start and the middle, the reach fold after the errand, the errands' join, group and close.
+pub const MEMORY_ENCODING_VERSION: u32 = 8;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -148,6 +152,9 @@ pub(super) struct Turn {
     pub(super) walk: Option<Walk>,
     /// The errand in progress (CPU-TRN-006), resumed first.
     pub(super) errand: Option<Errand>,
+    /// The reach fold of the start or the middle in progress (CPU-TWN-006): its searches, kept
+    /// for the threat fold after the defence fold, and the defence fold's place.
+    pub(super) fold: Option<Fold>,
 }
 
 /// The most tiles a danger map the decoding accepts has (2^20, 4 MiB: a map of 724 × 724 on two
@@ -167,12 +174,16 @@ pub(super) fn points(spent: &[(HeroId, u32)], hero: &HeroOnMap) -> u32 {
     hero.movement.saturating_sub(less)
 }
 
-/// A turn's pass (survey §1.1): the first pass of heroes, then after the middle the second, then
-/// the end.
+/// A turn's pass (survey §1.1): the start's folds, the first pass of heroes, the middle's folds,
+/// the second pass, the end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Pass {
+    /// The turn's start (step 3): its defence fold, then its records (CPU-STA-001, CPU-TWN-006).
+    Start,
     /// The first pass of heroes (step 5).
     First,
+    /// The middle (step 6): its defence fold, then its threat fold (CPU-TWN-006, CPU-STA-004).
+    Middle,
     /// The second pass, after the middle (step 7).
     Second,
     /// The end (step 8): the turn ends.
@@ -183,18 +194,22 @@ impl Pass {
     /// The pass's code in the encoding.
     const fn code(self) -> u8 {
         match self {
-            Self::First => 0,
-            Self::Second => 1,
-            Self::Over => 2,
+            Self::Start => 0,
+            Self::First => 1,
+            Self::Middle => 2,
+            Self::Second => 3,
+            Self::Over => 4,
         }
     }
 
     /// The pass of `code`, if it is one's.
     const fn of_code(code: u8) -> Option<Self> {
         match code {
-            0 => Some(Self::First),
-            1 => Some(Self::Second),
-            2 => Some(Self::Over),
+            0 => Some(Self::Start),
+            1 => Some(Self::First),
+            2 => Some(Self::Middle),
+            3 => Some(Self::Second),
+            4 => Some(Self::Over),
             _ => None,
         }
     }
@@ -259,11 +274,6 @@ impl Memory {
         core::mem::take(&mut self.plans.1.events)
     }
 
-    /// Whether the memory holds the turn of `day` (the frame's start test, for the record).
-    pub(super) fn plays(&self, day: u32) -> bool {
-        self.turn.as_ref().is_some_and(|turn| turn.day == day)
-    }
-
     /// The frame of the turn of `day`, if the memory holds it (no turn started).
     pub(super) fn today(&mut self, day: u32) -> Option<&mut Turn> {
         self.turn.as_mut().filter(|turn| turn.day == day)
@@ -271,26 +281,27 @@ impl Memory {
 
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`
     /// when the memory holds another day's or none (the computer's turn start, survey §1.5: every
-    /// done mark and must-go cleared, the plans of the heroes `owns` refuses dropped).
+    /// done mark and must-go cleared, the plans of the heroes `owns` refuses dropped), given the
+    /// last turn's record, if one: the original's record lives on until the start recomputes it.
     pub(super) fn turn_of(
         &mut self,
         day: u32,
-        start: impl FnOnce() -> Turn,
+        start: impl FnOnce(Option<Record>) -> Turn,
         owns: impl Fn(HeroId) -> bool,
     ) -> (&mut Turn, &mut Plans) {
-        let turn = match self.turn.take().filter(|turn| turn.day == day) {
-            Some(turn) => turn,
-            None => {
+        let turn = match self.turn.take() {
+            Some(turn) if turn.day == day => turn,
+            last => {
                 self.plans.start(owns);
-                start()
+                start(last.map(|turn| turn.record))
             }
         };
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v7, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
-    /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the first, 1 the
-    /// second, 2 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
+    /// The canonical encoding (v8, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the start, 1 the
+    /// first, 2 the middle, 3 the second, 4 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
     /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
     /// then the start's record: the Eye value (i32), the number of resources (u32) and per
     /// resource the reserve, then the means, then the demand (i32 each), the rate's row (u8, 1 to
@@ -303,8 +314,9 @@ impl Memory {
     /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
     /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
-    /// (u8 0 none, else 1 and the walk, `Walk::encode`) and the errand (u8 0 none, else 1 and the
-    /// errand, `Errand::encode`); last the kept plans, their number (u32)
+    /// (u8 0 none, else 1 and the walk, `Walk::encode`), the errand (u8 0 none, else 1 and the
+    /// errand, `Errand::encode`) and the reach fold (u8 0 none, else 1 and the fold,
+    /// `Fold::encode`); last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
@@ -465,6 +477,11 @@ impl Reader<'_> {
         } else {
             None
         };
+        let fold = if self.flag()? {
+            Some(Fold::decode(self)?)
+        } else {
+            None
+        };
         Some(Turn {
             day,
             pass,
@@ -476,6 +493,7 @@ impl Reader<'_> {
             spent,
             walk,
             errand,
+            fold,
         })
     }
 
@@ -674,4 +692,6 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     turn.walk.iter().for_each(|walk| walk.encode(out));
     out.push(u8::from(turn.errand.is_some()));
     turn.errand.iter().for_each(|errand| errand.encode(out));
+    out.push(u8::from(turn.fold.is_some()));
+    turn.fold.iter().for_each(|fold| fold.encode(out));
 }

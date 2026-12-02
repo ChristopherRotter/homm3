@@ -9,12 +9,17 @@
 //! (`super::walk`, CPU-WLK-001), a walk spanning calls: the frame resumes a walk in progress first.
 //! After a walk the hero is not done: it is picked again while it has points (survey §1.2). Every
 //! read of a hero's points goes through the turn's overlay (CPU-WLK-011). Since T3a an errand in
-//! progress (`super::errand`, CPU-TRN-006: a payment, a run, a formation) is resumed before all
-//! of it ([`errand`], asked by [`super::choose`] before an open decision's answer too).
+//! progress (`super::errand`, CPU-TRN-006: a payment, a run, a formation, a join) is resumed
+//! before all of it ([`errand`], asked by [`super::choose`] before an open decision's answer too).
+//! Since T3b the start and the middle fold the enemies' reach twice (`super::defence`,
+//! CPU-TWN-006: the defence recruits as errands, then the threat fold; [`Pass::Start`],
+//! [`Pass::Middle`]) and an open army dialog is answered by the join without room ([`join`],
+//! CPU-ARM-008).
 //!
-//! What the frame calls and the engine or E31 has not built yet is stubbed: the middle
-//! (`AI-STUB-3`, increment 3; the start's records since T2d, `super::start`), the town visit
-//! (`AI-STUB-4`, increment 3) and the patrol (`AI-STUB-5`: no patrol in the game state).
+//! What the frame calls and the engine or E31 has not built yet is stubbed: the middle's rest
+//! after its folds (`AI-STUB-3`, increment 3; the start's records since T2d, `super::start`), the
+//! town visit (`AI-STUB-4`, increment 3) and the patrol (`AI-STUB-5`: no patrol in the game
+//! state).
 
 use alloc::vec::Vec;
 
@@ -25,13 +30,17 @@ use h3_heroes::HeroDetails;
 use h3_kernel::Rng;
 use h3_towns::{TownCommand, TownHeroChange};
 
+use super::armies::join::Join;
 use super::artifacts::Valued;
-use super::errand;
+use super::defence::Fold;
+use super::errand::{self, Errand, Routine};
 use super::fight::Fighter;
 use super::memory::{Memory, Pass, Plans, Turn};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::spells;
+use super::start::{self, Record};
 use super::trace::{self, TraceEvent};
+use super::trades;
 use super::walk::{self, Ctx, Resumed, Walk};
 use crate::{GameCommand, GameRuleset, GameState};
 
@@ -40,12 +49,13 @@ use crate::{GameCommand, GameRuleset, GameState};
 /// town part's `most_heroes`, refuses the move too: [`h3_adventure::AdventureState::town_hero_moves`]).
 const HEROES_SENT_OUT_BELOW: usize = 8;
 
-/// The command of `player`'s turn now, its frame in `memory`: the walk in progress's next command
-/// (CPU-WLK-001), a hero's garrison step or a garrison hero sent out, else, once both passes find
-/// no hero, `EndTurn` (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts
-/// anew ([`start`]), the kept plans of the heroes `player` no longer owns (on the map or in a
-/// town's garrison) dropped. The frame draws nothing (survey §1.1); the planning and the walk's
-/// replans draw from `rng` (T2i).
+/// The command of `player`'s turn now, its frame in `memory`: the start's or the middle's defence
+/// recruits ([`fold`], CPU-TWN-006), the walk in progress's next command (CPU-WLK-001), a hero's
+/// garrison step or a garrison hero sent out, else, once both passes find no hero, `EndTurn`
+/// (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts anew ([`start`]),
+/// the kept plans of the heroes `player` no longer owns (on the map or in a town's garrison)
+/// dropped. The frame draws nothing (survey §1.1); the planning and the walk's replans draw from
+/// `rng` (T2i).
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
@@ -60,12 +70,17 @@ pub(super) fn step(
         let held = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
         on_map.chain(held).any(|h| h.id == hero)
     };
-    let fresh = !memory.plays(state.day());
-    let (turn, plans) = memory.turn_of(state.day(), || start(state, rules, player), owns);
-    if fresh {
-        plans.trace(|_| trace::start(turn, rules));
-    }
+    let (turn, plans) = memory.turn_of(state.day(), |last| start(state, rules, player, last), owns);
     loop {
+        if matches!(turn.pass, Pass::Start | Pass::Middle) {
+            if let Some(command) = fold(state, rules, player, turn) {
+                return command;
+            }
+            if turn.pass == Pass::First {
+                plans.trace(|_| trace::start(turn, rules));
+            }
+            continue;
+        }
         if let Some(walk) = turn.walk.take() {
             let mut ctx = Ctx {
                 state,
@@ -111,8 +126,7 @@ pub(super) fn step(
             }
             Pick::None if pass == Pass::First => {
                 plans.trace(|_| TraceEvent::Middle);
-                middle(state, player, turn);
-                turn.pass = Pass::Second;
+                middle(state, rules, player, turn);
             }
             Pick::None => turn.pass = Pass::Over,
         }
@@ -146,30 +160,112 @@ pub(super) fn errand(
 }
 
 /// The turn's start (`ai_turn_start` 0x4297C0, survey §1.5; CPU-TRN-002): no hero done (every
-/// hero's and garrison hero's +0x11C cleared), the first pass, the turn's flag ([`turn_flag`])
-/// and since T2d the start's records ([`super::start::record`], CPU-STA-001); no hero selected
-/// (the last pass ended with none), no points overlaid, no walk.
-fn start(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Turn {
+/// hero's and garrison hero's +0x11C cleared), the turn's flag ([`turn_flag`]), its reach folds
+/// ([`Pass::Start`]: since T3b the enemies' searches, `super::start::reaches`, folded first for
+/// the defence recruits, [`fold`]) and, once they are done, the start's records
+/// ([`super::start::recorded`], CPU-STA-001); meanwhile the record is the last turn's, which the
+/// recruits' trades read and write as the original's record (the reserve, the means and the
+/// demand of its last computation; a memory with no last turn holds the original's zeros, with
+/// the rate's first row); no hero selected (the last pass ended with none), no points overlaid,
+/// no walk.
+fn start(state: &GameState, rules: &GameRuleset, player: PlayerId, last: Option<Record>) -> Turn {
     Turn {
         day: state.day(),
-        pass: Pass::First,
+        pass: Pass::Start,
         flag: turn_flag(state, player),
         next: None,
         asleep: Vec::new(),
-        record: super::start::record(state, rules, player),
+        record: last.unwrap_or(Record {
+            markets: 1,
+            ..Record::default()
+        }),
         selected: None,
         spent: Vec::new(),
         walk: None,
         errand: None,
+        fold: Some(Fold::new(start::reaches(state, rules, player))),
     }
 }
 
-/// The middle between the passes (`ai_turn_middle` 0x428DD0, survey §1.5): after it the turn's
-/// flag is set again as at the start (`ai_player_turn` 0x525FD5), so a reveal of the first pass
-/// that cleared it counts again in the second.
-fn middle(state: &GameState, player: PlayerId, turn: &mut Turn) {
-    // stub: AI-STUB-3
-    turn.flag = turn_flag(state, player);
+/// The reach folds of the start or the middle in progress (CPU-TWN-006; `ai_enemy_reach_fold`
+/// 0x4280E0 twice): the defence fold's next town's recruits as an errand, its first command;
+/// once the defence fold is over, the threat fold on the same searches: at the start the whole
+/// start's records ([`super::start::recorded`]) and the first pass; in the middle the threats
+/// and the towns' counts, the rest of the middle (`AI-STUB-3`), the turn's flag set again as at
+/// the start (`ai_player_turn` 0x525FD5: a reveal of the first pass that cleared it counts again
+/// in the second) and the second pass.
+// rule: CPU-TWN-006
+fn fold(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    turn: &mut Turn,
+) -> Option<GameCommand> {
+    let mut fold = turn.fold.take().unwrap_or_default();
+    let mut ctx = errand::Ctx {
+        state,
+        rules,
+        player,
+        record: &mut turn.record,
+    };
+    if let Some((errand, command)) = fold.defend(&mut ctx) {
+        turn.fold = Some(fold);
+        turn.errand = Some(errand);
+        return Some(command);
+    }
+    if turn.pass == Pass::Start {
+        turn.record = start::recorded(state, rules, player, &fold.reaches);
+        turn.pass = Pass::First;
+    } else {
+        let (threats, towns) = start::threats(state, rules, player, &fold.reaches);
+        turn.record.threats = threats;
+        turn.record.towns = towns;
+        // stub: AI-STUB-3
+        turn.flag = turn_flag(state, player);
+        turn.pass = Pass::Second;
+    }
+    None
+}
+
+/// The middle between the passes (`ai_turn_middle` 0x428DD0, survey §1.5), its start: the
+/// record's reserve less the day's income, at least 0 (0x428E11 to 0x428E32, the income
+/// `player_daily_income` 0x4B8AF0's), then both reach folds again on new searches
+/// ([`super::start::reaches`], [`Pass::Middle`], [`fold`]).
+// rule: CPU-TWN-006
+fn middle(state: &GameState, rules: &GameRuleset, player: PlayerId, turn: &mut Turn) {
+    let income = trades::income(state, rules, player);
+    for (reserve, daily) in turn.record.reserve.iter_mut().zip(income) {
+        *reserve = reserve.wrapping_sub(daily).max(0);
+    }
+    turn.fold = Some(Fold::new(start::reaches(state, rules, player)));
+    turn.pass = Pass::Middle;
+}
+
+/// The join without room of `player`'s open army dialog (CPU-ARM-008; `super::armies::join`): a
+/// join's dialog (not a mine's Leave Guards) while the memory holds the turn of the day starts
+/// the join as the turn's errand; its first command, the errand kept. None: no such dialog, no
+/// turn, or the join gives none (the caller answers by default).
+// rule: CPU-ARM-008
+pub(super) fn join(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+) -> Option<GameCommand> {
+    let open = state
+        .army_dialog(player)
+        .filter(|_| state.leave_guards(player).is_none());
+    let ((hero, group), turn) = open.zip(memory.today(state.day()))?;
+    let mut errand = Errand::of(Routine::Join(Join::new(hero, group)));
+    let mut ctx = errand::Ctx {
+        state,
+        rules,
+        player,
+        record: &mut turn.record,
+    };
+    let command = errand.resume(&mut ctx);
+    turn.errand = command.is_some().then_some(errand);
+    command
 }
 
 /// The turn's flag F (survey §1.1 step 4): the game's difficulty above Easy (the game's +0x1F6D8

@@ -1,17 +1,19 @@
 //! Tests of the frame's errands (E31 T3a): the steps as the human's commands, the frame resuming
 //! an errand seeded in the memory first (its dialogs' answers too) and dropping one whose army
 //! command the engine refuses, and the memory's encoding (v7) of each routine at each phase with
-//! its refusals. The routines' own tests are `trades::tests`, `armies::run::tests` and
+//! its refusals (v8 since T3b: the join, the group's bar, the dialog's close). The routines' own tests are `trades::tests`, `armies::run::tests` and
 //! `armies::arrange::tests`.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::ArmyCommand;
+use h3_contracts::ArmyStack;
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{GarrisonCreature, GarrisonStack};
 
 use super::*;
+use crate::computer::armies::join::Join;
 use crate::computer::armies::run::{Site, Sold};
 use crate::computer::memory::{Memory, MemoryError, Pass, Turn};
 use crate::computer::trades::tests::{GOLD, RED, T0, TIMBER, market_game, market_rules, rich, run};
@@ -40,9 +42,10 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         spent: Vec::new(),
         walk: None,
         errand: Some(errand),
+        fold: None,
     };
     let mut memory = Memory::new();
-    memory.turn_of(state.day(), || turn, |_| true);
+    memory.turn_of(state.day(), |_| turn, |_| true);
     memory
 }
 
@@ -158,11 +161,12 @@ fn refused(bytes: &[u8], at: usize, value: u8) {
     );
 }
 
-/// The errand's first byte in `bytes`: after the plans' count (4) and the errand's encoding.
+/// The errand's first byte in `bytes`: before its encoding, the fold's tag (1) and the plans'
+/// count (4).
 fn start_of(bytes: &[u8], errand: &Errand) -> usize {
     let mut out = Vec::new();
     errand.encode(&mut out);
-    bytes.len() - 4 - out.len()
+    bytes.len() - 5 - out.len()
 }
 
 // covers: CPU-TRN-005, CPU-TRN-006
@@ -171,7 +175,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let (rules, state, payment) = paying();
     // A payment at its Marketplaces: its phase's tag (the next town and the flag after it).
     let bytes = round_trip(&state, &payment);
-    refused(&bytes, bytes.len() - 4 - 4, 2);
+    refused(&bytes, bytes.len() - 5 - 4, 2);
     // Every step in a queue: a step's tag, a building past the most, a bar's tag.
     let g = At(Bar::Garrison(T0), 1);
     let h = At(Bar::Hero(HeroId::new(0)), 0);
@@ -186,6 +190,8 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         Step::Close,
         Step::Split(g, h, 3),
         Step::Dismiss(g),
+        Step::Move(At(Bar::Group, 1), h),
+        Step::CloseDialog,
     ];
     let steps = Errand {
         queue,
@@ -193,9 +199,9 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     };
     let bytes = round_trip(&state, &steps);
     let at = start_of(&bytes, &steps);
-    refused(&bytes, at + 4, 10);
+    refused(&bytes, at + 4, 11);
     refused(&bytes, at + 7, 64);
-    refused(&bytes, at + 9, 2);
+    refused(&bytes, at + 9, 3);
     // A run of the upper bar at its start: the routine's, the shape's and the phase's tags, an
     // offer's building.
     let rules_state = |upper: &[(u8, CreatureTypeId, u32)]| {
@@ -228,9 +234,9 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
-    refused(&bytes, at + 4, 3);
+    refused(&bytes, at + 4, 4);
     refused(&bytes, at + 5, 2);
-    refused(&bytes, bytes.len() - 4 - 2, 2);
+    refused(&bytes, bytes.len() - 5 - 2, 2);
     // The army (7 + 6), the offers' count, then the first's creature and count.
     refused(&bytes, at + 5 + 3 + 13 + 4 + 4, 64);
     // A visit's run; a formation.
@@ -288,10 +294,27 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     assert_eq!(first, Step::Market(T0).command());
     run(&mut state, &rules, first);
     let bytes = round_trip(&state, &waiting);
-    // From the end: the plans' count (4), the payment (29: its cost and balance of two, its
-    // count, its phase) and its flag (1), the best's slot (1), count (4) and offer (1).
-    let best_end = bytes.len() - 4 - 29 - 1;
+    // From the end: the plans' count (4) and the fold's tag (1), the payment (29: its cost and
+    // balance of two, its count, its phase) and its flag (1), the best's slot (1), count (4) and
+    // offer (1).
+    let best_end = bytes.len() - 5 - 29 - 1;
     refused(&bytes, best_end - 1, 7);
     refused(&bytes, best_end - 1 - 4 - 1, 2);
-    refused(&bytes, bytes.len() - 4 - 1, 2);
+    refused(&bytes, bytes.len() - 5 - 1, 2);
+    // A join of a group of two stacks: its close's flag (1 before the fold's tag).
+    let group = [
+        ArmyStack {
+            slot: 0,
+            creature: GOG,
+            count: 2,
+        },
+        ArmyStack {
+            slot: 3,
+            creature: IMP,
+            count: 5,
+        },
+    ];
+    let join = Errand::of(Routine::Join(Join::new(HeroId::new(0), &group)));
+    let bytes = round_trip(&state, &join);
+    refused(&bytes, bytes.len() - 5 - 1, 2);
 }

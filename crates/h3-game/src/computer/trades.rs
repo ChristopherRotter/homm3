@@ -55,7 +55,7 @@ pub(super) fn treasury(state: &GameState, player: PlayerId) -> Vec<i32> {
 }
 
 /// `player`'s income of the day (player +0x108), by resource: the start's (CPU-STA-003).
-fn income(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<i32> {
+pub(super) fn income(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<i32> {
     let week_start = state.weekday(rules).get() == 1;
     let income = state.day_income(rules, player, week_start);
     income.into_iter().map(long).collect()

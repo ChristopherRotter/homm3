@@ -21,18 +21,18 @@ use crate::tests::key;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::{Actor, GameCommand, GameEvent, GameSetup, apply};
 
-const RED: PlayerId = PlayerId::new(0);
+pub(in crate::computer) const RED: PlayerId = PlayerId::new(0);
 
 /// The artifacts' mean of a core with no artifact from 7 on (the town fixtures' cores): the FPU's
 /// 0 / 0 as an f32 (CPU-STA-008).
 const NO_ARTIFACTS: u32 = 0xFFC0_0000;
-const BLUE: PlayerId = PlayerId::new(1);
-const T0: TownId = TownId::new(0);
-const T1: TownId = TownId::new(1);
-const RED_HERO: HeroId = HeroId::new(0);
-const BLUE_HERO: HeroId = HeroId::new(1);
-const IMP: usize = 0;
-const GOG: usize = 1;
+pub(in crate::computer) const BLUE: PlayerId = PlayerId::new(1);
+pub(in crate::computer) const T0: TownId = TownId::new(0);
+pub(in crate::computer) const T1: TownId = TownId::new(1);
+pub(in crate::computer) const RED_HERO: HeroId = HeroId::new(0);
+pub(in crate::computer) const BLUE_HERO: HeroId = HeroId::new(1);
+pub(in crate::computer) const IMP: usize = 0;
+pub(in crate::computer) const GOG: usize = 1;
 const CART: usize = 2;
 const ELF: usize = 3;
 /// The town record's Capitol (`b3`, hall 4) and its map slot.
@@ -45,7 +45,7 @@ const TOWN_HALL: usize = 1;
 /// 200, 700, 200 gold and 2 wood), a Marketplace (500 gold, 5 wood) beside the town record's
 /// buildings with `edit` made to them, a wood mine and the market's parameters (gold 1, wood 250;
 /// the base pack's resource rates).
-fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
+pub(in crate::computer) fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
     let mut core = towns_core_pack(false);
     core.resources.push(ResourceDef {
         key: key("t:wood"),
@@ -107,19 +107,22 @@ fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
     })
 }
 
-fn rules() -> GameRuleset {
+pub(in crate::computer) fn rules() -> GameRuleset {
     rules_with(|_| {})
 }
 
 /// The town tests' game on `rules` with `edit` made to its setup.
-fn game(rules: &GameRuleset, edit: impl FnOnce(&mut GameSetup)) -> GameState {
+pub(in crate::computer) fn game(
+    rules: &GameRuleset,
+    edit: impl FnOnce(&mut GameSetup),
+) -> GameState {
     let mut setup = towns_setup(rules);
     edit(&mut setup);
     GameState::new(rules, &setup, 3).unwrap()
 }
 
 /// Both towns red's.
-fn both_red(setup: &mut GameSetup) {
+pub(in crate::computer) fn both_red(setup: &mut GameSetup) {
     setup.map.objects[1].owner = Some(RED);
 }
 

@@ -80,8 +80,13 @@ pub enum PlayError {
 /// step. So for each of its heroes at the turn's start, on the map or in a garrison (sent out, it
 /// walks too): twice its points or its day's maximum, the more (the points a visit gives during
 /// the turn: a Stables', a Rally Flag's, an Oasis'), plus its spell points, plus four (three
-/// garrison steps and its sending out); plus a purchase for each 1 000 of the treasury's most
-/// plentiful resource (its gold at least) and a Shipyard for each of its towns; plus the end.
+/// garrison steps and its sending out); since E31 T3b thirteen management commands for each of
+/// those visits that opens an army dialog (the join without room: six merges and seven joins);
+/// plus a purchase for each 1 000 of the treasury's most plentiful resource (its gold at least)
+/// and a Shipyard for each of its towns; plus, for each of its towns and each enemy hero on the
+/// map, the start's and the middle's defence recruits (six merges and, for each of the fourteen
+/// offers, its recruit's five commands and a payment's ten: a Marketplace, the window, a trade
+/// for each resource, the leave); plus the end.
 pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let adventure = state.adventure();
     let mine = |owner: PlayerId| owner == player;
@@ -98,7 +103,8 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let walking: u64 = heroes
         .map(|hero| {
             let mana = state.hero(hero.id).map_or(0, |details| details.mana);
-            2 * u64::from(hero.movement.max(hero.max_movement)) + u64::from(mana) + 4
+            let points = 2 * u64::from(hero.movement.max(hero.max_movement));
+            points + 13 * points + u64::from(mana) + 4
         })
         .sum();
     let gold = state.treasury(player).map_or(0, |treasury| {
@@ -110,7 +116,10 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
         .iter()
         .filter(|&&index| adventure.owner(index) == Some(player))
         .count();
-    let bound = walking + u64::from(gold) + u64::try_from(towns).unwrap_or(u64::MAX) + 1;
+    let enemies = adventure.heroes().iter().filter(|h| !mine(h.owner)).count();
+    let towns = u64::try_from(towns).unwrap_or(u64::MAX);
+    let defence = towns * u64::try_from(enemies).unwrap_or(u64::MAX) * 2 * (6 + 14 * 15);
+    let bound = walking + u64::from(gold) + towns + defence + 1;
     u32::try_from(bound).unwrap_or(u32::MAX)
 }
 

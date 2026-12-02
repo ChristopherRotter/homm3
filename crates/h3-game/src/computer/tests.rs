@@ -20,6 +20,7 @@ use h3_kernel::{Rng, StreamId};
 use h3_towns::{TownCommand, TownHeroChange};
 use proptest::prelude::*;
 
+use super::defence::Fold;
 use super::memory::{Pass, Plan, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
@@ -109,7 +110,7 @@ fn turn(state: &mut GameState, rules: &GameRuleset, memory: &mut Memory) -> Vec<
 /// The memory's turn, which [`Memory::turn_of`] gives for its own day.
 fn frame(memory: &mut Memory, day: u32) -> Turn {
     memory
-        .turn_of(day, || panic!("no turn"), |_| true)
+        .turn_of(day, |_| panic!("no turn"), |_| true)
         .0
         .clone()
 }
@@ -145,6 +146,7 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             spent: Vec::new(),
             walk: None,
             errand: None,
+            fold: None,
         }
     );
     assert_eq!(choose(&game, &rules, RED, &mut red, &mut stream()), None);
@@ -335,7 +337,7 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
     let mut memory = Memory::new();
     let (turn, _) = memory.turn_of(
         1,
-        || Turn {
+        |_| Turn {
             day: 1,
             pass: Pass::First,
             flag: false,
@@ -346,6 +348,7 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
             spent: Vec::new(),
             walk: None,
             errand: None,
+            fold: None,
         },
         |_| true,
     );
@@ -469,7 +472,7 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
 fn holding(turn: Turn) -> Memory {
     let mut memory = Memory::new();
     let day = turn.day;
-    memory.turn_of(day, || turn, |_| true);
+    memory.turn_of(day, |_| turn, |_| true);
     memory
 }
 
@@ -529,7 +532,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
 fn turn_strategy() -> impl Strategy<Value = Turn> {
     (
         any::<u32>(),
-        0_u8..3,
+        0_u8..5,
         any::<bool>(),
         proptest::option::of(any::<u16>()),
         proptest::collection::btree_set(any::<u16>(), 0..12),
@@ -537,7 +540,13 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
     )
         .prop_map(|(day, pass, flag, next, asleep, record)| Turn {
             day,
-            pass: [Pass::First, Pass::Second, Pass::Over][usize::from(pass)],
+            pass: [
+                Pass::Start,
+                Pass::First,
+                Pass::Middle,
+                Pass::Second,
+                Pass::Over,
+            ][usize::from(pass)],
             flag,
             next: next.map(HeroId::new),
             asleep: asleep.into_iter().map(HeroId::new).collect(),
@@ -546,6 +555,7 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
             spent: Vec::new(),
             walk: None,
             errand: None,
+            fold: None,
         })
 }
 
@@ -603,7 +613,7 @@ fn sample_plans() -> [(HeroId, Plan); 2] {
 fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
     let mut memory = Memory::new();
     let day = turn.day;
-    let (_, kept) = memory.turn_of(day, || turn, |_| true);
+    let (_, kept) = memory.turn_of(day, |_| turn, |_| true);
     for &(hero, plan) in plans {
         kept.set(hero, Some(plan));
     }
@@ -615,7 +625,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [7, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [8, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -627,11 +637,12 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         spent: Vec::new(),
         walk: None,
         errand: None,
+        fold: None,
     };
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 22] = [
-        7, 0, 0, 0, 1, 4, 3, 2, 1, 1, 1, 1, 6, 5, 2, 0, 0, 0, 1, 0, 3, 2,
+        8, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -639,8 +650,9 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0, 4, 3, 2, 1, 1, 0,
         0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
     ];
-    // No selection, no overlay, no walk, no errand (CPU-WLK-001, -010, -011; CPU-TRN-006).
-    let after: [u8; 7] = [0, 0, 0, 0, 0, 0, 0];
+    // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
+    // CPU-TWN-006).
+    let after: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
     let plans: [u8; 24] = [
         2, 0, 0, 0, 1, 0, 2, 1, 3, 0, 1, 5, 4, 1, 3, 2, 4, 0, 5, 0, 0, 0, 0, 0,
     ];
@@ -667,7 +679,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     assert_eq!(Memory::decode(&longer), malformed);
     let edits: [(usize, &[u8]); 11] = [
         (4, &[2]),
-        (9, &[3]),
+        (9, &[5]),
         (10, &[2]),
         (11, &[2]),
         (19, &[3]),
@@ -675,8 +687,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (54, &[11]),
         (99, &[0, 0, 0, 0]),
         (109, &[0]),
-        (130, &[2]),
-        (131, &[1, 0]),
+        (131, &[2]),
+        (132, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -701,7 +713,10 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         });
         assert_eq!(Memory::decode(&unordered.encode()), malformed);
     }
-    let none_sent = holding(Turn { next: None, ..turn });
+    let none_sent = holding(Turn {
+        next: None,
+        ..turn.clone()
+    });
     assert_eq!(Memory::decode(&none_sent.encode()), Ok(none_sent));
     // Without a turn, plans only.
     let mut alone = bytes[..4].to_vec();
@@ -712,7 +727,21 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 7);
+    assert_eq!(MEMORY_ENCODING_VERSION, 8);
+    // A fold of the start: its searches and its place.
+    let folding = holding(Turn {
+        pass: Pass::Start,
+        fold: Some(Fold::new(vec![
+            (HeroId::new(2), vec![TownId::new(1), TownId::new(0)]),
+            (HeroId::new(1), vec![TownId::new(3)]),
+        ])),
+        ..turn
+    });
+    let bytes = folding.encode();
+    assert_eq!(Memory::decode(&bytes), Ok(folding.clone()));
+    for end in 0..bytes.len() {
+        assert_eq!(Memory::decode(&bytes[..end]), malformed, "{end}");
+    }
 }
 
 // covers: CPU-TRN-005
@@ -730,13 +759,14 @@ fn a_new_turn_clears_the_must_goes_and_drops_the_plans_of_heroes_not_owned() {
         spent: Vec::new(),
         walk: None,
         errand: None,
+        fold: None,
     };
     let mut memory = planned(day(1), &sample_plans());
     // The same day's turn goes on: the plans stay.
-    let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| false);
+    let (_, plans) = memory.turn_of(1, |_| panic!("no turn"), |_| false);
     assert_eq!((plans.get(one), plans.get(other)), (Some(plan), Some(kept)));
     // A new day's: the hero not owned loses its plan, the other its must-go.
-    let (_, plans) = memory.turn_of(2, || day(2), |hero| hero == one);
+    let (_, plans) = memory.turn_of(2, |_| day(2), |hero| hero == one);
     let cleared = Plan {
         must_go: false,
         ..plan
