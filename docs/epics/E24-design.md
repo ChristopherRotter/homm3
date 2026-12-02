@@ -6450,3 +6450,26 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   The window closes it with its notice's closing answer (`notice::closing`, the engine's default)
   through the session, a line in play's report (`window::close_unasked`). Test
   `a_decision_a_battle_left_open_unasked_is_closed_by_its_default`.
+- **F6, R6-1, R6-8:** a script's End Turn the engine refused (a decision of the player's open)
+  stopped `play --script` with an error, with no report, replay or records. It is now played as
+  any command (`HotSeat::play`), its refusal the line's outcome, counted (`End Turn: refused:
+  …`). Test `an_end_turn_refused_is_its_line_s_outcome_and_an_answer_begins_a_battle` (a guarded
+  pile's question held open, the End Turn refused, the question's OK beginning the battle).
+- **F6, R6-2:** with F1's `HotSeat::turn`, a two humans' battle the defender wins plays on by
+  script: the defender's lines answer its level-ups, then the attacker's turn runs on. The turn's
+  line in play's and the script's report names a level-up that holds the game (`colour 1's
+  level-up, day 1`, `play::in_turn`). Test
+  `a_defender_s_level_up_after_two_humans_battle_is_answered_by_its_lines`.
+- **F6, R6-3:** `h3play.py run` resolves a relative `--out`, `--map` and `--install` from the
+  caller's folder (play runs in `clients/`), exits 1 when play outlasts its seconds and is killed
+  (it exited 0), and without `--keep` stops play and the display itself, after play's end or a
+  failing line. Tests in `test_h3play.py` (`Runs`; R6-8's `await` lines in `CommandFiles`).
+- **F6, R6-5:** the shipped game's test pins its replay's final hash (0x4848a783813540f6,
+  unchanged on this branch), the window game's; TRAPS says when to run it and the window file
+  again.
+- **F6, F5's leftover** (a stopgap; the dialogs a stub proposed): the viewer's level-ups after a
+  battle no find tells (a plain cut: another player's garrison attacked) have no level box, so
+  every walk and End Turn stayed refused. The window answers them at the battle's return with the
+  engine's default through the session (`Session::answer_default`, `window::close_levels`), a
+  line in play's report each. Test
+  `the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default`.
