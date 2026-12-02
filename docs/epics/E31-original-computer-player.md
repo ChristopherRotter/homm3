@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3c done, T3d next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3d done, T3e next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -147,6 +147,14 @@ the victory town's hold and the victory values (E10 increment 2).
   buildable-now set for the demand and the choice, the Grail's slip cost (§5.5 #80, AI-STUB-26
   lifted); slips #22 to #24 ported as read; AI-STUB-31 the victory values (E10);
   `POLICY_VERSION` 4, memory encoding v9. Record: `E31-log.md` T3c.
+- **T3d** (2026-12-02, whole, the user's choice over a proposed split, AI-Q48): the hires
+  (`computer/hire.rs`, CPU-TWN-012 to -014: the limits, the offers' worth, the bar, the towns'
+  scores with the Tavern's cost, the prospects on the policy's copies with the search of a hero off
+  the map, the Tavern's build and the hire as an errand) and the allies' gifts
+  (`computer/shares.rs`, CPU-TWN-015: the shares as the market window's transfers); the middle
+  whole (AI-STUB-3 lifted); two reads `cross-lane` (AI-Q48: `GameState::away_hero`,
+  `AdventureState::computer_search_as`); §5.5 #25 ported as read, #83 an exploit-fix
+  (AI-QUIRK-5); `POLICY_VERSION` 5, memory encoding v10. Record: `E31-log.md` T3d.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

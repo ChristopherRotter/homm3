@@ -124,6 +124,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   readers through `build::marked` and `errand::Ctx::kept`: a new reader of a town's day's mark (the
   visit's dwelling, T3e) reads both. A game whose players share one team ends at its first command
   (GAM-END): test such a team's reads directly, not through a turn.
+- **The hires and the gifts** (E31 T3d, `computer/hire.rs`, `computer/shares.rs`, CPU-TWN-012 to
+  -015): the middle's rest is two passes, `Pass::Hire` and `Pass::Shares`, each starting an errand
+  the next waits for. The prospects search from a hero the map does not hold
+  (`Planner::placed_search`, `AdventureState::computer_search_as`); `Planner::search` still gives
+  none for a hero off the map. The values read the treasury through `Asked::treasury` (the
+  prospects' overlay, `Valued::paying`): a new read of the treasury in a value goes through it,
+  never `state.treasury`. A tavern hero's army and points come from `GameState::away_hero`.
+  Tests: `hire::tests::rules` (the build fixture with a Tavern and both tavern classes; a second
+  offer needs a cleric free, so added heroes take the last knight types); a hired hero walks in the
+  second pass and its battle leaves the turn without a command (loop until `choose` gives none).
+  The test adventure pack allows three players, and a team of all of them ends the game at its
+  first command: a gift is applied only with the third on its own team, holding a hero.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the

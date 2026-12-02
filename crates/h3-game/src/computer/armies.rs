@@ -167,6 +167,20 @@ impl Army {
         Some(Self(slots))
     }
 
+    /// The army as the engine's stacks, by slot: each slot holding a count above 0.
+    pub(super) fn to_stacks(self) -> Vec<ArmyStack> {
+        (0..SLOTS)
+            .filter_map(|at| {
+                let (creature, count) = self.0[at].filter(|&(_, n)| n > 0)?;
+                Some(ArmyStack {
+                    slot: u8::try_from(at).unwrap_or(u8::MAX),
+                    creature,
+                    count: count.unsigned_abs(),
+                })
+            })
+            .collect()
+    }
+
     /// Its value (`army_value` 0x44AC80): each stack's creature's AI value times its count,
     /// summed in 32 bits.
     pub(super) fn value(&self, rules: &GameRuleset) -> i32 {
@@ -778,6 +792,31 @@ impl<'a> Plan<'a> {
                 return sum;
             }
         }
+    }
+
+    /// The army a hero hired in a town would lead out (`ai_town_hero_prospects` 0x431BD0 at
+    /// 0x431C98 to 0x431DC8; CPU-TWN-014), on the plan's offers (the town's recruits): on copies
+    /// of the hero's `army` and the town's shown army `garrison` (the spare), with the Alliance's
+    /// factions `join`, the hero's own `morale` and its primary sum `advantage` (no other hero;
+    /// at least 0), the exchange ([`Plan::exchange_value`]: the army's later stacks of a slot's
+    /// creature merged into it, [`Plan::shed`], [`Plan::exchange_step`] while it gains) and the
+    /// formation (`ai_army_arrange` 0x42D8E0, `arrange::arranged`, its counts not wrapped); then
+    /// the run (`ai_army_plan_run` 0x42D690) on `resources` without trades: the merges, the shed,
+    /// [`Plan::purchase_step`] while it gains. The army and the resources left.
+    // rule: CPU-TWN-014
+    pub(super) fn prospect(
+        &mut self,
+        (army, garrison): (&[ArmyStack], &[ArmyStack]),
+        resources: Vec<i32>,
+        (join, morale, advantage): (&'a [FactionId], i16, i16),
+    ) -> (Army, Vec<i32>) {
+        let _ = self.exchange_value((army, garrison), (join, morale, advantage));
+        self.army = arrange::arranged(self.rules, &self.army);
+        self.resources = resources;
+        let _ = self.army.merge_types();
+        let _ = self.shed();
+        while self.purchase_step() > 0 {}
+        (self.army, core::mem::take(&mut self.resources))
     }
 }
 

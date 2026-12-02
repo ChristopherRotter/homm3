@@ -11,7 +11,7 @@
 //!
 //! Built so far (E31 increment 2): [`choose`] and [`Memory`] (ADR-0030 points 2, 5), the turn's
 //! frame (T2a: the passes, the order of heroes, a hero's turn with its garrison step); the rest
-//! of a turn is stubbed by `AI-STUB-3` to `-6` (`docs/stubs.toml`). The fight estimate (T2c,
+//! of a turn is stubbed by `AI-STUB-4` to `-6` (`docs/stubs.toml`). The fight estimate (T2c,
 //! `fight`) on the simulated combat, which lives in `h3_battle::estimate` (T2b and T2c, AI-Q34),
 //! asked by the values (T2h) and the danger map (T2i); the turn start's records (T2d, `start`); a
 //! hero's spell gains (T2e, `spells`, on `h3_battle::estimate`'s caster record, AI-Q36) and its
@@ -33,6 +33,8 @@
 //! CPU-ARM-008: an open army dialog answered as the original's plan). Since T3c the middle's
 //! builds (`build`, CPU-TWN-007 to -011: the excluded creatures, the buildings' values and
 //! scores, the day's build paid with trades as an errand, the computer-only team's two-day mark).
+//! Since T3d the middle's hire (`hire`, CPU-TWN-012 to -014: the offer, the town and the bar, the
+//! prospects on the policy's copies) and its gifts to its allies (`shares`, CPU-TWN-015).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -42,10 +44,12 @@ mod build;
 mod defence;
 mod errand;
 mod fight;
+mod hire;
 mod memory;
 mod objects;
 mod order;
 mod plan;
+mod shares;
 mod skills;
 mod spells;
 mod start;
@@ -73,8 +77,9 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// once, the garrison steps, the open decisions' default answers; v2 (T2j): the heroes walk to
 /// their destinations; v3 (T3b): the defence recruits of the start and the middle, the middle's
 /// threat fold, the join without room; v4 (T3c): the middle's builds, the demand's Grail building
-/// and the original's buildable-now set, the second day of a computer-only team's mark.
-pub const POLICY_VERSION: u32 = 4;
+/// and the original's buildable-now set, the second day of a computer-only team's mark; v5 (T3d):
+/// the middle's hire, its weights and its gifts to its allies.
+pub const POLICY_VERSION: u32 = 5;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

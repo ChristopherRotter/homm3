@@ -128,6 +128,14 @@ fn marketplace((state, rules, player, kept): Who<'_>, town: TownId) -> Option<Ma
         })
 }
 
+/// The first of the player's towns in order that has ever built its Marketplace (+0x158 with
+/// building 14), none without one: the town whose market window the computer's transfers open
+/// (the allies' shares, CPU-TWN-015).
+pub(super) fn market_town(who: Who<'_>) -> Option<TownId> {
+    let (state, _, player, _) = who;
+    towns_of(state, player).find(|&town| marketplace(who, town).is_some_and(|m| m.built))
+}
+
 /// Whether the balance's wood is not short and the player's wood income is above 0 (0x42A5C0,
 /// 0x42AB61): the Marketplaces the player could buy count and are bought only then.
 fn wood_flows(state: &GameState, rules: &GameRuleset, player: PlayerId, balance: &[i32]) -> bool {
