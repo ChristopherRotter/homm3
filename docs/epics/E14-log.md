@@ -1211,3 +1211,41 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   runs 9 seas split in 7 runs, 3 cutting off 10 cells or more. **The user:** RMG-QUIRK-31,
   fix-optional, its own flag at T6d (decision 27).
 
+
+## T6c — the road and river painter, step 14 (2026-12-02)
+
+- **Sandbox:** a new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`;
+  58 sums checked) before the PC went offline. The setup's baseline passed every gate through
+  `test` (`h3-sim`'s town-map test included) and was stopped in coverage (CI's run on `master`
+  stands for it). One oracle run, `corpus --phases` with a 1.6 GB ballast (the 32-bit disk check):
+  25 of 25 as `phases.txt`, the whole logs and dumps kept for the workers. Two workers, one at a
+  time, on `rmg/e14-t6c`.
+- **Worker 1** (`strokes.rs`; RMG-RDR-010 to -014): the game's road and river painter, both sets
+  (road 17 pictures 0x6411AC, river 13 0x641140; consts, code), both views (road: type +0x24 bits
+  26–29, picture +0x28 bits 0–7, flips 19 and 20; river: type +0x24 bits 14–17, picture bits 18–25,
+  flips +0x28 bits 17 and 18, bit 29 with a type, and with a picture written bit 31 on the clipped
+  3 × 3 and bit 30 cleared on the clipped 5 × 5's riverless cells). `Stroke::new` visits its start,
+  `Stroke::to` walks from the target back; a point off the level is `StrokeFault::OffMap` (the
+  original's unsigned line runs about 2³² cells, T6d's dry flood). RMG-QUIRK-21's third item both
+  ways (`the_right_column_is_fitted_whole_only_with_the_cosmetic_flag_off`). 12 tests, the file at
+  100 %. Checked against the oracle's dumps (a script, not committed): every road cell after steps
+  14 and 15 (10 476) and every river cell after step 15 (2 080) of the 25 cases has the shape and
+  flips the rule gives; no road or river bit before its step. Survey corrections: the river view's
+  marks come only with slot 1 (a picture), slot 2 writes bit 29 alone; the dry flood's stroke from
+  (−1, −1) is not a staircase.
+- **Worker 2** (`roads.rs`; RMG-RDR-001 to -004): step 14 as read, **equal on 25 of 25 at the first
+  run** (115 to 2 998 draws a case). The flood: a cell queued again each time its cost falls, a
+  taken entry expanded at the cell's current cost, ties first in first out, the neighbours from
+  `rmg_neighbours`' last to its first; the object tests read the cell's first object on entrances
+  only; the jumps go to the far monolith's anchor (+8) unrefused. The walk back makes a new
+  painter per straight run (not a stroke), so two monoliths of one row or column get one straight
+  road between them. No road target: the original reads a null pointer (`RoadFault`, a new
+  `GenerateError::Roads`); two synthetic tests whose templates place no town got one
+  (`with_town`). The monolith lists' indices (step 6) need no renumbering: step 10 removes only
+  objects it placed, all after them. Two exact shortcuts (the cells' refusals once per step; a
+  bucket queue with stale entries skipped, the same order and writes) took step 14 from 3.3 s to
+  0.95 s of a 69 s debug corpus pass; `h3-pack-rmg`'s tests 339 s on this VM before, 323 to 411 s
+  after (±40 s run to run). 10 tests, the file at 100 %.
+- **Decision 28** (the user, one by one): the jumps' landing and straight runs join RMG-QUIRK-17;
+  the river marks measured at T6d; harmless: the picture read unchecked, the first-object test; no
+  road target the port's error.

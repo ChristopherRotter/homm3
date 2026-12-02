@@ -1981,6 +1981,11 @@ the painter made at the stretch's last cell (at the new level's first cell when 
 changed while skipping), and each previous cell on the same row or column stroked to
 (`road_river_stroke_to`), however far: a monolith jump between two monoliths of one row or
 column is painted as a straight road between them, across whatever lies between.
+Classified (the user, 2026-12-02, E14 decision 28): the jumps' landing on the anchor and their
+straight runs join **RMG-QUIRK-17** (its T6d flag, off, lands a jump on the entrance and paints no
+road across it); the first-object test is harmless (two objects on one entrance cell: never in the
+corpus); no road target is the port's error in every profile (`RoadFault`, the original crashes),
+no flag.
 
 **Step 15, rivers** (T1a1's shipyards are Water Wheels, type 109). Bit 29 (a river or a source) on
 one cell of every lake (126), mountain (134) and Gem Pond (53, subtype 5): its entrance, else the
@@ -2593,6 +2598,13 @@ mismatch; no road or river bit is set before its step.
   painted); SoD's table has 8 lines allowed on every land, so never with it.
 - *(T6a.)* The bit 30 a lower course leaves on its cells is never a later course's end (bit 31 refuses
   every river cell): no effect.
+- *(T6c.)* The river view marks a cell's surroundings (bit 31 on the 3 × 3, bit 30 cleared on the
+  5 × 5) only with a picture written (slot 1), not with the type alone (slot 2): a new river cell whose
+  stored picture already fits and whose neighbours' still fit gets no marks, so a later lower course
+  may run beside it; never in the corpus (2 080 river cells, all marked). Measured at T6d, then
+  classified (E14 decision 28).
+- *(T6c.)* The stored picture is read as a signed byte and its shape looked up unchecked: harmless,
+  no picture outside the set is ever stored (E14 decision 28; the port takes one as not fitting).
 
 **Not read:** the road and river views' slots beyond what the painters call (§2.5 read them). Read
 in T6a: the river walks' calls ("The river strokes" above).

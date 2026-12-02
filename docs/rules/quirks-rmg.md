@@ -201,17 +201,17 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Regression test: when the writer is ported (increment 6)
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
-### RMG-QUIRK-17 — Roads cross one-way monoliths both ways
+### RMG-QUIRK-17 — The road flood's monolith jumps: one-way both ways, anchor to anchor
 - Class: fix-optional (the user, 2026-11-24, T1c2)
 - Context / rules affected: step 14, `rmg_roads_lay` 0x548290, `rmg_road_cost_flood` 0x547880 (RMG-RDR-003); survey §2.5
-- Original behavior: the road flood treats a one-way monolith as two-way and jumps to the far monolith's position.
-- Intended/expected behavior: one-way monoliths followed in their direction only.
-- Impact: gameplay-altering (minor: where roads run)
-- Sources: code reading (survey §2.5)
+- Original behavior: the road flood treats a one-way monolith as two-way and jumps to the far monolith's position (its anchor, a blocked cell of the 3×2 sprite, not its entrance); the walk back then paints the jump like any other step: one straight road between two linked monoliths that share a row or column, across whatever lies between (the painter refuses only water and rock), from and onto the anchors (E14 T6c; the oracle's too: 2 to 58 road cells on blocked cells in 5 of the 25 corpus maps).
+- Intended/expected behavior: one-way monoliths followed in their direction only; a jump lands on the far monolith's entrance and no road is painted across it (each side's road ends at its monolith's entrance).
+- Impact: gameplay-altering (minor: where roads run; a road across open land between aligned monoliths lowers the movement cost where no path runs); cosmetic under objects
+- Sources: code reading (survey §2.5); observation (the phase oracle's step-14 dumps, E14 T6c)
 - Flag: `quirk.rmg.roads_one_way_monoliths`
 - Defaults: faithful = on, fixed = off
-- Regression test: the behaviour as read (on) since E14 T6c, without the flag: `h3-rmg`'s `monoliths_reach_their_list_and_subclass_both_ways` (an exit's flood reaches its entrance at + 50) and `h3-pack-rmg`'s `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14` (RMG-RDR-003); the flag and its off half come with E14 T6d
-- Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
+- Regression test: the behaviour as read (on) since E14 T6c, without the flag: `h3-rmg`'s `monoliths_reach_their_list_and_subclass_both_ways` (an exit's flood reaches its entrance at + 50) and `h3-pack-rmg`'s `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14` (RMG-RDR-003); the flag and its off half (direction, entrances, no road across a jump) come with E14 T6d
+- Decided by / date: the user, 2026-11-24 (T1c2); widened to the jumps' landing and straight run by the user, 2026-12-02 (E14 decision 28); the anchor-to-anchor runs confirmed by step 14's corpus (E14 T6c), the one-way half unconfirmed
 
 ### RMG-QUIRK-18 — A zone of town type -1 values neutral creatures
 - Class: fix-optional (the user, 2026-11-24, T1c2)
@@ -447,6 +447,7 @@ Reproduced in every profile, no flag (the user, 2026-11-24, T1c2: group E of the
 | Candidate | What decides | Survey |
 |---|---|---|
 | T6a: a river flood that runs dry paints from its last examined neighbour when that carries the target bit (0x54887A, 0x5492A7): memory before the cell array read, and for a lower course written; a staircase river from off the map's top-left corner (T6c: not a staircase: the line's unsigned comparisons run it about 2³² cells through memory, survey §2.7.4) | measured at T6d (the corpus and port-only runs), then classified (decision 26) | §2.5, §2.7.4 |
+| T6c: the river view marks a cell's surroundings (bit 31 on the 3 × 3, bit 30 cleared on the 5 × 5) only when a picture is written (slot 1), never when only the type is set (slot 2): a new river cell whose stored picture already fits (picture 0, an unmirrored 4) and whose neighbours' still fit gets no marks, so a later lower course may run beside it or end on a stale bit 30 next to it; every river cell of the corpus has them (2 080) | measured at T6d (the corpus and port-only runs), then classified (the user, 2026-12-02, E14 decision 28) | §2.7.4 |
 | T4c: a zone's enclosed free pockets become joined regions of their own, with no path to the rest of the zone | whether a later step places objects there (no hero can reach them): deferred to increment 7's census (decision 19) | §2.3 |
 | T3b: the borders' edge walk draws straight to the re-entry point whenever it shares x or y with the current point, also across the map: a cell whose one side on the map is axis-aligned gets a straight chord over its jagged side, in both zones' ids; the cells between are reached by no fill (water on level 0, rock on level 1, as read). **T3d: never in the corpus** | cosmetic or a fix, once a census shows it (increment 7's census, E14 decision 11) | §2.2 |
 | T3b: a cell with no side on the map (meant for one holding the whole map) gets the whole frame drawn in its id, also a water zone's cell wholly off the map. **T3d: never in the corpus** | whether such a cell occurs (a census) (increment 7's census, E14 decision 11) | §2.2 |
