@@ -1,0 +1,390 @@
+//! The host's dialogs over play's map (E27 M5 T1b; decision 79, CLT-Q174 (a)): the shell hands
+//! play its dialogs in play (the system options, Save's scenario screen) as elements play hosts
+//! over its running map, as it hosts a battle.
+//!
+//! - **The API** (`h3_map_client::play`'s, re-exported there): the host's [`Dialogs`] (lent to
+//!   [`crate::play::play`]) opens each [`Dialog`]; the dialog takes the window's [`Input`] in the
+//!   frame's coordinates, draws itself over the map's frame (the game's pixel format, 800 × 600)
+//!   and tells how it [`Closed`]; play then goes on, opens Save's screen ([`Closed::Save`], the
+//!   original's order, E27 design §4.3) or ends ([`crate::play::End`]). The host's [`Settings`]
+//!   are read at play's start and again after each dialog closed (their changes); their effects
+//!   on the map are the map client's (its inbox).
+//! - **The run** ([`host`]): the System Options button and its hotkey ask it
+//!   (`h3_map_view::timeline::Loop::dialog_asked`, in play with a host that takes dialogs:
+//!   `h3_map_view::reach::Hosted::dialogs`); the map's clock runs on under the dialog (the
+//!   original's `system_options_proc` calls `adventure_tick` first, design §4.2), its frames and
+//!   its sound's cues as they come, the dialog drawn over each, the default cursor's arrow at the
+//!   mouse (`system_options_open`: `mouse_set_cursor(0, 0)`, §4.1); every input the dialog's
+//!   until it closes; the window closed quits play. The map takes no input meanwhile; the host
+//!   tells the timeline the dialog closed (`Replay::close_dialog`) and gives the mouse's point
+//!   again.
+//! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
+//!   and its expiry is seen once the dialog closed (the original's not read); the map's key
+//!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
+//!   (no partial upload).
+
+use h3_map_view::replay::{Change, Replay};
+use h3_map_view::timeline::{Cursor, DEFAULT_CURSOR};
+use h3_render::screen::Screen;
+use h3_sdl::{Event, KeyScan, Window};
+use h3_ui::clock::Clock;
+
+use crate::paint::Painter;
+use crate::play::Game;
+
+/// The longest wait for input while a dialog shows, ms (the window's own, so the clock is read).
+const WAIT_MS: u32 = 250;
+
+/// How far past the map's change shown the run looks for the next before it waits for input only.
+const LOOK_AHEAD_MS: u32 = 600_000;
+
+/// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
+/// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2 keeps them in
+/// the client's `settings.toml`). [`Settings::default`] is a first run's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Settings {
+    /// Walk Speed (0x69875C): the human's hero speed, 1 to 4.
+    pub walk_speed: u8,
+    /// Computer Walk Speed (0x698758): 2 to 5, 5 Blackout Computer (the enemy's moves not shown).
+    pub computer_walk_speed: u8,
+    /// Window Scroll Speed (0x69878C): 0 to 2.
+    pub scroll_speed: u8,
+    /// Music Volume (0x698760): 0 to 9.
+    pub music: u8,
+    /// Sound Volume, the effects' (0x698764): 0 to 9.
+    pub effects: u8,
+    /// Show Route (0x698774).
+    pub show_route: bool,
+    /// Move Reminder (0x698778): End Turn's question with a hero able to move.
+    pub move_reminder: bool,
+    /// Quick Combat (0x69877C): the battle not shown.
+    pub quick_combat: bool,
+    /// Video Subtitles (0x698780).
+    pub subtitles: bool,
+    /// Town Outlines (0x698784).
+    pub town_outlines: bool,
+    /// Animate SpellBook (0x698788).
+    pub spell_book: bool,
+    /// Bink Video (0x6987A8): High (the Bink clips), else Low (their Smacker copies).
+    pub bink_video: bool,
+}
+
+impl Default for Settings {
+    /// A first run's (`settings_first_run`, §4.5; Bink Video High until the player sets Low,
+    /// CLT-Q85).
+    fn default() -> Self {
+        Self {
+            walk_speed: 2,
+            computer_walk_speed: 3,
+            scroll_speed: 1,
+            music: 5,
+            effects: 5,
+            show_route: true,
+            move_reminder: true,
+            quick_combat: false,
+            subtitles: true,
+            town_outlines: true,
+            spell_book: true,
+            bink_video: true,
+        }
+    }
+}
+
+/// An input a hosted dialog takes, in the frame's coordinates (a point off the frame its
+/// nearest, as the map's): the window's event with a keyboard key down's [`KeyScan`] (Shift as
+/// held), or a character its text input typed ([`Dialog::types`]). The window's close is play's
+/// (it quits), never the dialog's; a redraw is play's too.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Input {
+    Event(Event, Option<KeyScan>),
+    Typed(char),
+}
+
+/// How a hosted dialog closed (E27 design §4.3, the system options' ids): back to the map
+/// (Return, 30722), Save's scenario screen next (Save, 106), or play ended to Load Game's menu
+/// (Load, 102), the main menu (Main Menu, 108), the scenario begun again (Restart, 107: play's
+/// [`crate::play::End::Restart`] with its setup) or the program's end (Quit, 105). A question a
+/// button asks first (GENRLTXT 579, 68) is the dialog's own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Closed {
+    Return,
+    Save,
+    Load,
+    MainMenu,
+    Restart,
+    Quit,
+}
+
+/// A dialog play hosts over its map (E27 M5 T1b): a pass of play's run gives it the inputs
+/// ([`Dialog::input`]), then its time ([`Dialog::tick`]); play draws the map's frame and the
+/// dialog over it ([`Dialog::draw`]) whenever the map's frame or [`Dialog::changed`] says so,
+/// until [`Dialog::closed`] tells how it closed (the inputs after its close are dropped).
+pub trait Dialog {
+    /// An input at the host's time `now` (ms, the window's clock).
+    fn input(&mut self, input: &Input, now: u64);
+
+    /// The pass's time at the host's `now` without an input (a press's frame, a popup's):
+    /// nothing by default.
+    fn tick(&mut self, _now: u64) {}
+
+    /// Whether its drawing changed since it was last drawn.
+    fn changed(&self) -> bool;
+
+    /// Drawn over `screen`: the map's frame, 800 × 600 in the game's pixel format, the cursor
+    /// not in it (play draws the arrow over the dialog).
+    ///
+    /// # Errors
+    /// What it draws from does not load.
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String>;
+
+    /// Whether its edit takes typed text (the save's name, M5 T4): the window's text input on
+    /// while it shows. Off by default.
+    fn types(&self) -> bool {
+        false
+    }
+
+    /// How it closed; none while it shows.
+    fn closed(&self) -> Option<Closed>;
+}
+
+/// The host's dialogs lent to play (E27 M5 T1b, decision 79: the shell's): each opened over the
+/// map when play asks for it, and the settings they set.
+pub trait Dialogs {
+    /// The settings as the host holds them: read at play's start and after each dialog closed.
+    fn settings(&self) -> Settings;
+
+    /// The system options (the System Options button, its hotkey; E27 design §4.1) opened over
+    /// the map of the viewing player's `colour` (its colours, §4.1) at the host's `now` (ms).
+    ///
+    /// # Errors
+    /// The dialog's files do not load: play goes on without it.
+    fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String>;
+
+    /// Save's scenario screen (E27 design §3.6, §4.4; built at M5 T4) opened over the map after
+    /// the system options closed with [`Closed::Save`]: `game` the game so far (its
+    /// [`Game::played`] every command the session took: a load of it plays on from here), for
+    /// the viewing player's `colour`, at the host's `now` (ms).
+    ///
+    /// # Errors
+    /// The screen's files do not load: play goes on without it.
+    fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String>;
+}
+
+/// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the
+/// window closed (play quits), the mouse's last point on the frame (none: off the window) and
+/// the frames presented.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Run {
+    pub closed: Option<Closed>,
+    pub quit: bool,
+    pub pointer: Option<[i32; 2]>,
+    pub frames: usize,
+}
+
+/// What a pass's inputs did besides the dialog's own: the window closed, the arrow to draw
+/// elsewhere, a whole redraw asked.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Taken {
+    pub quit: bool,
+    pub moved: bool,
+    pub redraw: bool,
+}
+
+/// A wait's `events` with their `scans` and the characters `typed` among them (each with the
+/// number of events before it, `h3_sdl::Window::typed`), in order (the shell's `merged`).
+pub(crate) fn merged(
+    events: Vec<Event>,
+    scans: &[Option<KeyScan>],
+    typed: &[(usize, char)],
+) -> Vec<Input> {
+    let mut given = Vec::with_capacity(events.len() + typed.len());
+    let mut typed = typed.iter().copied().peekable();
+    for (i, event) in events.into_iter().enumerate() {
+        while let Some((_, c)) = typed.next_if(|&(at, _)| at <= i) {
+            given.push(Input::Typed(c));
+        }
+        given.push(Input::Event(event, scans.get(i).copied().flatten()));
+    }
+    given.extend(typed.map(|(_, c)| Input::Typed(c)));
+    given
+}
+
+/// `v` on a frame side of `size` pixels (the window's rule: a point off the frame its nearest).
+fn clamp(v: i32, size: u32) -> i32 {
+    v.clamp(0, i32::try_from(size).unwrap_or(i32::MAX).saturating_sub(1))
+}
+
+/// A pass's `inputs` given to `dialog` at the host's `now` (ms) over a frame of `frame` pixels:
+/// the points on the frame (`mouse` kept: none once the pointer left the window), the window's
+/// close and redraw play's; none after the dialog closed.
+pub(crate) fn take(
+    dialog: &mut dyn Dialog,
+    inputs: Vec<Input>,
+    now: u64,
+    mouse: &mut Option<[i32; 2]>,
+    frame: [u32; 2],
+) -> Taken {
+    let mut taken = Taken::default();
+    let on = |(x, y): (i32, i32)| [clamp(x, frame[0]), clamp(y, frame[1])];
+    for input in inputs {
+        if dialog.closed().is_some() {
+            break;
+        }
+        let input = match input {
+            Input::Event(Event::Quit, _) => {
+                taken.quit = true;
+                break;
+            }
+            Input::Event(Event::Redraw, _) => {
+                taken.redraw = true;
+                continue;
+            }
+            Input::Event(Event::Pointer(p), scan) => {
+                let at = p.map(on);
+                taken.moved |= *mouse != at;
+                *mouse = at;
+                Input::Event(Event::Pointer(at.map(|[x, y]| (x, y))), scan)
+            }
+            Input::Event(Event::Click { down, at }, scan) => {
+                let [x, y] = on(at);
+                taken.moved |= *mouse != Some([x, y]);
+                *mouse = Some([x, y]);
+                Input::Event(Event::Click { down, at: (x, y) }, scan)
+            }
+            other => other,
+        };
+        dialog.input(&input, now);
+    }
+    taken
+}
+
+/// The default cursor's arrow at `at` (`mouse_set_cursor(0, 0)`, E27 design §4.1).
+#[must_use]
+pub(crate) const fn arrow(at: [i32; 2]) -> Cursor {
+    Cursor {
+        kind: DEFAULT_CURSOR,
+        frame: 0,
+        at,
+        shown: true,
+    }
+}
+
+/// The map's `change` drawn with `dialog` over it and `cursor` over both, widened into `out`.
+///
+/// # Errors
+/// The map's or the dialog's drawing fails.
+pub(crate) fn compose(
+    painter: &mut Painter<'_>,
+    change: &Change,
+    dialog: &mut dyn Dialog,
+    cursor: Option<Cursor>,
+    out: &mut Vec<u32>,
+) -> Result<(), String> {
+    let hidden = Cursor {
+        shown: false,
+        ..change.cursor
+    };
+    let mut screen = painter.screen(&change.drawn, change.buttons, hidden)?;
+    dialog.draw(&mut screen)?;
+    if let Some(cursor) = cursor {
+        painter.cursor_onto(&mut screen, cursor)?;
+    }
+    painter.widen(&screen, out);
+    Ok(())
+}
+
+/// What the run reads of the map: its painter, its replay (run on to the clock), its clock, the
+/// frame's size and whether the hardware cursor shows the arrow (else it is drawn).
+pub(crate) struct Map<'m, 'p> {
+    pub painter: &'m mut Painter<'p>,
+    pub replay: &'m mut Replay,
+    pub clock: &'m Clock,
+    pub frame: [u32; 2],
+    pub hardware: bool,
+}
+
+/// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, the window is
+/// closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
+/// run to its clock (`sound` given the replay and the map's millisecond: the cues up to it played,
+/// the streams kept going), the composite presented whole when the map's change, the dialog or
+/// the drawn arrow changed, then the window's inputs given to the dialog; the mouse starts at
+/// `mouse`.
+///
+/// # Errors
+/// The map cannot be played on, a drawing fails, or `sound` fails.
+pub(crate) fn host(
+    win: &mut Window,
+    dialog: &mut dyn Dialog,
+    map: Map<'_, '_>,
+    mut mouse: Option<[i32; 2]>,
+    stop_ns: Option<u64>,
+    sound: &mut dyn FnMut(&mut Replay, u32) -> Result<(), String>,
+) -> Result<Run, String> {
+    let Map {
+        painter,
+        replay,
+        clock,
+        frame,
+        hardware,
+    } = map;
+    let unplayable = |(t, why)| format!("at {t} ms: {why}");
+    let mut run = Run {
+        closed: None,
+        quit: false,
+        pointer: mouse,
+        frames: 0,
+    };
+    let mut xrgb = Vec::new();
+    // The map's change shown and the next one's millisecond; a whole redraw asked.
+    let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);
+    let mut again = true;
+    loop {
+        let now = win.ticks_ns();
+        if stop_ns.is_some_and(|s| now >= s) {
+            break;
+        }
+        let ms = clock.ms(now);
+        let change = replay.at(ms).map_err(unplayable)?;
+        sound(replay, ms)?;
+        if again || shown != Some(change.t) || dialog.changed() {
+            let cursor = mouse.filter(|_| !hardware).map(arrow);
+            compose(painter, &change, dialog, cursor, &mut xrgb)?;
+            win.present_part(&xrgb, None)?;
+            run.frames += 1;
+            if shown != Some(change.t) {
+                next = replay
+                    .after(change.t, LOOK_AHEAD_MS)
+                    .map_err(unplayable)?
+                    .map(|c| c.t);
+            }
+            (shown, again) = (Some(change.t), false);
+        }
+        win.set_text_input(dialog.types());
+        let timeout = next
+            .and_then(|t| clock.until(now, t))
+            .map_or(WAIT_MS, |ns| {
+                u32::try_from(ns / 1_000_000)
+                    .unwrap_or(WAIT_MS)
+                    .min(WAIT_MS)
+            });
+        let events = win.wait(timeout);
+        let inputs = merged(events, win.scans(), win.typed());
+        let host_ms = win.ticks_ns() / 1_000_000;
+        let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
+        if taken.quit {
+            run.quit = true;
+            break;
+        }
+        again |= taken.redraw || (taken.moved && !hardware);
+        dialog.tick(host_ms);
+        if let Some(closed) = dialog.closed() {
+            run.closed = Some(closed);
+            break;
+        }
+    }
+    run.pointer = mouse;
+    Ok(run)
+}
+
+#[cfg(test)]
+mod tests;
