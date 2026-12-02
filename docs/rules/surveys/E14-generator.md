@@ -2053,6 +2053,15 @@ leaves the map). The memory record logs the cell past the array (`rmg1.memory`'s
    with no computers at least 2; teams ≥ players and computers' teams ≥ computers: no teams (count
    0); else both clamped to 1 .. their colours (recounted from the bools above), the players spread
    from team 0, the computers from the players' team count on, one draw per flagged colour.
+   **Read whole at T6d2** (RMG-WRT-004): the bools come only from start zones (type 0 human, 1
+   computer) with a town whose position has a colour (a position below 0 skipped); the recount
+   makes a colour with the first bool a player, one with only the second a computer. A colour with
+   both (a human start's and a computer start's towns at its position, no SoD template has it)
+   draws in both groups: the computers' draws then outnumber their room by one, and the last
+   divides by zero (`rand() %` 0 teams with room; RMG-QUIRK-3, the port's `GenerateError::Teams`).
+   A treasure or junction zone with a town and a position above 7 reads +0xEE4 past its eight
+   entries and, by the colour found there, sets an allowed-towns bit on the stack (the writer's,
+   increment 7; none in SoD's table: no treasure or junction zone has Ownership).
 3. **The rest:** every cell (7 bytes: land, picture, river, picture, road, picture, flags = the
    three mirror pairs and the shore 0x40) ✓; the templates (count + 2, the first prototypes of
    groups 71 and 124 (random monster, hole), then every prototype in use by its type's object settings group, so
@@ -3017,7 +3026,7 @@ unreachable targets and courses get nothing.
 | RMG-WRT-001 | Gzip (`wb6`); header: format by version, width, levels, "Random Map", description, difficulty 1; nothing but the seed depends on time or machine. | — | §1.2, §2.5 |
 | RMG-WRT-002 | Per colour: bools from its town zones (human start: both; computer: computer), extra human starts computer-only (pink first); allowed towns; main town at the first town's entrance, type 0xFF; else the unused bytes. *(QC: position the entrance; HD mod writes the type)* | — | §2.5 |
 | RMG-WRT-003 | Standard victory and loss; teams; allowed heroes (16 bytes of 128 RoE, 20 of 156); AB and SoD placeholders; 31 zeros; banned artifacts (combination + 127, 128; AB 17 bytes, SoD 18); SoD spell and skill zeros; 156 zeros; u32 0 (rumours). *(QC: 127, 128 banned)* | — | §2.5, §1.6 |
-| RMG-WRT-004 | Teams: counts 0 become the colours (with no computers ≥ 2); both ≥ their colours: none; else clamped, players from team 0, computers after; per flagged colour a team with room. | per colour 0x54ABA6 %teams with room | §2.5 |
+| RMG-WRT-004 | Teams: counts 0 become the colours (with no computers ≥ 2); both ≥ their colours: none; else clamped, players from team 0, computers after; per flagged colour a team with room. *(T6d2: a colour in both groups divides by zero, RMG-QUIRK-3)* | per colour 0x54ABA6 %teams with room | §2.5 |
 | RMG-WRT-005 | Cells level, row, column: 7 bytes (land, picture, river, picture, road, picture, mirrors + shore 0x40). | — | §2.5 |
 | RMG-WRT-006 | Templates: count + 2, groups 71, 124 first, then every prototype in use by settings group (repacked masks, terrain masks, class, bytes). | — | §2.5 |
 | RMG-WRT-007 | Objects: count; those whose settings +0xC is set first (which types: not read), then the rest, in placing order; x, y, z, template, 5 zeros, body. | — | §2.5 |

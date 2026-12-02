@@ -28,8 +28,9 @@
 //! ([`Treasured`], E14 T5d) and their placed hooks, the seer huts and the Keymaster's Tents'
 //! guarded piles in near zones (E14 T5e); step 11, the underground's cells left for obstacles
 //! made rock, step 12, the shores, and step 13, the obstacles (E14 T6b); the game's road and
-//! river painter, which steps 14 and 15 paint with, and step 14, the roads (E14 T6c). Step 15
-//! comes with increment 6, the writer's content with 7.
+//! river painter, which steps 14 and 15 paint with, and step 14, the roads (E14 T6c); step 15,
+//! the rivers (E14 T6d1); the teams' draw, the writer's draws ([`Teams`], E14 T6d2). The writer's
+//! content comes with increment 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -72,6 +73,7 @@ mod roads;
 mod rock;
 mod settings;
 mod strokes;
+mod teams;
 mod template;
 mod terrain;
 mod towns;
@@ -136,6 +138,7 @@ pub use settings::{
     resolve_random,
 };
 pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
+pub use teams::{Colours, SITE_TEAM, Teams};
 pub use template::{Fit, KeptConnection, KeptTemplate, PositionError, kept_templates, positions};
 pub use terrain::{SITE_COAST_JITTER, TerrainFault};
 pub use towns::{

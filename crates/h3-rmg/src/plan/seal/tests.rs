@@ -96,6 +96,7 @@ fn seal_of(cells: &mut Cells, tables: &GeneratorTables) -> (Result<(), PaintFaul
         monolith_channels_shared: true,
         border_guard_both_sides: true,
         keymaster_colour_unset: true,
+        walled_sea_unkept: true,
     };
     let mut log = Log::default();
     let sealed = seal(&mut Stream::new(6, &mut log), &input, cells);

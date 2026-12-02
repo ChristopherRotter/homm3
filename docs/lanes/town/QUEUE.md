@@ -220,6 +220,9 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   **Update (E14 T1c3, RMG-Q2):** the user chose the writer with its gaps closed, so (a) and (b)
   in `writer/town.rs` are needed before E14 increment 7 (after E14's increments 2 to 6); one
   still open then is closed by the rmg lane, `cross-lane` with the user's consent.
+  **Update (E14 decision 32, 2026-12-02):** increment 7 has started and the user consented: the
+  rmg lane closes (a) and (b) in `writer/town.rs` at E14 T7b, `cross-lane`; leave them to it (the
+  neutral main town's check, RMG-QUIRK-23, stays your question, at E14 T7d).
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
