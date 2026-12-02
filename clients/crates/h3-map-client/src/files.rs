@@ -35,14 +35,18 @@ pub fn default_install() -> PathBuf {
 }
 
 /// The repository's packs (`packs/`, beside the client workspace): a record's rules (E24 M4
-/// T3a).
+/// T3a). A build copied elsewhere reads the packs beside the client folder it sits in
+/// ([`h3_battle_client::assets::clients_dir`], as the battle client's rules do).
 pub fn default_packs() -> PathBuf {
-    manifest().join("../../../packs")
+    h3_battle_client::assets::clients_dir().join("../packs")
 }
 
-/// The map client's data folder (`clients/map`).
+/// The map client's data folder (`clients/map`): the build's, or that of the client folder a
+/// copied build sits in ([`h3_battle_client::assets::clients_dir`]; E24 M5 T8's checkpoint: the
+/// shell's Begin hands play [`crate::play::Folders::new`], which on a Windows build named the
+/// build machine's folder, so play found no tables on the user's machine).
 pub fn default_map() -> PathBuf {
-    manifest().join("../../map")
+    h3_battle_client::assets::clients_dir().join("map")
 }
 
 fn manifest() -> &'static Path {
@@ -196,4 +200,24 @@ pub fn templates(archives: &[LodArchive<'_>]) -> Result<Vec<ObjectTemplate>, Str
                 .map_err(|e| format!("Objects.txt: {e:?}: {line}"))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The default folders are the client folder's (E24 M5 T8's checkpoint): the build's here, a
+    /// copied build's own on the user's machine (`clients_dir` finds it from the executable).
+    #[test]
+    fn the_default_folders_are_the_client_folder_s() {
+        let clients = h3_battle_client::assets::clients_dir();
+        assert_eq!(default_map(), clients.join("map"));
+        assert!(default_map().join("assets").join("base.toml").is_file());
+        assert_eq!(
+            default_map().canonicalize().unwrap(),
+            manifest().join("../../map").canonicalize().unwrap()
+        );
+        assert_eq!(default_packs(), clients.join("../packs"));
+        assert!(default_packs().join("base").is_dir());
+    }
 }

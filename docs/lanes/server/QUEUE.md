@@ -12,6 +12,16 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q87; **for your planning; the
+  user's direction, nothing blocks**): a hero's walk stopped by the player mid-way, as the
+  original's (a key or a click stops it after the current step). The user's direction: the walk
+  one command with a tick rate (the walking speed); the server streams each step's result to the
+  client as it comes due (its points and reveal, MCL-Q39 (a)) and the client may cancel the rest
+  at any time; the user rejected a walk sent a tile at a time (it stutters under network
+  latency). The engine's side is the adventure lane's (its inbox, the same day); yours: the
+  streaming on the session's clock, the cancel's place among the commands, a record and a replay
+  that keep both.
+
 - 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` with the user's
   consent, E10 decision 32; **in your paths, for your review; nothing to do**): `master`'s CI
   coverage was red since #1296 (E10 T6): `h3-protocol`'s `wire/game/fold.rs` never folded a

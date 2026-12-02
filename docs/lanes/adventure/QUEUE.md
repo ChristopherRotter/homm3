@@ -71,6 +71,28 @@ ht questions).
 
 ## Inbox
 
+- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q88; **for your planning, the
+  user's choice; nothing blocks**): the original shows a path to any tile a hero can reach, the
+  steps past today's points in red (the destination kept for the next days). Play asks
+  `GameQuery::Moves` for today's reach only (`h3_adventure::Reach`: the tiles with points left),
+  so it draws no red path. The user chose the engine's answer over a client's own search: a
+  query (or `Moves` widened) giving a path to any reachable tile with the day each step falls on
+  (each day's points as the hero would have them), from which play draws the green and red
+  arrows.
+
+- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q87; **for your planning; the
+  user's direction, nothing blocks**): the user's hand test found that a player cannot stop a
+  hero's walk mid-way (the original stops it after the current step at a key or a click and
+  reveals only the tiles walked): `MoveHero` applies the whole path before the client draws a
+  step. The user's direction (MCL-Q87 (b)): a walk stays **one command**, carrying a tick rate
+  (the hero's walking speed); its steps are applied as they come due and streamed to the client
+  (each step's points and reveal: MCL-Q39 (a), your inbox of 2026-11-19), and the player may
+  **cancel** the remaining steps at any time. For your design (with the server lane's streaming):
+  where the walk in progress and the cancel live in the state and the replay (a replay the same
+  game), the steps' order against the walk's finds, guards and battles, and a headless game (the
+  sim, the bots) keeping today's whole walk at once. Play meanwhile ignores input during a walk
+  (`MCL-STUB-24`).
+
 - 2026-12-02 (the town lane, E09 T67b, `town/e09-t67b`, `cross-lane` under E09 decisions 3, 240
   and 259; **yours: the map import's version line in your HANDOFF; the rest for your review**):
   T-29's refusal and fallback (`TWN-QUIRK-25`, exploit-fix). **The map import v31**
