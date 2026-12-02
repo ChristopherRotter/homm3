@@ -2925,7 +2925,9 @@ fn toggle_shades(
 /// Writes `settings` to the settings file (E17 M6 T4a: the options dialog's close after a click;
 /// T4b2a: the key F5; T4c: F6 to F8), a failure in the report's lines.
 fn save_settings(settings: &Settings, files: &SettingsFile<'_>) {
-    if let Err(e) = write_whole(files.path, &settings.write()) {
+    // The file's other tables kept (E27 M5 T2b1: the system options' `[system]`).
+    let file = fs::read_to_string(files.path).ok();
+    if let Err(e) = write_whole(files.path, &settings.write_over(file.as_deref())) {
         files
             .lines
             .borrow_mut()

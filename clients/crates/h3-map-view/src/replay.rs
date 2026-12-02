@@ -292,9 +292,14 @@ impl Replay {
     }
 
     /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
-    /// the loop from 0 on; nothing on the map changes, so the loop is not run again.
-    pub fn close_dialog(&mut self, t: u32) {
-        self.each(|l| l.close_dialog(t));
+    /// the loop from 0 on; with `closing` (its close's millisecond and the mouse's point: E27 M5
+    /// T2b1) the loop runs again from the latest change kept before the close, which draws the
+    /// screen whole at it.
+    pub fn close_dialog(&mut self, t: u32, closing: Option<(u32, [i32; 2])>) {
+        self.each(|l| l.close_dialog(t, closing));
+        if let Some((at, _)) = closing {
+            self.again_from(at.max(1));
+        }
     }
 
     /// The walk asked of the host as far as the loop ran (E24 M5 T4a, [`Loop::walk_asked`]).

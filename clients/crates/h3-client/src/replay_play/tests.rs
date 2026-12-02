@@ -89,12 +89,14 @@ fn a_window_s_frame_narrows_back_to_its_5_6_5() {
 
 #[test]
 fn a_poke_of_a_setting_is_the_host_s_setting() {
-    let first = Settings::default();
+    let first = system::Settings::FIRST_RUN;
     let effects = poked(first, "poke:0x698764:05000000").unwrap();
+    assert_eq!(effects, first);
+    let effects = poked(first, "poke:0x698764:03000000").unwrap();
     assert_eq!(
         effects,
-        Settings {
-            effects: 5,
+        system::Settings {
+            effects: 3,
             ..first
         }
     );
@@ -113,6 +115,7 @@ fn a_poke_of_a_setting_is_the_host_s_setting() {
         ("0x698784", "00"),
         ("0x698788", "00"),
         ("0x6987A8", "00"),
+        ("0x698770", "00"),
     ] {
         let set = poked(first, &format!("poke:{address}:{bytes}")).unwrap();
         assert_ne!(set, first, "{address}");
@@ -226,17 +229,17 @@ fn the_steps_play_on_the_recipe_s_clock_and_stop_under_the_stub() {
     let w = s.wait(1_210 * MS, 250, &widened(&frame), false);
     assert_eq!(w.events, vec![Event::Key(Key::O), Event::KeyUp(Key::O)]);
     assert_eq!(w.scans, vec![Some(KeyScan { shift: false }), None]);
-    assert_eq!(run.borrow().settings.map(|s| s.effects), Some(5));
+    assert_eq!(run.borrow().pokes, ["poke:0x698764:05000000"]);
     assert_eq!(run.borrow().lines, vec!["shot map t1210"]);
     let kept = fs::read(frames.join("map.565")).unwrap();
     assert_eq!(kept.len(), 800 * 600 * 2);
     assert_eq!(&kept[2..6], &[5, 0, 6, 0]);
     // The dialog the client's notice: its shot stops the replay, the window closed.
-    run.borrow_mut().stub = true;
+    run.borrow().stub.set(true);
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert_eq!(
         run.borrow().stop.as_deref(),
-        Some("stop 6 stub play (the client's notice: CLT-STUB-17, M5 T2b)")
+        Some("stop 6 stub play (the client's notice: CLT-STUB-17, CLT-STUB-18; M5 T3, T4)")
     );
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert!(!run.borrow().done);
@@ -432,7 +435,7 @@ fn what_play_cannot_take_stops_the_replay() {
         ("stub-click", "click:1,1"),
     ] {
         let (mut s, run, _) = steps(name, &["move:1,1", step]);
-        run.borrow_mut().stub = true;
+        run.borrow().stub.set(true);
         assert_eq!(
             wait(&mut s, 1_000, 250, &frame).1,
             vec![Event::Pointer(Some((1, 1)))]
@@ -452,7 +455,7 @@ fn what_play_cannot_take_stops_the_replay() {
     let mut ok = blank();
     adventure(&mut ok);
     let (mut s, run, _) = steps("stub-ok", &["press:ok"]);
-    run.borrow_mut().stub = true;
+    run.borrow().stub.set(true);
     assert_eq!(wait(&mut s, 1_000, 250, &ok).1, vec![Event::Quit]);
     // No probes: every screen and button unknown.
     let (mut s, run, _) = steps("no-probes", &["press:ok"]);
@@ -491,40 +494,6 @@ fn a_frame_due_at_every_wait_does_not_hold_the_steps_for_ever() {
     }
     assert_eq!(wait(&mut s, 1_000, 0, &blank()), (1_000, vec![Event::Quit]));
     assert_eq!(run.borrow().lines, vec!["shot a t1000"]);
-}
-
-/// A dialog closed by its first input.
-struct Closing(bool);
-
-impl Dialog for Closing {
-    fn input(&mut self, _input: &Input, _now: u64) {
-        self.0 = true;
-    }
-    fn changed(&self) -> bool {
-        false
-    }
-    fn draw(&mut self, _screen: &mut Pixels) -> Result<(), String> {
-        Ok(())
-    }
-    fn closed(&self) -> Option<Closed> {
-        self.0.then_some(Closed::Return)
-    }
-}
-
-#[test]
-fn the_stub_s_notice_shows_until_its_dialog_closed() {
-    let run = Rc::new(RefCell::new(Run::default()));
-    let mut dialog = watched(Box::new(Closing(false)), Rc::clone(&run));
-    assert!(run.borrow().stub);
-    assert_eq!(dialog.closed(), None);
-    assert!(run.borrow().stub);
-    dialog.tick(0);
-    assert!(!dialog.changed() && !dialog.types());
-    let mut screen = Pixels::new(1, 1, h3_render::screen::PixelFormat::RGB565).unwrap();
-    dialog.draw(&mut screen).unwrap();
-    dialog.input(&Input::Typed('x'), 0);
-    assert_eq!(dialog.closed(), Some(Closed::Return));
-    assert!(!run.borrow().stub);
 }
 
 #[test]
