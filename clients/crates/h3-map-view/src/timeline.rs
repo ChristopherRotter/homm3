@@ -387,9 +387,6 @@ pub const QUEUED: usize = 63;
 
 /// An action given during a walk, waiting in the ring ([`keep_ring`]); a key's repeat dropped while
 /// a key's step waits, the client's fix (MCL-Q25), else a step as the original's every WM_KEYDOWN.
-/// The original also stops the walk after the current step (the user's hand test, MCL-Q87): the
-/// engine has applied the whole walk already, so the view does not.
-// stub: MCL-STUB-24 (a key or a click during a walk does not stop it)
 fn wait_in(moving: &mut Moving, action: Action, bugs: Bugs) {
     let action = match action {
         Action::Repeat(_) if moving.key && bugs == Bugs::Fixed => return,
@@ -7480,6 +7477,14 @@ impl Loop {
                 // keys only.
                 let ends = moving.queued.iter().position(|a| a.ends_walk());
                 match ends {
+                    // One of the engine's walks is applied whole before the view steps it (E24 M5
+                    // T8's checkpoint, the user's hand test: a click or a key just after a walk's
+                    // click ended play, the steps left off the record): the message that would end
+                    // it waits for its end with those behind it, the ones before it dropped.
+                    // stub: MCL-STUB-24 (a key or a click during the engine's walk does not stop it)
+                    Some(i) if self.walking.is_some() => {
+                        moving.queued.drain(..i);
+                    }
                     Some(i) => {
                         moving.rest.clear();
                         if let Some(Action::Click(at)) = moving.queued.get(i).copied() {

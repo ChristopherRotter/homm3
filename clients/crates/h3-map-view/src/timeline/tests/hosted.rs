@@ -699,3 +699,40 @@ fn a_replay_passes_a_revisit_to_its_loops() {
     assert_eq!(r.revisit_asked(), None);
     assert!(r.at(10).unwrap().drawn.message.is_none());
 }
+
+#[test]
+fn a_message_during_the_engine_s_walk_waits_for_its_end() {
+    // E24 M5 T8's checkpoint (the user's hand test, MCL-STUB-24): a click or a key a millisecond
+    // after the walk's click came during the engine's walk once the host gave it; the view
+    // stopped the walk after its first step and play ended ("a step onto (19, 17, 0) the
+    // record's walks do not take"). The engine's walk is whole: the message waits for its end
+    // and is taken there.
+    let click = Action::Click(tile(21, 17));
+    let other = Action::Click(tile(19, 19));
+    let south = Action::Step(Direction::South);
+    for second in [other, south] {
+        let mut l = hosted();
+        l.add_reach(stand(0), &east_reach());
+        l.run(1, &[click]).unwrap();
+        l.add_walks(&[east_walk()], &[]);
+        l.run(2, &[click]).unwrap();
+        // Mouse moves before it are dropped, as a walk's other messages are.
+        l.run(3, &[Action::Pointer(tile(20, 20)), second]).unwrap();
+        assert_eq!(l.moving.as_ref().map(|m| m.queued.len()), Some(2));
+        for t in 4..=600 {
+            l.run(t, &[]).unwrap();
+        }
+        let s = l.state(600);
+        assert_eq!((s.hero.unwrap().at, s.points), (at(21, 17), Some(1160)));
+        // Taken at the walk's end, from the stand after it: the click asks that stand's reach,
+        // the key's step a walk of the host.
+        if second == other {
+            assert_eq!(l.reach_asked().map(|(_, s)| s), Some(stand(1)));
+        } else {
+            assert_eq!(
+                l.walk_asked().map(|a| a.tiles.clone()),
+                Some(vec![at(21, 18)])
+            );
+        }
+    }
+}

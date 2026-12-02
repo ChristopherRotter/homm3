@@ -12,6 +12,7 @@ mod banks;
 mod battles;
 mod calendar;
 mod casts;
+mod conditions;
 mod day;
 mod decisions;
 mod defeat;
@@ -1095,6 +1096,8 @@ pub(crate) fn setup() -> GameSetup {
         prisoners: Vec::new(),
         custom_types: Vec::new(),
         roe: false,
+        victory: Victory::Standard,
+        loss: Loss::Standard,
     }
 }
 

@@ -4477,10 +4477,17 @@ staged from the user's repo folder at the start; the PC's shell dropped twice du
   lane's inbox) the scenario list's wheel, its arrows' sound, its bar's click. In the original
   (part 5): a key or Space stops a walk at once, revealing only the tiles walked; the turn starts
   at the box's OK.
-- **Not reproduced:** the walk's error, under Xvfb in `h3-map-view play` (a click, a double click,
-  Space, an arrow during a walk: queued for after it, as design §4.15 reads) and in the shell's
-  window (Judgement Day as a single scenario; Arrogance); the first run's `m5.txt` was lost to the
-  second run. Asked of the user: the line `h3-client shell: play refused the game:`.
+- **The walk's error found and fixed:** the user's second run gave `m5.txt`'s line "play refused
+  the game: at 8170 ms: a step onto (5, 34, 0) the record's walks do not take". Reproduced under
+  Xvfb by a click or a key 20 to 100 ms after a walk's second click (later ones had passed): the
+  walk is asked of the host and changes nothing until it answers; the loop run again from before
+  it then has the message during the engine's walk, and the view stopped the walk after its first
+  step as the original does (`carry_on`'s messages that end a walk, 0x407FA7), short of the
+  engine's whole walk, so the next step was off the record. Later messages stopped it silently
+  (the view's hero short of the engine's). Fixed: during one of the engine's walks the message
+  that would end it waits for the walk's end with those behind it (`MCL-STUB-24`'s marker there;
+  test `a_message_during_the_engine_s_walk_waits_for_its_end`); under Xvfb the four cases play on,
+  frames read back exact, the message taken after the walk.
 - **The user's answers:** the walk's stop (MCL-Q87): one command with a tick rate, the server
   streaming each step, the client cancelling the rest (not a command a tile: latency), asked of
   the adventure and server lanes, `MCL-STUB-24` meanwhile; the red path (MCL-Q88) asked of the
