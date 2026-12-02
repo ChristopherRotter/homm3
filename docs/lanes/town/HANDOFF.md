@@ -9,12 +9,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   town's creature upgrade) refined at T61 (`TWN-Q38`), surveyed at T62, designed at T63 (Part I
   §121 to §140), batch TWN-7 at T64, its drafts applied at T65 (`QuirkFlag(73)`), the town part
   v11 at T66, T67a the visit (TWN-ONC-001, TWN-STB-001), **T67b** T-29's refusal and fallback
-  (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie (decision 259). **Next T68** (the
-  Treasury, the Pond, the Lighthouse; `cross-lane`), then T69 to T72 (`QUEUE.md`, design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie (decision 259). **Next T67c** (the view
+  oracle's second level-up of one player in one command, T67a's: CI red by chance, `QUEUE.md`), then
+  T68 (the Treasury, the Pond, the Lighthouse) to T72 (design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T67b's (`town/e09-t67b`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T67b's **#1317** (`town/e09-t67b`, `cross-lane`): watch it until it merges;
+  its first CI run met T67c's seed in the coverage job (every other job green).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
