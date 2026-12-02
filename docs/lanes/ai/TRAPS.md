@@ -114,6 +114,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   its errand's last step is the dialog's `Close` (an errand refused falls back to the default).
   The computer's `Army` has the original's seven slots: test a join on a seven-slot fixture
   (`objects::tests::rules`), never the town fixtures' two (their slots 2 to 6 look free).
+- **The builds** (E31 T3c, `computer/build.rs`, CPU-TWN-007 to -011): every read is keyed on the
+  town pack's `original_id`; a building without one is never valued nor in a chain, and the crate's
+  town fixtures have none (`build/tests.rs`'s fixture sets them, its core's fourth creature keyed
+  `t:elf` for the battle part's row; a second faction's record cannot join the town fixtures: the
+  Grail's cost test compiles a `TownRuleset` alone). The fixtures' setup builds every town's
+  Village Hall. After each build the weights are recomputed, so a test's next choice is the
+  reweighed record's (`start::reweigh`). The day's marks the policy keeps (CPU-TWN-011) reach the
+  readers through `build::marked` and `errand::Ctx::kept`: a new reader of a town's day's mark (the
+  visit's dwelling, T3e) reads both. A game whose players share one team ends at its first command
+  (GAM-END): test such a team's reads directly, not through a turn.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the

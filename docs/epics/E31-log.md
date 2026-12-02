@@ -1294,3 +1294,54 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   games (5 364 commands for 6 080, 410 battle commands for 185), so fewer heroes plan
   (`Planner::destination` 18.8 G to 11.6 G); the folds' own searches, the middle's new, 0.27 G to
   0.47 G (`start::reaches` 3.6 %). Re-baselined naming that cause.
+
+## T3c — the build choice (2026-12-02, increment 3)
+
+- **Whole, one session**: the main session proposed a split at the values/choice seam (T3c1 the
+  excluded creatures, values and score; T3c2 the choice, purchase and wiring); the user took it
+  whole. A cloud clone; the PC's engine set staged at the start (the executable, the four LODs,
+  `maps.tar`, `extracted.tar`; no Wine set), gone soon after. The main session read and built it.
+- **The readings** (main session, `scripts/exe.py`): `ai_town_build_choice` 0x42AE00 whole (the
+  per-town arrays: values i32[44], costs i32[44 × 7], scores i32[44], zeroed per town; the switch
+  0x42AF23 and the faction switch 0x42B05B; the chain 0x42B203 to 0x42B2C4: pending and processed
+  masks, the scan restarting at 0 after each addition, any building not allowed drops the chain;
+  the costs of every chain building added to the value's creature costs; `ai_build_score`, a
+  negative score skipped; the best by a strict comparison over the buildable-now set, computed
+  before the town's mark is tested; the purchase: `building_cost_copy`, `ai_pay_with_trades` for
+  one, the mark again, 10 to 15 `current_player_can_pay_building`, else the reserve plus the cost
+  at most the stock per resource, `town_buy`, `ai_resource_weights`), `ai_build_excluded_creatures`
+  0x429D50 whole (the net, the handicap's two sums, the flags over 145 creatures with stride
+  0x74), `ai_build_score` 0x42A150, the six values, `town_horde_record` 0x5C1230 and
+  `horde_table_init`'s records (the upgrade's record holds the upgraded creature and the base's
+  growth). The three §3.1 slips (#22 to #24) re-read at their addresses before being ported.
+- **Built** (`crates/h3-game/src/computer/build.rs`): `excluded` (CPU-TWN-007), `value` with
+  `castle_value`, `hall_value`, `silo_value`, `horde_value`, `dwelling_value`, `upgrade_value`,
+  `special_value` (CPU-TWN-008; a `Site` of the town's reads), `score` with its `Purse`
+  (CPU-TWN-009), `choice` with `chain` and `by_original`, and the errand `Builds` (phases choose,
+  pay, buy, weigh; CPU-TWN-010) started by `turn::fold` after the middle's threat fold; `buys`
+  maps a horde the hall offers as its upgraded horde to that building (`check_build`'s
+  `OfferedAs`, the same ever-built set). `buildable_now` (moved from `start.rs`) is the original's
+  set: it holds the Grail's building and the OfferedAs horde, which the hall's offer lacks;
+  `cost_of` gives the Grail's slip cost (the next faction's 17, past the last row 0, 0, 1, 0, 3,
+  0, 7), which the demand reads now (AI-STUB-26 lifted). `marks`/`marked` (CPU-TWN-011): the
+  turn's end keeps the towns built in today below Hard for a team without a human, the next
+  day's turn reads them as built in; `errand::Ctx::kept` carries them to the trades'
+  Marketplaces. `start::reweigh` shared with the payment. `Memory`: `Turn::marks` (today's and
+  the next day's), the errand routine 4; encoding v9; `POLICY_VERSION` 4. `h3_sim::computer::
+  turn_bound` counts a build and its payment per town.
+- **Agent's decisions** (change freely): a building without an original id is not the
+  computer's (no value, a chain through it dropped); a dwelling upgrade of a level without an
+  upgrade is worth 0, a horde id without a horde role −1; a zero worth (a free chain) scores 0
+  where the original divides by 0; the two-day mark is read at the policy's `EndTurn` (the
+  original sets it per build and counts down at the new day: a town captured that day, or the
+  conditions changing overnight, differ); the purchase's hook trades nothing (the tests leave the
+  cost payable), so it is not written.
+- **Stubs:** AI-STUB-26 lifted; AI-STUB-3 narrowed (the hires, the weights, the shares); AI-STUB-31
+  new (the victory condition's values, E10).
+- **Tests** (`build/tests.rs`, 20): a fixture with original ids on the town fixtures, the weights
+  [1, 250] exactly (a record's means equal to its demand); every value, the score's lack and wrap,
+  the chain, the buildable-now set, the choice over towns, ties, marks, threats and a forbidden
+  requirement, the builds' errand with and without trades, the purchase's tests, the memory's
+  phases and refusals, the Grail's cost, the middle's builds in a turn and the kept marks. The
+  existing memory tests' offsets moved by the marks' eight bytes; h3-sim's garrison test reads the
+  hero moves only (the middle builds now). Coverage 100 % of the touched computer files.
