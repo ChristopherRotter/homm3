@@ -64,6 +64,24 @@ pub fn daily_income(town: &Town, part: &TownRuleset) -> Vec<(ResourceId, u32)> {
         })
 }
 
+/// The gold `town`'s Treasury gives its owner on a week's first day of the owner's `gold` before
+/// the day's income (TWN-TRS-001; E09 T68a, design §125; survey `E09-hero-buildings.md` §4.1: the
+/// original's `player_daily_income` 0x4B8AF0 on the week's first day): trunc(`gold` × percent /
+/// 100), the percent of a building of role `treasury` **ever built** (the original tests the
+/// every-built set, so a building superseding it keeps it paying; a record has at most one,
+/// TWN-HBL-001), the product in 64 bits (`TWN-QUIRK-27`: the original's i32 sums overflow in a long
+/// game; the game's treasury saturates). 0 without one. The owner, the day and several Treasuries
+/// (each of the same `gold`, not compounded) are the game's.
+// rule: TWN-TRS-001
+pub fn treasury_gold(town: &Town, part: &TownRuleset, gold: u32) -> u32 {
+    let percent = Roles::of(town, part)
+        .built_roles()
+        .find_map(|(_, r)| r.treasury)
+        .unwrap_or(0);
+    let interest = u64::from(gold) * u64::from(percent) / 100;
+    u32::try_from(interest).unwrap_or(u32::MAX)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,5 +154,36 @@ mod tests {
             daily_income(&town_of(MARSH, &[0, 1]), &most),
             [(GOLD, u32::MAX)]
         );
+    }
+
+    /// The Keep with a Treasury of `percent` and a building superseding it.
+    fn keep_with_treasury(percent: u8) -> TownRuleset {
+        part_with_keep(|keep| {
+            let treasury = keep.buildings.len();
+            keep.buildings.extend([
+                building("treasury", &[], roles(|r| r.treasury = Some(percent))),
+                building("over", &[treasury], roles(|_| {})),
+            ]);
+        })
+    }
+
+    #[test]
+    fn a_treasury_ever_built_gives_its_percent_of_the_gold() {
+        // covers: TWN-TRS-001
+        let part = keep_with_treasury(10);
+        let at = |k: &str| part.town(KEEP).unwrap().building_by_key(k).unwrap().index();
+        let (treasury, over) = (at("treasury"), at("over"));
+        // Batch TWN-7's TWN-7-4: 12 345 gold gives 1 234; none without the building.
+        assert_eq!(treasury_gold(&town(&[treasury]), &part, 12_345), 1234);
+        assert_eq!(treasury_gold(&town(&[VILLAGE_HALL]), &part, 12_345), 0);
+        // Ever built: a building superseding it keeps it paying.
+        assert_eq!(treasury_gold(&town(&[treasury, over]), &part, 99), 9);
+        // In 64 bits: every percent of the most gold, no overflow.
+        let all = keep_with_treasury(100);
+        let built = town(&[at("treasury")]);
+        assert_eq!(treasury_gold(&built, &all, u32::MAX), u32::MAX);
+        assert_eq!(treasury_gold(&built, &part, u32::MAX), 429_496_729);
+        // A faction without a record gives nothing.
+        assert_eq!(treasury_gold(&town_of(WILD, &[0]), &part, 12_345), 0);
     }
 }

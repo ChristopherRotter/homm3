@@ -92,7 +92,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T67a** the visit: the buildings visited once and the Stables at the Vortex's triggers, the opening's listing. Done 2026-12-02 (decision 258; `E09-log.md`; TWN-ONC-001, TWN-STB-001 `verified`).
 - **T67b** T-29's refusal and fallback, the Thieves' Guild's tie. Done 2026-12-02 (decision 259; `E09-log.md`; `TWN-QUIRK-25` entered; map import v31).
 - **T67c** the view oracles' waiting level-ups (T67a's two level-ups of one player in one command). Done 2026-12-02 (decision 260; `E09-log.md`; no rule or version).
-- **T68a** the Treasury, **T68b** the Pond, **T68c** the Lighthouse (decision 260). **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T68a** the Treasury. Done 2026-12-02 (decision 260; `E09-log.md`; TWN-TRS-001 `verified`; `TWN-QUIRK-27` entered, `TWN-STUB-24` registered).
+- **T68b** the Pond, **T68c** the Lighthouse (decision 260). **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

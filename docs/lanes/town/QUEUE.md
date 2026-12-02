@@ -11,9 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T68a** (queued; `cross-lane`, the adventure lane's `h3-game` `state/day.rs`; decision 260):
-the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`; design §125).
-
 **E09 T68b** (queued; `cross-lane`; decision 260): the Pond (TWN-PND-001, the town state v5, the view; the
 replays re-recorded where it draws; design §126).
 

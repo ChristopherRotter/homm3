@@ -317,3 +317,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-map/src/tests/towns.rs`, `a_hero_on_another_team_s_town_s_entrance_is_refused`; `crates/h3-game/src/town/tests/siege/ally.rs`, `twn_quirk_25_a_hero_of_another_team_than_the_town_s_on_its_entrance_is_met_as_a_hero`
 - Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 240); entered by E09 T67b, 2026-12-02
+
+### TWN-QUIRK-27 — The Treasury's unbounded growth
+- Class: fix, no flag (state-corrupting: an integer overflow, which AGENTS.md always fixes; quirk candidate T-32, fixed by construction, the user's acceptance of the survey's calls at the checkpoint, 2026-12-01, TWN-Q39; the epic's decision 245 (4))
+- Context / rules affected: town and game, the day's income on a week's first day (TWN-TRS-001, GAM-RES-001; E09 T68a)
+- Original behavior: `player_daily_income` 0x4B8AF0 adds trunc(gold / 10) per owned Treasury town to the owner's gold income in signed i32 with no cap, and `new_day` 0x4C7FE0 adds the income to the i32 treasury unsaturated: n Treasuries add n × trunc(G / 10) a week, so the gold grows by 10 % or more each week and overflows in a long game (negative gold).
+- Intended/expected behavior: each Treasury's gold is trunc(G × percent / 100) of the owner's gold before the income, the product in 64 bits (`h3_towns::treasury_gold`), added to the income saturating and gained into the saturating treasury (GAM-RES-001): the gold stops at the treasury's most, 2³¹ − 1, never wraps.
+- Impact: none before the gold nears 2^31 (a long game with several Treasuries); no shipped map's start comes near it.
+- Community status: not documented (the survey's comparison with VCMI 1.7.5 and the wiki, `docs/rules/surveys/E09-hero-buildings.md` §12, compares the amount and the factors only).
+- Sources: code reading (E09 T62; survey `docs/rules/surveys/E09-hero-buildings.md` §4.1, §13 T-32); no batch row (moot by construction; TWN-7-4 confirms the amount).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-game/src/town/tests/income.rs`, `twn_quirk_27_two_treasuries_each_pay_a_tenth_of_the_same_gold_and_the_treasury_saturates`; `crates/h3-towns/src/income.rs`, `a_treasury_ever_built_gives_its_percent_of_the_gold`
+- Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 245 (4)); entered by E09 T68a, 2026-12-02

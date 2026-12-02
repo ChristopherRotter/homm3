@@ -2,14 +2,16 @@
 //! each town a player owns pays it from day 2 its hall's gold, a Grail building's and its silo's
 //! resources (TWN-INC-001, TWN-INC-002), beside its mines and heroes, one `ResourceGained` per
 //! resource; a neutral town pays nobody; a town captured today pays its new owner the next day,
-//! its old owner no more.
+//! its old owner no more. (E09 T68a) On a week's first day each owned town with a Treasury pays its
+//! owner a tenth of the owner's gold before the income (TWN-TRS-001), the treasury saturating
+//! (`TWN-QUIRK-27`).
 
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureCommand, Holds, ObjectSetup, Pos, TileMask};
+use h3_adventure::{AdventureCommand, Holds, MAX_GAIN, ObjectSetup, Pos, TileMask};
 use h3_content::ResourceId;
 use h3_contracts::{HeroId, PlayerId};
-use h3_towns::{BuildingsSetup, SlotSet, TownFaction};
+use h3_towns::{BuildingDef, BuildingRoles, BuildingsSetup, SlotSet, TownFaction};
 
 use super::{CAPITOL_SLOT, GRAIL_SLOT, SILO_SLOT, faction, towns_rules, towns_setup};
 use crate::{
@@ -189,4 +191,107 @@ fn a_captured_town_pays_and_shows_its_new_owner_only() {
     assert_eq!(red.garrison.army, Some(Vec::new()));
     assert!(red.owner_facts.is_some());
     assert_eq!((blue.garrison.army, blue.owner_facts), (None, None));
+}
+
+/// The map slot of the Treasury.
+const TREASURY_SLOT: u8 = 22;
+
+/// [`towns_rules`] with a Treasury of 10 percent (the original's) on map slot 22 in `t:town`'s
+/// record.
+fn treasury_rules() -> GameRuleset {
+    let mut pack = super::town_pack(false);
+    pack.towns[0].buildings.push(BuildingDef {
+        key: "treasury".into(),
+        name: "Treasury".into(),
+        slot: Some(TREASURY_SLOT),
+        original_id: None,
+        supersedes: Vec::new(),
+        forbidden_with: None,
+        auto_with: Vec::new(),
+        requires: Vec::new(),
+        cost: Vec::new(),
+        roles: BuildingRoles {
+            treasury: Some(10),
+            ..BuildingRoles::default()
+        },
+        war_machine: None,
+    });
+    super::rules_of(super::towns_core(false), &pack, false, 4)
+}
+
+/// The days ended from today to `day`'s start, each day's gains.
+fn gains_to(
+    rules: &GameRuleset,
+    game: &mut GameState,
+    day: u32,
+) -> Vec<Vec<(PlayerId, ResourceId, u32)>> {
+    (game.day()..day)
+        .map(|_| gains(&end_day(rules, game)))
+        .collect()
+}
+
+// covers: TWN-TRS-001
+#[test]
+fn each_treasury_pays_its_owner_a_tenth_of_its_gold_before_the_income_on_a_week_s_first_day() {
+    let rules = treasury_rules();
+    let mut setup = towns_setup(&rules);
+    for town in &mut setup.towns {
+        town.buildings = custom(&[TREASURY_SLOT]);
+    }
+    let mut game = GameState::new(&rules, &setup, 7).unwrap();
+    // Days 2 to 7: the Village Halls alone.
+    for day in gains_to(&rules, &mut game, 7) {
+        assert_eq!(day, [(RED, GOLD, 500), (BLUE, GOLD, 500)]);
+    }
+    // Batch TWN-7's TWN-7-4: 12 345 gold at day 7's end gives 1 234 on day 8, beside the hall's.
+    game.set_resource(RED, GOLD, 12_345);
+    game.set_resource(BLUE, GOLD, 20_009);
+    let week = gains(&end_day(&rules, &mut game));
+    assert_eq!(week, [(RED, GOLD, 1734), (BLUE, GOLD, 2500)]);
+    assert_eq!(gold(&game), [14_079, 22_509]);
+    // Days 9 to 14 none; day 15 again, of the gold then.
+    for day in gains_to(&rules, &mut game, 14) {
+        assert_eq!(day, [(RED, GOLD, 500), (BLUE, GOLD, 500)]);
+    }
+    let [red, blue] = gold(&game);
+    let week = gains(&end_day(&rules, &mut game));
+    assert_eq!(
+        week,
+        [(RED, GOLD, 500 + red / 10), (BLUE, GOLD, 500 + blue / 10)]
+    );
+}
+
+// covers: TWN-TRS-001
+#[test]
+fn twn_quirk_27_two_treasuries_each_pay_a_tenth_of_the_same_gold_and_the_treasury_saturates() {
+    let rules = treasury_rules();
+    let mut setup = towns_setup(&rules);
+    setup.map.objects[1].owner = Some(RED);
+    setup.towns[1] = super::town(TownFaction::Fixed(faction(&rules, "t:town")));
+    for town in &mut setup.towns {
+        town.buildings = custom(&[TREASURY_SLOT]);
+    }
+    // Blue holds no town: the game must not end (E10 decision 26).
+    let mut game = GameState::new(&rules, &setup, 7).unwrap().endless();
+    gains_to(&rules, &mut game, 7);
+    // Batch TWN-7's TWN-7-4: two Treasuries 2 468, not compounded.
+    game.set_resource(RED, GOLD, 12_345);
+    assert_eq!(gains(&end_day(&rules, &mut game)), [(RED, GOLD, 3468)]);
+    // Saturating: near the treasury's most (2³¹ − 1, GAM-RES-001) the gold stops there.
+    gains_to(&rules, &mut game, 14);
+    game.set_resource(RED, GOLD, MAX_GAIN - 1);
+    end_day(&rules, &mut game);
+    assert_eq!(gold(&game)[0], MAX_GAIN);
+}
+
+// covers: TWN-TRS-001
+#[test]
+fn a_neutral_town_s_treasury_pays_nobody() {
+    let rules = treasury_rules();
+    let mut setup = neutral_town(&rules);
+    setup.towns[1].buildings = custom(&[TREASURY_SLOT]);
+    let mut game = GameState::new(&rules, &setup, 7).unwrap().endless();
+    gains_to(&rules, &mut game, 7);
+    game.set_resource(RED, GOLD, 12_345);
+    assert_eq!(gains(&end_day(&rules, &mut game)), [(RED, GOLD, 500)]);
 }
