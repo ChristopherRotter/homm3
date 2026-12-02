@@ -129,6 +129,7 @@ pub(in crate::computer) fn drive(
             rules,
             player: RED,
             record: &mut *record,
+            kept: &[],
         };
         let Some(command) = errand.resume(&mut ctx) else {
             return commands;
@@ -151,6 +152,7 @@ fn pay(
         rules,
         player: RED,
         record: &mut *record,
+        kept: &[],
     };
     let payment = Payment::start(&ctx, cost.to_vec(), count)?;
     Some(drive(
@@ -212,7 +214,7 @@ fn a_balance_keeps_the_shortages_and_the_surplus_beyond_the_reserve() {
 fn the_trades_pay_the_counts_whose_shortage_the_surplus_is_worth() {
     let rules = market_rules();
     let state = market_game(&rules, (0, 0), true, |_| {});
-    let who = (&state, &rules, RED);
+    let who = (&state, &rules, RED, &[][..]);
     let cost = [10, 3];
     let stock = [0, 2];
     // 57 000 gold spare is worth trunc(5 700.0000849) = 5 700; 40 gogs are short 118 wood, worth
@@ -235,14 +237,14 @@ fn the_trades_pay_the_counts_whose_shortage_the_surplus_is_worth() {
     // not short and has an income; else none, and nothing pays.
     let bare = market_game(&rules, (0, 0), false, |_| {});
     assert!(income(&bare, &rules, RED)[0] > 0);
-    let who = (&bare, &rules, RED);
+    let who = (&bare, &rules, RED, &[][..]);
     let mut b = [57_000, -10];
     assert!(affordable(who, (&cost, &stock), &mut b, &[1, 4]));
     let mut b = [-1, 57_000];
     assert!(!affordable(who, (&[1, 0], &[0, 57_000]), &mut b, &[1]));
     // Two shortages from different counts, no surplus: the gold is short only from the third
     // gog, so the first count's worth is the wood's alone; nothing pays.
-    let who = (&state, &rules, RED);
+    let who = (&state, &rules, RED, &[][..]);
     let mut b = [-25, -13];
     assert!(!affordable(who, (&cost, &[25, 2]), &mut b, &[1, 3, 5]));
 }
@@ -255,22 +257,27 @@ fn a_marketplace_is_bought_in_the_first_town_offering_it_while_the_treasury_pays
     let mut state = market_game(&rules, (2_000, 2), false, both);
     let market = market(&state, &rules);
     assert_eq!(
-        marketplace_to_buy(&state, &rules, RED, 0),
+        marketplace_to_buy((&state, &rules, RED, &[][..]), 0),
         Some((0, T0, market))
     );
     assert_eq!(
-        marketplace_to_buy(&state, &rules, RED, 1),
+        marketplace_to_buy((&state, &rules, RED, &[][..]), 1),
+        Some((1, T1, market))
+    );
+    // T0's mark kept by the policy (CPU-TWN-011): T1 is the first offering it.
+    assert_eq!(
+        marketplace_to_buy((&state, &rules, RED, &[T0][..]), 0),
         Some((1, T1, market))
     );
     // Built in T0: T1 next.
     run(&mut state, &rules, Step::Build(T0, market).command());
     assert_eq!(
-        marketplace_to_buy(&state, &rules, RED, 0),
+        marketplace_to_buy((&state, &rules, RED, &[][..]), 0),
         Some((1, T1, market))
     );
     // The first it cannot pay stops the search.
     let poor = market_game(&rules, (999, 2), false, both);
-    assert_eq!(marketplace_to_buy(&poor, &rules, RED, 0), None);
+    assert_eq!(marketplace_to_buy((&poor, &rules, RED, &[][..]), 0), None);
 }
 
 // covers: CPU-TRD-004
@@ -326,6 +333,7 @@ fn a_payment_trades_at_the_marketplace_then_weighs_its_resources_again() {
         rules: &rules,
         player: RED,
         record: &mut record,
+        kept: &[],
     };
     assert_eq!(Payment::start(&ctx, vec![1, 0], 1), None);
 }
