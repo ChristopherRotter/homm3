@@ -70,7 +70,7 @@ use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
 
 use crate::art::MapArt;
-use crate::live::{BOAT_CLASS, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
+use crate::live::{BOAT_CLASS, Drawn, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
 use crate::objects;
 use crate::record::Records;
 use crate::tables::{CAPITOL, FORT, TownArt};
@@ -600,12 +600,14 @@ fn kept(art: &MapArt) -> Vec<usize> {
 /// reveal folded in), those `observation` does not show are gone (as a start's, [`takeable`]),
 /// and those it shows owned by a player the map's file does not name (`raw`'s) take its colour.
 /// *Provisional:* one the engine shows unowned keeps the file's owner (a defeated player's,
-/// never seen in M5).
-// stub: MCL-STUB-18 (a random object revealed in play keeps the map file's picture)
+/// never seen in M5). Since E24 M5 T9a (`MCL-STUB-18` lifted) a random object it shows becomes
+/// what a start's becomes ([`became`]: a random monster its creature's picture by the original's
+/// number, `creatures`, from the game's templates `templates`), and a monster it shows gives the
+/// mouse-over its word (the start's: the first count of the view's size word).
 pub(crate) fn sighted(
     (raw, entries, kept): (&RawMap, &[ObjectSetup], &[usize]),
     art: &MapArt,
-    rules: &GameRuleset,
+    (rules, creatures, templates): (&GameRuleset, &Creatures, &[ObjectTemplate]),
     observation: &GameObservation,
     before: &[WireU64],
 ) -> Sighted {
@@ -634,6 +636,24 @@ pub(crate) fn sighted(
                 let file = raw.objects.get(index).and_then(|o| owner(&o.body));
                 if let Some(colour) = colour.filter(|&c| Some(c) != file) {
                     sighted.owners.push((index, colour));
+                }
+                let class = objects::template(art, index).map(|t| t.class);
+                let became = class.and_then(|c| became(c, object, (rules, creatures), templates));
+                let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
+                if let Some((def, class, subclass)) = became {
+                    let drawn = Drawn {
+                        def,
+                        own: None,
+                        class,
+                        subclass,
+                    };
+                    sighted.pictures.push((index, drawn));
+                }
+                if let (Some(MONSTER), Some(monster)) = (class, object.monster) {
+                    let word = hover::first_count(monster.count_word);
+                    sighted
+                        .words
+                        .push((index, u32::try_from(word).unwrap_or(u32::MAX)));
                 }
             }
         }

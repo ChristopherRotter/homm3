@@ -1613,11 +1613,11 @@ pub(crate) mod tests {
         );
         let loaded = engine::live(since, &bytes, &rules, live).unwrap();
         let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = engine::played(&loaded, &art, &rules).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
         assert!(played.waits);
         assert_eq!(played.turns.len(), 1);
         let whole = engine::check(whole, &bytes, &rules).unwrap();
-        let all = engine::played(&whole, &art, &rules).unwrap();
+        let all = engine::played(&whole, &art, &rules, &[]).unwrap();
         assert_eq!(all.turns.last(), played.turns.first());
     }
 
@@ -2210,7 +2210,7 @@ pub(crate) mod tests {
             let (record, live) = hot.since(red, None).unwrap();
             let loaded = engine::live(record, &bytes, &rules, live).unwrap();
             let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-            let played = engine::played(&loaded, &art, &rules).unwrap();
+            let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
             let open = [(0, numbered)];
             let laid = visits::lay(
                 &played.visits,
@@ -2385,7 +2385,7 @@ pub(crate) mod tests {
             let (record, live) = hot.since(red, None).unwrap();
             let loaded = engine::live(record, bytes, &rules, live).unwrap();
             let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-            let played = engine::played(&loaded, &art, &rules).unwrap();
+            let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
             played.visits.into_iter().find(|v| v.walk == 0).unwrap()
         };
         for (name, object, template, class, rest) in kinds {

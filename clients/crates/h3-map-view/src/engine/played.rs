@@ -54,6 +54,7 @@ use h3_adventure::{ObjectKind, ObjectTypeId};
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_map::model::Pos;
+use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, Answer, Boat, GameCommand, GameEvent, GameObservation, Month,
     Pos as WirePos, PrimarySkill, SystemCommand, Week,
@@ -428,12 +429,18 @@ struct Open {
 }
 
 /// The walks and turns of `loaded`'s record (the module's documentation), its map's art `art`
-/// under `rules`.
+/// under `rules`; the game's templates `templates` (`Objects.txt`: since E24 M5 T9a a random
+/// monster's picture a reveal shows, as `super::start`'s).
 ///
 /// # Errors
 /// [`Refused::NoStart`]; a path's tile off the map's positions ([`Refused::Line`]: the message's
 /// line counted from the header's, blank lines left out).
-pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Played, Refused> {
+pub fn played(
+    loaded: &Loaded,
+    art: &MapArt,
+    rules: &GameRuleset,
+    templates: &[ObjectTemplate],
+) -> Result<Played, Refused> {
     let mut observation = loaded.first()?.clone();
     let viewer = observation.adventure.viewer;
     // A record starts at the game's start (E24 M4 T6, R1-1): a viewer not acting there waits for
@@ -845,7 +852,8 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                 // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
                 // open walk's, else the next walk's (as its boats).
                 let objects = (&loaded.raw, &loaded.setup.map.objects[..], &kept[..]);
-                let mut sighted = super::sighted(objects, art, rules, &observation, &before);
+                let numbers = (rules, &loaded.creatures, templates);
+                let mut sighted = super::sighted(objects, art, numbers, &observation, &before);
                 if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
                     shown.add(core::mem::take(&mut sighted));
