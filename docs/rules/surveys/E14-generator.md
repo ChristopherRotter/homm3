@@ -2051,7 +2051,7 @@ leaves the map). The memory record logs the cell past the array (`rmg1.memory`'s
    zone, treasure and junction zones too, ORs its town type (+4) into the colour's allowed towns
    (a treasure or junction zone's position above 7 reads past +0xEE4's eight entries, then indexes
    the stack's eight-entry arrays by what it found: unreachable in SoD's and AB's tables, whose
-   treasure and junction zones have no Ownership). A colour with neither bool writes the unused
+   treasure and junction zones have no Ownership; the port refuses it, decision 33). A colour with neither bool writes the unused
    layout after its allowed towns (has-main-town 0, then 0, 0xFF and AB's five zero bytes); one
    with a bool counts into +0xF48 or +0xF50 and writes has-main-town 1, AB's 1 and 0xFF, then the
    entrance's x, y and z. The main town is that entrance's town whatever its owner (RMG-QUIRK-23: a
@@ -3049,7 +3049,7 @@ unreachable targets and courses get nothing.
 | Id | Rule | Draws (sites, in order) | § |
 |---|---|---|---|
 | RMG-WRT-001 | Gzip (`wb6`); header: format by version, width, levels, "Random Map", description, difficulty 1; nothing but the seed depends on time or machine. | — | §1.2, §2.5 |
-| RMG-WRT-002 | Per colour: bools from its town zones (human start: both; computer: computer), extra human starts computer-only (pink first); allowed towns from every zone with a town at its position, any kind; main town at the first human start's first town's entrance, a computer start's over it, whatever the town's owner (RMG-QUIRK-23), type 0xFF; with neither bool the unused bytes after the allowed towns. *(QC: position the entrance; HD mod writes the type; T7a: a treasure or junction zone's town past position 7 reads past +0xEE4)* | — | §2.5 |
+| RMG-WRT-002 | Per colour: bools from its town zones (human start: both; computer: computer), extra human starts computer-only (pink first); allowed towns from every zone with a town at its position, any kind; main town at the first human start's first town's entrance, a computer start's over it, whatever the town's owner (RMG-QUIRK-23), type 0xFF; with neither bool the unused bytes after the allowed towns. *(QC: position the entrance; HD mod writes the type; T7a: a treasure or junction zone's town past position 7 reads past +0xEE4, the port refuses it, decision 33)* | — | §2.5 |
 | RMG-WRT-003 | Standard victory and loss; teams; allowed heroes (16 bytes of 128 RoE, 20 of 156); AB and SoD placeholders; 31 zeros; banned artifacts (combination + 127, 128; AB 17 bytes, SoD 18); SoD spell and skill zeros; 156 zeros; u32 0 (rumours). *(QC: 127, 128 banned)* | — | §2.5, §1.6 |
 | RMG-WRT-004 | Teams: counts 0 become the colours (with no computers ≥ 2); both ≥ their colours: none; else clamped, players from team 0, computers after; per flagged colour a team with room. *(T6d2: a colour in both groups divides by zero, RMG-QUIRK-3)* | per colour 0x54ABA6 %teams with room | §2.5 |
 | RMG-WRT-005 | Cells level, row, column: 7 bytes (land, picture, river, picture, road, picture, mirrors + shore 0x40). | — | §2.5 |
@@ -3259,10 +3259,11 @@ then 300, port-only choices of the three formats in both profiles; 423 and 323 m
    below it (classes 118-161, 199, 206-211; 11 929 such objects in 423 runs; never wholly off the map, never a
    negative position, no other class past an edge, no river delta past one measured): inside
    `Extras`' limits (x ≤ side + 6, y ≤ side + 4), outside the typed objects' (on the map). As
-   read in the oracle's maps too (T6b, T6d1; a candidate for the user, T7a).
+   read in the oracle's maps too (T6b, T6d1); harmless, written as read, no flag (decision 33).
 9. **(T7a) An unused colour's allowed towns:** a colour with neither bool still writes its
    allowed towns (a treasure or junction zone's town at its position); the writer's `None` writes
-   0. Unreachable in AB's and SoD's tables (no such zone has Ownership; §2.5).
+   0. Unreachable in AB's and SoD's tables (no such zone has Ownership; §2.5); as read below
+   position 8, refused past 7 by the port (decision 33).
 
 Not the writer's, the port's data (T7c): the decoration flag (+0xC) is not in the packs (`rmg.toml`
 holds the classes' +0x0, +0x1, +0x2 and +0x8); the header's main towns and allowed towns per

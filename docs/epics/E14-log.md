@@ -1447,5 +1447,6 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **E18's rows placed** (the epic, under "Increment 7's tasks"): T7e CT-86 to CT-92, CT-95 and
   CT-96 (the part's compile refuses content past SoD's rows; CT-89's creatures are keyed by
   content key already, `CREATURE_KEYS`); no change CT-93, CT-94, CT-97, CT-98.
-- **Candidates for the user:** the decorations past the edges (as read, harmless?); a treasure or
-  junction zone's town past position 7 in the header's loop (unreachable; the port's refusal).
+- **Decision 33** (the user, one by one): the decorations past the edges are harmless, as read,
+  no flag; a treasure or junction zone's town at a coloured position joins the allowed towns as
+  read below 8, and the port refuses one past 7 (T4e's refusal extended to neutral towns, T7c).
