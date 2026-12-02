@@ -24,9 +24,10 @@ use h3_battle::estimate::{CasterRecord, EstimateHero};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87};
-use h3_towns::{BuildingId, BuildingSet, CREATURE_INDEXES, Town, TownRuleset, index_creature};
+use h3_towns::{BuildingId, CREATURE_INDEXES, Town, TownRuleset, index_creature};
 
 use super::artifacts;
+use super::build;
 use super::fight::{self, Fighter};
 use super::order::library_sort;
 use super::spells::{self, SpellGains};
@@ -363,36 +364,13 @@ fn two_dearest(rules: &GameRuleset, mut entries: Vec<Entry>) -> Vec<i32> {
     costs
 }
 
-/// The buildings `town` could build now, its day's mark aside (`town_buildable_now` 0x5C0F20,
-/// which does not read the mark): the hall's test of the town without the mark
-/// ([`h3_towns::buildable`]) with no Capitol held, less a Capitol that the hall's possible set
-/// leaves out because its owner holds one ([`GameState::town_offer`]'s `possible`). The
-/// original's set also holds the Grail's building (26, no requirement) while it is not built and
-/// not forbidden, at the cost `building_cost` 0x5C1080 reads past the faction's rows (survey §5.5
-/// #80, observed in trace T-A): `AI-STUB-26` until the town pack carries the original's building
-/// ids (increment 3).
-fn buildable_now(
-    state: &GameState,
-    rules: &GameRuleset,
-    player: PlayerId,
-    (id, town): (TownId, &Town),
-) -> BuildingSet {
-    // stub: AI-STUB-26
-    let unmarked = Town::new(town.faction(), town.built(), town.forbidden());
-    let part = rules.towns();
-    state
-        .town_offer(rules, player, id)
-        .map_or(BuildingSet::EMPTY, |offer| {
-            h3_towns::buildable(&unmarked, part, false).intersection(offer.possible)
-        })
-}
-
 /// The means, the demand, the rate's row and the mean weight of `player` (`ai_resource_weights`
 /// 0x428740; CPU-STA-003; survey §1.5):
 ///
 /// - the means: per resource the treasury plus twice the day's income (32 bits);
 /// - the demand: per resource the largest cost of a building any of its towns could build now
-///   ([`buildable_now`]), plus the full costs of the first three entries of a list of every
+///   (`build::buildable_now`, at the cost `build::cost_of` reads: the Grail's building's past its
+///   faction's row, survey §5.5 #80), plus the full costs of the first three entries of a list of every
 ///   creature of the core, in its order, with its available count summed over the towns' indexes
 ///   (from the week's fifth day each with the index's growth added, `h3_towns::growth`; 16 bits),
 ///   valued at the count times the AI value (32 bits) and sorted highest first by the library's
@@ -427,15 +405,11 @@ pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) 
         towns_of(state, player).filter_map(|id| state.towns().get(id).map(|town| (id, town)));
     for (id, town) in towns {
         let record = part.town(town.faction());
-        for building in buildable_now(state, rules, player, (id, town)).iter() {
-            let cost = record
-                .and_then(|r| r.building(building))
-                .map_or(&[][..], |b| &b.cost[..]);
-            for &(resource, amount) in cost {
-                demand
-                    .get_mut(resource.index())
-                    .into_iter()
-                    .for_each(|most| *most = (*most).max(long(amount)));
+        for building in build::buildable_now(state, rules, player, (id, town)).iter() {
+            let building = record.and_then(|r| r.building(building));
+            let cost = building.map_or(Vec::new(), |b| build::cost_of(rules, town.faction(), b));
+            for (most, amount) in demand.iter_mut().zip(cost) {
+                *most = (*most).max(amount);
             }
         }
         // The Marketplace (`town_building_allowed` 0x5C12A0 with building 14).
@@ -476,6 +450,21 @@ pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) 
         });
     record.mean = sum / divisor;
     record
+}
+
+/// `record`'s weights recomputed on the state now (`ai_resource_weights` 0x428740 again, after a
+/// payment's trades or a build; CPU-STA-003): the means, the demand, the rate's row and the mean.
+pub(super) fn reweigh(
+    record: &mut Record,
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+) {
+    let fresh = weights(state, rules, player);
+    record.means = fresh.means;
+    record.demand = fresh.demand;
+    record.markets = fresh.markets;
+    record.mean = fresh.mean;
 }
 
 /// `town`'s Marketplace (the original's building 14): its faction's record's building of the role

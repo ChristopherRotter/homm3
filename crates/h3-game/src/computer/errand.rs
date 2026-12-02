@@ -15,8 +15,9 @@
 //! listings before it is given (a merge past a stack's most, a hero's last stack): one the engine
 //! refuses is dropped with the rest of the errand. Since E31 T3b the defence recruits start runs
 //! (`super::defence`, CPU-TWN-006) and an open army dialog starts a join without room
-//! (`super::armies::join`, CPU-ARM-008); T3c (the build choice's payment), T3d and T3e (the
-//! visit) start the others.
+//! (`super::armies::join`, CPU-ARM-008); since T3c the middle's builds are one
+//! (`super::build::Builds`, CPU-TWN-010: each choice's payment, purchase and weights); T3d and T3e
+//! (the visit) start the others.
 
 use alloc::vec::Vec;
 
@@ -28,6 +29,7 @@ use h3_towns::{BuildingId, TownCommand};
 use super::armies::arrange::Formation;
 use super::armies::join::Join;
 use super::armies::run::Run;
+use super::build::Builds;
 use super::memory::{Reader, write_count};
 use super::start::Record;
 use super::trades::Payment;
@@ -37,12 +39,14 @@ use crate::{
 };
 
 /// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
-/// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`).
+/// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`), and the
+/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011).
 pub(super) struct Ctx<'c> {
     pub(super) state: &'c GameState,
     pub(super) rules: &'c GameRuleset,
     pub(super) player: PlayerId,
     pub(super) record: &'c mut Record,
+    pub(super) kept: &'c [TownId],
 }
 
 /// An errand in progress (CPU-TRN-006): the commands of its last batch not given yet, in order,
@@ -66,6 +70,8 @@ pub(super) enum Routine {
     Formation(Formation),
     /// A join without room (`ai_join_without_room` 0x52BC60; CPU-ARM-008).
     Join(Join),
+    /// The middle's builds (`ai_town_build_choice` 0x42AE00 while it builds; CPU-TWN-010).
+    Build(Builds),
 }
 
 impl Errand {
@@ -98,6 +104,7 @@ impl Errand {
                 Routine::Run(run) => run.next(ctx, &mut self.queue),
                 Routine::Formation(formation) => formation.next(ctx, &mut self.queue),
                 Routine::Join(join) => join.next(ctx, &mut self.queue),
+                Routine::Build(builds) => builds.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -107,8 +114,8 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join) and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`,
-    /// `Join::encode`).
+    /// 3 a join, 4 the builds) and the routine (`Payment::encode`, `Run::encode`,
+    /// `Formation::encode`, `Join::encode`, `Builds::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -129,6 +136,10 @@ impl Errand {
                 out.push(3);
                 join.encode(out);
             }
+            Routine::Build(builds) => {
+                out.push(4);
+                builds.encode(out);
+            }
         }
     }
 
@@ -144,6 +155,7 @@ impl Errand {
             [1] => Routine::Run(Run::decode(reader)?),
             [2] => Routine::Formation(Formation::decode(reader)?),
             [3] => Routine::Join(Join::decode(reader)?),
+            [4] => Routine::Build(Builds::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })

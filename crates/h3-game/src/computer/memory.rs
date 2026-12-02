@@ -21,6 +21,8 @@
 //! formation, spanning calls as the walk does. Since T3b the reach fold in progress at the turn's
 //! start and middle (`super::defence::Fold`, CPU-TWN-006: the enemies' searches and the defence
 //! fold's place), the two passes' new neighbours, and the join without room among the errands.
+//! Since T3c the middle's builds among the errands (`super::build::Builds`, CPU-TWN-010) and the
+//! day's marks the policy keeps for a computer-only team below Hard ([`Marks`], CPU-TWN-011).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -43,8 +45,9 @@ use super::walk::Walk;
 /// experience weights; v4 (T2f): the artifacts' mean after the mean weight; v5 (T2i): the heroes'
 /// kept plans after the turn; v6 (T2j): the selection with its danger map, the points overlay and
 /// the walk after the record; v7 (T3a): the errand after the walk; v8 (T3b): the passes of the
-/// start and the middle, the reach fold after the errand, the errands' join, group and close.
-pub const MEMORY_ENCODING_VERSION: u32 = 8;
+/// start and the middle, the reach fold after the errand, the errands' join, group and close; v9
+/// (T3c): the errands' builds, the kept marks after the reach fold.
+pub const MEMORY_ENCODING_VERSION: u32 = 9;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -155,6 +158,20 @@ pub(super) struct Turn {
     /// The reach fold of the start or the middle in progress (CPU-TWN-006): its searches, kept
     /// for the threat fold after the defence fold, and the defence fold's place.
     pub(super) fold: Option<Fold>,
+    /// The day's marks the policy keeps (CPU-TWN-011, `super::build::marks`).
+    pub(super) marks: Marks,
+}
+
+/// The day's marks the policy keeps for a computer-only team below Hard (CPU-TWN-011): the
+/// second day of a town's mark, which the engine does not keep (TWN-BLD-004).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Marks {
+    /// The player's towns read as built in today: those built in on the day before, kept from the
+    /// last turn when it was that day's; in ascending order.
+    pub(super) kept: Vec<TownId>,
+    /// The player's towns built in today, read at the turn's end for the next day; in ascending
+    /// order.
+    pub(super) next: Vec<TownId>,
 }
 
 /// The most tiles a danger map the decoding accepts has (2^20, 4 MiB: a map of 724 × 724 on two
@@ -282,24 +299,25 @@ impl Memory {
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`
     /// when the memory holds another day's or none (the computer's turn start, survey §1.5: every
     /// done mark and must-go cleared, the plans of the heroes `owns` refuses dropped), given the
-    /// last turn's record, if one: the original's record lives on until the start recomputes it.
+    /// last turn, if one: the original's record lives on until the start recomputes it, and the
+    /// marks it kept for the next day (CPU-TWN-011).
     pub(super) fn turn_of(
         &mut self,
         day: u32,
-        start: impl FnOnce(Option<Record>) -> Turn,
+        start: impl FnOnce(Option<Turn>) -> Turn,
         owns: impl Fn(HeroId) -> bool,
     ) -> (&mut Turn, &mut Plans) {
         let turn = match self.turn.take() {
             Some(turn) if turn.day == day => turn,
             last => {
                 self.plans.start(owns);
-                start(last.map(|turn| turn.record))
+                start(last)
             }
         };
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v8, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// The canonical encoding (v9, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
     /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the start, 1 the
     /// first, 2 the middle, 3 the second, 4 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
     /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
@@ -315,8 +333,9 @@ impl Memory {
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
     /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
     /// (u8 0 none, else 1 and the walk, `Walk::encode`), the errand (u8 0 none, else 1 and the
-    /// errand, `Errand::encode`) and the reach fold (u8 0 none, else 1 and the fold,
-    /// `Fold::encode`); last the kept plans, their number (u32)
+    /// errand, `Errand::encode`), the reach fold (u8 0 none, else 1 and the fold,
+    /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
+    /// length u32 and the towns' ids u16 in ascending order); last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
@@ -482,6 +501,17 @@ impl Reader<'_> {
         } else {
             None
         };
+        let mut towns = || {
+            let towns = self.ascending(|reader| {
+                let town = reader.take().map(u16::from_le_bytes)?;
+                Some((TownId::new(town), ()))
+            })?;
+            Some(towns.into_iter().map(|(town, ())| town).collect())
+        };
+        let marks = Marks {
+            kept: towns()?,
+            next: towns()?,
+        };
         Some(Turn {
             day,
             pass,
@@ -494,6 +524,7 @@ impl Reader<'_> {
             walk,
             errand,
             fold,
+            marks,
         })
     }
 
@@ -694,4 +725,10 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     turn.errand.iter().for_each(|errand| errand.encode(out));
     out.push(u8::from(turn.fold.is_some()));
     turn.fold.iter().for_each(|fold| fold.encode(out));
+    for towns in [&turn.marks.kept, &turn.marks.next] {
+        write_count(out, towns.len());
+        towns
+            .iter()
+            .for_each(|town| out.extend_from_slice(&town.raw().to_le_bytes()));
+    }
 }

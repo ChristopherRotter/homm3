@@ -48,6 +48,10 @@ const LEAST_KEPT: i32 = 20;
 /// The most Marketplaces the affordable count and the trades count (0x42A63D, 0x42AC20: 10).
 const MOST_MARKETS: usize = 10;
 
+/// Whose trades: the state, the rules, the player and the towns whose day's mark the policy keeps
+/// (CPU-TWN-011).
+pub(super) type Who<'w> = (&'w GameState, &'w GameRuleset, PlayerId, &'w [TownId]);
+
 /// `player`'s treasury as the original's signed resources (player +0x9C), by resource.
 pub(super) fn treasury(state: &GameState, player: PlayerId) -> Vec<i32> {
     let held = state.treasury(player).unwrap_or_default();
@@ -107,13 +111,10 @@ struct Marketplace {
     payable: bool,
 }
 
-/// `town`'s Marketplace as `player`, its owner, sees it; none for a record without one.
-fn marketplace(
-    state: &GameState,
-    rules: &GameRuleset,
-    player: PlayerId,
-    town: TownId,
-) -> Option<Marketplace> {
+/// `town`'s Marketplace as `player`, its owner, sees it, `kept` the towns whose day's mark the
+/// policy keeps (`super::build::marked`, CPU-TWN-011: not offered there); none for a record
+/// without one.
+fn marketplace((state, rules, player, kept): Who<'_>, town: TownId) -> Option<Marketplace> {
     let record = state.towns().get(town);
     let market =
         record.and_then(|record| start::marketplace(rules.towns(), record).zip(Some(record)));
@@ -122,7 +123,7 @@ fn marketplace(
         .map(|((building, record), offer)| Marketplace {
             building,
             built: record.built().contains(building),
-            buildable: offer.buildable.contains(building),
+            buildable: offer.buildable.contains(building) && !kept.contains(&town),
             payable: offer.payable.contains(building),
         })
 }
@@ -178,14 +179,15 @@ fn values(market: Option<&MarketParams>, n: usize) -> Vec<i32> {
 ///   the cost times the full count less that count, at most 0: true.
 // rule: CPU-TRD-002
 pub(super) fn affordable(
-    (state, rules, player): (&GameState, &GameRuleset, PlayerId),
+    who: Who<'_>,
     (cost, stock): (&[i32], &[i32]),
     balance: &mut [i32],
     counts: &[i32],
 ) -> bool {
+    let (state, rules, player, _) = who;
     let widen = wood_flows(state, rules, player, balance);
     let markets = towns_of(state, player)
-        .filter_map(|town| marketplace(state, rules, player, town))
+        .filter_map(|town| marketplace(who, town))
         .filter(|market| market.built || (widen && market.buildable))
         .count()
         .min(MOST_MARKETS);
@@ -250,16 +252,12 @@ pub(super) fn affordable(
 /// computer's hook (`ai_town_buy_hook` 0x526D20, `ai_pay_with_trades` for one), which pays with
 /// no trade since the cost is payable.
 // rule: CPU-TRD-003
-pub(super) fn marketplace_to_buy(
-    state: &GameState,
-    rules: &GameRuleset,
-    player: PlayerId,
-    from: usize,
-) -> Option<(usize, TownId, BuildingId)> {
+pub(super) fn marketplace_to_buy(who: Who<'_>, from: usize) -> Option<(usize, TownId, BuildingId)> {
+    let (state, _, player, _) = who;
     towns_of(state, player)
         .enumerate()
         .skip(from)
-        .filter_map(|(at, town)| marketplace(state, rules, player, town).map(|m| (at, town, m)))
+        .filter_map(|(at, town)| marketplace(who, town).map(|m| (at, town, m)))
         .find(|(_, _, market)| !market.built && market.buildable)
         .filter(|(_, _, market)| market.payable)
         .map(|(at, town, market)| (at, town, market.building))
@@ -364,7 +362,7 @@ impl Payment {
     fn balanced(ctx: &Ctx<'_>, cost: &[i32], count: i32) -> Option<Vec<i32>> {
         let stock = treasury(ctx.state, ctx.player);
         let (mut balance, counts) = balance(&stock, &*ctx.record, (cost, count))?;
-        let who = (ctx.state, ctx.rules, ctx.player);
+        let who = (ctx.state, ctx.rules, ctx.player, ctx.kept);
         affordable(who, (cost, &stock), &mut balance, &counts).then_some(balance)
     }
 
@@ -381,17 +379,13 @@ impl Payment {
     pub(super) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
         let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
         let Paying::Markets { next, bought } = self.phase else {
-            let fresh = start::weights(state, rules, player);
-            let record = &mut *ctx.record;
-            record.means = fresh.means;
-            record.demand = fresh.demand;
-            record.markets = fresh.markets;
-            record.mean = fresh.mean;
+            start::reweigh(ctx.record, state, rules, player);
             return false;
         };
+        let who = (state, rules, player, ctx.kept);
         let flows = wood_flows(state, rules, player, &self.balance);
         let buy = flows
-            .then(|| marketplace_to_buy(state, rules, player, next.into()))
+            .then(|| marketplace_to_buy(who, next.into()))
             .flatten();
         if let Some((at, town, building)) = buy {
             queue.push(Step::Build(town, building));
@@ -406,7 +400,7 @@ impl Payment {
             self.balance = balance;
         }
         let markets: Vec<TownId> = towns_of(state, player)
-            .filter(|&town| marketplace(state, rules, player, town).is_some_and(|m| m.built))
+            .filter(|&town| marketplace(who, town).is_some_and(|m| m.built))
             .collect();
         let Some(&town) = markets.first() else {
             return false;
