@@ -47,6 +47,14 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
+- 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint: the user's hand test of the shell's
+  Begin on Windows, the kit in the user's `clients/out/win/m5/`; **yours, for the scenario screen
+  and the shell's state after play**): (1) the scenario list: the mouse wheel does not scroll it;
+  the scroll bar's arrow buttons play no click sound; a click in the scroll bar makes the
+  position indicator jump to a place not under the mouse. (2) After play ended with an error
+  (the shell's `shell.stub.play-refused` over the main menu; play's error under investigation in
+  this lane), switching to another window no longer faded the main menu's music out.
+
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
   chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
