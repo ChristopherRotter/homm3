@@ -4604,3 +4604,22 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   `MCL-STUB-26` (a level the engine takes at once shows no dialog). Tests: three new, one engine
   test extended; `h3-map-view` at 100 % (lines and regions); the recorded timelines replay as
   before (a record's fight has no defender's levels).
+- **Checks** (after part 5, from a fresh sandbox): `h3map.py drawn` (release `h3-map-view`, the
+  root's debug `h3` and `h3-server`): the 56 situations and 130 sequences the same. The window
+  game `judgement-day.window.txt` under Xvfb from the file: 16 views, 2438 of 2438 frames read
+  back exact, 2770 composed afresh the same, 2479 changes the headless loop's (T9a's 2264, 2595,
+  2313: the turns now start at the cover's OK, so the file's unchanged waits show more of each
+  turn; nothing compared against needed a change); the replay and both records byte for byte
+  the headless script's, `h3 adventure verify` ok, 128 commands, day 8, 0x4848a783813540f6 as
+  before. The shell's in-play shots (`h3shell.py drawn --group options,scenario,advanced,end`, 72
+  recipes): one moved, `end-score-press`, measured against a run of the original (`run --once`)
+  and `master`'s viewer: `turn` (t1000) 668 differing pixels on `master`, 174 now (Move Hero's
+  horseman drawn as the original's; left: the pointer, which play draws at the harness's park
+  (700, 300) where the original keeps Begin's (497, 555), as on `master`); `message` (t1100)
+  306 931 on `master` (still the cover), 124 800 now (the map, the panels and the date's window
+  as the original's; left: the original's day-1 box, which play does not show, the seed's draws,
+  the pointer). The `adv-*-make-*` recipes as recorded (their saves are `h3-client save`'s, not
+  play's). Not re-recorded here (the client lane's `shell/drawn.txt`). `clients/scripts/check.sh`:
+  every gate (coverage 0 missed lines, regions and functions). The map-client scope's verify
+  `--with-original-data`: `check-exe-map` failed on part 2's 0x45B95F (no entry): a site entry
+  added (`load_music_fade`); then exit 2, no failing step.
