@@ -249,6 +249,10 @@ impl Settings {
     /// # Errors
     /// Not TOML, `battle` or `system` not a table.
     pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
+        let file = text
+            .map(toml::from_str::<toml::Table>)
+            .transpose()
+            .map_err(|e| e.to_string())?;
         let (battle, mut notes) = options::Settings::read(text)?;
         let shared = |s: Self| Self {
             music: battle.music,
@@ -256,11 +260,7 @@ impl Settings {
             spell_book: battle.spell_book,
             ..s
         };
-        let Some(text) = text else {
-            return Ok((shared(Self::FIRST_RUN), notes));
-        };
-        let file: toml::Table = toml::from_str(text).map_err(|e| e.to_string())?;
-        let Some(table) = file.get("system") else {
+        let Some(table) = file.as_ref().and_then(|f| f.get("system")) else {
             return Ok((shared(Self::FIRST_RUN), notes));
         };
         let table = table

@@ -88,6 +88,11 @@ whole by the user, a monster's word folded in) done 2026-12-02.
   point, no mouse-over (`Loop::dialog_gone`); the mouse is still given again at the next pass
   (`mouse_again`, as before). Measured against `opt-rows` and `opt-bars` (`docs/epics/E27-log.md`,
   "M5 T2b1"): 58 of 58 exact; nothing else of `drawn` over the four groups that reach play moved.
+  **Also seen (not ours):** with the installation staged, `script::tests::judgement_day_s_game_
+  plays_to_day_8_and_is_the_engine_s_replay` fails on `master` since #1330 (game state hash v44):
+  the final hash is now `0x0aea_129a_99ff_5b5d` for the pinned `0x4848_a783_8135_40f6` (128
+  commands, day 8 unchanged); CI skips it (no installation). Your TRAPS' "A game by hand": the
+  window file run again.
 
 - 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
   review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives

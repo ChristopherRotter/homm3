@@ -297,8 +297,10 @@ fn return_and_save_close_and_the_others_ask() {
         );
     }
     assert_eq!(o.settings, Settings::FIRST_RUN);
-    // A click on the picture or a text: nothing.
+    // A click on the picture or a text: nothing (neither takes the mouse; nor does the switch).
     assert_eq!(click(&mut o, TEXTS), (Did::default(), Did::default()));
+    assert_eq!(o.click(BACKGROUND), Did::default());
+    assert!(!o.changed);
 }
 
 #[test]
