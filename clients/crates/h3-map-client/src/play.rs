@@ -266,7 +266,8 @@ struct Viewed<'h, 'r> {
 
 /// What play keeps from one human's view for the next (E24 M5 T5 part five, design §5.32,
 /// *provisional*): the host's clock held while no human's turn runs on the screen (from the turn's
-/// passing, by End Turn or by its time, to the next view's start of its timer after its cover:
+/// passing, by End Turn or by its time, to the next start of a turn's timer after its cover, the
+/// next view's or, since E24 M5 T8 (F4, R4-1), a lone human's next day's in place:
 /// the original starts the turn's timer there, `turn_timer_start` 0x4C78F0, while the session's
 /// starts at the turn's passing: MCL-Q76) and while a human's battle runs (E24 M5 T6a, design
 /// §5.33, MCL-Q75 (b): from its hand-over, `window::Session::battle`, to its return; the
