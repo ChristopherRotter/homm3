@@ -549,7 +549,10 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `Extras` in **RoE** (E14 increment 7's census adds such cases; the corpus is SoD). The rmg lane
   turns its `GeneratedMap` into the writer's `Map` and `Extras` in `crates/h3-map/src/generated*`
   (its paths from increment 7, with the edge `h3-map → h3-rmg`; ADR-0029 point 2). A gap still open when E14 increment 7
-  starts is closed by the rmg lane, `cross-lane` with the user's consent. For E12's order: the
+  starts is closed by the rmg lane, `cross-lane` with the user's consent. **Update (E14 decision 32,
+  2026-12-02):** increment 7 has started with gaps (1) to (6) open, and the user consented: the
+  rmg lane closes them in `h3_map::writer` at E14 T7b, `cross-lane`; leave them to it (it will ask
+  for your review on that PR). For E12's order: the
   generated maps hold 115 Seer's Huts (18 of 21 maps), 278 Obelisks (20) and 5 Sanctuaries, all
   blockers in the import today.
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **for your planning,
