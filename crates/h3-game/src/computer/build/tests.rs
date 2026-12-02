@@ -17,9 +17,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{MarketParamsDef, Pos};
-use h3_content::{ContentPack, CreatureDef, FactionDef, HeroClassDef, HeroTypeDef};
-use h3_contracts::FortLevel;
-use h3_towns::{BuildingDef, BuildingRoles, Dwelling, Horde, TownCommand, TownFaction, TownPack};
+use h3_content::{ContentPack, FactionDef, HeroClassDef, HeroTypeDef};
+use h3_towns::{BuildingDef, BuildingRoles, Dwelling, Horde, TownCommand, TownPack};
 
 use super::*;
 use crate::computer::errand::tests::TAIL;
@@ -32,10 +31,7 @@ use crate::{GameCommand, GameSetup};
 
 const T1: TownId = TownId::new(1);
 const BLUE: PlayerId = PlayerId::new(1);
-const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
-const CART: CreatureTypeId = CreatureTypeId::from_raw(2);
-const IMP2: CreatureTypeId = CreatureTypeId::from_raw(3);
 
 /// `t:town`'s buildings' original ids by index (the University, 16, has none), then the added
 /// Marketplace (17), upgraded dwelling (18), horde (19), upgraded horde (20) and specials (21, 22).
@@ -341,7 +337,7 @@ fn on_easy_a_computer_only_team_leaves_out_the_top_level_and_what_passes_the_hum
         "{}",
         weekly(&strong, &rules, BLUE)
     );
-    assert_eq!(excluded(&strong, &rules, RED)[0], false);
+    assert!(!excluded(&strong, &rules, RED)[0]);
 }
 
 // covers: CPU-TWN-008
@@ -357,12 +353,12 @@ fn the_citadel_and_the_castle_count_one_creature_per_growing_index_from_the_fift
         // Both alike: the imp (10, 10 gold) and the gog (40, 10 gold and 3 wood), one each.
         assert_eq!(value_of(&at, CASTLE, b(6), &mut sum), value, "{day}");
         assert_eq!(sum, cost);
-        assert_eq!(castle_value(&at, &mut vec![0, 0]), value);
+        assert_eq!(castle_value(&at, &mut [0, 0]), value);
     }
 }
 
 /// [`value`] of `original` (the record's `building`) at `site`, its cost into `cost`.
-fn value_of(site: &Site<'_>, original: u8, building: BuildingId, cost: &mut Vec<i32>) -> i32 {
+fn value_of(site: &Site<'_>, original: u8, building: BuildingId, cost: &mut [i32]) -> i32 {
     value(site, original, building, cost)
 }
 
@@ -374,14 +370,14 @@ fn a_halls_value_is_a_week_of_its_gold_unless_threatened() {
     let state = on_day(&rules, 1, (0, 0), |_| {});
     let town = state.towns().get(T0).unwrap();
     let calm = site((&state, &rules), town, (&weights, &[]), false);
-    let week = |original, at| value_of(&calm, original, b(at), &mut vec![0, 0]);
+    let week = |original, at| value_of(&calm, original, b(at), &mut [0, 0]);
     assert_eq!(
         [week(10, 0), week(11, 1), week(12, 2), week(13, 3)],
         [3_500, 3_500, 7_000, 14_000]
     );
     // Threatened: the halls, the Silo, the hordes and the dwellings −1; the Citadel not.
     let under = site((&state, &rules), town, (&weights, &[]), true);
-    let threatened = |original, at| value_of(&under, original, b(at), &mut vec![0, 0]);
+    let threatened = |original, at| value_of(&under, original, b(at), &mut [0, 0]);
     assert_eq!(
         [
             threatened(10, 0),
@@ -417,13 +413,13 @@ fn a_hordes_value_is_its_growth_of_its_creature_the_upgrades_while_the_horde_doe
     // The horde standing: its upgrade −1; an excluded creature −1.
     let standing = town_with(&[7, 19]);
     let at = site((&state, &rules), &standing, (&weights, &[]), false);
-    assert_eq!(value_of(&at, 19, b(20), &mut vec![0, 0]), -1);
+    assert_eq!(value_of(&at, 19, b(20), &mut [0, 0]), -1);
     let out = [true, false, false, true];
     let at = site((&state, &rules), town, (&weights, &out), false);
-    assert_eq!(value_of(&at, 18, b(19), &mut vec![0, 0]), -1);
-    assert_eq!(value_of(&at, 19, b(20), &mut vec![0, 0]), -1);
+    assert_eq!(value_of(&at, 18, b(19), &mut [0, 0]), -1);
+    assert_eq!(value_of(&at, 19, b(20), &mut [0, 0]), -1);
     // A building of a horde's id without a horde role: −1.
-    assert_eq!(horde_value(&at, b(0), false, &mut vec![0, 0]), -1);
+    assert_eq!(horde_value(&at, b(0), false, &mut [0, 0]), -1);
 }
 
 // covers: CPU-TWN-008
@@ -450,7 +446,7 @@ fn a_dwellings_value_is_its_growth_doubled_with_the_castles_part_from_the_fifth_
     // The gog (40, 3 wood) left out: −1.
     let out = [false, true, false, false];
     let at = site((&early, &rules), &bare, (&weights, &out), false);
-    assert_eq!(value_of(&at, 31, b(8), &mut vec![0, 0]), -1);
+    assert_eq!(value_of(&at, 31, b(8), &mut [0, 0]), -1);
 }
 
 // covers: CPU-TWN-008
@@ -555,7 +551,7 @@ fn the_faction_specials_by_their_town() {
         BuildingSet::EMPTY,
     );
     let at = site((&state, &rules), &tower, (&weights, &[]), false);
-    assert_eq!(value_of(&at, 21, b(21), &mut vec![0, 0]), 100);
+    assert_eq!(value_of(&at, 21, b(21), &mut [0, 0]), 100);
 }
 
 /// A purse of red's on `state` with the weights [1, 250] and no kept marks.
@@ -587,7 +583,7 @@ fn a_score_is_the_value_per_thousand_of_the_costs_worth_when_the_market_can_pay_
         s.towns[0].buildings = built(&[0, 1, 2, 14, 22, 30, 31]);
     });
     let held = purse(&market, &rules);
-    let rich = crate::computer::trades::tests::rich();
+    let rich = trades::tests::rich();
     assert_eq!(score(&held, &rich, 1_000, &[500, 6]), 1_000_000 / 2_000);
     // A gold lack with a gold income does not ask the market.
     let poor = on_day(&rules, 1, (0, 5), |_| {});
@@ -949,7 +945,7 @@ fn the_grails_building_costs_the_next_factions_17_or_past_the_last_row() {
     let own = cost_of((&core, &part), other.faction, &other.buildings[11]);
     assert_eq!(own, [2_000]);
     // The main fixture's `t:town` has no next record: the row past the table, for two resources.
-    let main = self::rules();
+    let main = rules();
     let town = &main.towns().towns()[0];
     let past = cost_of(
         (main.core(), main.towns()),
