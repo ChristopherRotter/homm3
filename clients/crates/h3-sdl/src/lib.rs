@@ -11,6 +11,11 @@
 //! frame changed. Defaults (*provisional* until M2's review, point 4): vsync off, the game's
 //! cursor as the system's hardware colour cursor, scaled with the frame.
 //!
+//! A window with no display (E27 M5 T1c1, [`Window::headless`]): the same window to its caller,
+//! its clock, its waits and their inputs a [`Script`]'s (a capture recipe's steps on the harness's
+//! frozen clock), what it shows kept for the script to read; no SDL call is made. Play's loop (the
+//! map client's) runs in it as in a window, so the shell's recipes are replayed on into play.
+//!
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
 
@@ -474,6 +479,9 @@ pub struct Window {
     /// The characters the last [`Window::wait`]'s text input typed, each with the number of
     /// events given before it (E27 M2 T7b).
     typed: Vec<(usize, char)>,
+    /// No display (E27 M5 T1c1): the script, the clock and the frame shown; every SDL pointer
+    /// above null.
+    headless: Option<Headless>,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -484,6 +492,49 @@ pub struct Window {
 pub struct KeyScan {
     /// Either Shift key is held.
     pub shift: bool,
+}
+
+/// What drives a window with no display (E27 M5 T1c1, [`Window::headless`]): its clock and its
+/// inputs. Time moves only in a wait: the window's clock stands still between two waits, so the
+/// frame a wait is given is what the window shows at its clock (the caller presents a frame due at
+/// a moment after the wait that reached it, before it waits again).
+pub trait Script {
+    /// A wait of at most `timeout_ms` from the window's clock `now` (ns): `shown` the frame shown
+    /// last (`width × height` pixels, `0x00RRGGBB`, black before the first), `text_input` whether
+    /// the window takes text input (its typed characters are dropped otherwise). What the wait
+    /// gave: the clock after it (never before `now`) and the inputs then.
+    fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited;
+}
+
+/// What a wait of a window with no display gave ([`Script::wait`]): the window's clock after it
+/// (ns), the events with their [`KeyScan`]s (one an event, as [`Window::scans`]) and the characters
+/// typed among them (as [`Window::typed`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Waited {
+    /// The window's clock after the wait, ns.
+    pub now: u64,
+    /// The events, in order.
+    pub events: Vec<Event>,
+    /// Each event's modifiers (a keyboard key down's), as many as `events` (missing ones none).
+    pub scans: Vec<Option<KeyScan>>,
+    /// The characters typed, each with the number of events before it.
+    pub typed: Vec<(usize, char)>,
+}
+
+/// A window with no display: its script, its clock and the frame it shows.
+struct Headless {
+    script: Box<dyn Script>,
+    now: u64,
+    frame: Vec<u32>,
+}
+
+impl std::fmt::Debug for Headless {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Headless")
+            .field("now", &self.now)
+            .field("frame", &self.frame.len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// The room left for the window's title bar and frame when it is sized to fit, in points.
@@ -529,6 +580,28 @@ unsafe fn quit(subsystem: SDL_InitFlags) {
 
 fn int(v: u32) -> c_int {
     c_int::try_from(v).unwrap_or(c_int::MAX)
+}
+
+/// `frame` (`size` pixels) kept over `kept`: whole, or the rectangles `changed` gives (left,
+/// top, right, bottom; the last two exclusive), cut to the frame (a window with no display's
+/// upload, as the texture's).
+fn keep(kept: &mut [u32], frame: &[u32], changed: Option<&[[u32; 4]]>, [w, h]: [u32; 2]) {
+    let at = |x: u32, y: u32| usize::try_from(u64::from(y) * u64::from(w) + u64::from(x)).ok();
+    match changed {
+        None => kept.copy_from_slice(frame),
+        Some(rects) => {
+            for &[left, top, right, bottom] in rects {
+                let right = right.min(w);
+                for y in top..bottom.min(h) {
+                    if let (Some(a), Some(b)) = (at(left, y), at(right, y))
+                        && a < b
+                    {
+                        kept[a..b].copy_from_slice(&frame[a..b]);
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The largest integer scale at which `w × h` fits `room_w × room_h`, at least 1.
@@ -577,6 +650,7 @@ impl Window {
                 scans: Vec::new(),
                 text_input: false,
                 typed: Vec::new(),
+                headless: None,
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -637,6 +711,45 @@ impl Window {
         }
     }
 
+    /// A window of `width × height` frame pixels with no display (E27 M5 T1c1): its clock starts
+    /// at `now` (ns) and moves only in its waits, which `script` answers ([`Script::wait`]); what
+    /// it presents is kept whole for the script's next wait (the parts uploaded over the frame
+    /// before), read back at scale 1 with nothing around it. It makes no SDL call: the hardware
+    /// cursor is refused (the caller draws its cursor into the frame), vsync and fullscreen are
+    /// only kept, the focus never moves.
+    #[must_use]
+    pub fn headless(width: u32, height: u32, now: u64, script: Box<dyn Script>) -> Self {
+        let pixels = usize::try_from(u64::from(width) * u64::from(height)).unwrap_or(0);
+        Self {
+            window: null_mut(),
+            renderer: null_mut(),
+            texture: null_mut(),
+            width,
+            height,
+            vsync: false,
+            fullscreen: false,
+            cursor: None,
+            hardware: None,
+            repeats: false,
+            focused: true,
+            focus_changes: Vec::new(),
+            scans: Vec::new(),
+            text_input: false,
+            typed: Vec::new(),
+            headless: Some(Headless {
+                script,
+                now,
+                frame: vec![0; pixels],
+            }),
+        }
+    }
+
+    /// Whether the window has no display ([`Window::headless`]).
+    #[must_use]
+    pub const fn is_headless(&self) -> bool {
+        self.headless.is_some()
+    }
+
     /// Whether a held key's repeats (the system's keyboard rate) come as [`Event::Key`] too: the
     /// map's keys repeat as the original's do (E24 design §3.4); off when the window opens.
     pub fn set_key_repeats(&mut self, on: bool) {
@@ -678,6 +791,10 @@ impl Window {
         if on == self.text_input {
             return;
         }
+        if self.headless.is_some() {
+            self.text_input = on;
+            return;
+        }
         // SAFETY: plain SDL calls on the window.
         let done = unsafe {
             if on {
@@ -702,6 +819,9 @@ impl Window {
     /// SDL's clock: nanoseconds since SDL started.
     #[must_use]
     pub fn ticks_ns(&self) -> u64 {
+        if let Some(h) = &self.headless {
+            return h.now;
+        }
         // SAFETY: a plain SDL call.
         unsafe { SDL_GetTicksNS() }
     }
@@ -713,6 +833,16 @@ impl Window {
         self.focus_changes.clear();
         self.scans.clear();
         self.typed.clear();
+        if let Some(h) = self.headless.as_mut() {
+            let waited = h.script.wait(h.now, timeout_ms, &h.frame, self.text_input);
+            h.now = h.now.max(waited.now);
+            self.scans = waited.scans;
+            self.scans.resize(waited.events.len(), None);
+            if self.text_input {
+                self.typed = waited.typed;
+            }
+            return waited.events;
+        }
         // Whether the last key down was a repeat left out (its text left out too).
         let mut repeat_left_out = false;
         // SAFETY: SDL_Event is plain data; SDL fills it.
@@ -812,6 +942,9 @@ impl Window {
     /// The frame's integer scale now: the largest at which it fits the window's output.
     #[must_use]
     pub fn scale(&self) -> u32 {
+        if self.headless.is_some() {
+            return 1;
+        }
         let (mut ow, mut oh) = (0, 0);
         // SAFETY: a plain SDL call on the window's renderer.
         unsafe { SDL_GetRenderOutputSize(self.renderer, &mut ow, &mut oh) };
@@ -831,6 +964,10 @@ impl Window {
                 self.width,
                 self.height
             ));
+        }
+        if let Some(h) = self.headless.as_mut() {
+            keep(&mut h.frame, frame, changed, [self.width, self.height]);
+            return Ok(());
         }
         let pitch = int(self.width.saturating_mul(4));
         // SAFETY: the texture is `width × height` XRGB8888; `frame` holds that many pixels, and
@@ -920,6 +1057,9 @@ impl Window {
     }
 
     fn present_drawn(&mut self) -> Result<(), String> {
+        if self.headless.is_some() {
+            return Ok(());
+        }
         // SAFETY: a plain SDL call on the window's renderer.
         if unsafe { SDL_RenderPresent(self.renderer) } {
             Ok(())
@@ -931,6 +1071,16 @@ impl Window {
     /// The back buffer as drawn, the whole output (the logical presentation lifted while it is
     /// read, as the T2 spike did).
     fn read_back(&mut self) -> Result<ReadBack, String> {
+        if let Some(h) = &self.headless {
+            return Ok(ReadBack {
+                width: self.width,
+                height: self.height,
+                pixels: h.frame.clone(),
+                left: 0,
+                top: 0,
+                scale: 1,
+            });
+        }
         let (w, h) = (int(self.width), int(self.height));
         // SAFETY: SDL allocates the surfaces; they are read within their bounds and destroyed.
         unsafe {
@@ -999,6 +1149,10 @@ impl Window {
 
     /// Turns vsync on or off; whether the renderer took it.
     pub fn set_vsync(&mut self, on: bool) -> bool {
+        if self.headless.is_some() {
+            self.vsync = on;
+            return true;
+        }
         // SAFETY: a plain SDL call on the window's renderer.
         let taken = unsafe { SDL_SetRenderVSync(self.renderer, c_int::from(on)) };
         if taken {
@@ -1015,6 +1169,10 @@ impl Window {
 
     /// Fullscreen (the desktop's mode, the frame centred at its integer scale) or windowed.
     pub fn set_fullscreen(&mut self, on: bool) {
+        if self.headless.is_some() {
+            self.fullscreen = on;
+            return;
+        }
         // SAFETY: plain SDL calls on the window.
         if unsafe { SDL_SetWindowFullscreen(self.window, on) } {
             self.fullscreen = on;
@@ -1029,6 +1187,13 @@ impl Window {
     /// # Errors
     /// SDL's error when the cursor cannot be made; the system's cursor is hidden then.
     pub fn set_cursor(&mut self, image: Option<CursorImage>) -> Result<(), String> {
+        if self.headless.is_some() {
+            self.cursor = None;
+            return match image {
+                Some(_) => Err("no display: no hardware cursor".into()),
+                None => Ok(()),
+            };
+        }
         self.cursor = image;
         self.drop_hardware();
         self.make_cursor()
@@ -1132,6 +1297,12 @@ impl Window {
     /// output and the frame's scale, vsync, the cursor.
     #[must_use]
     pub fn describe(&self) -> String {
+        if self.headless.is_some() {
+            return format!(
+                "no display: {} × {} at scale 1, the clock a script's, drawn cursor",
+                self.width, self.height
+            );
+        }
         // SAFETY: plain SDL calls; the strings are SDL's.
         let (version, driver, renderer) = unsafe {
             (
@@ -1163,6 +1334,9 @@ impl Window {
 
 impl Drop for Window {
     fn drop(&mut self) {
+        if self.headless.is_some() {
+            return;
+        }
         self.drop_hardware();
         // SAFETY: each pointer was made by SDL, is freed once, the texture and the renderer
         // before the window; `quit` balances SDL_InitSubSystem.
@@ -1533,6 +1707,105 @@ mod tests {
             assert!(at.abs() < 24 * 3600, "{seconds}: {at}");
         }
         assert_eq!(local_offset_at(i64::MAX), None);
+    }
+
+    /// What a wait saw: the clock, the timeout, the frame shown, the text input.
+    type Seen = std::rc::Rc<std::cell::RefCell<Vec<(u64, u32, Vec<u32>, bool)>>>;
+
+    /// A script that gives each wait's events in turn, moving the clock by the timeout, and keeps
+    /// what each wait saw.
+    struct Scripted {
+        given: Vec<Vec<Event>>,
+        seen: Seen,
+    }
+
+    impl Script for Scripted {
+        fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited {
+            self.seen
+                .borrow_mut()
+                .push((now, timeout_ms, shown.to_vec(), text_input));
+            let events = if self.given.is_empty() {
+                Vec::new()
+            } else {
+                self.given.remove(0)
+            };
+            Waited {
+                // A script that goes back in time is held at the window's clock.
+                now: if timeout_ms == 7 {
+                    0
+                } else {
+                    now + u64::from(timeout_ms) * 1_000_000
+                },
+                scans: vec![Some(KeyScan { shift: true })],
+                typed: vec![(0, 'x')],
+                events,
+            }
+        }
+    }
+
+    #[test]
+    fn a_window_with_no_display_runs_on_its_script() {
+        let seen: Seen = std::rc::Rc::default();
+        let script = Scripted {
+            given: vec![
+                vec![Event::Key(Key::O), Event::KeyUp(Key::O)],
+                vec![Event::Quit],
+            ],
+            seen: std::rc::Rc::clone(&seen),
+        };
+        let mut win = Window::headless(3, 2, 5_000_000, Box::new(script));
+        assert!(win.is_headless());
+        assert_eq!(win.ticks_ns(), 5_000_000);
+        assert_eq!(win.scale(), 1);
+        assert!(win.describe().starts_with("no display: 3 × 2"));
+        // The first wait: the events with their scans (the missing one none), nothing typed with
+        // text input off; the clock moved by the script.
+        assert_eq!(win.wait(10), vec![Event::Key(Key::O), Event::KeyUp(Key::O)]);
+        assert_eq!(win.scans(), &[Some(KeyScan { shift: true }), None]);
+        assert!(win.typed().is_empty());
+        assert_eq!(win.ticks_ns(), 15_000_000);
+        // Presented whole, then a part over it (cut to the frame), read back at scale 1.
+        win.present(&[1, 2, 3, 4, 5, 6]).unwrap();
+        win.present_part(&[9; 6], Some(&[[1, 1, 9, 9], [2, 0, 1, 2]]))
+            .unwrap();
+        let back = win.present_read(&[1, 2, 3, 4, 5, 6]).unwrap();
+        assert_eq!(back.pixels, vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!((back.width, back.height, back.scale), (3, 2, 1));
+        let back = win
+            .present_read_part(&[7; 6], Some(&[[0, 0, 1, 1]]))
+            .unwrap();
+        assert_eq!((back.left, back.top), (0, 0));
+        assert_eq!(back.pixels, vec![7, 2, 3, 4, 5, 6]);
+        assert!(win.present(&[0; 5]).is_err());
+        // Text input on: the typed characters come; a script's clock before the window's is not
+        // taken.
+        win.set_text_input(true);
+        win.set_text_input(true);
+        assert_eq!(win.wait(7), vec![Event::Quit]);
+        assert_eq!(win.typed(), &[(0, 'x')]);
+        assert_eq!(win.ticks_ns(), 15_000_000);
+        assert!(win.wait(0).is_empty());
+        win.set_text_input(false);
+        // What each wait saw: the clock, the timeout, the frame shown, the text input.
+        let seen = seen.borrow();
+        assert_eq!(seen[0], (5_000_000, 10, vec![0; 6], false));
+        assert_eq!(seen[1], (15_000_000, 7, vec![7, 2, 3, 4, 5, 6], true));
+        assert_eq!(seen.len(), 3);
+        // No hardware cursor, the window's settings kept.
+        let image = CursorImage {
+            width: 1,
+            height: 1,
+            hot_x: 0,
+            hot_y: 0,
+            rgba: vec![0; 4],
+        };
+        assert!(win.set_cursor(Some(image)).is_err());
+        assert!(!win.hardware_cursor());
+        assert!(win.set_cursor(None).is_ok());
+        assert!(win.set_vsync(true) && win.vsync());
+        win.set_fullscreen(true);
+        assert!(win.fullscreen() && win.focused() && win.focus_changes().is_empty());
+        win.set_key_repeats(true);
     }
 
     #[test]

@@ -367,7 +367,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   partial one (`Scenario::whole`, `partial`); a new command that leaves it as it was draws the
   original's profile with the last one's stale pixels (design §19.4): say which in the same
   change. **Ties in `scn-sort`** (decision 12): 8 shots stay not exact by design; compare their
-  key columns row by row, not their digests. **A keyboard layout
+  key columns row by row, not their digests. **Into play** (E27 M5 T1c1): the replay runs the map
+client's own play in `h3_sdl::Window::headless`, so a map-client merge can move the in-play shots
+(`drawn --group options,scenario,advanced,end` after one); its clock moves only in a wait, and a
+wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

@@ -28,10 +28,10 @@ use crate::GameRuleset;
 /// human flag and funds; GAM-BAT-001), while the hero's own facts stay its owner's
 /// (`GameState::end_battle`). None for every other battle, whose side is its defender's owner
 /// ([`Defender::owner`]): a hero of the town owner's (the same player), the battle beside a
-/// garrison hero (no siege: the visitor's own, 0x4AB28B), a garrison without a hero, and the
-/// visitor of another team than the town's that only a map's placement gives (TWN-SET-010: its
-/// own side, *agent's call*; the original's town owner, which would play against itself when it
-/// attacks, or the neutral seat).
+/// garrison hero (no siege: the visitor's own, 0x4AB28B), a garrison without a hero, and a
+/// neutral town's visitor (its own side). Since E09 T67b no siege has a defending hero of another
+/// team than its town's owner's: such a hero on the entrance is no visitor (TWN-VIS-002 amended,
+/// `TWN-QUIRK-25`; `AdventureState::town_visitor`) and the step onto it a field battle.
 // rule: TWN-SIE-001
 pub(crate) fn defending_side(adventure: &AdventureState, start: &BattleStart) -> Option<PlayerId> {
     let (Some(town), Defender::Hero(hero)) = (start.town, &start.defender) else {

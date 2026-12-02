@@ -124,6 +124,9 @@ enum Mode {
         /// A file naming the maps the scenario list reads, one a line (E27 M3 T1b1: `--maps`, a
         /// recipe's `maps`); none for every map of the installation.
         maps: Option<PathBuf>,
+        /// The harness's probes (E27 M5 T1c1: `--probes`, `clients/capture/screens.toml`): play's
+        /// screens and buttons, looked for in play's frames.
+        probes: Option<PathBuf>,
     },
     /// In a window, at a scale (`None`: the largest that fits).
     Window(Option<u32>),
@@ -152,7 +155,7 @@ pub struct Options {
 
 impl Options {
     /// Parses `[--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>]
-    /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] | --window [--scale <n>]
+    /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
     /// [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
     /// defaults to `$H3_INSTALL`, then the repository's `original-data/install`.
@@ -170,7 +173,7 @@ impl Options {
         let (mut pointer, mut input_step, mut scale) = (None, None, None);
         let (mut intro, mut window, mut bink_video) = (true, false, true);
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
-        let (mut scores, mut games) = (None, None);
+        let (mut scores, mut games, mut probes) = (None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -187,6 +190,7 @@ impl Options {
                 "--input-step" => input_step = Some(number(&value()?)?),
                 "--backgrounds" => backgrounds = Some(draws(&value()?)?),
                 "--maps" => maps = Some(PathBuf::from(value()?)),
+                "--probes" => probes = Some(PathBuf::from(value()?)),
                 "--scale" => scale = Some(number(&value()?)?),
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scores" => scores = Some(PathBuf::from(value()?)),
@@ -224,11 +228,14 @@ impl Options {
                 Ok(())
             }
         };
-        let replay_only =
-            pointer.is_some() || input_step.is_some() || backgrounds.is_some() || maps.is_some();
+        let replay_only = pointer.is_some()
+            || input_step.is_some()
+            || backgrounds.is_some()
+            || maps.is_some()
+            || probes.is_some();
         lone(
             !replaying && replay_only,
-            "--pointer, --input-step, --backgrounds and --maps",
+            "--pointer, --input-step, --backgrounds, --maps and --probes",
             "--steps",
         )?;
         lone(!window && scale.is_some(), "--scale", "--window")?;
@@ -242,6 +249,7 @@ impl Options {
                 input_step: input_step.unwrap_or(INPUT_STEP),
                 backgrounds: backgrounds.unwrap_or_default(),
                 maps,
+                probes,
             },
             (None, None) if window => Mode::Window(scale),
             (None, None) => Mode::Words(script),
@@ -1387,6 +1395,7 @@ fn stopped(k: usize, stop: &Stop) -> String {
                 text::name(*screen)
             )
         }
+        Stop::Play => format!("stop {k} play (no game begun)"),
         Stop::NotShown { screens, screen } => {
             format!(
                 "stop {k} not-shown {} on {}",
@@ -1411,11 +1420,12 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         return Err("not a replay".into());
     };
     let text = fs::read_to_string(steps).map_err(|e| format!("{}: {e}", steps.display()))?;
+    // Each step with its text (E27 M5 T1c1: play reads a poke's address and bytes).
     let parsed = text
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
-        .map(replay::parse)
+        .map(|l| replay::parse(l).map(|step| (step, l.to_owned())))
         .collect::<Result<Vec<_>, _>>()?;
     fs::create_dir_all(frames).map_err(|e| format!("{}: {e}", frames.display()))?;
     let write = |path: &Path, bytes: &[u8]| {
@@ -1444,7 +1454,7 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
     if sound && let Some(ms) = drawer.button_ms() {
         r = r.with_sound(ms);
     }
-    for (k, step) in parsed.iter().enumerate() {
+    for (k, (step, _)) in parsed.iter().enumerate() {
         let mut take = |r: &Replay, t: Take<'_>| -> Result<(), String> {
             catch_up(&mut picture, r.ops(), &mut applied)?;
             let pixels = if r.screen() == Screen::Start {
@@ -1469,9 +1479,17 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             }
             Ok(())
         };
-        if let Some(stop) = r.play(step, &mut take)? {
-            listing.push(stopped(k, &stop));
-            break;
+        match r.play(step, &mut take)? {
+            // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop.
+            Some(Stop::Play) => {
+                listing.extend(replayed_play(options, drawer, &r, (&parsed, k))?);
+                break;
+            }
+            Some(stop) => {
+                listing.push(stopped(k, &stop));
+                break;
+            }
+            None => {}
         }
     }
     // The clips' sound (E27 M2 T5b1): when each started, at what volume (T5b2: 0 to 127, the
@@ -1502,6 +1520,73 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
     let listing: String = listing.iter().map(|l| format!("{l}\n")).collect();
     print!("{listing}");
     write(&frames.join("replay.txt"), listing.as_bytes())
+}
+
+/// A replay's play (E27 M5 T1c1, decision 87; `crate::replay_play`): the game `r` begun, set up
+/// as Begin sets it up and played with [`crate::replay_play::REPLAY_SEED`] in play's headless
+/// loop from the step `first` of `steps` on, at `r`'s clock and pointer, the shell's dialogs lent
+/// (their settings a first run's), the shots and clips written into the replay's frames. The
+/// listing's lines; the setup's refusal a `stop` line.
+///
+/// # Errors
+/// The probes file does not read.
+fn replayed_play(
+    options: &Options,
+    drawer: &Drawer,
+    r: &Replay,
+    (steps, first): (&[(replay::Step, String)], usize),
+) -> Result<Vec<String>, String> {
+    let Mode::Replay {
+        frames,
+        input_step,
+        probes,
+        ..
+    } = &options.mode
+    else {
+        return Err("not a replay".into());
+    };
+    let probes = probes
+        .as_deref()
+        .map(crate::replay_play::Probes::read)
+        .transpose()?;
+    let Some(begun) = r.begun() else {
+        return Ok(vec![stopped(first, &Stop::Play)]);
+    };
+    let at = (options.install.as_path(), &drawer.rules);
+    let game = match begun_game(begun, at, &mut || {}) {
+        Ok(game) => game.for_play(&options.install, crate::replay_play::REPLAY_SEED),
+        Err(e) => return Ok(vec![format!("stop {first} play the setup refused: {e}")]),
+    };
+    let folders = h3_map_client::play::Folders {
+        bugs: drawer.bugs,
+        ..h3_map_client::play::Folders::new(options.install.clone())
+    };
+    let keys = Keys::original();
+    let [system_options, save] = &drawer.play.in_play;
+    let mut dialogs = crate::in_play::InPlay::new(
+        (
+            &drawer.layout.message,
+            &drawer.batch,
+            &drawer.layout.player_palette,
+        ),
+        [system_options, save],
+        &keys,
+        drawer.bugs,
+        h3_map_client::play::Settings::default(),
+    );
+    let start = crate::replay_play::Start {
+        time: r.time(),
+        pointer: r.pointer(),
+        input_step: *input_step,
+    };
+    Ok(crate::replay_play::played(
+        (&game, &drawer.rules, &folders),
+        &mut dialogs,
+        (steps, first),
+        start,
+        probes,
+        frames,
+    ))
 }
 
 /// The shell in a window (T4): the built screens drawn, the words from standard input; the
@@ -2420,6 +2505,7 @@ mod tests {
                 input_step: 100,
                 backgrounds: Vec::new(),
                 maps: None,
+                probes: None,
             }
         );
         assert_eq!(replay.install, PathBuf::from("i"));
@@ -2438,6 +2524,13 @@ mod tests {
             Mode::Replay { maps: Some(m), .. } if m == Path::new("m.txt")
         ));
         assert!(parse(&["--window", "--maps", "m.txt"]).is_err());
+        // E27 M5 T1c1: the harness's probes for play's screens, a replay's alone.
+        let probed = parse(&["--steps", "s", "--frames", "f", "--probes", "p.toml"]);
+        assert!(matches!(
+            probed.unwrap().mode,
+            Mode::Replay { probes: Some(p), .. } if p == Path::new("p.toml")
+        ));
+        assert!(parse(&["--window", "--probes", "p.toml"]).is_err());
         let placed = parse(&[
             "--steps",
             "s",

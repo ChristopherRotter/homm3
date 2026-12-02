@@ -95,6 +95,11 @@ pub trait Trace {
     fn zone_memory(&mut self, _kind: MemoryZone, _index: usize) -> Option<ZoneMemory> {
         None
     }
+    /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
+    /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
+    fn stop_after(&self) -> Option<u8> {
+        None
+    }
 }
 
 /// The trace that keeps nothing.
@@ -186,6 +191,11 @@ pub enum GenerateError {
     /// Step 14 met what the original reads or writes outside its arrays at (RMG-QUIRK-4): no
     /// road target, a point off the map, a road painter's fault.
     Roads(RoadFault),
+    /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
+    Stopped {
+        /// The last step that ended.
+        step: u8,
+    },
 }
 
 impl From<SettingsError> for GenerateError {
@@ -228,6 +238,7 @@ impl fmt::Display for GenerateError {
                 write!(f, "step 7, junction zone generator {zone}: {fault:?}")
             }
             Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
+            Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
     }
 }
@@ -286,6 +297,15 @@ impl<'t, T: Trace> Stream<'t, T> {
 
     pub(crate) fn zone_memory(&mut self, kind: MemoryZone, index: usize) -> Option<ZoneMemory> {
         self.trace.zone_memory(kind, index)
+    }
+
+    /// `step`'s end reported with what it left; the run stops here if the trace asks.
+    fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
+        self.trace.step_end(step, state);
+        match self.trace.stop_after() {
+            Some(last) if step >= last => Err(GenerateError::Stopped { step }),
+            _ => Ok(()),
+        }
     }
 
     /// A stream seeded with `seed` reporting to `trace` (the steps' unit tests).
@@ -408,14 +428,14 @@ pub fn generate<T: Trace>(
     let side = run.size.side();
     let levels = 1 + i32::from(run.two_levels);
     let mut cells = Cells::new(side, levels);
-    stream.trace.step_end(
+    stream.end(
         0,
         StepState {
             cells: &cells,
             zones: &[],
             objects: &[],
         },
-    );
+    )?;
     let mut zones = lay_out(
         &mut stream,
         &LayoutInput {
@@ -431,14 +451,14 @@ pub fn generate<T: Trace>(
             all_four: quirks.is_enabled(RMG_TERRAIN_TOWNS_COUNT),
         },
     )?;
-    stream.trace.step_end(
+    stream.end(
         1,
         StepState {
             cells: &cells,
             zones: &zones,
             objects: &[],
         },
-    );
+    )?;
     let mut template = template;
     let partition = partition(
         &mut stream,
@@ -455,14 +475,14 @@ pub fn generate<T: Trace>(
         &mut zones,
         &mut cells,
     )?;
-    stream.trace.step_end(
+    stream.end(
         2,
         StepState {
             cells: &cells,
             zones: &zones,
             objects: &[],
         },
-    );
+    )?;
     paint(
         &mut stream,
         &TerrainInput {
@@ -475,14 +495,14 @@ pub fn generate<T: Trace>(
         &mut zones,
         &mut cells,
     )?;
-    stream.trace.step_end(
+    stream.end(
         3,
         StepState {
             cells: &cells,
             zones: &zones,
             objects: &[],
         },
-    );
+    )?;
     let mut objects = Objects::new(
         part.object_templates(),
         &tables.object_settings,
@@ -518,14 +538,14 @@ pub fn generate<T: Trace>(
             &mut objects,
             &mut placed,
         )?;
-        stream.trace.step_end(
+        stream.end(
             step,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
     }
     let pictures = Pictures::new(tables);
     let guards = GuardInput {
@@ -554,14 +574,14 @@ pub fn generate<T: Trace>(
         },
         &mut cells,
     )?;
-    stream.trace.step_end(
+    stream.end(
         6,
         StepState {
             cells: &cells,
             zones: &zones,
             objects: objects.placed(),
         },
-    );
+    )?;
     let done = junctions(
         &mut stream,
         &JunctionInput {
@@ -573,14 +593,14 @@ pub fn generate<T: Trace>(
         &mut cells,
     )
     .and_then(|()| {
-        stream.trace.step_end(
+        stream.end(
             7,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
         mines(
             &mut stream,
             &MineInput {
@@ -593,14 +613,14 @@ pub fn generate<T: Trace>(
         )
     })
     .and_then(|mined| {
-        stream.trace.step_end(
+        stream.end(
             8,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
         let town_counts = counted(
             &zones,
             &placed.towns,
@@ -610,14 +630,14 @@ pub fn generate<T: Trace>(
         rejoin(&mut stream, &zones, &mut objects, &mut cells).map(|()| (mined, town_counts))
     })
     .and_then(|(mined, town_counts)| {
-        stream.trace.step_end(
+        stream.end(
             9,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
         let limits = tables.type_limits();
         let quests = quest_artifacts(core);
         treasures(
@@ -646,42 +666,42 @@ pub fn generate<T: Trace>(
         .map(|treasured| (mined, town_counts, treasured))
     })
     .and_then(|done| {
-        stream.trace.step_end(
+        stream.end(
             10,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
             underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)
         } else {
             Ok(())
         };
-        painted.map(|()| {
-            stream.trace.step_end(
+        painted.and_then(|()| {
+            stream.end(
                 11,
                 StepState {
                     cells: &cells,
                     zones: &zones,
                     objects: objects.placed(),
                 },
-            );
-            done
+            )?;
+            Ok(done)
         })
     });
     done.and_then(|(mined, town_counts, treasured)| {
         shores(&mut cells);
-        stream.trace.step_end(
+        stream.end(
             12,
             StepState {
                 cells: &cells,
                 zones: &zones,
                 objects: objects.placed(),
             },
-        );
+        )?;
         obstacles(
             &mut stream,
             &ObstacleInput {
@@ -693,14 +713,14 @@ pub fn generate<T: Trace>(
             &mut objects,
         )
         .and_then(|()| {
-            stream.trace.step_end(
+            stream.end(
                 13,
                 StepState {
                     cells: &cells,
                     zones: &zones,
                     objects: objects.placed(),
                 },
-            );
+            )?;
             roads(
                 &mut stream,
                 &RoadInput {
@@ -713,17 +733,17 @@ pub fn generate<T: Trace>(
                 &mut cells,
             )
         })
-        .map(|()| {
-            stream.trace.step_end(
+        .and_then(|()| {
+            stream.end(
                 14,
                 StepState {
                     cells: &cells,
                     zones: &zones,
                     objects: objects.placed(),
                 },
-            );
+            )?;
             // stub: RMG-STUB-1
-            GeneratedMap {
+            Ok(GeneratedMap {
                 settings: run,
                 seed,
                 template,
@@ -740,7 +760,7 @@ pub fn generate<T: Trace>(
                 town_counts,
                 generators,
                 treasured,
-            }
+            })
         })
     })
 }

@@ -1,0 +1,829 @@
+//! The shell's replay on into play (E27 M5 T1c1, decision 87): a capture recipe's steps past the
+//! loading screen's black played in the map client's play, as the window hands a begun game to
+//! play there, on the recipe's clock.
+//!
+//! - **The window:** play runs unchanged (`h3_map_client::play::play`) in a window with no
+//!   display (`h3_sdl::Window::headless`, 800 × 600) whose clock starts at the replay's and moves
+//!   only in its waits; its waits are the recipe's steps ([`Steps`], an `h3_sdl::Script`). A wait
+//!   runs the steps due at its clock, each as the harness runs it on the original's frozen clock:
+//!   an input's events then [`h3_view::shell::replay::INPUT_STEP`] (the recipe's `input_step`),
+//!   `until` and a clip checked or kept each [`UNTIL_STEP`], `step` its time. With no hardware
+//!   cursor, play draws its cursor into the frame (as the original's own). A wait whose timeout
+//!   is 0 has a frame due at its clock, so the steps wait for the next (the frame a wait is given
+//!   is then the one shown at its clock).
+//! - **The inputs** as `xdotool` gives them to the window: a click a move, a press and a
+//!   release; `down` and `right` a move and a press; a key its down (with Shift as `shift+`
+//!   holds it) and up, a typed text a key a character (the character typed while the window takes
+//!   text input); xdotool's key names as the shell's replay reads them.
+//! - **The probes** (`--probes`, the harness's `screens.toml`): `until`, `check` and a clip's
+//!   end look for a screen by its probes in the frame shown, `press`, `point` and `until-button`
+//!   for a button anywhere on it ([`Probes`], `h3shell.py`'s search), in the frame narrowed to
+//!   5-6-5 (the window's frames are widened from it).
+//! - **What stops it** (a `stop` line, play then quit by the window's close): a screen or a button
+//!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
+//!   setting (`settings_names`' addresses, design §4.5: taken as the host's settings for the
+//!   dialogs, *provisional*), the client's notice in place of a dialog (`CLT-STUB-17`: a shot, a
+//!   clip, an `until` or an input but a move under it, as under the shell's stubs), play's end
+//!   before the recipe's (the screens after play, M5 T3 and T6).
+//! - **Passed over** (the user, decision 88): the original's first box of a single game (the
+//!   map's timed events of day 1, which play does not show yet: `MCL-STUB-8`), its OK's press
+//!   finding no box before play's first input: no input given, the clock moved on as by the
+//!   press, a `pass` line listed.
+//!
+//! *Provisional* (the agent's, M5's review list): the seed of every replayed game
+//! ([`REPLAY_SEED`]); a first run's settings at play's start (the recipe's registry is T2's); the
+//! wait for a due frame.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use h3_game::GameRuleset;
+use h3_map_client::play::{self, Closed, Dialog, Dialogs, End, Folders, Game, Input, Settings};
+use h3_render::screen::Screen as Pixels;
+use h3_sdl::{Event, Key, KeyScan, Script, Waited, Window};
+use h3_ui::edit;
+use h3_view::shell::keys;
+use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
+
+use crate::in_play::InPlay;
+
+/// The seed of every game a replay plays (*provisional*: the original's draws are its own, so a
+/// replayed map's random things are the engine's; T1c2 masks what differs).
+pub const REPLAY_SEED: u64 = 0;
+
+/// The original's screen.
+const SIZE: [u32; 2] = [800, 600];
+
+/// A millisecond in the window's nanoseconds.
+const MS: u64 = 1_000_000;
+
+/// How many waits with no time to wait run no step before the steps run anyway (a frame due at
+/// every wait).
+const DUE_WAITS: u32 = 8;
+
+/// The harness's probes (`clients/capture/screens.toml`, numbers only): each screen's points with
+/// their 5-6-5 values, and each button's points from its top-left corner with its size.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Probes {
+    screens: BTreeMap<String, Vec<[i64; 3]>>,
+    buttons: BTreeMap<String, ([i32; 2], Vec<[i64; 3]>)>,
+}
+
+impl Probes {
+    /// Reads the probes file at `path`.
+    ///
+    /// # Errors
+    /// The file does not read or is not the harness's.
+    pub fn read(path: &Path) -> Result<Self, String> {
+        let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Self::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// The probes of `text` (TOML: `[<screen>] probes = [[x, y, v], …]`, `[button.<name>] size =
+    /// [w, h]`, `probes`).
+    ///
+    /// # Errors
+    /// Not TOML, or a table that is not a screen's or a button's.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let table: toml::Table = toml::from_str(text).map_err(|e| e.to_string())?;
+        let points = |v: &toml::Value| -> Result<Vec<[i64; 3]>, String> {
+            v.as_array()
+                .ok_or("probes: not a list")?
+                .iter()
+                .map(|p| {
+                    let p = p
+                        .as_array()
+                        .filter(|p| p.len() == 3)
+                        .ok_or("a probe: not [x, y, v]")?;
+                    let n = |k: usize| p[k].as_integer().ok_or("a probe: not numbers");
+                    Ok([n(0)?, n(1)?, n(2)?])
+                })
+                .collect()
+        };
+        let mut probes = Self::default();
+        for (name, value) in &table {
+            let screen = value
+                .as_table()
+                .ok_or_else(|| format!("{name}: not a table"))?;
+            if name == "button" {
+                for (button, value) in screen {
+                    let b = value
+                        .as_table()
+                        .ok_or_else(|| format!("{button}: not a table"))?;
+                    let size = b
+                        .get("size")
+                        .and_then(toml::Value::as_array)
+                        .filter(|s| s.len() == 2)
+                        .and_then(|s| {
+                            let n =
+                                |k: usize| s[k].as_integer().and_then(|v| i32::try_from(v).ok());
+                            Some([n(0)?, n(1)?])
+                        })
+                        .ok_or_else(|| format!("button {button}: no size"))?;
+                    let found = b
+                        .get("probes")
+                        .ok_or_else(|| format!("{button}: no probes"))?;
+                    probes
+                        .buttons
+                        .insert(button.clone(), (size, points(found)?));
+                }
+            } else {
+                let found = screen
+                    .get("probes")
+                    .ok_or_else(|| format!("{name}: no probes"))?;
+                probes.screens.insert(name.clone(), points(found)?);
+            }
+        }
+        Ok(probes)
+    }
+
+    /// Whether the screen `name` shows in `frame` (5-6-5, [`SIZE`]); none without its probes.
+    fn shows(&self, name: &str, frame: &[u16]) -> Option<bool> {
+        let probes = self.screens.get(name)?;
+        Some(
+            probes
+                .iter()
+                .all(|&[x, y, v]| pixel(frame, x, y) == Some(v)),
+        )
+    }
+
+    /// Where `press` and `point` take the button `name` in `frame`: the middle of its `k`-th
+    /// place, top to bottom and left to right (`h3shell.py`'s `button`); none where it shows
+    /// fewer times; `Err` without its probes.
+    fn button(&self, name: &str, k: usize, frame: &[u16]) -> Result<Option<[i32; 2]>, ()> {
+        let ([w, h], probes) = self.buttons.get(name).ok_or(())?;
+        let Some(&[dx0, dy0, v0]) = probes.first() else {
+            return Ok(None);
+        };
+        let width = i64::from(SIZE[0]);
+        let found = frame
+            .iter()
+            .enumerate()
+            .filter(|&(_, &p)| i64::from(p) == v0)
+            .filter_map(|(i, _)| {
+                let i = i64::try_from(i).ok()?;
+                let (x, y) = (i % width - dx0, i / width - dy0);
+                probes
+                    .iter()
+                    .all(|&[dx, dy, v]| pixel(frame, x + dx, y + dy) == Some(v))
+                    .then_some((y, x))
+            })
+            .collect::<std::collections::BTreeSet<_>>();
+        Ok(found.into_iter().nth(k).and_then(|(y, x)| {
+            Some([
+                i32::try_from(x).ok()? + w / 2,
+                i32::try_from(y).ok()? + h / 2,
+            ])
+        }))
+    }
+}
+
+/// The 5-6-5 value at (`x`, `y`) of `frame` ([`SIZE`]); none off it.
+fn pixel(frame: &[u16], x: i64, y: i64) -> Option<i64> {
+    let (w, h) = (i64::from(SIZE[0]), i64::from(SIZE[1]));
+    if !(0..w).contains(&x) || !(0..h).contains(&y) {
+        return None;
+    }
+    frame
+        .get(usize::try_from(y * w + x).ok()?)
+        .map(|&p| i64::from(p))
+}
+
+/// A frame of the window (`0x00RRGGBB`, widened from 5-6-5) narrowed back to 5-6-5.
+#[must_use]
+pub fn narrow(xrgb: &[u32]) -> Vec<u16> {
+    xrgb.iter()
+        .map(|&p| {
+            let v = ((p >> 8) & 0xF800) | ((p >> 5) & 0x07E0) | ((p >> 3) & 0x001F);
+            u16::try_from(v).unwrap_or(0)
+        })
+        .collect()
+}
+
+/// The setting a poke of the harness writes (`poke:<address>:<bytes>`, a dword little-endian),
+/// over `settings` (design §4.5, `settings_names` 0x63FF74); none for another address.
+#[must_use]
+pub fn poked(settings: Settings, step: &str) -> Option<Settings> {
+    let mut parts = step.strip_prefix("poke:")?.split(':');
+    let address = u32::from_str_radix(parts.next()?.strip_prefix("0x")?, 16).ok()?;
+    let hex = parts.next()?;
+    let bytes: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+        .collect::<Option<_>>()?;
+    let mut dword = [0; 4];
+    for (d, b) in dword.iter_mut().zip(&bytes) {
+        *d = *b;
+    }
+    let value = u32::from_le_bytes(dword);
+    let small = u8::try_from(value).unwrap_or(u8::MAX);
+    let on = value != 0;
+    let mut s = settings;
+    match address {
+        0x0069_875C => s.walk_speed = small,
+        0x0069_8758 => s.computer_walk_speed = small,
+        0x0069_878C => s.scroll_speed = small,
+        0x0069_8760 => s.music = small,
+        0x0069_8764 => s.effects = small,
+        0x0069_8774 => s.show_route = on,
+        0x0069_8778 => s.move_reminder = on,
+        0x0069_877C => s.quick_combat = on,
+        0x0069_8780 => s.subtitles = on,
+        0x0069_8784 => s.town_outlines = on,
+        0x0069_8788 => s.spell_book = on,
+        0x0069_87A8 => s.bink_video = on,
+        _ => return None,
+    }
+    Some(s)
+}
+
+/// What the steps and the dialogs share while play runs: the listing's lines, the stop, the
+/// next step, the settings the pokes set, and whether a stub's notice shows.
+#[derive(Debug, Default)]
+struct Run {
+    lines: Vec<String>,
+    stop: Option<String>,
+    /// The steps ran out.
+    done: bool,
+    /// The next step's index among the viewer's steps.
+    next: usize,
+    /// The settings as the pokes left them (none: as the host holds them).
+    settings: Option<Settings>,
+    /// The client's notice shows in place of a dialog (`CLT-STUB-17`).
+    stub: bool,
+}
+
+/// A wait that runs on: `until`'s checks, `until-button`'s, a clip's frames.
+#[derive(Debug, Clone)]
+enum Active {
+    Until {
+        screens: Vec<String>,
+        left: u32,
+    },
+    UntilButton {
+        name: String,
+        left: u32,
+    },
+    Clip {
+        name: String,
+        end: u64,
+        screens: Option<Vec<String>>,
+        step: u32,
+        last: Vec<u16>,
+    },
+}
+
+/// The recipe's steps as a window's waits ([`Script`]).
+#[derive(Debug)]
+pub struct Steps {
+    steps: Vec<(Step, String)>,
+    /// When the next step runs (the window's clock, ns).
+    due: u64,
+    pointer: [i32; 2],
+    input_step: u32,
+    probes: Option<Probes>,
+    frames: PathBuf,
+    active: Option<Active>,
+    /// The window's close given (the steps ran out or stopped).
+    quit: bool,
+    /// The waits in a row with a frame due.
+    due_waits: u32,
+    /// An input given in play, or the first box's press passed over (only before both).
+    given: bool,
+    run: Rc<RefCell<Run>>,
+}
+
+impl Steps {
+    /// The line `stop <k> <why>` for the step `k`, and the window's close.
+    fn stop(&mut self, k: usize, why: String, now: u64) -> Waited {
+        self.run.borrow_mut().stop = Some(format!("stop {k} {why}"));
+        self.close(now)
+    }
+
+    /// The window closed (play quits).
+    fn close(&mut self, now: u64) -> Waited {
+        self.quit = true;
+        Waited {
+            now,
+            events: vec![Event::Quit],
+            scans: vec![None],
+            typed: Vec::new(),
+        }
+    }
+
+    /// The frame kept as `<frames>/<file>`.
+    fn write(&self, file: &str, frame: &[u16]) -> Result<(), String> {
+        let path = self.frames.join(file);
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        let bytes: Vec<u8> = frame.iter().flat_map(|p| p.to_le_bytes()).collect();
+        fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// Whether one of `screens` shows in `frame`; `Err` with the name of one without probes.
+    fn any_shows(&self, screens: &[String], frame: &[u16]) -> Result<bool, String> {
+        let mut any = false;
+        for name in screens {
+            match self.probes.as_ref().and_then(|p| p.shows(name, frame)) {
+                Some(shows) => any |= shows,
+                None => return Err(name.clone()),
+            }
+        }
+        Ok(any)
+    }
+
+    /// The button `name`'s `k`-th place in `frame`; `Err` without its probes.
+    fn button(&self, name: &str, k: usize, frame: &[u16]) -> Result<Option<[i32; 2]>, ()> {
+        self.probes.as_ref().ok_or(())?.button(name, k, frame)
+    }
+
+    /// A wait that runs on (`active`) at `now`: done, waiting again, or stopped.
+    fn go_on(&mut self, active: Active, now: u64, frame: &[u16]) -> Result<bool, String> {
+        let ms = now / MS;
+        match active {
+            Active::Until { screens, left } => {
+                if self
+                    .any_shows(&screens, frame)
+                    .map_err(|n| format!("unknown {n}"))?
+                {
+                    return Ok(true);
+                }
+                if left <= 1 {
+                    return Err(format!("not-shown {} on play", screens.join("|")));
+                }
+                self.active = Some(Active::Until {
+                    screens,
+                    left: left - 1,
+                });
+            }
+            Active::UntilButton { name, left } => {
+                if self
+                    .button(&name, 0, frame)
+                    .map_err(|()| format!("unknown button {name}"))?
+                    .is_some()
+                {
+                    return Ok(true);
+                }
+                if left <= 1 {
+                    return Err(format!("no-button {name}"));
+                }
+                self.active = Some(Active::UntilButton {
+                    name,
+                    left: left - 1,
+                });
+            }
+            Active::Clip {
+                name,
+                end,
+                screens,
+                step,
+                last,
+            } => {
+                if frame != last.as_slice() {
+                    self.write(&format!("{name}/t{ms}.565"), frame)?;
+                    self.run
+                        .borrow_mut()
+                        .lines
+                        .push(format!("clip {name} t{ms}"));
+                }
+                if let Some(s) = &screens
+                    && self
+                        .any_shows(s, frame)
+                        .map_err(|n| format!("unknown {n}"))?
+                {
+                    return Ok(true);
+                }
+                if now >= end {
+                    return match screens {
+                        Some(s) => Err(format!("not-shown {} on play", s.join("|"))),
+                        None => Ok(true),
+                    };
+                }
+                self.due = now + u64::from(step) * MS;
+                self.active = Some(Active::Clip {
+                    name,
+                    end,
+                    screens,
+                    step,
+                    last: frame.to_vec(),
+                });
+                return Ok(false);
+            }
+        }
+        self.due = now + u64::from(UNTIL_STEP) * MS;
+        Ok(false)
+    }
+
+    /// The steps due at `now` run over the frame shown (`frame`, 5-6-5) until one gives input,
+    /// lets time pass, or ends the steps: what the wait gives (`limit` its end).
+    fn run_steps(&mut self, now: u64, limit: u64, frame: &[u16], typing: bool) -> Waited {
+        let pass = |due: u64| Waited {
+            now: due.min(limit),
+            ..Waited::default()
+        };
+        loop {
+            let k = self.run.borrow().next;
+            if let Some(active) = self.active.take() {
+                match self.go_on(active, now, frame) {
+                    Ok(true) => {}
+                    Ok(false) => return pass(self.due),
+                    Err(why) => return self.stop(k.saturating_sub(1), why, now),
+                }
+            }
+            let Some((step, text)) = self.steps.get(k).cloned() else {
+                self.run.borrow_mut().done = true;
+                return self.close(now);
+            };
+            self.run.borrow_mut().next = k + 1;
+            let stub = self.run.borrow().stub;
+            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17, M5 T2)");
+            let ms = now / MS;
+            match step {
+                Step::Shot(name) => {
+                    if stub {
+                        return self.stop(k, stubbed(), now);
+                    }
+                    if let Err(e) = self.write(&format!("{name}.565"), frame) {
+                        return self.stop(k, e, now);
+                    }
+                    self.run
+                        .borrow_mut()
+                        .lines
+                        .push(format!("shot {name} t{ms}"));
+                }
+                Step::Until { screens, limit } => {
+                    if stub {
+                        return self.stop(k, stubbed(), now);
+                    }
+                    self.active = Some(Active::Until {
+                        screens,
+                        left: limit / UNTIL_STEP + 1,
+                    });
+                }
+                Step::Check(name) => match self.any_shows(core::slice::from_ref(&name), frame) {
+                    Ok(true) => {}
+                    Ok(false) => return self.stop(k, format!("not-shown {name} on play"), now),
+                    Err(n) => return self.stop(k, format!("unknown {n}"), now),
+                },
+                Step::Step { ms, .. } => {
+                    self.due = now + u64::from(ms) * MS;
+                    return pass(self.due);
+                }
+                Step::Pause => {}
+                Step::Input(input) => {
+                    if stub && !matches!(input, replay::Input::Move(_)) {
+                        return self.stop(k, stubbed(), now);
+                    }
+                    return self.give(&input, now, typing);
+                }
+                Step::Button {
+                    name,
+                    k: nth,
+                    press,
+                } => match self.button(&name, nth, frame) {
+                    Err(()) => return self.stop(k, format!("unknown button {name}"), now),
+                    // The map's timed events of day 1 (the original's first box, a single
+                    // game's) that play does not show yet: its OK's press passed over before
+                    // play's first input, the clock moved on as by the press (the user, E27 M5
+                    // T1c1, decision 88; lifted with MCL-STUB-8).
+                    Ok(None) if press && name == "ok" && !self.given => {
+                        self.given = true;
+                        self.run.borrow_mut().lines.push(format!(
+                            "pass {k} {text} (no box: play shows no timed event's, MCL-STUB-8)"
+                        ));
+                        self.due = now + u64::from(self.input_step) * MS;
+                        return pass(self.due);
+                    }
+                    Ok(None) => return self.stop(k, format!("no-button {name}"), now),
+                    Ok(Some(_)) if stub && press => return self.stop(k, stubbed(), now),
+                    Ok(Some(at)) => {
+                        let input = if press {
+                            replay::Input::Click(at)
+                        } else {
+                            replay::Input::Move(at)
+                        };
+                        return self.give(&input, now, typing);
+                    }
+                },
+                Step::UntilButton { name, limit } => {
+                    self.active = Some(Active::UntilButton {
+                        name,
+                        left: limit / UNTIL_STEP,
+                    });
+                }
+                Step::Clip { name, end, step } => {
+                    if stub {
+                        return self.stop(k, stubbed(), now);
+                    }
+                    if let Err(e) = self.write(&format!("{name}/t{ms}.565"), frame) {
+                        return self.stop(k, e, now);
+                    }
+                    self.run
+                        .borrow_mut()
+                        .lines
+                        .push(format!("clip {name} t{ms}"));
+                    let (until, screens) = match end {
+                        ClipEnd::After(ms) => (ms, None),
+                        ClipEnd::Shown { screens, limit } => (limit, Some(screens)),
+                    };
+                    self.active = Some(Active::Clip {
+                        name,
+                        end: now + u64::from(until) * MS,
+                        screens,
+                        step,
+                        last: frame.to_vec(),
+                    });
+                    self.due = now + u64::from(step) * MS;
+                    return pass(self.due);
+                }
+                Step::GamesTime { .. } => {
+                    return self.stop(k, String::from("harness games-time"), now);
+                }
+                Step::Harness(verb) => {
+                    let host = self.run.borrow().settings.unwrap_or_default();
+                    match poked(host, &text) {
+                        Some(settings) => self.run.borrow_mut().settings = Some(settings),
+                        None => return self.stop(k, format!("harness {verb}"), now),
+                    }
+                }
+            }
+        }
+    }
+
+    /// `input`'s events at `now` as `xdotool` gives them, the pointer where it leaves it; the
+    /// next step an input's step later.
+    fn give(&mut self, input: &replay::Input, now: u64, typing: bool) -> Waited {
+        self.given = true;
+        let mut w = Waited {
+            now,
+            ..Waited::default()
+        };
+        let push = |w: &mut Waited, event: Event, shift: Option<bool>| {
+            w.events.push(event);
+            w.scans.push(shift.map(|shift| KeyScan { shift }));
+        };
+        let point = |[x, y]: [i32; 2]| (x, y);
+        match input {
+            replay::Input::Move(at) => {
+                self.pointer = *at;
+                push(&mut w, Event::Pointer(Some(point(*at))), None);
+            }
+            replay::Input::Click(at) | replay::Input::Down(at) => {
+                self.pointer = *at;
+                push(&mut w, Event::Pointer(Some(point(*at))), None);
+                push(
+                    &mut w,
+                    Event::Click {
+                        down: true,
+                        at: point(*at),
+                    },
+                    None,
+                );
+                if matches!(input, replay::Input::Click(_)) {
+                    push(
+                        &mut w,
+                        Event::Click {
+                            down: false,
+                            at: point(*at),
+                        },
+                        None,
+                    );
+                }
+            }
+            replay::Input::Up => {
+                let at = point(self.pointer);
+                push(&mut w, Event::Click { down: false, at }, None);
+            }
+            replay::Input::Right(at) => {
+                self.pointer = *at;
+                push(&mut w, Event::Pointer(Some(point(*at))), None);
+                push(&mut w, Event::Key(Key::RightButton), None);
+            }
+            replay::Input::RightUp => push(&mut w, Event::KeyUp(Key::RightButton), None),
+            replay::Input::Key(name) | replay::Input::KeyDown(name) => {
+                let (key, shift) = key_of(name);
+                push(&mut w, Event::Key(key), Some(shift));
+                if matches!(input, replay::Input::Key(_)) {
+                    push(&mut w, Event::KeyUp(key), None);
+                }
+            }
+            replay::Input::KeyUp(name) => push(&mut w, Event::KeyUp(key_of(name).0), None),
+            replay::Input::KeyHold(name, presses) => {
+                let (key, shift) = key_of(name);
+                for _ in 0..*presses {
+                    push(&mut w, Event::Key(key), Some(shift));
+                }
+                push(&mut w, Event::KeyUp(key), None);
+            }
+            replay::Input::Type(text) => {
+                for c in text.chars() {
+                    let (key, _) = key_of(&String::from(c));
+                    let shift = u8::try_from(c)
+                        .ok()
+                        .and_then(edit::scan_of)
+                        .is_some_and(|s| s.shift);
+                    push(&mut w, Event::Key(key), Some(shift));
+                    if typing {
+                        w.typed.push((w.events.len(), c));
+                    }
+                    push(&mut w, Event::KeyUp(key), None);
+                }
+            }
+        }
+        self.due = now + u64::from(self.input_step) * MS;
+        w
+    }
+}
+
+/// A recipe's key name (`xdotool`'s, `shift+` holding Shift) as the window's key: a letter
+/// upper-cased, Prior and Next the page keys; a key the window names not [`Key::Other`].
+fn key_of(name: &str) -> (Key, bool) {
+    let (shift, bare) = keys::shifted(name);
+    let bare = match bare {
+        "Prior" => String::from("PageUp"),
+        "Next" => String::from("PageDown"),
+        " " => String::from("Space"),
+        _ if bare.chars().count() == 1 => bare.to_uppercase(),
+        _ => String::from(bare),
+    };
+    (Key::from_name(&bare).unwrap_or(Key::Other), shift)
+}
+
+impl Script for Steps {
+    fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited {
+        let limit = now.saturating_add(u64::from(timeout_ms) * MS);
+        if self.quit {
+            return self.close(now);
+        }
+        if self.due > now {
+            self.due_waits = 0;
+            return Waited {
+                now: self.due.min(limit),
+                ..Waited::default()
+            };
+        }
+        // A frame due now: shown first, then the steps see it.
+        if timeout_ms == 0 && self.due_waits < DUE_WAITS {
+            self.due_waits += 1;
+            return Waited {
+                now,
+                ..Waited::default()
+            };
+        }
+        self.due_waits = 0;
+        let frame = narrow(shown);
+        self.run_steps(now, limit, &frame, text_input)
+    }
+}
+
+/// The host's dialogs as the replay lends them: the shell's ([`InPlay`]) with the pokes'
+/// settings, each dialog watched for the stub's notice.
+struct Lent<'a, 'd> {
+    dialogs: &'a mut InPlay<'d>,
+    run: Rc<RefCell<Run>>,
+}
+
+impl Lent<'_, '_> {
+    /// The shell's settings as the pokes set them.
+    fn poked(&self) -> Settings {
+        self.run.borrow().settings.unwrap_or(self.dialogs.settings)
+    }
+}
+
+/// `dialog` opened, watched for the stub's notice (`CLT-STUB-17`: every dialog in play a notice
+/// until M5 T2 and T4).
+fn watched<'s>(dialog: Box<dyn Dialog + 's>, run: Rc<RefCell<Run>>) -> Box<dyn Dialog + 's> {
+    run.borrow_mut().stub = true;
+    Box::new(Watched { dialog, run })
+}
+
+impl Dialogs for Lent<'_, '_> {
+    fn settings(&self) -> Settings {
+        self.poked()
+    }
+
+    fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        self.dialogs.settings = self.poked();
+        let run = Rc::clone(&self.run);
+        Ok(watched(self.dialogs.system_options(colour, now)?, run))
+    }
+
+    fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        self.dialogs.settings = self.poked();
+        let run = Rc::clone(&self.run);
+        Ok(watched(self.dialogs.save(game, colour, now)?, run))
+    }
+}
+
+/// A dialog whose close ends the stub's notice.
+struct Watched<'s> {
+    dialog: Box<dyn Dialog + 's>,
+    run: Rc<RefCell<Run>>,
+}
+
+impl Dialog for Watched<'_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.dialog.input(input, now);
+    }
+
+    fn tick(&mut self, now: u64) {
+        self.dialog.tick(now);
+    }
+
+    fn changed(&self) -> bool {
+        self.dialog.changed()
+    }
+
+    fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
+        self.dialog.draw(screen)
+    }
+
+    fn types(&self) -> bool {
+        self.dialog.types()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        let closed = self.dialog.closed();
+        if closed.is_some() {
+            self.run.borrow_mut().stub = false;
+        }
+        closed
+    }
+}
+
+/// Where the replay's play starts: the recipe's clock (ms), the pointer and the input's step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Start {
+    pub time: u32,
+    pub pointer: [i32; 2],
+    pub input_step: u32,
+}
+
+/// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
+/// (`rules`, `folders`), the shell's `dialogs` lent, from `from`; `probes` the harness's, each
+/// shot and clip's frame written into `frames`. The listing's lines: the shots and clips, then a
+/// `stop` line unless the steps ran out.
+pub(crate) fn played(
+    (game, rules, folders): (&Game, &GameRuleset, &Folders),
+    dialogs: &mut InPlay<'_>,
+    (steps, first): (&[(Step, String)], usize),
+    from: Start,
+    probes: Option<Probes>,
+    frames: &Path,
+) -> Vec<String> {
+    let run = Rc::new(RefCell::new(Run {
+        next: first,
+        ..Run::default()
+    }));
+    let start = u64::from(from.time) * MS;
+    let script = Steps {
+        steps: steps.to_vec(),
+        due: start,
+        pointer: from.pointer,
+        input_step: from.input_step,
+        probes,
+        frames: frames.to_path_buf(),
+        active: None,
+        quit: false,
+        due_waits: 0,
+        given: false,
+        run: Rc::clone(&run),
+    };
+    let mut win = Window::headless(SIZE[0], SIZE[1], start, Box::new(script));
+    let mut lent = Lent {
+        dialogs,
+        run: Rc::clone(&run),
+    };
+    let end = play::play(game, rules, &mut win, &mut None, folders, Some(&mut lent));
+    let mut run = run.borrow_mut();
+    let mut lines = std::mem::take(&mut run.lines);
+    let next = run.next;
+    match (end, run.stop.take()) {
+        (_, Some(stop)) => lines.push(stop),
+        (Ok(_), None) if run.done => {}
+        (Ok(end), None) => lines.push(format!(
+            "stop {next} play-ended {} (the screens after play: M5 T3, T6)",
+            ended(&end)
+        )),
+        (Err(e), None) => lines.push(format!("stop {next} play refused: {e}")),
+    }
+    lines
+}
+
+/// How play ended, in a word.
+fn ended(end: &End) -> &'static str {
+    match end {
+        End::MainMenu => "main-menu",
+        End::Load => "load",
+        End::Restart(_) => "restart",
+        End::Quit => "quit",
+        End::Over(_) => "over",
+    }
+}
+
+#[cfg(test)]
+mod tests;

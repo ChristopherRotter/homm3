@@ -615,8 +615,8 @@ fn a_town_of_the_heros_team_is_entered_and_ends_the_walk() {
             AdventureCommandError::FromAbove { step: 0 }
         );
     }
-    // No visitor for a town the map does not have.
-    let state = at_town(&rules, Some(0), vec![], (ENTRANCE, None));
+    // No visitor for a town the map does not have (blue's hero on its own town's entrance).
+    let state = at_town(&rules, Some(1), vec![], (ENTRANCE, None));
     assert_eq!(state.town_visitor(TownId::new(0)), Some(HeroId::new(2)));
     assert_eq!(state.town_visitor(TownId::new(1)), None);
 }
@@ -643,7 +643,10 @@ fn an_undefended_town_of_another_player_or_none_is_entered_for_its_capture() {
         assert_eq!(events.len(), 1);
         assert_eq!(state.hero(HERO).unwrap().pos, ENTRANCE);
         assert_eq!(state.owner(0), owner.map(PlayerId::new));
-        assert_eq!(state.town_visitor(TownId::new(0)), Some(HERO));
+        // The neutral town's visitor at once; blue's only once the game's capture makes it red's
+        // (E09 T67b, TWN-VIS-002: no visitor of a town of another team).
+        let visitor = owner.is_none().then_some(HERO);
+        assert_eq!(state.town_visitor(TownId::new(0)), visitor);
     }
 }
 
@@ -724,10 +727,10 @@ fn a_town_its_garrison_defends_is_besieged_from_the_tile_before() {
     assert_eq!(crate::town::holds_formation(&Holds::Nothing), None);
 }
 
-// covers: TWN-VIS-002, TWN-SIE-001, GAM-TEM-003
+// covers: TWN-VIS-002, TWN-SIE-001, GAM-TEM-003, GAM-BAT-004
 #[test]
 fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
-    // Blue's hero on the entrance of any town, red's own included, with a garrison or none,
+    // Blue's hero on the entrance of its own town or a neutral one, with a garrison or none,
     // defends it against red (survey §7.1, §7.2 step 3): a walker, a water walker and a flyer each
     // reach the entrance as a destination from the tile below, as a monster's; the step onto the
     // visitor is the siege against it from there, never a field battle: the step paid with its
@@ -735,7 +738,7 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
     // The garrison is merged into its army by the game as the battle starts (TWN-SIE-002).
     let rules = town_rules();
     let (flyer, walker) = (store(&[(FLYING, 3)]), store(&[(WATER_WALKING, 3)]));
-    for owner in [Some(0), Some(1), None] {
+    for owner in [Some(1), None] {
         for army in [vec![], garrison()] {
             for heroes in [&[][..], &walker, &flyer] {
                 let mut state = at_town(&rules, owner, army.clone(), (ENTRANCE, None));
@@ -782,6 +785,23 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
             }
         }
     }
+    // E09 T67b (T-29, `TWN-QUIRK-25`, decision 240): blue's hero on red's own town's entrance is
+    // no visitor of it; red's step onto it, with a garrison or none, is a field battle against it
+    // alone at the entrance (GAM-BAT-004), no town's battle, the garrison kept.
+    for army in [vec![], garrison()] {
+        let mut state = at_town(&rules, Some(0), army, (ENTRANCE, None));
+        assert_eq!(state.town_visitor(TownId::new(0)), None);
+        let visitor = state.hero(HeroId::new(2)).unwrap().combatant();
+        let kept = state.town_garrison(0).unwrap().to_vec();
+        let reach = state.reach(&rules.0, &rules.1, &[], HERO).unwrap();
+        assert!(reach.points_left(ENTRANCE).is_some());
+        let (outcome, _) = walk(&rules, &mut state, &[], &[ENTRANCE]).unwrap();
+        let battle = outcome.battle.unwrap();
+        assert_eq!(battle.defender, Defender::Hero(visitor));
+        assert_eq!((battle.tile, battle.town), (ENTRANCE, None));
+        assert_eq!(state.hero(HERO).unwrap().pos, Pos::new(4, 5, 0));
+        assert_eq!(state.town_garrison(0), Some(&kept[..]));
+    }
     // Blue's hero off a town's entrance is met in a battle as before (GAM-BAT-004).
     let mut state = at_town(&rules, Some(1), vec![], (p(5, 5), None));
     let reach = state.reach(&rules.0, &rules.1, &[], HERO).unwrap();
@@ -811,10 +831,11 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
         );
         assert_eq!(state.hero(HERO).unwrap().pos, Pos::new(4, 5, 0));
     }
-    // Red's own hero on the entrance, of red's town or blue's: a meeting (GAM-MET-001).
-    for owner in [Some(0), Some(1)] {
+    // Red's own hero on the entrance, of red's town or blue's: a meeting (GAM-MET-001); the
+    // visitor of red's town only (E09 T67b).
+    for (owner, visitor) in [(Some(0), Some(HeroId::new(3))), (Some(1), None)] {
         let mut state = at_town(&rules, owner, garrison(), (FAR, Some(ENTRANCE)));
-        assert_eq!(state.town_visitor(TownId::new(0)), Some(HeroId::new(3)));
+        assert_eq!(state.town_visitor(TownId::new(0)), visitor);
         let reach = state.reach(&rules.0, &rules.1, &[], HERO).unwrap();
         assert_eq!(reach.path(ENTRANCE), Some(vec![ENTRANCE]));
         let (outcome, _) = walk(&rules, &mut state, &[], &[ENTRANCE]).unwrap();

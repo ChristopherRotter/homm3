@@ -730,3 +730,38 @@ connected at the start: staged `Heroes3.exe`, both bitmap LODs, `maps.tar`, `ext
 - **For T8b:** batch GAM-2's ten rows (§8; the writer and `h3-experiment` need the conditions),
   the interfaces' sketch (§9), rule groups `GAM-VIC`, `GAM-LOS`, `GAM-SCO` (§10), eight questions
   (§11).
+
+### Increment 2, round 1: T8b, the checkpoint, the design note, the draft and the cut (2026-12-02, `adventure/e10-t8b`)
+
+**Baseline:** `master` cc0f1f0 (T8a's #1309 merged; CI's run on it still going at the start); docs
+only, so no build. The user's computer was connected at the start: staged `Heroes3.exe`,
+`h3maped.exe`, both bitmap LODs, `maps.tar` and `extracted.tar` (SHA-256 equal to the PC's), not
+needed by the note. **The checkpoint** (ADV-Q66; decisions 34 to 41): T8b whole; the cut as
+recommended; **the moments the original's** (the recommendation was every check); A-60 and A-62
+fixed; D-85 and D-89 the original's, A-59 fixed, A-61 and A-63 accepted; `TWN-STUB-16` lifted
+here, `cross-lane`; the Grail goal built now. **The design note** `E10-design.md` §22 to §39 (the
+file retitled for both increments):
+
+- **Part E** (§22 to §25): the game's own `Victory`, `Goal` and `Loss` in `GameSetup`, towns by
+  `TownId`, heroes and monsters by their object's index; the import's tiles (a town condition
+  naming no town refused, map import v31); the build's settling (the standard flag, the drops with
+  A-59 fixed and D-89, the victory artifact banned, the hero's record); the state's conditions and
+  two latches (game state hash v44 once); the conditions' view public without a monster's index.
+- **Part F** (§26 to §31): the moments' table (where the engine marks each of the original's
+  callers; goals 1 and 2's callers pinned first by T10b1), the human test, the goals of a state
+  (A-60 fixed; D-85), the goals of an event (A-62 fixed; D-90), the losses (the dismissal refused),
+  the verdict's order (the goal, the pending loss, the conquest only with the standard and
+  overriding the loss, no human left; Island of Fire plays on), `EndReason`'s three new reasons.
+- **Part G** (§32 to §36): the score (exact, no float; constants with the executable's address;
+  `ADV-STUB-23` for the Grail's finder), the wire per task, `ADV-STUB-9`'s fact, the env, the
+  clients, the town lane, replays, properties, benchmarks, versions, ids, quirks
+  (`ADV-QUIRK-63` to `-67` planned), stubs.
+- **Part H** (§37 to §39): batch GAM-2 with **row GAM-2-11** for decision 36 (a trade's gold spent
+  before the turn's end), the shared and `cross-lane` work, the rounds T9 to T12, nine exit
+  criteria, the risks.
+
+**The draft** `docs/lanes/adventure/adr-drafts/0017-e10-increment-2.md` (points 1, 8, 9, 10; the
+`Dismiss` sentence replaced). ADR-0016 and ADR-0028 need none. **After the note** (decision 42):
+accepted as written, with `h3-experiment`'s map spec `cross-lane` in T10c. The town lane's inbox
+told (goal 4's `Built(26)` moment, `ADV-STUB-23`, `TWN-STUB-16` lifted by T10b2). Queued: T9, T10a,
+T10b1, T10b2, T10c, T11, T12.

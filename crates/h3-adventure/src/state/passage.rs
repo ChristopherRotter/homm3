@@ -157,6 +157,7 @@ impl AdventureState {
     ///   let through, whose object the step does not read;
     /// - another team's hero on a town's entrance (E09 T8a2, TWN-VIS-002): the town's siege
     ///   against it from a stop node (E09 T8b2b, as a neighbour's object), and a flight passes it;
+    ///   since E09 T67b only the town's visitor (`AdventureState::visits_town`), another a hero;
     /// - a hero in a boat ([`Mode::Sail`]): [`Self::sail_entry`]'s rows;
     /// - rock: never; water (E08 T73, ADR-0016 point 4): a hero in a boat is visited from a stop
     ///   node and a flight passes it; an empty boat is boarded from a stop node
@@ -229,7 +230,8 @@ impl AdventureState {
                 _ => Err(blocked(StandError::Terrain)),
             };
         }
-        // Another team's hero on a town's entrance (TWN-VIS-002, E09 T8b2b): not met as a hero,
+        // Another team's visitor of a town on its entrance (TWN-VIS-002, E09 T8b2b; since T67b
+        // not on a town of another team than its owner's, `TWN-QUIRK-25`): not met as a hero,
         // the step visits the town instead (the siege against that hero, a neighbour's object
         // below: from a stop node, and a flight passes it); a boat's step stays a landing onto a
         // hero, which `sail_entry` refuses.
