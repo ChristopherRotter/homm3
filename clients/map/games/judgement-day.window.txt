@@ -421,46 +421,46 @@ click 240 216
 wait 12
 # 0 battle move 144 (the hex's point)
 click 410 448
-wait 15
+wait 17
 # 1 battle shoot 0 35
 click 102 196
-wait 15
+wait 17
 # 0 battle move 23
 click 300 154
-wait 15
+wait 17
 # 1 battle move 28
 click 520 154
-wait 15
+wait 17
 # 0 battle attack 2 29
 click 520 154
-wait 15
+wait 17
 # 1 battle shoot 0 23
 click 300 154
-wait 15
+wait 17
 # 0 battle attack 2 44 (a point of hex 28 toward 44)
 click 519 156
-wait 15
+wait 17
 # 0 battle attack 2 29
 click 520 154
-wait 15
+wait 17
 # 0 battle attack 3 168 (a point of hex 152 toward 168)
 click 717 450
-wait 15
+wait 17
 # 1 battle shoot 0 29
 click 564 154
-wait 15
+wait 17
 # 0 battle move 116
 click 674 364
-wait 15
+wait 17
 # 0 battle attack 3 168 (a point of hex 152 toward 168)
 click 717 450
-wait 15
+wait 17
 # 1 battle shoot 0 116
 click 674 364
-wait 15
+wait 17
 # 0 battle attack 3 168 (a point of hex 152 toward 168)
 click 717 450
-wait 15
+wait 17
 # the result window's OK
 await 582 542 e7cb6b 120
 wait 1
@@ -478,8 +478,10 @@ key e
 wait 1.5
 key Return
 wait 4
+# day 8, colour 1: no hero left; its cover's box (T8: the record player's Enter had closed it)
+key Return
 wait 3
-# day 8, colour 1: no hero left; the week's box (no "Blue's turn." box comes)
+# the week's box
 shot blue-day-8-week-box
 key Return
 wait 2

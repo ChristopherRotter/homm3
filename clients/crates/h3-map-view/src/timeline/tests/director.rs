@@ -33,6 +33,7 @@ pub(super) fn east_walk() -> Move {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        sighted: Sighted::default(),
     }
 }
 

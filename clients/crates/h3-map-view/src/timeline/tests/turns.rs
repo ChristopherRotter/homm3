@@ -762,6 +762,28 @@ fn a_day_s_hero_and_choices_by_the_record_s_list() {
 }
 
 #[test]
+fn a_live_end_turn_the_engine_refuses_changes_nothing() {
+    // E24 M5 T8 (F3, R3-1): `turn-day` live with no turn known: End Turn's key up at 160 asks the
+    // host; refused (a decision of the viewer's open), the question is cleared and the loop, run
+    // again, asks it no more, the day as it was.
+    let (start, actions, ms, _) = turning("turn-day");
+    let asking = Start {
+        live: true,
+        turns: Vec::new(),
+        ..start
+    };
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Original), &asking, actions.clone()).unwrap();
+    let before = replay.at(170).unwrap();
+    assert_eq!(replay.turns_asked(), Some(160));
+    replay.refuse_turns(160);
+    assert_eq!(replay.turns_asked(), None);
+    let after = replay.at(ms).unwrap();
+    assert_eq!(replay.turns_asked(), None);
+    assert_eq!(after.drawn.kingdom.date, before.drawn.kingdom.date);
+}
+
+#[test]
 fn live_end_turn_asks_the_host_and_plays_the_turns_it_gives() {
     // E24 M5 T3b: `turn-day` live with no turn known: End Turn's key up at 160 asks the host
     // (nothing changes); given then, the turn plays from 160 as the start's own would, the loop

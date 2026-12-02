@@ -693,3 +693,40 @@ oracle expected `UnknownPlayer`; the oracle now follows the rule's order, the se
 `proptest-regressions/tests/end.txt`. **Other lanes' files:** the town lane's test file,
 the server lane's test (their inboxes told).
 
+
+## Increment 2
+
+### Increment 2, round 1: T8a, the conditions and the score survey (2026-12-02, `adventure/e10-t8a`)
+
+**The cut** (decision 33, the user at T8a's start after the reading was measured: about 5.4 KB of
+unread code in ten functions, the census, VCMI and the wiki): **whole**; not chosen: two parts,
+the original first and our side next (recommended), two parts with the score first.
+**Baseline:** `master` 4286094 (E27 M5 T1a's #1303; T7's #1301 and #1306 merged); the setup's
+full verify ran in the background (no run had verified that code). The user's computer was
+connected at the start: staged `Heroes3.exe`, both bitmap LODs, `maps.tar`, `extracted.tar` and
+`Objects.txt` (SHA-256 equal to the PC's). Survey `docs/rules/surveys/E10-conditions.md` §0 to
+§11:
+
+- **The reading** (§1): `map_conditions_read` 0x4C3200 (the record, its fields from game
+  +0x1F89C), the rest of `victory_standard_set` 0x4BF780 (the start's drops: goal 5's hero with
+  its team-for-colour mix-up A-59, goal 7's monster, goal 6's town owned by a human's team, the
+  two losses dropped with two or more human teams), the tests of goals 0, 1, 3, 5 (a new function,
+  `victory_hero_defeat_test` 0x5F2100), 6, 7, 8, 10, 11 and of the town's and hero's losses: who
+  meets each and which test the computers-too flag (0, 1, 2, 6, 8, 9, 10 only); two sites in
+  `map_header_read` (the campaigns' codes 11 and 12, the teams' default). `map.toml` and
+  `structs.toml` updated; three inferred names renamed (`victory_upgrade_test`,
+  `victory_dwellings_test`, `loss_hero_test`), three cited elsewhere kept with "named before its
+  reading".
+- **The census** (§2, a throwaway example over `h3_map::read`, not committed): 52 special goals and
+  19 special losses; towns named by their entrance, heroes by their standing tile, monsters by
+  their anchor; Thousand Islands' goal hero is a random one; Island of Fire plays alone with a goal
+  without the standard victory (increment 1's one-team conquest must give way there).
+- **The score** (§3): the factor's product exact in the x87; on Hard a base that is a multiple of
+  10 scores one nearer zero than 13·base/10 (A-63); the Grail's bonus for the human who dug it up
+  (D-88, the wiki says built).
+- **Sources** (§6): VCMI 1.7.5's triggered events and the wiki's pages; D-85 to D-90, A-59 to
+  A-63. **Dependencies** (§7): the Grail goal and bonus wait for E09's increment 8 (no Grail on the
+  map); `EndReason` and `GameResult` are on the wire.
+- **For T8b:** batch GAM-2's ten rows (§8; the writer and `h3-experiment` need the conditions),
+  the interfaces' sketch (§9), rule groups `GAM-VIC`, `GAM-LOS`, `GAM-SCO` (§10), eight questions
+  (§11).

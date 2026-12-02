@@ -14,9 +14,10 @@
 //!   a `#` starts a comment to the line's end. The system actor's commands are the host's (the
 //!   computers' End Turns, the unowned battle side's turns, the clock's): a line of them is
 //!   refused.
-//! - **The turn** ([`play`]): a line's player must be the human whose turn runs (its End Turn by
-//!   [`HotSeat::end_turn`], any other command by [`HotSeat::play`]); the engine's refusal is a
-//!   line's outcome, not the script's error (the game goes on, as play's does).
+//! - **The turn** ([`play`]): a line's player must be the human in turn ([`HotSeat::turn`]: since
+//!   E24 M5 T8 first the one whose level-up holds the game, a battle's defender that won); each
+//!   command by [`HotSeat::play`], its End Turn too (since T8, F6, R6-1); the engine's refusal is
+//!   a line's outcome, not the script's error (the game goes on, as play's does).
 //! - **A battle** (a walk's or an answer's, E24 M5 T6): held by the host from the command that
 //!   begins it, played through the battle client's seat as the window plays it
 //!   (`HotSeat::battle`, `HotSeat::serve`; `h3_battle_client::game_seat::GameSeat`): while it is
@@ -188,8 +189,8 @@ impl Run {
     /// # Errors
     /// A line of a player who is not a human of the game, or whose turn does not run; a walk to
     /// a tile its hero does not reach today; a battle's line while none is held, or another line
-    /// while one is; the host's errors ([`HotSeat::play`]', [`HotSeat::end_turn`]',
-    /// [`HotSeat::serve`]'); a battle that waits past [`PASSES`] host passes.
+    /// while one is; the host's errors ([`HotSeat::play`]', [`HotSeat::serve`]'); a battle that
+    /// waits past [`PASSES`] host passes.
     pub fn step(&mut self, hot: &mut HotSeat<'_>, line: &Line) -> Result<(), String> {
         let (k, player) = (line.number, line.step.player());
         let colour = hot
@@ -250,10 +251,19 @@ fn adventure(
         return Err(format!("not its turn ({runs} runs)"));
     }
     let command = match step {
+        // E24 M5 T8 (F6, R6-1): played as any command, so that the engine's refusal (a decision
+        // of the player's open) is the line's outcome, as play's End Turn is (F3, R3-1).
         Step::Command(_, EngineCommand::EndTurn) => {
-            hot.end_turn()?;
-            played.accepted += 1;
-            return Ok(format!("End Turn; {}", crate::play::in_turn(hot)));
+            return Ok(match hot.play(player, GameCommand::EndTurn {})? {
+                None => {
+                    played.accepted += 1;
+                    format!("End Turn; {}", crate::play::in_turn(hot))
+                }
+                Some(code) => {
+                    played.refused += 1;
+                    format!("End Turn: refused: {code:?}")
+                }
+            });
         }
         Step::Command(_, command) => h3_protocol::map::game::command(command),
         &Step::To { hero, tile, .. } => {
@@ -276,7 +286,7 @@ fn adventure(
         }
         Step::Auto(_) => return Err("no battle is held".into()),
     };
-    Ok(match hot.play(command)? {
+    Ok(match hot.play(player, command)? {
         None => {
             played.accepted += 1;
             if hot.fighting().is_some() {

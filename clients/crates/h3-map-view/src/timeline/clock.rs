@@ -114,10 +114,11 @@ impl Loop {
         } else {
             i64::from(t) - timer.start > i64::from(clock.limit)
         };
-        if !out {
+        let mine = clock.expired.iter().find(|(c, _)| *c == self.player);
+        let Some((_, expired)) = mine.or(clock.expired.first()).filter(|_| out) else {
             return false;
-        }
-        let expired = Arc::clone(&clock.expired);
+        };
+        let expired = Arc::clone(expired);
         self.open_box(expired, Told::Expired);
         true
     }

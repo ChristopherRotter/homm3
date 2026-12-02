@@ -66,7 +66,7 @@ use super::{Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Facing, LiveBoat};
-use crate::timeline::{Move, Sea};
+use crate::timeline::{Move, Sea, Sighted};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
 /// The date's window (`Status`'s kind 1) at its first frame.
@@ -286,7 +286,8 @@ pub fn pickup(rules: &GameRuleset, object_type: u16) -> bool {
 }
 
 /// The walk key of a revisit (E24 M5 T4b, Space's `Revisit`): [`Visit::walk`] is this plus the
-/// walks taken before it, past every walk's place, so that no walk's end tells its find.
+/// revisits before it in the record (since E24 M5 T8, F3, R3-2: each its own key, two with no walk
+/// between them too), past every walk's place, so that no walk's end tells its find.
 pub const REVISIT: usize = usize::MAX / 2 + 1;
 
 /// One of the viewer's visits in a record (E24 M4 T4b1, design §5.14, *provisional*): a walk's
@@ -299,7 +300,7 @@ pub struct Visit {
     /// The walk's last tile.
     pub at: Pos,
     /// The walk's place among [`Played::moves`] (R2-1: each visit to a tile played at its own
-    /// walk's end); a revisit's [`REVISIT`] plus the walks before it (E24 M5 T4b).
+    /// walk's end); a revisit's [`REVISIT`] plus the revisits before it (E24 M5 T4b; F3, R3-2).
     pub walk: usize,
     /// The walk's hero (the record's id) and its type (none without details: R2-3, R2-4, its
     /// level-ups' dialog and Pandora's Box's boxes name it).
@@ -318,8 +319,9 @@ pub struct Visit {
     /// The answers after it, in order, each with its events (numbered as [`Visit::events`]).
     pub answers: Vec<(Answer, Vec<GameEvent>)>,
     /// The tiles each answer's `GameReveal` explored for the viewer, by the answers' order (E24
-    /// M5 T4c, design §5.29: a Cartographer's map), in the view's order.
-    pub revealed: Vec<Vec<Pos>>,
+    /// M5 T4c, design §5.29: a Cartographer's map), in the view's order; since E24 M5 T8 (R2-10)
+    /// with what they show of the map's objects.
+    pub revealed: Vec<(Vec<Pos>, Sighted)>,
     /// The battle it began (E24 M4 T5b2, design §5.21): its command's or an answer's.
     pub battle: Option<Battled>,
     /// The colour of the flag it raises (E24 M4 T6, the reviewers' R3-1 and R3-4): the first
@@ -358,6 +360,10 @@ pub struct Battled {
     /// *provisional*: a dwelling's guards' question in a record, whose `OfferOpened` names no
     /// guards); none without a snapshot.
     pub guards: Option<(u16, u32)>,
+    /// The defending hero (its `BattleStarted`'s second, the record's id; E24 M5 T8, F5, R5-1):
+    /// another player's hero on whatever object it stands, a town's visitor or its garrison
+    /// hero; none against a monster, guards or a town or garrison without one.
+    pub defender: Option<u16>,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -416,6 +422,9 @@ struct Open {
     battle: Option<u32>,
     /// The empty boats the viewer is told of since the walk before (E24 M4 T6, R3-3).
     boats: Vec<LiveBoat>,
+    /// What its reveals (and those since the walk before) show of the map's objects (E24 M5 T8,
+    /// R2-10).
+    sighted: Sighted,
 }
 
 /// The walks and turns of `loaded`'s record (the module's documentation), its map's art `art`
@@ -471,6 +480,10 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
     // The empty boats the viewer is told of with no walk of its open (E24 M4 T6, R3-3: a boat
     // built, a reveal's), the next walk's or the next table's, whichever comes first.
     let mut told_boats: Vec<LiveBoat> = Vec::new();
+    // What the reveals with no walk open and no answer's show of the map's objects (E24 M5 T8,
+    // R2-10), the next walk's; the import's objects as a start pairs them with the map's.
+    let mut told_sighted = Sighted::default();
+    let kept = super::kept(art);
     let shown: Vec<(u16, Pos)> = observation
         .adventure
         .heroes
@@ -557,18 +570,19 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                             sea: None,
                             battle: None,
                             boats: core::mem::take(&mut told_boats),
+                            sighted: core::mem::take(&mut told_sighted),
                         });
                     }
                     GameCommand::Answer { answer } => {
                         if let Some(visit) = visits.last_mut().filter(|_| visiting) {
                             visit.answers.push((*answer, Vec::new()));
-                            visit.revealed.push(Vec::new());
+                            visit.revealed.push((Vec::new(), Sighted::default()));
                         }
                     }
                     // Space's visit again of the entered object under the hero (E24 M5 T4b,
                     // ADV-TEL-008): a visit on its tile with no walk of its own, keyed past the
                     // walks ([`REVISIT`]: its find told by the host at Space, never at a walk's
-                    // end).
+                    // end), each by its own count (E24 M5 T8, F3, R3-2).
                     GameCommand::Adventure {
                         command: AdventureCommand::Revisit { hero },
                     } => {
@@ -580,9 +594,10 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                             .and_then(|h| tile(h.pos.x, h.pos.y, h.pos.level));
                         visiting = at.is_some_and(|at| {
                             let (hero_type, held) = held(&observation, *hero);
+                            let before = visits.iter().filter(|v| v.walk >= REVISIT).count();
                             visits.push(Visit {
                                 at,
-                                walk: REVISIT + moves.len(),
+                                walk: REVISIT + before,
                                 hero: *hero,
                                 hero_type,
                                 held,
@@ -718,6 +733,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                                     ended: Vec::new(),
                                     tile: tile(at.x, at.y, at.level),
                                     guards: None,
+                                    defender: heroes[1],
                                 });
                                 fighting = Some(visits.len() - 1);
                             }
@@ -826,15 +842,26 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     .filter(|v| visiting && open.is_none() && !v.answers.is_empty());
                 let before = observation.adventure.explored.clone();
                 observation.reveal(reveal);
-                if let Some(tiles) = answered.and_then(|v| v.revealed.last_mut()) {
+                // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
+                // open walk's, else the next walk's (as its boats).
+                let objects = (&loaded.raw, &loaded.setup.map.objects[..], &kept[..]);
+                let mut sighted = super::sighted(objects, art, rules, &observation, &before);
+                if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
+                    shown.add(core::mem::take(&mut sighted));
                 }
                 // The empty boats it shows (E24 M4 T6, the reviewer's R3-3): the open walk's, else
                 // the next walk's or table's.
                 let boats = reveal.adventure.boats.iter().filter_map(live_boat);
                 match open.as_mut() {
-                    Some(walk) => walk.boats.extend(boats),
-                    None => told_boats.extend(boats),
+                    Some(walk) => {
+                        walk.boats.extend(boats);
+                        walk.sighted.add(sighted);
+                    }
+                    None => {
+                        told_boats.extend(boats);
+                        told_sighted.add(sighted);
+                    }
                 }
             }
             ServerMessage::GameTurn { .. } => close(
@@ -1357,6 +1384,7 @@ fn close(
         battle: walk.battle,
         boats: walk.boats,
         stops,
+        sighted: walk.sighted,
     });
     ends.push(walk.end);
     walkers.push(walk.hero);

@@ -1097,3 +1097,35 @@ fn a_hot_seat_s_human_after_a_computer_s_turn_in_sight_is_covered() {
     assert_eq!(s.hero.map(|h| h.at), Some(Pos { x: 4, y: 4, z: 0 }));
     assert!(ms > 1662);
 }
+
+#[test]
+fn a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start() {
+    // E24 M5 T8 (F4, R4-2): `ai-walk` with a one-minute clock and no hot seat (play's one human
+    // between the computers' turns): Red's next day after the computer's turn starts the turn's
+    // timer at its start, as after Red's own turn.
+    let (mut start, actions, ..) = computing("ai-walk");
+    start.clock = Some(TurnClock {
+        limit: 60_000,
+        running: true,
+        tick: 0,
+        left: None,
+        chat: Vec::new(),
+        sample: None,
+        expired: Vec::new(),
+        hosted: true,
+        expiry: None,
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    assert_eq!(l.timer_at(), Some(0));
+    let mut started = None;
+    for t in 1..=1660 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        if l.ai.is_some() {
+            assert_eq!(l.timer_at(), None);
+        }
+        started = started.or(l.timer_at().filter(|&at| at > 0));
+    }
+    assert_eq!(l.state(1660).player, 0);
+    assert_eq!(started, Some(1660));
+}

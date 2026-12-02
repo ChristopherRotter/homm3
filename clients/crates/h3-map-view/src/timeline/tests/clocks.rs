@@ -223,3 +223,45 @@ fn the_replay_takes_the_host_s_expiry() {
     replay.expire(40_001);
     assert!(replay.at(40_001).unwrap().drawn.message.is_some());
 }
+
+#[test]
+fn the_expiry_s_box_is_the_expired_player_s() {
+    // E24 M5 T8 (F4, R4-9): each human's expiry box by its colour: Red's turn run out shows
+    // Red's, Blue's (its start at 81 060, run out by the host) Blue's; a colour without one the
+    // first's; none laid out, no box.
+    let (mut start, actions, ..) = seated("seat-clock");
+    let (red, blue) = (
+        laid("Red's out.", Style::Ok),
+        laid("Blue's out.", Style::Ok),
+    );
+    if let Some(clock) = &mut start.clock {
+        clock.expired = vec![(0, Arc::clone(&red)), (1, Arc::clone(&blue))];
+    }
+    let l = run_to(&start, &actions, 60_000);
+    let mut first = l.clone();
+    if let Some(clock) = &mut first.clock {
+        Arc::make_mut(clock).expired.remove(0);
+    }
+    run_on(&mut first, 60_001, 60_001);
+    assert_eq!(first.drawn().message.as_ref(), Some(&blue));
+    let mut none = l.clone();
+    if let Some(clock) = &mut none.clock {
+        Arc::make_mut(clock).expired.clear();
+    }
+    run_on(&mut none, 60_001, 60_001);
+    assert!(none.drawn().message.is_none());
+    let mut l = l;
+    run_on(&mut l, 60_001, 60_001);
+    assert_eq!(l.drawn().message.as_ref(), Some(&red));
+    for t in 60_002..=81_100 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!((l.player, l.drawn().message.as_ref()), (1, None));
+    if let Some(clock) = &mut l.clock {
+        Arc::make_mut(clock).hosted = true;
+    }
+    l.expire(81_101);
+    run_on(&mut l, 81_101, 81_101);
+    assert_eq!(l.drawn().message.as_ref(), Some(&blue));
+}

@@ -46,12 +46,13 @@ use std::sync::Arc;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
+use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
-use h3_map_view::notice;
+use h3_map_view::notice::{self, Notice};
 use h3_map_view::reach::{Fought, Hosted, Pick, Reach};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
@@ -228,14 +229,18 @@ pub(crate) trait Session {
     /// # Errors
     /// No record; it does not read.
     fn record(&self) -> Result<(GameRecord, Live), String>;
-    /// The viewer's End Turn played at the host's clock `now` (ms): whether its turn runs again
-    /// (its next day: the view kept, its turns' starts given from its record).
+    /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
+    /// ran out is not ended again): whether its turn runs again in this view (its next day: the
+    /// view kept, its turns' starts given from its record); not after the turn's time ran out
+    /// (E24 M5 T8, F1, R1-1: the view is left, the next set up from it); since E24 M5 T8 (F3,
+    /// R3-1) the engine's refusal (a decision of the viewer's open), which leaves all as it was.
     ///
     /// # Errors
     /// The session's.
-    fn end_turn(&mut self, now: u64) -> Result<bool, String>;
+    fn end_turn(&mut self, now: u64) -> Result<Ended, String>;
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
-    /// too): whether the viewer's turn still runs.
+    /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
+    /// ran out and the viewer's next turn runs).
     ///
     /// # Errors
     /// The session's.
@@ -245,27 +250,39 @@ pub(crate) trait Session {
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
     /// turn, with a decision of its open, or for a hero not its own on the map.
     fn moves(&self, hero: u16) -> Option<Moves>;
-    /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a): why the game refused
-    /// it, none when it took it.
+    /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a) at the host's clock
+    /// `now` (ms; read first, E24 M5 T8: a turn whose time ran out refuses it): why the game or
+    /// the host refused it, none when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn walk(&mut self, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String>;
     /// The viewer's first open decision but a battle as the engine projects it (E24 M5 T4b: a
     /// visit's question's facts), none without one.
     fn decision(&self) -> Option<Decision>;
-    /// The viewer's `answer` to its first open decision (`GameCommand::Answer`, E24 M5 T4b): why
-    /// the game refused it, none when it took it.
+    /// The viewer's `answer` to its first open decision (`GameCommand::Answer`, E24 M5 T4b) at the
+    /// host's clock `now` (as [`Session::walk`]'s): why the game or the host refused it, none
+    /// when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn answer(&mut self, answer: WireAnswer) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn answer(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String>;
     /// The viewer's hero `hero` visits the entered object under it again (`Revisit`, E24 M5
-    /// T4b: Space): why the game refused it, none when it took it.
+    /// T4b: Space) at the host's clock `now` (as [`Session::walk`]'s): why the game or the host
+    /// refused it, none when it took it.
     ///
     /// # Errors
-    /// The session's (no turn of a human's, a frame that does not read).
-    fn revisit(&mut self, hero: u16) -> Result<Option<String>, String>;
+    /// The session's (a frame that does not read).
+    fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
+    /// The viewer's first open decision answered with the engine's default (E24 M5 T8, F6: a
+    /// level-up no box of the view asks, [`close_levels`]); whether it had one. None answered
+    /// without a host.
+    ///
+    /// # Errors
+    /// The session's (the game rejects it, a frame that does not read).
+    fn answer_default(&mut self) -> Result<bool, String> {
+        Ok(false)
+    }
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
     fn seated(&self) -> Option<&paint::Seated> {
@@ -275,6 +292,11 @@ pub(crate) trait Session {
     /// and the time the session gives the view's turn now, ms; none: unlimited turns.
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         None
+    }
+    /// The cover's sound's and the turn's warning's lengths, ms, by `read` the first time play
+    /// asks (E24 M5 T8, F4, R4-7: kept for its later views; none: unknown).
+    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        read()
     }
     /// The screen chat's lines the view before left (MCL-Q70), each first drawn by the clock of
     /// a view whose 0 is the host's `now` (ms); taken.
@@ -320,8 +342,10 @@ pub(crate) trait Session {
     }
     /// The viewer's battle handed back at the host's `now` (ms; E24 M5 T6a), once the battle
     /// client closed (the result window's OK): the session's clock running again, the battle's
-    /// messages no longer kept; whether the viewer's turn still runs (a battle's end may pass it
-    /// on: a player left with no hero and no town). Its aftermath (a level-up's offer, the hero
+    /// messages no longer kept, another human's level-up it left holding the game (a two humans'
+    /// battle's defender that won) answered with the engine's default (E24 M5 T8, F1, R1-2: no
+    /// view asks it yet); whether the viewer's turn still runs (a battle's end may pass it on: a
+    /// player left with no hero and no town). Its aftermath (a level-up's offer, the hero
     /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
     /// stops the turn's timer while one holds the game, as the original's pause holds it).
     ///
@@ -362,6 +386,80 @@ pub(crate) trait Session {
     }
 }
 
+/// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Ended {
+    /// The viewer's turn runs again in this view: its next day.
+    Again,
+    /// The view is left: the turn passed on, or its time ran out.
+    Left,
+    /// The engine refused it (E24 M5 T8, F3, R3-1: a decision of the viewer's open), why: the
+    /// view goes on as it was, a line in play's report.
+    Refused(String),
+}
+
+/// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
+/// hold a decision (E24 M5 T8, F5, R5-3: GAM-BAT-008, a level with no offer or one is taken at
+/// once, one with two opens a decision; the engine's reward after the last, GAM-DEC-007): the
+/// battle's rest waits for it.
+fn levels_hold(hosted: impl IntoIterator<Item = bool>) -> bool {
+    hosted.into_iter().any(|h| h)
+}
+
+/// The answer that closes the viewer's decision `open` the engine holds after a battle's return or
+/// its winner's last hosted level-up where the view asks it nowhere (`asked`: the battle's rest's
+/// next question asks it; E24 M5 T8, F5, R3-1 (b), a stopgap: an event's reward's army dialog
+/// after its guards' battle, a find's fight with no rest of its own): its notice's closing answer,
+/// the engine's default (`notice::closing`); none for a level-up (its dialog's) or one asked.
+// stub: MCL-STUB-20 (that decision's dialog after the battle)
+fn unasked(open: Option<&Decision>, asked: bool) -> Option<WireAnswer> {
+    open.filter(|_| !asked).and_then(notice::closing)
+}
+
+/// The viewer's decision a battle left open that the view asks nowhere ([`unasked`]) answered
+/// through the session `s` at the host's `now`, at the view's `t`, a line in play's report (E24
+/// M5 T8, F5, R3-1 (b)).
+///
+/// # Errors
+/// The session's.
+fn close_unasked(
+    s: &mut dyn Session,
+    asked: bool,
+    (t, now): (u32, u64),
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    let open = s.decision();
+    let Some(answer) = unasked(open.as_ref(), asked) else {
+        return Ok(());
+    };
+    let line = match s.answer(now, answer)? {
+        None => "closed with the engine's default (no box of the view asks it)".to_owned(),
+        Some(why) => format!("its default refused: {why}"),
+    };
+    lines.push(format!("{t} ms: the decision the battle left open {line}"));
+    Ok(())
+}
+
+/// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
+/// another player's garrison attacked; the view lays out no level box for it) answered through
+/// the session `s` with the engine's default, at the view's `t`, a line in play's report each
+/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused). A stopgap, as F1's
+/// for another human's level-up.
+// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
+pub(crate) fn close_levels(
+    s: &mut dyn Session,
+    t: u32,
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    while matches!(s.decision(), Some(Decision::LevelUp { .. })) && s.answer_default()? {
+        lines.push(format!(
+            "{t} ms: the viewer's level-up after a battle no find tells: the engine's default \
+             answer given (no box of the view asks it)"
+        ));
+    }
+    Ok(())
+}
+
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
 fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
@@ -380,13 +478,14 @@ fn asks(decision: &Decision) -> bool {
 /// second its experience (no Cancel: the original's plain OK takes the gold); the Arena's first
 /// its first skill, its second the second, its Cancel the first (MCL-Q33); a School's the same,
 /// its Cancel leaving. Since E24 M5 T4c (design §5.28) a notice's every button its closing
-/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed).
-/// Since E24 M5 T6e1 (design §5.37) a guards' question is asked: its OK accepts the fight (a
-/// mine's, a bank's, a dwelling's, a guarded pile's), its Cancel declines it. None for another
-/// decision.
-pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
-    if let Some(closing) = notice::closing(decision) {
-        return Some(closing);
+/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed),
+/// and since E24 M5 T8 (F3, R3-1) where the view showed its question as a notice (`notice`: a
+/// visit's, `Notice::Visit`) the engine's default for it. Since E24 M5 T6e1 (design §5.37) a
+/// guards' question is asked: its OK accepts the fight (a mine's, a bank's, a dwelling's, a
+/// guarded pile's), its Cancel declines it. None for another decision.
+pub(crate) fn wire_answer(decision: &Decision, pick: Pick, notice: bool) -> Option<WireAnswer> {
+    if notice || Notice::of(decision).is_some() {
+        return notice::closing(decision);
     }
     match decision {
         Decision::Offer { .. } => {
@@ -422,6 +521,79 @@ pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer>
         },
         _ => None,
     }
+}
+
+/// A kind of the host's questions a live view answers (E24 M5 T8, R2-5), in the order a
+/// millisecond's are answered: the reach first (it changes nothing, and every question of a run
+/// is of the state before the first answered), then the commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Asked {
+    /// The selected hero's reach.
+    Reach,
+    /// A walk.
+    Walk,
+    /// A question's answer.
+    Answer,
+    /// A level-up's offer.
+    Level,
+    /// Space's revisit.
+    Revisit,
+}
+
+/// The kind of `asked` (each kind with the millisecond it was asked at, if it was) answered
+/// first (E24 M5 T8, R2-5): the earliest, in one millisecond by [`Asked`]'s order.
+fn first_asked(asked: [(Asked, Option<u32>); 5]) -> Option<Asked> {
+    asked
+        .into_iter()
+        .filter_map(|(kind, at)| Some((at?, kind)))
+        .min()
+        .map(|(_, kind)| kind)
+}
+
+/// The reach of the host's `Moves` answer `moves` asked at `t` (E24 M5 T4a; `table` the walk's
+/// arrows) and play's report line for it (E24 M5 T8, R2-7): the engine's none (not the viewer's
+/// turn, a decision of its open: an empty reach) told apart from a reach of no tile.
+///
+/// # Errors
+/// An answer whose tree does not read (malformed, a tile off the map's 256 columns or rows, a
+/// pair of steps the table has no arrow for): play ends, as at a record that does not read.
+fn reach_of(t: u32, moves: Option<&Moves>, table: &[u8]) -> Result<(Reach, String), String> {
+    let Some(moves) = moves else {
+        let line = format!("{t} ms: the selected hero's reach: none (the engine answered none)");
+        return Ok((Reach::default(), line));
+    };
+    let reach = Reach::of(moves, table).ok_or_else(|| {
+        format!(
+            "{t} ms: the engine's reach of the selected hero does not read ({} steps from {:?})",
+            moves.steps.len(),
+            moves.origin
+        )
+    })?;
+    let line = format!(
+        "{t} ms: the selected hero's reach: {} tiles",
+        reach.paths.len()
+    );
+    Ok((reach, line))
+}
+
+/// Whether `command` is one of the window's own keys that run the view's clock apart from the
+/// host's (E24 M5 T8, F4, R4-5, *provisional*: Pause, Frame, Restart and the record's playback);
+/// in play (a session hosts the view) they do nothing, the session's clock and the view's one.
+fn clock_key(command: Command) -> bool {
+    matches!(
+        command,
+        Command::Window(Own::Pause | Own::Frame | Own::Restart) | Command::Playback(_)
+    )
+}
+
+/// The view's turn's timer started at `at` (the map's ms, as far as the loop ran) told to the
+/// host at the map's `ms`, once a start (`told`: the start told last; E24 M5 T5 part five, since
+/// E24 M5 T8, F4, R4-1, each start's: a turn added in place starts its own after its cover): how
+/// long ago it started, ms, when it is to be told now.
+fn timer_told(told: &mut Option<u32>, at: Option<u32>, ms: u32) -> Option<u32> {
+    let at = at.filter(|&at| at <= ms && *told != Some(at))?;
+    *told = Some(at);
+    Some(ms - at)
 }
 
 /// The window's clock in milliseconds (the session's host's clock, E24 M5 T3b).
@@ -893,8 +1065,13 @@ pub(crate) fn window(
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
     // by the walk whose visit asks them, in order: each question's facts.
     let mut opened: Vec<(usize, Decision)> = Vec::new();
-    // A guards' battle whose rest waits for the winner's level-ups (E24 M5 T6e2).
-    let mut resting: Option<u32> = None;
+    // A battle whose rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5 T8,
+    // F5, R5-3, the hosted ones', `levels_hold`): its number and whether it is an answer's (a
+    // guards', its rest laid out again after them; a find's has none, F5's R3-1 (b) alone).
+    let mut resting: Option<(u32, bool)> = None;
+    // Space's revisits the engine took in this view: the next one's key past them (E24 M5 T8,
+    // F3, R3-2: `REVISIT` plus the revisits before it, as the record's).
+    let mut revisits = 0;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
     let (setup, what) = match source {
@@ -905,31 +1082,44 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             picks = live.picks;
-            let (setup, heroes) = paint::for_live(
-                &assets,
-                s.map(),
-                (record, s.rules(), live),
-                label,
-                RECORD_LIMIT,
-            )?;
+            let (setup, heroes) =
+                paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
             ids = heroes;
+            // The cover's sound's and the warning's lengths from the installation (none: no wait,
+            // no warning's sound held), read once a play (E24 M5 T8, F4, R4-7: play keeps them),
+            // a failure a line of play's report.
+            let [cover, warning] = if s.seated().is_some() || s.clock().is_some() {
+                let names = [&tables.map.turn.cover, &tables.map.clock.sound];
+                s.samples(&mut || {
+                    let read = paint::sample_lengths(&options.install, names.map(String::as_str));
+                    let mut kept = [None; 2];
+                    for ((name, length), keep) in names.iter().zip(read).zip(&mut kept) {
+                        match length {
+                            Ok(ms) => *keep = Some(ms),
+                            Err(e) => lines.push(format!("sound {name}: {e}; its length unknown")),
+                        }
+                    }
+                    kept
+                })
+            } else {
+                [None; 2]
+            };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
             if let Some(seated) = s.seated() {
-                // The cover's sound's length from the installation (none: no wait).
-                let sample = paint::sample_length(&options.install, &tables.map.turn.cover).ok();
                 let seated = paint::Seated {
-                    sample,
+                    sample: cover,
                     ..seated.clone()
                 };
                 setup.painter.play_seat(&mut setup.start, &seated)?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
-            // turn, the view shows its warnings and the expiry's box; a hand-over's starts at its
-            // cover's start, an uncovered view's runs at 0; the chat the view before left.
+            // turn, the view shows its warnings and the expiry's box (the viewer's); a
+            // hand-over's starts at its cover's start, an uncovered view's runs at 0; the chat the
+            // view before left.
             if let Some((limit, left)) = s.clock() {
-                let sample = paint::sample_length(&options.install, &tables.map.clock.sound).ok();
-                let mut clock = setup.painter.turn_clock(limit, sample)?;
+                let viewer = [s.colour()];
+                let mut clock = setup.painter.turn_clock(limit, warning, &viewer)?;
                 clock.running = s.seated().is_none();
                 clock.left = left;
                 clock.hosted = true;
@@ -1086,9 +1276,10 @@ pub(crate) fn window(
     let mut hw: Option<([u32; 2], bool)> = None;
     let mut clock = Clock::new(win.ticks_ns(), 0);
     let mut shown: Option<Frame> = None;
-    // The session's expiry given to the view, and its timer's start told to the host (E24 M5 T5
-    // part five).
-    let (mut expired, mut released) = (false, false);
+    // The session's expiry given to the view (one a view: since E24 M5 T8, F1, R1-1, a turn run
+    // out leaves it), and the timer's start told to the host, each turn's once (E24 M5 T5 part
+    // five; since F4, R4-1, a turn in place's too: [`timer_told`]).
+    let (mut expired, mut released) = (false, None);
     let read = options.run.is_some_and(|(_, read)| read);
     let mut maker = Maker {
         check: read,
@@ -1159,14 +1350,9 @@ pub(crate) fn window(
         // The view's turn's timer started on the screen (E24 M5 T5 part five): the session's
         // clock, held since the turn passed, runs again from then.
         if let Some(s) = session.as_deref_mut()
-            && !released
-            && let Some(at) = replay.timer_at()
+            && let Some(ago) = timer_told(&mut released, replay.timer_at(), clock.ms(now))
         {
-            let ms = clock.ms(now);
-            if at <= ms {
-                released = true;
-                s.started(host_ms(win).saturating_sub(u64::from(ms - at)));
-            }
+            s.started(host_ms(win).saturating_sub(u64::from(ago)));
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -1266,8 +1452,10 @@ pub(crate) fn window(
             match command {
                 _ if repeat => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
-                // Unattended, the window's other keys do nothing.
+                // Unattended, the window's other keys do nothing; in play those that run the
+                // view's clock apart from the session's ([`clock_key`]).
                 _ if unattended => {}
+                Some(command) if session.is_some() && clock_key(command) => {}
                 Some(Command::Window(Own::Pause)) => {
                     clock.toggle(now);
                     if let Some((_, player)) = &mut *audio {
@@ -1487,20 +1675,34 @@ pub(crate) fn window(
         }
         // End Turn's change asked for the turns after it (E24 M5 T3b): the session plays the End
         // Turn; the viewer's next turn its next day in this view (its turns' starts from its
-        // record, the change made again from before it), another's the view left.
+        // record, the change made again from before it), another's the view left; so is a turn
+        // whose time ran out, the viewer's next too (E24 M5 T8, F1, R1-1: one expiry a view).
         // Not before the clock reaches it (E24 M5 T5 part five: the expiry's box closing itself
         // 15 s on, which the loop ran ahead to).
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = replay.turns_asked()
             && t <= clock.ms(win.ticks_ns())
         {
-            if !s.end_turn(host_ms(win))? {
+            let ended = s.end_turn(host_ms(win))?;
+            // Refused by the engine (E24 M5 T8, F3, R3-1): a line in play's report, the view
+            // goes on as it was, the End Turn asked no more.
+            if let Ended::Refused(why) = ended {
+                lines.push(format!("{t} ms: End Turn refused: {why}"));
+                hosted(&mut start).ends.push(t);
+                replay.refuse_turns(t);
+                renew = true;
+                continue;
+            }
+            if ended == Ended::Left {
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
                 s.leave(facings(&replay, &ids));
-                lines.push(format!(
-                    "{t} ms: End Turn, the turn passed to another human"
-                ));
+                let why = if expired {
+                    "its time ran out"
+                } else {
+                    "the turn passed on"
+                };
+                lines.push(format!("{t} ms: End Turn, {why}"));
                 break 'run;
             }
             let label = format!("play: colour {}'s view", s.colour());
@@ -1629,10 +1831,20 @@ pub(crate) fn window(
             (renew, after_battle) = (true, true);
             continue 'run;
         }
+        // The host's questions answered in the order of their milliseconds (E24 M5 T8, R2-5): a
+        // run to the clock may ask several, each of the state before the first.
+        let first = first_asked([
+            (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
+            (Asked::Walk, replay.walk_asked().map(|a| a.at)),
+            (Asked::Answer, replay.answer_asked().map(|a| a.at)),
+            (Asked::Level, replay.level_asked().map(|a| a.at)),
+            (Asked::Revisit, replay.revisit_asked().map(|a| a.at)),
+        ]);
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
         // before it), refused, nothing.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Walk)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.walk_asked().cloned()
         {
             let t = asked.at;
@@ -1642,7 +1854,7 @@ pub(crate) fn window(
                 .map(|&(id, _)| id);
             fighter = id;
             let refused = match id {
-                Some(id) => s.walk(id, asked.path())?,
+                Some(id) => s.walk(host_ms(win), id, asked.path())?,
                 None => Some("no hero of the view's there".to_owned()),
             };
             if let Some(why) = refused {
@@ -1705,7 +1917,8 @@ pub(crate) fn window(
         // from the record (its answer's events), with the levels the visit opens (the answer's
         // change made again from before it). An answer the engine refuses, or a button no answer
         // takes, shows nothing (the visit ends; the decision stays open).
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Answer)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.answer_asked()
         {
             let t = asked.at;
@@ -1713,9 +1926,18 @@ pub(crate) fn window(
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
-            let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick));
+            // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
+            let at = start.finds.get(key.find).map(|f| f.at);
+            let noticed = |d: &Decision| {
+                let hover = start.hover.as_deref();
+                let asked = hover
+                    .zip(at)
+                    .and_then(|(h, at)| paint::asked_at(d, (h, at)));
+                matches!(asked, Some((_, Ask::Notice(_))))
+            };
+            let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick, noticed(d)));
             let refused = match answer {
-                Some(answer) => s.answer(answer)?,
+                Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
             let (shown, levels) = match refused {
@@ -1800,7 +2022,8 @@ pub(crate) fn window(
         }
         // A level-up's offer asked of the host (E24 M5 T4b): the session plays it; the levels the
         // engine opens after it are those after its level in the visit's find laid out again.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Level)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.level_asked()
         {
             let t = asked.at;
@@ -1808,7 +2031,7 @@ pub(crate) fn window(
                 0 => SkillOffer::First,
                 _ => SkillOffer::Second,
             };
-            let next = match s.answer(WireAnswer::LevelUp { offer })? {
+            let next = match s.answer(host_ms(win), WireAnswer::LevelUp { offer })? {
                 Some(why) => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
@@ -1839,18 +2062,27 @@ pub(crate) fn window(
                     next
                 }
             };
-            // The last level-up of a guards' battle's winner answered (E24 M5 T6e2, design
-            // §5.37): the battle's rest laid out again from the record, the engine's reward given.
-            if next.is_empty()
-                && let Some(battle) = resting.take()
-                && let Some(answer) = fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                    .and_then(|f| f.answer)
+            // The last hosted level-up of a guards' battle's winner answered (E24 M5 T6e2, design
+            // §5.37; since E24 M5 T8, F5, R5-3, a level after it with no decision taken at once,
+            // GAM-BAT-008): the battle's rest laid out again from the record, the engine's reward
+            // given; a decision it opened that the view asks nowhere closed (R3-1 (b)).
+            if !levels_hold(next.iter().map(|l| l.hosted))
+                && let Some((battle, answered)) = resting.take()
             {
-                lines.push(format!(
-                    "{t} ms: the battle's rest laid out after its level-ups"
-                ));
-                start.add_rest(battle, &answer);
-                replay.add_rest(battle, &answer);
+                let mut asks_next = false;
+                if answered
+                    && let Some(answer) =
+                        fought_after(&mut painter, s, (&start, &mut opened), battle)?
+                            .and_then(|f| f.answer)
+                {
+                    lines.push(format!(
+                        "{t} ms: the battle's rest laid out after its level-ups"
+                    ));
+                    asks_next = answer.then.is_some();
+                    start.add_rest(battle, &answer);
+                    replay.add_rest(battle, &answer);
+                }
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
             hosted(&mut start)
                 .levels
@@ -1862,7 +2094,8 @@ pub(crate) fn window(
         // Space's revisit asked of the host (E24 M5 T4b, design §5.27): the session plays the
         // engine's `Revisit`; taken, the find its visit tells from the record (the key's change
         // made again from before it), refused or telling nothing, nothing.
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Revisit)
+            && let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.revisit_asked()
         {
             let t = asked.at;
@@ -1871,7 +2104,7 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == asked.stand.hero)
                 .map(|&(id, _)| id);
             let refused = match id {
-                Some(id) => s.revisit(id)?,
+                Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
             };
             let found = match refused {
@@ -1880,7 +2113,8 @@ pub(crate) fn window(
                     None
                 }
                 None => {
-                    let key = REVISIT + start.moves.as_ref().map_or(0, Vec::len);
+                    let key = REVISIT + revisits;
+                    revisits += 1;
                     if let Some(decision) = s.decision().filter(asks) {
                         opened.push((key, decision));
                     }
@@ -1893,8 +2127,8 @@ pub(crate) fn window(
                         (start.hover.as_deref(), &opened),
                         label,
                     )?;
-                    // Its visit's find: the last of the revisits since the last walk.
-                    let found = finds.into_iter().rfind(|f| f.walk == Some(key));
+                    // Its visit's find, by its own key.
+                    let found = finds.into_iter().find(|f| f.walk == Some(key));
                     lines.push(format!(
                         "{t} ms: Space's visit taken, {}",
                         if found.is_some() {
@@ -1917,7 +2151,8 @@ pub(crate) fn window(
         }
         // The selected hero's reach asked of the host where it stands (E24 M5 T4a): the session's
         // `Moves` answer, a click's paths and the cursor's costs (none: no tile reached).
-        if let Some(s) = session.as_deref_mut()
+        if first == Some(Asked::Reach)
+            && let Some(s) = session.as_deref_mut()
             && let Some((t, stand)) = replay.reach_asked()
         {
             let id = ids
@@ -1925,13 +2160,8 @@ pub(crate) fn window(
                 .find(|&&(_, i)| i == stand.hero)
                 .map(|&(id, _)| id);
             let moves = id.and_then(|id| s.moves(id));
-            let reach = moves
-                .and_then(|m| Reach::of(&m, &tables.map.walk.arrows))
-                .unwrap_or_default();
-            lines.push(format!(
-                "{t} ms: the selected hero's reach: {} tiles",
-                reach.paths.len()
-            ));
+            let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+            lines.push(line);
             let reach = Arc::new(reach);
             hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
             replay.add_reach(t, stand, &reach);
@@ -2022,34 +2252,47 @@ pub(crate) fn window(
             }
             let runs = s.returned(host_ms(win))?;
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
-            // A guards' battle's rest waits for the winner's level-ups (E24 M5 T6e2): laid out
-            // again once the last is answered.
+            // A battle's rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5
+            // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
+            // answered. With none, a decision the battle left open that the view asks nowhere
+            // closed now (F5, R3-1 (b)).
             resting = fought
                 .as_ref()
-                .filter(|f| f.answer.is_some() && !f.levels.is_empty())
-                .map(|_| asked.battle);
-            // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors).
-            if let Some(fought) = &mut fought {
-                let creatures = Creatures::new(s.rules());
-                fought.fight.army = fighter
-                    .and_then(|hero| s.army(hero))
-                    .map(|stacks| by_slot(&stacks, &creatures));
+                .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
+                .map(|f| (asked.battle, f.answer.is_some()));
+            if resting.is_none() {
+                // A plain cut's (no find of the battle): its level-ups no box asks (F6).
+                if fought.is_none() {
+                    close_levels(s, t, &mut lines)?;
+                }
+                let asks_next = fought
+                    .as_ref()
+                    .and_then(|f| f.answer.as_ref())
+                    .is_some_and(|a| a.then.is_some());
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
+            // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors), a
+            // find's fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
+            let creatures = Creatures::new(s.rules());
+            let army = fighter
+                .and_then(|hero| s.army(hero))
+                .map(|stacks| by_slot(&stacks, &creatures));
+            if let Some(fought) = &mut fought {
+                fought.fight.army = army;
+            }
+            let stacks: Vec<_> = army.iter().flatten().flatten().collect();
             lines.push(format!(
                 "{t} ms: the battle's result laid out: {}",
                 fought.as_ref().map_or_else(
-                    || "no find of it, the map as folded".to_owned(),
-                    |f| {
-                        let army: Vec<_> = f.fight.army.iter().flatten().flatten().collect();
-                        format!(
-                            "won by {}, {:?}, the army {army:?}",
-                            f.fight.winner, f.fight.after
-                        )
-                    }
+                    || format!("no find of it, the map as folded, the army {stacks:?}"),
+                    |f| format!(
+                        "won by {}, {:?}, the army {stacks:?}",
+                        f.fight.winner, f.fight.after
+                    )
                 )
             ));
-            start.add_battle(asked.battle, fought.as_ref());
-            replay.add_battle(asked, fought.as_ref());
+            start.add_battle(asked.battle, fought.as_ref(), army);
+            replay.add_battle(asked, fought.as_ref(), army);
             if asked.switch {
                 // Its last frame, which the switch's fade out fades.
                 if let Some(last) = &shown.last {
@@ -2088,6 +2331,7 @@ pub(crate) fn window(
         // record player, is its fade out's first, the battle's last frame), the focus and the
         // mouse as the battle left them (R5-5).
         // The next of a walk's and an answer's, the walk's first in the same millisecond.
+        // stub: MCL-STUB-16 (a battle another human began against the viewer in its turn: not handed over)
         let walk = replay.battles().get(handed.0).copied();
         let answer = answered.get(handed.1).copied();
         let due_battle = match (walk, answer) {
@@ -2659,6 +2903,62 @@ mod tests {
     use h3_ui::keys::Chord;
 
     #[test]
+    fn the_host_s_questions_are_answered_in_their_order() {
+        // E24 M5 T8 (R2-5): the earliest first, whatever its kind; in one millisecond the reach
+        // (of the state before the walk) before the walk; none asked, none.
+        let asked = |reach, walk, revisit| {
+            first_asked([
+                (Asked::Reach, reach),
+                (Asked::Walk, walk),
+                (Asked::Answer, None),
+                (Asked::Level, None),
+                (Asked::Revisit, revisit),
+            ])
+        };
+        assert_eq!(asked(Some(9), Some(4), None), Some(Asked::Walk));
+        assert_eq!(asked(Some(4), Some(9), Some(6)), Some(Asked::Reach));
+        assert_eq!(asked(Some(4), Some(4), None), Some(Asked::Reach));
+        assert_eq!(asked(None, Some(7), Some(3)), Some(Asked::Revisit));
+        assert_eq!(asked(None, None, None), None);
+    }
+
+    #[test]
+    fn the_engine_s_no_reach_is_told_from_a_reach_of_no_tile() {
+        // E24 M5 T8 (R2-7): the engine's none an empty reach with its own line, a tree reaching
+        // nothing a reach of 0 tiles, a tree that does not read an error.
+        let table: Vec<u8> = (0..64).collect();
+        let origin = WirePos {
+            x: 5,
+            y: 5,
+            level: 0,
+        };
+        let (reach, line) = reach_of(3, None, &table).unwrap();
+        assert_eq!(reach, Reach::default());
+        assert_eq!(
+            line,
+            "3 ms: the selected hero's reach: none (the engine answered none)"
+        );
+        let mut moves = Moves {
+            origin,
+            points: 0,
+            steps: Vec::new(),
+            left: Vec::new(),
+        };
+        let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
+        assert_eq!(reach, Reach::default());
+        assert_eq!(line, "3 ms: the selected hero's reach: 0 tiles");
+        // One step east, 100 points left of 200.
+        (moves.points, moves.steps, moves.left) = (200, vec![2], vec![101]);
+        let (reach, line) = reach_of(3, Some(&moves), &table).unwrap();
+        assert_eq!((reach.paths.len(), reach.costs[&(6, 5)]), (1, 100));
+        assert_eq!(line, "3 ms: the selected hero's reach: 1 tiles");
+        // Malformed: `left` shorter than `steps`.
+        moves.left.clear();
+        let error = reach_of(3, Some(&moves), &table).unwrap_err();
+        assert!(error.contains("does not read"), "{error}");
+    }
+
+    #[test]
     fn a_decision_s_answer_by_its_button() {
         // E24 M5 T4b, T4c (design §5.27, §5.28): an asked offer's OK its consent, any other button
         // its refusal; a choice's pictures; a notice's every button its closing answer; a level-up
@@ -2785,8 +3085,17 @@ mod tests {
         ];
         for (decision, answers) in cases {
             assert!(asks(&decision), "{decision:?}");
+            // A visit's notice (E24 M5 T8, F3, R3-1): every button the engine's default, the
+            // Cancel's own.
+            let default = notice::closing(&decision);
+            assert_eq!(default, Some(answers[2]), "{decision:?}");
             for (pick, answer) in [Pick::Yes, Pick::Second, Pick::No].into_iter().zip(answers) {
-                assert_eq!(wire_answer(&decision, pick), Some(answer), "{decision:?}");
+                assert_eq!(
+                    wire_answer(&decision, pick, false),
+                    Some(answer),
+                    "{decision:?}"
+                );
+                assert_eq!(wire_answer(&decision, pick, true), default, "{decision:?}");
             }
         }
         let level = Decision::LevelUp {
@@ -2798,7 +3107,74 @@ mod tests {
             },
         };
         assert!(!asks(&level));
-        assert_eq!(wire_answer(&level, Pick::Yes), None);
+        assert_eq!(wire_answer(&level, Pick::Yes, false), None);
+        assert_eq!(wire_answer(&level, Pick::Yes, true), None);
+    }
+
+    #[test]
+    fn a_battle_s_rest_waits_for_a_hosted_level_up_alone() {
+        // E24 M5 T8 (F5, R5-3, GAM-BAT-008): a level with two offers is a decision the host asks,
+        // one with one offer or none is taken at once; the rest waits while one is hosted.
+        assert!(levels_hold([true, false]));
+        assert!(levels_hold([false, true]));
+        assert!(!levels_hold([false]));
+        assert!(!levels_hold([]));
+    }
+
+    #[test]
+    fn a_decision_a_battle_left_open_unasked_is_closed_by_its_default() {
+        // E24 M5 T8 (F5, R3-1 (b)): an event's reward's army dialog after its guards' battle,
+        // which no box of the view asks, closed (the engine's default); one the battle's rest's
+        // next question asks, a level-up (its dialog's) or none left as they are.
+        let army = Decision::ArmyDialog {
+            hero: 0,
+            group: Vec::new(),
+            mine: None,
+        };
+        assert_eq!(unasked(Some(&army), false), Some(WireAnswer::Close {}));
+        assert_eq!(unasked(Some(&army), true), None);
+        let level = Decision::LevelUp {
+            level_up: LevelUp {
+                hero: 0,
+                level: 2,
+                primary: PrimarySkill::Attack,
+                offers: [0, 1],
+            },
+        };
+        assert_eq!(unasked(Some(&level), false), None);
+        assert_eq!(unasked(None, false), None);
+    }
+
+    #[test]
+    fn in_play_the_window_s_clock_keys_do_nothing() {
+        // E24 M5 T8 (F4, R4-5, *provisional*): Pause, Frame, Restart and the playback's run the
+        // view's clock apart from the session's; the sound's, the cursor's, the window's and Quit
+        // do not.
+        let clock: Vec<Command> = [Own::Pause, Own::Frame, Own::Restart]
+            .map(Command::Window)
+            .into_iter()
+            .chain(Playback::ALL.map(Command::Playback))
+            .collect();
+        assert!(clock.into_iter().all(clock_key));
+        let others = [Own::Music, Own::Effects, Own::Vsync, Own::Cursor];
+        let others = others.into_iter().chain([Own::Fullscreen, Own::Quit]);
+        assert!(!others.map(Command::Window).any(clock_key));
+        assert!(!clock_key(Command::Visit));
+    }
+
+    #[test]
+    fn each_timer_start_is_told_once() {
+        // E24 M5 T5 part five, since E24 M5 T8 (F4, R4-1): the view's timer's start told to the
+        // host once the map's clock reaches it, how long ago; again for a turn added in place
+        // (its own start after its cover), not for the same start run again.
+        let mut told = None;
+        assert_eq!(timer_told(&mut told, None, 100), None);
+        assert_eq!(timer_told(&mut told, Some(200), 100), None);
+        assert_eq!(timer_told(&mut told, Some(200), 260), Some(60));
+        assert_eq!(timer_told(&mut told, Some(200), 300), None);
+        assert_eq!(timer_told(&mut told, None, 400), None);
+        assert_eq!(timer_told(&mut told, Some(5_000), 5_000), Some(0));
+        assert_eq!(told, Some(5_000));
     }
 
     fn args(list: &[&str]) -> Vec<String> {
