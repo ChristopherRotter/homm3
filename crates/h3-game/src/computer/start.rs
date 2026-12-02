@@ -407,7 +407,9 @@ pub(super) fn weights(state: &GameState, rules: &GameRuleset, player: PlayerId) 
         let record = part.town(town.faction());
         for building in build::buildable_now(state, rules, player, (id, town)).iter() {
             let building = record.and_then(|r| r.building(building));
-            let cost = building.map_or(Vec::new(), |b| build::cost_of(rules, town.faction(), b));
+            let cost = building.map_or(Vec::new(), |b| {
+                build::cost_of((core, part), town.faction(), b)
+            });
             for (most, amount) in demand.iter_mut().zip(cost) {
                 *most = (*most).max(amount);
             }

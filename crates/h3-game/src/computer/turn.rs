@@ -173,7 +173,12 @@ pub(super) fn errand(
 /// the rate's first row); no hero selected (the last pass ended with none), no points overlaid,
 /// no walk; the towns the last turn built in kept marked when it was the day before's
 /// (CPU-TWN-011: the mark's second day of a computer-only team below Hard, `super::build::marks`).
-fn start(state: &GameState, rules: &GameRuleset, player: PlayerId, last: Option<Turn>) -> Turn {
+pub(super) fn start(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    last: Option<Turn>,
+) -> Turn {
     let day = state.day();
     let kept = last
         .as_ref()

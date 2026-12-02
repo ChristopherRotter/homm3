@@ -402,4 +402,4 @@ fn army(command: ArmyCommand) -> GameCommand {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

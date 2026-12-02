@@ -29,12 +29,12 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{CreatureTypeId, FactionId, ResourceId};
+use h3_content::{CreatureTypeId, FactionId, ResourceId, Ruleset};
 use h3_contracts::{FortLevel, PlayerId, TownId};
 use h3_kernel::arith::SignedX87;
 use h3_towns::{
     Building, BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, Town, TownRecord,
-    index_creature,
+    TownRuleset, index_creature,
 };
 
 use super::armies::{creature_costs, weighted_cost};
@@ -389,13 +389,13 @@ fn hall_value(site: &Site<'_>, original: u8) -> i32 {
 /// The Silo's value (0x42AF68): seven days of the record's silo resources at the weights
 /// (`ai_resources_value` 0x526C70 of `town_silo_income` 0x5C1280; 32 bits).
 fn silo_value(site: &Site<'_>) -> i32 {
-    let daily = by_resource(site.rules, &site.record.silo);
+    let daily = by_resource(site.rules.core(), &site.record.silo);
     weighted_cost(site.weights, &daily).wrapping_mul(SILO_DAYS)
 }
 
 /// `amounts` by resource of the core (32 bits).
-fn by_resource(rules: &GameRuleset, amounts: &[(ResourceId, u32)]) -> Vec<i32> {
-    let mut by = vec![0_i32; rules.core().resources().len()];
+fn by_resource(core: &Ruleset, amounts: &[(ResourceId, u32)]) -> Vec<i32> {
+    let mut by = vec![0_i32; core.resources().len()];
     for &(resource, amount) in amounts {
         by.get_mut(resource.index())
             .into_iter()
@@ -636,7 +636,7 @@ pub(super) fn choice(ctx: &Ctx<'_>, excluded: &[bool]) -> Option<Choice> {
         let cost = |building| {
             faction
                 .building(building)
-                .map_or(Vec::new(), |b| cost_of(rules, town.faction(), b))
+                .map_or(Vec::new(), |b| cost_of((core, part), town.faction(), b))
         };
         let mut values = [-1_i32; IDS as usize];
         let mut costs = vec![vec![0_i32; resources]; usize::from(IDS)];
@@ -756,16 +756,20 @@ pub(super) fn buildable_now(
 /// row of `special_building_costs` 0x6A82DC: the next faction's building 17's (the Castle's the
 /// Rampart's Mystic Pond), past the last faction's row `superseded_buildings` 0x6A8BB8's first
 /// ([`GRAIL_COST_PAST`]; survey §5.5 #80, a slip ported as read; observed at T2k).
-pub(super) fn cost_of(rules: &GameRuleset, faction: FactionId, building: &Building) -> Vec<i32> {
+pub(super) fn cost_of(
+    (core, part): (&Ruleset, &TownRuleset),
+    faction: FactionId,
+    building: &Building,
+) -> Vec<i32> {
     if building.original_id != Some(GRAIL) {
-        return by_resource(rules, &building.cost);
+        return by_resource(core, &building.cost);
     }
-    let resources = rules.core().resources().len();
-    let next = FactionId::from_index(faction.index() + 1).and_then(|f| rules.towns().town(f));
+    let resources = core.resources().len();
+    let next = FactionId::from_index(faction.index() + 1).and_then(|f| part.town(f));
     let read = next.map_or(GRAIL_COST_PAST.to_vec(), |record| {
         let special = record.building_by_original_id(SPECIAL_17);
         let pond = special.and_then(|b| record.building(b));
-        pond.map_or(Vec::new(), |pond| by_resource(rules, &pond.cost))
+        pond.map_or(Vec::new(), |pond| by_resource(core, &pond.cost))
     });
     let mut cost = vec![0_i32; resources];
     for (slot, amount) in cost.iter_mut().zip(read) {

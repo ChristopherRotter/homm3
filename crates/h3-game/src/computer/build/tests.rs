@@ -22,7 +22,9 @@ use h3_contracts::FortLevel;
 use h3_towns::{BuildingDef, BuildingRoles, Dwelling, Horde, TownCommand, TownFaction, TownPack};
 
 use super::*;
+use crate::computer::errand::tests::TAIL;
 use crate::computer::errand::{Errand, Routine};
+use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::towns::tests::{built, game, rules_edited};
 use crate::computer::trades::tests::{RED, T0, drive, run};
 use crate::tests::key;
@@ -188,6 +190,11 @@ fn rules_with(more: impl FnOnce(&mut ContentPack, &mut TownPack)) -> GameRuleset
         more(core, towns);
     };
     rules_edited((40, 8), edit, |part| {
+        // The five difficulties' starting resources (none): Hard and above too.
+        while part.starting_resources.len() < 5 {
+            let row = part.starting_resources[0].clone();
+            part.starting_resources.push(row);
+        }
         let params = part.params.as_mut().unwrap();
         params.army_slots = core::num::NonZeroU8::new(7).unwrap();
         params.market = Some(MarketParamsDef {
@@ -649,4 +656,434 @@ fn buildable_now_holds_the_grail_and_a_horde_whose_upgraded_dwelling_stands() {
         buildable_now(&state, &rules, RED, (T1, blue)),
         BuildingSet::EMPTY
     );
+}
+
+/// [`choice`] for red on `state` with `record`, `kept` the towns it keeps marked.
+fn choose_build(
+    state: &GameState,
+    rules: &GameRuleset,
+    record: &mut Record,
+    kept: &[TownId],
+) -> Option<Choice> {
+    let ctx = Ctx {
+        state,
+        rules,
+        player: RED,
+        record,
+        kept,
+    };
+    let excluded = excluded(state, rules, RED);
+    choice(&ctx, &excluded)
+}
+
+/// The fixture's red rich in gold and wood, `edit` made to its setup.
+fn rich(rules: &GameRuleset, edit: impl FnOnce(&mut GameSetup)) -> GameState {
+    on_day(rules, 1, (100_000, 100), edit)
+}
+
+/// Blue's T1 red's too.
+fn both(s: &mut GameSetup) {
+    s.map.objects[1].owner = Some(RED);
+}
+
+// covers: CPU-TWN-010
+#[test]
+fn the_best_buildable_building_by_the_scores_its_chains_add() {
+    let rules = rules();
+    let state = rich(&rules, |_| {});
+    // T0's chains (W the gold plus 250 the wood): the Town Hall 3 500 × 1 000 / 1 000 = 3 500,
+    // the City Hall 7 000 000 / 3 000 = 2 333 and the Capitol 14 000 000 / 7 000 = 2 000 into it:
+    // 7 833; the Silo 4 575 into the Marketplace, the upgraded dwelling 1 500 and 529 of the
+    // upgraded horde's, the horde 428.
+    let hall = Choice {
+        town: T0,
+        building: b(1),
+        original: 11,
+        cost: vec![1_000, 0],
+    };
+    assert_eq!(
+        choose_build(&state, &rules, &mut even(), &[]),
+        Some(hall.clone())
+    );
+    // Both towns red's: T1's Town Hall scores the same, the first town's wins; T0 kept marked,
+    // T1's.
+    let two = rich(&rules, both);
+    assert_eq!(
+        choose_build(&two, &rules, &mut even(), &[]),
+        Some(hall.clone())
+    );
+    let second = Choice {
+        town: T1,
+        ..hall.clone()
+    };
+    assert_eq!(choose_build(&two, &rules, &mut even(), &[T0]), Some(second));
+    assert_eq!(choose_build(&state, &rules, &mut even(), &[T0]), None);
+    // Threatened, T0's halls, Silo, dwellings and hordes −1, the rest 0: nothing.
+    let mut threatened = Record {
+        towns: vec![(T0, 1)],
+        ..even()
+    };
+    assert_eq!(choose_build(&state, &rules, &mut threatened, &[]), None);
+    // The Town Hall forbidden: its chains are dropped; the Marketplace's 4 575 is the best.
+    let forbidden = rich(&rules, |s| {
+        s.towns[0].buildings = h3_towns::BuildingsSetup::Custom {
+            built: h3_towns::SlotSet::EMPTY
+                .with(0)
+                .with(1)
+                .with(2)
+                .with(22)
+                .with(30)
+                .with(31),
+            forbidden: h3_towns::SlotSet::EMPTY.with(11),
+        };
+    });
+    let market = choose_build(&forbidden, &rules, &mut even(), &[]).unwrap();
+    assert_eq!((market.building, market.original), (b(17), 14));
+    // No wood: the Silo's chain lacks 2 with no income and no surplus, −1; the Town Hall still.
+    let poor = on_day(&rules, 1, (100_000, 0), |_| {});
+    assert_eq!(choose_build(&poor, &rules, &mut even(), &[]), Some(hall));
+}
+
+/// The builds of red's middle on `state` with `record`, driven to their end: the commands.
+fn build_all(state: &mut GameState, rules: &GameRuleset, record: &mut Record) -> Vec<GameCommand> {
+    let builds = Errand::of(Routine::Build(Builds::new(state, rules, RED)));
+    drive(state, rules, record, builds)
+}
+
+// covers: CPU-TWN-010, CPU-STA-003
+#[test]
+fn the_builds_buy_the_best_of_each_town_once_then_end() {
+    let rules = rules();
+    let mut state = rich(&rules, both);
+    let mut record = even();
+    let before = state.clone();
+    let commands = build_all(&mut state, &rules, &mut record);
+    // T0's Town Hall; then, the weights recomputed on the state it made (CPU-STA-003), T1's best
+    // at them (T0 built in today).
+    let mut after = before;
+    run(&mut after, &rules, Step::Build(T0, b(1)).command());
+    let mut reweighed = even();
+    start::reweigh(&mut reweighed, &after, &rules, RED);
+    let next = choose_build(&after, &rules, &mut reweighed, &[]).unwrap();
+    assert_eq!(next.town, T1);
+    let steps = [Step::Build(T0, b(1)), Step::Build(T1, next.building)];
+    assert_eq!(commands, steps.map(Step::command));
+    assert_eq!(record.means, start::weights(&state, &rules, RED).means);
+    // Each town built in today: nothing more.
+    assert_eq!(build_all(&mut state, &rules, &mut even()), []);
+}
+
+// covers: CPU-TWN-010
+#[test]
+fn a_build_the_treasury_cannot_pay_is_paid_with_trades_first() {
+    let rules = rules();
+    // No gold and 100 wood with T0's Marketplace standing; the record's means 100 wood above its
+    // demand: a surplus. The best's gold short: wood at 25 gold each, then its build.
+    let mut state = on_day(&rules, 1, (0, 100), |s| {
+        s.towns[0].buildings = built(&[0, 1, 2, 14, 22, 30, 31]);
+    });
+    let record = Record {
+        means: vec![1_000, 100],
+        demand: vec![1_000, 0],
+        ..even()
+    };
+    let best = choose_build(&state, &rules, &mut record.clone(), &[]).unwrap();
+    let short = best.cost[0] - trades::treasury(&state, RED)[0];
+    assert!(short > 0 && best.cost[1] < 80, "{best:?}");
+    let commands = build_all(&mut state, &rules, &mut record.clone());
+    let lots = u32::try_from(short).unwrap().div_ceil(25);
+    let wood = ResourceId::from_raw(1);
+    let steps = [
+        Step::Market(T0),
+        Step::Trade(wood, ResourceId::from_raw(0), lots),
+        Step::Leave,
+        Step::Build(T0, best.building),
+    ];
+    assert_eq!(commands, steps.map(Step::command));
+}
+
+// covers: CPU-TWN-010
+#[test]
+fn a_purchase_keeps_the_reserve_but_for_the_halls_market_and_silo_and_never_in_a_marked_town() {
+    let rules = rules();
+    let mut state = rich(&rules, |s| {
+        s.towns[0].buildings = built(&[0, 1, 2, 22, 30, 31, 37]);
+    });
+    let gold = trades::treasury(&state, RED)[0];
+    let choice = |building, original, cost: i32| Choice {
+        town: T0,
+        building: b(building),
+        original,
+        cost: vec![cost, 0],
+    };
+    let ask = |state: &GameState, record: &mut Record, kept: &[TownId], c: &Choice| {
+        let ctx = Ctx {
+            state,
+            rules: &rules,
+            player: RED,
+            record,
+            kept,
+        };
+        buys(&ctx, c)
+    };
+    // The horde, which the hall offers as its upgraded horde (the imps' upgraded dwelling
+    // stands), built as that; with a reserve of all but 39 gold, not.
+    let horde = choice(19, 18, 40);
+    assert_eq!(ask(&state, &mut even(), &[], &horde), Some(b(20)));
+    let mut kept = Record {
+        reserve: vec![gold - 39, 0],
+        ..even()
+    };
+    assert_eq!(ask(&state, &mut kept, &[], &horde), None);
+    // The Town Hall pays from the whole treasury.
+    let hall = choice(1, 11, 1_000);
+    assert_eq!(ask(&state, &mut kept, &[], &hall), Some(b(1)));
+    // Marked: kept by the policy, or built in today.
+    assert_eq!(ask(&state, &mut even(), &[T0], &hall), None);
+    run(&mut state, &rules, Step::Build(T0, b(4)).command());
+    assert_eq!(ask(&state, &mut even(), &[], &hall), None);
+}
+
+/// A memory holding red's turn of `state`'s day in its second pass with `errand`.
+fn holding(state: &GameState, errand: Errand) -> Memory {
+    let turn = Turn {
+        day: state.day(),
+        pass: Pass::Second,
+        flag: false,
+        next: None,
+        asleep: Vec::new(),
+        record: even(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: Some(errand),
+        fold: None,
+        marks: Marks::default(),
+    };
+    let mut memory = Memory::new();
+    let _ = memory.turn_of(state.day(), |_| turn, |_| true);
+    memory
+}
+
+// covers: CPU-TRN-005, CPU-TWN-010
+#[test]
+fn the_memory_holds_the_builds_in_each_phase_and_refuses_any_other_bytes() {
+    let rules = rules();
+    let state = on_day(&rules, 1, (0, 100), |s| {
+        s.towns[0].buildings = built(&[0, 1, 2, 14, 22, 30, 31]);
+    });
+    let hall = Choice {
+        town: T0,
+        building: b(1),
+        original: 11,
+        cost: vec![1_000, -2],
+    };
+    let mut record = Record {
+        means: vec![1_000, 100],
+        demand: vec![1_000, 0],
+        ..even()
+    };
+    let ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    let payment = Payment::start(&ctx, vec![1_000, 0], 1).unwrap();
+    let excluded = vec![false, true, false, true];
+    let phases = [
+        Phase::Choose,
+        Phase::Pay(hall.clone(), payment),
+        Phase::Buy(hall),
+        Phase::Weigh,
+    ];
+    for phase in phases {
+        let errand = Errand::of(Routine::Build(Builds {
+            excluded: excluded.clone(),
+            phase,
+        }));
+        let memory = holding(&state, errand.clone());
+        let bytes = memory.encode();
+        assert_eq!(Memory::decode(&bytes), Ok(memory), "{errand:?}");
+        for end in 0..bytes.len() {
+            assert!(Memory::decode(&bytes[..end]).is_err(), "{end}");
+        }
+        // The errand's queue (4) and tag (1), the count (4), four flags, the phase's tag; a
+        // choice's town (2), building and original id.
+        let mut out = Vec::new();
+        errand.encode(&mut out);
+        let at = bytes.len() - TAIL - out.len();
+        let refused = |offset: usize, value: u8| {
+            let mut edited = bytes.clone();
+            edited[at + offset] = value;
+            assert!(Memory::decode(&edited).is_err(), "{offset}: {value}");
+        };
+        refused(9, 2);
+        refused(13, 4);
+        if matches!(bytes[at + 13], 1 | 2) {
+            refused(16, 64);
+            refused(17, IDS);
+        }
+    }
+}
+
+// covers: CPU-STA-003
+#[test]
+fn the_grails_building_costs_the_next_factions_17_or_past_the_last_row() {
+    use crate::town::tests::{town_pack, towns_core_pack};
+    let mut towns = town_pack(true);
+    for record in &mut towns.towns {
+        record.buildings[9].original_id = Some(26);
+        record.buildings[11].original_id = Some(17);
+    }
+    towns.towns[1].buildings[11].cost = vec![(key("t:gold"), 2_000)];
+    let core = Ruleset::compile(&[towns_core_pack(true)], "t:faithful").unwrap();
+    let part = TownRuleset::compile(&core, &[towns]).unwrap();
+    let (town, other) = (&part.towns()[0], &part.towns()[1]);
+    let grail = |record: &TownRecord| cost_of((&core, &part), record.faction, &record.buildings[9]);
+    // `t:town`'s reads `t:other`'s building 17; `t:other`'s, the last, the row past the table
+    // (its gold, the first resource here, 0).
+    assert_eq!(grail(town), [2_000]);
+    assert_eq!(grail(other), [0]);
+    let own = cost_of((&core, &part), other.faction, &other.buildings[11]);
+    assert_eq!(own, [2_000]);
+    // The main fixture's `t:town` has no next record: the row past the table, for two resources.
+    let main = self::rules();
+    let town = &main.towns().towns()[0];
+    let past = cost_of(
+        (main.core(), main.towns()),
+        town.faction,
+        &town.buildings[9],
+    );
+    assert_eq!(past, [0, 0]);
+}
+
+/// Red's hero.
+fn red_hero(state: &GameState) -> h3_contracts::HeroId {
+    state
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.owner == RED)
+        .unwrap()
+        .id
+}
+
+/// Red's turn from its first pass's end (its hero done) with `record`: the commands to its
+/// `EndTurn`, each applied, and the memory.
+fn middle_on(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    record: Record,
+) -> (Vec<GameCommand>, Memory) {
+    let turn = Turn {
+        day: state.day(),
+        pass: Pass::First,
+        flag: true,
+        next: None,
+        asleep: vec![red_hero(state)],
+        record,
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks::default(),
+    };
+    let mut memory = Memory::new();
+    let _ = memory.turn_of(state.day(), |_| turn, |_| true);
+    let mut rng = h3_kernel::Rng::for_stream(9, h3_kernel::StreamId::AGENT);
+    let mut commands = Vec::new();
+    loop {
+        let command = crate::computer::choose(state, rules, RED, &mut memory, &mut rng);
+        let command = command.unwrap();
+        run(state, rules, command.clone());
+        commands.push(command.clone());
+        if command == GameCommand::EndTurn || commands.len() > 20 {
+            return (commands, memory);
+        }
+    }
+}
+
+// covers: CPU-TWN-010, CPU-TWN-011, CPU-TRN-002
+#[test]
+fn the_middle_builds_and_a_computer_only_team_keeps_the_mark_a_second_day_below_hard() {
+    let rules = rules();
+    let mut state = rich(&rules, players(1));
+    let (commands, mut memory) = middle_on(&mut state, &rules, even());
+    // The middle's defence recruits (blue's hero would take T0's empty garrison), its build once
+    // the threat fold finds T0 held, then the second pass (the hero done) and the end.
+    let (recruits, rest) = commands.split_at(commands.len() - 2);
+    assert_eq!(
+        rest,
+        [Step::Build(T0, b(1)).command(), GameCommand::EndTurn]
+    );
+    assert_eq!(recruits.len(), 4);
+    let hiring = |c: &GameCommand| {
+        matches!(
+            c,
+            GameCommand::Town(TownCommand::Recruit { .. })
+                | GameCommand::Answer(crate::Answer::Hire(_))
+        )
+    };
+    assert!(recruits.iter().all(hiring), "{recruits:?}");
+    let day = state.day();
+    assert_eq!(memory.today(day).unwrap().marks.next, [T0]);
+    // The next day's turn keeps T0 marked; it builds nothing there (the hero walks or not).
+    end_day_for_blue(&mut state, &rules);
+    let mut rng = h3_kernel::Rng::for_stream(9, h3_kernel::StreamId::AGENT);
+    let _ = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
+    assert_eq!(memory.today(day + 1).unwrap().marks.kept, [T0]);
+    // Hard, or a human on red's team: no mark kept.
+    let mut hard = rich(&rules, players(2));
+    let (_, mut memory) = middle_on(&mut hard, &rules, even());
+    assert_eq!(memory.today(hard.day()).unwrap().marks.next, []);
+    // A human on red's team (the game's one team: its verdict ends it at once, so read directly).
+    let mut teamed = rich(&rules, |s| {
+        players(1)(s);
+        s.players[1].team = 0;
+    });
+    run(&mut teamed, &rules, Step::Build(T0, b(1)).command());
+    assert_eq!(marks(&teamed, RED), []);
+}
+
+/// Blue ends its turn: the next day starts (red's ended).
+fn end_day_for_blue(state: &mut GameState, rules: &GameRuleset) {
+    let mut events: Vec<crate::GameEvent> = Vec::new();
+    let end = GameCommand::EndTurn;
+    crate::apply(state, rules, crate::Actor::Player(BLUE), end, &mut events).unwrap();
+}
+
+// covers: CPU-TWN-011
+#[test]
+fn a_mark_is_kept_only_on_the_day_after_and_read_by_the_trades() {
+    let rules = rules();
+    let mut state = rich(&rules, players(1));
+    let mut last = Turn {
+        day: state.day(),
+        pass: Pass::Over,
+        flag: false,
+        next: None,
+        asleep: Vec::new(),
+        record: even(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks {
+            kept: vec![],
+            next: vec![T0],
+        },
+    };
+    // Two days later: none kept.
+    end_day(&mut state, &rules);
+    end_day(&mut state, &rules);
+    let skipped = crate::computer::turn::start(&state, &rules, RED, Some(last.clone()));
+    assert_eq!(skipped.marks.kept, []);
+    last.day = state.day() - 1;
+    let kept = crate::computer::turn::start(&state, &rules, RED, Some(last));
+    assert_eq!(kept.marks.kept, [T0]);
+    assert!(marked(&state, &[T0], T0) && !marked(&state, &[], T0));
 }
