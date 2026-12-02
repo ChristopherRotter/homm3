@@ -159,8 +159,13 @@ proptest! {
                     prop_assert_eq!(error, GameCommandError::GameOver);
                 }
                 if let GameCommand::System(SystemCommand::HandOver { player }) = command {
+                    // GAM-END-008's order: the end, another player's level-up holding the game
+                    // (E10 T7: CI met a stranger's hand-over under a level-up), the player.
+                    let holder = before.waiting_for().filter(|&owner| owner != player);
                     let expected = if before.is_over() {
                         GameCommandError::GameOver
+                    } else if let Some(owner) = holder {
+                        GameCommandError::WaitingForLevelUp(owner)
                     } else if before.human(player).is_none() {
                         GameCommandError::UnknownPlayer(player)
                     } else if before.defeated(player).is_some() {

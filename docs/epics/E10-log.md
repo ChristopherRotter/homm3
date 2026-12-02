@@ -686,6 +686,10 @@ without). `shared/e10-t7` (#1301): `check-docs` and `check-lane --cross-lane` ok
 **`master`'s CI red since #1296** (T6; its PR merged before its CI's coverage finished):
 `h3-protocol`'s fold never met a `PlayerHandedOver` for a player out of the view
 (`wire/game/fold.rs:529`, the scoped verify does not cover the server lane's crates). Fixed here:
-`game_fold.rs`' `the_fold_keeps_a_hand_over`. **Other lanes' files:** the town lane's test file,
+`game_fold.rs`' `the_fold_keeps_a_hand_over`. **CI's first run on the PR** met a case of T6's
+random play to the end (`cc 9c0fe9a8…`): a hand-over of a stranger while another player's
+level-up held the game is refused `WaitingForLevelUp` first, as GAM-END-008 orders it, where the
+oracle expected `UnknownPlayer`; the oracle now follows the rule's order, the seed kept in
+`proptest-regressions/tests/end.txt`. **Other lanes' files:** the town lane's test file,
 the server lane's test (their inboxes told).
 
