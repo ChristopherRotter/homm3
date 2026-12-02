@@ -794,9 +794,8 @@ pub fn generate<T: Trace>(
                 positions: &positions,
                 settings: &run,
             });
-            let teams = teams(&mut stream, &run, &colours)?;
             // stub: RMG-STUB-1
-            Ok(GeneratedMap {
+            teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
                 settings: run,
                 seed,
                 template,

@@ -135,20 +135,23 @@ pub(crate) fn teams<T: Trace>(
     let team_count = team_count.max(1).min(players);
     let computer_teams = computer_teams.max(1).min(computers);
     let mut of = [0u8; COLOURS];
-    spread(stream, team_count, players, 0, &colours.human, &mut of)?;
-    spread(
-        stream,
-        computer_teams,
-        computers,
-        team_count,
-        &colours.computer,
-        &mut of,
-    )?;
-    Ok(Teams {
-        // At most 8 + 8: the byte the header writes.
-        count: (team_count + computer_teams) as u8,
-        of,
-    })
+    // The players' group never runs out of room (its members are its flagged colours).
+    spread(stream, team_count, players, 0, &colours.human, &mut of)
+        .and_then(|()| {
+            spread(
+                stream,
+                computer_teams,
+                computers,
+                team_count,
+                &colours.computer,
+                &mut of,
+            )
+        })
+        .map(|()| Teams {
+            // At most 8 + 8: the byte the header writes.
+            count: (team_count + computer_teams) as u8,
+            of,
+        })
 }
 
 /// `rmg_teams_draw` 0x54AB40 for one group: `members` spread over `teams`, then each colour of
@@ -176,11 +179,13 @@ fn spread<T: Trace>(
             .checked_rem(open)
             .ok_or(GenerateError::Teams { colour })?;
         // The r-th team with room: r is below their count.
-        if let Some((team, left)) = room.iter_mut().enumerate().filter(|(_, n)| **n > 0).nth(r) {
-            *left -= 1;
-            // At most 7 + 7.
-            *slot = (base + team) as u8;
-        }
+        let team = (room.iter().enumerate())
+            .filter(|(_, n)| **n > 0)
+            .nth(r)
+            .map_or(0, |(k, _)| k);
+        room[team] = room[team].saturating_sub(1);
+        // At most 7 + 7.
+        *slot = (base + team) as u8;
     }
     Ok(())
 }
