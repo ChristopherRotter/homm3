@@ -796,3 +796,8 @@ cut** (decision 43): T9, then T10a cut at the import and the build, T10a1 in thi
   conditions by kind as survey §2, every hero and monster found, the flags. The 143 golden
   adventure replays' `import_version` lines 30 → 31 alone (the build ignores the conditions until
   T10a2). The AI lane's inbox told.
+- **Verify** (`--scope adventure --with-original-data`): every step but `check-lane` (`--cross-lane`
+  ok); coverage 2 238 s; `bench-check` inside its gate (the fork workloads +1.69 % to +1.70 %, the
+  rest within ±1.5 %); `h3-cli`'s adventure replays, `h3-protocol`'s fold, session and manifest
+  tests, `h3-server`'s record tests and `h3-sim`'s adventure tests pass; `cargo check --workspace
+  --all-targets` clean after merging `master` (T9's #1316 merged first).
