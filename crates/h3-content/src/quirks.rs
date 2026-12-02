@@ -162,6 +162,9 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.pile_guard_shift",
     "quirk.rmg.pile_way_in_other_zone",
     "quirk.town.lighthouse_every_owner",
+    "quirk.rmg.delta_bound",
+    "quirk.rmg.roads_one_way_monoliths",
+    "quirk.rmg.walled_sea_unkept",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -603,6 +606,25 @@ pub const RMG_PILE_WAY_IN_OTHER_ZONE: QuirkFlag = QuirkFlag(72);
 /// `fix-optional`; read by the adventure's towns' sea points from E09 T68.
 pub const LIGHTHOUSE_EVERY_OWNER: QuirkFlag = QuirkFlag(73);
 
+/// RMG-QUIRK-2 (survey `E14-generator.md` §2.5; registered at E14 T6d2, decisions 25 and 30): a
+/// river delta site's x is bounded by `x > width` (`rmg_river_delta_site_mark` 0x548A40), so
+/// x = width reads the next row's first cell (at the map's last cell, the cell past the array, as
+/// the oracle model gives it). Off: x below the width. Read by step 15 (E14 T6d1).
+pub const RMG_DELTA_BOUND: QuirkFlag = QuirkFlag(74);
+
+/// RMG-QUIRK-17 (survey `E14-generator.md` §2.5; registered at E14 T6d2, decisions 25 and 28): the
+/// road flood (`rmg_road_cost_flood` 0x547880) treats a one-way monolith as two-way and lands every
+/// monolith jump on the far monolith's anchor, the walk back painting a straight jump as road. Off:
+/// a one-way entrance leads to its exits only, an exit nowhere, a jump lands on the far monolith's
+/// entrance and no road crosses it. Read by step 14 (E14 T6c).
+pub const RMG_ROADS_ONE_WAY_MONOLITHS: QuirkFlag = QuirkFlag(75);
+
+/// RMG-QUIRK-31 (survey `E14-generator.md` §2.3, §2.4; registered at E14 T6d2, decisions 27 and
+/// 31): step 6's walls (`rmg_zone_borders_close` 0x53F880) take bit 27 from the water beside a
+/// wall too, of a water zone or of none, so step 13 may put rocks and reefs on that sea. Off: such
+/// water keeps bit 27. Read by step 6 (E14 T4c).
+pub const RMG_WALLED_SEA_UNKEPT: QuirkFlag = QuirkFlag(76);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -645,7 +667,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 74);
+        assert_eq!(REGISTRY.len(), 77);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -677,6 +699,9 @@ mod tests {
                 "quirk.rmg.pile_guard_shift",
                 "quirk.rmg.pile_way_in_other_zone",
                 "quirk.town.lighthouse_every_owner",
+                "quirk.rmg.delta_bound",
+                "quirk.rmg.roads_one_way_monoliths",
+                "quirk.rmg.walled_sea_unkept",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -709,6 +734,9 @@ mod tests {
                 RMG_PILE_GUARD_SHIFT,
                 RMG_PILE_WAY_IN_OTHER_ZONE,
                 LIGHTHOUSE_EVERY_OWNER,
+                RMG_DELTA_BOUND,
+                RMG_ROADS_ONE_WAY_MONOLITHS,
+                RMG_WALLED_SEA_UNKEPT,
             ]
             .map(Some)
         );
@@ -912,7 +940,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 74);
+        assert_eq!(REGISTRY.len(), 77);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -926,7 +954,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..74).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..77).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

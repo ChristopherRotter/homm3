@@ -70,10 +70,9 @@ pub(crate) const PAST: [u32; 2] = [0, 0];
 /// What step 15 reads besides the map and the objects.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct RiverInput {
-    /// RMG-QUIRK-2 as read (`faithful`): the delta sites' x bounded by `x > width`, so x =
-    /// width reads the next row's first cell (the next level's at a level's last row, [`PAST`]
-    /// at the map's last); off, `x >= width` refuses it. Always on until E14 T6d2 registers
-    /// `quirk.rmg.delta_bound`.
+    /// `quirk.rmg.delta_bound` (RMG-QUIRK-2, on in `faithful`): the delta sites' x bounded by
+    /// `x > width`, so x = width reads the next row's first cell (the next level's at a level's
+    /// last row, [`PAST`] at the map's last); off, `x >= width` refuses it.
     pub delta_bound: bool,
     /// `quirk.rmg.cosmetic`: RMG-QUIRK-21's third item (the river painter's, [`Stroke`]) and
     /// fourth (as read, the courses test no object; off, a course refuses a cell holding an

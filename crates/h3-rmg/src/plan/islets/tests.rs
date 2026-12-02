@@ -165,6 +165,7 @@ fn an_islet_is_painted_and_its_land_made_obstacles() {
         monolith_channels_shared: true,
         border_guard_both_sides: true,
         keymaster_colour_unset: true,
+        walled_sea_unkept: true,
     };
     let mut log = Log::default();
     let before = cells.clone();
@@ -226,6 +227,7 @@ fn islets_of(
         monolith_channels_shared: true,
         border_guard_both_sides: true,
         keymaster_colour_unset: true,
+        walled_sea_unkept: true,
     };
     let mut log = Log::default();
     let painted = islets(&mut Stream::new(5, &mut log), &input, cells);
