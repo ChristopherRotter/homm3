@@ -162,3 +162,10 @@ opt-restart fade clip 2@1100-1150 339ff52e0e3400dc
 opt-restart map t1450 f2f10377e671b822
 opt-restart closed t1650 d727735a0d011bb3
 opt-quit ending t1000 f603237384e09231
+opt-blue dialog t1200 1e81f365bcb340c3
+opt-blue load-press t1300 eccf69cd93d0ab46
+opt-blue load-left t1500 1e81f365bcb340c3
+opt-blue reminder-popup t1600 4b7040ae3854921d
+opt-blue popup-closed t1700 3b55e54acbb82048
+opt-blue no-sound t1900 f16313828f7d0649
+opt-blue no-sound-closed t2000 1e81f365bcb340c3

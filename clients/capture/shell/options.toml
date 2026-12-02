@@ -26,7 +26,9 @@
 # E27 M5 T2b1: `opt-rows` and `opt-bars` mask the map around the dialog as `opt-first`'s `map`:
 # with the dialog open its boxes outside the dialog (159, 56) to (640, 543) (seven, three of them
 # cut at its edge), with the dialog closed all twelve. E27 M5 T2b2: `opt-first`'s dialog shots so
-# too.
+# too; `opt-blue` (design §6.4: another colour than Red) compares the dialog alone, (159, 56) to
+# (639, 542), the map around it masked (the human Blue: the computer Red's first turn before it,
+# which play's computers do not take, MCL-STUB-5).
 
 [[recipe]]
 id = "opt-first"
@@ -223,4 +225,19 @@ steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
   "key:o", "key:q", "key:Return", "shot:ending",
+]
+
+[[recipe]]
+id = "opt-blue"
+what = "§4.1, §4.2, §6.4: the dialog in another colour than Red (Arrogance's human Blue, its advanced options' flag): the dialog, a button's press, a help popup, the no-sound box (an effects bar at volume 0 without the sound driver), Return's key closing the box; the map around the dialog masked (the computer Red's first turn, which play's computers do not take: MCL-STUB-5)"
+maps = ["Arrogance.h3m"]
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "until:scenario_list", "settle:8", "click:514,519", "move:790,300", "click:35,205", "move:790,300",
+  "click:497,555", "until:adventure", "press:ok", "move:700,300",
+  "mask:0,0,800,56", "mask:0,56,159,600", "mask:640,56,800,600", "mask:159,543,640,600",
+  "key:o", "shot:dialog",
+  "down:455,378", "shot:load-press", "move:700,300", "up", "shot:load-left",
+  "right:421,155", "shot:reminder-popup", "right-up", "shot:popup-closed",
+  "click:254,499", "move:700,300", "shot:no-sound", "key:Return", "shot:no-sound-closed",
 ]
