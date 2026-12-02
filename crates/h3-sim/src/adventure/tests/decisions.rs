@@ -15,7 +15,9 @@ const BLUE: PlayerId = PlayerId::new(1);
 fn chart_env(difficulty: u8) -> (AdventureEnv, u32) {
     let setup = chart_setup(&FAITHFUL, difficulty);
     let chart = charts(&setup)[0];
-    let env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0).unwrap();
+    let env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), chart).unwrap();
     (env, tile)
 }
@@ -285,7 +287,9 @@ fn a_reset_chooses_the_difficulty() {
 fn a_replay_records_the_answers_and_the_difficulty() {
     let setup = chart_setup(&FAITHFUL, 0);
     let charts = charts(&setup);
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), Arc::clone(&setup), 1, 0)
+        .unwrap()
+        .endless();
     let mut commands = Vec::new();
     let mut play = |env: &mut AdventureEnv, player, action| {
         let (_, command) = env
@@ -312,7 +316,7 @@ fn a_replay_records_the_answers_and_the_difficulty() {
         seed: 1,
         difficulty: 0,
         players: Vec::new(),
-        endless: true, // the env's game (endless until E10 T6)
+        endless: true, // the env's fixtures' switch (E10 decision 26)
         commands,
         checkpoint_every: 2,
         checkpoints: Vec::new(),
@@ -355,6 +359,7 @@ fn a_replay_records_the_answers_and_the_difficulty() {
         max_days: 0,
         max_steps: 12,
         checkpoint_every: 4,
+        endless: true,
     };
     let random = replay::Replay::record_random(&FAITHFUL, setup, duel_map(), options).unwrap();
     assert_eq!(random.difficulty, 0);
@@ -366,7 +371,9 @@ fn a_replay_records_the_answers_and_the_difficulty() {
 fn visited(key: &str) -> AdventureEnv {
     let setup = beside(&FAITHFUL, h3_game::DEFAULT_DIFFICULTY, key);
     let at = charts(&setup)[0];
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0).unwrap();
+    let mut env = AdventureEnv::new(FAITHFUL.clone(), setup, 1, 0)
+        .unwrap()
+        .endless();
     let tile = tile_index(env.state(), at).unwrap();
     entered(&mut env, tile);
     env

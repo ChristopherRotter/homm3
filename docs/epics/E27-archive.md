@@ -1,4 +1,4 @@
-# E27 — archive: M1 (reading and captures), M2 (the start and the menus), M3 (a game's setup) and their review lists
+# E27 — archive: M1 to M4 (reading and captures, the start and the menus, a game's setup, around play) with their review lists, and the decisions 9 to 78
 
 Moved out of `E27-game-shell.md` on 2026-11-13 (M1 T3, M1's closure), verbatim: milestone M1's
 task list and its review list, accepted by the user at T3 (decision 22). The build record:
@@ -576,3 +576,477 @@ load mode), §3.12 to §3.14 (a load's rows).
 42. (T5b2) In a load a record that moves by a flag's press takes its new colour's saved record
     whole (the town, the first hero, the bonus and the handicap), as item 37's rows; the handicap
     is not read from the original (a load's handicap takes no press, §42.1).
+
+## Decisions 9 to 78 (moved 2026-12-01, M5 T0)
+
+Moved out of `E27-game-shell.md` on 2026-12-01 (M5 T0: the epic past its 35 KB aim), verbatim:
+the decisions of M1 to M4 (9 to 78) with their headers. Decisions 1 to 8 (M0) and 79 on stay in
+the epic, with a pointer naming those M5 builds on.
+
+The user, 2026-11-12 (M1 T1a1; `CLT-Q84` to `CLT-Q86`):
+
+9. **T1a cut in two** (T1a1 the start, the main menu, New Game's and Load Game's menus and Quit;
+   T1a2 Multiplayer and the hot seat's names, High Scores, Credits). **The tutorial** is drawn and
+   leads to a stub until the engine has a tutorial mode (CLT-Q84; the flag's rules, about 45 sites,
+   noted in BACKLOG's discovered work inbox). **No first-run case** (CLT-Q85): no `Testing` clip, the
+   start's clips always skippable, Bink always (the Smacker copies of `NWCLOGO` and `H3INTRO`
+   never play), `Show Intro` a client setting. **The menus' clip 33 draws nothing** (CLT-Q86: on
+   Complete a 4 × 4 placeholder; AB's menus show a 68 × 52 animation, E11's). The reading also
+   found that the loading bar is no clip (`loadbar.pcx`, `loadprog.def`) and `ProgressBar` a
+   network transfer's (design §2.1), so decision 5's Smacker serves `3DOLOGO` and the high scores.
+
+The user, 2026-11-12 (M1 T1a2; `CLT-Q87` to `CLT-Q89`):
+
+10. **The network modes drawn, a stub** (CLT-Q87): Multiplayer's first stage is drawn as the
+    original's with its six buttons; Hot Seat works; IPX, TCP/IP, Modem, Direct Connect and Online
+    lead to one stub (a message) and the dialog stays on its first stage; the second stage (Host,
+    Join, Search, the session list, their dialogs) and `ProgressBar`'s transfer are not built, and
+    E28 decides how the project's network play enters the shell; Online never ends the client.
+    **The credits' clock** (CLT-Q88): the client steps the credits ten times a second (Complete's
+    placeholder clip's rate) with no clip. **Two oddities as the original's** (CLT-Q89): the
+    Multiplayer Cancel's item 64 × 48 over its 64 × 32 picture; no check box in the hot seat's
+    names (its assets unused). The reading also found that `HSANIM` and `HSLOOP` play at a won
+    scenario's score screen (T1b), not in High Scores (design §2.8).
+
+The user, 2026-11-12 (M1 T1b's start):
+
+11. **T1b cut in three:** the scenario screen alone is about 80 KB of code in about 110
+    functions (T1a2 read about 11 KB), one dialog for a new game, a load and a save (its mode 2,
+    from play). T1b1 the scenario screen's frame, its list and information panel in the three
+    modes (the saved games and the save's file name included), the difficulty, Begin and Back;
+    T1b2 the advanced options (the players' setup, each choice to `GameSetup` or an E10 gap), the
+    random map's tab (a `CLT-Q`) and the game's begin; T1b3 the system options and the menu in
+    play, the end of a scenario (victory, defeat, their clips and messages, the win screen, the
+    high score's entry).
+
+The user, 2026-11-12 (M1 T1b1; `CLT-Q90`, `CLT-Q91`):
+
+12. **The scenario list's order** (CLT-Q90): a stable sort by the column, then the name (as the
+    name column compares it), then the file name; a capture whose list has ties may differ, each
+    difference listed. **Its two oddities fixed** (CLT-Q91): the first press on the size column
+    sorts ascending (the client records the key it sorted by), and a double click needs the same
+    row twice; the original's rules are kept for the comparisons only.
+
+The user, 2026-11-12 (M1 T1b2; `CLT-Q92` to `CLT-Q95`; T1b2 kept whole at its start):
+
+13. **The random map's tab drawn, Begin a stub** (CLT-Q92): its choices as the original's; Begin
+    with a random map chosen shows a stub's message; Show Random Maps lists the client's own
+    `random_maps` (empty); no generator (the non-goals). **Three oddities fixed**, the original's
+    rules kept for the comparisons only: single player on a map with a human-only colour, only
+    the other human-only colours become the computer's and the player may return to its start
+    (CLT-Q93; no shipped map has one); the hot seat's flag passes the colour to the next player
+    after its holder in the slots' order, the two exchanging colours, after the last the
+    computer's (CLT-Q94); a human's Random town stays Random, drawn by the engine at the build
+    (CLT-Q95; the original takes the town drawn at the list's read). The reading also found that
+    the bonus, the handicap and the turn's duration have no `GameSetup` field (design §3.9: the
+    first two E10's, the timer the hot seat's, E24 M5).
+
+The user, 2026-11-12 (M1 T1b3's start, and T1b3a; `CLT-Q96` to `CLT-Q98`):
+
+14. **T1b3 cut in two** (about twice T1b2's code): T1b3a the system options and the menu in play
+    (their buttons, every setting and where the original keeps it, the save from play, the
+    restart); T1b3b the end of a scenario (`game_main` after play, victory and defeat, their clips
+    and messages, the win screen and its score, the high score's entry).
+15. **Video Quality honoured** (CLT-Q96): Low plays the Smacker copies where the original does;
+    `shell-videos.vid` rebuilt with `H3INTRO.SMK`, `LOSEGAME.SMK` and `NWCLOGO.SMK` (design §1);
+    CLT-Q85 stands for the first run. **The restart as the original's** (CLT-Q97): the first
+    game's `GameSetup` with each Random town fixed to the one drawn, a new seed. **Restart asks
+    inside the dialog** (CLT-Q98, an oddity fixed): its question (GENRLTXT 68) before the dialog
+    closes, Cancel keeping it open, as Load, Main Menu and Quit; the original's order for the
+    comparisons only.
+
+The user, 2026-11-12 (M1 T1b3b's start and its reading; `CLT-Q99`):
+
+16. **T1b3b kept whole** (about 12 KB of code; the cut offered at the screens after play against
+    victory and defeat in play was declined).
+17. **The high scores' eleventh row as the original's** (CLT-Q99): a won scenario's score is
+    ranked among the first ten rows only; one that misses them always replaces the eleventh row,
+    shown highlighted (design §5.6).
+
+The user, 2026-11-13 (M1 T2's start):
+
+18. **T2 kept whole** (the cut offered: the tool and the start with the menus, then §2's other
+    screens, §3, §4 with §5), its recipe groups recorded by sub-agents, two at a time on their own
+    Wine instances.
+
+The user, 2026-11-13 (M1 T3's start; `CLT-Q100` to `CLT-Q102`):
+
+19. **T3 kept whole** (the cut offered: the review and the questions, then the review list and
+    M2's refinement in a session of their own), with sub-agents used efficiently: one recorded the
+    groups again, two fresh reviewers (the catalogue but §3; §3 with the `scenario` and `advanced`
+    groups' shots).
+20. **T2's three oddities fixed**, the original's rules for the comparisons only: a single
+    scenario's player takes the client's player name, the colour's name when that is empty
+    (CLT-Q100); the multiplayer dialog's status line drawn again at a stage's change (CLT-Q101);
+    the system options' boxes and bars act on a release over them alone, as the combat options'
+    already do (CLT-Q102 as CLT-Q43 (2)), and **the code is shared, not built twice**: one
+    implementation of a dialog's buttons, boxes and bars serves the battle's and the shell's
+    dialogs.
+21. **M2's T0's questions** (`CLT-Q103` to `CLT-Q106`): the shell's code as the battle's
+    (CLT-Q103): its pure screens and state machine in `h3-view`, its element and adapters in
+    `h3-battle-client` (the `h3-view` command line's `shell` the player's program until E24 M5
+    hosts it), the Smacker decoder in `h3-smacker`, the dialogs' shared input in `h3-ui`; **the
+    clips' sound exact against the DLLs** (CLT-Q104): Bink's and Smacker's audio ported, the
+    floating point emulated as `h3-bink`'s inverse DCT, checked sample for sample against
+    `BINKW32.DLL` and `SMACKW32.DLL` under Wine where the harness reaches them; **the won
+    scenario's score is the engine's** (CLT-Q105: E10 computes and reports it, the shell shows
+    it, a stub until then); **one victory box** (CLT-Q106: the first condition's alone, the
+    original's two for the comparisons only).
+
+The user, 2026-11-13 (M1 T3: the fresh reviews' oddities, `CLT-Q107` to `CLT-Q118`, each asked
+alone; the review list; M2's cut):
+
+22. **Fixed**, the original's rules for the comparisons only: Enter in the hot seat's names presses
+    an enabled OK (CLT-Q107, against the recommendation); the save mode's description the game's
+    own (CLT-Q108); Begin refused with GENRLTXT 531 while a named player has no colour (CLT-Q109);
+    a hot-seat load moves colours among the save's humans only (CLT-Q110); the random map's record
+    built at each opening of its tab (CLT-Q111); no popup over a hero None (CLT-Q112); GENRLTXT
+    530 with no maps at all (CLT-Q114); the size mark following the random map's size, frame 4
+    over an empty list (CLT-Q115); both drawing slips, the shadow and a cut name marked as cut
+    (CLT-Q117, against the recommendation); New Game's and Load Game's buttons redrawn whole
+    (CLT-Q118). **Copied:** Save's and Load's right press shows Begin's text (CLT-Q113). **The
+    Random town's count** (CLT-Q116): the original's string with an override that puts in the
+    number of town types the enabled content packs offer (packs adding factions raise it). **M1's
+    review list accepted** (its twelve items, `E27-archive.md`) and **M2 cut in eight tasks**.
+
+The user, 2026-11-13 (M2 T1; `CLT-Q119`):
+
+23. **T1 kept whole** (the decoder, the `video` command and the check against `SMACKW32.DLL` in one
+    task; the cut at the DLL's check offered should the DLL differ from FFmpeg in a way that needs
+    its code read: it did not).
+24. **The Smacker clips' 16-bit colours fixed** (CLT-Q119): `SMACKW32.DLL`'s 16-bit copy, the one
+    the game shows, converts only the blocks a frame writes through its palette, so after a palette
+    change the skipped blocks keep their old colours (`HSLOOP`, always played: 16 of its 46 frames;
+    the Low quality copies of `NWCLOGO` and `H3INTRO`); the shell converts every pixel through the
+    frame's palette, the DLL's copy (`h3_smacker::check::original_16`) for the comparisons only
+    (`Bugs::Original`). Design §7.
+
+The user, 2026-11-14 (M2 T2; `CLT-Q120`, `CLT-Q121`):
+
+25. **T2 kept whole** (the cut offered: Smacker's sound, Bink's sound, the checks against the DLLs
+    and the window's audio, one or two a session; all four in one, the long loops in narrow
+    passes).
+26. **Ooura's FFT ported** (CLT-Q120): `BINKW32.DLL`'s inverse FFT is Takuya Ooura's `fft8g.c`;
+    `h3_bink::fft` ports it as the DLL compiled it, crediting Ooura and his terms in its header,
+    under the project's GPL-2.0-or-later. Design §8.3.
+27. **Every clip's sound at the effects setting** (CLT-Q121): the game plays Smacker clips at the
+    effects setting and Bink clips (the start's) at full volume whatever it is; the client plays
+    every clip at the setting, the original's full volume for the comparisons only
+    (`Bugs::Original`, `h3_view::clip_sound::volume`). Design §8.3.
+
+The user, 2026-11-14 (M2 T2b; `CLT-Q122`):
+
+28. **The Bink clips shown whole** (CLT-Q122): `BINKW32.DLL`'s `BinkCopyToBuffer` copies only the
+    cells its decoding marked changed and files the chroma's marks under other cells, so the
+    original shows a chroma change a frame or a few late where the luma stood still; the client
+    shows every decoded frame whole, the DLL's copy for the comparisons only (`h3_bink::Target`,
+    `Reading::Original`, `Bugs::Original`). Design §9.
+
+The user, 2026-11-14 (M2 T3's start):
+
+29. **T3 cut in two** (the agent's recommendation): T3a the frame (the dialogs' input moved into
+    `h3-ui`, the shell's state machine, `h3-view shell` with its text driver; no original data
+    needed), T3b start-up loading by the LODs' tables (CLT-Q2: every archive reader of
+    `h3-battle-client` on the tables and a batch's ranges, `h3-view gate` measuring it; the four
+    LODs staged). T4 needs T3a only.
+30. **T4 kept whole** (the user, 2026-11-14; the cut offered: the comparison and the main menu at
+    rest, then the harness's sound and TCP/IP's mask, the window to T5): `h3shell.py drawn`, the
+    main menu at rest exact, h3shell's `sound`, TCP/IP's address masked (M1's review item 8 (b))
+    and the shell's window in one task.
+
+The user, 2026-11-14 (M2 T5's start):
+
+31. **T5 cut in two** (the agent's recommendation, at the picture and sound seam): T5a the start's
+    pictures (the readings of NWCLogo's placement, the end-of-clip screen call, the screens
+    between the clips and the buffer before a clip; the Start screen built: the clips in order,
+    `H3Intro` in `introrim.pcx`, the skips, `Show Intro`, Bink Video 0's Smacker copies; `drawn`
+    exact against the `start` group); T5b the start's sound (`game_samples_load`, the 3DO logo's
+    sound path and volume, how much of a Smacker clip's queued sound plays at its end; the clips'
+    sound in the shell at the effects setting with the window; the start recorded with `sound =
+    true` and compared).
+
+The user, 2026-11-14 (M2 T5a; `CLT-Q123`, `CLT-Q124`):
+
+32. **The start's display fixed** (CLT-Q123, CLT-Q124; design §10): the client fades the screen as
+    shown (the original fades its back buffer, where a skipped `NWCLogo` sits unstretched at the
+    corner) and shows each clip frame's whole rectangle (the original shows the union of the
+    DLLs' changed rectangles by an arithmetic that can leave part of a frame unshown for a few
+    frames); the original's for the comparisons only (`Bugs::Original`). The SMACKW32 rectangles
+    left for a task of their own (T5a2), the cut offered at T5a's end.
+
+The user, 2026-11-15 (M2 T5b's start; `CLT-Q125`):
+
+33. **T5b cut at the game's run** (the agent's recommendation, after the user first kept T5b whole:
+    the reading found that with sound `SMACKW32.DLL` times a clip's frames by its DirectSound
+    buffer's cursor, which runs in real time under Wine, so the start recorded with `sound = true`
+    needs a sound device on the harness's clock first): T5b1 the readings, a stand-in DirectSound
+    in the probes (`smackprobe wait`), the client's pacing with sound checked frame by frame
+    against the DLL there, the shell's sound in the window; T5b2 the same device in `xdd.dll` for
+    the game's runs (and Bink's Miles calls), the start recorded with `sound = true` and compared.
+34. **A clip's last frame of sound played** (CLT-Q125; design §11.3): `SMACKW32.DLL` stops a
+    clip's buffer at `SmackClose`, right after its last frame, so the last frame's sound never
+    plays (66 ms at the start's clips, silence there; 100 ms at `HSANIM` and `LOSEGAME`,
+    audible); the client plays the track out after its clip's end (`Op::Closed`), a skip still
+    stopping it (`Op::Quiet`); the cut for the comparisons only (the replay's `closed` lines).
+
+The user, 2026-11-15 (M2 T6a; `CLT-Q126`):
+
+35. **T6 cut by screen** (the agent's recommendation; the cut offered: by screen, by pictures and
+    sound, or whole): T6a the main menu whole and Quit's question (the menus' machinery: the
+    menu's state, the dialogs' input in the replay and the window, the help popups, the message
+    box, `button.wav`, `MAINMENU.MP3`; `menu-main`, `menu-quit` and `menu-sound`'s lines up to New
+    Game's menu); T6b New Game's and Load Game's menus on it (CLT-Q118's rows for the
+    comparisons), the Campaign, Tutorial, High Scores and Credits stubs, `menu-new`, `menu-load`
+    and `menu-sound` whole.
+36. **The main menu's buttons drawn in their order** (CLT-Q126; design §13.3): the original
+    redraws a pressed or released button alone, so a pressed Load Game shows over High Scores'
+    top two rows until a hover change redraws the five; the client draws them in their order
+    always, the original's order for the comparisons only.
+
+The user, 2026-11-15 (M2 T6b's start):
+
+37. **T6b cut at the stubs** (the agent's recommendation; offered: the cut or whole): T6b1 New
+    Game's and Load Game's menus on T6a's machinery (the reading, `menu-new`, `menu-load` and
+    `menu-sound` recorded again and exact, CLT-Q118's rows for the comparisons); T6b2 the
+    Campaign, Tutorial, High Scores and Credits stubs, each a message box in the client's own
+    words: the client's first own strings, so its language pack (`clients/text/en.json`) and its
+    loading come with them.
+
+The user, 2026-11-16 (M2 T7's start):
+
+38. **T7 kept whole** (the cut offered: the edit field, the 21-letter names recorded and
+    Multiplayer's first stage first; the hot seat's names, Load Game's multiplayer and the
+    scenario screen's stub second).
+
+The user, 2026-11-16 (M2 T7; `CLT-Q127`, `CLT-Q128`):
+
+39. **The edits type what the keyboard prints** (CLT-Q127 (b)): the window's text input in the
+    system's layout (SDL's text events: Caps Lock and dead keys included), kept to the characters
+    the font draws (code page 1252: accented letters typed), the edits' own keys (Home, End, the
+    arrows, Delete, BackSpace; the hot seat's Tab, Shift and Tab, Up, Down, Enter) through the
+    shell's key table; the original's US table by scan code for the comparisons only. Built at
+    T7b.
+40. **A menu opening anew takes the hover at its first move** (CLT-Q128 (b)): the original's
+    statics (the item the pointer left the menu over is no change there) for the comparisons only.
+
+The user, 2026-11-16 (M2 T8, M2's closure; `CLT-Q129` to `CLT-Q136`):
+
+41. **T8 kept whole** (the cut offered: M2's closure first, M3's refinement in a later session),
+    sub-agents used for the bounded jobs: the recordings, two fresh reviewers, the fixers.
+42. **M2's review list accepted with the reviewers' changes, fixed in T8** (offered: the first
+    M3 task, or split): the window's start skipped by F4 no more; `message::Open` on
+    `h3_ui::input` (decision 20); one copy of the DLL's 16-bit frames; the shell window reading
+    the user's key file; the music with the effects at 0; the replay stopping under the network
+    notice; key conflicts across contexts asked together; the stale rows under the Multiplayer
+    dialog; the shared `Did` helpers; the glyphs' widths measured; the stale headers and
+    comments.
+43. **The oddities the review found** (each as recommended): the silent Smacker clips' pace from
+    their due times in the client's profile, `SmackWait`'s drift for the comparisons only
+    (CLT-Q129 (b)); an input in `H3Intro`'s end fade reaches the main menu, as the original's
+    (CLT-Q130 (a)); the caret not blinking, as the original's (CLT-Q131 (a)); no disk check in
+    the client (CLT-Q132 (a)); the edit's two flaws that never show not built (CLT-Q133). Built
+    in T8.
+44. **M3 refined** (M3 T0): the scenario list shows all 160 shipped maps, as the original's
+    (CLT-Q134 (a): all import and validate since E08 T97b1; the objects not yet built stay inert),
+    each read whole (`h3_map::read`, 160 maps in about 0.15 s: no header-only read, no engine
+    change; *provisional*); Begin builds and validates the engine's `GameSetup`, shows the loading
+    bar, then a notice (a `CLT-STUB`) and back to the menu, the setup kept for E24 M5 (CLT-Q135
+    (a)); Options move to M4 with the menu in play, one dialog over the map client's screen
+    (CLT-Q136 (a)); M3's task table as proposed (below); the load and save modes are M4's, each
+    of design §6.4's recipe fixes the task's that builds its screen.
+
+The user, 2026-11-17 (M3 T1's start):
+
+45. **T1 cut in two** (offered: T1a and T1b, T1 whole, or M2's leftover alone): the screen's
+    shots show the kept map's information panel from the first, so **T1a** builds the frame with
+    the panel (§3.5's drawing, T2's in the table before) and **T1b** the list; T2 keeps the
+    difficulty's presses, Begin's messages and the description's scroll bar.
+46. **The arrow after the scenario screen's busy cursor** (CLT-Q137 (b)): the client keeps the
+    default arrow; the original's adventure map's arrow (`cradvntr.def`, until the menu loop's
+    top) for the comparisons only. Built in T1a.
+
+The user, 2026-11-17 (M3 T1b's start):
+
+47. **T1b cut in two** (offered: T1b1 and T1b2, T1b whole, or a smaller first cut without the bar
+    and the keys): **T1b1** the list itself (the toggle, rows, columns, sort, filters, keys, the
+    scroll bar, a row's press and double press), exact against `list-shown`, `scn-list-keys`
+    (§6.4's fix recorded), `scn-sort`, `scn-filter`; **T1b2** the right press on the list, the
+    labels and texts, the teams dialog and GENRLTXT 503 in a shot, exact against `scn-right`.
+48. **The list's partial redraw** (CLT-Q138 (b)): the client draws the scenario screen whole; the
+    original's partial redraw (`scenario_select` with an unchanged selection: the size mark, the
+    panel's edge over Begin, the flags' strip) for the comparisons only. Built in T1b1.
+
+The user, 2026-11-17 (M3 T1b2's start):
+
+49. **T1b2 whole** (offered: the popups and the teams dialog first with GENRLTXT 503's harness
+    step after, T1b2 whole, or the popups alone): one task. GENRLTXT 503 then proved a network
+    game's alone (design §20.3; the user told): no harness step, the item to the network modes
+    (`CLT-STUB-6`).
+
+The user, 2026-11-17 (M3 T2's start):
+
+50. **T2 cut in three** (offered: T2a and T2b now with the scroll bar a task of its own, T2a
+    alone, T2 whole, or the scroll bar a stub): **T2a** the difficulty's presses, the rating, the
+    opening's difficulty and the victory's text (`scn-difficulty`, `scn-info`); **T2b** the empty
+    list's panel, its teams' dialog and Begin's messages (`scn-begin-none`, `scn-begin-filter`, the
+    new `scn-empty-filter`), both in one session; **T2c** the description's scroll bar, which no
+    shipped map reaches (a map of the harness's own with a longer text).
+51. **The empty list's leftovers** (CLT-Q139 (b)): over an empty list the client draws no flags
+    and opens no teams' dialog (the original's keep the last map's players, or with no map at all
+    one team of the eight colours) and always shows the chosen difficulty (the original's none with
+    no map at all until a press); no rating, as the original's. The original's for the comparisons
+    only. Built in T2b.
+52. **The list's keys and a long description's bar** (CLT-Q140 (b), 2026-11-18): while the list
+    shows, the client's description bar takes none of the list's keys (Up, Down, Page Up, Page
+    Down), Left and Right always; with the list hidden the list's keys step it. The original's
+    (the bar steps at the key's release after the list moved at its press) for the comparisons
+    only. Built at T3a's start.
+53. **T3 cut in three, by recipe** (offered: three by recipe, two by drawing and choices, two by
+    recipe; the user, 2026-11-18): T3a the panel, the rows, the town's and the bonus's arrows and
+    popups (`adv-single-town`); T3b the hero's arrows and popups, the computer's rows
+    (`adv-single-hero`, `adv-single-maps`); T3c the flags, the name's edit, the handicap, the
+    duration, the hints (`adv-single-rest`, §6.4's `popup-hero-arrow` recorded again on row 2).
+54. **T3b cut in two** (offered at its start, the user, 2026-11-18): T3b1 the engine's offer (each
+    map's import, `GameSetup::offer` by faction), the hero's arrows and pick, a hero's small
+    portrait and name in the row, Random's popup, CLT-Q112's rows (`adv-single-hero`,
+    `adv-single-maps` but the hero popups' four shots); T3b2 a hero's own popup
+    (`scenario_hero_popup` 0x575A90 read whole).
+55. **A main hero of its type's portrait shows that hero** (CLT-Q141 (b), the user, 2026-11-18):
+    the original keeps the file's 0xFF as −1 and its row shows None (Random under a Random town),
+    its name dropped (52 main heroes of the shipped maps); the client shows the type's portrait and
+    the map's name, else the type's, its right press the hero's popup (T3b2); the original's for the
+    comparisons only. Built at T3b1.
+56. **A pick named by its own name** (CLT-Q142 (b), the user, 2026-11-18): with a flag and a named
+    main hero the original names every pick by the main hero (no shipped map reaches it); the
+    client names a pick by the map's customised name, else its type's; the original's for the
+    comparisons only. Built at T3b1.
+57. **T3c cut in two** (offered at T3b2's end, the user, 2026-11-18), at `adv-single-rest`'s own
+    seam: T3c1 the flags' hover and press (single), the handicap (single: shown, no press) and the
+    name's edit (the recording's first ten shots, `flag-hover-own` to `name-after-flag`); T3c2 the
+    duration's bar's input and texts and the items' hints (the other 29).
+58. **The name's edit drawn clean** (CLT-Q143 (b), the user, 2026-11-18): the original's opening
+    of the single player's name's edit pastes the bar's piece at the bar's corner (the name box's
+    frame doubled) and a row's draw shows the name again under the open edit; the client's name
+    box stays clean and the name hidden while the edit is open, the original's for the
+    comparisons only. Built at T3c1.
+59. **T4 cut in two** (the agent's recommendation at T4's start, the user, 2026-11-18; offered:
+    the cut, whole, or by recipe): the hot seat's path into the screen is Single's
+    (`scenario_new` after the Multiplayer dialog) and M1 read every hot-seat branch, so T4 is
+    building: T4a the screen as it opens (the entry from the names, two to eight human records,
+    the list's filter, the rows, Back; exact against `adv-hotseat` and both panels), T4b the
+    presses (the handicap's, the flags' cycle, a hero another player holds, the name's press,
+    Begin's GENRLTXT 83 and 531; the other 17 shots of `adv-hotseat-rows` and `adv-hotseat-two`).
+
+The user, 2026-11-18 (M3 T4b's start; `CLT-Q144`, `CLT-Q145`; T4b kept whole):
+
+60. **The hot seat's handicap caption follows the player** (CLT-Q144 (b)): the original sets a
+    colour's handicap caption only at its press, so a player a flag moves keeps its handicap while
+    the rows keep the captions pressed there; the client's caption is the handicap of the record
+    holding the colour, the original's for the comparisons only. Built at T4b.
+61. **More names than colours: kept as is** (CLT-Q145 (c)): the hot seat lists every map two
+    humans may play (the original's), and the client's Begin refuses while a named player has no
+    colour (decision 22), so a map with fewer colours a human may play than names is listed but
+    never begun in the client's profile.
+
+The user, 2026-11-19 (M3 T5's start):
+
+62. **T5 cut in two**: the random map's tab is five functions still to read and 52 shots plus a
+    Begin to record, so T5a the tab drawn and its left presses (the toggle, the items, every
+    choice with its caps, the levels, the own record in the panel, CLT-Q115's size mark; exact
+    against `adv-random` from `tab` to `monsters-random`), T5b the rest (the right press and
+    hints, Show Random Maps, the tab toggled back with CLT-Q111's record, Begin after `tab-again`
+    recorded: a stub's message).
+
+The user, 2026-11-19 (M3 T5b's start and reading; T5b kept whole):
+
+63. **The random map's teams 1 and 2 taken 32 high** (CLT-Q146 (b), "fix if the button sprite is
+    actually that large": their frames are buttons drawn to their 32nd row): the client's profile
+    takes the mouse over the whole frame; the original's 24 rows for the comparisons only.
+64. **The list shown after a random map gives the game its selection** (CLT-Q147 (b)): the
+    client's list showing over a chosen random map, and the files' list back after Show Random
+    Maps, show the selected map whole (its description, conditions and flags), where the
+    original's keeps the random map's description or flags under the selection's name; the
+    original's for the comparisons only.
+
+The user, 2026-11-19 (M3 T6's start):
+
+65. **T6 kept whole** (offered: T6a the setup and the stub, T6b the loading bar; or the bar
+    first): one session and one pull request.
+
+The user, 2026-11-19 (M3 T7's start):
+
+66. **T7 kept whole** (offered: the closure now and M4's refinement in a later session; or the
+    reviews and fixes first, the replay, the archive and M4 later): one session, as M2 T8.
+67. **M3's review list accepted with the reviewers' changes, fixed in T7** (offered: bugs only,
+    or the fixes as M4's first task): items 1, 4 (into 12), 9, 13, 16, 20, 21 and 22 reworded,
+    Page Up's negative index and the list's ASCII fold added (`E27-archive.md`); the fixes of the
+    three reviews in T7: a row or name held while a box opens let go without its click, the list's
+    keys dropped under a held button (read: its own loop, 0x456341), a double press only on the
+    same map, Begin taking the open edit's name, CLT-Q93 (b) built (decision 13), a random map's
+    seats with the generate flag, the begin's guard on a computer-only colour, the window's
+    `begin` word refused, the stubs' marker, the stale comments; a file `h3_map::read` refuses
+    left out unlisted and the list's held keys unrecorded (M4's, its load mode's list).
+68. **The oddities the review found** (each as recommended but CLT-Q151): the description's
+    scroll kept while the map stays (CLT-Q148 (b)); Up and Down bring the page to the selection
+    first (CLT-Q149 (b)); a row takes the press over its whole width (CLT-Q150 (b)); a map's name
+    and description whole in the client's profile, the record's 60 and 300 bytes for the
+    comparisons (CLT-Q151 (b)); the advanced options' rows made again whenever the map given to
+    the game changes (CLT-Q152 (b)); a bonus kept across a map change, E10 told (CLT-Q153 (a)); the
+    random map's count above its cap copied (CLT-Q154 (a)). Built in T7.
+69. **M4 refined** (M4 T0 at M3 T7): M4 the screens around play but outside it, a new **M5 in
+    play** (the system options and the menu in play, Save from play, Restart, the end of a
+    scenario) refined once the shell hosts play (E24 M5), so decision 7's four milestones are five
+    (CLT-Q155 (a)); a save is the engine's adventure replay extended with the setup's choices (each
+    colour's human flag, town and hero pick: the adventure lane's format, its inbox told) and a
+    table of the client's own (the names, bonuses, handicaps, the turn's duration) (CLT-Q156 (a));
+    M4's task table as proposed (below).
+70. **T1 cut in two** (offered at its start: the dialog drawn and pressed, then Reset's question
+    and the scores file; or whole): T1a the dialog, both tabs, the buttons and keys, the rows from
+    `CampHigh.txt`'s defaults and the creatures' steps, exact against `scores-tabs`; T1b Reset's
+    question and the client's own scores file, exact against `scores-reset`. A score above the
+    creatures' table (32 767) shows the last pair's creature (CLT-Q157 (a); the original reads
+    past the table).
+71. **T3 cut in two** (the user, 2026-11-20, at its start: the adventure lane had not built the
+    format's extension of CLT-Q156 (a)): T3a the engine's adventure replay format v20 with the
+    setup's choices, built by this lane `cross-lane` with the user's consent (the adventure lane's
+    `h3-sim` `replay.rs` and `h3-files` format, its 104 golden replays; the AI and server lanes'
+    literals); T3b the client's own save file and a load, on top of it.
+72. **T4 cut in two** (the user, 2026-11-20, at its start, as offered): T4a the load mode's
+    reading and recordings (the harness and the docs, no client code; design §38), T4b the
+    client's load mode and saves exact against them.
+73. **T4b cut at Delete** (the user, 2026-11-20, at its start, as offered): T4b1 the load mode's
+    screen and the client's saves listed (the folder and the names, the map's header, the date,
+    the save's difficulty and rating), the keys and a held key's repeats, the sorts, Load's and a
+    disabled difficulty's popups, exact against `scn-load` up to `easy-pressed`; T4b2 Delete's
+    question and its end, the notice with no saves, Load's end at play's stub, exact against the
+    rest of `scn-load`, `scn-load-last` and `scn-load-none`.
+74. **T4b2 kept whole** (the user, 2026-11-20, at its start; offered: whole, or cut after
+    Delete).
+75. **T5 cut in two** (the user, 2026-11-21, at its start, as offered): T5a the hot-seat load's
+    reading and recordings (the harness and the docs, no client code; design §41), T5b the
+    client's hot-seat load and saves exact against them, its cut confirmed at its start.
+76. **T5b cut in two; a hot-seat load's names and its Random Map** (the user, 2026-11-21, at
+    T5b's start, as offered and recommended): T5b1 the hot seat's load mode from the Multiplayer
+    dialog, the list's filter, the panel's buttons and the flags' strip, the advanced options from
+    the save with the names placed, `h3-view save` for a hot seat, exact against `mp-load`,
+    `adv-load`'s screen, options and list shots and `adv-load-more`; T5b2 the presses that change
+    nothing, the flags' presses and the popups, exact against the rest of `adv-load`. CLT-Q160
+    (a): the names decide who is human after a hot-seat load, as the original's (the engine's
+    part, the humans changed over the loaded game, E24 M5's). CLT-Q161 (b): no Random Map button
+    in a load in the client's profile, the original's (shown, its press and key doing nothing)
+    for the comparisons only.
+77. **T6 cut in two** (the user, 2026-11-21, at T5b2's end; offered: the cut with T6a at once,
+    the cut with T6a in the next session, or T6 whole): T6a fresh reviewers by area (High Scores
+    and Credits; the save file and the single load; the hot-seat load), every recipe played again
+    under Wine against `kept/`, the reviewers' findings and M4's review list to the user; T6b the
+    user's answers and their fixes, M4 to the archive, the README's row, M5's refinement or its
+    prerequisites. T6a in the next session (the original files staged again).
+78. **T6 in one session; M4's review list accepted with the reviewers' changes; CLT-Q162 to
+    CLT-Q173** (the user, 2026-11-21: T6a and T6b in one session, then at T6a's end): items 7,
+    10, 19, 20, 38 and 41 changed as the reviewers proposed (36 superseded by 40), every finding
+    fixed in T6b but those on other lanes' paths (the replay's error wording and two comments of
+    `h3-files`, the `Replay` function of item 19, CLT-Q160 (a)'s and CLT-Q170 (a)'s hand-over:
+    the adventure and map-client lanes' inboxes); CLT-Q162 (b), Q163 (a), Q164 (b), Q165 (a),
+    Q166 (b), Q167 (a), Q168 (a), Q169 (b, built with M5's Save), Q170 (a, its hand-over built),
+    Q171 (a), Q172 (a); CLT-Q173: a save made under other rules or hash versions refused for now,
+    its reason told, the saves to be reworked later to be independent of the engine's version.

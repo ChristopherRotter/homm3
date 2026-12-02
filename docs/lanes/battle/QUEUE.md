@@ -12,44 +12,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
-- 2026-12-01 (the rmg lane, E14 T5e; **for your review with the ai lane**): since #1288 merged, `master`'s CI (a39bc45, run 46696750138) fails the ai lane's `h3-sim` test `the_env_plays_the_town_map_to_its_end_of_days` (`Played { undefended: 0, … won: 0, lost: 3 }`): #1288's battle fixes changed the played games' outcomes; the ai lane's inbox has it.
-- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61; ADR-0006 and ADR-0007 amended).
-  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "battle": hard CT-4 to CT-7; soft CT-8 to CT-15, CT-22,
-  CT-23, CT-26, CT-29, CT-32; ports CT-16 to CT-21, CT-24, CT-25, CT-27, CT-28, CT-30, CT-31 (O1
-  accepted: a port keeps SoD's tables, keyed by content key, and refuses content it has no row
-  for); §3 for the harvest; L1 (the Cannon). Fixed with your current work (Q60 decision 4).
-  (b) **`packs/README.md`** (yours): the setup's ranking (the tie-break by pack id holds only for
-  unranked independent packs), `options.toml` and the `[[switch]]` rows of `core.toml`
-  (`h3_pack::parse_options` and `h3-pack`'s module doc, `h3-content`'s `switches.rs`).
-  (c) **Scenario files:** `ranking` and `options` in `[scenario]` are taken out by
-  `h3-files::load_scenario` before `h3_pack_battle::parse_scenario`, which refuses unknown fields:
-  move them into `ScenarioDef`, so `h3-ffi` and the clients read such files too.
-  (d) **Profile-only compiles** (no ranking, no options): `h3-pack-battle::compile` and its
-  callers in `h3-cli` (`main.rs:228`, `adventure/mod.rs:56`, `:116`, `adventure/bench.rs:182`) and
-  `h3-ffi` (`scenario.rs:39`, `:90`, `:139`, `:151`): pass a `RulesetSetup` where a game needs
-  them; `h3-harvest`'s SoD compiles are right as they are (O1).
-  (e) **E11:** its T4 is ADR-0031 point 4 (the editions are switches with the variants `base`,
-  `ab`, `sod`, provided by those packs without toggles): point E11's T4 line there; the battle
-  part's `SwitchRegistry` (context `battle`) comes with the first switch, its subsumed flags
-  through `SwitchValues::effective_quirks`.
-
-Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
-
-- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3`, docs and two comments; **for your information; nothing to do**):
-  E31 T3c will add the original's building ids (0 to 43) to `h3-harvest`'s town writer
-  (`cross-lane`, the user's consent, AI-Q46): one harvested field per building in the packs'
-  `towns.toml`, which the town lane owns; the harvester's `--check` stays green with the packs
-  regenerated in the same pull request.
-- 2026-12-01 (the town lane, E09 T63, `town/e09-t62`, docs only; **for your planning; nothing to
-  do now**): E09 T66 (`cross-lane`) adds the town part v11's building roles (`visit_primary`,
-  `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover`, `necromancy`) and the
-  Pond's parameters (`docs/epics/E09-design.md` Part I §122) to the packs' `towns.toml`, and to the
-  harvest where it writes them.
-- 2026-12-01 (shared, E18's refinement, Q60; **yours, for E11**): E11's edition differences
-  (RoE, AB, SoD) become E18's **switches**, with variants `base`, `ab`, `sod` beside `hota` and
-  `era` (E18 decision 3). E11's T4 ADR draft folds into ADR-0031 (E18 T2); E11 builds its
-  differences as switches. Amend E11's epic (its T4 and "Scope") at its next session.
-
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
   Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;
@@ -61,3 +23,34 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   ambiguous class is the user's. ERA's wording: its `CHANGELOG.md` (the `game bug fixes
   extended.dll` entries), on the PC in `original-data/wog/era-2.304/` (read for facts only, E35
   decision 7). No deadline; before E35's increment 3.
+  **Prepared 2026-12-01 (119th session; ERA's `CHANGELOG.md` read, the user's answers):** each item
+  with ERA's wording (version), the engine and the next step.
+  (1) "fix for double damage for Ballista shots and 'Double Damage' skill like Death Knights"
+  (2.204): SoD and the engine add +100 % to the bonus sum (BAT-WAR-006, death blow: the base
+  damage doubled, the wiki's formula). **The user: an ERA rule, not a SoD bug** (as its luck
+  rewrite, 2.205): a battle switch with an `era` variant, built in E35; no `faithful` flag (the
+  wog lane told).
+  (2) "Fixed damage calculation for units with low defence" (2.153): the hook not located yet;
+  read it against BAT-DMG-002's staging (`installation.md` §7.10, Q-0005): if it is Q-0005's
+  staging, Q-0005's entry says ERA fixes it; else a new flag.
+  (3) "Fixed the active side of the battle during a counterattack in close combat" (2.200): SoD
+  keeps the acting side (+0x132C0) the attacker's during a retaliation; list its readers inside a
+  strike (the area handler's casting hero 0x5A4970, §7.13; others) and compare: the engine reads
+  each stack's own side, so it likely plays ERA's behaviour (a missing quirk).
+  (4) "backward movement for two-hex creatures" (2.300): to read (the hook's site, then the
+  engine's two-hex steps, BAT-MOV-*).
+  (5) "fixed saving of extra berserk round and defense on unit" (2.205; and later "Berserk cast as
+  a result of a retaliatory strike or shot will no longer reset at the end of its duration"): to
+  read against BAT-MAG-025.
+  (6) "fixed possibility of vampirism when attacking clones" (2.205): the engine drains from every
+  living target, a clone too, as SoD: a fix-optional flag (on in `faithful`), new
+  `BAT-QUIRK-31`; the registry is shared (a `shared/` PR first) and a flag re-hashes the faithful
+  replays' headers (`TRAPS.md`, "Packs, replays").
+  (7) clones in the battle's results: no changelog line (2.200 has "a bug with cloning monsters
+  when reaching the monster limit"); the survey's grouping likely comes from the plugin's hook
+  names (E35 survey §3.3): read its debug map (`original-data/wog/era-2.304/DebugMaps/`).
+  Next (the user: findings now, the build next session): the code reading of (2) to (5) and (7)
+  with `scripts/exe.py` and the plugin's map, then one checkpoint with the flags proposed, then a
+  `shared/` PR for the registry and the battle PR.
+
+Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

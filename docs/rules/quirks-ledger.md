@@ -475,6 +475,7 @@ Classes: `exploit-fix` (always fixed, never toggleable) · `preserve` (accepted,
 - Sources: original-data (`installation.md` §7.27), vcmi (`lib/battle/BattleInfo.cpp` 1.7.5, `BattleInfo::setupBattle`)
 - Flag: `quirk.battle.no_defender_ballista_at_fort` (registry position 25; E04c T9)
 - Defaults: faithful = on, strict-fixed = off
+- Engine's reach: every shooting war machine of the defender (the role the Ballista has, E18's CT-5); an extension's own (HotA's Cannon) is read at its build (L1).
 - Regression test: `crates/h3-battle/src/tests/sieges.rs`, `with_bat_quirk_23_a_town_with_a_fort_sets_up_no_ballista_for_its_defender` (both settings); the invariant properties mix it into half their games
 - Decided by / date: user, 2026-10-15 (E04c T9, BAT-Q48)
 

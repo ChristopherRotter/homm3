@@ -161,6 +161,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.pile_unguarded",
     "quirk.rmg.pile_guard_shift",
     "quirk.rmg.pile_way_in_other_zone",
+    "quirk.town.lighthouse_every_owner",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -595,6 +596,13 @@ pub const RMG_PILE_GUARD_SHIFT: QuirkFlag = QuirkFlag(71);
 /// by step 10 (E14 T5e).
 pub const RMG_PILE_WAY_IN_OTHER_ZONE: QuirkFlag = QuirkFlag(72);
 
+/// TWN-QUIRK-24 (T-30, E09 decision 241, registered at E09 T65; survey `E09-hero-buildings.md` §5,
+/// §14.1, batch TWN-7's TWN-7-6; design note §127): a hero's sea movement gains the Lighthouse's
+/// points for every town of the map with the Castle's Lighthouse built, whatever its owner (a
+/// neutral's and an enemy's too). Off: only its own player's towns count (VCMI's). Class
+/// `fix-optional`; read by the adventure's towns' sea points from E09 T68.
+pub const LIGHTHOUSE_EVERY_OWNER: QuirkFlag = QuirkFlag(73);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -637,7 +645,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 73);
+        assert_eq!(REGISTRY.len(), 74);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -668,6 +676,7 @@ mod tests {
                 "quirk.rmg.pile_unguarded",
                 "quirk.rmg.pile_guard_shift",
                 "quirk.rmg.pile_way_in_other_zone",
+                "quirk.town.lighthouse_every_owner",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -699,6 +708,7 @@ mod tests {
                 RMG_PILE_UNGUARDED,
                 RMG_PILE_GUARD_SHIFT,
                 RMG_PILE_WAY_IN_OTHER_ZONE,
+                LIGHTHOUSE_EVERY_OWNER,
             ]
             .map(Some)
         );
@@ -902,7 +912,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 73);
+        assert_eq!(REGISTRY.len(), 74);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -916,7 +926,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..73).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..74).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

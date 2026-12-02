@@ -12,6 +12,7 @@ description = "E09 T50 (the town epic's design note §97: the night's refill, TW
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-guild-36.h3m",
     "--workload",

@@ -1192,6 +1192,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                 },
             },
         },
+        G::PlayerHandedOver { player } => GameEvent::PlayerHandedOver { player: p(player) },
     }
 }
 
@@ -1856,6 +1857,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 why: EndReason::NoHumanLeft,
             },
         },
+        // E10 T6a (v94): the host's hand-over, public.
+        GameEvent::PlayerHandedOver { player: P0 },
     ]);
     events.extend(
         [
@@ -2227,8 +2230,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
-    // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`).
-    assert_eq!(distinct.len(), 61, "{distinct:?}");
+    // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
+    // `PlayerHandedOver`).
+    assert_eq!(distinct.len(), 62, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);
@@ -2255,6 +2259,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
         // E10 T4 (v92): public.
         "PlayerDefeated",
         "GameOver",
+        // E10 T6a (v94): public.
+        "PlayerHandedOver",
     ]
     .map(String::from)
     .into();
@@ -2373,7 +2379,10 @@ fn check_played(map: &[u8], seed: u64, steps: usize, met: &mut BTreeSet<String>)
     let rules = &*RULES;
     let m = h3_map::read(map, &h3_map::Limits::default()).unwrap();
     let setup = std::sync::Arc::new(h3_map::import(&m, rules).unwrap());
-    let mut env = AdventureEnv::new(rules.clone(), setup, seed, 28).unwrap();
+    // The fixtures' switch (E10 decision 26): the maps' players start without a town.
+    let mut env = AdventureEnv::new(rules.clone(), setup, seed, 28)
+        .unwrap()
+        .endless();
     let mut rng = Rng::for_stream(seed, StreamId::AGENT);
     let mut checked = 0;
     for step in 0..steps {

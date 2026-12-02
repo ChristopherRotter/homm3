@@ -18,6 +18,7 @@ use crate::pack::{
 use crate::params::{MAX_ROLL_LEVELS, RollTable};
 
 mod battlefields;
+mod machines;
 mod sieges;
 mod spells;
 

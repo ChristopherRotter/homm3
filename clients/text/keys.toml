@@ -4126,8 +4126,9 @@ id = "shell.stub.scenario"
 [[key]]
 id = "shell.stub.random-map"
 
-# E27 M3 T6: play's start after a begin (CLT-STUB-13, decision 44: until E24 M5 hosts the game),
-# over the main menu after the loading screen's fade; and the engine's refusal of the setup there.
+# E27 M3 T6: play's start where nothing hosts play (decision 44; the window plays a begun game
+# since E27's "Begin calls play"), over the main menu after the loading screen's fade; and the
+# engine's refusal of the setup there, or play's of the game.
 [[key]]
 id = "shell.stub.play"
 

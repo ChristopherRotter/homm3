@@ -1049,6 +1049,23 @@ fn the_harvested_flags_of_e09_increment_6() {
 }
 
 #[test]
+fn the_harvested_flag_of_e09_increment_7() {
+    // E09 T65: T-30's flag (`TWN-QUIRK-24`, batch TWN-7's TWN-7-6), on in `faithful` and off in
+    // `strict-fixed` with every expansion.
+    use h3_content::LIGHTHOUSE_EVERY_OWNER;
+    for packs in [
+        &[SOD_CORE, AB_CORE, BASE_CORE][..],
+        &[AB_CORE, BASE_CORE],
+        &[BASE_CORE],
+    ] {
+        for (profile, on) in [("base:faithful", true), ("base:strict-fixed", false)] {
+            let q = compile(packs, profile).unwrap().quirks();
+            assert_eq!(q.is_enabled(LIGHTHOUSE_EVERY_OWNER), on, "{profile}");
+        }
+    }
+}
+
+#[test]
 fn her_art_008_the_sod_combinations_cost_their_parts_sum() {
     // covers: HER-ART-008
     // E09 T55b (HER-ART-008; survey `E09-trades.md` §3.4): the twelve combinations name no cost in

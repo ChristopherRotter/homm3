@@ -15,9 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (the writer's main towns before E14 increment 7). Waiting elsewhere: `TWN-STUB-8` (the battle
   lane's inbox), `-13` (Visions' reach), `-2` (the victory conditions), `-16` (E10's loss
   condition), `-17` (increment 8), `-18` (E13).
-- **Open pull requests:** T65's **#1294** (`shared/e09-t65`, `cross-lane`; merge first) and T64's
-  **#1295** (`town/e09-t64`; the harness, the batch, the docs, four lanes' inbox notes); watch
-  both until they merge. `master`'s CI is red since #1288 in an `h3-sim` test (the AI lane's).
+- **Open pull requests:** T65's **#1294** (`shared/e09-t65`, `cross-lane`: the ADRs, the flag,
+  the re-hash; T64's #1295 merged 2026-12-01) and this note's follow-up (the bots' report in T65's
+  record); watch them until they merge. `master`'s CI is red since #1288 in an `h3-sim` test (the
+  AI lane's).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and

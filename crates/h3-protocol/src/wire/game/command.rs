@@ -86,6 +86,11 @@ pub enum SystemCommand {
         /// The battle's command.
         command: Command,
     },
+    /// Hands a human player's colour to the computer (GAM-END-008; E10 T6a, v93).
+    HandOver {
+        /// The player.
+        player: u8,
+    },
 }
 
 /// A command to a town (`h3_towns::TownCommand`).
@@ -744,6 +749,12 @@ pub enum GameReject {
     /// The game is over (`h3_game::GameCommandError::GameOver`, GAM-END-007; E10 T4, v92):
     /// every command and system command is refused.
     GameOver {},
+    /// A hand-over of a player that is not human (`h3_game::GameCommandError::NotHuman`,
+    /// GAM-END-008; E10 T6a, v93): a computer's colour, or one handed over already.
+    NotHuman {
+        /// The player.
+        player: u8,
+    },
 }
 
 /// Why a cast on the map was refused (`h3_game::MapCastError`, GAM-SPL-001; E08 T142a, v82), in

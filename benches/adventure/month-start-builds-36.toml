@@ -12,6 +12,7 @@ description = "E09 T29b (decision 97, the town epic's design note §47 and exit 
 args = [
     "adventure",
     "bench",
+    "--endless",
     "--map",
     "fixtures/maps/e09-builds-36.h3m",
     "--workload",
