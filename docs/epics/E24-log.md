@@ -4525,7 +4525,8 @@ during the setup's baseline (`master`'s green Clients run stood for it). Design 
   explored, the random monster on the fringe, an object the file does not hold; without the
   templates the monster keeps the file's picture and gets no word, as a start's),
   `a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s` (the draw's pictures, the
-  mouse-over's class and word).
+  mouse-over's class and word), `a_revealed_object_s_class_and_word_are_the_mouse_over_s`;
+  `h3map.py drawn`: the 56 situations and every sequence the same.
 - **Under Xvfb (the acceptance):** `judgement-day.window.txt` from the file (the first `wait`
   8 s on the fresh VM, a `shot` after Blue's day-3 walk; a scratch copy): the Royal Griffins'
   picture at the shroud's edge after the walk, as the next view's start draws it; the whole game

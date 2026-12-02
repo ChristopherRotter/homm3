@@ -104,6 +104,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   click leaves the bar empty with the item looked at last kept, so a pointer parked on that same
   item shows no text (`show_path`'s stills differed by the parked button's hint): a staging step
   that redraws moves the pointer over another item (`MINIMAP_POINT`) before parking again.
+- **The sandbox's disk fills** (M5 T9a: about 40 GB usable): the client workspace's debug target
+  (14 GB, half of it `incremental`), its coverage target (8.5 GB) and release build, with the
+  root's debug engine binaries for `drawn`, left `check.sh`'s coverage failing on "No space left
+  on device". After `drawn` delete the root's `target/debug`; before `check.sh` the client's
+  `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`).
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short
