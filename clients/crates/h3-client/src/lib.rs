@@ -17,7 +17,7 @@
 //! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79; a notice
-//!   each until M5 T2 and T4, `CLT-STUB-16`).
+//!   each until M5 T2 and T4, `CLT-STUB-17`).
 //!
 //! An adapter, not pure: it reads files and the archives, measures time, prints, runs threads and
 //! drives the window and the audio device through `h3-sdl`. Left out of the coverage gate as the

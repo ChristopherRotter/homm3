@@ -1059,7 +1059,7 @@ struct PlayNotices {
     loaded: MessageBox,
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
-    /// The texts of the dialogs play hosts until they are built (E27 M5 T1b, `CLT-STUB-16`):
+    /// The texts of the dialogs play hosts until they are built (E27 M5 T1b, `CLT-STUB-17`):
     /// `shell.stub.system-options` (until M5 T2), `shell.stub.save` (until T4).
     in_play: [String; 2],
 }

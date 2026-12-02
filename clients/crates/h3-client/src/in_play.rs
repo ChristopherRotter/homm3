@@ -3,7 +3,7 @@
 //!
 //! Until M5 T2 builds the system options and T4 Save's screen, each is the client's notice in
 //! its own words (`shell.stub.system-options`, `shell.stub.save`; a box of style 1 in the viewing
-//! player's colours, `CLT-STUB-16`): its OK (a click, Enter) closes it and play goes on. The
+//! player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and play goes on. The
 //! settings are the shell's, handed to play as they stand and read back after it (none changes
 //! yet: T2 writes them in the client's `settings.toml`).
 
@@ -62,7 +62,7 @@ impl<'d> InPlay<'d> {
                 .ok_or_else(|| format!("{name}: not loaded"))
         };
         let fonts = (font(&self.layout.font)?, font(&self.layout.caption_font)?);
-        // stub: CLT-STUB-16 (the system options and Save's screen in play a notice until M5 T2, T4)
+        // stub: CLT-STUB-17 (the system options and Save's screen in play a notice until M5 T2, T4)
         let laid = message::layout(
             self.layout,
             fonts,
@@ -185,7 +185,7 @@ mod tests {
 
     #[test]
     fn the_dialogs_in_play_are_the_client_s_notices_closed_by_their_ok() {
-        // E27 M5 T1b (CLT-STUB-16): each dialog play hosts is a notice in the viewer's colours,
+        // E27 M5 T1b (CLT-STUB-17): each dialog play hosts is a notice in the viewer's colours,
         // drawn over the map's screen; Enter or a click on its OK closes it back to the map. The
         // staged installation's archives (none: skipped).
         let install = install();
