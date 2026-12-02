@@ -4,15 +4,69 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decision 33 T8a's cut, the next 34; increment 1's design note `E10-design.md`). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 42 increment 2's (T8a, T8b), the next 43; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T8b — increment 2's design note, drafts and cut** (E10 decision 5)
+**E10 T9 — `shared/`: increment 2's draft applied** (round 2; design note `E10-design.md` §38)
 
-- The checkpoint's questions to the user (`ADV-Q66` on), the design note's increment 2 part in
-  `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
-  rounds with the exit criteria; the user's acceptance before the build.
-- **Inputs:** survey `docs/rules/surveys/E10-conditions.md` (T8a, 2026-12-02): its §9 (the
-  interfaces' sketch), §10 (the rule ids) and §11 (the eight questions).
+- The draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-2.md` applied to ADR-0017 (points
+  1, 8, 9, 10; the revision history's line dated) and deleted; `docs/03-domain.md`'s terms (a
+  victory condition, a loss condition, the standard victory, a goal met, the score);
+  `docs/06-security.md`'s lines (the conditions public with their ids, never a monster's index or
+  a tile; a met goal untold until the check; the score the viewer's own).
+- **Depends on:** T8b merged. **Status:** next.
+
+**E10 T10a — the conditions in the setup, the import and the state** (round 3; §22 to §25)
+
+- `GameSetup::victory`, `loss` (the game's types); `h3_map::import` resolves the tiles (map import
+  v31; a town condition naming no town refused; the census in `original_data`); the build's
+  settling (GAM-VIC-001, -002, -016; A-59 fixed, `ADV-QUIRK-63`; D-87, D-89), the hero's record,
+  the random monster's index checked; the state's conditions and latches (game state hash v44);
+  `GameObservation::conditions` and its wire (`h3-protocol`, `cross-lane`).
+- **Depends on:** T9 merged. **Status:** queued.
+
+**E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
+
+- First the callers of goals 1 and 2 pinned (`scripts/exe.py`; the original data staged); the
+  moments marked at the engine's sites, the outcome's `moments`; the human test (GAM-VIC-003,
+  `ADV-QUIRK-65`); goals 0, 1 (A-60 fixed, `ADV-QUIRK-64`), 2, 3, 4 (on a state given building
+  26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
+  of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
+  `homm3-bench-regression`); a replay per goal kind.
+- **Depends on:** T10a merged. **Status:** queued.
+
+**E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
+
+- Goals 5 (A-62 fixed, `ADV-QUIRK-66`), 6, 7 (the outcome's object), 10 (Town Portal's arrival);
+  losses 0 and 1 (`town_visit` 0x4AB179 read); `check_dismissal` refuses the loss's hero
+  (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
+  tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
+  the wire (`cross-lane`); a replay per event goal and loss.
+- **Depends on:** T10b1 merged. **Status:** queued.
+
+**E10 T10c — the score, the writer, the replays** (round 5; §32, §35)
+
+- `GameState::score` (GAM-SCO-001, -002; A-63 accepted, `ADV-QUIRK-67`), `grail_finder`
+  (`ADV-STUB-23`), `GameObservation::score` and its wire (`cross-lane`); `h3_map::writer` writes
+  the conditions, `h3-experiment`'s map spec with them (`cross-lane`, decision 42); the shipped
+  maps' end replays re-recorded where a condition changes their end, every golden replay rehashed
+  (skill `homm3-rerecord-replays`).
+- **Depends on:** T10b2 merged. **Status:** queued.
+
+**E10 T11 — batch GAM-2** (round 6; §37; needs the PC and the capture harness)
+
+- Rows GAM-2-1 to -9 and -11 (survey §8, design note §37), two runs each; GAM-2-10 the original's
+  half alone; scored, a row against its reading opening a fix task before the audit.
+- **Depends on:** T10c merged. **Status:** queued.
+
+**E10 T12 — the audit of increment 2** (round 7; §38)
+
+- Against §38's nine exit criteria with their evidence; ADR-0017 as built (`shared/`, with
+  `docs/06-security.md`); increment 2 closed (its scope, decisions 33 to 42 and on, tasks to
+  `E10-archive.md`; the README's E10 row, `shared/`); increment 3's survey (the starting bonus and
+  the handicap) queued.
+- **Depends on:** T11 scored. **Status:** queued.
+
+ht questions).
 - **Depends on:** T8a (done). **Status:** next.
 
 ## Inbox

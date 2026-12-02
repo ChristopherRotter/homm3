@@ -2902,3 +2902,14 @@ The inbox note acted upon (E10's decisions 1 and 6 now name E31):
   turn start ends the game (the movement changes follow it; `TRAPS.md`): keep, or move the end's
   events last (the user's call if the wire's order changes).
 - **Depends on:** T6 merged.
+
+## E10 T8b (moved 2026-12-02, done whole: `adventure/e10-t8b`, ADV-Q66, decisions 34 to 42; T9 to T12 queued)
+
+**E10 T8b — increment 2's design note, drafts and cut** (E10 decision 5)
+
+- The checkpoint's questions to the user (`ADV-Q66` on), the design note's increment 2 part in
+  `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
+  rounds with the exit criteria; the user's acceptance before the build.
+- **Inputs:** survey `docs/rules/surveys/E10-conditions.md` (T8a, 2026-12-02): its §9 (the
+  interfaces' sketch), §10 (the rule ids) and §11 (the eight questions).
+- **Depends on:** T8a (done). **Status:** next.
