@@ -443,7 +443,6 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
             .filter(|s| s.human)
             .map(|s| (s.colour, s.name.clone()))
             .collect(),
-        sample: None,
         timed: false,
         computers: false,
         framed: Some(0),

@@ -840,6 +840,24 @@ a path to any reachable tile with the day each step falls on (the adventure lane
 inbox); (b) the client searches itself (the costs a rules table: not wanted, M5 T0). **The user
 (2026-12-02): (a), asked of the adventure lane.** Meanwhile today's reach only. Blocks nothing.
 
+#### MCL-Q89 — The hand-over's wait for its sound after the cover's OK (E24 M5 T9b, the user's hand test)
+
+After a hot seat's "<name>'s turn." box the original runs `wait_for_sample` 0x59A4C0 on the
+cover's `NewWeek.wav` (5 759 ms): while Miles says the sample plays (`AIL_sample_status` 4), at
+most 4 000 ms by `timeGetTime`; no other test (design §5.42). The Wine recordings wait so (their
+status is the harness's hooks', the WAV's length on the virtual clock: an OK in its first 1 759 ms
+starts the turn 4 s later); the client lane's runs with no sound driver or the effects at 0 start
+at once (no sample). The user's run of the original on Windows started the turn at the OK at once
+(`m5-notes.txt` part 5); the reading finds nothing that would skip the wait with `NewWeek.wav`
+audible and an early OK, so either no sample played there (Sound Volume 0, no driver) or Windows'
+Miles reports it done early (not read: Miles' mixer). Options for play: (a) the turn starts in
+the OK's step always; (b) the code's rule: wait while play's own cover sound plays (none with its
+effects off or no audio device), at most 4 s; (c) 4 s always (play before T9b: neither). **Built
+(provisional): (a)**, the user's observation winning for play; the recorded `seat-*` sequences keep
+their wait (they are the Wine recordings). **Recommended:** (a), unless a re-check in the original
+(Sound Volume above 0, `NewWeek.wav` heard at the cover, OK pressed at once) shows a wait of about
+4 s: then (b). Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

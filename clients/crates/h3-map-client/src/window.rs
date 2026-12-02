@@ -293,9 +293,10 @@ pub(crate) trait Session {
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         None
     }
-    /// The cover's sound's and the turn's warning's lengths, ms, by `read` the first time play
-    /// asks (E24 M5 T8, F4, R4-7: kept for its later views; none: unknown).
-    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    /// The turn's warning's sound's length, ms, by `read` the first time play asks (E24 M5 T8,
+    /// F4, R4-7: kept for its later views; none: unknown). The cover's sound's is not asked:
+    /// play's hand-over does not wait for it (E24 M5 T9b, MCL-Q89).
+    fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
         read()
     }
     /// The screen chat's lines the view before left (MCL-Q70), each first drawn by the clock of
@@ -1085,33 +1086,24 @@ pub(crate) fn window(
             let (setup, heroes) =
                 paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
             ids = heroes;
-            // The cover's sound's and the warning's lengths from the installation (none: no wait,
-            // no warning's sound held), read once a play (E24 M5 T8, F4, R4-7: play keeps them),
-            // a failure a line of play's report.
-            let [cover, warning] = if s.seated().is_some() || s.clock().is_some() {
-                let names = [&tables.map.turn.cover, &tables.map.clock.sound];
-                s.samples(&mut || {
-                    let read = paint::sample_lengths(&options.install, names.map(String::as_str));
-                    let mut kept = [None; 2];
-                    for ((name, length), keep) in names.iter().zip(read).zip(&mut kept) {
-                        match length {
-                            Ok(ms) => *keep = Some(ms),
-                            Err(e) => lines.push(format!("sound {name}: {e}; its length unknown")),
-                        }
-                    }
-                    kept
+            // The warning's length from the installation (none: no warning's sound held), read
+            // once a play (E24 M5 T8, F4, R4-7: play keeps it), a failure a line of play's
+            // report. The cover's sound's is not read: play's hand-over starts the turn in its
+            // OK's step (E24 M5 T9b, MCL-Q89).
+            let warning = if s.clock().is_some() {
+                let name = &tables.map.clock.sound;
+                s.warning_sample(&mut || {
+                    paint::sample_length(&options.install, name)
+                        .map_err(|e| lines.push(format!("sound {name}: {e}; its length unknown")))
+                        .ok()
                 })
             } else {
-                [None; 2]
+                None
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
             if let Some(seated) = s.seated() {
-                let seated = paint::Seated {
-                    sample: cover,
-                    ..seated.clone()
-                };
-                setup.painter.play_seat(&mut setup.start, &seated)?;
+                setup.painter.play_seat(&mut setup.start, seated)?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
             // turn, the view shows its warnings and the expiry's box (the viewer's); a

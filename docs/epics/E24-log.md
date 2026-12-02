@@ -4532,3 +4532,23 @@ during the setup's baseline (`master`'s green Clients run stood for it). Design 
   picture at the shroud's edge after the walk, as the next view's start draws it; the whole game
   16 views, 2264 of 2264 frames read back exact, 2595 composed afresh the same, 2313 changes the
   headless loop's; the replay 128 commands, day 8, 0x4848a783813540f6 as before.
+
+### M5 T9b — the hand-over, the sounds and the review's changes (2026-12-02)
+
+On `map-client/e24-m5-t9b` from T9a's `master` (f824880). Worked in parts, one worker each; the
+user's notes `m5-notes.txt` parts 1, 4, 5, the review list and the client lane's inbox note (E27
+M5 T1c2, items (2) and (3)). Design §5.42.
+
+- **Part 1, the cover's wait and Move Hero under the first cover.** Read again: `wait_for_sample`
+  0x59A4C0, `sample_wait` 0x599EC0, the hand-over's call and Miles' `AIL_sample_status` (5.0e):
+  the wait tests only Miles' "playing" and a 4-s deadline by `timeGetTime`, so it differs between
+  Wine (the harness's hooks answer by the WAV's length) and Windows (Miles' mixer) only in that
+  answer; the user's immediate start on Windows is unexplained by the code (no sample, or Miles'
+  answer): MCL-Q89. Built: play starts the turn in the OK's step (`play_seat`'s `HandOver::sample`
+  none, `Seated::sample` gone, `Session::warning_sample` reading the warning's length alone); the
+  recordings keep their wait. Move hero: play's first cover drew it blank (no path), the
+  recordings' memory enabled; `Loop::hand_over` sets it enabled for the opening cover. Tests:
+  `the_game_s_start_covered_keeps_its_selection` (move hero enabled under the cover, blank after
+  the start, play's start without buttons),
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (the warning's length read once); the
+  nine recorded hand-overs replay as recorded.

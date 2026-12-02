@@ -1139,15 +1139,14 @@ pub fn for_situation<'a>(
     })
 }
 
-/// The map's water tiles in the art's order (E24 M4 T2d2: the timeline's [`Start::water`]).
 /// A hot seat's view in play as its host sees it (E24 M5 T5, design §5.31: `Painter::play_seat`):
-/// each human's colour and hot-seat name (none: the colour's), the cover's sound's length (none:
-/// no wait), the turns timed, a computer's turn since the human before, and the colour the
-/// frame's picture was last drawn in (the human before's view's; none: the viewer's).
+/// each human's colour and hot-seat name (none: the colour's), the turns timed, a computer's turn
+/// since the human before, and the colour the frame's picture was last drawn in (the human
+/// before's view's; none: the viewer's). No cover's sound's length: play's hand-over does not
+/// wait for it (E24 M5 T9b, MCL-Q89).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Seated {
     pub names: Vec<(u8, Option<String>)>,
-    pub sample: Option<u32>,
     pub timed: bool,
     pub computers: bool,
     pub framed: Option<u8>,
@@ -1264,8 +1263,8 @@ pub fn sample_length(install: &Path, name: &str) -> Result<u32, String> {
     length
 }
 
-/// The lengths of the samples `names` ([`sample_length`]'s), the sound archives read once (E24 M5
-/// T8, F4, R4-7: play's cover's and warning's sounds); each its own error.
+/// The lengths of the samples `names` ([`sample_length`]'s), the sound archives read once for
+/// all (E24 M5 T8, F4, R4-7); each its own error.
 pub fn sample_lengths<const N: usize>(
     install: &Path,
     names: [&str; N],
@@ -1927,11 +1926,14 @@ impl<'a> Painter<'a> {
     }
 
     /// A hot seat's view in play (E24 M5 T5, design §5.31, *provisional*): `seated`'s humans'
-    /// cover's boxes, the cover's sound's length and the clock ([`Start::seat`]); the view's first
-    /// turn covered, the game's start made covered where the record does not wait
-    /// ([`Painter::opening`]), a computer's turn since the human before told
-    /// ([`Cover::computers`]). The map's timed events' boxes are not shown in play
-    /// (`MCL-STUB-8`: the record's events not read; the map's texts not read in play).
+    /// cover's boxes and the clock ([`Start::seat`]); the view's first turn covered, the game's
+    /// start made covered where the record does not wait ([`Painter::opening`]), a computer's
+    /// turn since the human before told ([`Cover::computers`]). The turn starts in the cover's
+    /// OK's step: no wait for the cover's sound (E24 M5 T9b, design §5.42, *provisional*,
+    /// MCL-Q89: the user's run of the original on Windows starts at once; the recordings under
+    /// Wine wait as `wait_for_sample` 0x59A4C0 reads). The map's timed events' boxes are not
+    /// shown in play (`MCL-STUB-8`: the record's events not read; the map's texts not read in
+    /// play).
     ///
     /// # Errors
     /// A box that does not lay out.
@@ -1947,7 +1949,7 @@ impl<'a> Painter<'a> {
             .collect::<Result<Vec<_>, String>>()?;
         start.seat = Some(HandOver {
             boxes,
-            sample: seated.sample,
+            sample: None,
             timed: seated.timed,
             framed: seated.framed,
         });

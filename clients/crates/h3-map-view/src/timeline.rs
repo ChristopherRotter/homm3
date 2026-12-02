@@ -1644,7 +1644,8 @@ pub struct HandOver {
     pub boxes: Boxes,
     /// The cover's sound's length, ms ([`TurnArt::cover`]): the start waits for its end after
     /// the box's OK, at most [`TurnArt::wait`]; none, no wait (a run without sound: the
-    /// original's `wait_for_sample` waits for nothing without its driver).
+    /// original's `wait_for_sample` waits for nothing without its driver; play: E24 M5 T9b,
+    /// *provisional*, MCL-Q89, the user's run on Windows starting the turn at the OK).
     pub sample: Option<u32>,
     /// The turns are timed: the turn's clock runs from each human's start to its turn's end
     /// (`turn_timer_start` 0x4C78F0; the timeline's `timer` lines, the clock itself §5.32's).

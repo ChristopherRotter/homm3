@@ -5,12 +5,13 @@
 //! the view drawn unexplored from the map's corner with the date's window asked (built when
 //! another shows, MCL-Q74), the lists empty, the resource bar blank but the date, the shield;
 //! then the box (GENRLTXT 14 with the human's name, its crest), whose OK waits for the cover's
-//! sound (`wait_for_sample` 0x59A4C0: at most [`TurnArt::wait`], none without sound); then the
+//! sound (`wait_for_sample` 0x59A4C0: at most [`TurnArt::wait`], none without sound, none in play:
+//! MCL-Q89, [`super::HandOver::sample`]); then the
 //! minimap drawn over the shield, four buttons enabled, the clock started, the timed events'
 //! boxes over the covered picture (MCL-Q71) and the turn's start ([`Loop::day_start`]), its
 //! date's window built once more than a day's (MCL-Q72: recorded). The game's first turn
 //! (a [`NextTurn::first`] made of the live part, [`super::Cover::opening`]) is covered so too, its
-//! kingdom and selection kept.
+//! kingdom and selection kept, move hero drawn enabled under it (E24 M5 T9b).
 //!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
@@ -48,6 +49,13 @@ impl Loop {
             self.player = next.turn.player;
             (self.hero, self.index, self.selected_id) = (None, None, None);
             self.drawn.computer = cover.computers;
+        } else {
+            // The game's start (E24 M5 T9b, design §5.42): move hero as the adventure dialog was
+            // built, enabled, whatever the selection's path (recorded: `seat-start`'s live part
+            // reads 1 under the cover, the client lane's `end-score-press` draws the horseman
+            // there); the start's choice of the hero (0x4CCAB4, `make_hero_path` from 0x417FE2)
+            // sets it from the path.
+            self.buttons.move_hero = true;
         }
         // (2) the input queue emptied; (3) the new player shown; the turn's clock stopped at the
         // turn's end (0x4C708B).

@@ -315,7 +315,6 @@ fn played(
         let colour = hot.seat(player).map_or(0, |s| s.colour);
         let seated = (humans.len() > 1).then(|| Seated {
             names: humans.clone(),
-            sample: None,
             timed: limit.is_some(),
             computers: computers_between(hot.seats(), last, player),
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
@@ -438,9 +437,9 @@ struct Kept {
     held: u64,
     /// The chat's lines, oldest first.
     chat: Vec<(Warning, Option<u64>)>,
-    /// The cover's sound's and the warning's lengths once read (E24 M5 T8, F4, R4-7:
-    /// [`window::Session::samples`]).
-    samples: Option<[Option<u32>; 2]>,
+    /// The warning's sound's length once read (E24 M5 T8, F4, R4-7:
+    /// [`window::Session::warning_sample`]).
+    warning: Option<Option<u32>>,
     /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
     /// none without the host's dialogs.
     settings: Option<Settings>,
@@ -585,8 +584,8 @@ impl window::Session for Viewed<'_, '_> {
         self.limit.map(|limit| (limit, left))
     }
 
-    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
-        *self.kept.samples.get_or_insert_with(read)
+    fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
+        *self.kept.warning.get_or_insert_with(read)
     }
 
     fn chat(&mut self, now: u64) -> Vec<ChatLine> {
@@ -1765,8 +1764,8 @@ pub(crate) mod tests {
         // E24 M5 T8 (F4, R4-1; MCL-Q73, MCL-Q76): a hot seat's view down to one human (Red, its
         // computer Blue), one-minute turns: Red's End Turn at 10 s is its next day in place,
         // covered; the session's clock held from it to the timer's start after the cover (10 s
-        // on), so the day runs out a minute after that start, not after the End Turn. The sound
-        // samples' lengths read once a play, kept for the next view (R4-7).
+        // on), so the day runs out a minute after that start, not after the End Turn. The
+        // warning's sound's length read once a play, kept for the next view (R4-7).
         use crate::window::Session as _;
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("lone-cover", TWO);
@@ -1788,10 +1787,10 @@ pub(crate) mod tests {
         {
             let mut read = || {
                 reads += 1;
-                [Some(5_759), None]
+                Some(921)
             };
-            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
-            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
+            assert_eq!(view.warning_sample(&mut read), Some(921));
+            assert_eq!(view.warning_sample(&mut read), Some(921));
         }
         assert_eq!(reads, 1);
     }

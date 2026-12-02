@@ -605,10 +605,15 @@ fn the_game_s_start_covered_keeps_its_selection() {
         seat.sample = None;
         seat.framed = Some(5);
     }
+    // Move hero as play's start gives it (no path: blank; E24 M5 T9b).
+    start.buttons = None;
+    assert!(start.path.is_empty());
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     let s = l.state(0);
     // The frame's picture in the colours the human before's view drew it (play's).
     assert_eq!(s.drawn.cover.map(|c| c.frame), Some(5));
+    // Move hero drawn enabled under the game's start's cover, as the dialog was built.
+    assert!(s.buttons.move_hero);
     assert!(s.drawn.message.is_some());
     assert_eq!((s.player, s.shown), (0, Some(0)));
     assert!(s.hero.is_some() && s.points.is_some());
@@ -618,6 +623,8 @@ fn the_game_s_start_covered_keeps_its_selection() {
     let s = l.state(2);
     assert!(s.drawn.cover.is_none() && s.drawn.message.is_none());
     assert_eq!((s.cursor.kind, s.hero), (CURSOR_TYPE, start.hero));
+    // The start's choice of the hero sets it from the path: none, blank.
+    assert!(!s.buttons.move_hero);
 }
 
 #[test]

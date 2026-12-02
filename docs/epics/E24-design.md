@@ -6567,3 +6567,47 @@ decided it.
 - **Not here:** the walk's reveal step by step and its stop (MCL-Q87, MCL-Q39, `MCL-STUB-24`); a
   random artifact's or dwelling's picture (`MCL-STUB-1`); a fringe object's other facts for the
   mouse-over (its armies and visits, as a start's).
+
+### 5.42 The hand-over, the sounds and the review's changes (M5 T9b)
+
+The user's hand test of the M5 kit (`clients/out/win/m5-notes.txt`, parts 1, 4 and 5; part 5 the
+original on Windows) and the review list (2026-12-02); the client lane's inbox note of E27 M5
+T1c2 (its items (2) and (3)).
+
+**The cover's wait after its OK** (§5.31's "After OK"; the user: play's map stayed covered until
+`NewWeek.wav` ended, the original on Windows "starts the player's turn at once without delay").
+- **Read again:** `wait_for_sample` 0x59A4C0 and `sample_wait` 0x599EC0 whole, the hand-over's
+  call (0x4CA8D7 to 0x4CA999: `play_sound_file` 0x59A470 returns the WAV in eax, the handle in
+  edx), `play_sample` 0x59A210's tests, and Miles' own `AIL_sample_status` (the installation's
+  `MSS32.DLL` 5.0e, 0x21004460 to 0x2100F3A0: the sample's +8, which its mixer sets). The wait's
+  deadline is `timeGetTime` plus 4 000 at its entry; with a handle, the sound on and the driver, it
+  loops while `AIL_sample_status` is 4 and the clock is short of it, pumping the messages and the
+  tick; then the sample ended. Nothing else is tested (no setting, no game type). A handle exists
+  only when `play_sample` started one: none without the driver or at the effects' volume 0
+  (0x59A24B), so no wait (the client lane's runs).
+- **Why Wine waits:** under the harness the status is `xdd.dll`'s hooks' (the WAV's frames at its
+  rate on the virtual clock, 5 759 ms), so the recordings wait as read. On Windows Miles answers
+  from its mixer, and the code waits for it the same way: a start in the OK's step there means no
+  sample played at the OK (Sound Volume 0, no driver, or an OK after the sound's end). The reading
+  finds nothing that skips the wait with `NewWeek.wav` audible and an early OK; a recording cannot
+  settle it (the harness answers the status itself): MCL-Q89.
+- **Built** (*provisional*, MCL-Q89 (a): the user's observation wins for play): play's hand-over
+  starts the turn in its OK's step. `Painter::play_seat` gives `HandOver::sample` none, so the
+  view's `covered_ok` (and a defended battle's `defend_ok`, the same cover) does not wait;
+  `Seated::sample` is gone, and play reads only the warning's length (`Session::warning_sample`,
+  was `samples`). The recorded sequences keep their wait: a recording's sound run gives the
+  sample's length (`paint`'s replay), play none. That is the switch, and the `seat-*` sequences
+  replay as recorded.
+
+**Move Hero under the game's first cover** (the client lane's `end-score-press`, `turn`: the
+horseman drawn enabled under the cover, blank once the map shows; play drew it blank).
+- **Why play differed:** a recording's live part holds move hero's state from memory
+  (`seat-start`: `buttons = [1, 1]` under the cover, 0 at the start at 4 560). Play's start from a
+  record has none, so `Buttons::of` gives the selected hero without a path: blank.
+- **The original** (inferred, the dialog's build not read): move hero stands as the adventure
+  dialog was built, enabled, until the first turn's start chooses the hero (0x4CCAB4;
+  `make_hero_path` from 0x417FE2 disables it without a path, §4.1). In a hot seat the cover comes
+  before that start (0x40769D), so the horseman shows under it (`seat-start`; `end-score-press`).
+- **Built:** `Loop::hand_over` sets move hero enabled for the opening cover (`Cover::opening`);
+  the start sets it from the path as before. `seat-start`'s replay is unchanged (its memory says 1
+  already).
