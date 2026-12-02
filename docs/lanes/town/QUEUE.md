@@ -35,6 +35,8 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T8b, `adventure/e10-t8b`, docs only; **for your planning: E09 increment 8**): E10's increment 2 (the scenario's conditions, design note `docs/epics/E10-design.md` §22 to §39) builds the Grail goal now (goal 4, GAM-VIC-008: a town of the current player's team with building 26) and tests it at the turn's end and at every building built (the game's dispatch of your build, a `Built(26)` moment; nothing in your files). Your increment 8's Grail then meets it with no change on this side. The won game's score has +25 for the human who **dug the Grail up** (D-88): its `GameState` field (`grail_finder`) is built by E10 T10c and never set (`ADV-STUB-23`, epic E09): your dig sets it for a human current player. Also: E10 T10b2 lifts your `TWN-STUB-16` in `town/leave.rs` (`check_dismissal` refuses the loss's hero, `cross-lane` with the user's consent, E10 decision 40) and tells this inbox at its start.
+
 - 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` under E10 decision 17;
   **for your review; nothing to act on**): E10's increment 1 closed by its audit. One test added in
   your `crates/h3-game/src/town/tests/market/ally.rs`:

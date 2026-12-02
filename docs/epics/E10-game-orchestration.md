@@ -1,6 +1,6 @@
 # E10 — Game orchestration: teams, the scenario's conditions and its end
 
-Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7; its scope, decisions 8–32 and tasks in `E10-archive.md`, its design note in `E10-design.md`); increment 2's survey **T8a** done (2026-12-02, `docs/rules/surveys/E10-conditions.md`); **next:** **T8b** (the design note, the drafts, the cut; the checkpoint), `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
+Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7; its scope, decisions 8–32 and tasks in `E10-archive.md`, its design note in `E10-design.md`); increment 2's survey **T8a** and its checkpoint **T8b** done (2026-12-02: `docs/rules/surveys/E10-conditions.md`; ADV-Q66, the design note `E10-design.md` §22 to §39, the ADR-0017 draft, the cut); **next:** **T9** (`shared/`: the draft applied), then the build T10a to T10c, batch GAM-2 (T11) and the audit (T12), `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
 
 ## Goal
 
@@ -21,6 +21,15 @@ A game played to its end as the original plays it: the map's alliances, the play
 Decisions 8 to 32 were increment 1's: `E10-archive.md` (cited as "E10 decision N"). The decisions from 33 on go here.
 
 33. **T8a's cut: whole** (the user, 2026-12-02, at T8a's start after the reading was measured: about 5.4 KB of unread code in ten functions, the census of the 160 maps, VCMI and the wiki). Not chosen: two parts, the original first and our side next (recommended); two parts, the score first.
+34. **T8b whole** (the user, 2026-12-02, at T8b's start; ADV-Q66): the checkpoint, the design note, the draft and the cut in one session and one pull request. Not chosen: the answers alone first.
+35. **The cut: the setup, then the tests and the verdict, then the score** (recommended): the conditions in `GameSetup`, the import's tiles and the build's settling; the goals' and losses' tests, the verdict and the reasons on the wire; the score, the stubs and the writer for the batch; then batch GAM-2 and the audit (design note §38). Not chosen: the score first.
+36. **The moments: the original's** (the user; not the recommendation): each goal and loss is tested only where the original calls its test (survey §1.3), for the current player, and latched until the check (design note §26). Not chosen: every goal tested at every check (recommended: simpler; a goal reached and lost again between two of the original's moments would win).
+37. **A-60 fixed** (recommended; D-86): the creatures goal counts each army once, a garrison hero's as the hero's and a town's garrison only without one (`ADV-QUIRK-64`). Not chosen: the original's double count.
+38. **A-62 fixed** (recommended): the hero goal counts for the winner's team when it holds a human (VCMI's rule), a computer's or a monster's defeat of the hero never (`ADV-QUIRK-66`). Not chosen: the original's viewing team.
+39. **The other readings as recommended:** D-85 (the Lighthouses in the mines goal) and D-89 (the town and hero losses dropped at the start when two or more teams hold a human) the original's; A-59 fixed (`ADV-QUIRK-63`); A-61 and A-63 accepted (`ADV-QUIRK-65`, `-67`). Not chosen: D-85 and D-89 as VCMI.
+40. **`TWN-STUB-16` lifted here** (recommended), `cross-lane` in the town lane's `town/leave.rs` with the user's consent: the hero the loss names is not dismissed. Not chosen: the town lane's inbox.
+41. **The Grail goal built now** (recommended): its test built and tested on a state holding building 26, met in play once E09's increment 8 builds the Grail; the score's Grail bonus waits for its dig (`ADV-STUB-23`). Not chosen: the goal left to E09's increment 8 with a stub.
+42. **The note, the draft and the cut as written** (the user after the note, ADV-Q66's last round): design note §22 to §39, the draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-2.md` (points 1, 8, 9, 10), the agent's calls, and `h3-experiment`'s map spec changed `cross-lane` in T10c for batch GAM-2. Not chosen: without the experiment's change; reading first.
 
 ## Closed increments
 
@@ -33,7 +42,8 @@ Their scope, decisions and task lists are in `E10-archive.md` (cited as "E10 dec
 ## Increment 2: tasks
 
 - **T8a done** (2026-12-02): the survey `docs/rules/surveys/E10-conditions.md` (the record and its read, the start's settling, each goal's and loss's test, the census, the score's float step, the objects' ids, `TWN-STUB-16` and `ADV-STUB-9`, VCMI and the wiki, D-85 to D-90, A-59 to A-63, batch GAM-2's plan, the interfaces' sketch, T8b's eight questions); record in `E10-log.md`.
-- **Next:** **T8b** (the design note, the ADR drafts and the cut; the checkpoint), `docs/lanes/adventure/QUEUE.md`.
+- **T8b done** (2026-12-02): the checkpoint ADV-Q66 (decisions 34 to 42), the design note `E10-design.md` §22 to §39 (the conditions in the setup and the state, the original's moments, the goals' and losses' tests, the verdict, the score, batch GAM-2 with row 11, the cut and nine exit criteria), the draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-2.md`; record in `E10-log.md`.
+- **Next** (design note §38): **T9** (`shared/`: the draft applied, the glossary, `docs/06-security.md`); **T10a** (the setup, the import, the settling, the state); **T10b1** (the moments, the goals of a state, the verdict) and **T10b2** (the goals of an event, the losses, the dismissal, `cross-lane`); **T10c** (the score, the writer, the replays); **T11** (batch GAM-2); **T12** (the audit). `docs/lanes/adventure/QUEUE.md`.
 
 ## Increments (sketch; the cut of each decided at its refinement, as E08 decision 48)
 
