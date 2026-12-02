@@ -32,9 +32,14 @@ impl AdventureState {
     /// ([`town_stables`]) whose week mark the hero does not hold, the hero on the map or in a
     /// town's garrison. The legal listing's test of an opening.
     pub fn takes_town_stables(&self, part: &AdventureRuleset, hero: HeroId) -> bool {
+        town_stables(part).is_some_and(|(ty, _)| self.takes_stables_of(hero, ty))
+    }
+
+    /// Whether `hero`, on the map or in a town's garrison, does not hold the week mark of the
+    /// Stables type `ty`.
+    fn takes_stables_of(&self, hero: HeroId, ty: ObjectTypeId) -> bool {
         (self.hero(hero).is_some() || self.garrisoned(hero).is_some())
-            && town_stables(part)
-                .is_some_and(|(ty, _)| self.visit_marks(hero).timed().binary_search(&ty).is_err())
+            && self.visit_marks(hero).timed().binary_search(&ty).is_err()
     }
 
     /// A town's Stables to `hero` (TWN-STB-001; the town epic's design note §124; survey
@@ -49,10 +54,8 @@ impl AdventureState {
     /// `MovementChanged` and `TimedMarkChanged` tell its owner ([`crate::OwnHeroes`]).
     // rule: TWN-STB-001
     pub fn give_town_stables(&mut self, part: &AdventureRuleset, hero: HeroId) -> bool {
-        if !self.takes_town_stables(part, hero) {
-            return false;
-        }
-        let Some((ty, points)) = town_stables(part) else {
+        let stables = town_stables(part).filter(|&(ty, _)| self.takes_stables_of(hero, ty));
+        let Some((ty, points)) = stables else {
             return false;
         };
         self.change_marks(hero, |marks| marks.add_timed(ty));
