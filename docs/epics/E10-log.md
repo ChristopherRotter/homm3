@@ -852,6 +852,10 @@ the server lane's `h3-server/src/tests/record.rs` literals (the user's consent).
   +16, the drop +3); inside the existing `Calendar` block (static facts, `None` on a map without
   events, E09 T18c's precedent) 0: `fork-xl-144` equal to `master`'s 389 600 024. Kept there, no
   baseline re-set; the hash encoding unchanged (the replays as rehashed). The trap in `TRAPS.md`.
+- **Verify** (`--scope adventure --with-original-data`, after the `Calendar` block): every step
+  but `check-lane` (`--cross-lane` ok); coverage 2 001 s; determinism; bench-check inside its gate
+  (the XL forks at `master`'s +1.69 % to +1.70 %); original-data (the census above). `cargo check
+  --workspace --all-targets`, clippy and fmt clean.
 - **Found, not this task's:** `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed on a random
   case (other guild slots under another seed) that fails the same on `master`'s code: the case
   left uncommitted, the lane's inbox has it.
