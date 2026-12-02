@@ -766,6 +766,7 @@ fn town_rules() -> GameRuleset {
         key: "upgraded".into(),
         name: "Upgraded".into(),
         slot: Some(37),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

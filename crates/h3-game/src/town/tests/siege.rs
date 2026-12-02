@@ -71,6 +71,7 @@ fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         key: "defender".into(),
         name: "Building".into(),
         slot: Some(DEFENDER_SLOT),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

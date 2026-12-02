@@ -6,7 +6,8 @@
 # Gameplay data and names only (OPEN-QUESTIONS Q13); sources: docs/formats/installation.md
 # 7.61, docs/rules/surveys/E09-towns.md 16, E09-construction.md 5 and 6, E09-guild.md 2
 # (the guild weights, docs/epics/E09-design.md 83), E09-trades.md 4 and 7.5 (the war
-# machines and the Transformer, design 102); format: crates/h3-pack-towns.
+# machines and the Transformer, design 102), E09-hero-buildings.md 2 to 7 (the buildings
+# for heroes and the map, design 122); format: crates/h3-pack-towns.
 
 [town_params]
 gold = "gold"
@@ -39,6 +40,8 @@ university_skills = ["fire_magic", "air_magic", "water_magic", "earth_magic"]
 university_price = { gold = 2000 }
 transformer_into = "skeleton"
 transformer_dragons_into = "bone_dragon"
+pond_resources = ["mercury", "sulfur", "crystal", "gems"]
+pond_amount = [1, 4]
 
 [town_transformer]
 dragons = ["green_dragon", "gold_dragon", "red_dragon", "black_dragon", "hydra", "chaos_hydra"]
@@ -136,6 +139,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -143,6 +147,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -152,6 +157,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -161,6 +167,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -170,6 +177,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -178,6 +186,7 @@ creatures = [
   key = "shipyard"
   name = "Shipyard"
   slot = 16
+  original_id = 6
   cost = { wood = 20, gold = 2000 }
   shipyard = true
 
@@ -185,6 +194,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -192,6 +202,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -201,6 +212,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -209,6 +221,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -216,6 +229,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -225,6 +239,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "blacksmith", "mage_guild_level_1", "marketplace"]
   cost = { gold = 5000 }
@@ -234,6 +249,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -243,6 +259,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -250,6 +267,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -258,6 +276,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "ballista"
 
@@ -265,13 +284,16 @@ creatures = [
   key = "lighthouse"
   name = "Lighthouse"
   slot = 18
+  original_id = 17
   requires = ["shipyard"]
   cost = { ore = 10, gold = 2000 }
+  lighthouse = true
 
   [[town.building]]
   key = "griffin_bastion"
   name = "Griffin Bastion"
   slot = 30
+  original_id = 18
   supersedes = ["griffin_tower"]
   requires = ["griffin_tower"]
   cost = { gold = 1000 }
@@ -280,6 +302,7 @@ creatures = [
   [[town.building]]
   key = "upg_griffin_bastion"
   name = "Griffin Bastion"
+  original_id = 19
   supersedes = ["griffin_bastion", "upg_griffin_tower"]
   forbidden_with = "griffin_bastion"
   auto_with = ["griffin_bastion", "upg_griffin_tower"]
@@ -291,13 +314,16 @@ creatures = [
   key = "stables"
   name = "Stables"
   slot = 20
+  original_id = 21
   requires = ["barracks"]
   cost = { wood = 10, gold = 2000 }
+  stables = true
 
   [[town.building]]
   key = "brotherhood_of_the_sword"
   name = "Brotherhood of the Sword"
   slot = 19
+  original_id = 22
   supersedes = ["tavern"]
   requires = ["tavern"]
   cost = { wood = 5, gold = 500 }
@@ -308,12 +334,14 @@ creatures = [
   key = "colossus"
   name = "Colossus"
   slot = 17
+  original_id = 26
   grail = true
 
   [[town.building]]
   key = "guardhouse"
   name = "Guardhouse"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { ore = 10, gold = 500 }
   dwelling = [1, false]
@@ -322,6 +350,7 @@ creatures = [
   key = "archers_tower"
   name = "Archers' Tower"
   slot = 25
+  original_id = 31
   requires = ["guardhouse"]
   cost = { wood = 5, ore = 5, gold = 1000 }
   dwelling = [2, false]
@@ -330,6 +359,7 @@ creatures = [
   key = "griffin_tower"
   name = "Griffin Tower"
   slot = 28
+  original_id = 32
   requires = ["barracks"]
   cost = { ore = 5, gold = 1000 }
   dwelling = [3, false]
@@ -338,6 +368,7 @@ creatures = [
   key = "barracks"
   name = "Barracks"
   slot = 31
+  original_id = 33
   requires = ["guardhouse", "blacksmith"]
   cost = { ore = 5, gold = 2000 }
   dwelling = [4, false]
@@ -346,6 +377,7 @@ creatures = [
   key = "monastery"
   name = "Monastery"
   slot = 34
+  original_id = 34
   requires = ["barracks", "mage_guild_level_1"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 3000 }
   dwelling = [5, false]
@@ -354,6 +386,7 @@ creatures = [
   key = "training_grounds"
   name = "Training Grounds"
   slot = 37
+  original_id = 35
   requires = ["stables"]
   cost = { wood = 20, gold = 5000 }
   dwelling = [6, false]
@@ -362,6 +395,7 @@ creatures = [
   key = "portal_of_glory"
   name = "Portal of Glory"
   slot = 39
+  original_id = 36
   requires = ["monastery"]
   cost = { mercury = 10, sulfur = 10, crystal = 10, gems = 10, gold = 20000 }
   dwelling = [7, false]
@@ -370,6 +404,7 @@ creatures = [
   key = "upg_guardhouse"
   name = "Upg. Guardhouse"
   slot = 23
+  original_id = 37
   supersedes = ["guardhouse"]
   requires = ["guardhouse"]
   cost = { ore = 5, gold = 1000 }
@@ -379,6 +414,7 @@ creatures = [
   key = "upg_archers_tower"
   name = "Upg. Archers' Tower"
   slot = 26
+  original_id = 38
   supersedes = ["archers_tower"]
   requires = ["archers_tower"]
   cost = { wood = 5, ore = 5, gold = 1000 }
@@ -388,6 +424,7 @@ creatures = [
   key = "upg_griffin_tower"
   name = "Upg. Griffin Tower"
   slot = 29
+  original_id = 39
   supersedes = ["griffin_tower"]
   requires = ["griffin_tower"]
   cost = { ore = 5, gold = 1000 }
@@ -397,6 +434,7 @@ creatures = [
   key = "upg_barracks"
   name = "Upg. Barracks"
   slot = 32
+  original_id = 40
   supersedes = ["barracks"]
   requires = ["barracks"]
   cost = { ore = 5, crystal = 5, gold = 2000 }
@@ -406,6 +444,7 @@ creatures = [
   key = "upg_monastery"
   name = "Upg. Monastery"
   slot = 35
+  original_id = 41
   supersedes = ["monastery"]
   requires = ["monastery"]
   cost = { wood = 2, mercury = 2, ore = 2, sulfur = 2, crystal = 2, gems = 2, gold = 1000 }
@@ -415,6 +454,7 @@ creatures = [
   key = "upg_training_grounds"
   name = "Upg. Training Grounds"
   slot = 38
+  original_id = 42
   supersedes = ["training_grounds"]
   requires = ["training_grounds"]
   cost = { wood = 10, gold = 3000 }
@@ -424,6 +464,7 @@ creatures = [
   key = "upg_portal_of_glory"
   name = "Upg. Portal of Glory"
   slot = 40
+  original_id = 43
   supersedes = ["portal_of_glory"]
   requires = ["portal_of_glory"]
   cost = { mercury = 10, sulfur = 10, crystal = 10, gems = 10, gold = 20000 }
@@ -528,6 +569,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -535,6 +577,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -544,6 +587,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -553,6 +597,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -562,6 +607,7 @@ creatures = [
   key = "mage_guild_level_5"
   name = "Mage Guild Level 5"
   slot = 15
+  original_id = 4
   supersedes = ["mage_guild_level_4"]
   requires = ["mage_guild_level_4"]
   cost = { wood = 5, mercury = 10, ore = 5, sulfur = 10, crystal = 10, gems = 10, gold = 1000 }
@@ -571,6 +617,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -579,6 +626,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -586,6 +634,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -595,6 +644,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -603,6 +653,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -610,6 +661,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -619,6 +671,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "mage_guild_level_1", "blacksmith", "marketplace"]
   cost = { gold = 5000 }
@@ -628,6 +681,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -637,6 +691,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -644,6 +699,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -652,6 +708,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "first_aid_tent"
 
@@ -659,12 +716,15 @@ creatures = [
   key = "mystic_pond"
   name = "Mystic Pond"
   slot = 18
+  original_id = 17
   cost = { wood = 2, mercury = 2, ore = 2, sulfur = 2, crystal = 2, gems = 2, gold = 2000 }
+  pond = true
 
   [[town.building]]
   key = "miners_guild"
   name = "Miners' Guild"
   slot = 27
+  original_id = 18
   supersedes = ["dwarf_cottage"]
   requires = ["dwarf_cottage"]
   cost = { gold = 1000 }
@@ -673,6 +733,7 @@ creatures = [
   [[town.building]]
   key = "upg_miners_guild"
   name = "Miners' Guild"
+  original_id = 19
   supersedes = ["miners_guild", "upg_dwarf_cottage"]
   forbidden_with = "miners_guild"
   auto_with = ["miners_guild", "upg_dwarf_cottage"]
@@ -684,6 +745,7 @@ creatures = [
   key = "fountain_of_fortune"
   name = "Fountain of Fortune"
   slot = 19
+  original_id = 21
   supersedes = ["mystic_pond"]
   requires = ["mystic_pond"]
   cost = { crystal = 10, gold = 1500 }
@@ -693,13 +755,16 @@ creatures = [
   key = "treasury"
   name = "Treasury"
   slot = 20
+  original_id = 22
   requires = ["miners_guild"]
   cost = { wood = 5, ore = 10, gold = 5000 }
+  treasury = 10
 
   [[town.building]]
   key = "dendroid_saplings"
   name = "Dendroid Saplings"
   slot = 36
+  original_id = 24
   supersedes = ["dendroid_arches"]
   requires = ["dendroid_arches"]
   cost = { gold = 2000 }
@@ -708,6 +773,7 @@ creatures = [
   [[town.building]]
   key = "upg_dendroid_saplings"
   name = "Dendroid Saplings"
+  original_id = 25
   supersedes = ["dendroid_saplings", "upg_dendroid_arches"]
   forbidden_with = "dendroid_saplings"
   auto_with = ["dendroid_saplings", "upg_dendroid_arches"]
@@ -719,12 +785,14 @@ creatures = [
   key = "spirit_guardian"
   name = "Spirit Guardian"
   slot = 17
+  original_id = 26
   grail = true
 
   [[town.building]]
   key = "centaur_stables"
   name = "Centaur Stables"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 500 }
   dwelling = [1, false]
@@ -733,6 +801,7 @@ creatures = [
   key = "dwarf_cottage"
   name = "Dwarf Cottage"
   slot = 25
+  original_id = 31
   requires = ["centaur_stables"]
   cost = { wood = 5, gold = 1000 }
   dwelling = [2, false]
@@ -741,6 +810,7 @@ creatures = [
   key = "homestead"
   name = "Homestead"
   slot = 28
+  original_id = 32
   requires = ["centaur_stables"]
   cost = { wood = 10, gold = 1500 }
   dwelling = [3, false]
@@ -749,6 +819,7 @@ creatures = [
   key = "enchanted_spring"
   name = "Enchanted Spring"
   slot = 31
+  original_id = 33
   requires = ["homestead"]
   cost = { crystal = 10, gold = 2000 }
   dwelling = [4, false]
@@ -757,6 +828,7 @@ creatures = [
   key = "dendroid_arches"
   name = "Dendroid Arches"
   slot = 34
+  original_id = 34
   requires = ["homestead"]
   cost = { gold = 2500 }
   dwelling = [5, false]
@@ -765,6 +837,7 @@ creatures = [
   key = "unicorn_glade"
   name = "Unicorn Glade"
   slot = 37
+  original_id = 35
   requires = ["enchanted_spring", "dendroid_arches"]
   cost = { wood = 5, ore = 5, gems = 10, gold = 4000 }
   dwelling = [6, false]
@@ -773,6 +846,7 @@ creatures = [
   key = "dragon_cliffs"
   name = "Dragon Cliffs"
   slot = 39
+  original_id = 36
   requires = ["unicorn_glade", "mage_guild_level_2"]
   cost = { ore = 30, crystal = 20, gold = 10000 }
   dwelling = [7, false]
@@ -781,6 +855,7 @@ creatures = [
   key = "upg_centaur_stables"
   name = "Upg. Centaur Stables"
   slot = 23
+  original_id = 37
   supersedes = ["centaur_stables"]
   requires = ["centaur_stables"]
   cost = { wood = 5, gold = 1000 }
@@ -790,6 +865,7 @@ creatures = [
   key = "upg_dwarf_cottage"
   name = "Upg. Dwarf Cottage"
   slot = 26
+  original_id = 38
   supersedes = ["dwarf_cottage"]
   requires = ["dwarf_cottage"]
   cost = { wood = 5, gold = 1000 }
@@ -799,6 +875,7 @@ creatures = [
   key = "upg_homestead"
   name = "Upg. Homestead"
   slot = 29
+  original_id = 39
   supersedes = ["homestead"]
   requires = ["homestead"]
   cost = { wood = 10, gold = 1500 }
@@ -808,6 +885,7 @@ creatures = [
   key = "upg_enchanted_spring"
   name = "Upg. Enchanted Spring"
   slot = 32
+  original_id = 40
   supersedes = ["enchanted_spring"]
   requires = ["enchanted_spring"]
   cost = { crystal = 5, gold = 2000 }
@@ -817,6 +895,7 @@ creatures = [
   key = "upg_dendroid_arches"
   name = "Upg. Dendroid Arches"
   slot = 35
+  original_id = 41
   supersedes = ["dendroid_arches"]
   requires = ["dendroid_arches"]
   cost = { gold = 1500 }
@@ -826,6 +905,7 @@ creatures = [
   key = "upg_unicorn_glade"
   name = "Upg. Unicorn Glade"
   slot = 38
+  original_id = 42
   supersedes = ["unicorn_glade"]
   requires = ["unicorn_glade"]
   cost = { gems = 5, gold = 3000 }
@@ -835,6 +915,7 @@ creatures = [
   key = "upg_dragon_cliffs"
   name = "Upg. Dragon Cliffs"
   slot = 40
+  original_id = 43
   supersedes = ["dragon_cliffs"]
   requires = ["dragon_cliffs", "mage_guild_level_3"]
   cost = { ore = 30, crystal = 20, gold = 20000 }
@@ -941,6 +1022,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -948,6 +1030,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -957,6 +1040,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -966,6 +1050,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -975,6 +1060,7 @@ creatures = [
   key = "mage_guild_level_5"
   name = "Mage Guild Level 5"
   slot = 15
+  original_id = 4
   supersedes = ["mage_guild_level_4"]
   requires = ["mage_guild_level_4"]
   cost = { wood = 5, mercury = 10, ore = 5, sulfur = 10, crystal = 10, gems = 10, gold = 1000 }
@@ -984,6 +1070,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -992,6 +1079,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -999,6 +1087,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -1008,6 +1097,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -1016,6 +1106,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -1023,6 +1114,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -1032,6 +1124,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "marketplace", "blacksmith", "mage_guild_level_1"]
   cost = { gold = 5000 }
@@ -1041,6 +1134,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -1050,6 +1144,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -1057,6 +1152,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -1065,6 +1161,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "ammo_cart"
 
@@ -1072,6 +1169,7 @@ creatures = [
   key = "artifact_merchants"
   name = "Artifact Merchants"
   slot = 10
+  original_id = 17
   requires = ["marketplace"]
   cost = { gold = 10000 }
   artifact_merchants = true
@@ -1080,6 +1178,7 @@ creatures = [
   key = "sculptors_wings"
   name = "Sculptor's Wings"
   slot = 27
+  original_id = 18
   supersedes = ["parapet"]
   requires = ["parapet"]
   cost = { gold = 1000 }
@@ -1088,6 +1187,7 @@ creatures = [
   [[town.building]]
   key = "upg_sculptors_wings"
   name = "Sculptor's Wings"
+  original_id = 19
   supersedes = ["sculptors_wings", "upg_parapet"]
   forbidden_with = "sculptors_wings"
   auto_with = ["sculptors_wings", "upg_parapet"]
@@ -1099,6 +1199,7 @@ creatures = [
   key = "lookout_tower"
   name = "Lookout Tower"
   slot = 20
+  original_id = 21
   requires = ["fort"]
   cost = { wood = 5, gold = 1000 }
   reveal = 20
@@ -1107,6 +1208,7 @@ creatures = [
   key = "library"
   name = "Library"
   slot = 18
+  original_id = 22
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, crystal = 5, gems = 5, gold = 1500 }
   library = true
@@ -1115,13 +1217,16 @@ creatures = [
   key = "wall_of_knowledge"
   name = "Wall of Knowledge"
   slot = 19
+  original_id = 23
   requires = ["mage_guild_level_1"]
   cost = { ore = 5, gold = 1000 }
+  visit_primary = { amount = 1, skill = "knowledge" }
 
   [[town.building]]
   key = "skyship"
   name = "Skyship"
   slot = 17
+  original_id = 26
   grail = true
   defender = { mana = 150 }
   reveal = "all"
@@ -1130,6 +1235,7 @@ creatures = [
   key = "workshop"
   name = "Workshop"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 300 }
   dwelling = [1, false]
@@ -1138,6 +1244,7 @@ creatures = [
   key = "parapet"
   name = "Parapet"
   slot = 25
+  original_id = 31
   requires = ["workshop"]
   cost = { ore = 10, gold = 1000 }
   dwelling = [2, false]
@@ -1146,6 +1253,7 @@ creatures = [
   key = "golem_factory"
   name = "Golem Factory"
   slot = 28
+  original_id = 32
   requires = ["workshop"]
   cost = { wood = 5, ore = 5, gold = 2000 }
   dwelling = [3, false]
@@ -1154,6 +1262,7 @@ creatures = [
   key = "mage_tower"
   name = "Mage Tower"
   slot = 31
+  original_id = 33
   requires = ["parapet", "golem_factory", "mage_guild_level_1"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, crystal = 5, gems = 5, gold = 2500 }
   dwelling = [4, false]
@@ -1162,6 +1271,7 @@ creatures = [
   key = "altar_of_wishes"
   name = "Altar of Wishes"
   slot = 34
+  original_id = 34
   requires = ["mage_tower"]
   cost = { wood = 5, ore = 5, crystal = 6, gems = 6, gold = 3000 }
   dwelling = [5, false]
@@ -1170,6 +1280,7 @@ creatures = [
   key = "golden_pavilion"
   name = "Golden Pavilion"
   slot = 37
+  original_id = 35
   requires = ["mage_tower"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 4000 }
   dwelling = [6, false]
@@ -1178,6 +1289,7 @@ creatures = [
   key = "cloud_temple"
   name = "Cloud Temple"
   slot = 39
+  original_id = 36
   requires = ["altar_of_wishes", "golden_pavilion"]
   cost = { wood = 10, ore = 10, gems = 10, gold = 5000 }
   dwelling = [7, false]
@@ -1186,6 +1298,7 @@ creatures = [
   key = "upg_workshop"
   name = "Upg. Workshop"
   slot = 23
+  original_id = 37
   supersedes = ["workshop"]
   requires = ["workshop"]
   cost = { gold = 1000 }
@@ -1195,6 +1308,7 @@ creatures = [
   key = "upg_parapet"
   name = "Upg. Parapet"
   slot = 26
+  original_id = 38
   supersedes = ["parapet"]
   requires = ["parapet"]
   cost = { ore = 5, gold = 1500 }
@@ -1204,6 +1318,7 @@ creatures = [
   key = "upg_golem_factory"
   name = "Upg. Golem Factory"
   slot = 29
+  original_id = 39
   supersedes = ["golem_factory"]
   requires = ["golem_factory"]
   cost = { wood = 5, mercury = 5, ore = 5, gold = 2000 }
@@ -1213,6 +1328,7 @@ creatures = [
   key = "upg_mage_tower"
   name = "Upg. Mage Tower"
   slot = 32
+  original_id = 40
   supersedes = ["mage_tower"]
   requires = ["mage_tower", "library"]
   cost = { wood = 5, gold = 2000 }
@@ -1222,6 +1338,7 @@ creatures = [
   key = "upg_altar_of_wishes"
   name = "Upg. Altar of Wishes"
   slot = 35
+  original_id = 41
   supersedes = ["altar_of_wishes"]
   requires = ["altar_of_wishes"]
   cost = { wood = 5, gold = 2000 }
@@ -1231,6 +1348,7 @@ creatures = [
   key = "upg_golden_pavilion"
   name = "Upg. Golden Pavilion"
   slot = 38
+  original_id = 42
   supersedes = ["golden_pavilion"]
   requires = ["golden_pavilion"]
   cost = { mercury = 3, sulfur = 3, crystal = 3, gems = 3, gold = 3000 }
@@ -1240,6 +1358,7 @@ creatures = [
   key = "upg_cloud_temple"
   name = "Upg. Cloud Temple"
   slot = 40
+  original_id = 43
   supersedes = ["cloud_temple"]
   requires = ["cloud_temple"]
   cost = { wood = 5, ore = 5, gems = 30, gold = 25000 }
@@ -1343,6 +1462,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -1350,6 +1470,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -1359,6 +1480,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -1368,6 +1490,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -1377,6 +1500,7 @@ creatures = [
   key = "mage_guild_level_5"
   name = "Mage Guild Level 5"
   slot = 15
+  original_id = 4
   supersedes = ["mage_guild_level_4"]
   requires = ["mage_guild_level_4"]
   cost = { wood = 5, mercury = 10, ore = 5, sulfur = 10, crystal = 10, gems = 10, gold = 1000 }
@@ -1386,6 +1510,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -1394,6 +1519,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -1401,6 +1527,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -1410,6 +1537,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -1418,6 +1546,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -1425,6 +1554,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -1434,6 +1564,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "blacksmith", "marketplace", "mage_guild_level_1"]
   cost = { gold = 5000 }
@@ -1443,6 +1574,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -1452,6 +1584,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -1459,6 +1592,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -1467,6 +1601,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "ammo_cart"
 
@@ -1474,6 +1609,7 @@ creatures = [
   key = "birthing_pools"
   name = "Birthing Pools"
   slot = 24
+  original_id = 18
   supersedes = ["imp_crucible"]
   requires = ["imp_crucible"]
   cost = { gold = 1000 }
@@ -1482,6 +1618,7 @@ creatures = [
   [[town.building]]
   key = "upg_birthing_pools"
   name = "Birthing Pools"
+  original_id = 19
   supersedes = ["birthing_pools", "upg_imp_crucible"]
   forbidden_with = "birthing_pools"
   auto_with = ["birthing_pools", "upg_imp_crucible"]
@@ -1493,6 +1630,7 @@ creatures = [
   key = "brimstone_stormclouds"
   name = "Brimstone Stormclouds"
   slot = 18
+  original_id = 21
   requires = ["fort"]
   cost = { sulfur = 5, gold = 1000 }
   defender = { power = 2 }
@@ -1501,6 +1639,7 @@ creatures = [
   key = "castle_gate"
   name = "Castle Gate"
   slot = 19
+  original_id = 22
   requires = ["citadel"]
   cost = { wood = 5, ore = 5, gold = 10000 }
 
@@ -1508,13 +1647,16 @@ creatures = [
   key = "order_of_fire"
   name = "Order of Fire"
   slot = 20
+  original_id = 23
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, gold = 1000 }
+  visit_primary = { amount = 1, skill = "power" }
 
   [[town.building]]
   key = "cages"
   name = "Cages"
   slot = 30
+  original_id = 24
   supersedes = ["kennels"]
   requires = ["kennels"]
   cost = { gold = 1000 }
@@ -1523,6 +1665,7 @@ creatures = [
   [[town.building]]
   key = "upg_cages"
   name = "Cages"
+  original_id = 25
   supersedes = ["cages", "upg_kennels"]
   forbidden_with = "cages"
   auto_with = ["cages", "upg_kennels"]
@@ -1534,6 +1677,7 @@ creatures = [
   key = "deity_of_fire"
   name = "Deity of Fire"
   slot = 17
+  original_id = 26
   grail = true
   week_of = 1
 
@@ -1541,6 +1685,7 @@ creatures = [
   key = "imp_crucible"
   name = "Imp Crucible"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 300 }
   dwelling = [1, false]
@@ -1549,6 +1694,7 @@ creatures = [
   key = "hall_of_sins"
   name = "Hall of Sins"
   slot = 25
+  original_id = 31
   requires = ["imp_crucible"]
   cost = { ore = 5, gold = 1000 }
   dwelling = [2, false]
@@ -1557,6 +1703,7 @@ creatures = [
   key = "kennels"
   name = "Kennels"
   slot = 28
+  original_id = 32
   requires = ["imp_crucible"]
   cost = { wood = 10, gold = 1500 }
   dwelling = [3, false]
@@ -1565,6 +1712,7 @@ creatures = [
   key = "demon_gate"
   name = "Demon Gate"
   slot = 31
+  original_id = 33
   requires = ["hall_of_sins"]
   cost = { wood = 5, ore = 5, gold = 2000 }
   dwelling = [4, false]
@@ -1573,6 +1721,7 @@ creatures = [
   key = "hell_hole"
   name = "Hell Hole"
   slot = 34
+  original_id = 34
   requires = ["demon_gate"]
   cost = { gold = 3000 }
   dwelling = [5, false]
@@ -1581,6 +1730,7 @@ creatures = [
   key = "fire_lake"
   name = "Fire Lake"
   slot = 37
+  original_id = 35
   requires = ["demon_gate", "mage_guild_level_1"]
   cost = { mercury = 3, ore = 10, sulfur = 3, gems = 3, gold = 4000 }
   dwelling = [6, false]
@@ -1589,6 +1739,7 @@ creatures = [
   key = "forsaken_palace"
   name = "Forsaken Palace"
   slot = 39
+  original_id = 36
   requires = ["hell_hole", "fire_lake"]
   cost = { wood = 10, mercury = 20, ore = 10, gold = 15000 }
   dwelling = [7, false]
@@ -1597,6 +1748,7 @@ creatures = [
   key = "upg_imp_crucible"
   name = "Upg. Imp Crucible"
   slot = 23
+  original_id = 37
   supersedes = ["imp_crucible"]
   requires = ["imp_crucible"]
   cost = { gold = 1000 }
@@ -1606,6 +1758,7 @@ creatures = [
   key = "upg_hall_of_sins"
   name = "Upg. Hall of Sins"
   slot = 26
+  original_id = 38
   supersedes = ["hall_of_sins"]
   requires = ["hall_of_sins"]
   cost = { mercury = 5, gold = 1000 }
@@ -1615,6 +1768,7 @@ creatures = [
   key = "upg_kennels"
   name = "Upg. Kennels"
   slot = 29
+  original_id = 39
   supersedes = ["kennels"]
   requires = ["kennels"]
   cost = { sulfur = 5, gold = 1500 }
@@ -1624,6 +1778,7 @@ creatures = [
   key = "upg_demon_gate"
   name = "Upg. Demon Gate"
   slot = 32
+  original_id = 40
   supersedes = ["demon_gate"]
   requires = ["demon_gate"]
   cost = { wood = 5, ore = 5, gold = 2000 }
@@ -1633,6 +1788,7 @@ creatures = [
   key = "upg_hell_hole"
   name = "Upg. Hell Hole"
   slot = 35
+  original_id = 41
   supersedes = ["hell_hole"]
   requires = ["hell_hole", "mage_guild_level_2"]
   cost = { mercury = 5, sulfur = 5, gold = 3000 }
@@ -1642,6 +1798,7 @@ creatures = [
   key = "upg_fire_lake"
   name = "Upg. Fire Lake"
   slot = 38
+  original_id = 42
   supersedes = ["fire_lake"]
   requires = ["fire_lake"]
   cost = { mercury = 5, ore = 5, sulfur = 5, gems = 5, gold = 3000 }
@@ -1651,6 +1808,7 @@ creatures = [
   key = "upg_forsaken_palace"
   name = "Upg. Forsaken Palace"
   slot = 40
+  original_id = 43
   supersedes = ["forsaken_palace"]
   requires = ["forsaken_palace"]
   cost = { wood = 5, mercury = 20, ore = 5, gold = 20000 }
@@ -1755,6 +1913,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -1762,6 +1921,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -1771,6 +1931,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -1780,6 +1941,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -1789,6 +1951,7 @@ creatures = [
   key = "mage_guild_level_5"
   name = "Mage Guild Level 5"
   slot = 15
+  original_id = 4
   supersedes = ["mage_guild_level_4"]
   requires = ["mage_guild_level_4"]
   cost = { wood = 5, mercury = 10, ore = 5, sulfur = 10, crystal = 10, gems = 10, gold = 1000 }
@@ -1798,6 +1961,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -1806,6 +1970,7 @@ creatures = [
   key = "shipyard"
   name = "Shipyard"
   slot = 16
+  original_id = 6
   cost = { wood = 20, gold = 2000 }
   shipyard = true
 
@@ -1813,6 +1978,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -1820,6 +1986,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -1829,6 +1996,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -1837,6 +2005,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -1844,6 +2013,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -1853,6 +2023,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "marketplace", "blacksmith", "mage_guild_level_1"]
   cost = { gold = 5000 }
@@ -1862,6 +2033,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -1871,6 +2043,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -1878,6 +2051,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -1886,6 +2060,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "first_aid_tent"
 
@@ -1893,13 +2068,16 @@ creatures = [
   key = "cover_of_darkness"
   name = "Cover of Darkness"
   slot = 18
+  original_id = 17
   requires = ["fort"]
   cost = { gold = 1000 }
+  cover = 20
 
   [[town.building]]
   key = "unearthed_graves"
   name = "Unearthed Graves"
   slot = 24
+  original_id = 18
   supersedes = ["cursed_temple"]
   requires = ["skeleton_transformer"]
   cost = { gold = 1000 }
@@ -1908,6 +2086,7 @@ creatures = [
   [[town.building]]
   key = "upg_unearthed_graves"
   name = "Unearthed Graves"
+  original_id = 19
   supersedes = ["unearthed_graves", "upg_cursed_temple"]
   forbidden_with = "unearthed_graves"
   auto_with = ["unearthed_graves", "upg_cursed_temple"]
@@ -1919,13 +2098,16 @@ creatures = [
   key = "necromancy_amplifier"
   name = "Necromancy Amplifier"
   slot = 19
+  original_id = 21
   requires = ["mage_guild_level_1"]
   cost = { gold = 1000 }
+  necromancy = 1000
 
   [[town.building]]
   key = "skeleton_transformer"
   name = "Skeleton Transformer"
   slot = 20
+  original_id = 22
   requires = ["cursed_temple"]
   cost = { gold = 1000 }
   transformer = true
@@ -1934,12 +2116,15 @@ creatures = [
   key = "soul_prison"
   name = "Soul Prison"
   slot = 17
+  original_id = 26
   grail = true
+  necromancy = 2000
 
   [[town.building]]
   key = "cursed_temple"
   name = "Cursed Temple"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 400 }
   dwelling = [1, false]
@@ -1948,6 +2133,7 @@ creatures = [
   key = "graveyard"
   name = "Graveyard"
   slot = 25
+  original_id = 31
   requires = ["cursed_temple"]
   cost = { ore = 5, gold = 1000 }
   dwelling = [2, false]
@@ -1956,6 +2142,7 @@ creatures = [
   key = "tomb_of_souls"
   name = "Tomb of Souls"
   slot = 28
+  original_id = 32
   requires = ["cursed_temple"]
   cost = { wood = 5, ore = 5, gold = 1500 }
   dwelling = [3, false]
@@ -1964,6 +2151,7 @@ creatures = [
   key = "estate"
   name = "Estate"
   slot = 31
+  original_id = 33
   requires = ["graveyard"]
   cost = { wood = 5, ore = 5, gold = 2000 }
   dwelling = [4, false]
@@ -1972,6 +2160,7 @@ creatures = [
   key = "mausoleum"
   name = "Mausoleum"
   slot = 34
+  original_id = 34
   requires = ["graveyard", "mage_guild_level_1"]
   cost = { ore = 10, sulfur = 10, gold = 2000 }
   dwelling = [5, false]
@@ -1980,6 +2169,7 @@ creatures = [
   key = "hall_of_darkness"
   name = "Hall of Darkness"
   slot = 37
+  original_id = 35
   requires = ["estate", "mausoleum"]
   cost = { wood = 10, ore = 10, gold = 6000 }
   dwelling = [6, false]
@@ -1988,6 +2178,7 @@ creatures = [
   key = "dragon_vault"
   name = "Dragon Vault"
   slot = 39
+  original_id = 36
   requires = ["hall_of_darkness"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, crystal = 5, gems = 5, gold = 10000 }
   dwelling = [7, false]
@@ -1996,6 +2187,7 @@ creatures = [
   key = "upg_cursed_temple"
   name = "Upg. Cursed Temple"
   slot = 23
+  original_id = 37
   supersedes = ["cursed_temple"]
   requires = ["cursed_temple"]
   cost = { wood = 5, ore = 5, gold = 1000 }
@@ -2005,6 +2197,7 @@ creatures = [
   key = "upg_graveyard"
   name = "Upg. Graveyard"
   slot = 26
+  original_id = 38
   supersedes = ["graveyard"]
   requires = ["graveyard"]
   cost = { wood = 5, ore = 5, gold = 1000 }
@@ -2014,6 +2207,7 @@ creatures = [
   key = "upg_tomb_of_souls"
   name = "Upg. Tomb of Souls"
   slot = 29
+  original_id = 39
   supersedes = ["tomb_of_souls"]
   requires = ["tomb_of_souls"]
   cost = { mercury = 5, gold = 1500 }
@@ -2023,6 +2217,7 @@ creatures = [
   key = "upg_estate"
   name = "Upg. Estate"
   slot = 32
+  original_id = 40
   supersedes = ["estate"]
   requires = ["estate", "necromancy_amplifier"]
   cost = { wood = 5, crystal = 10, gems = 10, gold = 2000 }
@@ -2032,6 +2227,7 @@ creatures = [
   key = "upg_mausoleum"
   name = "Upg. Mausoleum"
   slot = 35
+  original_id = 41
   supersedes = ["mausoleum"]
   requires = ["mausoleum"]
   cost = { ore = 5, sulfur = 5, gold = 2000 }
@@ -2041,6 +2237,7 @@ creatures = [
   key = "upg_hall_of_darkness"
   name = "Upg. Hall of Darkness"
   slot = 38
+  original_id = 42
   supersedes = ["hall_of_darkness"]
   requires = ["hall_of_darkness"]
   cost = { wood = 5, mercury = 2, ore = 5, sulfur = 2, crystal = 2, gems = 2, gold = 3000 }
@@ -2050,6 +2247,7 @@ creatures = [
   key = "upg_dragon_vault"
   name = "Upg. Dragon Vault"
   slot = 40
+  original_id = 43
   supersedes = ["dragon_vault"]
   requires = ["dragon_vault"]
   cost = { wood = 5, mercury = 20, ore = 5, gold = 15000 }
@@ -2158,6 +2356,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -2165,6 +2364,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -2174,6 +2374,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -2183,6 +2384,7 @@ creatures = [
   key = "mage_guild_level_4"
   name = "Mage Guild Level 4"
   slot = 14
+  original_id = 3
   supersedes = ["mage_guild_level_3"]
   requires = ["mage_guild_level_3"]
   cost = { wood = 5, mercury = 8, ore = 5, sulfur = 8, crystal = 8, gems = 8, gold = 1000 }
@@ -2192,6 +2394,7 @@ creatures = [
   key = "mage_guild_level_5"
   name = "Mage Guild Level 5"
   slot = 15
+  original_id = 4
   supersedes = ["mage_guild_level_4"]
   requires = ["mage_guild_level_4"]
   cost = { wood = 5, mercury = 10, ore = 5, sulfur = 10, crystal = 10, gems = 10, gold = 1000 }
@@ -2201,6 +2404,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -2209,6 +2413,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -2216,6 +2421,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -2225,6 +2431,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -2233,6 +2440,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -2240,6 +2448,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -2249,6 +2458,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "blacksmith", "marketplace", "mage_guild_level_1"]
   cost = { gold = 5000 }
@@ -2258,6 +2468,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -2267,6 +2478,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -2274,6 +2486,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -2282,6 +2495,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "ballista"
 
@@ -2289,6 +2503,7 @@ creatures = [
   key = "artifact_merchants"
   name = "Artifact Merchants"
   slot = 10
+  original_id = 17
   requires = ["marketplace"]
   cost = { gold = 10000 }
   artifact_merchants = true
@@ -2297,6 +2512,7 @@ creatures = [
   key = "mushroom_rings"
   name = "Mushroom Rings"
   slot = 24
+  original_id = 18
   supersedes = ["warren"]
   requires = ["warren"]
   cost = { gold = 1000 }
@@ -2305,6 +2521,7 @@ creatures = [
   [[town.building]]
   key = "upg_mushroom_rings"
   name = "Mushroom Rings"
+  original_id = 19
   supersedes = ["mushroom_rings", "upg_warren"]
   forbidden_with = "mushroom_rings"
   auto_with = ["mushroom_rings", "upg_warren"]
@@ -2316,6 +2533,7 @@ creatures = [
   key = "mana_vortex"
   name = "Mana Vortex"
   slot = 18
+  original_id = 21
   requires = ["mage_guild_level_1"]
   cost = { gold = 1000 }
   mana_vortex = true
@@ -2324,6 +2542,7 @@ creatures = [
   key = "portal_of_summoning"
   name = "Portal of Summoning"
   slot = 19
+  original_id = 22
   cost = { ore = 5, gold = 2500 }
   portal = true
 
@@ -2331,12 +2550,15 @@ creatures = [
   key = "battle_scholar_academy"
   name = "Battle Scholar Academy"
   slot = 20
+  original_id = 23
   cost = { wood = 5, ore = 5, gold = 1000 }
+  visit_experience = 1000
 
   [[town.building]]
   key = "guardian_of_earth"
   name = "Guardian of Earth"
   slot = 17
+  original_id = 26
   grail = true
   defender = { power = 12 }
 
@@ -2344,6 +2566,7 @@ creatures = [
   key = "warren"
   name = "Warren"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 400 }
   dwelling = [1, false]
@@ -2352,6 +2575,7 @@ creatures = [
   key = "harpy_loft"
   name = "Harpy Loft"
   slot = 25
+  original_id = 31
   requires = ["warren"]
   cost = { gold = 1000 }
   dwelling = [2, false]
@@ -2360,6 +2584,7 @@ creatures = [
   key = "pillar_of_eyes"
   name = "Pillar of Eyes"
   slot = 28
+  original_id = 32
   requires = ["warren"]
   cost = { wood = 1, mercury = 1, ore = 1, sulfur = 1, crystal = 1, gems = 1, gold = 1000 }
   dwelling = [3, false]
@@ -2368,6 +2593,7 @@ creatures = [
   key = "chapel_of_stilled_voices"
   name = "Chapel of Stilled Voices"
   slot = 31
+  original_id = 33
   requires = ["pillar_of_eyes", "harpy_loft"]
   cost = { wood = 5, ore = 10, gold = 2000 }
   dwelling = [4, false]
@@ -2376,6 +2602,7 @@ creatures = [
   key = "labyrinth"
   name = "Labyrinth"
   slot = 34
+  original_id = 34
   requires = ["chapel_of_stilled_voices"]
   cost = { ore = 10, gems = 10, gold = 4000 }
   dwelling = [5, false]
@@ -2384,6 +2611,7 @@ creatures = [
   key = "manticore_lair"
   name = "Manticore Lair"
   slot = 37
+  original_id = 35
   requires = ["chapel_of_stilled_voices"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, gold = 5000 }
   dwelling = [6, false]
@@ -2392,6 +2620,7 @@ creatures = [
   key = "dragon_cave"
   name = "Dragon Cave"
   slot = 39
+  original_id = 36
   requires = ["labyrinth", "manticore_lair", "mage_guild_level_2"]
   cost = { wood = 15, ore = 15, sulfur = 20, gold = 15000 }
   dwelling = [7, false]
@@ -2400,6 +2629,7 @@ creatures = [
   key = "upg_warren"
   name = "Upg. Warren"
   slot = 23
+  original_id = 37
   supersedes = ["warren"]
   requires = ["warren"]
   cost = { wood = 5, gold = 1000 }
@@ -2409,6 +2639,7 @@ creatures = [
   key = "upg_harpy_loft"
   name = "Upg. Harpy Loft"
   slot = 26
+  original_id = 38
   supersedes = ["harpy_loft"]
   requires = ["harpy_loft"]
   cost = { sulfur = 2, crystal = 2, gold = 1000 }
@@ -2418,6 +2649,7 @@ creatures = [
   key = "upg_pillar_of_eyes"
   name = "Upg. Pillar of Eyes"
   slot = 29
+  original_id = 39
   supersedes = ["pillar_of_eyes"]
   requires = ["pillar_of_eyes"]
   cost = { wood = 1, mercury = 1, ore = 1, sulfur = 1, crystal = 1, gems = 1, gold = 1000 }
@@ -2427,6 +2659,7 @@ creatures = [
   key = "upg_stilled_voices"
   name = "Upg. Stilled Voices"
   slot = 32
+  original_id = 40
   supersedes = ["chapel_of_stilled_voices"]
   requires = ["chapel_of_stilled_voices"]
   cost = { wood = 5, gold = 1500 }
@@ -2436,6 +2669,7 @@ creatures = [
   key = "upg_labyrinth"
   name = "Upg. Labyrinth"
   slot = 35
+  original_id = 41
   supersedes = ["labyrinth"]
   requires = ["labyrinth"]
   cost = { ore = 5, gems = 5, gold = 3000 }
@@ -2445,6 +2679,7 @@ creatures = [
   key = "upg_manticore_lair"
   name = "Upg. Manticore Lair"
   slot = 38
+  original_id = 42
   supersedes = ["manticore_lair"]
   requires = ["manticore_lair"]
   cost = { wood = 5, mercury = 5, ore = 5, sulfur = 5, gold = 3000 }
@@ -2454,6 +2689,7 @@ creatures = [
   key = "upg_dragon_cave"
   name = "Upg. Dragon Cave"
   slot = 40
+  original_id = 43
   supersedes = ["dragon_cave"]
   requires = ["dragon_cave", "mage_guild_level_3"]
   cost = { wood = 15, ore = 15, sulfur = 20, gold = 15000 }
@@ -2540,6 +2776,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -2547,6 +2784,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -2556,6 +2794,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -2565,6 +2804,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -2573,6 +2813,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -2580,6 +2821,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -2589,6 +2831,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -2597,6 +2840,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -2604,6 +2848,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -2613,6 +2858,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "mage_guild_level_1", "marketplace", "blacksmith"]
   cost = { gold = 5000 }
@@ -2622,6 +2868,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -2631,6 +2878,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -2638,6 +2886,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -2646,6 +2895,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "ammo_cart"
 
@@ -2653,6 +2903,7 @@ creatures = [
   key = "escape_tunnel"
   name = "Escape Tunnel"
   slot = 18
+  original_id = 17
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 2000 }
   escape_tunnel = true
@@ -2661,6 +2912,7 @@ creatures = [
   key = "mess_hall"
   name = "Mess Hall"
   slot = 24
+  original_id = 18
   supersedes = ["goblin_barracks"]
   requires = ["goblin_barracks"]
   cost = { gold = 1000 }
@@ -2669,6 +2921,7 @@ creatures = [
   [[town.building]]
   key = "upg_mess_hall"
   name = "Mess Hall"
+  original_id = 19
   supersedes = ["mess_hall", "upg_goblin_barracks"]
   forbidden_with = "mess_hall"
   auto_with = ["mess_hall", "upg_goblin_barracks"]
@@ -2680,6 +2933,7 @@ creatures = [
   key = "freelancers_guild"
   name = "Freelancer's Guild"
   slot = 19
+  original_id = 21
   requires = ["marketplace"]
   cost = { gold = 1000 }
   freelancers = true
@@ -2688,6 +2942,7 @@ creatures = [
   key = "ballista_yard"
   name = "Ballista Yard"
   slot = 20
+  original_id = 22
   requires = ["blacksmith"]
   cost = { wood = 5, gold = 1000 }
   war_machine = "ballista"
@@ -2696,13 +2951,16 @@ creatures = [
   key = "hall_of_valhalla"
   name = "Hall of Valhalla"
   slot = 21
+  original_id = 23
   requires = ["fort"]
   cost = { gold = 1000 }
+  visit_primary = { amount = 1, skill = "attack" }
 
   [[town.building]]
   key = "warlords_monument"
   name = "Warlords' Monument"
   slot = 17
+  original_id = 26
   grail = true
   defender = { attack = 20 }
 
@@ -2710,6 +2968,7 @@ creatures = [
   key = "goblin_barracks"
   name = "Goblin Barracks"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 5, ore = 5, gold = 200 }
   dwelling = [1, false]
@@ -2718,6 +2977,7 @@ creatures = [
   key = "wolf_pen"
   name = "Wolf Pen"
   slot = 25
+  original_id = 31
   requires = ["goblin_barracks"]
   cost = { wood = 10, ore = 5, gold = 1000 }
   dwelling = [2, false]
@@ -2726,6 +2986,7 @@ creatures = [
   key = "orc_tower"
   name = "Orc Tower"
   slot = 28
+  original_id = 32
   requires = ["goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
   dwelling = [3, false]
@@ -2734,6 +2995,7 @@ creatures = [
   key = "ogre_fort"
   name = "Ogre Fort"
   slot = 31
+  original_id = 33
   requires = ["orc_tower"]
   cost = { wood = 20, gold = 2000 }
   dwelling = [4, false]
@@ -2742,6 +3004,7 @@ creatures = [
   key = "cliff_nest"
   name = "Cliff Nest"
   slot = 34
+  original_id = 34
   requires = ["wolf_pen"]
   cost = { ore = 10, gold = 2500 }
   dwelling = [5, false]
@@ -2750,6 +3013,7 @@ creatures = [
   key = "cyclops_cave"
   name = "Cyclops Cave"
   slot = 37
+  original_id = 35
   requires = ["ogre_fort"]
   cost = { ore = 20, crystal = 20, gold = 3500 }
   dwelling = [6, false]
@@ -2758,6 +3022,7 @@ creatures = [
   key = "behemoth_lair"
   name = "Behemoth Lair"
   slot = 39
+  original_id = 36
   requires = ["cliff_nest"]
   cost = { wood = 10, ore = 10, crystal = 10, gold = 10000 }
   dwelling = [7, false]
@@ -2766,6 +3031,7 @@ creatures = [
   key = "upg_goblin_barracks"
   name = "Upg. Goblin Barracks"
   slot = 23
+  original_id = 37
   supersedes = ["goblin_barracks"]
   requires = ["goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
@@ -2775,6 +3041,7 @@ creatures = [
   key = "upg_wolf_pen"
   name = "Upg. Wolf Pen"
   slot = 26
+  original_id = 38
   supersedes = ["wolf_pen"]
   requires = ["wolf_pen", "upg_goblin_barracks"]
   cost = { wood = 5, ore = 5, gold = 1000 }
@@ -2784,6 +3051,7 @@ creatures = [
   key = "upg_orc_tower"
   name = "Upg. Orc Tower"
   slot = 29
+  original_id = 39
   supersedes = ["orc_tower"]
   requires = ["orc_tower", "blacksmith"]
   cost = { wood = 2, ore = 2, gold = 1000 }
@@ -2793,6 +3061,7 @@ creatures = [
   key = "upg_ogre_fort"
   name = "Upg. Ogre Fort"
   slot = 32
+  original_id = 40
   supersedes = ["ogre_fort"]
   requires = ["ogre_fort", "mage_guild_level_1"]
   cost = { wood = 5, ore = 5, gems = 5, gold = 2000 }
@@ -2802,6 +3071,7 @@ creatures = [
   key = "upg_cliff_nest"
   name = "Upg. Cliff Nest"
   slot = 35
+  original_id = 41
   supersedes = ["cliff_nest"]
   requires = ["cliff_nest"]
   cost = { wood = 5, ore = 5, gold = 2000 }
@@ -2811,6 +3081,7 @@ creatures = [
   key = "upg_cyclops_cave"
   name = "Upg. Cyclops Cave"
   slot = 38
+  original_id = 42
   supersedes = ["cyclops_cave"]
   requires = ["cyclops_cave"]
   cost = { wood = 5, ore = 5, gold = 3000 }
@@ -2820,6 +3091,7 @@ creatures = [
   key = "upg_behemoth_lair"
   name = "Upg. Behemoth Lair"
   slot = 40
+  original_id = 43
   supersedes = ["behemoth_lair"]
   requires = ["behemoth_lair"]
   cost = { wood = 10, ore = 10, crystal = 20, gold = 15000 }
@@ -2903,6 +3175,7 @@ creatures = [
   key = "mage_guild_level_1"
   name = "Mage Guild Level 1"
   slot = 11
+  original_id = 0
   cost = { wood = 5, ore = 5, gold = 2000 }
   guild = 1
 
@@ -2910,6 +3183,7 @@ creatures = [
   key = "mage_guild_level_2"
   name = "Mage Guild Level 2"
   slot = 12
+  original_id = 1
   supersedes = ["mage_guild_level_1"]
   requires = ["mage_guild_level_1"]
   cost = { wood = 5, mercury = 4, ore = 5, sulfur = 4, crystal = 4, gems = 4, gold = 1000 }
@@ -2919,6 +3193,7 @@ creatures = [
   key = "mage_guild_level_3"
   name = "Mage Guild Level 3"
   slot = 13
+  original_id = 2
   supersedes = ["mage_guild_level_2"]
   requires = ["mage_guild_level_2"]
   cost = { wood = 5, mercury = 6, ore = 5, sulfur = 6, crystal = 6, gems = 6, gold = 1000 }
@@ -2928,6 +3203,7 @@ creatures = [
   key = "tavern"
   name = "Tavern"
   slot = 6
+  original_id = 5
   cost = { wood = 5, gold = 500 }
   tavern = true
   morale = 1
@@ -2936,6 +3212,7 @@ creatures = [
   key = "shipyard"
   name = "Shipyard"
   slot = 16
+  original_id = 6
   cost = { wood = 20, gold = 2000 }
   shipyard = true
 
@@ -2943,6 +3220,7 @@ creatures = [
   key = "fort"
   name = "Fort"
   slot = 3
+  original_id = 7
   cost = { wood = 20, ore = 20, gold = 5000 }
   fort = 1
 
@@ -2950,6 +3228,7 @@ creatures = [
   key = "citadel"
   name = "Citadel"
   slot = 4
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { ore = 5, gold = 2500 }
@@ -2959,6 +3238,7 @@ creatures = [
   key = "castle"
   name = "Castle"
   slot = 5
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { wood = 10, ore = 10, gold = 5000 }
@@ -2967,6 +3247,7 @@ creatures = [
   [[town.building]]
   key = "village_hall"
   name = "Village Hall"
+  original_id = 10
   cost = { gold = 1 }
   hall = 1
 
@@ -2974,6 +3255,7 @@ creatures = [
   key = "town_hall"
   name = "Town Hall"
   slot = 0
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { gold = 2500 }
@@ -2983,6 +3265,7 @@ creatures = [
   key = "city_hall"
   name = "City Hall"
   slot = 1
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall", "marketplace", "blacksmith", "mage_guild_level_1"]
   cost = { gold = 5000 }
@@ -2992,6 +3275,7 @@ creatures = [
   key = "capitol"
   name = "Capitol"
   slot = 2
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { gold = 10000 }
@@ -3001,6 +3285,7 @@ creatures = [
   key = "marketplace"
   name = "Marketplace"
   slot = 8
+  original_id = 14
   cost = { wood = 5, gold = 500 }
   marketplace = true
 
@@ -3008,6 +3293,7 @@ creatures = [
   key = "resource_silo"
   name = "Resource Silo"
   slot = 9
+  original_id = 15
   requires = ["marketplace"]
   cost = { ore = 5, gold = 5000 }
   silo = true
@@ -3016,6 +3302,7 @@ creatures = [
   key = "blacksmith"
   name = "Blacksmith"
   slot = 7
+  original_id = 16
   cost = { wood = 5, gold = 1000 }
   war_machine = "first_aid_tent"
 
@@ -3023,13 +3310,16 @@ creatures = [
   key = "cage_of_warlords"
   name = "Cage of Warlords"
   slot = 18
+  original_id = 17
   requires = ["town_hall", "glyphs_of_fear"]
   cost = { gold = 1000 }
+  visit_primary = { amount = 1, skill = "defense" }
 
   [[town.building]]
   key = "captains_quarters"
   name = "Captain's Quarters"
   slot = 24
+  original_id = 18
   supersedes = ["gnoll_hut"]
   requires = ["gnoll_hut"]
   cost = { gold = 1000 }
@@ -3038,6 +3328,7 @@ creatures = [
   [[town.building]]
   key = "upg_captains_quarters"
   name = "Captain's Quarters"
+  original_id = 19
   supersedes = ["captains_quarters", "upg_gnoll_hut"]
   forbidden_with = "captains_quarters"
   auto_with = ["captains_quarters", "upg_gnoll_hut"]
@@ -3049,6 +3340,7 @@ creatures = [
   key = "glyphs_of_fear"
   name = "Glyphs of Fear"
   slot = 19
+  original_id = 21
   requires = ["fort"]
   cost = { gold = 1000 }
   defender = { attack = 2 }
@@ -3057,6 +3349,7 @@ creatures = [
   key = "blood_obelisk"
   name = "Blood Obelisk"
   slot = 20
+  original_id = 22
   requires = ["glyphs_of_fear"]
   cost = { gold = 1000 }
   defender = { defense = 2 }
@@ -3065,6 +3358,7 @@ creatures = [
   key = "carnivorous_plant"
   name = "Carnivorous Plant"
   slot = 17
+  original_id = 26
   grail = true
   defender = { attack = 10, defense = 10 }
 
@@ -3072,6 +3366,7 @@ creatures = [
   key = "gnoll_hut"
   name = "Gnoll Hut"
   slot = 22
+  original_id = 30
   requires = ["fort"]
   cost = { wood = 10, gold = 400 }
   dwelling = [1, false]
@@ -3080,6 +3375,7 @@ creatures = [
   key = "lizard_den"
   name = "Lizard Den"
   slot = 25
+  original_id = 31
   requires = ["gnoll_hut"]
   cost = { wood = 5, gold = 1000 }
   dwelling = [2, false]
@@ -3088,6 +3384,7 @@ creatures = [
   key = "serpent_fly_hive"
   name = "Serpent Fly Hive"
   slot = 28
+  original_id = 32
   requires = ["gnoll_hut"]
   cost = { wood = 5, mercury = 2, sulfur = 2, gold = 1000 }
   dwelling = [3, false]
@@ -3096,6 +3393,7 @@ creatures = [
   key = "basilisk_pit"
   name = "Basilisk Pit"
   slot = 31
+  original_id = 33
   requires = ["serpent_fly_hive"]
   cost = { wood = 5, ore = 10, gold = 2000 }
   dwelling = [4, false]
@@ -3104,6 +3402,7 @@ creatures = [
   key = "gorgon_lair"
   name = "Gorgon Lair"
   slot = 34
+  original_id = 34
   requires = ["serpent_fly_hive", "lizard_den"]
   cost = { wood = 10, mercury = 5, ore = 10, sulfur = 5, gold = 2500 }
   dwelling = [5, false]
@@ -3112,6 +3411,7 @@ creatures = [
   key = "wyvern_nest"
   name = "Wyvern Nest"
   slot = 37
+  original_id = 35
   requires = ["lizard_den"]
   cost = { wood = 15, gold = 3500 }
   dwelling = [6, false]
@@ -3120,6 +3420,7 @@ creatures = [
   key = "hydra_pond"
   name = "Hydra Pond"
   slot = 39
+  original_id = 36
   requires = ["wyvern_nest", "basilisk_pit"]
   cost = { wood = 10, ore = 10, sulfur = 10, gold = 10000 }
   dwelling = [7, false]
@@ -3128,6 +3429,7 @@ creatures = [
   key = "upg_gnoll_hut"
   name = "Upg. Gnoll Hut"
   slot = 23
+  original_id = 37
   supersedes = ["gnoll_hut"]
   requires = ["gnoll_hut", "tavern"]
   cost = { wood = 10, gold = 1000 }
@@ -3137,6 +3439,7 @@ creatures = [
   key = "upg_lizard_den"
   name = "Upg. Lizard Den"
   slot = 26
+  original_id = 38
   supersedes = ["lizard_den"]
   requires = ["lizard_den"]
   cost = { wood = 5, gold = 1000 }
@@ -3146,6 +3449,7 @@ creatures = [
   key = "upg_serpent_fly_hive"
   name = "Upg. Serpent Fly Hive"
   slot = 29
+  original_id = 39
   supersedes = ["serpent_fly_hive"]
   requires = ["serpent_fly_hive"]
   cost = { mercury = 2, sulfur = 2, gold = 1000 }
@@ -3155,6 +3459,7 @@ creatures = [
   key = "upg_basilisk_pit"
   name = "Upg. Basilisk Pit"
   slot = 32
+  original_id = 40
   supersedes = ["basilisk_pit"]
   requires = ["basilisk_pit"]
   cost = { wood = 5, ore = 5, gold = 2000 }
@@ -3164,6 +3469,7 @@ creatures = [
   key = "upg_gorgon_lair"
   name = "Upg. Gorgon Lair"
   slot = 35
+  original_id = 41
   supersedes = ["gorgon_lair"]
   requires = ["gorgon_lair", "resource_silo"]
   cost = { wood = 5, ore = 5, gold = 2000 }
@@ -3173,6 +3479,7 @@ creatures = [
   key = "upg_wyvern_nest"
   name = "Upg. Wyvern Nest"
   slot = 38
+  original_id = 42
   supersedes = ["wyvern_nest"]
   requires = ["wyvern_nest"]
   cost = { wood = 10, mercury = 10, gold = 3000 }
@@ -3182,6 +3489,7 @@ creatures = [
   key = "upg_hydra_pond"
   name = "Upg. Hydra Pond"
   slot = 40
+  original_id = 43
   supersedes = ["hydra_pond"]
   requires = ["hydra_pond"]
   cost = { wood = 10, ore = 10, sulfur = 20, gold = 15000 }

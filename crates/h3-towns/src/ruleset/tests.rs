@@ -237,6 +237,8 @@ fn params() -> TownParamsDef {
         university_price: vec![(key("t:gold"), 2000)],
         transformer_into: key("t:wisp"),
         transformer_dragons_into: key("t:archer"),
+        pond_resources: vec![key("t:gold"), key("t:wood")],
+        pond_amount: [1, 4],
     }
 }
 
@@ -245,6 +247,7 @@ fn building(k: &str, roles: BuildingRoles) -> BuildingDef {
         key: k.into(),
         name: "Building".into(),
         slot: None,
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],
@@ -422,7 +425,11 @@ fn town(faction: &str, creatures: &[(&str, Option<&str>)], moat: Moat) -> TownDe
 /// (natural obstacles) and the Visions creatures `u:toad` and `u:frog`, `v` and `w` empty. The
 /// trades (E09 T56): the keep's `market` (the Marketplace, the Artifact Merchants, the Freelancer's
 /// Guild) and `school` (the University, the Transformer), each selling the war machine `t:tent`;
-/// the Transformer's dragons `t:gog` (pack `t`), `u:toad` and `u:frog` (pack `u`).
+/// the Transformer's dragons `t:gog` (pack `t`), `u:toad` and `u:frog` (pack `u`). Increment 7's
+/// roles (E09 T66): `market` also the Lighthouse, the Treasury (10) and the Pond, `school` also
+/// the building visited once (Knowledge +1), the Stables, the Cover (20) and the Necromancy
+/// (1 000), the keep's `silo` the Necromancy (2 000); `market` and `school` the original ids 14
+/// and 21.
 fn packs() -> Vec<TownPack> {
     let mut keep = town(
         "t:keep",
@@ -435,27 +442,42 @@ fn packs() -> Vec<TownPack> {
     // The trades (E09 T56): one building of each role, two selling the war machine.
     keep.buildings.push(BuildingDef {
         war_machine: Some(key("t:tent")),
+        original_id: Some(14),
         ..building(
             "market",
             BuildingRoles {
                 marketplace: true,
                 artifact_merchants: true,
                 freelancers: true,
+                lighthouse: true,
+                treasury: Some(10),
+                pond: true,
                 ..BuildingRoles::default()
             },
         )
     });
     keep.buildings.push(BuildingDef {
         war_machine: Some(key("t:tent")),
+        original_id: Some(21),
         ..building(
             "school",
             BuildingRoles {
                 university: true,
                 transformer: true,
+                visit_primary: Some(VisitPrimary {
+                    skill: PrimarySkill::Knowledge,
+                    amount: 1,
+                }),
+                stables: true,
+                cover: Some(20),
+                necromancy: Some(1000),
                 ..BuildingRoles::default()
             },
         )
     });
+    for b in keep.buildings.iter_mut().filter(|b| b.key == "silo") {
+        b.roles.necromancy = Some(2000);
+    }
     let mut marsh = town(
         "u:marsh",
         &[("u:frog", None), ("u:toad", None)],
@@ -725,11 +747,11 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let (_, again) = compiled();
     assert_eq!(part.content_hash(), again.content_hash());
     assert_eq!(part.content_hash(), hash_of(&part));
-    // The tenth encoding (v10): pinned, so a change of what it covers bumps the version.
-    assert_eq!(part.content_hash(), 0x08b1_fe5c_b1f7_09a6);
+    // The eleventh encoding (v11): pinned, so a change of what it covers bumps the version.
+    assert_eq!(part.content_hash(), 0x7cc2_3ead_5a57_2d98);
     assert_eq!(
         TownRuleset::empty(&core).content_hash(),
-        0xa82b_d7e1_f29d_c67d
+        0x14c1_8284_5e02_d06a
     );
     let mut changed = packs();
     changed[0].towns[0].buildings[2].name = "Hall".into();
@@ -875,6 +897,163 @@ fn the_hash_is_pinned_and_follows_the_content() {
         let other = TownRuleset::compile(&core, &changed).unwrap();
         assert_ne!(other.content_hash(), part.content_hash());
     }
+    // The eleventh (v11, E09 T66): the Pond's parameters, increment 7's roles, the original ids.
+    let changes: [fn(&mut Vec<TownPack>); 15] = [
+        |p| p[0].params.as_mut().unwrap().pond_resources.reverse(),
+        |p| p[0].params.as_mut().unwrap().pond_amount = [2, 4],
+        |p| keep_building(p, "school").original_id = Some(22),
+        |p| keep_building(p, "tavern").original_id = Some(5),
+        |p| keep_building(p, "school").roles.visit_primary = None,
+        |p| {
+            keep_building(p, "school").roles.visit_primary = Some(VisitPrimary {
+                skill: PrimarySkill::Power,
+                amount: 1,
+            });
+        },
+        |p| {
+            keep_building(p, "school").roles.visit_primary = None;
+            keep_building(p, "school").roles.visit_experience = Some(1000);
+        },
+        |p| keep_building(p, "school").roles.stables = false,
+        |p| keep_building(p, "market").roles.lighthouse = false,
+        |p| keep_building(p, "market").roles.treasury = Some(20),
+        |p| keep_building(p, "market").roles.pond = false,
+        |p| keep_building(p, "school").roles.cover = Some(19),
+        |p| keep_building(p, "school").roles.necromancy = None,
+        |p| keep_building(p, "silo").roles.necromancy = Some(1000),
+        |p| {
+            keep_building(p, "school")
+                .roles
+                .visit_primary
+                .as_mut()
+                .unwrap()
+                .amount = 2;
+        },
+    ];
+    for change in changes {
+        let mut changed = packs();
+        change(&mut changed);
+        let other = TownRuleset::compile(&core, &changed).unwrap();
+        assert_ne!(other.content_hash(), part.content_hash());
+    }
+}
+
+// covers: TWN-HBL-001
+#[test]
+fn the_hero_buildings_compile_as_given() {
+    let (core, part) = compiled();
+    let params = part.params().unwrap();
+    let resource = |i| ResourceId::from_index(i).unwrap();
+    // The Pond's resources in the pack's (draw) order, gold before wood.
+    assert_eq!(params.pond_resources, [resource(1), resource(0)]);
+    assert_eq!(params.pond_amount, [1, 4]);
+    let record = part.town(core.faction_by_key("t:keep").unwrap()).unwrap();
+    let id = |k: &str| record.building_by_key(k).unwrap();
+    let roles = |k: &str| record.building(id(k)).unwrap().roles;
+    let (market, school) = (roles("market"), roles("school"));
+    assert!(market.lighthouse && market.pond && !market.stables && !market.visited_once());
+    assert_eq!(market.treasury, Some(10));
+    assert_eq!(
+        school.visit_primary,
+        Some(VisitPrimary {
+            skill: PrimarySkill::Knowledge,
+            amount: 1
+        })
+    );
+    assert!(school.stables && school.visited_once() && !school.lighthouse && !school.pond);
+    assert_eq!((school.treasury, school.cover), (None, Some(20)));
+    assert_eq!(
+        (school.necromancy, roles("silo").necromancy),
+        (Some(1000), Some(2000))
+    );
+    let experience = BuildingRoles {
+        visit_experience: Some(1000),
+        ..BuildingRoles::default()
+    };
+    assert!(experience.visited_once() && !BuildingRoles::default().visited_once());
+    // The original ids (AI-Q46): given ones kept, the others none.
+    assert_eq!(record.building(id("market")).unwrap().original_id, Some(14));
+    assert_eq!(record.building(id("silo")).unwrap().original_id, None);
+    assert_eq!(record.building_by_original_id(21), Some(id("school")));
+    assert_eq!(record.building_by_original_id(5), None);
+}
+
+// covers: TWN-HBL-001
+#[test]
+fn the_hero_buildings_are_checked() {
+    use TownCompileError as E;
+    let param = |change: fn(&mut TownParamsDef)| refused(|p| change(p[0].params.as_mut().unwrap()));
+    assert_eq!(
+        param(|d| d.pond_resources.push(key("t:gold"))),
+        E::InvalidParams("a Mystic Pond's resource is given twice")
+    );
+    assert_eq!(
+        param(|d| d.pond_resources.clear()),
+        E::InvalidParams("the Mystic Pond draws from no resource")
+    );
+    assert_eq!(
+        param(|d| d.pond_resources[0] = key("t:nope")),
+        E::UnknownResource("t:nope".into())
+    );
+    let amount = E::InvalidParams("the Mystic Pond's amount needs 1 <= least <= most");
+    assert_eq!(param(|d| d.pond_amount = [0, 4]), amount);
+    assert_eq!(param(|d| d.pond_amount = [3, 2]), amount);
+    // A building's values.
+    let school =
+        |change: fn(&mut BuildingRoles)| refused(|p| change(&mut keep_building(p, "school").roles));
+    let both = building_error("school", "it has two visit roles");
+    assert_eq!(school(|r| r.visit_experience = Some(1000)), both);
+    let at_least = building_error("school", "a visit gives at least 1");
+    assert_eq!(
+        school(|r| r.visit_primary.as_mut().unwrap().amount = 0),
+        at_least
+    );
+    assert_eq!(
+        school(|r| {
+            r.visit_primary = None;
+            r.visit_experience = Some(0);
+        }),
+        at_least
+    );
+    let percent = building_error("school", "a Treasury's percent is 1 to 100");
+    let cover = building_error("school", "a Cover's radius is at least 1");
+    let basis = building_error("school", "a Necromancy's basis points are 1 to 10 000");
+    assert_eq!(school(|r| r.treasury = Some(0)), percent);
+    assert_eq!(school(|r| r.treasury = Some(101)), percent);
+    assert_eq!(school(|r| r.cover = Some(0)), cover);
+    assert_eq!(school(|r| r.necromancy = Some(0)), basis);
+    assert_eq!(school(|r| r.necromancy = Some(10_001)), basis);
+    // The original ids: the record's only one each; another record may repeat one.
+    assert_eq!(
+        refused(|p| keep_building(p, "tavern").original_id = Some(21)),
+        building_error("school", "an original id is the faction's only one")
+    );
+    let mut wild = packs();
+    wild[0].towns[1].buildings[0].original_id = Some(21);
+    assert!(TownRuleset::compile(&core(), &wild).is_ok());
+    // At most one building of each such role a record; the Necromancy's summed, any number.
+    let twice = town_error(
+        "t:keep",
+        "has more than one building visited once, Stables, Lighthouse, Treasury, Mystic Pond or \
+         Cover of Darkness",
+    );
+    let changes: [fn(&mut BuildingRoles); 6] = [
+        |r| r.visit_experience = Some(1000),
+        |r| r.stables = true,
+        |r| r.lighthouse = true,
+        |r| r.treasury = Some(5),
+        |r| r.pond = true,
+        |r| r.cover = Some(3),
+    ];
+    for change in changes {
+        assert_eq!(
+            refused(|p| change(&mut keep_building(p, "tavern").roles)),
+            twice
+        );
+    }
+    let mut necromancy = packs();
+    keep_building(&mut necromancy, "tavern").roles.necromancy = Some(10_000);
+    assert!(TownRuleset::compile(&core(), &necromancy).is_ok());
 }
 
 // covers: TWN-TRD-001

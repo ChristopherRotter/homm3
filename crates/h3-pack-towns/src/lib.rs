@@ -12,7 +12,8 @@
 //! `horde`, `portal`, `week_of`, a record's `roe` and the growth's parameters since E09 T25a;
 //! the hire's price and the tavern weights since E09 T36; the guild weights, the roles `guild`,
 //! `library`, `aurora`, `mana_vortex` and the guild's parameters since E09 T46; the trades' roles,
-//! a building's `war_machine`, the trades' parameters and `[town_transformer]` since E09 T56)
+//! a building's `war_machine`, the trades' parameters and `[town_transformer]` since E09 T56;
+//! increment 7's roles, a building's `original_id` and the Mystic Pond's parameters since E09 T66)
 //!
 //! ```toml
 //! [town_params]                    # exactly one enabled pack gives them when any pack has a
@@ -63,6 +64,10 @@
 //! transformer_into = "skeleton"    # TWN-TRD-001: what the Skeleton Transformer makes of a core
 //! transformer_dragons_into = "bone_dragon" # creature, and of the packs' `[town_transformer]`
 //!                                  # dragons
+//! pond_resources = ["mercury", "sulfur", "crystal", "gems"] # TWN-HBL-001 (E09 T66): what a
+//!                                  # `pond` building draws from, in draw order, at least one,
+//!                                  # each once
+//! pond_amount = [1, 4]             # TWN-HBL-001: its amount's bounds, 1 <= least <= most
 //!
 //! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
 //! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
@@ -95,6 +100,8 @@
 //!   key = "town_hall"              # [a-z0-9_]+, unique within the record
 //!   name = "Town Hall"             # the name only (Q13)
 //!   slot = 1                       # optional: the map editor's slot, 0 to 40, unique
+//!   original_id = 11               # optional (E09 T66, AI-Q46): its id in the original's
+//!                                  # tables (the executable's 0 to 43), unique in the record
 //!   supersedes = ["village_hall"]  # optional: direct; the compiler closes them, no cycle
 //!   forbidden_with = "horde_1"     # optional: forbidden whenever that one is (a horde's
 //!                                  # upgrade with its horde), no cycle
@@ -147,6 +154,14 @@
 //! | `freelancers = true` | at most one building: the Freelancer's Guild's creature sale | standing |
 //! | `university = true` | at most one building: the Magic University (`university_skills`) | standing |
 //! | `transformer = true` | at most one building: the Skeleton Transformer | standing |
+//! | `visit_primary = { skill, amount }` | a visit role (TWN-HBL-001, E09 T66): `attack`, `defense`, `power` or `knowledge`, the amount >= 1, once a hero (the Wall of Knowledge, the Order of Fire, the Hall of Valhalla, the Cage of Warlords; TWN-ONC-001) | standing |
+//! | `visit_experience = n` | a visit role: the experience, >= 1, once a hero (the Academy of Battle Scholars); at most one visit role a building and one building with one a record | standing |
+//! | `stables = true` | at most one building: the Stables' points once a week (TWN-STB-001) | standing |
+//! | `lighthouse = true` | at most one building: the Lighthouse's sea points (TWN-LHT-001) | standing |
+//! | `treasury = percent` | at most one building, 1 to 100: of its owner's gold each week (TWN-TRS-001) | ever built |
+//! | `pond = true` | at most one building: the Mystic Pond's weekly draw (`pond_resources`, `pond_amount`; TWN-PND-001) | ever built |
+//! | `cover = radius` | at most one building, >= 1: the Cover of Darkness's daily hide (TWN-COV-001) | standing |
+//! | `necromancy = basis points` | 1 to 10 000, any number of buildings, summed: its owner's Necromancers raise more (the Necromancy Amplifier, the Soul Prison; TWN-NEC-001) | ever built |
 //!
 //! Keys without a pack prefix name an entity of the file's own pack; core references (factions,
 //! creatures, resources, hero classes, spells, skills, artifacts) must lie in the pack's dependency closure.
@@ -160,8 +175,8 @@ use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_towns::{
     BuildingDef, BuildingRoles, CreatureLevelDef, DefenderBonus, Dwelling, GarrisonRow,
-    GarrisonWeekParams, Horde, Moat, Reveal, TownCompileError, TownDef, TownOverride, TownPack,
-    TownParamsDef, TownPatch, TownRuleset, WeekParams,
+    GarrisonWeekParams, Horde, Moat, PrimarySkill, Reveal, TownCompileError, TownDef, TownOverride,
+    TownPack, TownParamsDef, TownPatch, TownRuleset, VisitPrimary, WeekParams,
 };
 use serde::Deserialize;
 
@@ -276,6 +291,8 @@ struct ParamsDto {
     university_price: BTreeMap<String, u32>,
     transformer_into: String,
     transformer_dragons_into: String,
+    pond_resources: Vec<String>,
+    pond_amount: [u8; 2],
 }
 
 #[derive(Deserialize, Clone, Copy)]
@@ -378,6 +395,7 @@ struct BuildingDto {
     key: String,
     name: String,
     slot: Option<u8>,
+    original_id: Option<u8>,
     #[serde(default)]
     supersedes: Vec<String>,
     forbidden_with: Option<String>,
@@ -428,7 +446,48 @@ struct BuildingDto {
     university: bool,
     #[serde(default)]
     transformer: bool,
+    visit_primary: Option<VisitPrimaryDto>,
+    visit_experience: Option<u32>,
+    #[serde(default)]
+    stables: bool,
+    #[serde(default)]
+    lighthouse: bool,
+    treasury: Option<u8>,
+    #[serde(default)]
+    pond: bool,
+    cover: Option<u8>,
+    necromancy: Option<u16>,
     war_machine: Option<String>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+struct VisitPrimaryDto {
+    skill: PrimaryDto,
+    amount: u8,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+enum PrimaryDto {
+    Attack,
+    Defense,
+    Power,
+    Knowledge,
+}
+
+impl From<VisitPrimaryDto> for VisitPrimary {
+    fn from(v: VisitPrimaryDto) -> Self {
+        Self {
+            skill: match v.skill {
+                PrimaryDto::Attack => PrimarySkill::Attack,
+                PrimaryDto::Defense => PrimarySkill::Defense,
+                PrimaryDto::Power => PrimarySkill::Power,
+                PrimaryDto::Knowledge => PrimarySkill::Knowledge,
+            },
+            amount: v.amount,
+        }
+    }
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -512,6 +571,7 @@ fn building(pack: &str, b: BuildingDto) -> Result<BuildingDef, KeyError> {
         key: b.key,
         name: b.name,
         slot: b.slot,
+        original_id: b.original_id,
         supersedes: b.supersedes,
         forbidden_with: b.forbidden_with,
         auto_with: b.auto_with,
@@ -552,6 +612,14 @@ fn building(pack: &str, b: BuildingDto) -> Result<BuildingDef, KeyError> {
             freelancers: b.freelancers,
             university: b.university,
             transformer: b.transformer,
+            visit_primary: b.visit_primary.map(Into::into),
+            visit_experience: b.visit_experience,
+            stables: b.stables,
+            lighthouse: b.lighthouse,
+            treasury: b.treasury,
+            pond: b.pond,
+            cover: b.cover,
+            necromancy: b.necromancy,
         },
         war_machine: b
             .war_machine
@@ -644,6 +712,8 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                 university_price: amounts(pack, p.university_price)?,
                 transformer_into: reference(pack, &p.transformer_into)?,
                 transformer_dragons_into: reference(pack, &p.transformer_dragons_into)?,
+                pond_resources: references(pack, &p.pond_resources)?,
+                pond_amount: p.pond_amount,
             })
         })
         .transpose()?;

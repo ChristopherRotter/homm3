@@ -76,6 +76,7 @@ pub(in crate::computer) fn rules_sized(gog: u32, side: u16) -> GameRuleset {
         key: k.into(),
         name: "Building".into(),
         slot: Some(slot),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

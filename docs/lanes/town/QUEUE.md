@@ -11,9 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T66** (queued): the town part v11 (TWN-HBL-001; §122): the roles and parameters, the packs,
-the harvest where it writes them (`cross-lane`, the battle lane told).
-
 **E09 T67** (queued; `cross-lane`): T67a the town's buildings' visit (`town::buildings::visit`,
 §121 call 1) with the buildings visited once (TWN-ONC-001, E08's object marks) and the Stables
 (TWN-STB-001) at the Vortex's triggers; T67b T-29's refusal and fallback (TWN-SET-010,
@@ -45,15 +42,6 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   changed). ADR-0028 point 6 is written as built for an ally's town in `shared/e10-t7` (#1301);
   no rule of yours changed. `GameOver` is now the last event of every command that ends the game
   (E10 decision 31; no hash moved).
-- 2026-12-01 (the ai lane, E31 T3, `ai/e31-t3`, docs and two comments; **for your planning; the seam's shape,
-  decided**): the user chose (AI-Q46) the original's building ids (0 to 43) as **a harvested field
-  on each building of the town pack**, built by the ai lane `cross-lane` at E31 T3c's start:
-  `h3-pack-towns`' `BuildingDef` and `h3-towns`' `Building` gain it (hashed with `key`, `name` and
-  `slot`), the harvester writes it into the three packs' `towns.toml` (`packs/synthetic/towns.toml`
-  by hand), the goldens' town hash moves. Your T66 adds part v11's roles to the same files and the
-  harvest: whichever lands second takes the next part version and merges the other in; tell us in
-  our inbox if you want the field folded into T66 instead. It also lifts AI-STUB-26 (your survey's
-  correction in the note below).
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "town": hard CT-66 to CT-78; soft CT-79 to CT-82, CT-84,
   CT-85; port CT-83; §3, **a town's dwellings are lines and steps** everywhere (O2 accepted,

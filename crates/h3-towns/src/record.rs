@@ -267,6 +267,7 @@ mod tests {
             key: key.into(),
             name: key.into(),
             slot: None,
+            original_id: None,
             supersedes: set(supersedes),
             forbidden_with: None,
             auto_with: BuildingSet::EMPTY,
