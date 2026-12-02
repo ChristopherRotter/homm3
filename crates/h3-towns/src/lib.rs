@@ -76,6 +76,7 @@ mod siege;
 mod store;
 mod tavern;
 mod view;
+mod visit;
 mod week;
 
 pub use build::{buildable, built_with, check_build, event_buildings, possible};
@@ -121,6 +122,7 @@ pub use siege::{defender_bonus, fort_level, siege, siege_obstacles};
 pub use store::{MAX_TOWNS, TownFacts, Towns};
 pub use tavern::check_hire;
 pub use view::has_tavern;
+pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{
     MonthGrowth, WeekKind, building_week, draw_week, month, week_creatures, week_growth,
 };

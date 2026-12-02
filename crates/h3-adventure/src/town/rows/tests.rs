@@ -28,21 +28,21 @@ use crate::testing::{
     world,
 };
 
-type Rules = (Ruleset, AdventureRuleset);
+pub(in crate::town) type Rules = (Ruleset, AdventureRuleset);
 
-const RED: PlayerId = PlayerId::new(0);
+pub(in crate::town) const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
-const VISITOR: HeroId = HeroId::new(1);
+pub(in crate::town) const VISITOR: HeroId = HeroId::new(1);
 const OTHER: HeroId = HeroId::new(2);
-const TOWN: TownId = TownId::new(0);
+pub(in crate::town) const TOWN: TownId = TownId::new(0);
 const ENTRANCE: Pos = Pos::new(8, 3, 0);
 /// The most heroes on the map the tests pass (the original's 8).
-const MOST: u8 = 8;
+pub(in crate::town) const MOST: u8 = 8;
 
 /// [`movement_rules_with`] with a town type `t:town`, a Magic Well `t:well` and a Stables
 /// `t:stables` (their timed marks, a day's and a week's; E09 T28b1) and four more creatures, ids 4
 /// to 7, the last ([`DRAGON`]) with 3 gold a week (as the Crystal Dragons' crystal).
-fn rules() -> Rules {
+pub(in crate::town) fn rules() -> Rules {
     movement_rules_with(
         true,
         16,
@@ -101,7 +101,7 @@ const fn c(n: u16) -> CreatureTypeId {
 /// The creature with 3 gold a week (`t:rd`).
 const DRAGON: CreatureTypeId = c(7);
 
-fn stack(slot: u8, creature: CreatureTypeId, count: u32) -> ArmyStack {
+pub(in crate::town) fn stack(slot: u8, creature: CreatureTypeId, count: u32) -> ArmyStack {
     ArmyStack {
         slot,
         creature,
@@ -154,12 +154,12 @@ fn start_list(state: &AdventureState) -> Vec<HeroId> {
 }
 
 /// Red's town with `garrison` and red's visitor with `army` on its entrance.
-fn at_town(rules: &Rules, garrison: Vec<ArmyStack>, army: Vec<ArmyStack>) -> AdventureState {
+pub(in crate::town) fn at_town(rules: &Rules, garrison: Vec<ArmyStack>, army: Vec<ArmyStack>) -> AdventureState {
     started(rules, &setup(rules, Some(0), garrison, (ENTRANCE, army))).unwrap()
 }
 
 /// Makes `player`'s move `change` at `town`, its events.
-fn row(
+pub(in crate::town) fn row(
     rules: &Rules,
     state: &mut AdventureState,
     player: PlayerId,

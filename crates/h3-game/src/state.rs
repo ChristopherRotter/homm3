@@ -720,11 +720,12 @@ impl GameState {
             if let Some(captured) = outcome.capture {
                 town::capture(self, rules, (captured, player), sink);
             }
-            // rule: TWN-GLD-005, TWN-GLD-009
+            // rule: TWN-GLD-005, TWN-GLD-009, TWN-STB-001, TWN-ONC-001
             // E09 T48b: the visit's end, after a capture's effects (design §89, §90); since E09
-            // T49a1 the Mana Vortex before the learning.
+            // T49a1 the Mana Vortex before the learning; since E09 T67a the town's buildings
+            // visited with it (design §121 call 1).
             if let Some(entered) = outcome.town_entered {
-                town::guild::visit(self, rules, entered, sink);
+                town::buildings::visit(self, rules, entered, sink);
             }
             // rule: TWN-GRO-007
             if outcome.flagged_dwelling {
