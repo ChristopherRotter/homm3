@@ -9,9 +9,12 @@ command file, as a player's mouse and keys would drive it.
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
       <out>/play.txt (default clients/out/play; local, never in git); waits for its window and
-      plays the command file's lines in order (up to line <n> with --upto). Without --keep it
-      waits for play's end (the file's last `quit`, or the run's seconds) and prints the report's
-      last lines; with --keep play and the display are left running for `do`.
+      plays the command file's lines in order (up to line <n> with --upto). Relative paths are
+      the caller's (E24 M5 T8, F6, R6-3: resolved before play, which runs in clients/). Without
+      --keep it waits for play's end (the file's last `quit`, or the run's seconds: play then
+      killed, the exit status 1), prints the report's last lines and stops the display; a line
+      that fails stops play and the display too. With --keep play and the display are left
+      running for `do` (after a failing line too) until `stop`.
   h3play.py do <command> [--append <commands>]
       One command's line played in the running play's window (the next step found by looking at
       it), and with --append written at the end of the command file.
@@ -167,43 +170,70 @@ def command(line, out):
     return True
 
 
+def play_args(binary, opts):
+    """Play's command line for `run`'s options: its paths absolute (play runs in clients/, the
+    caller's relative paths are the caller's) and the output folder."""
+    out = Path(opts.out).resolve()
+    args = [str(binary), "play", str(Path(opts.map).resolve()), "--install",
+            str(Path(opts.install).resolve()), "--mute", "--scale", "1", "--check",
+            str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
+            str(out / "game.toml")]
+    return args, out
+
+
+def ended(play, timeout):
+    """Play's exit status once it ends, or 1 once killed after `timeout` seconds (a run that
+    hung is no success)."""
+    try:
+        return play.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        play.kill()
+        play.wait()
+        return 1
+
+
 def run(opts):
-    out = Path(opts.out)
-    out.mkdir(parents=True, exist_ok=True)
     binary = CLIENTS / "target/release/h3-map-view"
     if not binary.exists():
         sys.exit(f"{binary}: build it first (cargo build --release -p h3-map-client)")
     lines = Path(opts.commands).read_text(encoding="utf-8").splitlines()
     if opts.upto:
         lines = lines[: opts.upto]
+    args, out = play_args(binary, opts)
+    out.mkdir(parents=True, exist_ok=True)
     display_up()
-    args = [str(binary), "play", opts.map, "--install", opts.install, "--mute", "--scale", "1",
-            "--check", str(opts.seconds), "--by-hand", "--records", str(out),
-            "--replay", str(out / "game.toml")]
     report = open(out / "play.txt", "w", encoding="utf-8")
     play = subprocess.Popen(args, env=env(), stdout=report, stderr=subprocess.STDOUT,
                             cwd=CLIENTS, start_new_session=True)
     STATE.write_text(f"{play.pid}\n{out}\n", encoding="utf-8")
-    window(120.0)
+
+    def fail(why):
+        # Play and the display left running only for `do` (--keep).
+        if not opts.keep:
+            stop(opts)
+        sys.exit(why)
+
+    try:
+        window(120.0)
+    except RuntimeError as e:
+        fail(str(e))
     time.sleep(3.0)
     for k, line in enumerate(lines, 1):
         if play.poll() is not None:
-            sys.exit(f"play ended before line {k}: {out / 'play.txt'}")
+            fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:
             command(line, out)
         except Exception as e:
-            sys.exit(f"line {k} `{line}`: {e}")
+            fail(f"line {k} `{line}`: {e}")
     if opts.keep:
         print(f"play left running (pid {play.pid}); `h3play.py do <command>`, `h3play.py stop`")
         return
-    try:
-        play.wait(timeout=opts.seconds + 60)
-    except subprocess.TimeoutExpired:
-        play.kill()
+    status = ended(play, opts.seconds + 60)
     report.close()
+    stop(opts)
     text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
     print("\n".join(text[-25:]))
-    sys.exit(play.returncode)
+    sys.exit(status)
 
 
 def do(opts):
@@ -217,6 +247,7 @@ def do(opts):
 def stop(_opts):
     if STATE.exists():
         pid = int(STATE.read_text(encoding="utf-8").split()[0])
+        STATE.unlink()
         try:
             os.killpg(pid, 15)
         except ProcessLookupError:

@@ -214,14 +214,14 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-5"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::computers"
-# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (one that may act but not end its turn, an open decision of its, stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`)"
+# reason = "A computer colour of a hot-seat game takes no turn (E24 M5 T3a; the user at M5 T0): whenever a computer may act, the host ends its turn at once with its End Turn, so any map plays with its computers idle (an open decision of its answered first with the engine's default, and its battle side against a human's attack played by the host's battle AI, since E24 M5 T8; one that may act but neither answer nor end its turn stops play with an error). Lifted by E31's increment 2 (a computer turn that ends: the host calls `h3_game::computer::choose` for each computer colour, the ai lane's entry point, its battles' sides by `h3_battle_ai::choose`)"
 # epic   = "E24"
 
 # MCL-STUB-7, a comment for the same reason; its marker `// stub: MCL-STUB-7` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-7"
 # where  = "clients/crates/h3-map-view/src/notice.rs::Notice"
-# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice). A recording refuses them as before. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen)"
+# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice; since M5 T8, F3, R3-1, an offer or a choice the view does not ask on its object a visit's notice, `Notice::Visit`, closed by the engine's default). A recording refuses them as before. Lifted screen by screen by M6 (the hero's screens) and M7 (the town screen)"
 # epic   = "E24"
 
 # MCL-STUB-8, a comment for the same reason; its marker `// stub: MCL-STUB-8` is in the code.
@@ -249,21 +249,56 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-16"
 # where  = "clients/crates/h3-map-client/src/records.rs::play"
-# reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Lifted with the record player taking a defended battle from the viewer's record as play shows it, or another answer then"
+# reason = "A whole game's record of a hot seat's defender (E24 M5 T7a, design section 5.38: Judgement Day's game, Blue's record) is played by the record player without the battle another human began against the viewer's hero, town or garrison in its own turn: the record player hands over the battles of the viewer's walks and answers only (M4 T5b1), the other human's turn passes as a computer's, and the beaten hero is gone at the viewer's next start. Play shows such a battle (E24 M5 T6c, design section 5.34: one seat over both sides in the attacker's turn). Its markers: the headless record player's report (`records.rs::play`) and the window's record player's hand-over (`window.rs`, the record's battles handed over: since E24 M5 T8, F6, R6-7). Not S (F6): `engine::played` reads the battle (`Defended`) and `Painter::defended` lays it on its attacker's walk, but only as a computer's attack (its cover and its box GENRLTXT 48), which a hot seat's human attacking a human never shows (design section 5.34: no box, no cover, the battle at once); `paint::for_record` sets up no hot seat (no seat, no humans' names) either. Lifted with the timeline's defended battle without its box, laid from the record's `Defended` in `paint::for_record` (the window's record player then hands it over as a switch's), or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-17, a comment for the same reason; its marker `// stub: MCL-STUB-17` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-17"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
-# reason = "A visit of an object class the client builds no find for tells nothing in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp): no box, though the original shows the object's, the hero's gain (the Idol's `OnceMarkChanged`, the Camp's `HeroChanged` `GainPrimary`) on the panels only at the view's next start, the mouse-over's mark still 'not visited'. The facts are the record's; the boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a, the primary-skill objects), as the Temple's and the Star Axis' are"
+# reason = "A bonus or primary-skill object's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Its scope: every class `engine::visits::shown` gives nothing for, among them the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation, the Library of Enlightenment, the Fountains of Fortune and of Youth, the Faerie Ring, the Swan Pond, the Rally Flag, the Oasis, the Stables. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level: the Camp's `HeroChanged` `GainPrimary`, the Idol's `OnceMarkChanged`), the record player's at the view's next start as before; the mouse-over's visited marks are the view's start's for every find (not this stub's). The boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a; the primary-skill objects one `Find` as the Star Axis', the Idol as the Temple), as the Temple's and the Star Axis' are"
 # epic   = "E24"
 
 # MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-18"
-# where  = "clients/crates/h3-map-client/src/paint.rs::live_walks"
-# reason = "The objects of tiles a walk reveals in play are drawn as the map file has them until the view's next start (E24 M5 T7b, design section 5.39, found in the window): a random monster as its template's placeholder ('MON 3', Judgement Day's Griffins in Blue's day-3 view), an object another human took still standing (the Griffins Blue beat on day 4, in Red's day-6 view). The engine's reveal names the revealed tiles' objects (`GameReveal`'s objects), which the live walks do not lay over the map's; a view's start takes the engine's. Lifted with a walk's reveal laying its objects over the map's (the record player's too)"
+# where  = "clients/crates/h3-map-view/src/engine.rs::sighted"
+# reason = "A random object on tiles a walk (or an answer) reveals in play keeps the map file's picture until the view's next start (E24 M5 T7b, design section 5.39, found in the window: a random monster as its template's placeholder, 'MON 3', Judgement Day's Griffins in Blue's day-3 view), and its class for the mouse-over the file's. Narrowed by E24 M5 T8 (F2, R2-10, design section 5.40): the reveal's gone objects and owners are laid over the map's (the view and the mouse-over), with the mouse-over's explored tiles, taken objects and heroes kept current. The engine's reveal names the creature (`GameReveal`'s objects, `engine::became` as a start's); the painter loads no picture mid-view. Since E24 M5 T8 (F3, R3-1) such a monster's offer is asked by its kind, its creature the file's subclass's (a random monster's template's). Lifted with a picture loaded on demand (the painter's shapes and indexes) and the mouse-over's class changed with it"
+# epic   = "E24"
+
+# MCL-STUB-19, a comment for the same reason; its marker `// stub: MCL-STUB-19` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-19"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::returned"
+# reason = "A two humans' battle's defender that won and levels up (GAM-BAT-008, a decision of its owner's outside its turn) is not asked its level-up in play (E24 M5 T8, F1, R1-2, design section 5.40): the original asks it over the attacker's view, uncovered (`seat-defend-level`, design sections 5.34 and 5.35); play's battle return answers it with the engine's default (`HotSeat::answer_default`) and a line in play's report, so the game goes on. Lifted with a level box built from the defender's decision (`HotSeat::decision`) and answered through its seat (M; the window and the timeline's level boxes)"
+# epic   = "E24"
+
+# MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-20"
+# where  = "clients/crates/h3-map-client/src/window.rs::unasked"
+# reason = "A viewer's decision a battle leaves open that no question or level-up of the view asks (an event's reward's army dialog after its guards' battle: creatures with no room, GAM-DEC-004) is not shown in play (E24 M5 T8, F3 and F5, R3-1, design section 5.40): at the battle's return, and after the winner's last hosted level-up, the window answers it with its notice's closing answer (`notice::closing`, the engine's default) and a line in play's report; before T8 every later walk and End Turn was refused. Lifted with a find's fight carrying its next question (the army dialog's, M6's screen meanwhile its notice)"
+# epic   = "E24"
+
+# MCL-STUB-21, a comment for the same reason; its marker `// stub: MCL-STUB-21` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-21"
+# where  = "clients/crates/h3-map-client/src/window.rs::close_levels"
+# reason = "A battle no find tells (a plain cut: another player's garrison attacked) leaves the viewer's level-ups with no dialog in play (E24 M5 T8, F6, design section 5.40): the window answers each with the engine's default (`Session::answer_default`) and a line in play's report, else every walk and End Turn stay refused. Lifted with the timeline carrying a plain cut's level boxes (`Loop::add_battle` with `LevelBox`es) and showing them at its return (M), or a garrison's battle told as a find of its own (MCL-STUB-12)"
+# epic   = "E24"
+
+# MCL-STUB-22, a comment for the same reason; its marker `// stub: MCL-STUB-22` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-22"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
+# reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
+# epic   = "E24"
+
+# MCL-STUB-23, a comment for the same reason; its marker `// stub: MCL-STUB-23` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-23"
+# where  = "clients/crates/h3-map-view/src/hover.rs::Hover::visits"
+# reason = "The mouse-over's visited marks stay the view's start's for every find (E24 M5 T8, F3, R3-5, design section 5.40): a Temple, a Star Axis or a Mercenary Camp visited in the view still hints 'not visited' until the next view (the panels follow the engine at once since T8). Lifted with a mark set from the record's `ObjectMarked`/`OnceMarkChanged` as the find's box closes (`Hover::mark`, M)"
 # epic   = "E24"
 
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
@@ -276,15 +311,15 @@ epic   = "E16"
 # MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-12"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::record_finds"
-# reason = "A battle between two humans of a hot seat that ends without a beaten hero or a captured town (E24 M5 T6c, design section 5.34: a draw against a hero, both sides fled or surrendered) returns to the map with the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap) and of a captured town (flags, list, minimap) is built, no other ending of a fight against a player's side was recorded. Lifted with a recording of such an ending and its map's side, or another answer then"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Defender::after"
+# reason = "A battle against another player's hero (two humans of a hot seat, or a human's attack on a computer's hero) that ends in a draw (E24 M5 T6c, design section 5.34: both heroes removed) returns to the map with the attacker leaving and the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap; since E24 M5 T8, F5, on whatever object it stands, and a town's visitor before its town's capture) and of a captured town (flags, list, minimap) is built, a draw against a player's side was not recorded. Another player's garrison attacked is no find of its own either: its battle is a plain cut, after which only the walked hero's army changes (the engine's projection), the rest of the map as before the battle until the view's next start. Lifted with a recording of such a draw and of a garrison's battle and their map's side, or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-13"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::HotSeat::duels"
-# reason = "A battle between a human and a computer colour's side of a hot seat is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so the host refuses such a battle with an error. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
+# reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

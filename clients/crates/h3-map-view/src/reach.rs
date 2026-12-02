@@ -3,8 +3,9 @@
 //! a recording's.
 //!
 //! - **A stand** ([`Stand`]): the selected hero standing between two of the engine's commands, by
-//!   its place among the map's heroes and the walks and turns the loop took so far. The engine's
-//!   answer for it holds until the next walk or turn, so the loop asks it once per stand.
+//!   its place among the map's heroes and the walks and turns the loop took so far (since T4b the
+//!   answers, since T8 the battles given). The engine's answer for it holds until the next of
+//!   them, so the loop asks it once per stand.
 //! - **The reach** ([`Reach`]): the selected hero's moves today (`GameQuery::Moves`, the engine's
 //!   `h3_adventure::Reach`): each tile it reaches with the path there as a click shows it (every
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
@@ -45,7 +46,8 @@
 //!   (the battle client on the session's seat) and gives its result as the record laid out again
 //!   tells it ([`Fought`], `Loop::add_battle`), kept by the battle's number; a switch's battle is
 //!   then closed in the same millisecond (`timeline::Action::BattleClosed`), as the record player
-//!   closes a record's.
+//!   closes a record's. Since E24 M5 T8 (F5, R5-2) with the walked hero's army as the engine
+//!   projects it, which a plain cut's return shows ([`Hosted::armies`]).
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -55,7 +57,7 @@ use h3_map::model::Pos;
 use h3_protocol::wire::game::{Moves, Pos as WirePos};
 use h3_ui::message::MessageBox;
 
-use crate::live::Arrow;
+use crate::live::{Arrow, Stack};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox};
 
@@ -72,6 +74,9 @@ pub struct Stand {
     /// The host's answers taken so far (E24 M5 T4b: a reach asked under a decision the engine
     /// held open is none, and an answer may change it).
     pub answers: usize,
+    /// The battles handed over whose results the host gave (E24 M5 T8, R2-1: a reach asked at a
+    /// walk's plain cut, the engine holding its battle open, is none, and the battle changes it).
+    pub battles: usize,
 }
 
 /// The selected hero's reach today, as the engine answers it (E24 M5 T4a).
@@ -89,19 +94,24 @@ impl Reach {
     /// malformed answer, a tile off the map's 256 columns or rows).
     #[must_use]
     pub fn of(moves: &Moves, table: &[u8]) -> Option<Self> {
-        moves.nodes()?;
+        // The tree's tiles read once (E24 M5 T8, R2-9: `Moves::path` reads them all again for
+        // each tile reached); each path a node's chain of parents back to node 0 (a step packs
+        // `8 * parent + d`, its parent an earlier node: `Moves::nodes` reads no other tree).
+        let nodes = moves.nodes()?;
         let origin = tile(moves.origin)?;
         let mut reach = Self::default();
-        for (to, left) in moves.tiles() {
-            // Each tile the tree reaches has its path.
-            let path: Vec<Pos> = moves
-                .path(to)
-                .unwrap_or_default()
-                .into_iter()
-                .map(tile)
-                .collect::<Option<_>>()?;
+        let reached = moves.left.iter().enumerate().filter(|&(_, &left)| left > 0);
+        for (k, &left) in reached {
+            let mut path = Vec::new();
+            let mut node = k + 1;
+            while node > 0 {
+                path.push(tile(nodes[node])?);
+                node = usize::try_from(moves.steps[node - 1] >> 3).unwrap_or(0);
+            }
+            path.reverse();
             reach.paths.push(timeline::arrows(table, origin, &path)?);
-            let cost = moves.points.saturating_sub(left);
+            let to = nodes[k + 1];
+            let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
         Some(reach)
@@ -135,6 +145,13 @@ pub struct Hosted {
     /// The battles the host hosted and gave the result of (E24 M5 T6a, design §5.33), by the
     /// record's number of the `GameEvents` whose `BattleStarted` began each: none is asked again.
     pub battles: Vec<u32>,
+    /// The End Turns the engine refused (E24 M5 T8, F3, R3-1: a decision of the viewer's open), by
+    /// the millisecond of their turn's change: none is asked again, the view goes on.
+    pub ends: Vec<u32>,
+    /// The walked hero's army as the engine projects it after each battle the host gave (E24 M5
+    /// T8, F5, R5-2; SRV-STUB-9: the record tells no survivors), by the battle's number: a plain
+    /// cut's return shows it (a find's fight carries its own, `timeline::Fight::army`).
+    pub armies: Vec<(u32, [Option<Stack>; 7])>,
     /// The host takes the system options (E27 M5 T1b, decision 79: the shell's dialog hosted over
     /// play's map): the System Options button and its hotkey ask it
     /// ([`crate::timeline::Loop::dialog_asked`]); not taken, the button is not built, as before.
@@ -183,6 +200,15 @@ impl Hosted {
     #[must_use]
     pub fn fought(&self, battle: u32) -> bool {
         self.battles.contains(&battle)
+    }
+
+    /// The walked hero's army after the battle `battle` the host gave (E24 M5 T8, F5, R5-2).
+    #[must_use]
+    pub fn army(&self, battle: u32) -> Option<[Option<Stack>; 7]> {
+        self.armies
+            .iter()
+            .find(|(b, _)| *b == battle)
+            .map(|&(_, army)| army)
     }
 
     /// The box of `notice` (E24 M5 T4c), given.

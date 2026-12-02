@@ -11,7 +11,8 @@
 //!   ([`Answered`]): the Arena (4: the skill raised by the answer's gain), Pandora's Box (6: the
 //!   answer's gains as its rewards), a treasure chest (101: the part chosen by the answer's
 //!   gain; the other is not in the record, MCL-Q41: none) and since E24 M4 T6 (R2-2) a School of
-//!   Magic (47: a skill bought, its gain and price the answer's; left, nothing, MCL-Q41).
+//!   Magic (47: a skill bought, its gain and price the answer's; left, nothing, MCL-Q41), since
+//!   E24 M5 T8 (F3, R3-1) a School of War (107) the same.
 //! - **What the panels show** ([`gain`]): the resources gained, the primary skills raised, a
 //!   once-mark's morale and luck, the experience.
 //! - **A flag raised** (E24 M4 T4b2, design §5.15): a mine (53: its resource its type's) and a
@@ -65,7 +66,7 @@ use alloc::vec::Vec;
 use h3_map::model::{Pos, Rewards};
 use h3_protocol::wire::game::{
     AdventureEvent, Answer, ArenaChoice, ArmyRef, ArmySlot, ChestChoice, ChoiceKind, Consent,
-    Decision, GameEvent, HeroChange, NothingWhy, OfferKind, SchoolChoice,
+    Decision, GameEvent, HeroChange, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
 };
 use h3_protocol::wire::{Outcome, Side};
 
@@ -100,6 +101,8 @@ const PANDORA: u32 = 6;
 const CHEST: u32 = 101;
 /// A School of Magic's (E24 M4 T6, R2-2).
 const SCHOOL: u32 = 47;
+/// A School of War's (E24 M5 T8, F3, R3-1).
+const SCHOOL_OF_WAR: u32 = 107;
 /// A mine's.
 const MINE: u32 = 53;
 /// A wandering monster's (E24 M4 T5b2).
@@ -232,7 +235,8 @@ pub enum Told {
     Taken,
     /// Live, a visit that tells nothing built but opens level-ups (E24 M5 T4b, design §5.27: the
     /// Tree of Knowledge's free level): no box, what the panels show, then its level-ups' dialogs
-    /// (the engine holds them open).
+    /// (the engine holds them open). Since E24 M5 T8 (F3, R3-5) one with no level-up whose events
+    /// give the panels something (an object whose box is not built, `MCL-STUB-17`) the same.
     Levels {
         /// What the panels show.
         gain: Gain,
@@ -337,14 +341,22 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// School's gain and price, Pandora's Box (its rewards told by the answer), the Warrior's Tomb
 /// (its artifact told by the answer), the Tree of Knowledge's price in gold or gems, a
 /// Cartographer's map, a Border Guard's passage, the Pyramid, a wandering monster's offer to join
-/// free or for its price and its flight (each next offer the engine's next decision: no flight
-/// of the client's); none for another decision or class. Since E24 M5 T4c (design §5.28) a
-/// decision the view does not ask its notice ([`Ask::Notice`], [`Notice::of`]: a dwelling's hire,
-/// a Shipyard's boat and every window of M6 and M7 but a level-up's), whatever the object.
+/// free or for its price (its gold's) and its flight (each next offer the engine's next decision:
+/// no flight of the client's); none for a level-up. Since E24 M5 T4c (design §5.28) a decision
+/// the view does not ask its notice ([`Ask::Notice`], [`Notice::of`]: a dwelling's hire, a
+/// Shipyard's boat and every window of M6 and M7 but a level-up's), whatever the object.
+///
+/// Since E24 M5 T8 (F3, R3-1, *provisional*) chosen by the decision's kind first where it names
+/// its question whatever the object's class (the view's class may be the map file's: a random
+/// monster's, `MCL-STUB-18`): a choice of a primary skill the Arena's without leaving, else a
+/// School's (of War where its first skill is Attack: ADVEVENT 158), a monster's offers a
+/// monster's (its creature the tile's subclass); and every offer or choice left (its object's
+/// class not the one the view places it on) a visit's notice ([`Notice::Visit`]), closed by the
+/// engine's default for it ([`crate::notice::closing`]), so that no decision stays open unseen.
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
-/// player's, 187, is not built: the view gives no owner here), a creature bank's (ADVEVENT 32
+/// player's, 187, the caller's by the object's owner: [`owned`]), a creature bank's (ADVEVENT 32
 /// with its kind, the subclass: [`Ask::Bank`]), Dragon Utopia's ([`Ask::Utopia`]), a search
 /// kind's ([`Ask::Search`]), a dwelling's guards (GENRLTXT 422, [`Ask::Guarded`]: the offer's
 /// creature, by the original's number once `super::Creatures::decision` numbered it, and the
@@ -374,19 +386,34 @@ pub fn opened(
                 gold: clamp(gold.amount),
                 experience: clamp(*experience),
             }),
-            (ChoiceKind::Primary { amount, .. }, ARENA) => {
-                Some(Ask::Arena(i8::try_from(*amount).unwrap_or(i8::MAX)))
-            }
-            (ChoiceKind::Primary { amount, price, .. }, SCHOOL) => {
+            // By the choice's kind (E24 M5 T8, F3, R3-1): the Arena's, else a School's.
+            (
+                ChoiceKind::Primary {
+                    amount,
+                    leave: false,
+                    ..
+                },
+                _,
+            ) => Some(Ask::Arena(i8::try_from(*amount).unwrap_or(i8::MAX))),
+            (
+                ChoiceKind::Primary {
+                    skills,
+                    amount,
+                    price,
+                    leave: true,
+                },
+                _,
+            ) => {
                 let price = price.first().map_or([GOLD_HANDLE, 0], |p| {
                     [i32::from(p.resource), clamp(p.amount)]
                 });
                 Some(Ask::School {
                     gain: i8::try_from(*amount).unwrap_or(i8::MAX),
                     price,
+                    war: skills[0] == PrimarySkill::Attack,
                 })
             }
-            _ => None,
+            (ChoiceKind::Chest { .. }, _) => None,
         },
         Decision::Offer { offer } => match (&offer.kind, class) {
             (OfferKind::OpenBox {}, PANDORA) => Some(Ask::OpenBox {
@@ -411,12 +438,17 @@ pub fn opened(
             }),
             (OfferKind::Pass {}, BORDER_GUARD) => Some(Ask::Pass),
             (OfferKind::SearchPyramid {}, PYRAMID) => Some(Ask::Pyramid),
-            (OfferKind::Join {}, MONSTER) => Some(monster(AskOffer::Join)),
-            (OfferKind::JoinForGold { price }, MONSTER) => {
-                let gold = price.iter().map(|p| clamp(p.amount)).sum();
+            // A monster's offers by their kind, whatever the class (E24 M5 T8, F3, R3-1).
+            (OfferKind::Join {}, _) => Some(monster(AskOffer::Join)),
+            (OfferKind::JoinForGold { price }, _) => {
+                // Its gold's (E24 M5 T8, F3, R3-8: no other resource summed as gold).
+                let gold = price
+                    .iter()
+                    .filter(|p| i32::from(p.resource) == GOLD_HANDLE)
+                    .fold(0_i32, |sum, p| sum.saturating_add(clamp(p.amount)));
                 Some(monster(AskOffer::Gold(gold)))
             }
-            (OfferKind::Pursue {}, MONSTER) => Some(monster(AskOffer::Flee)),
+            (OfferKind::Pursue {}, _) => Some(monster(AskOffer::Flee)),
             // The guards' questions (E24 M5 T6e1, design §5.37).
             (OfferKind::Fight {}, MINE) => Some(Ask::Mine),
             (OfferKind::Fight {}, BANK) => Some(Ask::Bank {
@@ -445,12 +477,17 @@ pub fn opened(
         },
         _ => None,
     };
-    asked.or_else(|| Notice::of(decision).map(Ask::Notice))
+    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
+    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    asked
+        .or_else(|| Notice::of(decision).map(Ask::Notice))
+        .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
 }
 
 /// `ask` as the view's object with the flag of `owner` asks it (E24 M5 T6e2, design §5.37,
 /// *provisional*): a mine's guards another player's ADVEVENT 187 ([`Ask::MineOwned`]: the offer
-/// names no owner, the view's flag does), every other question as it is.
+/// names no owner, the view's flag does; the object's, `crate::hover::Hover::owner`, since E24 M5
+/// T8, F3, R3-3), every other question as it is.
 #[must_use]
 pub fn owned(ask: Ask, owner: Option<u8>) -> Ask {
     match ask {
@@ -526,7 +563,10 @@ pub fn live(
         Ask::Maps { kind, price, .. } => Ask::Maps {
             kind,
             price,
-            reveal: Reveal::Tiles(visit.revealed.first().cloned().unwrap_or_default()),
+            reveal: {
+                let (tiles, sighted) = visit.revealed.first().cloned().unwrap_or_default();
+                Reveal::Tiles(tiles, sighted)
+            },
         },
         Ask::Monster {
             stack, offer, room, ..
@@ -712,7 +752,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             }),
             _ => None,
         }),
-        ARENA | PANDORA | CHEST | SCHOOL => asked(visit, class, hero),
+        ARENA | PANDORA | CHEST | SCHOOL | SCHOOL_OF_WAR => asked(visit, class, hero),
         MINE | LIGHTHOUSE => {
             let find = match class {
                 // stub: MCL-Q55 (a record's mine's income: the tables', SRV-STUB-10)
@@ -732,8 +772,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
         // `crate::asks`' *Not built*), told as nothing.
         DWELLINGS => None,
-        // stub: MCL-STUB-17 (a visit of a class no find is built for tells nothing: the Idol of
-        // Fortune's mark, the Mercenary Camp's skill)
+        // stub: MCL-STUB-17 (a bonus or primary-skill object's box: no find built for its class,
+        // the Idol of Fortune's, the Mercenary Camp's; live its gain alone, `laid_live`)
         _ => None,
     }
 }
@@ -782,8 +822,8 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
     })
 }
 
-/// The question of `visit` (Pandora's Box, the Arena, a treasure chest) with its first answer
-/// (none without one).
+/// The question of `visit` (Pandora's Box, the Arena, a treasure chest, a School of Magic or since
+/// E24 M5 T8 of War) with its first answer (none without one).
 fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
     let (answer, after) = visit.answers.first()?;
     let gained = gain(after);
@@ -807,7 +847,8 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
             let hero = String::from(hero);
             (Ask::OpenBox { rewards, hero }, answered)
         }
-        (SCHOOL, Answer::School { choice }) => {
+        // The School of War's the same (E24 M5 T8, F3, R3-1).
+        (SCHOOL | SCHOOL_OF_WAR, Answer::School { choice }) => {
             // A skill bought (E24 M4 T6, R2-2): its gain and price the record's; left, neither
             // is told.
             // stub: MCL-Q41 (a choice's parts not in the record: a School left tells nothing)
@@ -826,7 +867,8 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
                 _ => None,
             })?;
             let gain = gained.skills.iter().copied().max().unwrap_or(0);
-            (Ask::School { gain, price }, answered)
+            let war = class == SCHOOL_OF_WAR;
+            (Ask::School { gain, price, war }, answered)
         }
         (CHEST, Answer::Chest { choice }) => {
             // stub: MCL-Q41 (a choice's parts not in the record: the one not taken none)
@@ -1165,7 +1207,9 @@ fn laid(
 /// What `visit` tells as [`lay`] lays it out (its object of `class` with its `word`, its hero
 /// named `hero`): live (`open` given), the question of the decision the host held open at its walk
 /// ([`live`]), else what it tells ([`told`]), else its level-ups alone ([`Told::Levels`]), else at
-/// a town the town screen's notice (E24 M5 T4c: [`Told::Notice`]); a record's, what it tells.
+/// a town the town screen's notice (E24 M5 T4c: [`Told::Notice`]), else since E24 M5 T8 (F3,
+/// R3-5) what it gives the panels alone ([`Told::Levels`] with no level: an object whose box is
+/// not built, `MCL-STUB-17`, its facts the record's at once); a record's, what it tells.
 fn laid_live(
     visit: &Visit,
     open: Option<&[(usize, Decision)]>,
@@ -1188,6 +1232,10 @@ fn laid_live(
             })
         })
         .or_else(|| (class[0] == TOWN).then_some(Told::Notice(Notice::Town)))
+        .or_else(|| {
+            let gain = gain(&visit.events);
+            (gain != Gain::default()).then_some(Told::Levels { gain })
+        })
 }
 
 /// Live, a wandering monster's battle `visit`'s walk began (on an object of `class`) that the
@@ -1199,6 +1247,7 @@ fn laid_live(
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
 /// its rewards after it not told, as an unguarded event's.
 // stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
+// stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
     let fought =

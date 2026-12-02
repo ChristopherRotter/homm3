@@ -337,7 +337,10 @@ pub(super) fn seated_by(
             left: None,
             chat: Vec::new(),
             sample: Some(TIMEOVER),
-            expired: laid("Out.", Style::Ok),
+            expired: humans
+                .iter()
+                .map(|&c| (c, laid("Out.", Style::Ok)))
+                .collect(),
             hosted: false,
             expiry: None,
         });
@@ -465,6 +468,36 @@ fn input_during_the_wait_is_taken_at_the_start() {
     }
     assert!(l.handing.is_none());
     assert_eq!(l.drawn().pressed, [panels::id::END_TURN]);
+}
+
+#[test]
+fn input_during_the_wait_follows_the_queue_s_rules_at_the_start() {
+    // E24 M5 T8 (F4, R4-4): a key's OK given during Red's wait on week 2's first day goes with
+    // the week's box the start opens (it empties the queue as it opens: the box stays).
+    let (start, mut actions, ..) = seated("seat-new-week");
+    actions.insert(8000, vec![Action::BoxKey(Key::Ok)]);
+    actions.insert(8060, vec![Action::BoxKeyUp(Key::Ok)]);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=11_760 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(l.handing.is_none());
+    assert_eq!(l.boxed.as_ref().map(|b| b.told.clone()), Some(Told::Week));
+    // Two steps given during Blue's wait: the first walks, the second waits in its ring (not
+    // taken mid-step).
+    let (start, ..) = seated("seat-hand-over");
+    let mut l = seat_run_to(&start, "seat-hand-over", 1000);
+    let east = Action::Step(Direction::East);
+    l.run(1001, &[east, east]).unwrap();
+    for t in 1002..=4660 {
+        l.run(t, &[]).unwrap();
+    }
+    assert!(l.handing.is_none());
+    assert_eq!(
+        l.moving.as_ref().map(|m| m.queued.clone()),
+        Some(vec![east])
+    );
 }
 
 #[test]
@@ -614,8 +647,9 @@ fn the_hand_over_s_steps_without_a_hand_over_under_way() {
 #[test]
 fn an_action_the_loop_cannot_play_given_during_the_wait_fails_at_the_start() {
     // A pointer over the view without the mouse-over's facts (a recording's refusal), given
-    // while the start waits: refused in the start's millisecond, at the wait's end or at an
-    // event's close; `play_heard` names its millisecond, 0 for a start the loop refuses.
+    // while the start waits: refused in the start's millisecond at the wait's end; dropped by
+    // an event's box, which empties the queue as it opens (E24 M5 T8, F4, R4-4); `play_heard`
+    // names its millisecond, 0 for a start the loop refuses.
     let (mut start, mut actions, ..) = seated("seat-hand-over");
     start.hover = None;
     actions.insert(1000, vec![Action::Pointer([100, 100])]);
@@ -627,8 +661,7 @@ fn an_action_the_loop_cannot_play_given_during_the_wait_fails_at_the_start() {
     }
     actions.insert(5000, vec![Action::BoxKey(Key::Ok)]);
     actions.insert(5060, vec![Action::BoxKeyUp(Key::Ok)]);
-    let failed = play_heard(rules(Bugs::Original), &evented, &actions, 8000);
-    assert_eq!(failed.err(), Some((5060, Unplayable::OverView([100, 100]))));
+    assert!(play_heard(rules(Bugs::Original), &evented, &actions, 8000).is_ok());
     let mut over = start;
     over.pointer = [100, 100];
     let failed = play_heard(rules(Bugs::Original), &over, &BTreeMap::new(), 10);

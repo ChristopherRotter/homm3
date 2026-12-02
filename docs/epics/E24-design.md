@@ -4980,7 +4980,9 @@ another's plainly.
 - **The clock** (`window::Session::tick`): the session's `elapse` at each loop of the window
   whose deadline is due (the view's first loop too: its first reading counts nothing), the
   window's ticks the host's milliseconds; a turn whose time ran out (the session's system End
-  Turn) leaves the view as End Turn does. The setup's own time counts (about a second a view).
+  Turn) leaves the view as End Turn does, also when the viewer's next turn runs (since M5 T8,
+  §5.40: the view set up again from where it was left). The setup's own time counts (about a
+  second a view).
 - **Checked:** under Xvfb (`play --check`, End Turn and Move Reminder's OK pressed by `xdotool`,
   each key held 0.3 s: a press and release in one millisecond never draws the button pressed, so
   its release gives no command, as the original's): Good to Go's two humans through five views
@@ -5006,7 +5008,8 @@ T4's acceptance game. No reading: the original's walk and its keys are M2's and 
   nothing; given, the loop runs again from the latest change kept before it, so a headless play
   of the start with every answer in it is the same):
   - **the selected hero's reach where it stands** (`Loop::reach_asked`, `Stand`: its place among
-    the map's heroes, the engine's walks and the turns' starts taken so far), at a click on the
+    the map's heroes, the engine's walks and the turns' starts taken so far; since T4b the
+    answers, since T8 the battles given, §5.40), at a click on the
     view and the mouse over it; the window answers with the session's `GameQuery::Moves` as a
     `Reach`: each reachable tile's path as a click shows it (`timeline::arrows`, every arrow green)
     and the points the path costs (the cursor's, `Hover::cursor_by`; the day group 0). A click's
@@ -5105,8 +5108,8 @@ their answers are M4's (§5.4, §5.5, §5.14), the engine's rules the engine's.
   selected hero on an object's entrance (M3's `Unplayable::Visit`) asks the host, which plays the
   engine's `Revisit` (ADV-TEL-008) and gives the find its visit tells, or none where the engine
   refused it or it tells nothing (nothing happens). The record reader takes a `Revisit` as a
-  visit on the hero's tile keyed past the walks (`engine::REVISIT` plus the walks before it), so
-  no walk's end tells its find (a visit from beside right after it ends on the same tile); a
+  visit on the hero's tile keyed past the walks (`engine::REVISIT` plus the walks before it; since
+  T8, §5.40, F3, the revisits before it), so no walk's end tells its find (a visit from beside right after it ends on the same tile); a
   stand counts the revisits taken, so the next Space asks again. A visited Learning Stone's
   revisit tells nothing: the engine emits no event for it, as for a walk's (`SRV-STUB-4`,
   MCL-Q59).
@@ -5635,7 +5638,8 @@ test, the boxes' 15 s: survey `E16-timer-survey.md` §3 to §5, not repeated.
   opened late stays until the end, where the session answers it; the nearest to survey §5). The
   warnings come from the loop's own clock, its start placed by the session's time left
   (`GameClock`'s `turn`); the host's clock fed to the session is held from a turn's passing (End
-  Turn or its time) to the next view's timer start after its cover (`play::Kept`, MCL-Q76), so
+  Turn or its time) to the next view's timer start after its cover (`play::Kept`, MCL-Q76; since
+  E24 M5 T8, F4, R4-1, a lone human's next day in place too, to its own cover's), so
   the session and the view agree on the turn's end within the window's millisecond; the chat
   carried into the next human's view by each line's host time (MCL-Q70, built as the original);
   an End Turn the loop asks ahead of the clock (the expiry's box's own close, run ahead to) played
@@ -5985,7 +5989,8 @@ with its listed gaps and its original's frames compared (`-frames.txt`).
   refused (`MCL-STUB-13`) until computers take turns (`MCL-STUB-5`).
 - **Left as listed differences:** the palette's first step after a return (MCL-Q81) and the water
   after it, which follows the phase at 0; the `walk` group at a hot seat's start and after unseen
-  moves, with the End Turn button under the hand-over cover (MCL-Q82); Auto Combat enabled in the
+  moves (MCL-Q82; the End Turn button under the hand-over cover, listed with it, was ours: drawn
+  disabled since E24 M5 T8, F4, R4-3); Auto Combat enabled in the
   original's defended battles, greyed in ours because a scripted computer is recorded as human
   (MCL-Q83); the battlefield's obstacles (MCL-Q49); the walk's reveal from its first step (MCL-Q39).
 
@@ -6271,17 +6276,255 @@ unless the user decided it.
   - A path that turns back beside its start (Red's day 1: the gems north of the Gnoll Hut's
     entrance, the engine's path east then north-west) showed no path at the click: `chain`
     orders a path's arrows by neighbours and finds two. **Fixed:** the engine's reach keeps its
-    order (`timeline::in_order`); the start's paths keep `chain`.
+    order (`timeline::in_order`), and since T8 (§5.40, R2-3) a path kept through another
+    choice too; the start's paths keep `chain`.
   - A treasure chest stayed drawn after its gold was taken: the engine takes it at the walk's end,
     before its choice opens, and play took the object only from the answer's events. **Fixed:**
     the visit's own events too (`paint::as_recorded`).
   - The Idols of Fortune and the Mercenary Camp tell nothing (no box; the Camp's Attack on the
-    panel only at the next view; the hint "not visited"): **`MCL-STUB-17`**.
+    panel only at the next view; the hint "not visited"): **`MCL-STUB-17`** (narrowed at T8 to the
+    boxes, §5.40: the panels follow the engine at once).
   - Tiles a walk reveals show the map file's objects until the next view: a random monster as
     its placeholder ("MON 3"), the Griffins Blue beat on day 4 still in Red's day-6 view; the
-    engine's reveal names the objects: **`MCL-STUB-18`**.
+    engine's reveal names the objects: **`MCL-STUB-18`** (narrowed at T8 to the random objects'
+    pictures, §5.40).
   - The other human's hero two tiles away is not drawn (Blue's day 7, Red's day 8, at the start
     and after a walk): `SRV-STUB-3` as T7a's fold found, seen.
   - Blue's day 8, its hero beaten in Red's turn: the cover came and went with no "Blue's turn."
-    box (GENRLTXT 14), straight to the week's box; every other turn showed it. Not read yet: for
-    T8 (its queue entry).
+    box (GENRLTXT 14), straight to the week's box; every other turn showed it. Read and fixed at
+    T8 (§5.40).
+
+### 5.40 M5's closure (M5 T8)
+
+Kept whole by the user at its start (2026-12-01): the box T7b found, six fresh reviewers one area
+at a time, their findings fixed or asked, M5's review list; the user's checkpoint (the list and the
+hand test) waits for the client lane's "Begin calls play" (the user, at T8's start), so the hand
+test starts from the shell's Begin. *Provisional* below unless the user decided it.
+
+- **A live view's input is the player's alone.** T7b's Blue on day 8 (week 2's first day) saw its
+  cover with no box. Not the beaten hero: a live view is set up as a record's (`paint::for_live`
+  through `for_played`), whose director (`h3_map_view::director`, E24 M4 T4c) answers every box
+  the record's start opens with Enter when no command answers it: the new week's message at
+  402 ms (press) and 462 ms (release). In play the hot seat's cover box opens first
+  (`Painter::play_seat`), so that Enter closed "Blue's turn." (Red's day 8 too: T7b's file pressed
+  Return once more there, closing the week's box, and its next Return fell on the map). Read with
+  the window's own report (`--check`'s headless loop agreed with the window: the director's input
+  is the replay's) and a scratch build printing the box's closes. **Fixed:** `for_live` drops the
+  director's input (a live view's record since its last leave holds none of the viewer's
+  commands, so the only input it made was such an answer; `live_after` no longer waits for it
+  either). The test `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Blue's day-8 view
+  on the shipped map; skipped without the installation) fails without it.
+  `judgement-day.window.txt` presses Return for Blue's day-8 cover box (one line).
+- **F1, R1-1:** a timed turn that ran out with the viewer's next turn running (one human against
+  computers, a hot seat down to one) passed unseen, and the next End Turn ended a second turn:
+  the view asked whose turn ran, not which. Each seat counts its own turns' starts
+  (`Seat::turns`), each view the one it shows: its tick sees the turn passed (the expiry's box),
+  its End Turn then leaves the view without ending the next turn, left where it stood before its
+  time ran out, so that the next view lays out the next day's start as a hand-over's does
+  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Test
+  `a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn`.
+- **F1, R1-2:** a two humans' battle won by the defender with a level-up ended play (no human
+  "in turn"). `HotSeat::turn` gives first the human whose level-up holds the game
+  (`waiting_for`, GAM-DEC-002), as a script answers it; play answers it at the battle's return
+  with the engine's default (`HotSeat::answer_default`), a line in play's report, where the
+  original asks it over the attacker's view (*provisional*, a stub proposed). Tests
+  `a_defender_s_level_up_after_two_humans_battle_is_its_turn_to_answer`,
+  `a_defender_s_level_up_in_the_attacker_s_view_is_answered_by_default`.
+- **F1, R1-3:** a human's attack on a computer colour's hero, town or garrison is played (it ended
+  play): the host plays the computer's side with the original's battle AI as that player's
+  commands (`HotSeat::sides`), and a computer's open decision (its hero's level-up) is answered
+  with the engine's default before its End Turn (`HotSeat::computers`); `MCL-STUB-13` narrowed to
+  a computer's attack on a human. Test
+  `a_human_s_attack_on_a_computer_is_played_and_its_level_up_answered`.
+- **F1, R2-6:** a view's command is its seat's: `HotSeat::play` takes the player and refuses any
+  but the human in turn; the window gives each walk, answer and revisit the host's clock, read
+  first as End Turn's, and a turn whose time ran out refuses the command there (the expiry's box
+  next).
+- **F1, R1-4, R1-5, R1-9:** `play --records` and `--replay` write the game so far when play stops
+  with an error too, their lines after the error's; `HotSeat::since` reads the seat's frames kept
+  decoded, no longer the record's text written and parsed again (every test's views check
+  compares the two); the turn's limit from `hot_seat::clock`, a computer defeated as the next
+  human's view has it no turn between (the cover's buttons), `play --turns` stopped once no
+  human's turn runs.
+- **F2, R2-3:** the path T7b's click shows in the engine's order (a path turning back beside its
+  start) was lost when another hero or a town was chosen and this hero chosen back: the loop kept
+  it in memory's order and made it again by `chain`. It is kept in its order and made again in it
+  where that walks to its destination (`timeline::remade`), a staged path by `chain` as before.
+  Test `a_kept_path_keeps_the_engine_s_order_through_another_hero_s_choice`. With it (R2-4, R2-8)
+  the hosted click takes the engine's paths in their order alone (its `chain` fallback served
+  only the tests' unordered reach) and `walk_to` calls `in_order`; `Reach::of` reads the tree
+  once (R2-9).
+- **F2, R2-1:** after a plain cut's battle (another player's garrison attacked) a click did
+  nothing and the cursor was the arrow until the next walk, turn or answer: the mouse-over asked
+  the reach where the walk ended in the hand-over's millisecond, the window answered it while the
+  engine held the battle open (none: an empty reach) and kept it for a stand the battle did not
+  change. A stand counts the battles handed over whose results the host gave (`Stand::battles`):
+  the reach (and a walk refused) after the battle is the next stand's. Test
+  `a_plain_cut_s_battle_given_makes_the_hero_s_stand_another`.
+- **F2, R2-5, R2-7:** the window answers the host's questions in the order of their milliseconds
+  (in one millisecond the reach first), no longer by kind: a reach asked before a walk in one run
+  is the stand's before the walk. The engine's no reach has its own line in play's report ("none
+  (the engine answered none)", apart from "0 tiles"), and a `Moves` answer that does not read ends
+  play. Tests `the_host_s_questions_are_answered_in_their_order`,
+  `the_engine_s_no_reach_is_told_from_a_reach_of_no_tile`.
+- **F2, R2-2, R2-10 (`MCL-STUB-18` narrowed):** the loop's mouse-over was the view's start's all
+  view long (with one human the whole game): a tile a walk revealed showed the arrow and no hint,
+  an object taken or beaten kept its cursor, another hero of the viewer's that walked stood on its
+  start tile. It is kept current through the view (`Hover::explore`, `take`, `own`, `place`): a
+  step's or an answer's revealed tiles explored, an object taken off the map off its tiles (each
+  tile what lies under it as the start found it: `remove_map_object` 0x4AABB0's; under two taken
+  none, the land's class), a flag raised, the heroes where the loop has them. In play (and the
+  record player) each reveal lays what it shows of the map's objects over the map's at the walk's
+  first step or with the answer (`timeline::Sighted`, `engine::sighted`): an object of the
+  import's newly explored that the engine's view does not show is gone (another player took or
+  beat it), one it shows flagged by a player the file does not name takes that colour
+  (*provisional:* one the engine shows unowned keeps the file's owner). A random object's real
+  picture (the painter loading one mid-view) is left: `MCL-STUB-18` narrowed to it. Tests
+  `the_mouse_over_follows_the_view_s_changes`,
+  `a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s`,
+  `the_mouse_over_finds_the_map_s_heroes_where_the_loop_has_them`,
+  `a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s`.
+- **F3, R3-1:** a decision the view placed on no question stalled the game (the walk and End
+  Turn refused, End Turn's refusal ending play): `visits::opened` matched each offer and choice
+  on its object's class, and a School of War (107, the pack's gift of Attack or Defense) or a
+  monster's offer on a tile whose class the view keeps from the file asked nothing. It chooses by
+  the decision's kind first where that names the question whatever the class (a primary skill's
+  choice the Arena's without leaving, else a School's, of War where Attack comes first: ADVEVENT
+  158, its pictures Attack and Defense, `Ask::School`'s `war`; a monster's offers a monster's,
+  placed on the monster's own tile before the walk's last tile's entrance), and every offer or
+  choice left is a visit's notice (`Notice::Visit`, `map.stub.visit`) whose OK is the engine's
+  default (`notice::closing`: `h3_game::default_answer`'s); the window answers a question shown
+  as a notice so (`paint::asked_at`). A rejected End Turn is a line in play's report, the view
+  going on (`Ended::Refused`, `Hosted::ends`: not asked again). The record player tells a School
+  of War's answer as a School of Magic's. Tests
+  `every_offer_and_choice_is_asked_or_noticed_on_any_object`,
+  `a_school_of_war_is_asked_and_left_through_the_seat`,
+  `an_end_turn_the_game_rejects_is_a_refusal_and_the_view_goes_on`,
+  `a_live_end_turn_the_engine_refuses_changes_nothing`,
+  `a_visit_placed_on_its_monster_or_its_entrance`. Left (a stub proposed): an event's reward
+  after its guards' battle that opens an army dialog (creatures with no room) is asked nowhere,
+  the decision open (the End Turn now refused, not fatal).
+- **F3, R3-2:** two Space revisits with no walk between shared one key (`REVISIT` plus the walks
+  before it), so the second's answer was laid out from the first's visit (its reply, gain and
+  level-ups). Each revisit is keyed by the revisits before it, in the record and in the window.
+  Test `a_record_s_revisit_is_a_visit_past_the_walks` (two revisits, the second answered).
+- **F3, R3-3, R3-7:** another player's guarded mine asked the neutral one's question (ADVEVENT 84
+  for 187): the owner came from the cursor's tile, which names none for a mine. It is the
+  object's (`Hover::owner`), in play and in the record player. Tests
+  `the_mouse_over_follows_the_view_s_changes`, `a_question_asked_on_its_object_and_its_owner`.
+- **F3, R3-5 (`MCL-STUB-17` narrowed):** live, a visit whose box is not built (a Mercenary Camp's,
+  an Idol of Fortune's) gives the panels what its events give at once (`Told::Levels` with no
+  level), no longer at the next view; the boxes stay `MCL-STUB-17`'s. The mouse-over's visited
+  marks stay the view's start's for every find (not this stub's). Test
+  `a_live_visit_asks_the_question_of_the_decision_held_open`.
+- **F3, R3-6, R3-8:** play's live answer helpers take the mouse-over's tiles as a function
+  (`asked_on`, `placed`, `as_recorded`, `taken_by`), each pinned by a unit test (T7b's chest
+  taken by the walk's own removal among them: `an_answer_s_facts_are_the_record_s`); a monster's
+  price for gold is its gold's alone, saturating.
+- **F5, R5-1:** another player's hero beaten on an object's entrance (a mine's, a shrine's: a
+  hero stays there after its visit) was laid on that object, so no find told the battle (a plain
+  cut, the hero left drawn); a town's beaten visitor stayed drawn. The find is placed by the
+  battle's defending hero (`Battled::defender`, `BattleStarted`'s second; `paint::placed`) on no
+  object whatever it stands on, a town's visitor on its town; the side is the battle's
+  (`Defender::of`, `Defender::after`): a town taken is the town's, a town not taken with its
+  visitor beaten (a garrison hero behind it) the hero's. A town's beaten visitor dissolves before
+  the flag changes (`Loop::won`, `Then::Beaten`'s town; *provisional*: read, `adventure_battle`
+  0x4AE80F before `town_visit`, not recorded). In play and in the record player, a computer's
+  hero beaten by a human too. Tests
+  `a_battle_against_a_hero_is_placed_on_the_hero_whatever_its_tile`,
+  `the_side_a_fight_is_against_is_the_battle_s`,
+  `a_beaten_defender_on_an_object_s_entrance_leaves_and_the_object_stays`,
+  `a_town_s_beaten_visitor_leaves_before_the_town_is_taken`, `a_visit_s_battle_in_a_record`.
+- **F5, R5-2:** after a plain cut's battle (another player's garrison attacked) the walked hero's
+  army was the one from before the battle until the next view. The host gives the engine's
+  projected army with every battle (`Hosted::armies`), and the plain cut's return shows it
+  (`Loop::finish`, as a find's fight does at its return). Test
+  `a_live_walk_s_battle_with_no_find_is_asked_at_its_end`.
+- **F5, R5-3:** a guards' battle's rest waited for the last level-up whatever its kind, so a
+  hosted level followed by one taken at once (GAM-BAT-008: one offer or none) never laid the
+  rest out again (a mine's flag, a bank's reward, a pile's take lost until the next view). The
+  rest now waits only while a hosted level-up remains (`window::levels_hold`); a find's fight
+  (no rest of its own) waits the same for R3-1 (b) below. Test
+  `a_battle_s_rest_waits_for_a_hosted_level_up_alone`.
+- **F5, R3-1 (b)** (a stopgap; the dialog a stub proposed): a decision the engine holds open after
+  a battle's return, or after its winner's last hosted level-up, that no box of the view asks (an
+  event's reward's army dialog after its guards' battle) left every walk and End Turn refused.
+  The window closes it with its notice's closing answer (`notice::closing`, the engine's default)
+  through the session, a line in play's report (`window::close_unasked`). Test
+  `a_decision_a_battle_left_open_unasked_is_closed_by_its_default`.
+- **F6, R6-1, R6-8:** a script's End Turn the engine refused (a decision of the player's open)
+  stopped `play --script` with an error, with no report, replay or records. It is now played as
+  any command (`HotSeat::play`), its refusal the line's outcome, counted (`End Turn: refused:
+  …`). Test `an_end_turn_refused_is_its_line_s_outcome_and_an_answer_begins_a_battle` (a guarded
+  pile's question held open, the End Turn refused, the question's OK beginning the battle).
+- **F6, R6-2:** with F1's `HotSeat::turn`, a two humans' battle the defender wins plays on by
+  script: the defender's lines answer its level-ups, then the attacker's turn runs on. The turn's
+  line in play's and the script's report names a level-up that holds the game (`colour 1's
+  level-up, day 1`, `play::in_turn`). Test
+  `a_defender_s_level_up_after_two_humans_battle_is_answered_by_its_lines`.
+- **F6, R6-3:** `h3play.py run` resolves a relative `--out`, `--map` and `--install` from the
+  caller's folder (play runs in `clients/`), exits 1 when play outlasts its seconds and is killed
+  (it exited 0), and without `--keep` stops play and the display itself, after play's end or a
+  failing line. Tests in `test_h3play.py` (`Runs`; R6-8's `await` lines in `CommandFiles`).
+- **F6, R6-5:** the shipped game's test pins its replay's final hash (0x4848a783813540f6,
+  unchanged on this branch), the window game's; TRAPS says when to run it and the window file
+  again.
+- **F6, F5's leftover** (a stopgap; the dialogs a stub proposed): the viewer's level-ups after a
+  battle no find tells (a plain cut: another player's garrison attacked) have no level box, so
+  every walk and End Turn stayed refused. The window answers them at the battle's return with the
+  engine's default through the session (`Session::answer_default`, `window::close_levels`), a
+  line in play's report each. Test
+  `the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default`.
+- **F4, R4-1** (what F1's R1-1 left of it): a hot seat down to one human (MCL-Q73) covers its
+  next day in place too, but the session's clock ran on through that cover. Its End Turn's
+  `Ended::Again` holds `play::Kept` as a passing to another human does, and the window tells the
+  host each timer start once by its millisecond (`window::timer_told`, no longer once a view), so
+  the day's own start after its cover runs the clock again (MCL-Q76). The window's `expired` and
+  the loop's `expired_at` need no reset: since R1-1 a turn run out leaves its view. Tests
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock`, `each_timer_start_is_told_once`.
+- **F4, R4-2:** a human's uncovered turn after a computer's turn in sight started no timer
+  (`Loop::ai_end` called `day_start` alone), so play's one human against computers had no warning
+  and no expiry from its second day. Every human's start starts it (`turn_timer_start`). Test
+  `a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start`.
+- **F4, R4-3:** a recording's cover after a computer's turn in sight (`seat-defend-*`: Tan between
+  Blue and Red) told no computer's turn, because `Painter::hot_seat` moved the human before onto
+  the computer, so it drew End Turn enabled: `paint::computers_told` counts the computer's turn
+  passed, as `cover_turns` does. The eight frames of the four `seat-defend-*` whose frame check
+  kept 479 px (MCL-Q82's End Turn) changed, and nothing else in `drawn` did. Each differs from
+  the old drawing by 479 px in the button's box (701, 359)–(722, 385); `drawn.txt` was recorded
+  again. Test `a_recording_s_cover_tells_a_computer_s_turn_since_the_human_before`.
+- **F4, R4-4:** the actions kept through a hand-over's wait were given after the start whatever it
+  opened. A key or a click went to the week's (or days-left) box the start had just opened, the
+  rest were acted on mid-walk, and they outlived a timed event's box. Now a box empties them as it
+  opens (the start's, an event's). Otherwise they are given as the queue gives them after a walk
+  (`Loop::give_queued`, `resume`'s rules): a path's walk drops the rest, and a key's step puts the
+  rest in its ring. Tests `input_during_the_wait_follows_the_queue_s_rules_at_the_start` and
+  `an_action_the_loop_cannot_play_given_during_the_wait_fails_at_the_start`.
+- **F4, R4-5** (*provisional*): in play the window's Pause, Frame, Restart and the record's
+  playback keys do nothing (`window::clock_key`). They ran the view's clock apart from the
+  session's: a pause held the warnings and the 15-s box while the session's clock ran on, and a
+  restart made the view again for a session that had played on. Quit and the sound's, cursor's,
+  fullscreen's and vsync's keys stay. Test `in_play_the_window_s_clock_keys_do_nothing`.
+- **F4, R4-6:** `for_live` builds its start without the record player (`paint::played_start`,
+  `for_played`'s first part). The first T8 fix threw away the director's input, but the director
+  still ran through the whole record at each view's set-up. It could also refuse to open a view
+  whose record it could not play. The record's battles are left out too.
+- **F4, R4-7:** play reads the cover's and the warning's sample lengths once
+  (`paint::sample_lengths`: the sound archives read once; `Session::samples` keeps them in
+  `play::Kept`), no longer twice a view. A sample that cannot be read is a line in play's report.
+- **F4, R4-8:** a recording's timed event with a text and no resources showed no box
+  (`finds::rewards` makes boxes with pictures only). `paint::event_told` now shows its text alone
+  (*provisional*: an event with neither shows none). A negative amount is still added below 0,
+  because the original's clamp has not been read (a question proposed). Test
+  `a_timed_event_with_a_text_alone_shows_it`.
+- **F4, R4-9:** a recording's cover box names the human through `turn::seat_name` (a default
+  `Player` is the colour's name), as play's does. The expiry's box is each human's
+  (`TurnClock::expired` by colour: the current player's, else the first), so another human's turn
+  run out in a recording is framed in that human's colours. Test
+  `the_expiry_s_box_is_the_expired_player_s`.
+- **The window game again** (T8's end, the runner): `judgement-day.window.txt` from the file alone
+  under Xvfb after every fix and `master`'s merge: twice it stalled at day 8's battle (the result
+  window never came: a command clicked before its stack's turn, the battle then waiting for a
+  human), once through with a shot after each battle command (about 1 s more each): 16 views, 48 of
+  48 checks exact, the replay and both records byte for byte the headless script's
+  (0x4848a783813540f6). The day-8 battle's commands wait 17 s now (the runbook).

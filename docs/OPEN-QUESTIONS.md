@@ -759,10 +759,12 @@ timing, not the original's). Blocks nothing.
 
 At a hot seat's turn start the original's walking-hero group differs from ours: Blue's first start
 keeps it, Red's day 2 sets it; and after a computer's moves following a defended battle (which no
-human sees) it differs again; the End Turn button under Red's hand-over cover is greyed in the
-original, enabled in ours (479 px, every `seat-defend-*`). Options: (a) list them as gaps until
-`next_player_turn`'s start selection (0x4CCAB4) is read; (b) copy the recorded groups per case now.
-**Recommended (a)** (one reading settles all four cases). Blocks nothing.
+human sees) it differs again. (Narrowed at E24 M5 T8, F4, R4-3: the End Turn button under Red's
+hand-over cover, greyed in the original and enabled in ours, 479 px in every `seat-defend-*`, was
+our bug, a computer's turn in sight not told to the cover: fixed, `paint::computers_told`; the
+frame check against the kept screens confirms it where they exist.) Options: (a) list them as gaps
+until `next_player_turn`'s start selection (0x4CCAB4) is read; (b) copy the recorded groups per
+case now. **Recommended (a)** (one reading settles the cases). Blocks nothing.
 
 #### MCL-Q83 — A scripted game's computer recorded as a human (E24 M5 T6c, a comparison)
 
@@ -801,6 +803,15 @@ they counted one; (b) the client names them by the battle's first defending stac
 for creatures (GENRLTXT 44), built meanwhile (`finds::bank_won`, *provisional*). **Recommended (a)**,
 and the list helpers read at the record player's recording of a bank (T6e3 or later); the adventure
 lane's inbox told. Blocks nothing.
+
+#### MCL-Q86 — A timed event's negative amount at 0 or below (E24 M5 T8, F4, R4-8; recordings)
+
+A hot seat's cover shows the map's timed events' boxes over the covered picture (MCL-Q71), each
+adding its resources as it opens (`Loop::hand_events`, `saturating_add`): an event that takes more
+than the player holds leaves a negative amount in the resource bar. `map_timed_events` 0x4CD910 is
+not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-8`). Options: (a) as
+built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
+(a) meanwhile. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

@@ -31,7 +31,9 @@ fn offer(kind: OfferKind) -> Decision {
     }
 }
 
-/// Every decision kind (each offer's), with its notice and its closing answer.
+/// Every decision kind (each offer's, each choice's), with its notice and its closing answer (since
+/// E24 M5 T8, F3, R3-1: the engine's default, `h3_game::default_answer`, for every decision but a
+/// level-up, the view's asked offers and choices too: their visit's notice's).
 fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
     let decline = Some(Answer::Offer {
         consent: Consent::Decline,
@@ -64,7 +66,42 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             count_word: 2,
         },
     ];
-    let mut all: Vec<_> = asked.into_iter().map(|k| (offer(k), None, None)).collect();
+    let mut all: Vec<_> = asked
+        .into_iter()
+        .map(|k| (offer(k), None, decline))
+        .collect();
+    let choice = |kind| Decision::Choice {
+        choice: Choice {
+            hero: 0,
+            object_type: 1,
+            anchor: ANCHOR,
+            kind,
+        },
+    };
+    let primary = |leave| {
+        choice(ChoiceKind::Primary {
+            skills: [PrimarySkill::Attack, PrimarySkill::Defense],
+            amount: 1,
+            price: Vec::new(),
+            leave,
+        })
+    };
+    all.extend([
+        (
+            primary(false),
+            None,
+            Some(Answer::Arena {
+                choice: ArenaChoice::Attack,
+            }),
+        ),
+        (
+            primary(true),
+            None,
+            Some(Answer::School {
+                choice: SchoolChoice::Leave,
+            }),
+        ),
+    ]);
     all.extend([
         (
             offer(OfferKind::Boat {
@@ -91,19 +128,14 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             None,
         ),
         (
-            Decision::Choice {
-                choice: Choice {
-                    hero: 0,
-                    object_type: 1,
-                    anchor: ANCHOR,
-                    kind: ChoiceKind::Chest {
-                        gold: gold[0],
-                        experience: 500,
-                    },
-                },
-            },
+            choice(ChoiceKind::Chest {
+                gold: gold[0],
+                experience: 500,
+            }),
             None,
-            None,
+            Some(Answer::Chest {
+                choice: ChestChoice::Gold,
+            }),
         ),
         (
             Decision::Meeting { heroes: [0, 1] },
@@ -241,10 +273,12 @@ fn each_notice_its_key() {
         assert_eq!(notice.key(), key);
     }
     assert_eq!(Notice::Garrison.key(), "map.stub.garrison");
-    // The screens without a decision: none a decision's notice.
+    assert_eq!(Notice::Visit.key(), "map.stub.visit");
+    // The screens without a decision and a visit's notice (by its object's class): none a
+    // decision's own notice.
     for (decision, notice, _) in decisions() {
         assert!(
-            notice.is_none_or(|n| !Notice::SCREENS.contains(&n)),
+            notice.is_none_or(|n| !Notice::SCREENS.contains(&n) && n != Notice::Visit),
             "{decision:?}"
         );
     }

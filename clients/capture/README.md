@@ -38,6 +38,8 @@ adventure).
 | `h3adv.py` | The adventure map (M2 T6, H1, H2): hot seat at a chosen difficulty, heroes (the list scrolled), tiles of either level clicked twice, questions answered, battles played, level-ups chosen, turns, artifacts put on from the backpack in the hero screen (E08 T37a), the hero screen's, the exchange's, the army, creature and split dialogs' items clicked by their ids and a tactics phase ended (E08 T47a), a choice between two pictures made, steps run over a grid of tiles and a new game started again until its draws hold what the recipe requires (E08 T57), boats boarded and left, a key pressed for a hero, a second click made on a condition (E08 T68a), the sea pickups' words read and visits picked by them, legs sailed over open water, a table's rows filled step by step (E08 T68b), mine records and Shipyards read, the boat dialog and Leave Guards played, auto combat turned on again at each stop (E08 T79a), since E09 T3b the map started anew within a batch (`new_game`), a battle won by a list of targets, the towns' records read and the town screen noted and closed, since E08 T100a Replay Opponent Turn played on the frozen clock and a step played only on a tile; `batch` plays an experiment batch and fills its results template, `compare` sets two filled templates side by side, `learn-button`. |
 | `h3trace.py` | The computer player's trace (E31 T2k, the ai lane): `run` plays a trace map in hot seat with `H3AI` on (Tan the computer, Red and Blue ending their turns), makes the setup's draws the engine's (with `--noise` its noise's draws too) and parses the log into `trace.json`; `parse` the log alone; `diff` against `h3 ai trace`'s lines into `diff.md` (per search its draw count; forced, a noise-bound choice in full). Below, "The computer's trace (E31 T2k)". |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs). Below, "The map's stills" and "The map's sequences". |
+| `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `move`, `key`, `wait`, `await`, `shot`, `quit`) in `h3-map-view play --by-hand` under its own Xvfb; `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
+| `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
 | `hota-setup.sh` | HotA's instance (E34 M1 T1c): `setup.sh` for it, HotA's files over its run directory, the run copy's `DDRAW.dll` import renamed `xdd.dll`. Below, "HotA". |
 | `h3rmg.py` | The random map generator's oracle (E14 T1b1, the rmg lane): a case's choices on the scenario screen's Random Map tab, its seed as the fixed date, Begin, the generated map kept and checked; `one`, `corpus`, `read`, `templates`; the phase oracle (T1b2: `--phases`, `phases`, the draws and the step dumps). Below, "The random map's oracle". |
@@ -1765,8 +1767,8 @@ the map's timed events (`events`, each `message`, `resources`, `players` by colo
 once, for humans). The hand-over's sequences are sound runs of `sequences.toml` since E24 M5 T5
 part three (their timelines and samples kept by hand as `timelines/<id>.txt` and
 `<id>-sounds.txt`; the viewer's `sequences` compares its samples with the second without the
-channels). A computer's attack on a human here (E24 M5 T6b, design §5.34: `seat-defend-*`,
-waiting in `map/to-record.toml`) takes the lines there are: the walk out of the viewer's sight
+channels). A computer's attack on a human here (E24 M5 T6b, design §5.34: `seat-defend-*`, in
+`sequences.toml` since T6c) takes the lines there are: the walk out of the viewer's sight
 takes no time, so the cover is the screen of the End Turn's millisecond and its box a
 `[[message]]` table there (GENRLTXT 48, the defender's crest), `NewWeek.wav` a sample, the
 battle a `battle` line and table (`battle = "auto"`: Auto Combat plays the human side), the
@@ -1821,14 +1823,17 @@ A line: `click x y`, `move x y`, `key <name>` (held 0.3 s), `wait <s>`, `shot <n
 `clients/map/games/judgement-day.window.txt` is `judgement-day.txt`'s, its replay the script's
 byte for byte (`h3 adventure verify` on it). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
-`h3play.py shot <name>` looks; `h3play.py stop` ends both. The points: the view centred on the
+`h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
+and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's
+status (1 when play outlasts `--seconds` and is killed); relative paths are the caller's. The
+points: the view centred on the
 selected hero, its tile at (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy); a
 walk two clicks (the reach asked and its path shown, then walked) and its steps' time (0.6 s a
 step and 2 s); a tile at the view's edge 8 pixels in (not in the 16 pixels that scroll); End
 Turn E, then Enter for the move reminder's question; each human's cover's box Enter, a new
 week's box Enter too; a chest's gold its picture (337, 376), then its OK (399, 478); a battle's
 command the point `mouse::click` gives it (the hex's point, `h3drive.py`'s, or a slot of the
-target's hex toward where a strike comes from) and 15 s (a Harpy's strike and return about 10); Auto Combat the panel's (179, 578) once
+target's hex toward where a strike comes from) and 17 s (a Harpy's strike and return about 10; 15 s fell short at T8's runs, a command clicked before its stack's turn); Auto Combat the panel's (179, 578) once
 enabled, the result window's OK (582, 542) once shown: `await <x> <y> <rrggbb> <s>` waits for a
 pixel's colour (`fff7de` the enabled button's, `e7cb6b` the OK's), where the file cannot time an
 end (a press on the battle while Auto Combat plays stops it; one before a human's turn is

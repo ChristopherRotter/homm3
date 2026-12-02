@@ -15,11 +15,14 @@
 //!   seat's (below), the view's `battle` stays none and its events change nothing but the
 //!   battle's end (`GameObservation::fold`); at the end of a human's own battle its view is the
 //!   engine's projection again (`BattleEnded` carries no survivors: SRV-STUB-9).
-//! - **The turn:** the human whose turn runs and who may act ([`HotSeat::turn`]; in its battle its
-//!   legal commands are the battle's); its End Turn ([`HotSeat::end_turn`]) is played as its
-//!   command (`GameSession::play`, numbered by the host). **A computer colour's turn ends at
-//!   once** (`MCL-STUB-5`, the user at M5 T0, lifted by E31's increment 2): whenever a computer
-//!   may act after a command, the host ends its turn for it, until a human's turn runs.
+//! - **The turn:** the human who may act ([`HotSeat::turn`]: the one whose level-up holds the
+//!   game, a battle's defender that won outside its turn, else the one whose turn runs; in its
+//!   battle its legal commands are the battle's); its End Turn ([`HotSeat::end_turn`]) and its
+//!   other commands ([`HotSeat::play`], refused for any other player) are played as its
+//!   (`GameSession::play`, numbered by the host). **A computer colour's turn ends at once**
+//!   (`MCL-STUB-5`, the user at M5 T0, lifted by E31's increment 2): whenever a computer may act
+//!   after a command, the host ends its turn for it (an open decision of its answered first with
+//!   the engine's default), until a human's turn runs.
 //! - **A human's battle** (E24 M5 T6a, design §5.33: a walk's or an answer's battle against a
 //!   monster, guards or a neutral): from the `GameEvents` whose `BattleStarted` opens a battle with
 //!   a side of the human's, the host keeps that player's messages; [`HotSeat::battle`] gives a
@@ -31,9 +34,12 @@
 //!   humans' battle** (E24 M5 T6c, design §5.34: another human's hero, town or garrison
 //!   attacked): one seat over both sides (`GameSeat::both`), the attacker's record shown (the
 //!   human whose turn runs, the original's viewing player), each player's messages handed to it
-//!   in the order delivered, each command it sends played as its side's player's. A battle
-//!   against a computer colour's side is refused with an error (`MCL-STUB-13`, `MCL-STUB-5`: a
-//!   computer's turns are ended at once, and its side would idle).
+//!   in the order delivered, each command it sends played as its side's player's. **A human's
+//!   attack on a computer colour** (E24 M5 T8, F1, R1-3: its hero, town or garrison): the
+//!   computer's side played by the host as the unowned side's is, each choice that player's
+//!   command, its hero's level-up after a battle it won answered with the engine's default. A
+//!   computer's attack on a human is refused with an error (`MCL-STUB-13`, `MCL-STUB-5`: a
+//!   computer's turns are ended at once, so none attacks).
 //! - **Auto Combat** (E24 M5 T6d, design §5.36, `CLT-STUB-4` lifted): a seat of one human
 //!   switches it on in its battle (the battle client's panel or A) and hands each turn Auto
 //!   Combat plays to the host as the turn starts (`ToHost::Auto`); the host plays the original
@@ -56,10 +62,10 @@
 //! clock's level-up time and battle allowance (none, the session's default: the session times a
 //! battle against a monster on the turn's timer; MCL-Q75 (b), the user at T6a: the original's
 //! pause for every battle, built by play's host, `crate::play`, which holds the clock it reads in
-//! from a battle's hand-over to its return), an error for a computer that may act but not end its
-//! turn. T6a's (agent decisions): the battle seat's own numbers played as the player's (the
-//! in-process session only echoes a number: the host's own sequence stays apart, so a record's
-//! `GameAccepted` numbers are two sequences), the battle AI's stream (the game's seed's
+//! from a battle's hand-over to its return), an error for a computer that may act but neither
+//! answer nor end its turn. T6a's (agent decisions): the battle seat's own numbers played as the
+//! player's (the in-process session only echoes a number: the host's own sequence stays apart, so
+//! a record's `GameAccepted` numbers are two sequences), the battle AI's stream (the game's seed's
 //! `StreamId::AGENT`, the kernel's stream for bots, `h3_sim::computer`'s system actor's), the
 //! messages kept from the battle's start until its return (one battle at a time: a later one's
 //! start replaces them), a duel's refusal after the engine opened it (play ends then, as before
@@ -67,7 +73,11 @@
 //! attacker's, the other's start joining the kept battle by its owners, a refusal for a computer
 //! colour's side only. T6d's (agent decisions): Auto Combat's computer seeing the whole battle and
 //! drawing from the unowned side's stream, a refused choice replaced by the player's first legal
-//! battle command the engine takes.
+//! battle command the engine takes. T8's (F1, agent decisions): a computer's battle side chosen by
+//! the original's battle AI from the unowned side's stream, played as its player's commands
+//! numbered by the host; a computer's open decision answered with the engine's default; a
+//! refusal for a computer's attack on a human only; each seat's frames kept decoded for its
+//! record since ([`HotSeat::since`]).
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -79,7 +89,7 @@ use h3_contracts::PlayerId;
 use h3_game::Viewer;
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
-use h3_map_view::engine::{self, GameRecord, Live};
+use h3_map_view::engine::{GameRecord, Live};
 use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
 use h3_protocol::map::game::observe;
@@ -153,6 +163,9 @@ pub struct Seat {
     pub clock: Option<GameClock>,
     /// The number of its last message.
     n: u32,
+    /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
+    /// turn passed even when the same player's next one runs (a timed turn's end with one human).
+    turns: u32,
 }
 
 impl Seat {
@@ -168,6 +181,7 @@ impl Seat {
             legal: None,
             clock: None,
             n: 0,
+            turns: 0,
         }
     }
 
@@ -197,6 +211,14 @@ impl Seat {
                 for event in &events {
                     view.fold(event);
                 }
+                let me = self.player.raw();
+                let started = events
+                    .iter()
+                    .filter(|e| matches!(e, GameEvent::TurnStarted { player } if *player == me))
+                    .count();
+                self.turns = self
+                    .turns
+                    .saturating_add(u32::try_from(started).unwrap_or(u32::MAX));
             }
             ServerMessage::GameReveal { reveal, .. } => {
                 let unready = unready(self.colour);
@@ -217,6 +239,13 @@ impl Seat {
     #[must_use]
     pub fn told(&self) -> u32 {
         self.n
+    }
+
+    /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): the turn a view shows
+    /// is still the one running while this has not moved.
+    #[must_use]
+    pub fn turns(&self) -> u32 {
+        self.turns
     }
 }
 
@@ -316,6 +345,9 @@ pub struct HotSeat<'r> {
     /// The seed of the client's own picks in its views (E24 M5 T4b, `h3_map_view::picks`).
     picks: u64,
     seats: Vec<Seat>,
+    /// Each player's frames as delivered, decoded, by player (E24 M5 T8, F1, R1-5: its record's
+    /// messages, `GameSession::record`'s, read for [`HotSeat::since`] without its text).
+    told: Vec<Vec<ServerMessage>>,
     /// The host's last command's number (the in-process host's are only echoed; a battle seat's
     /// commands keep the seat's own, E24 M5 T6a).
     seq: u32,
@@ -406,6 +438,7 @@ impl<'r> HotSeat<'r> {
             session,
             rules,
             picks: game.seed ^ PICKS,
+            told: vec![Vec::new(); seats.len()],
             seats,
             seq: 0,
             fight: None,
@@ -469,16 +502,28 @@ impl<'r> HotSeat<'r> {
         self.seats.get(player.index())
     }
 
-    /// The human whose turn runs and who may act now; none while no human may (a level-up of
-    /// another player's holding the game, E10's end). In its battle (E24 M5 T6a) the human too,
-    /// its legal commands the battle's: the host plays the other side at once.
+    /// The human who may act now: the one whose level-up holds the game (E24 M5 T8, F1, R1-2:
+    /// `GameState::waiting_for`, GAM-DEC-002; a battle's defender that won, outside its turn),
+    /// else the one whose turn runs; none while no human may (E10's end). In its battle (E24 M5
+    /// T6a) the human too, its legal commands the battle's: the host plays the other side at once.
     #[must_use]
     pub fn turn(&self) -> Option<PlayerId> {
         let state = self.session.state();
-        self.seats
-            .iter()
-            .find(|s| s.human && s.legal.is_some() && state.is_acting(s.player))
-            .map(|s| s.player)
+        let may = |s: &&Seat| s.human && s.legal.is_some();
+        let held = state.waiting_for().and_then(|p| self.seat(p)).filter(may);
+        held.or_else(|| {
+            self.seats
+                .iter()
+                .find(|s| may(s) && state.is_acting(s.player))
+        })
+        .map(|s| s.player)
+    }
+
+    /// The player whose level-up holds the game (`GameState::waiting_for`, GAM-DEC-002), if one
+    /// does (E24 M5 T8, F1, R1-2).
+    #[must_use]
+    pub fn held(&self) -> Option<PlayerId> {
+        self.session.state().waiting_for()
     }
 
     /// The human in turn ends its turn (`GameCommand::EndTurn`, its command); the computers'
@@ -494,22 +539,58 @@ impl<'r> HotSeat<'r> {
         Ok(self.turn())
     }
 
-    /// The human in turn's `command` (E24 M5 T4a: a walk), as the host vouches for it: the game's
-    /// rejection if it refused it, its frames folded either way (a rejection is told to the
-    /// player too). A battle it began (E24 M5 T6a) is held for [`HotSeat::battle`], the unowned
-    /// side's turns played until the human's side is to act; the computers' turns ended after it.
+    /// The human `player`'s `command` (E24 M5 T4a: a walk), as the host vouches for it, while it is
+    /// the human in turn ([`HotSeat::turn`]; E24 M5 T8, F1, R2-6: a view's command is its seat's,
+    /// never the next human's): the game's rejection if it refused it, its frames folded either
+    /// way (a rejection is told to the player too). A battle it began (E24 M5 T6a) is held for
+    /// [`HotSeat::battle`], the other side's turns played until the human's side is to act; the
+    /// computers' turns ended after it.
     ///
     /// # Errors
-    /// No human's turn runs; a frame does not read or fold; the command began a battle between
-    /// two players' sides (E24 M5 T6c); a computer may not end its turn.
-    pub fn play(&mut self, command: GameCommand) -> Result<Option<GameReject>, String> {
-        let player = self.turn().ok_or("no human's turn runs")?;
+    /// `player` is not the human in turn; a frame does not read or fold; a computer attacked a
+    /// human (`MCL-STUB-13`); a computer may not end its turn.
+    pub fn play(
+        &mut self,
+        player: PlayerId,
+        command: GameCommand,
+    ) -> Result<Option<GameReject>, String> {
+        if self.turn() != Some(player) {
+            let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
+            return Err(format!("colour {colour}: not the human in turn"));
+        }
         self.seq += 1;
         let mut out = Vec::new();
         let played = self.session.play(player, self.seq, command, &mut out);
         self.deliver(out)?;
         self.settle()?;
         Ok(played.err())
+    }
+
+    /// `player`'s first open decision answered with the engine's default
+    /// (`h3_game::default_answer`: the hosting layer's answer for a player who gives none; for a
+    /// level-up the offer the original's choice takes) as its command, the computers' turns ended
+    /// after it; whether it had one (E24 M5 T8, F1, R1-2: play's for another human's level-up
+    /// held in the viewer's turn, which no view asks yet).
+    ///
+    /// # Errors
+    /// The game rejects it; a frame does not read or fold; a computer may not end its turn.
+    pub fn answer_default(&mut self, player: PlayerId) -> Result<bool, String> {
+        if !self.default_answer(player)? {
+            return Ok(false);
+        }
+        self.settle()?;
+        Ok(true)
+    }
+
+    /// [`HotSeat::answer_default`]'s answer played, nothing after it.
+    fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
+        let state = self.session.state();
+        let Some(answer) = h3_game::default_answer(state, self.rules, player) else {
+            return Ok(false);
+        };
+        let answer = h3_game::GameCommand::Answer(answer);
+        self.command(player, h3_protocol::map::game::command(&answer))?;
+        Ok(true)
     }
 
     /// The humans of the battle the host holds by side, attacker first (E24 M5 T7a: a script's
@@ -841,46 +922,44 @@ impl<'r> HotSeat<'r> {
     /// start reads it (`h3_map_view::engine::live`): its first message a snapshot of the view
     /// then (numbered as the message it was left at, the record's `first`), then the record's
     /// later messages; its whole record without one. With the facings the host saw (none: every
-    /// hero faces right, as at a new game).
+    /// hero faces right, as at a new game). Read from the seat's frames as delivered (E24 M5 T8,
+    /// F1, R1-5: no text written and read again; `GameSession::record` holds the same).
     ///
     /// # Errors
-    /// No record of `player`; it does not read.
+    /// `player` is not a player of the game.
     pub fn since(
         &self,
         player: PlayerId,
         left: Option<&Left>,
     ) -> Result<(GameRecord, Live), String> {
-        let text = self
-            .record(player)
+        let told = self
+            .told
+            .get(player.index())
             .ok_or_else(|| format!("no record of player {}", player.index()))?;
-        let mut record =
-            engine::parse(&text).map_err(|e| format!("player {}: {e}", player.index()))?;
+        let mut header = self.header(player);
         let picks = Some(self.picks);
         let Some(left) = left else {
-            return Ok((
-                record,
-                Live {
-                    facings: Vec::new(),
-                    picks,
-                },
-            ));
+            let record = GameRecord {
+                header,
+                messages: told.clone(),
+            };
+            let facings = Vec::new();
+            return Ok((record, Live { facings, picks }));
         };
-        record
-            .messages
-            .retain(|m| number(m).is_some_and(|n| n > left.n));
-        record.messages.insert(
-            0,
-            ServerMessage::GameSnapshot {
-                n: left.n,
-                observation: left.view.clone(),
-            },
-        );
-        record.header.first = left.n;
+        let snapshot = ServerMessage::GameSnapshot {
+            n: left.n,
+            observation: left.view.clone(),
+        };
+        let later = told
+            .iter()
+            .filter(|m| number(m).is_some_and(|n| n > left.n));
+        let messages = core::iter::once(snapshot).chain(later.cloned()).collect();
+        header.first = left.n;
         let live = Live {
             facings: left.facings.clone(),
             picks,
         };
-        Ok((record, live))
+        Ok((GameRecord { header, messages }, live))
     }
 
     /// `player`'s `command`, as the host vouches for it, played and its frames folded.
@@ -899,8 +978,8 @@ impl<'r> HotSeat<'r> {
         })
     }
 
-    /// What follows any command (E24 M5 T6a): a battle against a computer colour's side refused,
-    /// the unowned battle side's turns played, the computers' turns ended.
+    /// What follows any command (E24 M5 T6a): a computer's attack on a human refused, the other
+    /// battle sides' turns played, the computers' turns ended.
     ///
     /// # Errors
     /// [`HotSeat::duels`]', [`HotSeat::sides`]', [`HotSeat::computers`]'.
@@ -910,10 +989,11 @@ impl<'r> HotSeat<'r> {
         self.computers()
     }
 
-    /// A battle between two players' sides open of which one is a computer colour's (a human's
-    /// hero attacking a computer's hero, town or garrison: no seat plays the computer's side here,
-    /// its turns ended at once, `MCL-STUB-5`) refused. Two humans' battle is played (E24 M5 T6c:
-    /// one seat over both sides, [`HotSeat::battle`]).
+    /// A battle open whose attacker is a computer colour's and whose defender is a human's (the
+    /// defended battle: no view of the human's runs in the computer's turn) refused. Two humans'
+    /// battle is played (E24 M5 T6c: one seat over both sides, [`HotSeat::battle`]), and since
+    /// E24 M5 T8 (F1, R1-3) a human's attack on a computer's hero, town or garrison (the
+    /// computer's side played by the host, [`HotSeat::sides`]).
     ///
     /// # Errors
     /// Such a battle is open.
@@ -925,13 +1005,14 @@ impl<'r> HotSeat<'r> {
             };
             let human = |p: PlayerId| self.seat(p).is_some_and(|s| s.human);
             if let [Some(attacker), Some(defender)] = battle.owners()
-                && !(human(attacker) && human(defender))
+                && !human(attacker)
+                && human(defender)
             {
-                // stub: MCL-STUB-13 (a battle against a computer colour's side, MCL-STUB-5's)
+                // stub: MCL-STUB-13 (a computer's attack on a human, MCL-STUB-5's)
                 let colour = |p: PlayerId| self.seat(p).map_or(p.raw(), |s| s.colour);
                 return Err(format!(
-                    "colour {} attacks colour {}: a battle against a computer's side is not \
-                     played yet (MCL-STUB-13, MCL-STUB-5)",
+                    "colour {} attacks colour {}: a computer's attack on a human is not played \
+                     yet (MCL-STUB-13, MCL-STUB-5)",
                     colour(attacker),
                     colour(defender)
                 ));
@@ -940,60 +1021,96 @@ impl<'r> HotSeat<'r> {
         Ok(())
     }
 
-    /// The unowned battle side's turns while it is to act (E24 M5 T6a: a monster's, guards', a
-    /// neutral's), each the system actor's command (`GameSession::system`) the original's battle
-    /// AI chooses seeing everything (`h3_battle_ai::choose`, as `h3_sim::computer`'s system
-    /// actor) from the host's stream; a choice the engine refuses replaced by the first of the
-    /// side's legal commands it takes (as the session's own system steps), its frames folded.
+    /// The battle sides no human plays, while one is to act: the unowned side's (E24 M5 T6a: a
+    /// monster's, guards', a neutral's), each the system actor's command (`GameSession::system`),
+    /// and a computer colour's (E24 M5 T8, F1, R1-3: a human's attack on it), each its player's
+    /// command with the host's number; each chosen by the original's battle AI seeing
+    /// everything (`h3_battle_ai::choose`, as `h3_sim::computer`'s system actor) from the host's
+    /// stream, a choice the engine refuses replaced by the first of the side's legal commands it
+    /// takes (as the session's own system steps), its frames folded.
     ///
     /// # Errors
-    /// The engine takes none of the side's commands; the side still acts after
-    /// [`SIDE_STEPS`]; a frame does not read or fold.
+    /// The engine takes none of the side's commands; a side still acts after [`SIDE_STEPS`]; a
+    /// frame does not read or fold.
     fn sides(&mut self) -> Result<(), String> {
         for _ in 0..SIDE_STEPS {
             let state = self.session.state();
-            let Some(battle) = state.unowned_battle() else {
-                return Ok(());
+            let unowned = state
+                .unowned_battle()
+                .and_then(|b| Some((b, b.state().side_to_act()?, None)));
+            let computer = || {
+                self.seats.iter().filter(|s| !s.human).find_map(|s| {
+                    let battle = state.battle(s.player)?;
+                    let side = battle.side_of(s.player)?;
+                    let acts = battle.owner_to_act() == Some(s.player);
+                    acts.then_some((battle, side, Some(s.player)))
+                })
             };
-            let Some(side) = battle.state().side_to_act() else {
+            let Some((battle, side, owner)) = unowned.or_else(computer) else {
                 return Ok(());
             };
             let choice =
                 h3_battle_ai::choose(battle.state(), self.rules.battle(), side, &mut self.sides);
             let choice = h3_protocol::map::game::command(&h3_game::GameCommand::Battle(choice));
             let mut out = Vec::new();
-            let mut candidates = core::iter::once(choice).chain(self.session.system_legal());
-            let played = candidates.any(|command| self.session.system(command, &mut out).is_ok());
+            let played = match owner {
+                None => {
+                    let mut candidates =
+                        core::iter::once(choice).chain(self.session.system_legal());
+                    candidates.any(|command| self.session.system(command, &mut out).is_ok())
+                }
+                Some(player) => {
+                    let legal = self.seats[player.index()].legal.clone().unwrap_or_default();
+                    let fallback = legal
+                        .into_iter()
+                        .filter(|c| matches!(c, GameCommand::Battle { .. }));
+                    self.seq += 1;
+                    let seq = self.seq;
+                    let mut candidates = core::iter::once(choice).chain(fallback);
+                    candidates.any(|c| self.session.play(player, seq, c, &mut out).is_ok())
+                }
+            };
             self.deliver(out)?;
             if !played {
-                return Err("the unowned battle side's commands are all refused".into());
+                return Err("a battle side's commands are all refused".into());
             }
         }
         Err(format!(
-            "the unowned battle side still acts after {SIDE_STEPS} commands"
+            "a battle side still acts after {SIDE_STEPS} commands"
         ))
     }
 
-    /// Each computer that may act has its turn ended (`MCL-STUB-5`), until none may.
+    /// Each computer that may act has its turn ended (`MCL-STUB-5`), until none may: an open
+    /// decision of its answered first with the engine's default (E24 M5 T8, F1, R1-3: its hero's
+    /// level-up after a human's attack it won, in the human's turn); one in a battle skipped (its
+    /// side the host's, [`HotSeat::sides`]).
     ///
     /// # Errors
-    /// A computer may act but not end its turn (an open decision of its); the game rejects it; a
-    /// frame does not read or fold.
+    /// A computer may act but neither answer nor end its turn; the game rejects it; a frame does
+    /// not read or fold.
     fn computers(&mut self) -> Result<(), String> {
-        // Each End Turn passes the turn on: within one round a human's turn runs again.
-        for _ in 0..=self.seats.len() {
+        // Each End Turn passes the turn on, each answer closes a decision: within these a human's
+        // turn runs again.
+        for _ in 0..SIDE_STEPS {
             // stub: MCL-STUB-5 (a computer colour's turn ended at once: E31's increment 2)
-            let Some(seat) = self.seats.iter().find(|s| !s.human && s.legal.is_some()) else {
+            let state = self.session.state();
+            let Some(seat) = self
+                .seats
+                .iter()
+                .find(|s| !s.human && s.legal.is_some() && state.battle(s.player).is_none())
+            else {
                 return Ok(());
             };
             let (player, colour) = (seat.player, seat.colour);
             let end = GameCommand::EndTurn {};
-            if !seat.legal.as_ref().is_some_and(|l| l.contains(&end)) {
+            if seat.legal.as_ref().is_some_and(|l| l.contains(&end)) {
+                self.command(player, end)?;
+            } else if !self.default_answer(player)? {
                 return Err(format!(
-                    "colour {colour}: a computer that may act but not end its turn (MCL-STUB-5)"
+                    "colour {colour}: a computer that may act but neither answer nor end its turn \
+                     (MCL-STUB-5)"
                 ));
             }
-            self.command(player, end)?;
         }
         Err("the computers' turns do not end".into())
     }
@@ -1016,6 +1133,7 @@ impl<'r> HotSeat<'r> {
                     ended.push(to);
                 }
             }
+            self.told[to.index()].push(message.clone());
             self.seats[to.index()].fold(message)?;
         }
         // The battle's end (E24 M5 T6a, *provisional*, the in-process host's): its humans' views
@@ -1068,6 +1186,7 @@ impl<'r> HotSeat<'r> {
 #[cfg(test)]
 pub(crate) mod tests {
     use h3_battle_client::battle::Remote;
+    use h3_map_view::engine;
     use h3_protocol::wire::Command;
     use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos};
 
@@ -1075,7 +1194,7 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::play::begin;
-    use crate::play::tests::{MapFile, PEASANTS, TWO, peasants};
+    use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 
     /// A test's human side in its battle: a shot, else an attack, else its first legal command.
     pub(crate) fn strike(legal: &[Command]) -> Command {
@@ -1178,9 +1297,12 @@ pub(crate) mod tests {
         }
     }
 
-    /// Each seat's folded view against the engine's `observe` for its player.
+    /// Each seat's folded view against the engine's `observe` for its player, and its record
+    /// since the start, read from its kept frames, the session's (E24 M5 T8, F1, R1-5).
     fn views_are_the_engine_s(hot: &HotSeat<'_>, rules: &GameRuleset) {
         for seat in hot.seats() {
+            let record = engine::parse(&hot.record(seat.player).unwrap()).unwrap();
+            assert_eq!(hot.since(seat.player, None).unwrap().0, record);
             let observed = observe(hot.state(), rules, Viewer::Player(seat.player));
             assert_eq!(
                 seat.view.as_ref(),
@@ -1229,16 +1351,21 @@ pub(crate) mod tests {
         assert!(hot.seat(red).unwrap().legal.is_some());
         assert_eq!(hot.seat(blue).unwrap().legal, None);
         views_are_the_engine_s(&hot, &rules);
+        // Each seat counts its own turns' starts (E24 M5 T8, F1, R1-1), not another's.
+        let turns = |hot: &HotSeat<'_>| [red, blue].map(|p| hot.seat(p).unwrap().turns());
+        let first = turns(&hot);
         // Red's End Turn: Blue's turn the same day, each view the engine's still.
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
         assert_eq!(hot.seat(red).unwrap().legal, None);
         views_are_the_engine_s(&hot, &rules);
+        assert_eq!(turns(&hot), [first[0], first[1] + 1]);
         // Blue's: Red's on the next day.
         assert_eq!(hot.end_turn().unwrap(), Some(red));
         for seat in hot.seats() {
             let view = seat.view.as_ref().unwrap();
             assert_eq!((view.day, view.viewer), (2, seat.player.raw()));
         }
+        assert_eq!(turns(&hot), [first[0] + 1, first[1] + 1]);
         assert_eq!(hot.seat(PlayerId::new(2)), None);
         // No clock runs: none is told, none to read.
         assert_eq!((hot.deadline(), hot.seat(red).unwrap().clock), (None, None));
@@ -1258,7 +1385,7 @@ pub(crate) mod tests {
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
         let (ours, at) = hero(&hot, red);
         assert_eq!(
-            hot.play(walk(ours, vec![WirePos { x: at.x + 1, ..at }]))
+            hot.play(red, walk(ours, vec![WirePos { x: at.x + 1, ..at }]))
                 .unwrap(),
             None
         );
@@ -1338,7 +1465,7 @@ pub(crate) mod tests {
         let walk = |path| GameCommand::Adventure {
             command: AdventureCommand::MoveHero { hero: ours, path },
         };
-        assert_eq!(hot.play(walk(vec![east])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(vec![east])).unwrap(), None);
         let view = hot.seat(red).unwrap().view.clone().unwrap();
         assert!(
             view.adventure
@@ -1348,12 +1475,19 @@ pub(crate) mod tests {
         );
         // A path of no neighbours refused, nothing changed but the told rejection.
         let far = WirePos { x: at.x + 9, ..at };
-        assert!(hot.play(walk(vec![far])).unwrap().is_some());
+        assert!(hot.play(red, walk(vec![far])).unwrap().is_some());
         assert_eq!(hot.seat(red).unwrap().view.as_ref(), Some(&view));
         views_are_the_engine_s(&hot, &rules);
         // Blue's turn: Red's hero has no moves now.
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
         assert!(moves(&hot, red, ours).is_none());
+        // E24 M5 T8 (F1, R2-6): a command is its seat's: Red's, out of its turn, is refused by the
+        // host before the game sees it (nothing told), never played as Blue's.
+        let told = |hot: &HotSeat<'_>| [red, blue].map(|p| hot.seat(p).unwrap().told());
+        let before = told(&hot);
+        let e = hot.play(red, walk(vec![at])).unwrap_err();
+        assert_eq!(e, "colour 0: not the human in turn");
+        assert_eq!(told(&hot), before);
     }
 
     #[test]
@@ -1423,6 +1557,7 @@ pub(crate) mod tests {
             legal: Some(Vec::new()),
             clock: None,
             n: 0,
+            turns: 0,
         };
         let events = |n| ServerMessage::GameEvents {
             n,
@@ -1432,11 +1567,15 @@ pub(crate) mod tests {
         assert_eq!(e, "colour 3: message 2 after 0");
         let e = seat.fold(events(1)).unwrap_err();
         assert_eq!(e, "colour 3: told the game before its snapshot");
-        // A message without a number in the player's sequence passes.
+        // A message without a number in the player's sequence passes, its number kept (E24 M5
+        // T8, F1, R1-7: folded).
         let goodbye = ServerMessage::Goodbye {
             reason: h3_protocol::wire::GoodbyeReason::Paused,
         };
         assert_eq!(number(&goodbye), None);
+        let told = seat.told();
+        assert_eq!(seat.fold(goodbye), Ok(()));
+        assert_eq!(seat.told(), told);
     }
 
     #[test]
@@ -1499,7 +1638,7 @@ pub(crate) mod tests {
         let north = WirePos { y: at.y - 1, ..at };
         assert_eq!(monsters(&hot, red), [north]);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         assert_eq!(hot.fighting(), Some(red));
         let mut seat = hot.battle().unwrap();
         assert!(seat.opened());
@@ -1552,7 +1691,7 @@ pub(crate) mod tests {
         let red = PlayerId::new(0);
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         let mut seat = hot.battle().unwrap();
         assert!(seat.takes_auto());
         let asked = fight_auto(&mut seat, |s| hot.serve(s).unwrap(), |_| false);
@@ -1583,7 +1722,7 @@ pub(crate) mod tests {
             let red = PlayerId::new(0);
             let (ours, at) = hero(&hot, red);
             let north = WirePos { y: at.y - 1, ..at };
-            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+            assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
             let mut seat = hot.battle().unwrap();
             if let Some(ok) = ok {
                 while seat.turn().is_none() {
@@ -1633,7 +1772,7 @@ pub(crate) mod tests {
         let red = PlayerId::new(0);
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         let mut seat = hot.battle().unwrap();
         fight(&mut seat, |s| hot.serve(s).unwrap(), defend);
         let view = hot.seat(red).unwrap().view.as_ref().unwrap();
@@ -1656,7 +1795,7 @@ pub(crate) mod tests {
         let red = PlayerId::new(0);
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         let mut seat = hot.battle().unwrap();
         fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
         assert_eq!(monsters(&hot, red), []);
@@ -1680,7 +1819,7 @@ pub(crate) mod tests {
         let red = PlayerId::new(0);
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         let mut seat = hot.battle().unwrap();
         fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
         assert_eq!(monsters(&hot, red), []);
@@ -1697,21 +1836,100 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_battle_against_a_computer_s_side_is_refused() {
-        // E24 M5 T6a: Red's hero attacking Blue's, a computer's: the engine opens the battle, the
-        // host refuses it (no seat plays a computer's side: MCL-STUB-13, MCL-STUB-5).
+    fn a_human_s_attack_on_a_computer_is_played_and_its_level_up_answered() {
+        // E24 M5 T8 (F1, R1-3; MCL-STUB-13 narrowed to a computer's attack): Red's hero attacking
+        // Blue's, a computer's: the engine opens the battle, the host plays Blue's side with the
+        // original's battle AI as Blue's commands; Blue's hero wins and levels up, its offer
+        // answered with the engine's default; Red's turn runs on with its other hero.
         let rules = h3_battle_client::maps::rules().unwrap();
-        let file = MapFile::new("duel", DUEL);
+        let file = MapFile::new("ambush-computer", AMBUSH);
         let game = begin(&file.0, Some(&[0][..]), (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
-        let (ours, at) = hero(&hot, PlayerId::new(0));
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let (theirs, there) = hero(&hot, blue);
         let east = WirePos { x: at.x + 1, ..at };
-        let e = hot.play(walk(ours, vec![east])).unwrap_err();
+        assert_eq!(there, east);
+        let accepted =
+            |hot: &HotSeat<'_>| hot.record(blue).unwrap().matches("GameAccepted").count();
+        let before = accepted(&hot);
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
         assert_eq!(
-            e,
-            "colour 0 attacks colour 1: a battle against a computer's side is not played yet \
-             (MCL-STUB-13, MCL-STUB-5)"
+            (hot.fighting(), hot.fighters()),
+            (Some(red), [Some(red), None])
         );
+        let mut seat = hot.battle().unwrap();
+        assert_eq!(seat.humans(), [true, false]);
+        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+        // Blue's side played as Blue's commands, and its level-up's answer.
+        assert!(accepted(&hot) > before + 1, "{}", accepted(&hot));
+        let blues = hot.seat(blue).unwrap().view.as_ref().unwrap();
+        let details = blues.heroes.iter().find(|h| h.id == theirs);
+        let level = details.and_then(|h| h.details.as_ref()).map(|d| d.level);
+        assert_eq!(level, Some(2));
+        assert_eq!(
+            (hot.held(), hot.seat(blue).unwrap().legal.clone()),
+            (None, None)
+        );
+        views_are_the_engine_s(&hot, &rules);
+        // Red's hero lost, its other's turn runs on.
+        assert_eq!(hot.returned(), Some(red));
+        let reds = hot.seat(red).unwrap().view.as_ref().unwrap();
+        assert!(!reds.adventure.heroes.iter().any(|h| h.id == ours));
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
+    }
+
+    #[test]
+    fn a_defender_s_level_up_after_two_humans_battle_is_its_turn_to_answer() {
+        // E24 M5 T8 (F1, R1-2; GAM-BAT-008, GAM-DEC-002): Red's hero attacking Blue's in Red's
+        // turn, both humans': Blue's hero wins and levels up, its offer holding the game in Red's
+        // turn: Blue is the human who may act (`waiting_for`), Red's commands refused until Blue
+        // answered; then Red's turn runs on with its other hero.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("ambush-humans", AMBUSH);
+        let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        assert_eq!(hot.fighters(), [Some(red), Some(blue)]);
+        let mut seat = hot.battle().unwrap();
+        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+        assert_eq!((hot.held(), hot.turn()), (Some(blue), Some(blue)));
+        assert_eq!(hot.seat(red).unwrap().legal, None);
+        let legal = hot.seat(blue).unwrap().legal.clone().unwrap();
+        assert!(
+            legal
+                .iter()
+                .all(|c| matches!(c, GameCommand::Answer { .. })),
+            "{legal:?}"
+        );
+        assert_eq!(hot.returned(), Some(blue));
+        let e = hot.play(red, walk(ours, vec![at])).unwrap_err();
+        assert_eq!(e, "colour 0: not the human in turn");
+        while hot.held() == Some(blue) {
+            let answer = h3_protocol::wire::game::Answer::LevelUp {
+                offer: h3_protocol::wire::game::SkillOffer::First,
+            };
+            assert_eq!(
+                hot.play(blue, GameCommand::Answer { answer }).unwrap(),
+                None
+            );
+        }
+        assert_eq!(hot.turn(), Some(red));
+        views_are_the_engine_s(&hot, &rules);
+        // The engine's default answers the same way for a host that asks no one (play's, F1).
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        assert!(!hot.answer_default(blue).unwrap());
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
+        let mut seat = hot.battle().unwrap();
+        fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+        hot.returned();
+        while hot.held() == Some(blue) {
+            assert!(hot.answer_default(blue).unwrap());
+        }
+        assert_eq!(hot.turn(), Some(red));
     }
 
     /// Red's hero beside Blue's, each its colour's.
@@ -1724,8 +1942,8 @@ pub(crate) mod tests {
         // hot seat: the host holds the battle for both humans, Red's (the attacker's, whose turn
         // runs) record shown; one seat over both sides, each command played as its side's
         // player's, each query answered for it; the seat's record is Red's battle with Blue's
-        // turns read in; both views the engine's after it, the loser's hero gone from both; Red's
-        // turn runs on.
+        // turns read in; both views the engine's after it, the loser's hero gone from both; the
+        // game over (the loser left with nothing), no turn runs on.
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("duel", DUEL);
         let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
@@ -1734,7 +1952,7 @@ pub(crate) mod tests {
         let (ours, at) = hero(&hot, red);
         let (theirs, _) = hero(&hot, blue);
         let east = WirePos { x: at.x + 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![east])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![east])).unwrap(), None);
         assert_eq!(hot.fighting(), Some(red));
         let fight = hot.fight.as_ref().unwrap();
         assert_eq!(fight.humans, [Some(red), Some(blue)]);
@@ -1801,6 +2019,15 @@ pub(crate) mod tests {
             line.starts_with("the game is over (") && line.ends_with("): play ends"),
             "{line}"
         );
+        // Headless turns stop there (E24 M5 T8, F1, R1-9).
+        let lines = crate::play::headless(&mut hot, 2).unwrap();
+        assert_eq!(
+            lines,
+            [
+                "start: no human's turn runs",
+                "End Turn 1: no human's turn runs: the turns stop"
+            ]
+        );
     }
 
     /// E24 M5 T6e1's maps (design §5.37): Red's hero on (5, 5) with 150 Marksmen, a second hero of
@@ -1813,6 +2040,55 @@ pub(crate) mod tests {
              {{ at = [30, 5], class = 5 }}, {{ at = [32, 32], owner = 1 }}]\n\
              view = [0, 0, 0]\nobjects = [{object}]\n"
         )
+    }
+
+    #[test]
+    fn a_school_of_war_is_asked_and_left_through_the_seat() {
+        // E24 M5 T8 (F3, R3-1): the School of War's choice held open after Red's step (the
+        // pack's gift of Attack or Defense, leave = true), asked by the view as a School's (of
+        // War), whatever the class the view gives its object; its Cancel leaves it (the engine's
+        // default), and Red's End Turn, refused while it is open, ends the turn.
+        use h3_map_view::asks::Ask;
+        use h3_map_view::engine::visits;
+        use h3_map_view::reach::Pick;
+        use h3_protocol::wire::game::{Answer, ChoiceKind, SchoolChoice};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Objects.txt's line (the identifiers and numbers alone).
+        let war = "AVSwar20.def 100111110000111110011111111111111111111111111111 \
+            010000000000000000000000000000000000000000000000 111111111 011111111 107 0 0 0";
+        let object = "{ def = \"AVSwar20.def\", at = [6, 4] }";
+        let file = MapFile::with("school-of-war", &guarded(object), &[war]);
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+        let decision = hot.decision(red).unwrap();
+        assert!(
+            matches!(&decision, Decision::Choice { choice }
+                if matches!(choice.kind, ChoiceKind::Primary { leave: true, .. })),
+            "{decision:?}"
+        );
+        for class in [107, 0] {
+            let ask = visits::opened(&decision, [class, 0], None, "");
+            assert!(
+                matches!(ask, Some(Ask::School { war: true, .. })),
+                "{ask:?}"
+            );
+        }
+        assert!(hot.play(red, GameCommand::EndTurn {}).unwrap().is_some());
+        let leave = crate::window::wire_answer(&decision, Pick::No, false).unwrap();
+        assert_eq!(
+            leave,
+            Answer::School {
+                choice: SchoolChoice::Leave
+            }
+        );
+        let answer = GameCommand::Answer { answer: leave };
+        assert_eq!(hot.play(red, answer).unwrap(), None);
+        assert_eq!(hot.decision(red), None);
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
     }
 
     #[test]
@@ -1893,7 +2169,11 @@ pub(crate) mod tests {
             let red = PlayerId::new(0);
             let (ours, at) = hero(&hot, red);
             let north = WirePos { y: at.y - 1, ..at };
-            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None, "{name}");
+            assert_eq!(
+                hot.play(red, walk(ours, vec![north])).unwrap(),
+                None,
+                "{name}"
+            );
             // The engine's question held open: the view's own box, no notice.
             let decision = hot.decision(red).unwrap();
             assert_eq!(h3_map_view::notice::Notice::of(&decision), None, "{name}");
@@ -1908,12 +2188,12 @@ pub(crate) mod tests {
                 )
             ));
             // Its OK fights: the battle the host's seat follows, to its end.
-            let answer = crate::window::wire_answer(&decision, Pick::Yes).unwrap();
+            let answer = crate::window::wire_answer(&decision, Pick::Yes, false).unwrap();
             let accept = Answer::Offer {
                 consent: Consent::Accept,
             };
             assert_eq!(answer, accept, "{name}");
-            assert_eq!(hot.play(GameCommand::Answer { answer }).unwrap(), None);
+            assert_eq!(hot.play(red, GameCommand::Answer { answer }).unwrap(), None);
             assert_eq!(hot.fighting(), Some(red), "{name}");
             let mut seat = hot.battle().unwrap();
             assert_eq!(seat.seat(), h3_protocol::wire::Seat::Attacker);
@@ -2098,7 +2378,7 @@ pub(crate) mod tests {
                 let answer = Answer::LevelUp {
                     offer: SkillOffer::First,
                 };
-                assert_eq!(hot.play(GameCommand::Answer { answer }).unwrap(), None);
+                assert_eq!(hot.play(red, GameCommand::Answer { answer }).unwrap(), None);
             }
         };
         let laid_out = |hot: &HotSeat<'_>, red, bytes: &[u8]| {
@@ -2117,9 +2397,13 @@ pub(crate) mod tests {
             let red = PlayerId::new(0);
             let (ours, at) = hero(&hot, red);
             let north = WirePos { y: at.y - 1, ..at };
-            assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None, "{name}");
+            assert_eq!(
+                hot.play(red, walk(ours, vec![north])).unwrap(),
+                None,
+                "{name}"
+            );
             let answer = GameCommand::Answer { answer: accept };
-            assert_eq!(hot.play(answer).unwrap(), None, "{name}");
+            assert_eq!(hot.play(red, answer).unwrap(), None, "{name}");
             let mut seat = hot.battle().unwrap();
             fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
             assert_eq!(hot.returned(), Some(red), "{name}");
@@ -2240,9 +2524,9 @@ pub(crate) mod tests {
         let red = PlayerId::new(0);
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         let answer = GameCommand::Answer { answer: accept };
-        assert_eq!(hot.play(answer).unwrap(), None);
+        assert_eq!(hot.play(red, answer).unwrap(), None);
         let mut seat = hot.battle().unwrap();
         fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
         let visit = laid_out(&hot, red, &bytes);
@@ -2257,7 +2541,7 @@ pub(crate) mod tests {
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (ours, at) = hero(&hot, red);
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(hot.play(walk(ours, vec![north])).unwrap(), None);
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
         assert_eq!(
             hot.fighting(),
             Some(red),

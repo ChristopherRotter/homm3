@@ -359,6 +359,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   into each (E17 M5 T2b), whatever the mouse does: a battle by hand needs `play --by-hand` (M5
   T7b). A game by hand: `h3play.py` (the runbook, "A game by hand in play"); End Turn asks the
   move reminder's question while a hero may move, and a new week's box follows the cover's.
+- **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
+  holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
+  the installation staged (CI skips it). After a change of the engine's rules (a `master` merge
+  that moves a hash) or of play's or the script's input, run it (`cargo test -p h3-map-client
+  judgement_day`); when the hash moves, run the window file again (`h3play.py run`, its
+  `game.toml` the script's replay) and write the new hash in the test and both files' headers.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

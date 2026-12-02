@@ -385,7 +385,7 @@ fn plays_answer_its_tiles_and_slots_the_records() {
     };
     gain.army[3] = Some(imps);
     let yes = start.finds[0].ask.as_mut().unwrap().yes.as_mut().unwrap();
-    yes.reveal = Reveal::Tiles(tiles.clone());
+    yes.reveal = Reveal::Tiles(tiles.clone(), Sighted::default());
     yes.gain = gain;
     let before = army(&run(&start, &actions, 100));
     let l = run(&start, &actions, 1060);

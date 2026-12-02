@@ -16,7 +16,8 @@
       "tavern": "{Tavern}\n\nThe Tavern is not available yet. No hero is hired.",
       "meeting": "{Meeting}\n\nTrading between heroes is not available yet.",
       "army": "{Army}\n\nArranging the troops is not available yet. Creatures without a place in the army are left behind.",
-      "garrison": "{Garrison}\n\nExchanging troops with the garrison is not available yet."
+      "garrison": "{Garrison}\n\nExchanging troops with the garrison is not available yet.",
+      "visit": "{Visit}\n\nThis visit's question is not available yet. Its default answer is taken."
     }
   }
 }
