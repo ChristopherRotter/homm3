@@ -395,22 +395,22 @@ fn random_map(rand: &mut CrtRand) -> (Cells, Objects) {
                 };
                 let c = cell(&mut cells, [x, y, z]);
                 c.tile = l;
-                if rand.rand() % 10 == 0 {
+                if rand.rand().is_multiple_of(10) {
                     c.tile |= 1 << 26;
                 }
-                if rand.rand() % 12 == 0 {
+                if rand.rand().is_multiple_of(12) {
                     c.tile_data |= RIVER_BAND;
                 }
-                if rand.rand() % 40 == 0 {
+                if rand.rand().is_multiple_of(40) {
                     c.tile_data |= RIVER;
                 }
-                if rand.rand() % 40 == 0 {
+                if rand.rand().is_multiple_of(40) {
                     c.tile_data |= RIVER_END;
                 }
-                if rand.rand() % 15 == 0 {
+                if rand.rand().is_multiple_of(15) {
                     c.tile_data |= (rand.rand() % 16) << 8;
                 }
-                if rand.rand() % 10 == 0 {
+                if rand.rand().is_multiple_of(10) {
                     at.push((0, [x, y, z]));
                 }
             }
@@ -435,7 +435,7 @@ fn the_floods_take_the_original_vectors_order() {
         let (cells, _) = random_map(&mut rand);
         let (w, h, levels) = cells.size();
         let z = (rand.rand() % levels.cast_unsigned()).cast_signed();
-        let course = if case % 2 == 0 {
+        let course = if case.is_multiple_of(2) {
             Course::Upper
         } else {
             Course::Lower
@@ -449,8 +449,8 @@ fn the_floods_take_the_original_vectors_order() {
             let y = 1 + (rand.rand() % (h - 1).cast_unsigned()).cast_signed();
             vec![[x - 2, y, z], [x - 2, y - 1, z], [x - 1, y - 1, z]]
         };
-        let snow = rand.rand() % 4 == 0;
-        let cosmetic = rand.rand() % 2 == 0;
+        let snow = rand.rand().is_multiple_of(4);
+        let cosmetic = rand.rand().is_multiple_of(2);
         let mut expected = cells.clone();
         let seed = rand.rand();
         let (draws, end) = reference(
@@ -555,8 +555,8 @@ fn a_wheel_lays_a_course_up_then_one_down() {
         let row = |s: &str| String::from(s).replace('~', &format!("{kind}"));
         let mut expected = vec![String::from(".........."); 10];
         expected[5] = row("...~.~~~~.");
-        for y in 6..10 {
-            expected[y] = row("...~......");
+        for line in &mut expected[6..] {
+            *line = row("...~......");
         }
         assert_eq!(rivers_on(&cells, 0), expected);
         let sites: Vec<u32> = log.draws.iter().map(|&(s, _)| s).collect();

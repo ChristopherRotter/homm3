@@ -1992,7 +1992,8 @@ one cell of every lake (126), mountain (134) and Gem Pond (53, subtype 5): its e
 cell half its footprint up and left of its position. Bit 30 (a river's end) on the map's border
 cells and on the **delta sites**: for each water cell and orthogonal direction d, when the three
 cells across it are water, the three beyond them land and the next four cells in d land, all
-without objects, the fourth (4 cells inland) gets bit 30 and d in bits 8-11. Then per Water Wheel
+without an entrance (+0x28 bit 22; *T6d1:* the test reads that bit, not the object lists, as T1a2e
+had it), the fourth (4 cells inland) gets bit 30 and d in bits 8-11. Then per Water Wheel
 in placing order `rmg_river_to_source` from its entrance and `rmg_river_to_mouth` from three
 cells: two left of its entrance, the one above it and the one right of that. Both are least-cost floods over E, S, W, N that refuse
 water, rock and the other snowness (on snow an icy river, type 2, else a clear one, type 1: a
@@ -2010,6 +2011,25 @@ bit 30 in the 5 × 5 around each new river cell that holds no river (both with a
 T6c: §2.7.4, "The river strokes"). A flood that reaches nothing
 paints nothing, unless the last neighbour it examined carries the target bit (§2.7.4, "The river
 strokes", T6a). Progress +1000 per mark and per wheel.
+
+*Read whole and ported (T6d1; 25 of 25 corpus cases equal to step 15: 15 draw, 53 to 224 410
+draws; 15 deltas).* The floods' queue is step 14's (a vector sorted from the highest cost, a new
+entry before its equals, the last taken), and every entry taken is expanded at the cell's current
+cost, a stale one too, **with its draws**; the lower course's first seed is inserted, the other
+two appended behind it, so they are taken third, second, first. Per neighbour: off the map skipped;
+water, rock, (lower) bit 31 and the other snowness refused before the draw; after it the cost
+comparison (unsigned: a cell whose path reaches 32 000 is never entered) and, for the lower course,
+the delta refusal: a cell whose bits 8-11 hold the bit of the step's own direction, so a site is
+entered from inland or from its sides, never moving away from its water (T1a2e's "along its
+direction" was loose). The end gets bit 30 again (already set). The delta object is created (its
+prototype's use count + 1) and placed through slot 1 with no placing test. The x bound
+(RMG-QUIRK-2): past the array (the map's last row of the last level) the read never decides more
+than the fixed bound would (toward N from the map's last cell the cell across must be water, which
+the measured bytes are not; elsewhere the site's inland run leaves the map), and the mark never
+lands there; the next row's first cell does decide: it can make a site toward N or S from the last
+column and is itself marked toward E (on the left border, whose delta stroke toward the water then
+leaves the map). The memory record logs the cell past the array (`rmg1.memory`'s `past` line):
++0x24 and +0x28 zero on all 25, land 0 without an entrance, the port's oracle model.
 
 **The file** (settles §1.6; `h3m.md`'s reader table; ✓ = as the reader expects):
 
@@ -2545,8 +2565,12 @@ comparisons are unsigned (`ja`, `jb`), so from −1 each axis is about 2³² −
 coordinate long and is stepped away from the map, wrapping round: the original does not survive
 it (the port records a fault, `StrokeFault::OffMap`, and paints nothing more). A closed region (an
 island without a delta site, a region walled by rivers' bit-31 bands, snow edges or rock) can run dry;
-its last popped cell's last neighbour (N, else W) must carry the bit. Not seen where the corpus was
-checked (`m1-4p`'s river cells, "Checked against the oracle" below); not counted.
+its last popped cell's last neighbour (N, else W) must carry the bit. *(T6d1, measured over the
+corpus and 200 port-only runs, `faithful`:)* no upper course ran dry; lower courses ran dry 8 of 65
+and 70 of 580 times, with the bit on the last cell examined in 0 and 5: 4 a seed (cost 0) on an
+earlier lower river, already of the type (nothing painted), 1 a refused border cell (an icy course
+walled in its snow, its last cell taken on row 1): the original's walk then goes before the cells
+(`docs/rules/quirks-rmg.md`, "Open"). No dry painter off the map.
 
 **A cell's picture** (`road_river_picture_draw`): the same-type flags of its 8 neighbours (on the
 map; the type compared is the cell's own), the shape and two mirror flags (left-right, top-bottom:
@@ -2601,8 +2625,9 @@ mismatch; no road or river bit is set before its step.
 - *(T6c.)* The river view marks a cell's surroundings (bit 31 on the 3 × 3, bit 30 cleared on the
   5 × 5) only with a picture written (slot 1), not with the type alone (slot 2): a new river cell whose
   stored picture already fits and whose neighbours' still fit gets no marks, so a later lower course
-  may run beside it; never in the corpus (2 080 river cells, all marked). Measured at T6d, then
-  classified (E14 decision 28).
+  may run beside it; never in the corpus (2 080 river cells, all marked). Measured at T6d1: 4 of
+  16 399 river cells in 200 port-only runs, each still with bit 31 from a neighbour; no later
+  course beside one or ending on a stale bit 30 near one; then classified (E14 decisions 28, 29).
 - *(T6c.)* The stored picture is read as a signed byte and its shape looked up unchecked: harmless,
   no picture outside the set is ever stored (E14 decision 28; the port takes one as not fitting).
 
@@ -2977,10 +3002,10 @@ Reads: `rand_trn.txt`, the obstacle types. Floats: none. Limits: the stack until
 | RMG-RDR-003 | Teleports: one-way monoliths reach every one-way of their subtype at +50, two-way their own list, gates the other level at +1. *(QC: one-way used both ways)* | — | §2.5 |
 | RMG-RDR-004 | Per later target of cost ≤ 30000, traced back (its end's stretch of the type skipped) to the painter, a new painter (T6c: not a stroke) after each diagonal step or level change; painted: i re-flooded. | RDR-011's | §2.5 |
 | RMG-RDR-005 | Sources bit 29 on lakes (126), mountains (134), Gem Ponds (53/5): entrance, else half the footprint up-left. | — | §2.5 |
-| RMG-RDR-006 | Ends bit 30 on the border and delta sites (3 water across, 3 land beyond, 4 land in d, no objects: the fourth, d in bits 8–11). *(QC: `x > width` bound reads past the cells)* | — | §2.5 |
+| RMG-RDR-006 | Ends bit 30 on the border and delta sites (3 water across, 3 land beyond, 4 land in d, no entrance (bit 22; T6d1): the fourth, d in bits 8–11). *(QC: `x > width` bound reads the next row's first cell, past the cells at the last)* | — | §2.5 |
 | RMG-RDR-007 | Per Water Wheel (109) in order: a course up from its entrance, one down from three cells beside it. | RDR-008's | §2.5 |
-| RMG-RDR-008 | Courses: least cost over E, S, W, N; refuse water, rock, the other snowness (icy 2, clear 1); no object test; cost (rand & 31) + 1 per neighbour examined, +30 into road; stop at the first improved target-bit cell, paint back. *(QC: under objects; draws per examination; T6a, a flood run dry paints from its last examined neighbour when that has the bit, past the cells)* | per neighbour 0x54876F, then 0x549153 &31; painter's | §2.5 |
-| RMG-RDR-009 | Lower course: not beside an earlier river (bit 31), deltas entered along d; a delta (143, the direction's prototype, none: none) at site + offset, one cell more; its cells get bit 30, 5×5 around cleared. | — | §2.5 |
+| RMG-RDR-008 | Courses: least cost over E, S, W, N (step 14's queue, every entry taken expanded, stale ones too; T6d1); refuse water, rock, the other snowness (icy 2, clear 1); no object test; cost (rand & 31) + 1 per neighbour examined, +30 into road; stop at the first improved target-bit cell, paint back. *(QC: under objects; draws per examination; T6a, a flood run dry paints from its last examined neighbour when that has the bit, past the cells)* | per neighbour 0x54876F, then 0x549153 &31; painter's | §2.5 |
+| RMG-RDR-009 | Lower course: seeds taken third, second, first (T6d1); not beside an earlier river (bit 31), a delta site refused after the draw when entered moving along its d (T6d1: from inland or its sides only); a delta (143, the direction's prototype, none: none) at site + offset, one cell more; its cells get bit 30, 5×5 around cleared. | — | §2.5 |
 
 Reads: road targets, monolith lists, gates, settings, terrain, objects. Floats: none. Limits: none;
 unreachable targets and courses get nothing.
