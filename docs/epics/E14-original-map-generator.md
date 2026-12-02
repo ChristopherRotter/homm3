@@ -180,8 +180,16 @@ objects' values and the guards' strengths read from the original rather than gue
    with a picture written is measured at T6d with the dry flood, then classified; harmless, no flag:
    the stored picture read unchecked, the entrance test reading the cell's first object only; no road
    target (the original crashes on a null pointer) is the port's error in every profile.
+29. **T6d cut after step 15** (the user, 2026-12-02): T6d1 is step 15 and the two measurements
+   (equal to the phase oracle to step 15; the dry flood and the river marks measured, then
+   classified); T6d2 is the teams' draw (the whole stream), the three flags with the one re-hash
+   and the increment's exit.
 
 **Agent decisions** (change freely):
+
+- The corpus tests generate only the steps they check (2026-12-02, the corpus tests' time): a test's
+  trace stops the run after its last step (`Trace::stop_after`, `GenerateError::Stopped`), a test
+  seam only, `None` in play (ADR-0029 point 8 unchanged).
 
 - The generator's `rand` lives in `h3-kernel` (`CrtRand`, KER-RNG-004), not in `h3-rmg` (ADR-0029
   point 3: the third use after `h3-adventure`'s and `h3-heroes`' copies).
@@ -228,7 +236,8 @@ about one session, the oracle's set staged from the PC for each):
 | T6a (done) | Exit (e), the items not read, into the survey (code reading only): `rmg_prototype_depth_grid` 0x532E40's values (OBS-006; §2.4), the river walks' calls into the road and river painter (RDR-010; §2.7.4); the deferred candidate (decision 19: water of no zone beside a wall losing bit 27, whether steps 11 to 13 read it there); the wog lane's inbox check (the Subterranean Gate between terrains: which land's gate prototype each end takes, against ERA 2.150's fix) | the survey, OBS-006 and RDR-010 rewritten where it moves them, `map.toml`; candidates for the user |
 | T6b (done) | Steps 11 to 13 (RMG-TER-004, RMG-OBS-003 to -007): the rock underground through the terrain painter's level view, the shores' bit 21, the obstacles (the fill stack, the 45 types over `rand_trn.txt`'s rows, the score with the depth grid, the weight draw, the final freeing) | the cells after steps 11 to 13 and the draws to them equal on the corpus |
 | T6c (done) | The road and river painter (RMG-RDR-010 to -014: the strokes, the visit, the picture and shape, the sets) and step 14, the roads (RMG-RDR-001 to -004: the type draw, the cost flood with the teleports, the trace, the re-floods); RMG-QUIRK-17's and -21's third item as read (`faithful`) | the cells after step 14 and the draws to it equal on the corpus |
-| T6d | Step 15, the rivers (RMG-RDR-005 to -009: sources, ends and delta sites, the two courses per Water Wheel, the delta placed), RMG-QUIRK-2's past-the-end byte (the oracle model) and -21's fourth item; the teams' draw (RMG-WRT-004, the `write` phase's draws); RMG-QUIRK-2's, -17's (widened, decision 28) and -31's flags (decision 27) and increment 6's one re-hash; the river-marks candidate measured with the dry flood (decision 28); the increment's exit (a) to (e) | the cells after step 15 and the whole stream (`draws=`, `log=`) equal on the corpus (25 of 25 with the measured zone bytes, the model's own on 23, RMG-QUIRK-1) |
+| T6d1 | Step 15, the rivers (RMG-RDR-005 to -009: sources, ends and delta sites, the two courses per Water Wheel, the delta placed), RMG-QUIRK-2's past-the-end byte (the oracle model) and -21's fourth item; the river-marks candidate measured with the dry flood (decision 28), then classified (decision 29) | the cells after step 15 and the draws to it equal on the corpus (25 of 25 with the measured zone bytes) |
+| T6d2 | The teams' draw (RMG-WRT-004, the `write` phase's draws); RMG-QUIRK-2's, -17's (widened, decision 28) and -31's flags (decision 27) and increment 6's one re-hash; the increment's exit (a) to (e) (decision 29) | the whole stream (`draws=`, `log=`) equal on the corpus (25 of 25 with the measured zone bytes, the model's own on 23, RMG-QUIRK-1) |
 
 ## Risks
 

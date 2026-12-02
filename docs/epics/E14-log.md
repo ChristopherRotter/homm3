@@ -1287,4 +1287,9 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   each of the 15 steps.
 - **Result** (debug, two threads, one VM): `h3-pack-rmg`'s tests 242.6 s before, 129.6 s after
   (the piles' test 43.6 s, the land half 35.2 s, the islands' 24.4 s, own bytes 21.0 s, borders
-  12.1 s; the property test 51 to 92 s across three runs, its settings drawn anew each run).
+  12.1 s; the property test 51 to 92 s across three runs, its settings drawn anew each run). CI's
+  coverage job on #1314: `h3_pack_rmg` 377.6 s (808.2 s on `master` after T6c, cc0f1f0), its last
+  test the property test (at 377.6 s; the piles' ended at 284.4 s, the own bytes' at 311.1 s); the
+  job 49.0 minutes (`master`'s 50.7), `h3_map` 1 304.5 s (1 102.5 s on `master`: runner variance).
+- **Decision 29** (the user): T6d cut after step 15, into T6d1 (step 15 and the two measurements)
+  and T6d2 (the teams' draw, the flags and the re-hash, the increment's exit).

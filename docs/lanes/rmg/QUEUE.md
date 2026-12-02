@@ -8,7 +8,8 @@ Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-
 
 Increment 6 (rock, shores, obstacles, roads, rivers: steps 11 to 15, the road and river painter, the teams' draw), refined 2026-12-01 (decision 25); the epic's "Increment 6's tasks" has each task's scope and output. Each needs the oracle's set staged from the PC.
 
-- **T6d** — step 15 and the teams' draw (RMG-RDR-005 to -009, RMG-WRT-004); RMG-QUIRK-2's, -17's (widened: the jumps' landing and straight runs, decision 28) and -31's flags in the one re-hash (`cross-lane`; decisions 25, 27, 28); the dry flood and the river-marks candidate measured, then classified (decisions 26, 28); the increment's exit, the whole stream. Status: `ready`.
+- **T6d1** — step 15, the rivers (RMG-RDR-005 to -009), RMG-QUIRK-2's byte as the oracle model and -21's fourth item: equal to the phase oracle to step 15 on 25 of 25; the dry flood and the river-marks candidate measured, then classified with the user (decisions 26, 28, 29). Every corpus test that checks step 15 generates no further (`TRAPS.md`, "The corpus tests' time"). Status: `ready`.
+- **T6d2** — the teams' draw (RMG-WRT-004): the whole stream equal; RMG-QUIRK-2's, -17's (widened: the jumps' landing and straight runs, decision 28) and -31's flags in the one re-hash (`cross-lane`; decisions 25, 27, 28); the increment's exit, its checkpoint with the user (decision 29). After T6d1. Status: `ready`.
 
 ## Inbox
 
