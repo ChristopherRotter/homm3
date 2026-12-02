@@ -4577,3 +4577,17 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   the view's start's). The System Options' music stop not found by reading (play's hosted dialog
   serves the music as the main loop does): MCL-Q91, with the focus changes a hosted dialog drops.
   Tests: four new, the tables' extended; `h3-map-view` at 100 % (lines and regions).
+- **Part 4, the Move Reminder's points and Auto Combat's refused choice.** Read: End Turn's test
+  (0x409D12 to 0x409D84), `next_hero_find` 0x4BAA40, `hero_can_move` 0x4E5F30 whole and the two
+  walk ends that test it (`hero_move_loop`'s 0x408193 whatever is left of the path, a key's
+  0x40913E; new in `map.toml`). Found: play cleared a hero's `movable` only where a path's walk
+  stopped short of green arrows; a walk onto its destination or into a visit kept it, so End Turn
+  asked the reminder with the points spent. The engine's drop to 0 below the cheapest step
+  (ADV-MOV-006) is the original's, so its points left are `hero_can_move`'s: no engine change.
+  Built: `Loop::spend` sets `movable` from the engine's walk's points, `Loop::finish` runs the
+  walk end's test on the engine's walks (`Loop::cannot_move_on`: the lists, Next Hero); the
+  panels' `stub: MCL-Q36` on the flag gone. Auto Combat (the review list): a refused choice is now
+  followed by Defend, then the other legal commands but the Retreat and the Surrender
+  (`hot_seat::tried`; before: the first legal, Wait). Tests:
+  `the_engine_s_points_left_tell_whether_its_hero_can_move_on`,
+  `auto_combat_s_refused_choice_is_replaced_by_defend`. No new question or stub.

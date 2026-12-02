@@ -7640,6 +7640,11 @@ impl Loop {
         if let Some(sound) = &mut self.sound {
             sound.walk_end(t);
         }
+        // One of the engine's walks (a record's, play's): whether its hero can move on is its
+        // points' ([`Loop::spend`]), tested at the walk's end whatever is left of its path, as
+        // the original's (`hero_can_move` 0x4E5F30 at 0x408193, a key's at 0x40913E; E24 M5 T9b,
+        // design §5.42); a boat's visit sets it itself ([`Loop::moored`]).
+        let engine = self.moves.is_some() && self.aboard.is_none();
         if !key && self.path.is_empty() {
             // On its destination the path is cleared: move hero off (design §4.1; the walk keeps
             // the state its click set until here, *provisional*: as the recordings show it).
@@ -7648,24 +7653,24 @@ impl Loop {
         if !key && !self.path.is_empty() {
             self.draw(t);
             // The rest's path made again with its third argument (0x4080C9): move hero by its
-            // green arrows. With none left the points did not pay the next step: the hero cannot
-            // move on (*provisional*: the engine's from M4), and next hero follows the kingdom
+            // green arrows. A recording's: with none left the points did not pay the next step,
+            // the hero cannot move on (*provisional*), and next hero follows the kingdom
             // (0x408193 to 0x4081C4; design §4.1). The points drawn are the recording's, as the
             // last step's `spend` took them: the original's refused step set them to 0
             // (0x480864) in the step's own call chain, so its line there reads 0 (M3 T4b's
             // checks; T7b2, F1-3); nothing here sets them.
             self.buttons.move_hero = self.green();
-            if !self.buttons.move_hero {
-                if let Selected::Hero(i) = self.kingdom.selected
+            if self.moves.is_none() && !self.buttons.move_hero {
+                if let Some(i) = self.selected_hero()
                     && let Some(hero) = self.kingdom.heroes.get_mut(i)
                 {
                     hero.movable = false;
                 }
-                // The hero list drawn and the whole screen shown (`hero_list_update` with -1, 1,
-                // 1: 0x4081B9).
-                self.draw_lists();
-                self.buttons.next_hero = self.kingdom.next_hero();
+                self.cannot_move_on();
             }
+        }
+        if engine && !key && !self.can_move_on() {
+            self.cannot_move_on();
         }
         let stuck = match self.aboard.take() {
             Some(Aboard::Board(boat)) => {
@@ -7679,9 +7684,31 @@ impl Loop {
         self.walk_done(t, key);
         if stuck {
             self.stuck(t);
+        } else if engine && key && !self.can_move_on() {
+            // A key's step's or a visit's end (after the status window, 0x4090FE): the lists
+            // and Next Hero (*provisional*: the key's view redraws, [`Loop::stuck`], built for
+            // a boat's visit only).
+            self.cannot_move_on();
         }
         // After a battle the visit began, the terrain's music again (E24 M5 T6a, MCL-Q47).
         self.music_again(t);
+    }
+
+    /// Whether the selected hero can still move (its [`crate::live::KingdomHero::movable`]); none
+    /// selected, nothing to test.
+    fn can_move_on(&self) -> bool {
+        self.selected_hero()
+            .and_then(|i| self.kingdom.heroes.get(i))
+            .is_none_or(|h| h.movable)
+    }
+
+    /// A walk's end that leaves the selected hero unable to move (`hero_can_move` 0x4E5F30 clear:
+    /// the path's 0x408193, a key's 0x40913E): the hero list drawn and the whole screen shown
+    /// (`hero_list_update` with −1, 1, 1: 0x4081B9, 0x409167), Next Hero by the kingdom
+    /// (0x4081C4, 0x40918B).
+    fn cannot_move_on(&mut self) {
+        self.draw_lists();
+        self.buttons.next_hero = self.kingdom.next_hero();
     }
 
     /// A key's step's end with the hero unable to move (`adventure_key_down` from 0x40913E, after
@@ -8015,8 +8042,12 @@ impl Loop {
 
     /// The selected hero's points memory holds at `t` as [`Start::points`] gives them (none
     /// given: as they are); during one of the engine's walks (E24 M4 T4a2) its step's
-    /// ([`Move::points`]), the walk then at its next step.
+    /// ([`Move::points`]), the walk then at its next step, and (E24 M5 T9b, design §5.42) whether
+    /// the hero can still move with them: the engine drops a step's points left below the
+    /// cheapest step from its tile to 0 (ADV-MOV-006) as the original's step does (0x481182), so
+    /// points left are its `hero_can_move` 0x4E5F30 (points at least that step).
     fn spend(&mut self, t: u32) {
+        let engine = self.moves.is_some();
         let given = match (&self.moves, self.walking) {
             (Some(moves), Some((m, k))) => {
                 self.walking = Some((m, k.saturating_add(1)));
@@ -8038,6 +8069,9 @@ impl Loop {
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = points;
+            if engine {
+                hero.movable = points > 0;
+            }
         }
     }
 

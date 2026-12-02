@@ -245,6 +245,64 @@ fn a_key_s_step_the_engine_refuses_is_nothing() {
 }
 
 #[test]
+fn the_engine_s_points_left_tell_whether_its_hero_can_move_on() {
+    // E24 M5 T9b (design §5.42): the engine drops a step's points below the cheapest step to 0
+    // (ADV-MOV-006), so its points left are `hero_can_move`'s. A path's walk onto its destination
+    // with none left: the hero unable to move, the lists drawn, Next Hero off and End Turn's
+    // Move Reminder not asked (`next_hero_exists`); with some left, able, nothing drawn.
+    let able = |l: &Loop, t: u32| {
+        let s = l.state(t);
+        (
+            l.kingdom.heroes[0].movable,
+            l.kingdom.next_hero(),
+            s.buttons.next_hero,
+            s.drawn.kingdom.heroes[0].movable,
+        )
+    };
+    let movable = || {
+        let mut l = hosted();
+        l.kingdom.heroes[0].movable = true;
+        l.buttons.next_hero = true;
+        l
+    };
+    let click = Action::Click(tile(21, 17));
+    for (left, after) in [
+        (0, (false, false, false, false)),
+        (1160, (true, true, true, false)),
+    ] {
+        let mut l = movable();
+        l.add_reach(stand(0), &east_reach());
+        let walk = Move {
+            points: vec![None, None, None, Some(left)],
+            ..east_walk()
+        };
+        l.add_walks(&[walk], &[]);
+        l.run(1, &[click]).unwrap();
+        l.run(2, &[click]).unwrap();
+        for t in 3..=600 {
+            l.run(t, &[]).unwrap();
+        }
+        assert_eq!(l.state(600).hero.unwrap().at, at(21, 17), "{left}");
+        assert_eq!(able(&l, 600), after, "{left}");
+    }
+    // A key's step the same.
+    let mut l = movable();
+    let north = Move {
+        tiles: vec![at(17, 16)],
+        points: vec![Some(0)],
+        revealed: vec![Vec::new()],
+        ..east_walk()
+    };
+    l.add_walks(&[north], &[]);
+    l.run(1, &[Action::Step(Direction::North)]).unwrap();
+    for t in 2..=300 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.state(300).hero.unwrap().at, at(17, 16));
+    assert_eq!(able(&l, 300), (false, false, false, false));
+}
+
+#[test]
 fn the_cursor_over_the_view_by_the_host_s_reach() {
     let mut l = hovering(true, Bugs::Fixed);
     l.index = Some(0);

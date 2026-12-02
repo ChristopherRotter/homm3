@@ -6714,3 +6714,46 @@ most 250 ms apart, as the main loop; `Cue::Fade` is the cover's alone; the host'
 read back; the shell's notice touches no sound. Not found by reading and not heard here (no sound
 device): MCL-Q91, with a gap found on the way (a focus change during a hosted dialog dropped:
 `Window::wait` empties them each pass, `dialogs::host` never reads them). Nothing built.
+
+**The Move Reminder with no points left** (the user: "One or more heroes may still move" asked at
+End Turn with no movement points left).
+- **Read:** End Turn's test (`adventure_command` 0x409D12 to 0x409D84: outside the tutorial,
+  `next_hero_exists` 0x4BAB90, Move Reminder 0x698778, then the question), `next_hero_find`
+  0x4BAA40 (any hero of the list awake and able to move), `hero_can_move` 0x4E5F30 whole (points
+  +0x4D at least `cheapest_step_from` 0x4B1880 of its tile, with its fly and water-walk levels or
+  a boat's), and the two walk ends that test it for the selected hero: `hero_move_loop`'s
+  0x408193 after the visit and the music, whatever is left of its path, and a key's step's
+  0x40913E after the status window; clear, each runs `make_hero_path` with 1, 0, 0,
+  `hero_list_update` with −1, 1, 1 and Next Hero's state (new in `map.toml`:
+  `walk_end_can_move_test`, `key_step_can_move_test`).
+- **What play did:** the kingdom's `movable` (the flag the recordings read as `hero_can_move`)
+  came from the record at a turn's start (points left, `engine::panels`) and was cleared in a turn
+  only where a path's walk stopped with no green arrow left; a walk onto its destination (the path
+  cleared) or ending in a visit left it set whatever the points: End Turn asked the reminder and
+  Next Hero stayed enabled with the points spent.
+- **The engine's facts suffice:** the engine drops a step's points below the cheapest step from
+  its tile to 0 (ADV-MOV-006, `Pricing::left_after`: the original's 0x481182, the same fly and
+  water-walk levels, `ADV-QUIRK-17`), so after any step its points left are `hero_can_move`'s; a
+  day's start's points pay any step; a boat's visit sets 0 (`Loop::moored`). No engine change, no
+  rule in the client; MCL-Q36's "can move" part needs nothing more (morale and luck still do).
+- **Built:** `Loop::spend` on one of the engine's walks (a record's, play's) sets the selected
+  hero's `movable` from the points it gives; `Loop::finish` on them runs the walk end's test
+  whatever is left of the path (`Loop::cannot_move_on`: the lists drawn, Next Hero by the
+  kingdom), for a key's step or a visit's end after `walk_done` (*provisional*: `Loop::stuck`'s
+  view redraws stay the boat's); a recording's walks keep the green arrows' rule. The panels'
+  `stub: MCL-Q36` marker on the flag gone (its comment says why).
+- **Can move:** the scripted games' records (`h3map.py drawn`) where a walk ends on its
+  destination or in a visit with no points left: the hero list drawn and Next Hero off at the
+  walk's end, as the original's; the recordings' sequences unchanged (their rule kept). Test:
+  `the_engine_s_points_left_tell_whether_its_hero_can_move_on`.
+
+**Auto Combat's refused choice** (the review list, the user 2026-12-02: Defend, never a retreat or
+a surrender; the original's Auto Combat has no refused choice). Play's host
+(`HotSeat::auto_played`, §5.36) put the player's first legal battle command the engine took in a
+refused choice's place: the engine lists Wait first, Defend, the moves, then the Retreat (and
+where legal the Surrender), so a refusal waited, and one with the rest refused left the battle.
+Built: `hot_seat::tried`: the choice, then Defend, then (*provisional*, none expected) the other
+legal battle commands but the Retreat and the Surrender; those two stay only as the human's
+answer to Auto Combat's question or offer. A computer colour's side in a human's battle
+(`HotSeat::sides`, not Auto Combat) keeps its first-legal fallback. Moves nothing recorded (no run
+has a refusal). Test: `auto_combat_s_refused_choice_is_replaced_by_defend`.

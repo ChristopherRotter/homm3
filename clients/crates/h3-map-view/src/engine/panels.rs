@@ -9,8 +9,9 @@
 //!   mana the view's. The first selected, else the first town (the original's start).
 //! - **Not in the record** (MCL-Q36, the engine lanes' inboxes): a hero's morale and luck as the
 //!   status window shows them (`H3Hero::GetMoraleBonus` 0x4E39B0, `GetLuckBonus` 0x4E36C0), shown
-//!   0; whether a hero can still move (`hero_can_move` 0x4E5F30), shown as having points left.
-//!   No rule is copied into the client for them (the user, 2026-11-19).
+//!   0. No rule is copied into the client for them (the user, 2026-11-19). Whether a hero can
+//!   still move (`hero_can_move` 0x4E5F30) is its points left: the engine drops a step's points
+//!   below the cheapest step to 0 as the original does (E24 M5 T9b, design §5.42).
 //! - **The towns** are the viewer's in the view's order (one a player in the comparisons so far:
 //!   a shipped map's with several, T3b2's). A town's name the map's own, else its faction's first
 //!   (the client's: the engine draws none, as the original's new game does); the status window's
@@ -101,7 +102,9 @@ pub(super) fn insert(
             let mana = info.details.as_ref().map_or(0, |d| d.mana);
             row(&[
                 0,
-                // stub: MCL-Q36 (whether a hero can still move: shown as having points left)
+                // Whether a hero can still move: its points left, the engine's drop of a step's
+                // points below the cheapest step to 0 (ADV-MOV-006) the original's (0x481182),
+                // so these are `hero_can_move`'s (E24 M5 T9b, design §5.42).
                 i64::from(points > 0),
                 portrait(raw, art, hero, info),
                 i64::from(points),

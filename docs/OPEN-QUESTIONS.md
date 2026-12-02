@@ -271,7 +271,10 @@ start); (c) the record's session asks a `Moves` query per hero at each turn's st
 answers (whether it can move only). **Recommended (a)**: one derivation, the engine's, which the
 RL observation can use too; notes in the adventure and server lanes' inboxes (2026-11-19).
 Meanwhile the viewer shows morale and luck 0 and a hero able to move while it has points
-(`stub: MCL-Q36` in `h3_map_view::engine`'s panels). Blocks nothing.
+(`stub: MCL-Q36` in `h3_map_view::engine`'s panels). E24 M5 T9b: whether a hero can move needs
+nothing more of the engine (its drop of a step's points below the cheapest step to 0, ADV-MOV-006,
+is the original's, so its points left are `hero_can_move`'s; design §5.42); morale and luck remain.
+Blocks nothing.
 
 #### MCL-Q37 — A record's start lacks the cursor's facts and a visited bank's guards (E24 M4 T3b2, a comparison)
 
