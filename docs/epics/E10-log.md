@@ -888,6 +888,11 @@ mapping, decision 42) and the client lane's `h3-view` test literal of a wire obs
   (`original_data`, `built_conditions`): the first player's view shows the settled kinds and names
   each of the seven settled heroes by its record's type. The client lane's `h3-view`
   `game_record` test builds its snapshot with the standard conditions.
+- **Verify** (`--scope adventure --summary --with-original-data`, restarted once after a VM
+  restart): every step but `check-lane` (`--cross-lane` ok): coverage 1 984 s, determinism,
+  bench-check inside its gate, original-data (the census above). `cargo check --workspace
+  --all-targets` clean; `h3-protocol`'s `tests::game` and `tests::game_fold` (the golden replays'
+  fold, the new part) pass; the clients' `h3-view` `game_record` tests pass.
 
 ### Increment 2: the readings for T10b1 and T10b2 (2026-12-02, `adventure/e10-t10a2b`, docs only)
 
