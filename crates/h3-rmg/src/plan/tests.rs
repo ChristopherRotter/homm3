@@ -417,11 +417,17 @@ fn the_lanes_free_objects_water_and_rock_and_skip_pending_guards() {
 }
 
 fn walls_of(cells: &mut Cells, zones: usize, connections: &[KeptConnection]) {
-    walls_by(cells, zones, connections, true);
+    walls_by(cells, zones, connections, [true; 2]);
 }
 
-/// The walls of `zones` zones with `connections`, RMG-QUIRK-9 on or off (`underground`).
-fn walls_by(cells: &mut Cells, zones: usize, connections: &[KeptConnection], underground: bool) {
+/// The walls of `zones` zones with `connections`, RMG-QUIRK-9 and -31 on or off
+/// (`[underground, sea]`).
+fn walls_by(
+    cells: &mut Cells,
+    zones: usize,
+    connections: &[KeptConnection],
+    [underground, sea]: [bool; 2],
+) {
     let zones: Vec<Zone> = (0..zones as i32).map(zone).collect();
     let gens: Vec<ZoneGenerator> = (0..zones.len()).map(generator).collect();
     walls(
@@ -439,6 +445,7 @@ fn walls_by(cells: &mut Cells, zones: usize, connections: &[KeptConnection], und
             monolith_channels_shared: true,
             border_guard_both_sides: true,
             keymaster_colour_unset: true,
+            walled_sea_unkept: sea,
         },
         cells,
     );
@@ -464,7 +471,7 @@ fn zones_are_walled_except_along_wide_connections_on_level_0() {
         &["0011", "0011", "2200", "22~."],
         &["0011", "0011", "0000", "0000"],
     ]);
-    walls_by(&mut cells, 3, &connections, false);
+    walls_by(&mut cells, 3, &connections, [false, true]);
     assert_eq!(bits(&cells, 0, OBSTACLES), ["....", "###.", "####", ".#.."]);
     assert_eq!(bits(&cells, 1, OBSTACLES), ["....", "....", "....", "...."]);
     let mut cells = drawn(&[&["w0..", "0w0.", "....", "...."]]);
@@ -495,6 +502,32 @@ fn a_walled_cells_3x3_loses_bit_27_but_objects_and_pending_guards() {
     assert_eq!(bits(&cells, 0, KEPT), ["...#", "####", "..##", "####"]);
 }
 
+// covers: RMG-CON-005
+/// RMG-QUIRK-31: a walled cell's 3 × 3 takes bit 27 from the water of no zone beside it as read
+/// (`walled_sea_unkept` on), and leaves it there off; the land of its zone and the walled cell
+/// lose it either way.
+#[test]
+fn a_walls_3x3_takes_bit_27_from_the_sea_only_as_read() {
+    for sea in [true, false] {
+        let mut cells = drawn(&[&["00~~", "00~~", "0000", "...."]]);
+        for c in cells.cells_mut() {
+            c.tile_data |= KEPT;
+        }
+        walls_by(&mut cells, 1, &[], [true, sea]);
+        assert_eq!(
+            bits(&cells, 0, OBSTACLES),
+            [".#..", ".#..", ".###", "...."],
+            "{sea}"
+        );
+        let kept = if sea {
+            ["...#", "....", "....", "...."]
+        } else {
+            ["..##", "..##", "....", "...."]
+        };
+        assert_eq!(bits(&cells, 0, KEPT), kept, "{sea}");
+    }
+}
+
 // covers: RMG-CON-001, RMG-CON-005, RMG-CON-009
 /// A zone byte past the zone generators (the original's unchecked read, RMG-QUIRK-4; step 2
 /// writes none) leaves its cell unwalled; the plan runs the lanes, the walls and the cells of no
@@ -522,6 +555,7 @@ fn a_zone_byte_past_the_generators_is_left_unwalled() {
         monolith_channels_shared: true,
         border_guard_both_sides: true,
         keymaster_colour_unset: true,
+        walled_sea_unkept: true,
     };
     let mut log = Log::default();
     assert_eq!(
@@ -593,6 +627,7 @@ fn the_connections_object_fault_ends_the_plan() {
         monolith_channels_shared: true,
         border_guard_both_sides: true,
         keymaster_colour_unset: true,
+        walled_sea_unkept: true,
     };
     let mut log = Log::default();
     assert_eq!(

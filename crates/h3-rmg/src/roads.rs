@@ -33,6 +33,8 @@ const ONE_WAY: [u32; 2] = [43, 44];
 const TWO_WAY: u32 = 45;
 /// The subterranean gates' class.
 const GATE: u32 = 103;
+/// No object's class: what a one-way exit leads to with RMG-QUIRK-17 off.
+const NO_CLASS: u32 = u32::MAX;
 
 /// A monolith's step to another of its list and subclass.
 const MONOLITH_COST: u32 = 50;
@@ -55,6 +57,11 @@ pub(crate) struct RoadInput<'a> {
     pub two_way: &'a [usize],
     /// `quirk.rmg.cosmetic` (RMG-QUIRK-21's third item, the road painter's).
     pub cosmetic: bool,
+    /// `quirk.rmg.roads_one_way_monoliths` (RMG-QUIRK-17): a one-way monolith leads both ways,
+    /// a jump lands on the far monolith's position and the walk back paints across a straight
+    /// one (on); or a one-way entrance leads to its exits only, an exit nowhere, a jump lands on
+    /// the far monolith's entrance and ends the painter (off).
+    pub one_way_monoliths: bool,
 }
 
 /// What step 14 meets that the original does not survive: never reached by the corpus.
@@ -116,6 +123,7 @@ fn lay<T: Trace>(
         return Err(RoadFault::Outside { at });
     }
     let mut flood = Flood::new(cells, objects, input.one_way, input.two_way);
+    flood.as_read = input.one_way_monoliths;
     for (i, &from) in targets[..last].iter().enumerate() {
         flood.run(cells, from);
         for (j, &[x, y, z]) in targets.iter().enumerate().skip(i + 1) {
@@ -129,6 +137,7 @@ fn lay<T: Trace>(
                 [x, y, z],
                 kind,
                 input.cosmetic,
+                input.one_way_monoliths,
                 &mut flood.fault,
             );
             if painted && j < last {
@@ -189,6 +198,8 @@ struct Flood<'a> {
     queued: usize,
     /// The step's first fault: the floods and the walks go on without what it skipped.
     fault: Option<RoadFault>,
+    /// The monoliths' jumps as read (RMG-QUIRK-17 on, [`RoadInput::one_way_monoliths`]).
+    as_read: bool,
 }
 
 impl<'a> Flood<'a> {
@@ -237,6 +248,7 @@ impl<'a> Flood<'a> {
             queue: core::array::from_fn(|_| VecDeque::new()),
             queued: 0,
             fault: None,
+            as_read: true,
         }
     }
 
@@ -253,8 +265,10 @@ impl<'a> Flood<'a> {
     /// toward [`NEIGHBOURS`]' first five (E, SE, S, SW, W), and that object, by class, also
     /// reaches (RMG-RDR-003, [`Flood::monoliths`], [`Flood::enter`]): a one-way monolith (43,
     /// 44) the position of every monolith of +0x14C0 (entrances and exits) of its subclass at +
-    /// 50, itself among them (RMG-QUIRK-17: as read, a one-way monolith leads both ways); a
-    /// two-way one (45) those of +0x14D0; a subterranean gate (103) the same x, y on the other
+    /// 50, itself among them (RMG-QUIRK-17: as read, a one-way monolith leads both ways; off,
+    /// an entrance (43) the entrances of the exits (44) of its subclass, an exit nothing); a
+    /// two-way one (45) those of +0x14D0 (off, their entrances); a subterranean gate (103) the
+    /// same x, y on the other
     /// level (1 − z) at + 1. Then its neighbours from the last to the first (`rmg_neighbours` k
     /// down to 0), each refused off the map, on water (8), not free (+0x28 bit 25 clear), on
     /// rock (9), or with an entrance whose first object's settings have +0 set and +2 clear, or
@@ -300,8 +314,19 @@ impl<'a> Flood<'a> {
                 } else {
                     self.two_way
                 };
-                let subclass = first(cells, self.objects, at).map_or(0, |o| o.subclass);
-                self.monoliths(cells, list, subclass, cost, at);
+                let o = first(cells, self.objects, at);
+                let subclass = o.map_or(0, |o| o.subclass);
+                // RMG-QUIRK-17 off: the class led to (none from an exit), on its entrance.
+                let to = if self.as_read {
+                    None
+                } else if mark & ONE_WAY_JUMP == 0 {
+                    Some(TWO_WAY)
+                } else if o.is_some_and(|o| o.class == ONE_WAY[0]) {
+                    Some(ONE_WAY[1])
+                } else {
+                    Some(NO_CLASS)
+                };
+                self.monoliths(cells, list, subclass, to, cost, at);
             } else if mark & GATE_JUMP != 0 {
                 self.enter(cells, [x, y, 1 - z], cost + GATE_COST, at);
             }
@@ -335,20 +360,32 @@ impl<'a> Flood<'a> {
     }
 
     /// The monoliths of `list` (indices among the placed objects) of `subclass`, in the list's
-    /// order, entered from `from` at `cost` + 50.
+    /// order, entered from `from` at `cost` + 50: as read (`to` none) each at its position; else
+    /// those of class `to` at their entrance (the position less the template's entrance offsets).
     fn monoliths(
         &mut self,
         cells: &mut Cells,
         list: &[usize],
         subclass: u32,
+        to: Option<u32>,
         cost: u32,
         from: [i32; 3],
     ) {
-        let placed = self.objects.placed();
-        for m in list.iter().filter_map(|&k| placed.get(k)) {
-            if m.subclass == subclass {
-                self.enter(cells, m.position, cost + MONOLITH_COST, from);
+        let objects = self.objects;
+        for m in list.iter().filter_map(|&k| objects.placed().get(k)) {
+            if m.subclass != subclass {
+                continue;
             }
+            let at = match to {
+                None => m.position,
+                Some(class) if class == m.class => {
+                    let [ex, ey] = objects.prototypes()[m.prototype].shape.entrance;
+                    let [x, y, z] = m.position;
+                    [x - ex, y - ey, z]
+                }
+                Some(_) => continue,
+            };
+            self.enter(cells, at, cost + MONOLITH_COST, from);
         }
     }
 
@@ -383,8 +420,10 @@ impl<'a> Flood<'a> {
 /// there. Else a painter of the level ([`Stroke::new`]) is made at the stretch's last cell (the
 /// point itself when none), and each previous cell on the same level in its row or column is
 /// stroked to ([`Stroke::to`]) until the cost-0 cell; a diagonal step or a level change ends
-/// the painter, and the run starts again from that previous cell. A painter's fault, read once
-/// its run ends, is kept in `fault` ([`RoadFault::Stroke`]) and ends the walk.
+/// the painter, and the run starts again from that previous cell; so does a monolith's jump of
+/// more than one cell along a row or column with RMG-QUIRK-17 off (as read the jump is painted
+/// as a straight road). A painter's fault, read once its run ends, is kept in `fault`
+/// ([`RoadFault::Stroke`]) and ends the walk.
 // rule: RMG-RDR-004
 fn trace<T: Trace>(
     cells: &mut Cells,
@@ -392,6 +431,7 @@ fn trace<T: Trace>(
     from: [i32; 3],
     kind: u32,
     cosmetic: bool,
+    jumps_painted: bool,
     fault: &mut Option<RoadFault>,
 ) -> bool {
     let kind_read = kind.cast_signed();
@@ -425,7 +465,11 @@ fn trace<T: Trace>(
             }
             let next = c.previous;
             at = next;
-            if next[2] != z || (next[0] != last[0] && next[1] != last[1]) {
+            let jump = next[0].abs_diff(last[0]) + next[1].abs_diff(last[1]) > 1;
+            if next[2] != z
+                || (next[0] != last[0] && next[1] != last[1])
+                || (jump && !jumps_painted)
+            {
                 break false;
             }
             stroke.to(cells, stream, [next[0], next[1]]);

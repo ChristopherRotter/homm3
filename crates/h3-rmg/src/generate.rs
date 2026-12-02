@@ -595,6 +595,8 @@ pub fn generate<T: Trace>(
             monolith_channels_shared: quirks.is_enabled(RMG_MONOLITH_CHANNELS_SHARED),
             border_guard_both_sides: quirks.is_enabled(RMG_BORDER_GUARD_BOTH_SIDES),
             keymaster_colour_unset: quirks.is_enabled(RMG_KEYMASTER_COLOUR_UNSET),
+            // RMG-QUIRK-31 as read until E14 T6d2's flag is registered.
+            walled_sea_unkept: true,
         },
         &mut cells,
     )?;
@@ -752,6 +754,8 @@ pub fn generate<T: Trace>(
                     one_way: &connected.one_way,
                     two_way: &connected.two_way,
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    // RMG-QUIRK-17 as read until E14 T6d2's flag is registered.
+                    one_way_monoliths: true,
                 },
                 &objects,
                 &mut cells,

@@ -133,6 +133,7 @@ fn input<'a>(targets: &'a [[i32; 3]], one_way: &'a [usize], two_way: &'a [usize]
         one_way,
         two_way,
         cosmetic: true,
+        one_way_monoliths: true,
     }
 }
 
@@ -409,6 +410,13 @@ fn monoliths_reach_their_list_and_subclass_both_ways() {
         assert_eq!(costs(&cells, 0), grid, "{classes:?}");
         assert_eq!(cells.get(1, 1, 0).unwrap().previous, [5, 1, 0]);
     }
+    // RMG-QUIRK-17 off: a two-way monolith still leads both ways, on the entrances (here the
+    // anchors).
+    let (objects, mut cells) = monoliths([45, 45]);
+    let mut flood = flood_of(&cells, &objects, &[], lists[0]);
+    flood.as_read = false;
+    flood.run(&mut cells, [6, 1, 0]);
+    assert_eq!(costs(&cells, 0), grid);
     let (objects, mut cells) = monoliths([43, 44]);
     let mut log = Log::default();
     let r = roads(
@@ -421,6 +429,80 @@ fn monoliths_reach_their_list_and_subclass_both_ways() {
     let mut expected = vec![String::from("......."); 7];
     expected[1] = String::from("#######");
     assert_eq!(roads_on(&cells, 0), expected);
+}
+
+/// A 7 × 7 map, its rows 3 to 6 water, its column 3 blocked, with a one-way entrance (43) and
+/// exit (44) of subclass 0 two cells wide, their anchors (blocked) at (2, 1) and (5, 1), their
+/// entrances one cell left of them, each entered from any side.
+fn wide_monoliths() -> (Objects, Cells) {
+    let mut cells = grass(7, 1);
+    for y in 0..7 {
+        for x in 0..7 {
+            if y >= 3 {
+                land(&mut cells, [x, y, 0], WATER);
+            } else if x == 3 {
+                cell(&mut cells, [x, y, 0]).tile_data &= !FREE;
+            }
+        }
+    }
+    let wide = |class| ObjectTemplate {
+        passability: ((1 << 48) - 1) & !0b11,
+        actions: 0b10,
+        width: 2,
+        ..line(class, 0)
+    };
+    let above = [false, true, false];
+    let mut objects = Objects::new(
+        &[wide(43), wide(44)],
+        &with(&[(43, above), (44, above)]),
+        MapFormat::SoD,
+        1,
+    );
+    place(&mut objects, &mut cells, &[(0, [2, 1, 0]), (1, [5, 1, 0])]);
+    (objects, cells)
+}
+
+// covers: RMG-RDR-003, RMG-RDR-004
+/// RMG-QUIRK-17 off (`one_way_monoliths`): a one-way entrance leads to the exits of its subclass
+/// only, at their entrance, and an exit nowhere; the road walked back ends at each side's
+/// entrance, nothing painted across the jump. As read: the exit leads back, every jump lands on
+/// the far monolith's anchor and the road runs straight across the wall and both anchors.
+#[test]
+fn monoliths_off_lead_one_way_to_entrances_and_no_road_crosses_a_jump() {
+    let list: &[usize] = &[0, 1];
+    for as_read in [true, false] {
+        let (objects, mut cells) = wide_monoliths();
+        let mut flood = flood_of(&cells, &objects, list, &[]);
+        flood.as_read = as_read;
+        flood.run(&mut cells, [6, 1, 0]);
+        // From the exit's side the entrance's side is reached only as read.
+        assert_eq!(cells.get(0, 1, 0).unwrap().near_cost() < UNREACHED, as_read);
+        flood.run(&mut cells, [0, 1, 0]);
+        let landing = if as_read { [5, 1, 0] } else { [4, 1, 0] };
+        let c = cells.get(landing[0], landing[1], 0).unwrap();
+        assert_eq!((c.near_cost(), c.previous), (70, [1, 1, 0]), "{as_read}");
+        let (objects, mut cells) = wide_monoliths();
+        let r = roads(
+            &mut Stream::new(seed_of(KIND), &mut Log::default()),
+            &RoadInput {
+                one_way_monoliths: as_read,
+                ..input(&[[0, 1, 0], [6, 1, 0]], list, &[])
+            },
+            &objects,
+            &mut cells,
+        );
+        assert_eq!(r, Ok(()));
+        // Off: each side's road ends at its entrance, (1, 1) and (4, 1), the exit's side around
+        // its anchor along row 0; nothing on the anchors or the wall.
+        let mut expected = vec![String::from("......."); 7];
+        if as_read {
+            expected[1] = String::from("#######");
+        } else {
+            expected[0] = String::from("....###");
+            expected[1] = String::from("##..#.#");
+        }
+        assert_eq!(roads_on(&cells, 0), expected, "{as_read}");
+    }
 }
 
 // covers: RMG-RDR-003, RMG-RDR-004
@@ -539,6 +621,7 @@ fn the_walk_back_skips_its_type_and_restarts_after_a_diagonal_or_a_level() {
             points[0],
             KIND,
             true,
+            true,
             &mut fault,
         );
         assert_eq!(fault, None);
@@ -582,6 +665,7 @@ fn the_walk_back_skips_its_type_and_restarts_after_a_diagonal_or_a_level() {
         &mut Stream::new(1, &mut Log::default()),
         [1, 0, 0],
         KIND,
+        true,
         true,
         &mut fault,
     );
