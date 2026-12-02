@@ -403,11 +403,11 @@ reward_creatures = [118, 145]
 dwelling_subtypes = [58, 80]
 prison_heroes = [128, 145]
 dwelling_creatures = [106, 96, 74, 66, 68, 10, 14, 112, 12, 94, 54, 104, 16, 113, 52, 18, 114, 30, 36, 86, 98, 84, 44, 102, 26, 4, 72, 46, 110, 42, 100, 34, 80, 76, 78, 8, 38, 48, 90, 88, 50, 82, 92, 28, 40, 22, 70, 115, 60, 108, 20, 24, 64, 62, 56, 58, 0, 2, 6, 118, 120, 130, 132, 133, 134, 135, 136, 137, 24, 112, 113, 114, 115, 138, 139, 140, 141, 142, 143, 144]
-# The writer's texts (rmg_write_header 0x549CB0; E14 T7c1): the map's name (0x682900); the description's
-# c_sprintf format (0x68286C) and the suffixes its version appends (0x68282C, 0x68283C, 0x682854);
-# per colour the text before its name (0x66032C), after a human colour's (0x682820) and before its
-# town choice's (0x68280C); the colours' (rmg_colour_names 0x68270C), town types' (rmg_town_names
-# 0x68272C) and water settings' names (rmg_water_names 0x682700).
+# The writer's texts (rmg_write_header 0x549CB0; E14 T7c1): the map's name (0x682900);
+# the description's c_sprintf format (0x68286C) and the suffixes its version appends (0x68282C,
+# 0x68283C, 0x682854); per colour the text before its name (0x66032C), after a human colour's
+# (0x682820) and before its town choice's (0x68280C); the colours' (rmg_colour_names 0x68270C),
+# town types' (rmg_town_names 0x68272C) and water settings' names (rmg_water_names 0x682700).
 map_name = "Random Map"
 description = "Map created by the Random Map Generator.  Template was %s, Random seed was %i, size %i, levels %i, humans %i, computers %i, water %s, monsters %i"
 description_versions = [", original map", ", first expansion map", ", second expansion map"]

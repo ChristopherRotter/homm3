@@ -3272,7 +3272,9 @@ through `Format::Ab` and the RoE and AB layouts (towns, main towns and extra obj
 
 Not the writer's, the port's data (T7c): the decoration flag (+0xC) is not in the packs (`rmg.toml`
 holds the classes' +0x0, +0x1, +0x2 and +0x8); the header's main towns and allowed towns per
-colour (the colour loop, §2.5) beyond the teams' draw's bools (`Colours`).
+colour (the colour loop, §2.5) beyond the teams' draw's bools (`Colours`). **Both since T7c1**
+(`object_decoration`, `Colours::towns` and `main_towns`), with the description's texts harvested
+(decision 34); the header and the cells equal the oracle's on 25 of 25 (`kept.txt`'s `head=`).
 
 Not gaps (field by field): the header's has-players byte (1), name, description (Latin-1, a
 template name's line break), difficulty, the teams' bytes, victory and loss, the allowed heroes

@@ -31,6 +31,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - The game ends at its start when the run folder's free bytes modulo 4 GiB are outside 5 MiB to 2 GiB (its 32-bit disk check; `h3rmg.py` refuses the case and names a ballast's size): `fallocate` a ballast outside the run folder for about 1 GiB, and start no build while the corpus runs (a build moves the free bytes by gigabytes; E14 T2c).
 - `phases.txt`'s `log=` digests the harness's whole log file (`rmg<g>.draws`), which `xdd.c` writes in the C library's text mode: every line ends in CR LF under Wine. `h3-pack-rmg`'s `whole_log` rebuilds it from the port's draws ("seed", "generate", "step k" only for the steps the original calls: 7 with a junction zone generator not on water, 11 with two levels; "generated 1", "write", "end <draws> 0"); with LF endings no digest matches (E14 T6d2).
 
+- `kept.txt`'s `head=` (E14 T7c1) digests the map before its template table, found by parsing the header twice over: `h3rmg.head_end` (the record) and `h3-pack-rmg`'s `head_end` (the test). Change both together; both refuse what a generated map never holds (a condition, heroes, rumours).
+
 ## The port's code
 
 - A pile's map (`pile.rs`, step 10) is a `Cells` of its own whose object lists hold indices among the pile's objects, not the generator's placed objects: commit a pile through `Objects::add` per object, never by copying its lists; its free test (bits 22, 25, 27, rock) is not `footprint_blocked`'s.

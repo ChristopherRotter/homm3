@@ -1513,3 +1513,54 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   hero's spell set in AB is refused, not mapped to the one byte; an RoE main town's type byte is
   dropped. T7c's byte comparison (SoD) and T7e's RoE and AB oracle cases show which of these the
   generator reaches.
+
+## T7c1 — the header and the cells (2026-12-03)
+
+- **Sandbox:** a new chat; the PC's repo folder 42 commits behind GitHub (#1331, T7b, had
+  merged): GitHub's state taken. Staged the oracle's set from the PC (67 files and ERA's
+  `CHANGELOG.md`, 58 sums checked). The setup's baseline ran the light gates (CI's fingerprint).
+  The VM restarted once (the Wine setup finished before it). One oracle run, `corpus --record`
+  (a 2.2 GB ballast for the game's disk check): every `h3m=` and `gz=` reproduced, `head=` added.
+- **The cut** (decision 34, asked with three options): T7c1 the edge and the header and cells,
+  T7c2 the objects, T7c3 the fixed sides; the description's texts harvested, not in the code.
+- **Shared** (`shared/e14-t7c1`, #1335, `cross-lane`: one line each in the adventure lane's
+  `h3-map` `Cargo.toml` and `lib.rs`): `h3-map → h3-rmg`, `h3-pack-rmg`'s dev edge to `h3-map`,
+  `crates/h3-map/src/generated*` the rmg lane's.
+- **Harvest** (`cross-lane`: `h3-formats`' `rmg_texts` and the decoration table in `RmgTables`,
+  `h3-harvest`'s `text_lines`, `packs/README.md`): `[generator]`'s `object_decoration` (classes
+  114-161, 165-211) and the nine text keys (the name 0x682900, the format 0x68286C, the suffixes,
+  the clauses, the three name tables); the part's `ObjectSettings::decoration` and `WriterTexts`
+  (`fit`: eight colours, nine town types, three waters, the conversions `siiiiisi`);
+  `RMG_RULESET_HASH_VERSION` 8. The harvest's `--check` before: the packs matched; after, only
+  `packs/sod/rmg.toml` moved. Seven string globals in `map.toml`.
+- **The colours** (`h3_rmg::Colours`, `teams.rs`, RMG-WRT-002, read again 0x54A0A5 to 0x54A1BE):
+  `towns` (any zone with a town at a coloured position ORs `1 << (type & 31)`, the low 16 bits
+  written) and `main_towns` (the first human start's +0x30, a computer start's over it; the human
+  starts turned computer keep theirs); a zone with a town past position 7 refused
+  (`GenerateError::Positions` with `PositionError::Outside`, decision 33; a synthetic treasure
+  zone with a neutral town at position 8 generates to the end and is refused).
+- **`h3_map::generated`** (`to_writer`, `write`, `GeneratedError`): the writer's `Map` (the name,
+  the description by `c_sprintf`'s `%s`, `%i`, `%%`, RMG-QUIRK-21's fifth item as read; the
+  players; the teams), `Extras::tiles` (every cell as `rmg_write_cell` 0x532890 cuts +0x24 and
+  +0x28; a land past rock, a river or road past its kinds or a picture or mirror bits without
+  the type refused), `Layout` (the main towns as `GivenMainTown`s naming the town at the
+  entrance, type 0xFF; the unused colours' towns; the banned artifacts: the core's combinations
+  of the 144 codes and 127, 128, AB's below 129); the towns (`AnyTown`, a fort for a castle) and
+  the prisons (their heroes leave the writer's allowed heroes, equal to the generator's bans) in
+  the writer's own order; `template` (`Shape::of`'s masks repacked, the terrain columns
+  reversed: equal to `ObjectTemplate::from_objects_txt`).
+- **Measured:** the header and the cells equal on 25 of 25 at the first run; `l2-2p-c4-islands`'
+  purple names a neutral castle its main town (RMG-QUIRK-23's writer half). The corpus has no
+  town choice: the town-choice clause is checked on the synthetic pack only (T7e's census can add
+  an oracle case).
+- **Tests:** `h3-pack-rmg`'s two whole-run tests (`heads`: 21 and 4), its
+  `a_generated_map_is_written_with_its_packs_texts` (written, read back by `h3_map::parse`) and
+  the refusal past position 7; `h3-rmg`'s `the_colours_allow_every_zones_town_and_name_the_first_starts_main_town`
+  and `the_writers_texts_fit_its_conversions_and_names`; `h3-map`'s `generated::tests` (the
+  `sprintf`, a template, the cells' fields and order); `h3-formats`' and `h3-harvest`'s
+  extended.
+- **Open for T7c2:** the template table as given and the order (the writer's own now), the other
+  objects' bodies and identifiers; the towns' and prisons' bodies are T7c1's guess until the
+  whole `h3m=` compares; `to_writer`'s `Object` and `MainTown` errors untested (no corpus case
+  reaches them).
+
