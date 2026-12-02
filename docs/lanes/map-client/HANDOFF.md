@@ -40,7 +40,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
   at once: no rest), `-23` (the mouse-over's visited marks), `-24` (a walk not stopped by a key or a click, MCL-Q87).
   Next ids **MCL-Q89**, **MCL-STUB-25**.
-- **Open pull requests** (2026-12-02): the checkpoint's, `map-client/e24-m5-t8-checkpoint` (the
+- **Open pull requests** (2026-12-02): #1319, the checkpoint's (`map-client/e24-m5-t8-checkpoint`: the
   shell's map folder fixed, the review, the hand test's questions). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
   `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
