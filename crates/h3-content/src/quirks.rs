@@ -619,10 +619,10 @@ pub const RMG_DELTA_BOUND: QuirkFlag = QuirkFlag(74);
 /// entrance and no road crosses it. Read by step 14 (E14 T6c).
 pub const RMG_ROADS_ONE_WAY_MONOLITHS: QuirkFlag = QuirkFlag(75);
 
-/// RMG-QUIRK-31 (survey `E14-generator.md` §2.3, §2.4; registered at E14 T6d2, decision 27): step
-/// 6's walls (`rmg_zone_borders_close` 0x53F880) take bit 27 from water of no zone beside a wall
-/// too, so step 13 may put rocks and reefs on that sea. Off: such water keeps bit 27. Read by step
-/// 6 (E14 T4c).
+/// RMG-QUIRK-31 (survey `E14-generator.md` §2.3, §2.4; registered at E14 T6d2, decisions 27 and
+/// 31): step 6's walls (`rmg_zone_borders_close` 0x53F880) take bit 27 from the water beside a
+/// wall too, of a water zone or of none, so step 13 may put rocks and reefs on that sea. Off: such
+/// water keeps bit 27. Read by step 6 (E14 T4c).
 pub const RMG_WALLED_SEA_UNKEPT: QuirkFlag = QuirkFlag(76);
 
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and

@@ -503,17 +503,18 @@ fn a_walled_cells_3x3_loses_bit_27_but_objects_and_pending_guards() {
 }
 
 // covers: RMG-CON-005
-/// RMG-QUIRK-31: a walled cell's 3 × 3 takes bit 27 from the water of no zone beside it as read
-/// (`walled_sea_unkept` on), and leaves it there off; the land of its zone and the walled cell
-/// lose it either way.
+/// RMG-QUIRK-31: a walled cell's 3 × 3 takes bit 27 from the water beside it, of no zone or of
+/// a water zone, as read (`walled_sea_unkept` on), and leaves it there off (the user, E14
+/// decision 31); the land of its zone and the walled cell lose it either way.
 #[test]
 fn a_walls_3x3_takes_bit_27_from_the_sea_only_as_read() {
     for sea in [true, false] {
-        let mut cells = drawn(&[&["00~~", "00~~", "0000", "...."]]);
+        // Zone 1's land beside water of no zone (row 0) and of the water zone 0 (row 1).
+        let mut cells = drawn(&[&["11~~", "11ww", "1111", "...."]]);
         for c in cells.cells_mut() {
             c.tile_data |= KEPT;
         }
-        walls_by(&mut cells, 1, &[], [true, sea]);
+        walls_by(&mut cells, 2, &[], [true, sea]);
         assert_eq!(
             bits(&cells, 0, OBSTACLES),
             [".#..", ".#..", ".###", "...."],

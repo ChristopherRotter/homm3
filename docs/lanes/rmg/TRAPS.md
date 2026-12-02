@@ -29,6 +29,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - `water.txt` keeps no `town2`: a water zone's +0x8 is the heap's and differs between fresh starts (T3d); compare only what fresh starts agree on.
 - A seed is the game's `time()`, a signed 32-bit date: past 2³¹ − 1 (2 147 483 647) it is −1, and the log's first line reads `seed 4294967295` (E14 T4d1). Seek new cases' seeds below it (`h3rmg.drawn_template` predicts a seed's template without the game).
 - The game ends at its start when the run folder's free bytes modulo 4 GiB are outside 5 MiB to 2 GiB (its 32-bit disk check; `h3rmg.py` refuses the case and names a ballast's size): `fallocate` a ballast outside the run folder for about 1 GiB, and start no build while the corpus runs (a build moves the free bytes by gigabytes; E14 T2c).
+- `phases.txt`'s `log=` digests the harness's whole log file (`rmg<g>.draws`), which `xdd.c` writes in the C library's text mode: every line ends in CR LF under Wine. `h3-pack-rmg`'s `whole_log` rebuilds it from the port's draws ("seed", "generate", "step k" only for the steps the original calls: 7 with a junction zone generator not on water, 11 with two levels; "generated 1", "write", "end <draws> 0"); with LF endings no digest matches (E14 T6d2).
 
 ## The port's code
 
