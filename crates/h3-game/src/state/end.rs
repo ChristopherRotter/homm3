@@ -115,7 +115,7 @@ impl GameState {
             return;
         }
         if let Some(result) = self.verdict() {
-            self.end(result, sink);
+            self.end(result);
         }
     }
 
@@ -212,16 +212,16 @@ impl GameState {
 
     /// The end (GAM-END-007; design note §13): the result set, every running turn ended without
     /// `TurnEnded`, every open decision and held rest dropped (a level-up, the capture's town: the
-    /// original shows no town screen after a capture's check), then [`GameEvent::GameOver`] told.
+    /// original shows no town screen after a capture's check). [`crate::apply`] tells
+    /// [`GameEvent::GameOver`] as the command's last event (E10 decision 31).
     // rule: GAM-END-007
-    fn end<S: Sink>(&mut self, result: GameResult, sink: &mut S) {
+    fn end(&mut self, result: GameResult) {
         self.result = Some(result);
         for player in &mut self.players {
             player.acting = false;
         }
         self.decisions = None;
         self.rests.clear();
-        sink.emit(GameEvent::GameOver { result });
     }
 
     /// The host's hand-over of `player` (GAM-END-008; design note §14): its `human` flag

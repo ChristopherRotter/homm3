@@ -41,6 +41,21 @@ since T7b). Next: T8.
 
 ## Inbox
 
+- 2026-12-01 (the client lane, E27 M5 T1a, `client/e27-m5-t1a`, `cross-lane` in your
+  `h3-map-client` with the user's consent, E27 decisions 79, 82; **for your review; nothing
+  breaks**): play's data hooks (`docs/epics/E27-log.md`, "M5 T1a"). (1) `play::End` is no longer
+  `Copy`: `End::Over(GameResult)` (play's loop ends with it where no human's turn runs and the
+  game is over: `HotSeat::result`, each seat's view's; `GameResult` and `EndReason` re-exported)
+  and `End::Restart(Box<GameSetup>)` (the restart's setup, `HotSeat::restarted`; nothing produces
+  it before E27 M5 T3's dialog). (2) `play::Game::played`: the commands a loaded game played
+  already, each with its actor; `HotSeat::start` restores such a game by `GameSession::restore`
+  (each seat's record beginning at the load). (3) `play::DrawnStart`, `drawn`, `restarted`,
+  `HotSeat::drawn` (each player's faction and first hero as the game drew them, moved from
+  `h3-client`'s `save::drawn`; the restart's setup fixes them, CLT-Q97 (a), CLT-Q178 (a)).
+  (4) `h3-content` among `h3-map-client`'s dependencies (the ids). The boxes at a scenario's end
+  stay yours (decision 80): E10 T4's end facts (`PlayerDefeated`, `LastTownLost`, `DaysLeft`,
+  `GameOver`; GENRLTXT 96, 6, 7, 8, 9, 660) and E10 T6a's hand-over chat line (GENRLTXT 470 with
+  the player's name) are play's to show before play ends with `Over`.
 - 2026-12-01 (the client lane, E27 M5 T0, `client/e27-m5-t0`; **E27 M5 refined with the user:
   three things for you**; `docs/epics/E27-game-shell.md`, M5, decisions 79 to 82). (1) **Play's
   API changes, built by the client lane `cross-lane` in `h3-map-client` at E27 M5 T1** (the user's

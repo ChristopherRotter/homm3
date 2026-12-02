@@ -779,6 +779,21 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
     assert_eq!(v.treasury, [0, 3, 10, 5, 5, 5, 7600]);
 }
 
+/// The host's hand-over (E10 T6a, v94, GAM-END-008): the player a computer from then, nothing
+/// else changed; a player out of the view's changes nothing (E10 T7: CI's coverage of the fold).
+#[test]
+fn the_fold_keeps_a_hand_over() {
+    let mut v = view();
+    assert!(v.players[1].human);
+    let before = v.clone();
+    fold(&mut v, &[GameEvent::PlayerHandedOver { player: 9 }]);
+    assert_eq!(v, before);
+    fold(&mut v, &[GameEvent::PlayerHandedOver { player: 1 }]);
+    let mut handed = before;
+    handed.players[1].human = false;
+    assert_eq!(v, handed);
+}
+
 /// The game's end (E10 T4, v92): the viewer's days without a town (GAM-END-002) set by
 /// `LastTownLost` and `DaysLeft`, counted down at its turn's end and ended by its capture of a
 /// town; a defeat (GAM-END-003) at the fold's day, after which its turn's end counts nothing down;

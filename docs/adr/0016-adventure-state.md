@@ -216,7 +216,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    - **E10's increment 1** (the teams and the game's end; E10 decisions 2, 10; design note
      `E10-design.md` §2, §3): the **teams** (a team per player, from the setup) are static: in
      the shared static part, hashed once; `AdventureState::allied(a, b)` reads them (a player
-     with itself included). The explored layers are kept **per team** (point 5).
+     with itself included). The explored layers are kept **per team** (point 5). *As built (E10
+     T3a):* `StaticMap::teams` by player (an entry past the game's players allied with nobody),
+     out of the content hash, written by the adventure state hash after the player count (v31);
+     the seats' teams checked dense by the build (`SetupError::Team`); the reach and the moves
+     read the mover's team layer once (`passage::Side`, measured: every workload within ±0.5 %).
 
    A fork is `Clone`: a few reference increments plus the plain arrays. The structures are
    hand-rolled in `h3-adventure` (no persistent-collections dependency) and move to the kernel
@@ -1116,7 +1120,13 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      refusal). A **defeated player's** Shipyards, mines, Lighthouses, dwellings and garrisons
      become neutral (a mine's guards and a garrison's army kept; ADV-OWN-004), each told as
      freed, and its heroes leave the map (a boat with them), by an infallible step the game calls
-     (ADR-0017 point 1).
+     (ADR-0017 point 1). *As built (E10 T3b2, T3c1, T4):* the visit marks are the team's where
+     the original's tile bits are (the objects of the survey's 0x4FBF90 callers: each ally told
+     part by part, `ObjectKnown`), the Corpse's, the Lean To's, the Spring's and the University's
+     the player's own (`Find::team`, adventure ruleset part v27); the siege of an ally's visitor
+     merges the garrison into the visitor's army, the defending side the town owner's (its seat,
+     funds, human flag and colour), the hero's own facts its owner's; the freed objects in the
+     order Shipyards, mines and Lighthouses, dwellings, garrisons (`free_owned`).
 5. **Fog of war.** Each player has an explored layer (a bitset grid). An explored tile stays
    visible with its current content until a rule clears it (Cover of Darkness): no line-of-sight
    memory (VCMI, survey `E08-adventure-core.md` §2). Reveals set disk-shaped areas;
@@ -1319,7 +1329,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    hero of its team at the popup's top level (the exact army, as Visions' level 2), a town and a
    garrison of its team at level 3, a mine of its team's resource; a player whose hero enters an
    ally's town learns its buildings at that visit (built). A freed ownable is told to the players
-   that see it and to its old owner. `docs/06-security.md` lists it (E10 T2).
+   that see it and to its old owner. `docs/06-security.md` lists it (E10 T2). *As built (E10 T3b2,
+   T3c2):* `PlayerView::team`; each ally's hero's army exact (`HeroInfo::army`), each slot a
+   command changes told to the owner's allies after it (`HeroStackSeen`); a player whose hero
+   visits an ally's town sees its buildings while the hero stays, told at the entering, at every
+   change and at the leaving (TWN-VEW-004).
    **From E09's increment 7** (TWN-VEW-006; E09 decision 247; design note `E09-design.md` Part I
    §129, §133) each team is told the tiles it lost, a new adventure event **`TilesHidden`**, to
    that team alone; the re-reveals as E08's (the explored tiles). A hero's marks of towns are its
@@ -1727,3 +1741,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   Lookout's reveal at the build; `TilesHidden`; the Consequences and Alternatives. Drafted in E09
   T63 (design note `E09-design.md` Part I §121, §123, §124, §127 to §129, §132, §133), accepted
   at `TWN-Q41`, with batch TWN-7's verdicts (E09 T64).
+- 2026-12-01 (E10 T7 `shared/`; E10 decisions 20 to 24): points 1, 4 and 6 as built for E10
+  increment 1: the teams in the static map and the state hash, the team's layer read once a
+  search; the team's knowledge and the player's own finds, the siege of an ally's visitor, the
+  freed objects' order; the team's views of its heroes' armies and an ally's town's buildings
+  while its visitor stays.
