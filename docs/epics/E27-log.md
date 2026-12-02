@@ -2334,3 +2334,45 @@ prerequisites:
   (recorded again: the cursor at Begin's click; `turn` now differs from the original only in Move
   Hero, 494 pixels; `message` the cover's wait, decision 90's).
 - **Next:** T2b, the system options dialog.
+
+## M5 T2b1 — the system options dialog drawn (2026-12-02)
+
+- **The task:** M5 T2b, cut at its start by the user in two (decision 92): T2b1 the dialog drawn
+  against `opt-rows` and `opt-bars`, T2b2 the presses, the popups, `opt-first` and another
+  colour. The PC's 64 files staged first (sums checked against the PC's `sha256sum`).
+- **Built** (the lane's): `h3_view::shell::system` (the layout's `[system_options]`: the
+  background in the viewer's colours, the six buttons, the 20 bars, the speeds', scroll speeds'
+  and qualities' buttons, the six boxes, 13 texts; `Open`: the fill from the settings, each row's
+  chosen button disabled; the shared input's presses, releases and keys; the clicks as
+  `system_options_proc`'s, Return and Save closing, Load, Main Menu, Quit and Restart asking;
+  the no-sound box in the original's profile without the audio device; `Settings` read and
+  written: the volumes and the spell book's animation `[battle]`'s, the rest a `[system]` table,
+  Autosave among them; Blackout Computer written as Computer Walk Speed 5 says), the shell's
+  key table's `Command::System` (L, S, R, M, Q, Escape), the catalogue's `shell.system.*`
+  (GENRLTXT 569 to 578, 21, 395, 396, 151). `h3_client::in_play`: the dialog hosted over play,
+  the box over it (the no-sound box; the stub's notice for the four that ask, `CLT-STUB-18`),
+  the settings read again from the file as it opens and written at its close after a change;
+  the shell's `--settings` (else `settings.toml` here in a window). The battle window's writes
+  keep the file's other tables (`options::Settings::write_over`). The replay: the settings
+  file's, the pokes made the host's as a dialog opens, the stub's flag the host's.
+  `h3shell.py drawn` writes the recipe's registry (setup.sh's, the harness's, the recipe's; the
+  effects 0 unless a sound recipe) as the viewer's settings file.
+- **Found under Wine and built `cross-lane`** (CLT-Q182 (b), decision 93): over the dialog the
+  original shows the adventure cursor's arrow (`mouse_set_cursor(0, 1)` at 0x41AC38, frame 0 of
+  `cradvntr.def`; the design's "(0, 0)" was a slip), the default cursor's under its no-sound box
+  (the box's own, its close puts the dialog's back); play's host drew the default cursor's
+  (`dialogs::arrow`, now by `Dialog::boxed`, a provided method). At the close the original's
+  screen is drawn whole: the status bar's hint gone ("Adventure Options" from the hover before),
+  the arrow at the mouse's point at once; play kept the hint and moved the cursor 100 to 200 ms
+  later (the mouse given again at its next pass). Now play tells the timeline the close's
+  millisecond and point (`Hosted::closes`, `Loop::close_dialog(t, closing)`, `Replay` running
+  again from it) and the loop's run at it draws the lists (the hint hidden in the original's
+  profile) with the adventure arrow at the point (`Loop::dialog_gone`).
+- **Recorded again under Wine:** `opt-rows` and `opt-bars` with the masks of `opt-first`'s `map`,
+  cut at the dialog's edge while it shows (seven boxes; all twelve once it closed): both runs the
+  same, 58 lines changed (the masks).
+- **Compared:** `drawn --only opt-rows,opt-bars`: 58 of 58 exact. `drawn --group
+  options,scenario,advanced,end`: 72 recipes, 507 shots exact (449 before); `opt-first` draws on
+  past its map (74 new lines, not exact: its dialog's shots are T2b2's), `opt-questions` to its
+  first question (the stub's notice); the options group recorded in `drawn.txt`.
+- **Next:** T2b2.
