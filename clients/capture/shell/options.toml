@@ -13,6 +13,14 @@
 # recipes keep setup.sh's (the volumes 0, most boxes off). The save from play (Save, GENRLTXT
 # 351) is scenario.toml's `scn-save`. A map's load is given real time to end before the clock
 # moves on (`settle` before Begin, `wait` once the restart's load began).
+#
+# E27 M5 T1c2 (*provisional*): `opt-first`'s `map` is the one shot in play before the dialog; its
+# masks leave out what play's map cannot have of the original's (the viewer plays the game with
+# the engine's seed 0, and the original draws each object's animation phase at the map's load,
+# E24 design §1.6): the drawn town and the hero at its gate, the random monsters, the animated
+# objects, the lists' pictures, the hero panel, the starting bonus's sulfur (CLT-STUB-9).
+# Measured against the original's map and its animation over 2 s: outside the boxes play's map
+# is the original's, 100 ms early (CLT-Q180). `unmask` after the shot: the dialog's shots are T2's.
 
 [[recipe]]
 id = "opt-first"
@@ -22,7 +30,11 @@ registry = { "Walk Speed" = 2, "Computer Walk Speed" = 3, "Window Scroll Speed" 
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
-  "poke:0x698764:05000000", "shot:map", "key:o", "shot:dialog",
+  "poke:0x698764:05000000",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "shot:map", "unmask", "key:o", "shot:dialog",
   "down:455,378", "shot:load-press", "move:700,300", "up", "shot:load-left",
   "down:566,378", "shot:save-press", "move:700,300", "up", "shot:save-left",
   "down:455,437", "shot:restart-press", "move:700,300", "up", "shot:restart-left",

@@ -2232,3 +2232,65 @@ prerequisites:
   stops, the inputs, the clips, the first box passed over, the stub's watch); the shell's
   `--probes` option.
 - **Next:** T1c2, the measure under Wine.
+
+## M5 T1c2 — the comparisons measured (2026-12-02)
+
+- **The task:** M5 T1c's second part (decision 87): the original's in-play frames under Wine,
+  play's map against them, the masks, the questions; the inbox's T6c and T6d placed. The PC's 64
+  files staged first (sums checked against the PC's `sha256sum`). Asked and answered during it:
+  CLT-Q180 (a), the map's fade in at play's start (decision 89); CLT-Q181 (a), play's own
+  differences to the map-client lane (decision 90).
+- **Played under Wine** (`h3shell.py run`): the `options` group twice (`--record`), every shot as
+  kept but `opt-first`'s `map` (its masks); `opt-first` and `end-score-press` once more with
+  their frames (`--once`, as kept). The scenario group's saves stop at Save's notice in the
+  viewer (T4) and show no in-play shot before it: not played.
+- **Scratch recipes** (a group of the session's, not committed): `scr-start` (Begin to the map,
+  a clip), `scr-anim` (2 s of the map after the first box), `scr-hot`, `scr-hot-sound`,
+  `scr-hot-mute` (a hot seat's cover to its start, 5 to 6 s: no sound, sound at volume 5, sound
+  with the effects poked to 0).
+- **The map's start** (`scr-start`, Begin's release at 200): the loading screen's fade at 300 and
+  350 the viewer's exactly, then the original's black with the map's first fade-in step at 400, a
+  second at 450, the map whole at 500 (design §32.2's 0x6032E0); play's map whole at 400. So
+  `opt-first`'s `until:adventure` matches 100 ms later in the original and every later shot is
+  100 ms later: CLT-Q180, decision 89.
+- **The map's animation** (`scr-anim`, both sides from the first box's close): both redraw every
+  180 ms, the original at 740, 920, … (a grid from the load at Begin's 200: 380 and 560 fell in
+  the fade and under the box), play at 580, 760, … (from its start at 400). The objects' frames
+  match no constant shift: the original draws each object's phase at the map's load
+  (`random_between(0, 255)`, 0x504470; E24 design §1.6), so an animated object can match only by
+  chance. Masked, not asked (the original's draws).
+- **`opt-first`'s `map` against the original's** (the same map, the shot after `move:700,300`):
+  28 878 pixels differ, every one in the engine's draws (seed 0: the random town, another faction than
+  the original's; the starting hero, Tiva against Sephinroth, the hero at the gate, the hero
+  list's portrait, the town list's picture, the hero panel; two random monsters), the objects'
+  phases (the unicorn and the resources' glints, three more) and the sulfur's 15 against 10 (the
+  original's random starting bonus, Dungeon's rare resource: `CLT-STUB-9`). Twelve masks
+  (*provisional*, `options.toml`'s comment): outside them the two shots are the same and the two
+  clips' frames are the same in every pairing, but for the pointer (below). `drawn`: "the
+  original's pixels at t600, not t700". `unmask` right after the shot: the dialog's shots keep
+  their digests; T2 masks what the map shows around the dialog.
+- **`end-score-press`** (a hot seat, Ann and Bob): `turn` (t1000, the time the original's: a hot
+  seat's start shows the cover at the black, no fade) differs in 668 pixels: play's cursor at
+  `paint::PARK` (700, 300; `played_start`) where the original's is at Begin's click (497, 555),
+  and Move Hero, whose horseman the original shows under the first cover (blank once the map
+  shows) and play leaves blank. `message` (t1100): the original's map with the day-1 box, play's
+  cover: play starts the turn 4 s after the cover's OK (5 010), the original at once (1 100):
+  its wait (`wait_for_sample`, E24 design's "After OK") holds only while `NewWeek.wav` plays;
+  the shell's runs have no sound driver and the effects at 0, so none plays. With sound
+  (`scr-hot-sound`, volume 5) the original starts at 5 000, as the map-client lane's `seat-start`;
+  with sound and the effects poked to 0 (`scr-hot-mute`) no sample and no wait. CLT-Q181,
+  decision 90: the three to the map-client lane's inbox, the pointer this lane's with the fade.
+  No mask for these two shots (play's own differences, not draws); `message` will need the first
+  box's (`MCL-STUB-8`) and the draws' masks once play starts the turn at once.
+- **Also seen** (for T2 and T6): the replay's play has a first run's settings (effects 5) where
+  the original's non-sound runs have the effects at 0 (`h3drive.Game.start`): once play follows
+  the sample, the replay must hand play the run's volume (T2's "the recipe's registry to the
+  viewer's settings"). Play's start in the replay came at 5 010, 10 ms after the original's rule
+  (OK at 1 000 + 4 000): not looked into (the wait goes for these recipes).
+- **The inbox:** the map-client lane's E24 M5 T6c and T6d notes placed (`CLT-STUB-4`, `-5`
+  lifted there: the HANDOFF's and the queue's lists drop them; T6c's trap into `TRAPS.md`), moved
+  to `QUEUE-ARCHIVE.md`. The map-client lane's inbox told (the masks, CLT-Q180's coming
+  `cross-lane` change, CLT-Q181's three).
+- **Checked:** `drawn --group options,scenario,advanced,end`: every recipe as recorded but the
+  one line recorded again (`opt-first map`).
+- **Next:** T2, play's start first (decisions 89, 90), then the system options dialog.
