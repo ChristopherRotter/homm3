@@ -238,6 +238,8 @@ adv-random-options list t2000 8719425170a4629c
 adv-random-options options-again t2200 b9af94980d7875a0
 adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
+end-score-press turn t1000 9a1223dbc2f4a754
+end-score-press message t1100 9d756a0e434f2b2c
 menu-main menu t0 e62581b7ce362971
 menu-main new-hover t100 6e8f0ea5816c0deb
 menu-main new-press t200 a90db9abb661b7f0
@@ -449,6 +451,7 @@ hotseat-long names t400 f0bf01df3dc0c726
 hotseat-long second-typed t600 e52b7826b64e2e24
 hotseat-long scenario t700 adeae7453f3c22d1
 hotseat-long advanced t800 ef46c3e51180f917
+opt-first map t600 b933536230f49cfd
 scn-new screen t500 0fc9ead360a125cf
 scn-new list-hover t600 44509fb68bc996d1
 scn-new list-press t700 d3bf327ff774776b

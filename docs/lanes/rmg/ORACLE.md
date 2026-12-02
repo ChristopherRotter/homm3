@@ -262,7 +262,8 @@ dumps after step 2 are `rmg1-2.cells` in each case's clock folder (`h3rmg.read_c
   heap bytes (T3a, above; the clock folder's path differs between `corpus` and `one`). The fixed
   environment gives `m2-4p` `kept.txt`'s map in both.
 - **The port's draws to step 1** (E14 T2c, T3c; 24 of 24): before step 1 one `549975 <the first
-  rand() after srand(seed)>` each (`h3-pack-rmg`'s `the_corpus_draws_the_originals_templates`),
+  rand() after srand(seed)>` each (`h3-pack-rmg`'s `the_corpus_draws_the_originals_templates`;
+  in the phase oracle's two tests since the corpus tests' time, 2026-12-02),
   step 1's as above; the steps after it come with T3d on.
 - **The corpus's objects** (T1c2, survey §3.3): 47 458 objects of 115 classes; `h3_map` reads all
   21, 20 import and validate; `l2-2p-c4-islands` is refused because Dragons' zone 32 makes a
