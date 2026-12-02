@@ -21,11 +21,12 @@
 # objects, the lists' pictures, the hero panel, the starting bonus's sulfur (CLT-STUB-9).
 # Measured against the original's map and its animation over 2 s: outside the boxes play's map
 # is the original's (100 ms early until M5 T2a built the map's fade in, CLT-Q180: exact at t700
-# since). `unmask` after the shot: the dialog's shots are T2b's.
+# since).
 #
 # E27 M5 T2b1: `opt-rows` and `opt-bars` mask the map around the dialog as `opt-first`'s `map`:
 # with the dialog open its boxes outside the dialog (159, 56) to (640, 543) (seven, three of them
-# cut at its edge), with the dialog closed all twelve.
+# cut at its edge), with the dialog closed all twelve. E27 M5 T2b2: `opt-first`'s dialog shots so
+# too.
 
 [[recipe]]
 id = "opt-first"
@@ -39,7 +40,10 @@ steps = [
   "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
   "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
   "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
-  "shot:map", "unmask", "key:o", "shot:dialog",
+  "shot:map", "unmask",
+  "mask:115,178,159,232", "mask:129,240,159,264", "mask:115,270,122,280", "mask:640,213,672,243",
+  "mask:748,213,794,243", "mask:640,402,777,516", "mask:285,579,345,593",
+  "key:o", "shot:dialog",
   "down:455,378", "shot:load-press", "move:700,300", "up", "shot:load-left",
   "down:566,378", "shot:save-press", "move:700,300", "up", "shot:save-left",
   "down:455,437", "shot:restart-press", "move:700,300", "up", "shot:restart-left",
@@ -76,7 +80,18 @@ steps = [
   "right:421,251", "shot:outlines-popup", "right-up", "right:421,283", "shot:spellbook-popup", "right-up",
   "right:280,88", "shot:title-popup", "right-up", "right:530,123", "shot:box-name-popup", "right-up",
   "shot:popups-closed",
-  "click:566,495", "shot:returned", "key:o", "shot:again", "key:Escape", "shot:escaped",
+  "click:566,495", "unmask",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "shot:returned", "unmask",
+  "mask:115,178,159,232", "mask:129,240,159,264", "mask:115,270,122,280", "mask:640,213,672,243",
+  "mask:748,213,794,243", "mask:640,402,777,516", "mask:285,579,345,593",
+  "key:o", "shot:again", "key:Escape", "unmask",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "shot:escaped",
 ]
 
 [[recipe]]

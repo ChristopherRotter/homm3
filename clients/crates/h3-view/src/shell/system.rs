@@ -25,9 +25,16 @@
 //!   `[system]` table of the registry's value names in snake case, Autosave among them with no
 //!   item (§4.5).
 //!
+//! - **The right press** (E27 M5 T2b2, §4.2): over a button, a bar (a hidden one too), a row's
+//!   button (the chosen one too) or a box, a popup of style 4 with its `Help.txt` right-click text
+//!   (`system_options_help` 0x6A7580: 320 to 325 for Main Menu, Load, Save, Restart, Quit and
+//!   Return, 326 + (id − 201) for 201 to 242; [`help_key`]), the host's while the right button is
+//!   held; none over the title or a box's name, nor while the mouse holds a DEF button (its own
+//!   loop drops the right press: [`Open::help_at`]).
+//! - **The press samples** ([`Did::button_sound`], [`Did::box_sound`]): the host plays them.
+//!
 //! Not built here (*provisional*, §4.7): the network's paths (Quick Combat's message, Load and
-//! Restart disabled), the tutorial's disabled boxes (CLT-Q84). The right press's popups and the
-//! press samples heard in play are M5 T2b2's (decision 92).
+//! Restart disabled), the tutorial's disabled boxes (CLT-Q84).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -102,12 +109,61 @@ const TEXT_KEYS: [&str; 13] = [
 /// The no-sound box's text's key (GENRLTXT 151).
 pub const NO_SOUND: &str = "shell.system.no-sound";
 
+/// The help keys' names of the six buttons (`Help.txt` 320 to 325, in that order: Main Menu, Load,
+/// Save, Restart, Quit, Return).
+const BUTTON_HELP: [(u16, &str); 6] = [
+    (MAIN_MENU, "main-menu"),
+    (LOAD, "load"),
+    (SAVE, "save"),
+    (RESTART, "restart"),
+    (QUIT, "quit"),
+    (RETURN, "return"),
+];
+
+/// The help keys' names of the boxes and the two qualities, 235 to 242 (`Help.txt` 360 to 367).
+const ITEM_HELP: [&str; 8] = [
+    "route",
+    "reminder",
+    "quick-combat",
+    "subtitles",
+    "low",
+    "high",
+    "outlines",
+    "spell-book",
+];
+
+/// The key of the help the right button shows over item `id` (`system_options_help` 0x6A7580's
+/// right-click field: `Help.txt` 320 to 325 for the six buttons, 326 + (id − 201) for an id 201 to
+/// 242, §4.2): a button, a bar (hidden ones too), a row's button (the chosen one too), a box; none
+/// over the background, the texts, and 221 to 223 (`Help.txt` 346 to 348: no item).
+#[must_use]
+pub fn help_key(id: u16) -> Option<String> {
+    let name = match id {
+        MUSIC..=210 => format!("music-{}", id - MUSIC),
+        EFFECTS..=220 => format!("effects-{}", id - EFFECTS),
+        HERO_SPEEDS..=227 => format!("hero-{}", id - HERO_SPEEDS + 1),
+        ENEMY_SPEEDS..=231 => format!("enemy-{}", id - ENEMY_SPEEDS + 2),
+        SCROLL_SPEEDS..=234 => format!("scroll-{}", id - SCROLL_SPEEDS),
+        235..=242 => String::from(ITEM_HELP[usize::from(id - 235)]),
+        _ => String::from(BUTTON_HELP.iter().find(|&&(b, _)| b == id)?.1),
+    };
+    Some(format!("shell.system.help.{name}"))
+}
+
+/// Every item with a help, in the help's order (`Help.txt` 320 to 367 but 346 to 348).
+fn helped() -> impl Iterator<Item = u16> {
+    let ids = BUTTON_HELP.iter().map(|&(id, _)| id);
+    ids.chain(MUSIC..=220).chain(HERO_SPEEDS..=242)
+}
+
 /// The dialog's words, resolved once from a catalogue: its texts by id and the no-sound box's.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Texts {
     labels: BTreeMap<u16, String>,
     /// The no-sound box's (GENRLTXT 151).
     pub no_sound: String,
+    /// Each item's help ([`help_key`]), by id.
+    help: BTreeMap<u16, String>,
 }
 
 impl Texts {
@@ -120,7 +176,16 @@ impl Texts {
                 .map(|(id, key)| (id, catalogue.text(key, &Args::new())))
                 .collect(),
             no_sound: catalogue.text(NO_SOUND, &Args::new()),
+            help: helped()
+                .filter_map(|id| Some((id, catalogue.text(&help_key(id)?, &Args::new()))))
+                .collect(),
         }
+    }
+
+    /// Item `id`'s help ([`help_key`]); none for an item without one.
+    #[must_use]
+    pub fn help(&self, id: u16) -> Option<&str> {
+        self.help.get(&id).map(String::as_str)
     }
 }
 
@@ -498,8 +563,20 @@ impl Open {
         self.clicked(did)
     }
 
+    /// The item whose help the right button pressed at `point` shows ([`help_key`]): a DEF
+    /// button or a DEF picture with a help, whatever its state; none while the mouse holds a DEF
+    /// button, whose own loop drops the right press (`def_button_message` 0x456338 to 0x45641C,
+    /// as the combat options').
+    #[must_use]
+    pub fn help_at(&self, point: [i32; 2]) -> Option<u16> {
+        let id = self.input.help_at(&self.window.dialog, point)?;
+        help_key(id).map(|_| id)
+    }
+
     /// Lets what the mouse (`by` none) or the key `by` holds go without its click (a box opened
-    /// over the dialog took the release).
+    /// over the dialog took the release, or the right button's help popup did: `popup_run_held`
+    /// 0x602A40 takes a left release as its end and drops a key's; the original keeps a box's or
+    /// a bar's press, the client lets it go, as the combat options do, E17 M6 T7b, R4-2).
     pub fn let_go(&mut self, by: Option<&str>) -> Did {
         drawn(self.input.let_go(&mut self.window.shown, by))
     }

@@ -15,7 +15,7 @@ use h3_ui::ui::Item;
 use super::{
     BACKGROUND, BOXES, Did, EFFECTS, ENEMY_SPEEDS, HERO_SPEEDS, HIGH, LOAD, LOW, MAIN_MENU, MUSIC,
     NO_SOUND, Open, QUIT, RESTART, RETURN, SAVE, SCROLL_SPEEDS, Settings, SystemLayout, TEXTS,
-    Texts,
+    Texts, help_key,
 };
 use crate::options;
 use crate::shell::look::parse_layout;
@@ -23,7 +23,8 @@ use crate::shell::look::parse_layout;
 const LAYOUT: &str = include_str!("../../../../../layouts/shell.toml");
 
 const PACK: &str = r#"{
-    "shell": { "system": { "title": "Options", "spell-book": "Pages", "no-sound": "Mute" } }
+    "shell": { "system": { "title": "Options", "spell-book": "Pages", "no-sound": "Mute",
+        "help": { "return": "Back", "music-0": "Silence", "low": "Slow" } } }
 }"#;
 
 fn catalogue() -> Catalogue {
@@ -342,6 +343,75 @@ fn the_right_button_s_release_ends_a_button_s_hold() {
     assert_eq!(o.right_release().closed, None);
     assert_eq!(o.settings.scroll_speed, 0);
     assert!(!o.window.shown.state(SCROLL_SPEEDS + 2).pressed);
+}
+
+#[test]
+fn each_item_s_help_is_its_help_txt_record() {
+    // §4.2: 320 to 325 for the six buttons, 326 + (id − 201) for 201 to 242.
+    let record = |key: &str| {
+        let names = ["main-menu", "load", "save", "restart", "quit", "return"];
+        let name = key.strip_prefix("shell.system.help.").unwrap();
+        names.iter().position(|&n| n == name).map(|k| 320 + k)
+    };
+    let buttons = [MAIN_MENU, LOAD, SAVE, RESTART, QUIT, RETURN];
+    for (k, id) in buttons.into_iter().enumerate() {
+        assert_eq!(record(&help_key(id).unwrap()), Some(320 + k));
+    }
+    let named = |id| help_key(id).unwrap().replace("shell.system.help.", "");
+    assert_eq!(named(MUSIC), "music-0");
+    assert_eq!(named(MUSIC + 9), "music-9");
+    assert_eq!(named(EFFECTS + 3), "effects-3");
+    assert_eq!(named(HERO_SPEEDS), "hero-1");
+    assert_eq!(named(ENEMY_SPEEDS + 3), "enemy-5");
+    assert_eq!(named(SCROLL_SPEEDS + 2), "scroll-2");
+    let items = [235, 236, 237, 238, LOW, HIGH, 241, 242].map(named);
+    let names = [
+        "route",
+        "reminder",
+        "quick-combat",
+        "subtitles",
+        "low",
+        "high",
+        "outlines",
+        "spell-book",
+    ];
+    assert_eq!(items, names);
+    // No item has 346 to 348's (221 to 223); none over the background or the texts.
+    for id in [221, 222, 223, BACKGROUND, TEXTS, 0, 243] {
+        assert_eq!(help_key(id), None, "{id}");
+    }
+}
+
+#[test]
+fn the_right_press_shows_an_item_s_help_but_over_a_held_button() {
+    let texts = Texts::new(&catalogue());
+    assert_eq!(texts.help(RETURN), Some("Back"));
+    assert_eq!(texts.help(MUSIC), Some("Silence"));
+    assert_eq!(texts.help(LOW), Some("Slow"));
+    assert_eq!(texts.help(221), None);
+    let mut o = open(Settings::FIRST_RUN, false, Bugs::Original);
+    // A hidden bar, a row's chosen button (disabled), a box, a button.
+    assert_eq!(o.help_at(centre(&o, MUSIC)), Some(MUSIC));
+    assert_eq!(
+        o.help_at(centre(&o, HERO_SPEEDS + 1)),
+        Some(HERO_SPEEDS + 1)
+    );
+    assert_eq!(o.help_at(centre(&o, BOXES[0])), Some(BOXES[0]));
+    assert_eq!(o.help_at(centre(&o, LOAD)), Some(LOAD));
+    // The title, a box's name, outside the dialog: none.
+    assert_eq!(o.help_at(centre(&o, TEXTS)), None);
+    assert_eq!(o.help_at(centre(&o, TEXTS + 7)), None);
+    assert_eq!(o.help_at([700, 300]), None);
+    // A DEF button held by the mouse: its own loop drops the right press.
+    o.press(centre(&o, SAVE));
+    assert_eq!(o.help_at(centre(&o, LOAD)), None);
+    o.release();
+    // A box held: the popup's left release lets it go without its click.
+    o.press(centre(&o, BOXES[0]));
+    assert_eq!(o.help_at(centre(&o, BOXES[1])), Some(BOXES[1]));
+    o.let_go(None);
+    assert!(o.release().closed.is_none());
+    assert!(o.settings.show_route);
 }
 
 #[test]

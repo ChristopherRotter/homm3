@@ -20,13 +20,21 @@
 //!   tells the timeline the dialog closed (`Replay::close_dialog`: at the close's millisecond the
 //!   screen drawn whole, the arrow at the mouse's point; E27 M5 T2b1) and gives the mouse's point
 //!   again.
+//! - **The cursor and the press samples** (E27 M5 T2b2, CLT-Q182 (b)'s class, the user's consent):
+//!   the arrow drawn at an even x in the original's profile (its drawing bug, as the map's own
+//!   cursor: `h3_map_view::timeline::Rules::drawn_at`), none while the dialog hides it (a help
+//!   popup: `popup_run_held` 0x602A40, [`Dialog::hides_cursor`]); the samples a pass's inputs
+//!   started ([`Dialog::sounds`]) played once each as play's own buttons' press
+//!   (`h3_map_view::sound::Cue::Effect`).
 //! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
 //!   and its expiry is seen once the dialog closed (the original's not read); the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
 use h3_map_view::replay::{Change, Replay};
+use h3_map_view::sound::Cue;
 use h3_map_view::timeline::{CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
+use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, KeyScan, Window};
 use h3_ui::clock::Clock;
@@ -150,6 +158,20 @@ pub trait Dialog {
     /// hardware cursor stays the dialog's). None by default.
     fn boxed(&self) -> bool {
         false
+    }
+
+    /// Whether the cursor hides while it shows (E27 M5 T2b2: an item's help popup over the
+    /// system options, `popup_run_held` 0x602A40 hides it; *provisional*: the hardware cursor
+    /// stays). Shown by default.
+    fn hides_cursor(&self) -> bool {
+        false
+    }
+
+    /// The samples its inputs started since it was last asked, by their WAVs' names (E27 M5
+    /// T2b2: a press's `button.wav`), each played once by play as its own buttons' press
+    /// (`Cue::Effect`). None by default.
+    fn sounds(&mut self) -> Vec<String> {
+        Vec::new()
     }
 
     /// How it closed; none while it shows.
@@ -283,6 +305,17 @@ pub(crate) const fn arrow(at: [i32; 2], boxed: bool) -> Cursor {
     }
 }
 
+/// Where the arrow is drawn for the mouse at `at` in the profile `bugs` (E27 M5 T2b2): there, or
+/// (the original's drawing bug, E17 design §9.9, 0x50CE04) its x rounded down to even, as the
+/// map's own cursor (`h3_map_view::timeline::Rules::drawn_at`).
+#[must_use]
+pub(crate) const fn drawn_at([x, y]: [i32; 2], bugs: Bugs) -> [i32; 2] {
+    match bugs {
+        Bugs::Fixed => [x, y],
+        Bugs::Original => [x & !1, y],
+    }
+}
+
 /// The map's `change` drawn with `dialog` over it and `cursor` over both, widened into `out`.
 ///
 /// # Errors
@@ -308,21 +341,23 @@ pub(crate) fn compose(
 }
 
 /// What the run reads of the map: its painter, its replay (run on to the clock), its clock, the
-/// frame's size and whether the hardware cursor shows the arrow (else it is drawn).
+/// frame's size, whether the hardware cursor shows the arrow (else it is drawn) and the profile
+/// (where the drawn arrow is drawn).
 pub(crate) struct Map<'m, 'p> {
     pub painter: &'m mut Painter<'p>,
     pub replay: &'m mut Replay,
     pub clock: &'m Clock,
     pub frame: [u32; 2],
     pub hardware: bool,
+    pub bugs: Bugs,
 }
 
 /// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, the window is
 /// closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
-/// run to its clock (`sound` given the replay and the map's millisecond: the cues up to it played,
-/// the streams kept going), the composite presented whole when the map's change, the dialog or
-/// the drawn arrow changed, then the window's inputs given to the dialog; the mouse starts at
-/// `mouse`.
+/// run to its clock (`sound` given the replay, the map's millisecond and the cues to play first:
+/// the cues up to it played, the streams kept going), the composite presented whole when the
+/// map's change, the dialog or the drawn arrow changed, then the window's inputs given to the
+/// dialog and the samples they started played (E27 M5 T2b2); the mouse starts at `mouse`.
 ///
 /// # Errors
 /// The map cannot be played on, a drawing fails, or `sound` fails.
@@ -332,7 +367,7 @@ pub(crate) fn host(
     map: Map<'_, '_>,
     mut mouse: Option<[i32; 2]>,
     stop_ns: Option<u64>,
-    sound: &mut dyn FnMut(&mut Replay, u32) -> Result<(), String>,
+    sound: &mut dyn FnMut(&mut Replay, u32, Vec<Cue>) -> Result<(), String>,
 ) -> Result<Run, String> {
     let Map {
         painter,
@@ -340,6 +375,7 @@ pub(crate) fn host(
         clock,
         frame,
         hardware,
+        bugs,
     } = map;
     let unplayable = |(t, why)| format!("at {t} ms: {why}");
     let mut run = Run {
@@ -359,11 +395,11 @@ pub(crate) fn host(
         }
         let ms = clock.ms(now);
         let change = replay.at(ms).map_err(unplayable)?;
-        sound(replay, ms)?;
+        sound(replay, ms, Vec::new())?;
         if again || shown != Some(change.t) || dialog.changed() {
             let cursor = mouse
-                .filter(|_| !hardware)
-                .map(|at| arrow(at, dialog.boxed()));
+                .filter(|_| !hardware && !dialog.hides_cursor())
+                .map(|at| arrow(drawn_at(at, bugs), dialog.boxed()));
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
             run.frames += 1;
@@ -387,6 +423,10 @@ pub(crate) fn host(
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
+        let pressed: Vec<Cue> = dialog.sounds().into_iter().map(Cue::Effect).collect();
+        if !pressed.is_empty() {
+            sound(replay, clock.ms(win.ticks_ns()), pressed)?;
+        }
         if taken.quit {
             run.quit = true;
             break;
