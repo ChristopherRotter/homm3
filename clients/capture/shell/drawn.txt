@@ -451,7 +451,7 @@ hotseat-long names t400 f0bf01df3dc0c726
 hotseat-long second-typed t600 e52b7826b64e2e24
 hotseat-long scenario t700 adeae7453f3c22d1
 hotseat-long advanced t800 ef46c3e51180f917
-opt-first map t600 b933536230f49cfd
+opt-first map t600 ea525622f6c4a0db
 scn-new screen t500 0fc9ead360a125cf
 scn-new list-hover t600 44509fb68bc996d1
 scn-new list-press t700 d3bf327ff774776b

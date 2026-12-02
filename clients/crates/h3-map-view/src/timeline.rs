@@ -7477,6 +7477,14 @@ impl Loop {
                 // keys only.
                 let ends = moving.queued.iter().position(|a| a.ends_walk());
                 match ends {
+                    // One of the engine's walks is applied whole before the view steps it (E24 M5
+                    // T8's checkpoint, the user's hand test: a click or a key just after a walk's
+                    // click ended play, the steps left off the record): the message that would end
+                    // it waits for its end with those behind it, the ones before it dropped.
+                    // stub: MCL-STUB-24 (a key or a click during the engine's walk does not stop it)
+                    Some(i) if self.walking.is_some() => {
+                        moving.queued.drain(..i);
+                    }
                     Some(i) => {
                         moving.rest.clear();
                         if let Some(Action::Click(at)) = moving.queued.get(i).copied() {

@@ -144,7 +144,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   is the sandbox's folder, absent on the user's machine, so every file a command reads comes from
   `--map` (the catalogue beside it, `<map>/../text/keys.toml`) and `--install`; a hand test's
   `.cmd` passes both, master's `clients/map` and `clients/text` copied into `out/win/<task>/` when
-  the user's checkout is behind. A new file a command reads goes beside `--map` too.
+  the user's checkout is behind. A new file a command reads goes beside `--map` too. A default
+  folder is `h3_battle_client::assets::clients_dir()`'s, never `CARGO_MANIFEST_DIR`'s: the shell's
+  Begin hands play `Folders::new`, whose map folder was the build machine's until T8's checkpoint
+  (the first M5 kit's shell would refuse play on Windows).
 - **A hand-test kit carries its own packs and plays PCM** (M5 T5, the M4 kit's run on
   2026-11-27): the `.cmd`'s `--packs ..\packs` read the user's checkout, newer than the kit's
   binary by then (an unknown quirk flag: two parts never ran); copy the packs the binary was built

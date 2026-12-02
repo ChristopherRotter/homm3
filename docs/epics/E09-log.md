@@ -7915,3 +7915,29 @@ two executables, the five DLLs, the two tars). **T67b whole** (decision 259).
   ok). `bench-check` within its gate (the largest, `fork-bonuses-xl-144` +1.56 %, a fork workload
   without a town step); `original-data` ok (no shipped map refused). Run apart: `h3-protocol`'s and
   `h3-server`'s lib tests, `h3-sim`'s tests, clippy on `h3-sim`, `h3-cli`, `h3-files`.
+
+### T67c — the view oracles' waiting level-ups (2026-12-02)
+
+One session with T68a, the user present at the start; branch `town/e09-t67c`, `cross-lane` (the
+adventure lane's `h3-map` tests `view.rs`, `play.rs` and `proptest-regressions/tests/view.txt`).
+Starting point: `master` at 1efb6f4 (T67b's #1317 merged; CI green on it; the setup's light gates
+passed). The PC's original data staged at once (the four LODs, the two executables, the five DLLs,
+both `.snd`, the two `.vid`, the two tars). **T67c, then T68 in three** (decision 260).
+
+- **The case** (found by T67b's CI, coverage job of run 46900192353): T67a's visit gives a build's
+  garrison hero and then its visitor +1 000 experience each (TWN-ONC-001), so one command opens two
+  level-ups of one player (`LevelUpOpened` for hero 4, then hero 42). The engine queues the second
+  behind the first (GAM-DEC-002: "after its open ones"; the observation shows the first);
+  `check_told` held one open decision and asserted none open at a `LevelUpOpened`.
+- **`check_told`** (`view.rs`): a level-up told opened while a decision shows waits in `later`, the
+  viewer's queue the three callers keep across commands (a `Vec<LevelUpView>` per player beside the
+  views); the first waiting one shows at the command's end once the shown decision closed, after
+  the closed level-up's hero's next took its place (`answer_level_up`'s `replace`); a defeat and the
+  game's end clear it. The seed `cc 9bcf6a04…` added to `view.txt` (it queues hero 42's level 2
+  behind hero 4's, a probe showed; removed).
+- **`check_progression`** (`play.rs`, the same assumption): a hero with a pending level that is not
+  the shown level-up's passes when a level-up shows and the hero's owner is the player the game
+  waits for (its own level-up waits behind; the state shows only the first, so its level is not
+  checked). The seed met neither arm of the play property; random plays may.
+- **No rule, version or hash moved;** the engine unchanged (test modules are outside the coverage
+  report).

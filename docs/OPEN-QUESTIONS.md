@@ -813,6 +813,33 @@ not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-
 built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
 (a) meanwhile. Blocks nothing.
 
+#### MCL-Q87 — A walk stopped by the player mid-way (E24 M5 T8's checkpoint, the user's hand test)
+
+In the original a key or a click during a hero's walk stops it after the current step, and only
+the tiles walked are revealed (the user, part 5 of the M5 kit). The engine takes a walk as one
+command (`AdventureCommand::MoveHero` with the whole path) and applies it whole before the client
+draws a step, so play cannot stop it, and a walk's reveal is the whole path's at once. Options: (a)
+play sends a walk a tile at a time (each step a command; the user: stutters under network latency);
+(b) **the user's direction (2026-12-02):** a walk stays one command, carrying a tick rate (the
+hero's walking speed); the server streams each step's result to the client as it is due, and the
+client may cancel the remaining steps at any time (the engine's state then the walked steps': the
+steps and the cancel recorded so that a replay is the same), each step's points and reveal told
+as it comes (MCL-Q39 (a), so the reveal no longer comes whole at the walk's first step, the user's
+other finding); (c) input ignored during a walk (the walk always finishes). **Recommended:** (b),
+designed by the adventure lane (the command, the steps' and the cancel's place in the state and
+the replay; a headless game keeping today's whole walk) and the server lane (the streaming and its
+clock), asked in their inboxes; (c) in play meanwhile (`MCL-STUB-24`). Blocks nothing in M5.
+
+#### MCL-Q88 — A path past today's reach (E24 M5 T8's checkpoint, the user's hand test)
+
+The original shows a path to any tile the hero can reach, its steps past today's movement points
+in red, and keeps it as the hero's destination for the next days. Play asks the engine for today's
+reach only (`GameQuery::Moves`, `h3_adventure::Reach`: the tiles with points left), so a click
+beyond it shows the arrow and nothing else (`h3_map_view::reach`). Options: (a) the engine answers
+a path to any reachable tile with the day each step falls on (the adventure lane's search, its
+inbox); (b) the client searches itself (the costs a rules table: not wanted, M5 T0). **The user
+(2026-12-02): (a), asked of the adventure lane.** Meanwhile today's reach only. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

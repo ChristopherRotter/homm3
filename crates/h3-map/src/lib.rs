@@ -103,7 +103,11 @@ pub use parse::parse;
 /// v31 (E09 T67b, the town epic's design note §132): a placed hero on, or right of, the entrance
 /// of a town a player of another team owns at the start refused
 /// (`Unsupported::HeroAtEnemyTown`; TWN-SET-010 amended, T-29, `TWN-QUIRK-25`).
-pub const MAP_IMPORT_VERSION: u32 = 31;
+/// v32 (E10 T10a1, increment 2's design note §23): the scenario's victory and loss into the setup
+/// (`GameSetup::victory`, `loss`, GAM-VIC-001): a town by its entrance (a tile naming none
+/// refused), a hero by the placed hero on its tile, a monster by the wandering monster anchored
+/// on it (either `None` when the tile names none), a negative count or amount refused.
+pub const MAP_IMPORT_VERSION: u32 = 32;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///
