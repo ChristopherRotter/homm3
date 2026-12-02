@@ -363,6 +363,8 @@ pub(super) struct Valued<'a> {
     /// combination (`h3_heroes::first_position` of the core's first such artifact: for those its
     /// answer reads the slot alone, a combination's its own locks too).
     plain_fits: Vec<bool>,
+    /// The player's resources by resource in place of the game's, when set ([`Self::paying`]).
+    pub(super) treasury: Option<Vec<i32>>,
 }
 
 impl<'a> Valued<'a> {
@@ -417,6 +419,17 @@ impl<'a> Valued<'a> {
             morale,
             luck,
             plain_fits,
+            treasury: None,
+        }
+    }
+
+    /// The reads with the player's resources `treasury` (by resource) in place of the game's: a
+    /// hire's prospects', which the original plays on the treasury less the hero's price and its
+    /// purchases (`ai_town_hero_prospects` 0x431BD0, CPU-TWN-014).
+    pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
+        Self {
+            treasury: Some(treasury),
+            ..self
         }
     }
 

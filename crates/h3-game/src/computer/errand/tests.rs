@@ -197,6 +197,8 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         Step::Dismiss(g),
         Step::Move(At(Bar::Group, 1), h),
         Step::CloseDialog,
+        Step::Hire(T0, 1),
+        Step::Transfer(TIMBER, 9, PlayerId::new(1)),
     ];
     let steps = Errand {
         queue,
@@ -204,7 +206,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     };
     let bytes = round_trip(&state, &steps);
     let at = start_of(&bytes, &steps);
-    refused(&bytes, at + 4, 11);
+    refused(&bytes, at + 4, 13);
     refused(&bytes, at + 7, 64);
     refused(&bytes, at + 9, 3);
     // A run of the upper bar at its start: the routine's, the shape's and the phase's tags, an
@@ -239,7 +241,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
-    refused(&bytes, at + 4, 5);
+    refused(&bytes, at + 4, 7);
     refused(&bytes, at + 5, 2);
     refused(&bytes, bytes.len() - TAIL - 2, 2);
     // The army (7 + 6), the offers' count, then the first's creature and count.

@@ -36,7 +36,7 @@ use crate::movement::{
 };
 use crate::ruleset::{AdventureRuleset, Effect, MonolithWay, Passage, Visit};
 use crate::setup::Pos;
-use crate::state::{AdventureState, StaticMap, StaticTile, StepVisit};
+use crate::state::{AdventureState, HeroOnMap, StaticMap, StaticTile, StepVisit};
 
 use marks::{
     BOAT, CASTLE_GATE, DIRECTION_SHIFT, DOOR, DOOR_OFFSET_SHIFT, FLY, FROM_PLACE, NO_MAGIC, PLACE,
@@ -1156,28 +1156,45 @@ impl AdventureState {
         start: &SearchStart,
         asks: &A,
     ) -> Option<ComputerSearch> {
-        let (search, mut frame) = self.prepare(core, part, heroes, start, asks)?;
+        let hero = self.hero(start.hero)?;
+        Some(self.computer_search_as(core, part, heroes, (start, hero), asks))
+    }
+
+    /// [`Self::computer_search`] of `hero` as the caller gives it, on the map or not (its id names
+    /// its details in `heroes`, its day's spells and its visits' marks; its tile, owner, army and
+    /// boat are the given ones): the original puts a hero it weighs on a tile and searches from
+    /// it, a tavern hero's prospects of a hire in a town (`ai_town_hero_prospects` 0x431BD0; the
+    /// ai lane's E31 T3d, CPU-TWN-014). The map's heroes are the occupants but for one of its id.
+    // rule: CPU-PTH-001
+    pub fn computer_search_as<A: SearchAsks>(
+        &self,
+        core: &Ruleset,
+        part: &AdventureRuleset,
+        heroes: &[Arc<HeroDetails>],
+        (start, hero): (&SearchStart, &HeroOnMap),
+        asks: &A,
+    ) -> ComputerSearch {
+        let (search, mut frame) = self.prepare(core, part, heroes, (start, hero), asks);
         search.run(&mut frame);
-        Some(ComputerSearch {
+        ComputerSearch {
             bounds: frame.bounds,
             cells: frame.cells,
             reached: frame.reached,
             short: frame.short,
-        })
+        }
     }
 
-    /// The set-up of [`Self::computer_search`] (`pathfinder_run` 0x56B440 to 0x56B7A1): what
-    /// the search reads, and its frame with every cell of the box zeroed (`pathfinder_reset`
-    /// 0x4B1530: a node not reached has no marks), if the hero is on the map.
+    /// The set-up of [`Self::computer_search_as`] (`pathfinder_run` 0x56B440 to 0x56B7A1): what
+    /// the search of `hero` reads, and its frame with every cell of the box zeroed
+    /// (`pathfinder_reset` 0x4B1530: a node not reached has no marks).
     fn prepare<'s, A: SearchAsks>(
         &'s self,
         core: &Ruleset,
         part: &'s AdventureRuleset,
         heroes: &'s [Arc<HeroDetails>],
-        start: &'s SearchStart,
+        (start, hero): (&'s SearchStart, &'s HeroOnMap),
         asks: &'s A,
-    ) -> Option<(Search<'s, A>, Frame)> {
-        let hero = self.hero(start.hero)?;
+    ) -> (Search<'s, A>, Frame) {
         let map = self.map();
         let details = details_of(heroes, hero.id);
         let spells = self.day_spells(hero.id);
@@ -1301,7 +1318,7 @@ impl AdventureState {
             short: false,
             priced: ((0, u64::MAX, 0), [(u64::MAX, 0); 2]),
         };
-        Some((search, frame))
+        (search, frame)
     }
 }
 
