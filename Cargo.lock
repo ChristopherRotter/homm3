@@ -704,6 +704,7 @@ name = "h3-pack-rmg"
 version = "0.1.0"
 dependencies = [
  "h3-content",
+ "h3-map",
  "h3-pack",
  "h3-rmg",
  "proptest",

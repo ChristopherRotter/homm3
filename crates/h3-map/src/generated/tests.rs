@@ -44,7 +44,7 @@ fn castle() -> RmgTemplate {
     }
 }
 
-// covers: RMG-WRT-006
+/// RMG-WRT-006's masks and terrains (the template table comes with E14 T7c2).
 #[test]
 fn a_template_is_written_as_objects_txt_gives_it() {
     let written = template(&castle());

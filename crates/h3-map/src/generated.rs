@@ -139,6 +139,7 @@ pub fn to_writer(
             unused_towns[c] = colours.towns[c];
         }
     }
+    // stub: RMG-STUB-1
     let (surface, below) = objects(generated, part)?;
     let side = generated.cells.size().0;
     let size = u8::try_from(side).map_err(|_| WriteError::OutOfRange {
@@ -375,8 +376,8 @@ fn tile(cell: &Cell, [x, y, z]: [i32; 3]) -> Option<GivenTile> {
     })
 }
 
-/// An object template of the rmg part as the writer writes it (`rmg_write_map`'s templates;
-/// RMG-WRT-006): the prototype's masks (`Shape::of`: +0x4 the passable cells, +0xC the
+/// An object template of the rmg part as the writer writes it (`rmg_write_map`'s templates,
+/// RMG-WRT-006's, catalogued with E14 T7c2): the prototype's masks (`Shape::of`: +0x4 the passable cells, +0xC the
 /// entrances) repacked as a map file's bytes, the two terrain columns (the third first) as nine
 /// bits each, terrain 0 the lowest, the class, subclass, group and the overlay byte as the
 /// priority.
