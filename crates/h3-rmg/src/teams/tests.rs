@@ -1,7 +1,7 @@
 //! The teams' draw (RMG-WRT-004): the header's colours from the start zones with towns, the human
 //! starts beyond the players turned computer, the teams' clamps, the spread and the draws, the
-//! fault of a colour in both groups. The corpus's write phase against the phase oracle is
-//! `h3-pack-rmg`'s.
+//! fault of a colour in both groups; the colours' allowed and main towns (RMG-WRT-002, E14 T7c1).
+//! The corpus's write phase against the phase oracle is `h3-pack-rmg`'s.
 
 use alloc::string::ToString;
 use alloc::vec;
@@ -89,14 +89,106 @@ fn the_start_zones_with_towns_flag_their_positions_colours() {
         settings: &s,
     };
     // Zone 2 has no town, zone 3 is a treasure zone, zone 4 a junction, zone 5's position is -1,
-    // zone 6's has no colour.
+    // zone 6's has no colour; the treasure and junction zones' towns are allowed their colours.
+    let mut main_towns = [None; COLOURS];
+    main_towns[0] = Some([1, 1, 0]);
+    main_towns[3] = Some([1, 1, 0]);
     assert_eq!(
         colours(&input),
-        Colours {
+        Ok(Colours {
             human: flags(&[0]),
             computer: flags(&[3]),
-        }
+            towns: [1, 1, 0, 1, 0, 0, 0, 0],
+            main_towns,
+        })
     );
+}
+
+/// Zone generator `zone`'s with a town of `town_type` at `entrance`.
+fn town(zone: usize, town_type: i32, entrance: [i32; 3]) -> ZoneGenerator {
+    ZoneGenerator {
+        town_type,
+        town: Some(entrance),
+        ..generator(zone, true)
+    }
+}
+
+// covers: RMG-WRT-002
+#[test]
+fn the_colours_allow_every_zones_town_and_name_the_first_starts_main_town() {
+    let zones = vec![
+        zone(0, H, ANY, ANY, 1),
+        zone(1, H, ANY, ANY, 1),
+        zone(2, C, ANY, ANY, 1),
+        zone(3, C, ANY, ANY, 1),
+        zone(4, ZoneKind::Treasure, ANY, ANY, 1),
+        zone(5, ZoneKind::Junction, ANY, ANY, 2),
+        zone(6, ZoneKind::Treasure, ANY, ANY, 2),
+        zone(7, ZoneKind::Treasure, ANY, ANY, 9),
+    ];
+    let positions = [Some(4), Some(6), None, None, None, None, None, None];
+    // Position 0 (purple): two human starts, two computer starts, a treasure zone; position 1
+    // (teal): a junction's Conflux, a treasure zone's type past 15 and its -1 (no bit written);
+    // zone 7's position 8 has no town.
+    let generators = vec![
+        town(0, 0, [10, 1, 0]),
+        town(1, 2, [20, 2, 0]),
+        town(2, 3, [30, 3, 1]),
+        town(3, 4, [40, 4, 1]),
+        town(4, 5, [50, 5, 0]),
+        town(5, 8, [60, 6, 0]),
+        town(6, 20, [70, 7, 0]),
+        town(6, -1, [80, 8, 0]),
+        generator(7, false),
+    ];
+    let s = Settings {
+        humans: flags(&[4]),
+        players: 1,
+        ..settings()
+    };
+    let input = TeamsInput {
+        generators: &generators,
+        zones: &zones,
+        positions: &positions,
+        settings: &s,
+    };
+    let mut main_towns = [None; COLOURS];
+    main_towns[4] = Some([30, 3, 1]);
+    let mut towns = [0; COLOURS];
+    towns[4] = 0b11_1101;
+    towns[6] = 0b1_0000_0000;
+    // Purple plays both (RMG-QUIRK-3's colour, refused at the teams' draw): the first computer
+    // start's town over the first human start's; teal no start, no main town.
+    assert_eq!(
+        colours(&input),
+        Ok(Colours {
+            human: flags(&[4]),
+            computer: flags(&[4]),
+            towns,
+            main_towns,
+        })
+    );
+    // A treasure zone's town at position 8 is refused (decision 33), at -1 ignored.
+    let mut more = generators.clone();
+    more.push(town(7, 0, [1, 1, 0]));
+    let input = TeamsInput {
+        generators: &more,
+        ..input
+    };
+    assert_eq!(
+        colours(&input),
+        Err(PositionError::Outside {
+            zone: 7,
+            position: 8
+        })
+    );
+    let mut unowned = zones.clone();
+    unowned[7].ownership = 0;
+    let input = TeamsInput {
+        zones: &unowned,
+        ..input
+    };
+    assert_eq!(colours(&input).map(|c| c.towns), Ok(towns));
 }
 
 // covers: RMG-WRT-004
@@ -117,12 +209,17 @@ fn the_human_starts_beyond_the_players_turn_computer_from_colour_7_down() {
         positions: &positions,
         settings: &s,
     };
+    // Their main towns kept.
     assert_eq!(
         colours(&input),
-        Colours {
+        Ok(Colours {
             human: flags(&[0, 7]),
             computer: flags(&[2, 5]),
-        }
+            towns: [1, 0, 1, 0, 0, 1, 0, 1],
+            main_towns: [0, 1, 2, 3, 4, 5, 6, 7].map(|c| [0, 2, 5, 7]
+                .contains(&c)
+                .then_some([1, 1, 0])),
+        })
     );
     // As many players as humans playing: none turned.
     let s = Settings { players: 4, ..s };
@@ -130,7 +227,7 @@ fn the_human_starts_beyond_the_players_turn_computer_from_colour_7_down() {
         settings: &s,
         ..input
     };
-    assert_eq!(colours(&input).human, flags(&[0, 2, 5, 7]));
+    assert_eq!(colours(&input).unwrap().human, flags(&[0, 2, 5, 7]));
 }
 
 // covers: RMG-WRT-004
@@ -139,6 +236,7 @@ fn teams_covering_both_groups_draw_nothing() {
     let two = Colours {
         human: flags(&[0, 1]),
         computer: flags(&[]),
+        ..Colours::default()
     };
     // No computers: one team becomes two, as many as the players.
     let s = Settings {
@@ -158,6 +256,7 @@ fn teams_covering_both_groups_draw_nothing() {
     let mixed = Colours {
         human: flags(&[0]),
         computer: flags(&[3, 4]),
+        ..Colours::default()
     };
     let s = Settings {
         teams: 1,
@@ -173,6 +272,7 @@ fn each_flagged_colour_draws_among_its_groups_teams_with_room() {
     let c = Colours {
         human: flags(&[0, 1, 2]),
         computer: flags(&[4, 6]),
+        ..Colours::default()
     };
     let s = Settings {
         teams: 2,
@@ -241,6 +341,7 @@ fn a_colour_in_both_groups_draws_past_the_computers_room() {
     let c = Colours {
         human: flags(&[0, 2]),
         computer: flags(&[0, 1]),
+        ..Colours::default()
     };
     let s = Settings {
         teams: 1,

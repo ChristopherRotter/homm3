@@ -793,8 +793,11 @@ pub fn generate<T: Trace>(
                 zones: &template.zones,
                 positions: &positions,
                 settings: &run,
-            });
-            // stub: RMG-STUB-1
+            })
+            .map_err(|error| GenerateError::Positions {
+                template: template.index,
+                error,
+            })?;
             teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
                 settings: run,
                 seed,

@@ -538,6 +538,29 @@ fn generations_that_cannot_run_are_refused() {
             }
         })
     );
+    // A treasure zone with a neutral town at position 8 generates to the end and is refused at
+    // the header's colours (E14 decision 33, RMG-WRT-002).
+    let far = one_template(&[
+        with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000000")),
+        zone_row(2, "computer_start", 10, 2, "000000010", "00000000"),
+        zone_row(3, "treasure", 10, 9, "100000000", "00000000").replace(
+            "neutral_towns = [0, 0, 0, 0]",
+            "neutral_towns = [1, 0, 0, 0]",
+        ),
+    ]);
+    let small = settings(&choices(MapSize::Small, 1, 1));
+    let (map, log) = run(&lone("lone:on", &far), &small, 0);
+    assert_eq!(
+        map,
+        Err(GenerateError::Positions {
+            template: 0,
+            error: PositionError::Outside {
+                zone: 2,
+                position: 8
+            }
+        })
+    );
+    assert_eq!(log.ends.len(), 16);
     let errors = [
         GenerateError::Settings(SettingsError::Players(0)),
         GenerateError::Core { part: 1, core: 2 },
