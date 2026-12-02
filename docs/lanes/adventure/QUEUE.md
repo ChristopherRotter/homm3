@@ -112,7 +112,8 @@ ht questions).
   (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
   `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
   `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
-  was lost with its log).
+  was lost with its log). E31 T3c's scoped verify (2026-12-02, `ai/e31-t3c`, `h3-map` unchanged
+  from master 1efb6f4) met it again: `cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`.
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
   adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
