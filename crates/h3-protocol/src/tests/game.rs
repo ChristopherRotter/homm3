@@ -1033,7 +1033,16 @@ fn town_back(t: &Town) -> TownView {
             guild: guild_back(&b.guild),
             aurora: b.aurora,
             vortex: b.vortex,
+            pond: b.pond.map(pond_back),
         }),
+    }
+}
+
+/// A Mystic Pond's week back from the wire's amount (E09 T68b).
+pub(super) fn pond_back(pond: Amount) -> h3_game::PondDraw {
+    h3_game::PondDraw {
+        resource: Handle::from_raw(pond.resource),
+        amount: u8::try_from(pond.amount).unwrap(),
     }
 }
 
@@ -1689,6 +1698,11 @@ pub(super) fn every_game_part(
                 .with(4, 0, Handle::from_raw(64)),
             aurora: true,
             vortex: false,
+            // E09 T68b: the Pond's week, 3 of the resource of handle 5.
+            pond: Some(h3_game::PondDraw {
+                resource: Handle::from_raw(5),
+                amount: 3,
+            }),
         }),
     };
     let garrison = |anchor, owner: Option<u8>, level: u8| {

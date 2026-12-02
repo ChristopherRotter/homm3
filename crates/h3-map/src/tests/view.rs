@@ -3253,7 +3253,8 @@ fn check_town_views(
                 income: h3_towns::daily_income(record, part),
                 garrison_hero: held.is_some(),
             }),
-            // E09 T26b: the owner's counts and Portal; E09 T47b: its guild (TWN-VEW-004).
+            // E09 T26b: the owner's counts and Portal; E09 T47b: its guild; E09 T68b: its Pond's
+            // week (TWN-VEW-004).
             buildings: (owner == Some(viewer)).then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
@@ -3262,6 +3263,7 @@ fn check_town_views(
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),
                 vortex: record.vortex(),
+                pond: record.pond(),
             }),
         });
     }

@@ -154,6 +154,7 @@ fn a_viewer_sees_each_town_with_its_public_facts_and_its_own_with_the_owners() {
             }),
             // No dwelling stands, no Portal (E09 T26b).
             // No mage guild stands (E09 T47b): nothing shown; the Vortex's flag set at the build.
+            // No Pond's week before a week's first day (E09 T68b).
             buildings: Some(TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
@@ -162,6 +163,7 @@ fn a_viewer_sees_each_town_with_its_public_facts_and_its_own_with_the_owners() {
                 guild: GuildSlots::EMPTY,
                 aurora: false,
                 vortex: true,
+                pond: None,
             }),
         }
     );

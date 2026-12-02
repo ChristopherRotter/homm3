@@ -2107,6 +2107,11 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
             guild: [vec![4, 1], vec![], vec![], vec![], vec![]],
             aurora: false,
             vortex: true,
+            // E09 T68b: the Pond's week folds as the rest of the buildings.
+            pond: Some(Amount {
+                resource: 2,
+                amount: 4,
+            }),
         }),
     }
 }
@@ -2196,6 +2201,10 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
                 guild: [vec![4, 1], vec![], vec![], vec![], vec![]],
                 aurora: false,
                 vortex: true,
+                pond: Some(Amount {
+                    resource: 2,
+                    amount: 4,
+                }),
             }),
         }
     );

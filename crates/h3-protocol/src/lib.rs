@@ -325,7 +325,10 @@ pub mod wire;
 /// `SystemCommand::HandOver` (a human player's colour to the computer), its refusal
 /// `GameReject::NotHuman` and `GameEvent::PlayerHandedOver` (public, folded into
 /// `Player::human`).
-pub const PROTOCOL_VERSION: u32 = 94;
+/// v95 (E09 T68b, the town lane's, `cross-lane`; E09's increment 7's design note §126, §133): the
+/// Mystic Pond's week, `wire::game::TownBuildings::pond` (the resource and the amount drawn on a
+/// week's first day, TWN-PND-001), folded from `TownChanged` as the rest of the buildings.
+pub const PROTOCOL_VERSION: u32 = 95;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

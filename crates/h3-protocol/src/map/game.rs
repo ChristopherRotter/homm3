@@ -936,6 +936,7 @@ pub(crate) fn town_buildings(
         guild,
         aurora,
         vortex,
+        pond,
     }: TownBuildingsView,
 ) -> TownBuildings {
     TownBuildings {
@@ -950,6 +951,7 @@ pub(crate) fn town_buildings(
             .map(|level| guild.level(level).flatten().map(SpellId::raw).collect()),
         aurora,
         vortex,
+        pond: pond.map(|p| amount((p.resource, u32::from(p.amount)))),
     }
 }
 
