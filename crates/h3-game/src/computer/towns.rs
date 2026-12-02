@@ -34,7 +34,7 @@ use super::skills;
 use super::spells;
 use super::start::Record;
 use super::turn::{primary_sum_of, towns_of};
-use crate::GameState;
+use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
 pub(super) mod tests;
@@ -77,6 +77,34 @@ const LEGION_PARTS: [u16; 5] = [118, 119, 120, 121, 122];
 /// The Wisdom skill (the original's skill 7).
 const WISDOM: h3_content::SkillId = h3_content::SkillId::from_raw(7);
 
+/// A hero's own morale as the values and the plans ask it (`hero_morale` 0x4E39B0 with its clamp:
+/// −3 to 3, a word).
+pub(super) fn morale(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> i16 {
+    let (morale, _) = artifacts::own_morale_and_luck(state, rules, hero);
+    i16::try_from(morale.clamp(-3, 3)).unwrap_or(0)
+}
+
+/// Whether any of `player`'s heroes, on the map or in a town's garrison, wears the Angelic
+/// Alliance (`player_hero_wears_artifact` 0x4BACB0 with 129): the army plans' Alliance flag (+8).
+pub(super) fn wears_alliance(state: &GameState, player: PlayerId) -> bool {
+    let adventure = state.adventure();
+    let on_map = adventure
+        .heroes()
+        .iter()
+        .filter(|h| h.owner == player)
+        .map(|h| h.id);
+    let garrisons =
+        towns_of(state, player).filter_map(|town| adventure.town_hero(town).map(|h| h.id));
+    on_map.chain(garrisons).any(|hero| {
+        state.hero(hero).is_some_and(|d| {
+            d.worn
+                .iter()
+                .flatten()
+                .any(|i| i.artifact == armies::ANGELIC_ALLIANCE)
+        })
+    })
+}
+
 /// What the values read of the hero and its owner: the hero's reads (`artifacts::Valued`: the
 /// hero, its army's value, its spell gains, its owner's resource weights) and the owner's turn
 /// start's record.
@@ -104,36 +132,15 @@ impl<'a> Asked<'_, 'a> {
         self.hero.hero.on_map.owner
     }
 
-    /// The hero's own morale as the values ask it (`hero_morale` 0x4E39B0 with its clamp: −3 to
-    /// 3, a word).
+    /// The hero's own morale as the values ask it ([`morale`]).
     pub(super) fn morale(&self) -> i16 {
-        let (morale, _) =
-            artifacts::own_morale_and_luck(self.state(), self.hero.rules, self.fighter());
-        i16::try_from(morale.clamp(-3, 3)).unwrap_or(0)
+        morale(self.state(), self.hero.rules, self.fighter())
     }
 
-    /// The Alliance's factions when any of the player's heroes, on the map or in a town's
-    /// garrison, wears the Angelic Alliance (`player_hero_wears_artifact` 0x4BACB0 with 129), else
-    /// none.
+    /// The Alliance's factions when any of the player's heroes wears the Angelic Alliance
+    /// ([`wears_alliance`]), else none.
     pub(super) fn join(&self, factions: &'a [FactionId]) -> &'a [FactionId] {
-        let (state, player) = (self.state(), self.player());
-        let adventure = state.adventure();
-        let on_map = adventure
-            .heroes()
-            .iter()
-            .filter(|h| h.owner == player)
-            .map(|h| h.id);
-        let garrisons =
-            towns_of(state, player).filter_map(|town| adventure.town_hero(town).map(|h| h.id));
-        let wears = on_map.chain(garrisons).any(|hero| {
-            state.hero(hero).is_some_and(|d| {
-                d.worn
-                    .iter()
-                    .flatten()
-                    .any(|i| i.artifact == armies::ANGELIC_ALLIANCE)
-            })
-        });
-        if wears { factions } else { &[] }
+        armies::joined(factions, wears_alliance(self.state(), self.player()))
     }
 
     /// The player's resources (+0x9C) by resource, as the original's `i32`.
@@ -258,7 +265,7 @@ fn low16(value: i32) -> i16 {
 /// `town`'s gold a day as the capture reads it (`town_gold_income` 0x5BF600 without the silo's
 /// gold: its hall's, plus the Grail's with a building of role `grail` ever built; TWN-INC-001),
 /// its low 16 bits.
-fn town_gold(record: Option<&TownRecord>, town: &Town, rules: &crate::GameRuleset) -> i32 {
+fn town_gold(record: Option<&TownRecord>, town: &Town, rules: &GameRuleset) -> i32 {
     let part = rules.towns();
     let params = part.params();
     let hall = h3_towns::hall_level(town, part);

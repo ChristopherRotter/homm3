@@ -1477,7 +1477,7 @@ fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn(
     // Red's hero walks to its town's entrance (CPU-WLK-001), its plan kept while it walks.
     let first = play(&mut state, RED, &mut memory);
     assert_eq!(first, fixture::walk(&[p(1, 1)]));
-    let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| true);
+    let (_, plans) = memory.turn_of(1, |_| panic!("no turn"), |_| true);
     assert_eq!(plans.get(HERO).map(|plan| plan.destination), Some(p(1, 1)));
     // A plan of a hero red does not own (on the map or in a garrison) is dropped at its next
     // turn's start.
@@ -1501,6 +1501,6 @@ fn a_computer_turn_plans_each_hero_and_keeps_its_destination_into_the_next_turn(
     )
     .unwrap();
     whole(&mut state, RED, &mut memory);
-    let (_, plans) = memory.turn_of(2, || panic!("no turn"), |_| true);
+    let (_, plans) = memory.turn_of(2, |_| panic!("no turn"), |_| true);
     assert_eq!(plans.get(gone), None);
 }

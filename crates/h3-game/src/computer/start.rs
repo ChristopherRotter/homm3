@@ -9,9 +9,11 @@
 //! read the last start's in the other players' turns.
 //!
 //! Not here: the Eye value, 0 while the engine has no Eye of the Magi (`AI-STUB-10`; the vision
-//! circle with T2h); the threat fold's defence recruits wait for increment 3 (`AI-STUB-12`); the
-//! Grail target (`AI-STUB-15`, T2i). Since T2i0 the fold searches with the computer's search
-//! (`h3_adventure::search`, mode 3; `AI-STUB-11` lifted). The
+//! circle with T2h); the Grail target (`AI-STUB-15`, T2i). Since T2i0 the fold searches with the
+//! computer's search (`h3_adventure::search`, mode 3; `AI-STUB-11` lifted). Since T3b the defence
+//! fold's recruits before the records (`super::defence`, CPU-TWN-006; `AI-STUB-12` lifted): the
+//! searches ([`reaches`]) are made once for both folds, and the records read the state the
+//! recruits made. The
 //! difficulty's weights are a function of the difficulty alone (`fight::blend`).
 
 use alloc::vec;
@@ -97,17 +99,22 @@ pub(super) struct HeroValues {
 }
 
 /// The records of `player`'s turn start (`ai_turn_start` 0x4297C0, `ai_turn_start_values`
-/// 0x527960; survey §1.5; CPU-STA-001), in the original's order: the Eye value (`AI-STUB-10`), the
-/// defence fold (its recruits `AI-STUB-12`) and the threat fold ([`threats`]), the recruit reserve
-/// ([`reserve`]), the resource weights ([`weights`]), the Grail target (`AI-STUB-15`); then each
-/// hero's values per unit ([`heroes`]: its experience weight and its spell gains) and the
+/// 0x527960; survey §1.5; CPU-STA-001) on the state after its defence fold's recruits
+/// (`super::defence`, CPU-TWN-006), with the fold's searches `reaches` ([`reaches`]), in the
+/// original's order: the Eye value (`AI-STUB-10`), the threat fold ([`threats`]), the recruit
+/// reserve ([`reserve`]), the resource weights ([`weights`]), the Grail target (`AI-STUB-15`); then
+/// each hero's values per unit ([`heroes`]: its experience weight and its spell gains) and the
 /// artifacts' mean (`artifacts::mean`, CPU-STA-008: on the weights and the gains just set).
-/// Nothing in it writes the state, so each reads the start's state.
+/// Nothing in it writes the state, so each reads the same state.
 // rule: CPU-STA-001
-pub(super) fn record(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
+pub(super) fn recorded(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    reaches: &[Reach],
+) -> Record {
     // stub: AI-STUB-10
-    // stub: AI-STUB-12
-    let (threats, towns) = threats(state, rules, player);
+    let (threats, towns) = threats(state, rules, player, reaches);
     let reserve = reserve(state, rules, player);
     let mut record = weights(state, rules, player);
     // stub: AI-STUB-15
@@ -120,43 +127,47 @@ pub(super) fn record(state: &GameState, rules: &GameRuleset, player: PlayerId) -
     record
 }
 
-/// The threat fold's result: [`Record::threats`] and [`Record::towns`].
-type Threats = (Vec<(HeroId, i32)>, Vec<(TownId, u8)>);
+/// The records of `player`'s turn start with no defence recruit ([`recorded`] on its own
+/// searches): the tests' records of a start state.
+#[cfg(test)]
+pub(super) fn record(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
+    recorded(state, rules, player, &reaches(state, rules, player))
+}
 
-/// The threat fold (`ai_enemy_reach_fold` 0x4280E0 with `ai_town_threat_vtable` 0x63B670 through
-/// `ai_reach_fold_towns` 0x4282B0; CPU-STA-004): every town's count cleared and every enemy hero's
-/// threat; then from each hero on the map of a player not of `player`'s team, the computer's
-/// search from its tile (mode 3, an enemy's reach: `AdventureState::computer_search`, CPU-PTH-001;
-/// in a boat as a boat node) with its day's maximum now plus 800 as its bound and its points (at
-/// `ai_enemy_reach_fold` 0x4281F8, with no danger map: none is set at the turn's start), and for
-/// each of `player`'s towns whose entrance's place node it reaches (`ai_reach_fold_towns` 0x4282B0,
-/// node +4 bit 0 of the place slot) and that it would take
-/// ([`fight::captures`]), the hero's threat 5 000 000 over `player`'s count of towns and the
-/// town's count one more (a byte). A defeated player adds none: its heroes leave the map for the
-/// pool (E10 T4).
-// rule: CPU-STA-004
-fn threats(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Threats {
+/// An enemy hero's search in the reach folds: the hero and the towns of the computer's whose
+/// entrance it reached, in the player's order of its towns, at least one.
+pub(super) type Reach = (HeroId, Vec<TownId>);
+
+/// The searches of the reach folds (`ai_enemy_reach_fold` 0x4280E0 through `ai_reach_fold_towns`
+/// 0x4282B0; CPU-STA-004): from each hero on the map of a player not of `player`'s team, in the
+/// fold's order, the computer's search from its tile (mode 3, an enemy's reach:
+/// `AdventureState::computer_search`, CPU-PTH-001; in a boat as a boat node) with its day's
+/// maximum now plus 800 as its bound and its points (at `ai_enemy_reach_fold` 0x4281F8, with no
+/// danger map: none is set at the turn's start), and `player`'s towns whose entrance's place node
+/// it reaches (`ai_reach_fold_towns` 0x4282B0, node +4 bit 0 of the place slot); a hero that
+/// reaches none is left out, and so is every hero when `player` owns no town (no search). A
+/// defeated player adds none: its heroes leave the map for the pool (E10 T4). The original runs
+/// the searches again for each of its two folds, the defence fold's and the threat fold's; the
+/// defence recruits between them change no tile, hero or object a search reads, so the folds of
+/// one start or middle share these.
+pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Reach> {
     let own: Vec<TownId> = towns_of(state, player).collect();
-    let Some(threat) = i32::try_from(own.len())
-        .ok()
-        .and_then(|count| THREAT.checked_div(count))
-    else {
-        return (Vec::new(), Vec::new());
-    };
+    if own.is_empty() {
+        return Vec::new();
+    }
     let (core, part) = (rules.core(), rules.adventure());
     let adventure = state.adventure();
     let entrances: Vec<_> = own
         .iter()
         .map(|&town| adventure.map().town_entrance(town))
         .collect();
-    let mut counts = vec![0_u8; own.len()];
-    let mut threats = Vec::new();
     let enemies = adventure
         .heroes()
         .iter()
         .filter(|hero| !adventure.allied(hero.owner, player))
-        .filter_map(|hero| state.hero(hero.id).map(|details| (hero, details)));
-    for (hero, details) in enemies {
+        .filter(|hero| state.hero(hero.id).is_some());
+    let mut reaches = Vec::new();
+    for hero in enemies {
         let reach = adventure
             .day_maximum_of(core, part, state.heroes(), hero.id)
             .and_then(|most| {
@@ -176,32 +187,80 @@ fn threats(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Threats 
                 };
                 adventure.computer_search(core, part, state.heroes(), &start, &NoAsks)
             });
-        let enemy = Fighter {
-            on_map: hero,
-            details,
+        let reached: Vec<TownId> = own
+            .iter()
+            .zip(&entrances)
+            .filter(|&(_, entrance)| {
+                entrance
+                    .zip(reach.as_ref())
+                    .is_some_and(|(pos, reach)| reach.node(pos).is_some())
+            })
+            .map(|(&town, _)| town)
+            .collect();
+        if !reached.is_empty() {
+            reaches.push((hero.id, reached));
+        }
+    }
+    reaches
+}
+
+/// `hero` as a fighter: on the map with its details, if both.
+pub(super) fn fighter(state: &GameState, hero: HeroId) -> Option<Fighter<'_>> {
+    let adventure = state.adventure();
+    adventure
+        .hero(hero)
+        .zip(state.hero(hero))
+        .map(|(on_map, details)| Fighter { on_map, details })
+}
+
+/// The threat fold's result: [`Record::threats`] and [`Record::towns`].
+pub(super) type Threats = (Vec<(HeroId, i32)>, Vec<(TownId, u8)>);
+
+/// The threat fold (`ai_enemy_reach_fold` 0x4280E0 with `ai_town_threat_vtable` 0x63B670 through
+/// `ai_reach_fold_towns` 0x4282B0; CPU-STA-004) on the searches `reaches` ([`reaches`]): every
+/// town's count cleared and every enemy hero's threat; then for each enemy hero's search and each
+/// of `player`'s towns it reached that it would take ([`fight::captures`], on the state as it
+/// stands: after the defence fold's recruits), the hero's threat 5 000 000 over `player`'s count
+/// of towns and the town's count one more (a byte).
+// rule: CPU-STA-004
+pub(super) fn threats(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    reaches: &[Reach],
+) -> Threats {
+    let own: Vec<TownId> = towns_of(state, player).collect();
+    let Some(threat) = i32::try_from(own.len())
+        .ok()
+        .and_then(|count| THREAT.checked_div(count))
+    else {
+        return (Vec::new(), Vec::new());
+    };
+    let mut counts = vec![0_u8; own.len()];
+    let mut threats = Vec::new();
+    let enemies = reaches
+        .iter()
+        .filter_map(|(hero, towns)| fighter(state, *hero).map(|enemy| (enemy, towns)));
+    for (enemy, towns) in enemies {
+        // The hero's battle reads derived once a search (`bench-check`).
+        let (battle, spells) = fight::battle_hero(rules, enemy);
+        let reads = EstimateHero {
+            hero: &battle,
+            spells: &spells,
         };
-        // The hero's battle reads derived once, at its first town reached (`bench-check`).
-        let mut attacker = None;
+        let taken = towns
+            .iter()
+            .filter(|&&town| fight::captures(state, rules, (&enemy.on_map.army, reads), town));
         let mut threatens = false;
-        for ((&town, entrance), count) in own.iter().zip(&entrances).zip(&mut counts) {
-            let reached = entrance
-                .zip(reach.as_ref())
-                .is_some_and(|(pos, reach)| reach.node(pos).is_some());
-            if reached {
-                let (battle, spells) =
-                    attacker.get_or_insert_with(|| fight::battle_hero(rules, enemy));
-                let reads = EstimateHero {
-                    hero: battle,
-                    spells,
-                };
-                if fight::captures(state, rules, (&hero.army, reads), town) {
-                    threatens = true;
-                    *count = count.wrapping_add(1);
-                }
-            }
+        for town in taken {
+            threatens = true;
+            own.iter()
+                .zip(&mut counts)
+                .filter(|&(&of, _)| of == *town)
+                .for_each(|(_, count)| *count = count.wrapping_add(1));
         }
         if threatens {
-            threats.push((hero.id, threat));
+            threats.push((enemy.on_map.id, threat));
         }
     }
     let _ = h3_kernel::order::sort_by_unique_key(&mut threats, |&(hero, _)| hero);
@@ -226,7 +285,7 @@ struct Entry {
 }
 
 /// A count as the original's 16-bit fields hold it.
-fn short(count: u16) -> i16 {
+pub(super) fn short(count: u16) -> i16 {
     i16::from_ne_bytes(count.to_ne_bytes())
 }
 
@@ -581,4 +640,4 @@ pub(super) fn hero_values(state: &GameState, rules: &GameRuleset, hero: Fighter<
 type Casters = (Vec<(HeroId, HeroValues)>, Vec<(HeroId, CasterRecord)>);
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -370,8 +370,8 @@ epic   = "E25"
 
 [[stub]]
 id     = "AI-STUB-3"
-where  = "crates/h3-game/src/computer/turn.rs::middle"
-reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001): the turn's middle is a frame only. ai_turn_middle 0x428DD0 (survey section 1.5: the income, the recruit reserve less the day's income, both threat folds again, the build loop, the hire, the weights again, the allies' shares) only sets the turn's flag again: increment 3 (the towns)"
+where  = "crates/h3-game/src/computer/turn.rs::fold"
+reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001; the middle's start since T3b, CPU-TWN-006): ai_turn_middle 0x428DD0 (survey section 1.5) lowers the recruit reserve by the day's income and folds the enemies' reach twice (the defence recruits, the threats); its rest, the build loop (T3c), the hire, the weights again and the allies' shares (T3d), is not ported: after the folds the turn's flag is set again and the second pass begins"
 epic   = "E31"
 
 [[stub]]
@@ -409,12 +409,6 @@ id     = "AI-STUB-10"
 where  = "crates/h3-game/src/computer/start.rs::record"
 reason = "The original's computer player (E31 T2d): the turn start's Eye value (the record's +0x04, ai_eyes_value 0x429910: the scouting value ai_vision_area_value 0x432220 of radius 10 around every Eye of the Magi's entrance, explored or not; 1 000 000 with the turn's flag and a sum above 0) is 0: the engine has no Eye of the Magi (E08 left the information objects out, its decision 394). The vision circle and its 75 class values (ai_vision_area_value, ai_class_scout_values 0x6925AC) are built since T2h (CPU-OBJ-012, h3_game::computer::vision), read by the object value for the Redwood Observatory and the Pillar of Fire. Since T2j the walk's reveal recomputes it (ai_eyes_value_refresh 0x429AB0 after a walk revealed its unexplored destination, 0x526A2B; walk.rs::Walk::reveal): 0 alike. Lifted when the adventure lane builds the Eyes"
 epic   = "E08"
-
-[[stub]]
-id     = "AI-STUB-12"
-where  = "crates/h3-game/src/computer/start.rs::record"
-reason = "The original's computer player (E31 T2d): the defence fold of the turn's start and middle (ai_enemy_reach_fold 0x4280E0 with ai_town_defence_vtable 0x63B67C, ai_town_defence_recruit 0x428580) buys a threatened town's available creatures into its garrison with the player's resources (ai_army_plan_run 0x42D690; survey sections 2.4, 3.3, the asymmetry of section 2.5 (3)); not ported: the policy's commands for it and the army plans come with increment 3 (the towns) and T2g. Its threats are the threat fold's (CPU-STA-004)"
-epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-15"
@@ -512,4 +506,10 @@ epic   = "E31"
 id     = "AI-STUB-29"
 where  = "crates/h3-game/src/computer/armies/run.rs::Run::put"
 reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar is compared with the human's recruit by T3e, its caller (a rule row if it matters; E31)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-30"
+where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
+reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
 epic   = "E31"

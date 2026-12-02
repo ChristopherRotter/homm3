@@ -41,6 +41,7 @@ use super::memory::Reader;
 use crate::GameRuleset;
 
 pub(super) mod arrange;
+pub(super) mod join;
 pub(super) mod run;
 #[cfg(test)]
 mod tests;
@@ -226,6 +227,11 @@ pub(super) fn alliance_factions(rules: &GameRuleset) -> Vec<FactionId> {
         .flatten()
         .copied()
         .collect()
+}
+
+/// The factions an army plan joins (its +8 flag): the Alliance's `factions` when `on`, else none.
+pub(super) fn joined(factions: &[FactionId], on: bool) -> &[FactionId] {
+    if on { factions } else { &[] }
 }
 
 /// An offer of a plan (`ai_army_offer`, 12 bytes): a creature, its count (an `i16`) and whether

@@ -99,8 +99,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   opens one answers and closes it itself. Its army steps (`Move`, `Split`, `Dismiss`) are asked
   of `legal_management`/`legal_town_management` before they are given; one the engine would
   refuse ends the errand (AI-STUB-28), never a command `apply` refuses. A caller starts one as
-  `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command (the
-  constructors are `expect(dead_code)` until then; T3b's defence recruits are the first).
+  `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command (`Site::Visit` and
+  the formation stay `expect(dead_code)` until T3e).
+- **The reach folds** (E31 T3b, `computer/defence.rs`, CPU-TWN-006): `Pass::Start` and
+  `Pass::Middle` run the defence fold before the threat fold, on one set of searches kept in the
+  memory's `Fold` (the recruits change nothing a search reads). Until the start's fold ends,
+  `Turn::record` is the last turn's (an empty memory's: zeros, the rate's row 1), which the runs'
+  trades read and write as the original's record; `start::recorded` replaces it after. The middle
+  searches again: a change to the search counts twice a turn. `start::record` is the tests' (no
+  recruit). A fold test needs a threatened town whose run gains (the start records' fixture: the
+  imp worth 70 000); the town fixtures' creatures are worth 0, so their runs buy nothing.
+- **The join without room** (E31 T3b, `computer/armies/join.rs`, CPU-ARM-008): `choose` asks
+  `turn::join` before the default answer for an open army dialog that is not a Leave Guards one;
+  its errand's last step is the dialog's `Close` (an errand refused falls back to the default).
+  The computer's `Army` has the original's seven slots: test a join on a seven-slot fixture
+  (`objects::tests::rules`), never the town fixtures' two (their slots 2 to 6 look free).
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the

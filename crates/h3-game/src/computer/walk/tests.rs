@@ -83,6 +83,7 @@ fn turn() -> Turn {
         spent: Vec::new(),
         walk: None,
         errand: None,
+        fold: None,
     }
 }
 
@@ -473,7 +474,7 @@ fn red_turn(
 
 /// The turn `memory` holds for day 1.
 fn frame(memory: &mut Memory) -> Turn {
-    memory.turn_of(1, || panic!("no turn"), |_| true).0.clone()
+    memory.turn_of(1, |_| panic!("no turn"), |_| true).0.clone()
 }
 
 // covers: CPU-WLK-001, CPU-WLK-003, CPU-WLK-008, CPU-WLK-010, CPU-WLK-011, CPU-TRN-004
@@ -514,7 +515,7 @@ fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its
     );
     // The passes' ends dropped the selection (CPU-WLK-010).
     assert_eq!(last.selected, None);
-    let (_, plans) = memory.turn_of(1, || panic!("no turn"), |_| true);
+    let (_, plans) = memory.turn_of(1, |_| panic!("no turn"), |_| true);
     assert_eq!(plans.get(HERO), None);
 }
 
@@ -1484,7 +1485,7 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
 /// A memory holding `turn` for day 1.
 fn holding(turn: Turn) -> Memory {
     let mut memory = Memory::new();
-    let _ = memory.turn_of(1, || turn, |_| true);
+    let _ = memory.turn_of(1, |_| turn, |_| true);
     memory
 }
 
@@ -1605,19 +1606,19 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end: the plans' count (4), the errand's tag (5), the phase (6), the marks (15),
-    // the reveal's tag (26), the score (4), the must-go (31), near (32), the cost and value (8),
-    // the destination's tag (41), the budget (4), the first step's flag (46); a move's last (7)
-    // and ending (6).
+    // From the end: the plans' count (4), the fold's tag (5), the errand's tag (6), the phase
+    // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
+    // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
+    // a move's last (8) and ending (7).
     let edits: [(&[u8], usize, u8); 8] = [
-        (&node, 6, 6),
-        (&moved, 6, 3),
-        (&moved, 7, 2),
-        (&node, 26, 2),
-        (&node, 31, 2),
+        (&node, 7, 6),
+        (&moved, 7, 3),
+        (&moved, 8, 2),
+        (&node, 27, 2),
         (&node, 32, 2),
-        (&node, 41, 2),
-        (&node, 46, 2),
+        (&node, 33, 2),
+        (&node, 42, 2),
+        (&node, 47, 2),
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();

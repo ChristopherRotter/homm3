@@ -13,8 +13,10 @@
 //! Every command is one `apply` accepts for the player (ADR-0030 point 3): a batch is computed so
 //! that it is, and an army command (a move, a split, a dismissal) is asked of the engine's legal
 //! listings before it is given (a merge past a stack's most, a hero's last stack): one the engine
-//! refuses is dropped with the rest of the errand. Nothing in a turn starts an errand before E31
-//! T3b (the defence recruits), T3c (the build choice's payment), T3d and T3e (the visit).
+//! refuses is dropped with the rest of the errand. Since E31 T3b the defence recruits start runs
+//! (`super::defence`, CPU-TWN-006) and an open army dialog starts a join without room
+//! (`super::armies::join`, CPU-ARM-008); T3c (the build choice's payment), T3d and T3e (the
+//! visit) start the others.
 
 use alloc::vec::Vec;
 
@@ -24,6 +26,7 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{BuildingId, TownCommand};
 
 use super::armies::arrange::Formation;
+use super::armies::join::Join;
 use super::armies::run::Run;
 use super::memory::{Reader, write_count};
 use super::start::Record;
@@ -61,14 +64,12 @@ pub(super) enum Routine {
     Run(Run),
     /// A hero's formation (`ai_army_arrange` 0x42D8E0; CPU-ARM-007).
     Formation(Formation),
+    /// A join without room (`ai_join_without_room` 0x52BC60; CPU-ARM-008).
+    Join(Join),
 }
 
 impl Errand {
     /// An errand of `routine` with no command waiting.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "no caller before E31 T3b: the defence recruits")
-    )]
     pub(super) const fn of(routine: Routine) -> Self {
         Self {
             queue: Vec::new(),
@@ -96,6 +97,7 @@ impl Errand {
                 Routine::Payment(payment) => payment.next(ctx, &mut self.queue),
                 Routine::Run(run) => run.next(ctx, &mut self.queue),
                 Routine::Formation(formation) => formation.next(ctx, &mut self.queue),
+                Routine::Join(join) => join.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -104,8 +106,9 @@ impl Errand {
     }
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
-    /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation)
-    /// and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`).
+    /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
+    /// 3 a join) and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`,
+    /// `Join::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -122,6 +125,10 @@ impl Errand {
                 out.push(2);
                 formation.encode(out);
             }
+            Routine::Join(join) => {
+                out.push(3);
+                join.encode(out);
+            }
         }
     }
 
@@ -136,20 +143,23 @@ impl Errand {
             [0] => Routine::Payment(Payment::decode(reader)?),
             [1] => Routine::Run(Run::decode(reader)?),
             [2] => Routine::Formation(Formation::decode(reader)?),
+            [3] => Routine::Join(Join::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })
     }
 }
 
-/// An army of the town screen's two bars an errand's command names: a hero's (a visitor's or a
-/// garrison hero's) or a town's garrison.
+/// An army an errand's command names: of the town screen's two bars a hero's (a visitor's or a
+/// garrison hero's) or a town's garrison; the open army dialog's group.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Bar {
     /// A hero's army.
     Hero(HeroId),
     /// A town's garrison, no hero holding it.
     Garrison(TownId),
+    /// The open army dialog's group (`ArmyRef::Group`).
+    Group,
 }
 
 /// A slot of a [`Bar`].
@@ -162,29 +172,33 @@ impl At {
         let army = match self.0 {
             Bar::Hero(hero) => ArmyRef::Hero(hero),
             Bar::Garrison(town) => ArmyRef::Garrison(town),
+            Bar::Group => ArmyRef::Group,
         };
         ArmySlot { army, slot: self.1 }
     }
 
-    /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison) and id
-    /// (u16), then the slot (u8).
+    /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison, 2 the
+    /// group) and a hero's or a garrison's id (u16), then the slot (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let (tag, id) = match self.0 {
-            Bar::Hero(hero) => (0, hero.raw()),
-            Bar::Garrison(town) => (1, town.raw()),
+            Bar::Hero(hero) => (0, Some(hero.raw())),
+            Bar::Garrison(town) => (1, Some(town.raw())),
+            Bar::Group => (2, None),
         };
         out.push(tag);
-        out.extend_from_slice(&id.to_le_bytes());
+        id.iter()
+            .for_each(|id| out.extend_from_slice(&id.to_le_bytes()));
         out.push(self.1);
     }
 
     /// The slot [`Self::encode`] wrote.
     fn decode(reader: &mut Reader<'_>) -> Option<Self> {
         let [tag] = reader.take()?;
-        let id = u16::from_le_bytes(reader.take()?);
+        let mut id = || reader.take().map(u16::from_le_bytes);
         let bar = match tag {
-            0 => Bar::Hero(HeroId::new(id)),
-            1 => Bar::Garrison(TownId::new(id)),
+            0 => Bar::Hero(HeroId::new(id()?)),
+            1 => Bar::Garrison(TownId::new(id()?)),
+            2 => Bar::Group,
             _ => return None,
         };
         let [slot] = reader.take()?;
@@ -216,6 +230,8 @@ pub(super) enum Step {
     Split(At, At, u32),
     /// Dismisses a stack (`ArmyCommand::Dismiss`).
     Dismiss(At),
+    /// Closes the open army dialog (`Answer::Close`), losing what its group holds.
+    CloseDialog,
 }
 
 impl Step {
@@ -245,13 +261,14 @@ impl Step {
                 count,
             }),
             Self::Dismiss(at) => army(ArmyCommand::Dismiss { at: at.slot() }),
+            Self::CloseDialog => GameCommand::Answer(Answer::Close),
         }
     }
 
     /// Whether the engine takes the step now: an army command as its legal listings list it (a
-    /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero,
-    /// `legal_town_management` of a garrison; a split by its range, `split_range`); any other step
-    /// as its batch computed it.
+    /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero or
+    /// of the open army dialog's hero for its group, `legal_town_management` of a garrison; a
+    /// split by its range, `split_range`); any other step as its batch computed it.
     fn accepted(self, ctx: &Ctx<'_>) -> bool {
         let actor = Actor::Player(ctx.player);
         let (state, rules) = (ctx.state, ctx.rules);
@@ -273,6 +290,11 @@ impl Step {
         let listed = match from.0 {
             Bar::Hero(hero) => legal_management(state, rules, actor, hero),
             Bar::Garrison(town) => legal_town_management(state, rules, actor, town),
+            Bar::Group => state
+                .army_dialog(ctx.player)
+                .map_or(Vec::new(), |(hero, _)| {
+                    legal_management(state, rules, actor, hero)
+                }),
         };
         listed.contains(&Manage::Army(command))
     }
@@ -292,6 +314,7 @@ impl Step {
             Self::Move(..) => 7,
             Self::Split(..) => 8,
             Self::Dismiss(_) => 9,
+            Self::CloseDialog => 10,
         };
         out.push(tag);
         match self {
@@ -319,7 +342,7 @@ impl Step {
                 out.extend_from_slice(&count.to_le_bytes());
             }
             Self::Dismiss(at) => at.encode(out),
-            Self::Leave | Self::Close => {}
+            Self::Leave | Self::Close | Self::CloseDialog => {}
         }
     }
 
@@ -354,6 +377,7 @@ impl Step {
             7 => Self::Move(At::decode(reader)?, At::decode(reader)?),
             8 => Self::Split(At::decode(reader)?, At::decode(reader)?, reader.word()?),
             9 => Self::Dismiss(At::decode(reader)?),
+            10 => Self::CloseDialog,
             _ => return None,
         };
         Some(step)
