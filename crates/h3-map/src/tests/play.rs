@@ -12860,9 +12860,10 @@ fn check_dwelling_battle_end(
 /// level): no hero's level is above its experience's, nor its experience above the bound (the
 /// threshold after the highest level, less one) or the scenario's level limit's threshold (or its
 /// own level's, if higher); a hero has a pending level only while a level-up of its owner is open
-/// for it, of the level after its own. At most one level-up is open, its hero on the map or (E09
-/// T29b) in a town's garrison, and the game waits for its owner (ADR-0017 point 6) and for no one
-/// else.
+/// for it, of the level after its own, or (E09 T67c) waits behind the open one (GAM-DEC-002: a
+/// build's garrison hero's, then its visitor's, TWN-ONC-001). One level-up shows, its hero on the
+/// map or (E09 T29b) in a town's garrison, and the game waits for its owner (ADR-0017 point 6) and
+/// for no one else.
 fn check_progression(rules: &GameRuleset, state: &GameState) -> Result<(), TestCaseError> {
     // E10 T4: the end drops an open level-up (GAM-END-007), its hero's level left pending.
     if state.is_over() {
@@ -12882,15 +12883,17 @@ fn check_progression(rules: &GameRuleset, state: &GameState) -> Result<(), TestC
     for player in (0..state.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         prop_assert!(Some(player) == waiting || state.level_up(player).is_none());
     }
-    if let Some(view) = open {
-        // E09 T29b: or a garrison hero's, which wins its siege's defence (TWN-SIE-001 amended;
-        // the plans' `Step::Town` enters the garrisons since T29b).
-        let adventure = state.adventure();
-        let owner = adventure.hero(view.hero).map(|h| h.owner).or_else(|| {
+    // E09 T29b: a hero's owner, on the map or in a town's garrison, which wins its siege's
+    // defence (TWN-SIE-001 amended; the plans' `Step::Town` enters the garrisons since T29b).
+    let adventure = state.adventure();
+    let owner = |hero: HeroId| {
+        adventure.hero(hero).map(|h| h.owner).or_else(|| {
             let mut held = adventure.town_heroes().iter().map(|(_, h)| h);
-            held.find(|h| h.id == view.hero).map(|h| h.owner)
-        });
-        prop_assert_eq!(owner, waiting, "{:?}", view);
+            held.find(|h| h.id == hero).map(|h| h.owner)
+        })
+    };
+    if let Some(view) = open {
+        prop_assert_eq!(owner(view.hero), waiting, "{:?}", view);
     }
     for (index, details) in state.heroes().iter().enumerate() {
         let id = HeroId::new(u16::try_from(index).unwrap());
@@ -12914,6 +12917,10 @@ fn check_progression(rules: &GameRuleset, state: &GameState) -> Result<(), TestC
             Some(view) => {
                 prop_assert!(reached > level, "{:?} without a pending level", view);
                 prop_assert_eq!(view.level, level + 1);
+            }
+            // E09 T67c: its level-up waits behind its owner's shown one.
+            None if open.is_some() && reached > level => {
+                prop_assert_eq!(owner(id), waiting, "{:?}: a pending level", id);
             }
             None => prop_assert_eq!(
                 reached,

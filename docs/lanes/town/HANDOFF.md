@@ -8,15 +8,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   design notes Parts A to H). **Increment 7** (the buildings for heroes and the map with the
   town's creature upgrade) refined at T61 (`TWN-Q38`), surveyed at T62, designed at T63 (Part I
   §121 to §140), batch TWN-7 at T64, its drafts applied at T65 (`QuirkFlag(73)`), the town part
-  v11 at T66, T67a the visit (TWN-ONC-001, TWN-STB-001), **T67b** T-29's refusal and fallback
-  (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie (decision 259). **Next T67c** (the view
-  oracle's second level-up of one player in one command, T67a's: CI red by chance, `QUEUE.md`), then
-  T68 (the Treasury, the Pond, the Lighthouse) to T72 (design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  v11 at T66, T67a the visit (TWN-ONC-001, TWN-STB-001), T67b T-29's refusal and fallback
+  (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie, **T67c** the view oracles' waiting
+  level-ups (decision 260: T68 in three). **Next T68a** (the Treasury), then T68b (the Pond), T68c
+  (the Lighthouse), T69 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T67b's **#1317** (`town/e09-t67b`, `cross-lane`): watch it until it merges;
-  its first CI run met T67c's seed in the coverage job (every other job green).
+- **Open pull requests:** T67c's (`town/e09-t67c`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -30,7 +29,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans town state v5,
   adventure state v32, encoding v27 (design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 260; quirks `TWN-QUIRK-26` (`-24`'s flag
+- **Ids** (next): questions `TWN-Q42`; decisions 261; quirks `TWN-QUIRK-26` (`-24`'s flag
   registered, its ledger entry T68's; `-25` entered by T67b); stubs `TWN-STUB-23`; experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
@@ -42,6 +41,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-02 — T67c (and T68a in progress): the view oracles' waiting level-ups
+
+Baseline 1efb6f4 (#1317 merged; CI green; the setup's light gates passed). 17 files staged from the
+PC at the start. Decision 260 (T67c, then T68 in three; T68a this session, its own PR stacked on
+T67c's). T67c: `check_told` keeps each viewer's level-ups waiting behind its shown decision across
+commands, `check_progression` passes a waiting one; the seed added. No sub-agents. **In progress:**
+T68a on `town/e09-t68a` (from `town/e09-t67c`).
 
 ### 2026-12-02 — T67b: T-29's refusal and fallback, the Thieves' Guild's tie
 
@@ -59,12 +66,3 @@ T67a now). Built: `town::buildings` (the Vortex, the Stables, the building visit
 in turn) at the visit's end, `Open`, a build and a hire; the opening listed for them; E08's marks.
 TWN-ONC-001, TWN-STB-001 `verified`. The plans' three oracles taught (a trap); two builds goldens
 re-hashed; `legal-towns-36` and `day-start-guild-36` re-baselined. No sub-agents.
-
-### 2026-12-01 — T66: the town part v11 with the original ids
-
-Baseline 92031b6 (#1294 merged; the setup's baseline passed fmt to test, then stopped for the
-build; CI's run on 92031b6 for the rest). Six files staged from the PC (the executable, the four
-LODs, the two tars). Decisions 256 (T66 whole, one PR) and 257 (the AI lane's original building
-ids folded in). Built: increment 7's eight roles, the Pond's parameters, `original_id`, the
-checks, part v11; the synthetic pack by hand, the three original packs harvested; the 143
-goldens' town hash line moved. TWN-HBL-001 `verified`. No sub-agents.
