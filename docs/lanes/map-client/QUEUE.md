@@ -40,10 +40,48 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 - **Acceptance:** the exit (the epic's M5); the user's checkpoint.
 - **Depends on:** T7b (done). **Status:** kept whole by the user at its start (2026-12-01), its
   checkpoint after the client lane's "Begin calls play" (merged, #1298). The box, the six
-  reviewers and their fixes **done** 2026-12-02 (the log's "M5 T8", design §5.40; T8's pull
-  request). **Next:** the user's checkpoint: the review list (the epic's "M5's", T5 to T8's items
-  added) and the hand test from the shell's Begin (the kit `clients/out/win/m5/`, its sheet
-  `m5-notes.txt`), then M5 archived with its list and the README's E24 row (a `shared/` PR).
+  reviewers and their fixes **done** 2026-12-02 (the log's "M5 T8", design §5.40; #1308). **The
+  checkpoint** 2026-12-02 (the log's "M5 T8's checkpoint"): the kit in the user's
+  `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
+  hand test's findings cut into T9a to T9c by the user; the review list read (the log). **Next:**
+  T9a; M5 archived after T9 and a second hand test of its fixes.
+
+### E24 M5 T9a — the hand test's blockers (the user's group A)
+
+- **Scope:** (1) a key or a click during a walk ended play from the shell on Windows (the shell's
+  `shell.stub.play-refused` over the main menu; not reproduced under Xvfb in `h3-map-view play` or
+  the shell with a click, a double click, Space or an arrow during a walk: the user asked for
+  `m5.txt`'s `h3-client shell: play refused the game:` line); (2) `MCL-STUB-18` lifted: a random
+  monster revealed mid-view drawn as what it became (the user saw "MON 3" placeholders on every
+  monster walked toward): the painter's monster shapes and an overlay of the reveal's
+  `became` laid over the map's objects (the draw, the mouse-over's class), as `Owners` is.
+- **Not here:** the walk's stop and the step-by-step reveal (MCL-Q87, MCL-Q39: the adventure and
+  server lanes'; `MCL-STUB-24` meanwhile).
+- **Acceptance:** (1) found and fixed with a test, or stubbed with the user; (2) a walk toward a
+  random monster on Judgement Day shows its creature under Xvfb; `check.sh`; a kit for the user.
+- **Depends on:** T8's checkpoint. **Status:** queued.
+
+### E24 M5 T9b — the hand-over, the sounds and the review's changes (the user's group B)
+
+- **Scope:** the hand test's notes (`m5-notes.txt`, parts 1, 4, 5), each read in the original
+  where the reading is missing: after the hand-over box's OK the map stays covered until the new
+  week's sound ends (the original starts the turn at once: design §5.31's wait for the cover's
+  sound); the new week's sound played twice, and again when the selection switches between hero
+  and town; the step sound looping while a box at a walk's end is open (a chest), the chest's
+  sound; System Options stopping the music at once (the client lane's dialog or play's); a
+  single scenario's first day without the new day's or week's sound, and whether the original
+  lowers the music under it; the Move Reminder asked with no points left (`next_hero`'s
+  `movable`). From the review list (the user, 2026-12-02): `MCL-STUB-19` lifted (a defending
+  human's level-up after a two humans' battle asked of that human); Auto Combat's fallback for a
+  refused choice Defend, never a retreat or a surrender (the original has no such case).
+- **Depends on:** T9a. **Status:** queued.
+
+### E24 M5 T9c — the map's facts left (the user's group C)
+
+- **Scope:** `MCL-STUB-17` (the Idol of Fortune's and the like's boxes; the user saw nothing at
+  an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red path past
+  today's reach to the adventure lane (MCL-Q88).
+- **Depends on:** T9b. **Status:** queued.
 
 ## Inbox
 

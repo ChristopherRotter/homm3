@@ -233,9 +233,12 @@ clock and the battles as the original's.
   "Begin calls play", merged 2026-12-01 as #1298): the reviewers and their fixes **done**
   2026-12-02 (the log's "M5 T8", design §5.40: T7b's missing cover box fixed, six reviewers, 50
   findings fixed or stubbed by six fixers, `MCL-STUB-19` to `-23`, MCL-Q86; `MCL-STUB-13`,
-  `-17`, `-18` narrowed); **next:** the user's checkpoint (the review list and the hand test from
-  the shell's Begin, the kit in `clients/out/win/m5/`), then M5 archived. A task that grows is cut
-  at a seam agreed with the user.
+  `-17`, `-18` narrowed); the checkpoint 2026-12-02 (the log's "M5 T8's checkpoint": the kit rebuilt and
+  put on the user's machine, the shell's map folder fixed, the hand test's findings cut by the
+  user into T9a to T9c, the review list read: MCL-Q87, MCL-Q88, `MCL-STUB-24`); T9, the hand
+  test's fixes (cut by the user: T9a the blockers, T9b the hand-over and sounds with the review's
+  two changes, T9c the facts left; the queue has each); then a second hand test and M5 archived.
+  A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
   script and in the window by hand, every command the engine's; no rules table or map text read
