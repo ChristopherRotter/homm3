@@ -31,6 +31,14 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
+  **in your paths, for your review; nothing to do**): `town/pool.rs` gained a read-only
+  `GameState::away_hero(hero_type)` (its `AwayHero` alias: the away record's army, formation,
+  tactics flag, points and day's maximum), which the computer player's hire reads for a tavern
+  offer's prospects (CPU-TWN-014); no state, hash or encoding moved. The computer hires through
+  `TownCommand::Hire` (and a missing Tavern's `TownCommand::Build` first) and gives its allies
+  resources through the market window's transfer (ADV-MKT-004), both your rules as they stand.
+
 - 2026-12-02 (the ai lane, E31 T3c, `ai/e31-t3c`; **yours when you place it; nothing urgent**):
   a computer-only team builds in a town every second day below Hard (`E09-construction.md` §3:
   `town_build_effects` sets the town's +0x2 to 2 when the difficulty is below 2 and the owner's
