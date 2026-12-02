@@ -397,6 +397,14 @@ no frame past the black's: begin an in-play clip at the black or later (`step` t
   bar or picture takes a `Draw::Darken` of its own (the load's duration bar, design §42.1). A
   control the original leaves "not enabled" (bit 2 cleared: a single player's handicap, a load's)
   is drawn up, not disabled.
+- **A verdict's count is unmasked; two arrows alike** (E27 M5 T2b1): `drawn`'s "not the
+  original's: N pixels in [box]" counts every pixel that differs from the original's run frame,
+  masked or not, so a masked in-play shot reads thousands of pixels when only its cursor is off:
+  compare the two frames with the shot's masks (`h3shell.shot_masks`) before reading a count. A
+  cursor off in a few low bits of its colours is another DEF over the same shape: `crdeflt.def`
+  and `cradvntr.def` frame 0 are near alike; draw each DEF's frame at the point and see which
+  matches. And a `thiscall`'s arguments are pushed right to left: `push 1; push 0; call
+  mouse_set_cursor` is `(0, 1)` (design §4.1 read it (0, 0): CLT-Q182).
 - **A flag a path tests, read in one function** (E27 M3 T1b2): grep every write of it before
   building or capturing the path (`scripts/exe.py grep '\+ 0x1864\]'`): design §3.3's first
   showing with GENRLTXT 503 was a network game's alone, the constructor setting the flag (a

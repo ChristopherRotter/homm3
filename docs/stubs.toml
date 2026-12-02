@@ -189,8 +189,14 @@ epic   = "E16"
 #
 # [[stub]]
 # id     = "CLT-STUB-17"
-# where  = "clients/crates/h3-client/src/in_play.rs::InPlay::notice"
-# reason = "The dialogs play hosts over its running map (E27 M5 T1b, decision 79: play's Dialogs trait, the System Options button and its hotkey O) are each a notice in the client's words in the viewing player's colours, its OK back to the map: the system options dialog (design section 4.1, 4.2) is not built, so neither its Load, Main Menu, Restart and Quit (their questions, play's ends) nor its Save (Save's scenario screen over play, section 3.6, 4.4) is reachable by hand. Lifted at E27 M5 T2b (the dialog) and T4 (Save's screen); play's side (the trait, its ends, the save's game) is built"
+# where  = "clients/crates/h3-client/src/in_play.rs::InPlay::save"
+# reason = "Save's scenario screen over play (E27 design section 3.6, 4.4), which the system options' Save opens (E27 M5 T1b, decision 79: play's Dialogs trait), is a notice in the client's words in the viewing player's colours, its OK back to the map. Narrowed at E27 M5 T2b1 (the system options built); lifted at T4 (Save's screen); play's side (the trait, the save's game) is built"
+# epic   = "E27"
+#
+# [[stub]]
+# id     = "CLT-STUB-18"
+# where  = "clients/crates/h3-client/src/in_play.rs::SystemOptions::input"
+# reason = "The system options' Load, Main Menu, Quit and Restart (E27 design section 4.2, 4.3: GENRLTXT 579, Restart's 68 inside the dialog, CLT-Q98; play's ends) show the client's notice over the dialog, its OK back to it, and end nothing (E27 M5 T2b1). Lifted at E27 M5 T3; play's ends (End::Load, MainMenu, Restart, Quit) are built"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---

@@ -81,6 +81,25 @@ whole by the user, a monster's word folded in) done 2026-12-02.
   snapshot's); a hero by its type, a goal's monster by nothing. The end messages' values (E27
   §5.2) from it once T10b1 tells the end's reasons.
 
+- 2026-12-02 (the client lane, E27 M5 T2b1, `client/e27-m5-t2b1`, label `cross-lane`; **for your
+  review: built in your play's dialog host and timeline**, CLT-Q182 (b), E27 decision 93): (1)
+  over a hosted dialog `dialogs::arrow` draws the adventure cursor's arrow (`CURSOR_TYPE` frame 0:
+  `system_options_open`'s `mouse_set_cursor(0, 1)` 0x41AC38; E27 design §4.1 had read (0, 0)),
+  the default cursor's while a message box shows over the dialog (the new provided
+  `Dialog::boxed`; the hardware cursor stays the dialog's, *provisional*); (2) at a hosted
+  dialog's close `window.rs` tells the timeline the close's millisecond and the mouse's point
+  (`Hosted::closes`, `Loop::close_dialog(t, closing)`, `Replay::close_dialog` running again from
+  it), and the loop's run at that millisecond draws the lists (the status bar's hint hidden in
+  the original's profile, your MCL-Q22's fix in the client's) with the adventure arrow at the
+  point, no mouse-over (`Loop::dialog_gone`); the mouse is still given again at the next pass
+  (`mouse_again`, as before). Measured against `opt-rows` and `opt-bars` (`docs/epics/E27-log.md`,
+  "M5 T2b1"): 58 of 58 exact; nothing else of `drawn` over the four groups that reach play moved.
+  **Also seen (not ours):** with the installation staged, `script::tests::judgement_day_s_game_
+  plays_to_day_8_and_is_the_engine_s_replay` fails on `master` since #1330 (game state hash v44):
+  the final hash is now `0x0aea_129a_99ff_5b5d` for the pinned `0x4848_a783_8135_40f6` (128
+  commands, day 8 unchanged); CI skips it (no installation). Your TRAPS' "A game by hand": the
+  window file run again.
+
 - 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
   review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives
   each play view's start the lent window's pointer (`h3_sdl::Window::pointer`, new in `h3-sdl`:

@@ -168,18 +168,18 @@ fn the_window_s_close_quits_and_nothing_follows_the_dialog_s_close() {
     }
     let mut bare = Bare;
     bare.tick(3);
-    assert!(!bare.types() && bare.closed().is_none());
+    assert!(!bare.types() && !bare.boxed() && bare.closed().is_none());
     assert!(probe.ticks.is_empty());
 }
 
 #[test]
-fn the_dialog_s_cursor_is_the_default_arrow_and_the_settings_a_first_run_s() {
-    let arrow = arrow([3, 4]);
-    assert_eq!(
-        (arrow.kind, arrow.frame, arrow.at),
-        (DEFAULT_CURSOR, 0, [3, 4])
-    );
-    assert!(arrow.shown);
+fn the_dialog_s_cursor_is_the_adventure_arrow_and_the_settings_a_first_run_s() {
+    // E27 M5 T2b1 (CLT-Q182 (b)): the adventure cursor's arrow over the dialog, the default
+    // cursor's under a box over it.
+    let over = arrow([3, 4], false);
+    assert_eq!((over.kind, over.frame, over.at), (CURSOR_TYPE, 0, [3, 4]));
+    assert!(over.shown);
+    assert_eq!(arrow([3, 4], true).kind, DEFAULT_CURSOR);
     // §4.5's first run.
     let first = Settings::default();
     assert_eq!(

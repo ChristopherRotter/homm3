@@ -8,8 +8,7 @@ Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-
 
 Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
 
-- **T7b** — the writer's gaps closed in `h3_map::writer` and `writer/town.rs` (`cross-lane`, the user's consent, decision 32): survey §3.3.3's final list (T7a: nine, the seventh with the owner, 8 and 9 new). Status: `ready` (T7a done 2026-12-02).
-- **T7c** — `h3_map::generated` (a `shared/` change for the edge `h3-map → h3-rmg` and the paths): the uncompressed `.h3m` equal on 25 of 25. Status: after T7b.
+- **T7c** — `h3_map::generated` (a `shared/` change for the edge `h3-map → h3-rmg` and the paths): the uncompressed `.h3m` equal on 25 of 25. Status: `ready` (T7b done 2026-12-02).
 - **T7d** — a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23). Status: after T7c.
 - **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark). Status: after T7d.
 - **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: after T7e.

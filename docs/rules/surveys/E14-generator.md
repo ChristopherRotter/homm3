@@ -3265,6 +3265,11 @@ then 300, port-only choices of the three formats in both profiles; 423 and 323 m
    0. Unreachable in AB's and SoD's tables (no such zone has Ownership; §2.5); as read below
    position 8, refused past 7 by the port (decision 33).
 
+**Closed at T7b** (2026-12-02, `cross-lane`; the log's `## T7b`): items 1-5 and 7-9 through
+`writer::Layout` and `write_laid_out` (`order` with `Slot`'s identifiers, `templates`, `rewards`,
+`banned_artifacts`, `main_towns`, `unused_towns`; the default layout writes the old bytes), item 6
+through `Format::Ab` and the RoE and AB layouts (towns, main towns and extra objects in RoE).
+
 Not the writer's, the port's data (T7c): the decoration flag (+0xC) is not in the packs (`rmg.toml`
 holds the classes' +0x0, +0x1, +0x2 and +0x8); the header's main towns and allowed towns per
 colour (the colour loop, §2.5) beyond the teams' draw's bools (`Colours`).

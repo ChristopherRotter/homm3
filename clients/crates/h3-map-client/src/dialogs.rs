@@ -13,10 +13,12 @@
 //!   (`h3_map_view::timeline::Loop::dialog_asked`, in play with a host that takes dialogs:
 //!   `h3_map_view::reach::Hosted::dialogs`); the map's clock runs on under the dialog (the
 //!   original's `system_options_proc` calls `adventure_tick` first, design §4.2), its frames and
-//!   its sound's cues as they come, the dialog drawn over each, the default cursor's arrow at the
-//!   mouse (`system_options_open`: `mouse_set_cursor(0, 0)`, §4.1); every input the dialog's
+//!   its sound's cues as they come, the dialog drawn over each, the adventure cursor's arrow at
+//!   the mouse (`system_options_open`: `mouse_set_cursor(0, 1)`, §4.1 corrected at E27 M5 T2b1);
+//!   every input the dialog's
 //!   until it closes; the window closed quits play. The map takes no input meanwhile; the host
-//!   tells the timeline the dialog closed (`Replay::close_dialog`) and gives the mouse's point
+//!   tells the timeline the dialog closed (`Replay::close_dialog`: at the close's millisecond the
+//!   screen drawn whole, the arrow at the mouse's point; E27 M5 T2b1) and gives the mouse's point
 //!   again.
 //! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
 //!   and its expiry is seen once the dialog closed (the original's not read); the map's key
@@ -24,7 +26,7 @@
 //!   (no partial upload).
 
 use h3_map_view::replay::{Change, Replay};
-use h3_map_view::timeline::{Cursor, DEFAULT_CURSOR};
+use h3_map_view::timeline::{CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, KeyScan, Window};
 use h3_ui::clock::Clock;
@@ -143,6 +145,13 @@ pub trait Dialog {
         false
     }
 
+    /// Whether a message box shows over it (E27 M5 T2b1: the system options' no-sound box, a
+    /// question): the drawn arrow the default cursor's then ([`arrow`]; *provisional*: the
+    /// hardware cursor stays the dialog's). None by default.
+    fn boxed(&self) -> bool {
+        false
+    }
+
     /// How it closed; none while it shows.
     fn closed(&self) -> Option<Closed>;
 }
@@ -258,11 +267,16 @@ pub(crate) fn take(
     taken
 }
 
-/// The default cursor's arrow at `at` (`mouse_set_cursor(0, 0)`, E27 design §4.1).
+/// The arrow at `at` over a hosted dialog (E27 M5 T2b1, CLT-Q182 (b)): the adventure cursor's
+/// (`system_options_open`'s `mouse_set_cursor(0, 1)` 0x41AC38: frame 0 of the type 1,
+/// `cradvntr.def`; design §4.1's reading `(0, 0)` corrected, the recordings' arrow), the default
+/// cursor's while a message box shows over the dialog (`boxed`: `message_box`'s
+/// `mouse_set_cursor(0, 0)` 0x4F74AC, the old cursor back at the box's close; `opt-bars`' no-sound
+/// box).
 #[must_use]
-pub(crate) const fn arrow(at: [i32; 2]) -> Cursor {
+pub(crate) const fn arrow(at: [i32; 2], boxed: bool) -> Cursor {
     Cursor {
-        kind: DEFAULT_CURSOR,
+        kind: if boxed { DEFAULT_CURSOR } else { CURSOR_TYPE },
         frame: 0,
         at,
         shown: true,
@@ -347,7 +361,9 @@ pub(crate) fn host(
         let change = replay.at(ms).map_err(unplayable)?;
         sound(replay, ms)?;
         if again || shown != Some(change.t) || dialog.changed() {
-            let cursor = mouse.filter(|_| !hardware).map(arrow);
+            let cursor = mouse
+                .filter(|_| !hardware)
+                .map(|at| arrow(at, dialog.boxed()));
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
             run.frames += 1;
