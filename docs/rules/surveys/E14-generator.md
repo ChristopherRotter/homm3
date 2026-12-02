@@ -144,8 +144,9 @@ frame's functions does).
    prototypes of types 71 (random monster) and 124 (hole) as templates 0 and 1 (as in the
    generated maps: `AVWmrnd0`, `AVLholg0`), then each in use by its type's object settings group, not sorted by type (§2.5; `rmg_write_template`
    0x54AE30).
-5. The objects' count; first the objects whose type's object settings +0xC is set, then the
-   others, each through its own vtable with the version.
+5. The objects' count; first the objects whose template's own class is a decoration (object
+   settings +0xC, `object_classes_decoration` 0x63A854: classes 114 to 161 and 165 to 211; read
+   at T7a, §2.5), then the others, each through its own vtable with the version.
 6. A u32 0 (the timed events' count); true when it took 4 bytes.
 
 ### 1.7 The records
@@ -2041,7 +2042,21 @@ leaves the map). The memory record logs the cell past the array (`rmg1.memory`'s
    allowed towns = those zones' town types (u8 RoE, u16 from AB), random town 0, a main town with
    AB's generate-hero 1 and town type 0xFF at the zone's first town's **entrance** (zone generator
    +0x30), no random hero, hero type 0xFF, AB's byte 0 and no heroes; a colour without such a zone
-   fills the reader's 6, 12 or 13 unused bytes (zeros and the hero type 0xFF) ✓. Standard victory and loss ✓; the teams ✓
+   fills the reader's 6, 12 or 13 unused bytes (zeros and the hero type 0xFF) ✓. **Read whole at
+   T7a** (0x54A0A5 to 0x54A39B): the zone generators in order, those with a town (+0x3C) whose
+   zone's position (+0x1C) and that position's colour (+0xEE4) are not negative; the first human
+   start's (+4 = 0) sets the colour's human bool and its main town at that zone's +0x30, the first
+   computer start's (+4 = 1) the computer bool and the main town **over** the human start's (only
+   a colour of both, RMG-QUIRK-3's, which the port refuses at the teams' draw); **every** such
+   zone, treasure and junction zones too, ORs its town type (+4) into the colour's allowed towns
+   (a treasure or junction zone's position above 7 reads past +0xEE4's eight entries, then indexes
+   the stack's eight-entry arrays by what it found: unreachable in SoD's and AB's tables, whose
+   treasure and junction zones have no Ownership; the port refuses it, decision 33). A colour with neither bool writes the unused
+   layout after its allowed towns (has-main-town 0, then 0, 0xFF and AB's five zero bytes); one
+   with a bool counts into +0xF48 or +0xF50 and writes has-main-town 1, AB's 1 and 0xFF, then the
+   entrance's x, y and z. The main town is that entrance's town whatever its owner (RMG-QUIRK-23: a
+   neutral town in 3 of 1 944 main towns over the corpus and 298 port-only runs, T7a), always the
+   town's anchor less two columns (1 944 of 1 944). Standard victory and loss ✓; the teams ✓
    (below); the allowed heroes (not banned at +0xF88: 16 bytes of 128 in RoE, 20 of 156) ✓; AB's
    u32 0 placeholders, SoD's u8 0 disposed heroes ✓; 31 zero bytes ✓; **the banned artifacts**:
    those whose setup record +0x14 is not −1 (H3API's combination index; 129-140 in `Untitled.h3m`)
@@ -2066,9 +2081,19 @@ leaves the map). The memory record logs the cell past the array (`rmg1.memory`'s
    three mirror pairs and the shore 0x40) ✓; the templates (count + 2, the first prototypes of
    groups 71 and 124 (random monster, hole), then every prototype in use by its type's object settings group, so
    `Untitled.h3m`'s classes are not sorted; name, the two 6-byte masks repacked, two u16 terrain
-   masks from +0x14 and +0x18, class, subclass, the bytes +0x24 and +0x28, 16 zero) ✓; the
-   objects: their count, in placing order **first those whose type's object settings +0xC is set,
-   then the rest**, each through its slot 3 with the version: x, y, z, the template index, 5 zero
+   masks from +0x14 and +0x18, class, subclass, the bytes +0x24 and +0x28, 16 zero) ✓. T7a: "in
+   use" is the prototype's +0x8 above 0, raised when an object is created from it, lowered when an
+   unplaced one is deleted and when a quest artifact is retyped (`h3-rmg`'s `Prototype::used`); the
+   masks written are the generator's +0x4 and +0xC (the text with the `.msk`'s cells without body
+   pixels passable, the entrances the actions less those), equal to `objects.txt`'s text on all 1 328
+   lines of AB's and SoD's tables; the priority byte is +0x28, the overlay field not 0, equal to
+   the text's 0 or 1 on every line; the
+   objects: their count, in placing order **first those whose template's own class (+0x1C) has
+   the decoration flag (object settings +0xC, 0x54AD93), then the rest (0x54ADD8)**: the flag is
+   `object_settings_init`'s from `object_classes_decoration` 0x63A854, classes 114 to 161 and 165
+   to 211 (the obstacles, 124 the hole and 143 the river delta among them; 199's swamp trees by
+   their own class, not their settings group's), read at T7a; each through its slot 3 with the
+   version: x, y, z, the template index, 5 zero
    bytes, the body ✓: monster (AB's identifier, count, disposition +0x24, no treasure, 0, 0, 2
    zero), town (identifier, owner, no name or garrison, formation 0, no building list, has fort,
    AB's 9 + 9 zero spell bytes, no events, SoD's 0xFF, 3 zero), dwelling and shipyard (owner 0xFF),
@@ -3024,14 +3049,14 @@ unreachable targets and courses get nothing.
 | Id | Rule | Draws (sites, in order) | § |
 |---|---|---|---|
 | RMG-WRT-001 | Gzip (`wb6`); header: format by version, width, levels, "Random Map", description, difficulty 1; nothing but the seed depends on time or machine. | — | §1.2, §2.5 |
-| RMG-WRT-002 | Per colour: bools from its town zones (human start: both; computer: computer), extra human starts computer-only (pink first); allowed towns; main town at the first town's entrance, type 0xFF; else the unused bytes. *(QC: position the entrance; HD mod writes the type)* | — | §2.5 |
+| RMG-WRT-002 | Per colour: bools from its town zones (human start: both; computer: computer), extra human starts computer-only (pink first); allowed towns from every zone with a town at its position, any kind; main town at the first human start's first town's entrance, a computer start's over it, whatever the town's owner (RMG-QUIRK-23), type 0xFF; with neither bool the unused bytes after the allowed towns. *(QC: position the entrance; HD mod writes the type; T7a: a treasure or junction zone's town past position 7 reads past +0xEE4, the port refuses it, decision 33)* | — | §2.5 |
 | RMG-WRT-003 | Standard victory and loss; teams; allowed heroes (16 bytes of 128 RoE, 20 of 156); AB and SoD placeholders; 31 zeros; banned artifacts (combination + 127, 128; AB 17 bytes, SoD 18); SoD spell and skill zeros; 156 zeros; u32 0 (rumours). *(QC: 127, 128 banned)* | — | §2.5, §1.6 |
 | RMG-WRT-004 | Teams: counts 0 become the colours (with no computers ≥ 2); both ≥ their colours: none; else clamped, players from team 0, computers after; per flagged colour a team with room. *(T6d2: a colour in both groups divides by zero, RMG-QUIRK-3)* | per colour 0x54ABA6 %teams with room | §2.5 |
 | RMG-WRT-005 | Cells level, row, column: 7 bytes (land, picture, river, picture, road, picture, mirrors + shore 0x40). | — | §2.5 |
-| RMG-WRT-006 | Templates: count + 2, groups 71, 124 first, then every prototype in use by settings group (repacked masks, terrain masks, class, bytes). | — | §2.5 |
-| RMG-WRT-007 | Objects: count; those whose settings +0xC is set first (which types: not read), then the rest, in placing order; x, y, z, template, 5 zeros, body. | — | §2.5 |
+| RMG-WRT-006 | Templates: count + 2, groups 71, 124 first, then every prototype in use (+0x8 above 0) by settings group, each group in its order (repacked masks +0x4 and +0xC, terrain masks, class, bytes); an object names its prototype's index. | — | §2.5 |
+| RMG-WRT-007 | Objects: count; those whose template's own class is a decoration first (object settings +0xC: classes 114-161, 165-211, `object_classes_decoration`; T7a), then the rest, each in placing order across the levels; x, y, z (decorations up to 6 columns right of and 3 rows below the map measured, never wholly off it), template, 5 zeros, body. | — | §2.5 |
 | RMG-WRT-008 | Bodies: monster (count, disposition +0x24), town (owner, fort), dwellings, artifacts, resource, Pandora, seer hut (RoE artifact; AB quest), prison, Scholar, shrine, scroll, Witch Hut 0xEFDF; plain: header only. *(QC: Witch Hut skills)* | — | §2.5 |
-| RMG-WRT-009 | Ends with the events' u32 0; no 124 padding bytes. | — | §2.5 |
+| RMG-WRT-009 | Ends with the events' u32 0 (after the progress report 0x7D0); no 124 padding bytes; true when that write took 4 bytes (`rmg_write_map` read whole, T7a). | — | §2.5 |
 | RMG-WRT-010 | The description: template, seed, width, levels, "humans" (+0xF48), computers, water, strength, version; per colour human and town choice by the colour's index. *(QC: wrong town name; humans counts computers)* | — | §2.5 |
 
 Reads: everything placed; the plain executable's writer (not `Untitled.h3m`'s HD mod). Floats:
@@ -3078,7 +3103,8 @@ first call and at `rmg_generate_map`'s return: the port compares its draws and c
 step (steps 7 and 11 have no dump when they do not run; steps 9 and 12 drew nothing in the corpus),
 then the file with the plain executable's. Memory-dependent: ZON-010/011's town-type draw,
 RDR-006's past-the-end read; where reached, a dry river flood's paint (RDR-008, T6a). Not read:
-settings +0xC types (§2.5, WRT-007). Read in T3b: step 2's triangulation, borders, clip, fill
+nothing (T7a, increment 7's exit (e): the settings +0xC types, `rmg_write_map` whole and the
+header's colour loop, §2.5, WRT-002, -006, -007, -009). Read in T3b: step 2's triangulation, borders, clip, fill
 and water connections (§2.2), code 1 (§1.2). Read in T4a (increment 4's, exit (e)): the objects'
 masks and the null prototype's callers (§2.1, OBJ-009, OBJ-008), `rmg_map_can_place`'s footprint,
 outline and ring with tents on water (§2.2, OBJ-011), the islets' height map (§2.3, CON-008), the
@@ -3125,7 +3151,8 @@ written is the prototype's own (`rmg_write_template`). Corpus: objects / maps of
 | 71 Random monster, 124 Hole | first prototype | none: the template table's entries 0 and 1 (`rmg_write_map`) | template only | 21 / 21, no object |
 
 **Order and identifiers** (the code read, the corpus agreeing): first the objects whose type's
-settings +0xC is set (in the corpus exactly the obstacles and deltas: 116-161, 199, 206-211, 143),
+settings +0xC is set (in the corpus exactly the obstacles and deltas: 116-161, 199, 206-211, 143;
+T7a: the decoration flag of the template's own class, 114-161 and 165-211),
 then the rest, each pass in placing order **across both levels** (34 to 162 level changes in a
 two-level map). Towns', monsters' and prisons' identifiers are the generator's serial +0xF44
 (`s1-2p-dry`'s towns 1 to 4), never the written index + 1 (3 445 of 3 445). The template table:
@@ -3185,26 +3212,74 @@ Nothing of the corpus is refused or stubbed (no `Unsupported`, no `docs/stubs.to
 seer huts (18 maps), 278 obelisks (20) and 5 sanctuaries play as blockers until E12.
 
 **The writer's gaps** for increment 6 (the uncompressed `.h3m` byte for byte; the gzip stream
-cannot match: the game's zlib at level 6, OS 0x0B, against `writer::gzip`'s miniz at 9, OS 0xFF):
+cannot match: the game's zlib at level 6, OS 0x0B, against `writer::gzip`'s miniz at 9, OS 0xFF).
+T1c2's seven, **made final at T7a** (decision 32: T7b closes them, `cross-lane`): `rmg_write_map`,
+`rmg_write_header` and the 15 slot-3 bodies compared field by field with `h3_map::writer` (as of
+43dfcc6: `write_all`, `write_player`, `writer/town.rs`, `rewards.rs`, `economy.rs`, `extras.rs`),
+with two scratch measurements over the port's finished maps (not committed: the corpus and 400,
+then 300, port-only choices of the three formats in both profiles; 423 and 323 maps generated):
 
 1. **One object list in the caller's order:** `write_all` writes the typed surface objects, the
-   underground's, then `Extras`; the generator interleaves levels and kinds.
-2. **Identifiers as given** (towns, monsters, prisons): the writer's are the written index + 1.
-3. **The template table as given:** the generator's order and its two unused entries (71, 124); the
-   writer's `templates` lists the objects' in first-use order.
-4. **A Seer's Hut's reward** (experience, one creature stack or gold) with its one-artifact quest;
-   `Extras::quests` writes none, and only in SoD.
-5. **The banned artifacts as a set:** the generator bans 127-140; the writer ORs
-   `Map::banned_artifacts` into the editor's 127-143.
+   underground's, then `Extras`; the generator writes the decorations first (§2.5, WRT-007), then
+   the rest, each in placing order across both levels and all kinds. The list keeps `Extras`'
+   position limits, not the typed objects' (item 8).
+2. **Identifiers as given** (towns, monsters, prisons): the generator's serial +0xF44, taken at
+   creation, so with gaps (at most 2 860 measured); the writer's are the written index + 1.
+3. **The template table as given:** entries 0 and 1 the first prototypes of 71 and 124 (no object
+   names them), then the prototypes in use (+0x8 above 0) by settings group in each group's
+   order, each object naming its prototype's entry; the writer's `templates` lists the objects'
+   templates in first-use order and finds an object's by equality. The fields need nothing: the
+   masks written are the text's on all 1 328 lines of AB's and SoD's tables, none two equal, the
+   priority byte the text's 0 or 1 (§2.5).
+4. **A Seer's Hut's reward** after its one-artifact quest (AB on; deadline −1, three empty texts,
+   `Mission::Artifacts` as `Extras::quests` writes it): experience (code 1, u32), a creature (10:
+   u16 id, u16 count) or gold (5: resource 6, u32), then 2 zero bytes; `Extras::quests` writes
+   reward 0, and only in SoD. Measured: 600 experience, 685 creature, 604 gold, never spells.
+5. **The banned artifacts as a set:** the generator bans 127, 128 and the combination artifacts
+   (setup record +0x14 not −1: 129-140), AB in 17 bytes (127, 128), SoD in 18 (127-140); the
+   writer ORs `Map::banned_artifacts` into the editor's 127-143, so 141-143 differ. The
+   combinations come from the core's artifacts (T7c).
 6. **RoE and AB layouts** (the generator writes its version's 0x0E, 0x15 or 0x1C): the writer has
-   `Format::RoE` (no towns, no `Extras`) and SoD, no AB; the corpus is SoD only, so oracle cases
-   first.
+   `Format::RoE` (no towns, no main town, no `Extras`: no obstacle, gate, monolith, Scholar or
+   Seer's Hut) and SoD, no AB; the corpus is SoD only, so T7e's oracle cases. The generator's
+   fields by version (T7a): the format code; AB on the level limit; per colour the allowed towns
+   u8 (RoE) or u16, SoD's town-choice byte, AB on the main town's generate-hero and type bytes,
+   AB on the byte after the hero type and the heroes' u32 count (the unused layout 6, 12 or 13
+   bytes); the allowed heroes 16 or 20 bytes; AB on the placeholders' u32, SoD's disposed heroes'
+   byte; the banned artifacts AB 17, SoD 18, RoE none; SoD's 9 + 4 + 156 bytes. Bodies: AB on the
+   monsters', towns' and prisons' identifiers; AB on a town's 9 + 9 spell bytes, SoD's alignment
+   (the 3 zero bytes in every version); creature and artifact codes u8 in RoE (a Pandora's
+   creature); a Seer's Hut's RoE artifact byte, AB on its quest; a prison's experience: SoD a flag
+   and the u32 when not 0, AB and RoE the u32 alone; AB on its biography flag and sex 0xFF, SoD's
+   spells' and primary skills' flags, AB's spell byte 0xFE; a Witch Hut's mask AB on.
 7. **The main town** (the town lane's `writer/town.rs`): the type byte 0xFF where the writer writes
-   the faction; a main town of a town not of its colour (`main_towns` takes the colour's own only).
+   the faction; the town at the entrance whatever its owner (RMG-QUIRK-23: 3 neutral of 1 944
+   measured; `main_towns` takes the colour's own only).
+8. **(T7a) Decorations past the edges:** an anchor up to 6 columns right of the map and 3 rows
+   below it (classes 118-161, 199, 206-211; 11 929 such objects in 423 runs; never wholly off the map, never a
+   negative position, no other class past an edge, no river delta past one measured): inside
+   `Extras`' limits (x ≤ side + 6, y ≤ side + 4), outside the typed objects' (on the map). As
+   read in the oracle's maps too (T6b, T6d1); harmless, written as read, no flag (decision 33).
+9. **(T7a) An unused colour's allowed towns:** a colour with neither bool still writes its
+   allowed towns (a treasure or junction zone's town at its position); the writer's `None` writes
+   0. Unreachable in AB's and SoD's tables (no such zone has Ownership; §2.5); as read below
+   position 8, refused past 7 by the port (decision 33).
 
-Not gaps: the header's other fields, the unused colours' bytes, the allowed heroes, the tiles
-(`GivenTile`, flags as given), the other bodies, the description (Latin-1, a template name's line
-break), the absent padding. Each gap is one inbox line for the adventure lane (7: the town lane).
+Not the writer's, the port's data (T7c): the decoration flag (+0xC) is not in the packs (`rmg.toml`
+holds the classes' +0x0, +0x1, +0x2 and +0x8); the header's main towns and allowed towns per
+colour (the colour loop, §2.5) beyond the teams' draw's bools (`Colours`).
+
+Not gaps (field by field): the header's has-players byte (1), name, description (Latin-1, a
+template name's line break), difficulty, the teams' bytes, victory and loss, the allowed heroes
+(the base bans and the placed prisons' heroes, 323 of 323 runs as `without_prisoners` derives
+them), the 31 zero bytes, SoD's spell, skill and hero bytes, the rumours' count; the cells
+(`GivenTile`, flags as given: no cell with a river's or road's picture or mirror bits without its
+type, 0 of 5 953 824); the template's fields; the bodies of monsters (disposition 3 always; the
+count's low 16 bits), towns (`AnyTown`, standard buildings), mines, dwellings and shipyards (owner
+0xFF as a u32), artifacts, resources and random resources (amount 0), Pandora's Boxes (`Rewards`,
+at most 19 spells), prisons in SoD and RoE (`experience` `None` when 0: 379 measured), Scholars
+(`Extras`' default), shrines, scrolls, Witch Huts (`WitchHut(Some(..))`, RMG-QUIRK-16's mask), the
+bodiless kinds; the events' count, the absent padding.
 
 #### 3.3.4 TWN-SET-001 and `l2-2p-c4-islands`
 

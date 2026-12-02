@@ -1401,3 +1401,52 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **The user** (decision 32): increment 6 closed; increment 7 cut into T7a to T7f as proposed and
   refined now; T7b closes the writer's gaps in `h3_map::writer` and `writer/town.rs`,
   `cross-lane` (RMG-Q2's provision; the adventure and town lanes told).
+
+## T7a — the writer read first (2026-12-02)
+
+- **Sandbox:** a new chat; the PC's repo folder was behind GitHub (T6d2 and increment 6's
+  checkpoint had merged, #1327): GitHub's state taken. Staged the oracle's set from the PC (67
+  files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run needed). The setup's baseline
+  passed every gate through `test` and was stopped in coverage (CI's run on `master`'s 43dfcc6
+  stands for it). Branch `rmg/e14-t7a`, docs only.
+- **WRT-007** (exit (e)): `rmg_write_map` 0x54ABF0 read whole. The objects (+0xEC8's vector) whose
+  template's own class (object +0x4, prototype +0x0, template +0x1C) has the decoration flag in
+  the object settings (+0xC, 0x54AD93) first, then the rest (0x54ADD8), each in placing order;
+  the flag is `object_settings_init`'s from `object_classes_decoration` 0x63A854: classes 114-161
+  and 165-211 (the corpus's 116-161, 199, 206-211 and 143 agree). The file's last fields: the
+  progress report 0x7D0, the events' u32 0, nothing after. The template table: the prototypes
+  whose use count +0x8 is above 0 (raised at creation, lowered at an unplaced object's deletion
+  and a quest artifact's retype, as `h3-rmg` already counts); their masks the generator's +0x4
+  and +0xC, equal to the text on all 1 328 lines of AB's and SoD's tables, none two equal, the
+  priority byte the overlay field's 0 or 1.
+- **The header's colour loop** (0x54A0A5 to 0x54A39B): the first human start's town per colour
+  gives the human bool and the main town (+0x30), the first computer start's the computer bool
+  and the main town over it; every zone with a town at a coloured position, any kind, ORs its
+  town type into the allowed towns (a treasure or junction zone past position 7 reads past
+  +0xEE4: unreachable in the shipped tables). A colour with neither bool writes the unused layout
+  after its allowed towns. Per-version fields of the header and the 15 bodies listed (survey
+  §3.3.3, gap 6).
+- **Field by field against `h3_map::writer`** (as of 43dfcc6): T1c2's seven gaps stand, made
+  precise; new: 8 decorations anchored past the right and bottom edges (inside `Extras`' limits,
+  outside the typed objects'), 9 an unused colour's allowed towns (unreachable). The port's data:
+  the decoration flag is not in the packs (T7c). Not gaps: everything else (the list in §3.3.3).
+- **Two scratch measurements** (a test appended to `h3-pack-rmg`'s `generate.rs`, run in release,
+  reverted; the corpus with the model's own bytes and 400, then 300, port-only choices of the
+  three formats, every fourth `strict-fixed`): 423 and 323 maps. No cell with a river's or road's
+  picture or mirror bits without its type (0 of 5 953 824 cells); 11 929 decorations past an edge,
+  at most 6 columns right and 3 rows below (lakes 126: 6; mountains 134: 6 217 objects), none
+  wholly off the map, no negative position, nothing else past an edge, no river delta past one;
+  serials at most 2 860; Pandora's Boxes at most 19 spells; 379 prisons with 0 experience (the SoD
+  flag 0); the bans equal the base's and the placed prisons' heroes on 323 of 323 (as
+  `without_prisoners` derives them); main towns 1 941 the colour's own, 3 neutral (RMG-QUIRK-23),
+  none another's, every one the town's anchor less two columns; Seer's Huts' rewards 600
+  experience, 685 creature, 604 gold.
+- **Re-read:** RMG-QUIRK-16 (0xEFDF at 0x534141, from AB on), RMG-QUIRK-21's fifth item (the
+  description's sprintf takes +0xF48 before the recount; the town's name by the colour's index,
+  0x549FBA), RMG-QUIRK-23's writer half (the town at the entrance whatever its owner).
+- **E18's rows placed** (the epic, under "Increment 7's tasks"): T7e CT-86 to CT-92, CT-95 and
+  CT-96 (the part's compile refuses content past SoD's rows; CT-89's creatures are keyed by
+  content key already, `CREATURE_KEYS`); no change CT-93, CT-94, CT-97, CT-98.
+- **Decision 33** (the user, one by one): the decorations past the edges are harmless, as read,
+  no flag; a treasure or junction zone's town at a coloured position joins the allowed towns as
+  read below 8, and the port refuses one past 7 (T4e's refusal extended to neutral towns, T7c).
