@@ -15,9 +15,17 @@
 //! - **Its ends:** the window's quit key (and an unattended run's end) [`End::MainMenu`], the
 //!   window closed [`End::Quit`], the game over [`End::Over`] with its result (E27 M5 T1a,
 //!   decision 80: the boxes at a scenario's end the map client's, the screens after it the
-//!   host's); [`End::Load`] and [`End::Restart`] wait for E27 M5's system menu (T1b, T3), the
-//!   restart's setup made by [`HotSeat::restarted`]: the first game's with each player's Random
-//!   town and drawn starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
+//!   host's); since E27 M5 T1b the host's system options' ends (below), the restart's setup made
+//!   by [`HotSeat::restarted`]: the first game's with each player's Random town and drawn
+//!   starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
+//! - **The host's dialogs** (E27 M5 T1b, decision 79): a host that lends its [`Dialogs`] has the
+//!   System Options button and its hotkey open its system options over the running map
+//!   (`crate::dialogs`: the map runs on under it, the dialog takes the input), then Save's
+//!   screen when it closed with [`Closed::Save`] (the game so far handed over, [`HotSeat::saved`]);
+//!   its Load, Main Menu, Restart and Quit end play ([`End::Load`], [`End::MainMenu`],
+//!   [`End::Restart`] with [`HotSeat::restarted`]'s setup, [`End::Quit`]). The host's
+//!   [`Settings`] read at play's start and after each dialog (their effects in play the map
+//!   client's). None lent (`h3-map-view play`): the button is not built, as before.
 //! - **A loaded game** (E27 M5 T1a, decision 82): a [`Game`] whose [`Game::played`] holds a
 //!   save's commands is restored by re-running them (`HotSeat::start`: `GameSession::restore`),
 //!   its humans as its setup has them (the save's), and played on from there.
@@ -66,6 +74,9 @@ use h3_map_view::clock::{ChatLine, Warning};
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult};
+
+/// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Input, Settings};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -211,8 +222,10 @@ pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -
 
 /// Plays `game` (its setup validated under `rules`) in the host's `window` (opened at the map's
 /// frame, 800 × 600) with the host's `sound` lent (taken and given back before the return, the
-/// map's streams removed; none: silent), its files from `folders`; how play ended. What play
-/// writes on its way (the window's report) goes to standard error.
+/// map's streams removed; none: silent), its files from `folders`, the host's `dialogs` lent
+/// (E27 M5 T1b: the system options and Save's screen over the map; none: the System Options
+/// button not built); how play ended. What play writes on its way (the window's report) goes to
+/// standard error.
 ///
 /// # Errors
 /// The game does not start, or its map or the client's files do not load: nothing shown then, the
@@ -223,10 +236,12 @@ pub fn play(
     window: &mut Window,
     sound: &mut Option<HostSound>,
     folders: &Folders,
+    dialogs: Option<&mut dyn Dialogs>,
 ) -> Result<End, String> {
     let options = window::Options::for_play(game, folders, None, false);
     let mut hot = HotSeat::start(game, rules)?;
-    let (lines, _, end) = played(game, rules, &mut hot, (window, sound), &options)?;
+    let host = (window, sound, dialogs);
+    let (lines, _, end) = played(game, rules, &mut hot, host, &options)?;
     for line in lines {
         eprintln!("h3-map-client play: {line}");
     }
@@ -234,14 +249,15 @@ pub fn play(
 }
 
 /// `game` played as [`play`] plays it, hosted by `hot`, in the host's window and on its sound
-/// with the window's `options` (E24 M5 T3b): each human's view in turn, set up from its record
-/// since it was last left, until play ends in one of them; the views' reports (each headed by its
-/// colour), whether every view's check held, and how play ended.
+/// with the window's `options` (E24 M5 T3b), the host's dialogs lent (E27 M5 T1b): each human's
+/// view in turn, set up from its record since it was last left, until play ends in one of them;
+/// the views' reports (each headed by its colour), whether every view's check held, and how play
+/// ended.
 fn played(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
-    (window, sound): (&mut Window, &mut Option<HostSound>),
+    (window, sound, mut dialogs): Lent<'_, '_>,
     options: &window::Options,
 ) -> Result<(Vec<String>, bool, End), String> {
     let (mut lines, mut ok) = (Vec::new(), true);
@@ -264,7 +280,10 @@ fn played(
         .get(usize::from(game.duration))
         .filter(|&&m| m > 0)
         .map(|&m| u32::from(m) * 60_000);
-    let mut kept = Kept::default();
+    let mut kept = Kept {
+        settings: dialogs.as_deref().map(Dialogs::settings),
+        ..Kept::default()
+    };
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
@@ -302,6 +321,8 @@ fn played(
         let mut viewed = Viewed {
             from: left.remove(&player.index()),
             hot: &mut *hot,
+            game,
+            dialogs: lent(&mut dialogs),
             map: &game.map,
             rules,
             player,
@@ -329,6 +350,21 @@ fn played(
     }
 }
 
+/// What a host lends play: its window, its sound, its dialogs (E27 M5 T1b).
+type Lent<'h, 'd> = (
+    &'h mut Window,
+    &'h mut Option<HostSound>,
+    Option<&'h mut (dyn Dialogs + 'd)>,
+);
+
+/// The host's dialogs lent again to a view (E27 M5 T1b).
+fn lent<'d>(dialogs: &'d mut Option<&mut (dyn Dialogs + '_)>) -> Option<&'d mut dyn Dialogs> {
+    match dialogs {
+        Some(d) => Some(&mut **d),
+        None => None,
+    }
+}
+
 /// How play ends where no human's turn runs in `hot` (E27 M5 T1a): the game over, with its result
 /// as the engine told it ([`HotSeat::result`]); else (a level-up of another player's holding the
 /// game) the main menu, as before. A line for it.
@@ -347,6 +383,10 @@ pub(crate) fn without_turn(hot: &HotSeat<'_>) -> (String, End) {
 /// its whole record) and, once the turn passed from it, where it was left.
 struct Viewed<'h, 'r> {
     hot: &'h mut HotSeat<'r>,
+    /// The game played (E27 M5 T1b: a save's and a restart's).
+    game: &'h Game,
+    /// The host's dialogs (E27 M5 T1b); none lent, the System Options button not built.
+    dialogs: Option<&'h mut dyn Dialogs>,
     map: &'h Path,
     rules: &'h GameRuleset,
     player: PlayerId,
@@ -380,6 +420,9 @@ struct Kept {
     held: u64,
     /// The chat's lines, oldest first.
     chat: Vec<(Warning, Option<u64>)>,
+    /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
+    /// none without the host's dialogs.
+    settings: Option<Settings>,
 }
 
 impl Kept {
@@ -556,6 +599,51 @@ impl window::Session for Viewed<'_, '_> {
         self.kept.release(now);
         self.hot.returned();
         Ok(self.runs(now))
+    }
+
+    fn dialogs(&self) -> bool {
+        self.dialogs.is_some()
+    }
+
+    fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        let colour = self.colour;
+        self.dialogs
+            .as_deref_mut()
+            .ok_or("no dialogs are lent")?
+            .system_options(colour, now)
+    }
+
+    fn save(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        let game = self.hot.saved(self.game)?;
+        let colour = self.colour;
+        self.dialogs
+            .as_deref_mut()
+            .ok_or("no dialogs are lent")?
+            .save(&game, colour, now)
+    }
+
+    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+        if let Some(dialogs) = self.dialogs.as_deref() {
+            self.kept.settings = Some(dialogs.settings());
+        }
+        ended(closed, || self.hot.restarted(self.game))
+    }
+
+    fn settings(&self) -> Option<Settings> {
+        self.kept.settings
+    }
+}
+
+/// Play's end after a hosted dialog closed as `closed` (E27 M5 T1b; E27 design §4.3): none to go
+/// on (Return; Save, whose screen follows), else Load Game's menu, the main menu, the scenario
+/// begun again from `restarted`'s setup, or the program's end.
+fn ended(closed: Closed, restarted: impl FnOnce() -> GameSetup) -> Option<End> {
+    match closed {
+        Closed::Return | Closed::Save => None,
+        Closed::Load => Some(End::Load),
+        Closed::MainMenu => Some(End::MainMenu),
+        Closed::Restart => Some(End::Restart(Box::new(restarted()))),
+        Closed::Quit => Some(End::Quit),
     }
 }
 
@@ -835,7 +923,8 @@ fn in_window(
         window::Options::for_play(game, &options.folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
     window_options.by_hand = options.by_hand;
-    let (mut lines, ok, end) = played(game, rules, hot, (&mut win, &mut sound), &window_options)?;
+    let host = (&mut win, &mut sound, None);
+    let (mut lines, ok, end) = played(game, rules, hot, host, &window_options)?;
     // The sound handed back (the shell's to use again), as play promises.
     lines.push(format!(
         "the sound handed back: {}",
@@ -1216,6 +1305,136 @@ pub(crate) mod tests {
         assert!(computers_between(&first, Some(p(1)), p(1)));
     }
 
+    /// A host's dialogs for the tests (E27 M5 T1b): what each opening was given, the settings
+    /// it holds (a dialog's close sets them anew).
+    struct Host {
+        opened: Vec<(&'static str, u8, u64, usize)>,
+        settings: Settings,
+    }
+
+    /// A dialog closed at once.
+    struct Shut(Closed);
+
+    impl Dialog for Shut {
+        fn input(&mut self, _input: &Input, _now: u64) {}
+        fn changed(&self) -> bool {
+            false
+        }
+        fn draw(&mut self, _screen: &mut h3_render::screen::Screen) -> Result<(), String> {
+            Ok(())
+        }
+        fn closed(&self) -> Option<Closed> {
+            Some(self.0)
+        }
+    }
+
+    impl Dialogs for Host {
+        fn settings(&self) -> Settings {
+            self.settings
+        }
+        fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+            self.opened.push(("system options", colour, now, 0));
+            self.settings.walk_speed = 4;
+            Ok(Box::new(Shut(Closed::Save)))
+        }
+        fn save(
+            &mut self,
+            game: &Game,
+            colour: u8,
+            now: u64,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
+            self.opened.push(("save", colour, now, game.played.len()));
+            Ok(Box::new(Shut(Closed::Return)))
+        }
+    }
+
+    #[test]
+    fn a_view_opens_the_host_s_dialogs_and_ends_play_as_they_close() {
+        // E27 M5 T1b (decision 79): a view with the host's dialogs opens its system options for
+        // the viewer's colour and its Save screen with the game so far; each close reads the
+        // settings again; Return and Save go on, Load, Main Menu and Quit end play, Restart with
+        // the restart's setup. Without them, nothing opens.
+        use crate::hot_seat::tests::{hero, walk};
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("dialogs", TWO);
+        let game = begin(&file.0, None, (5, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        assert_eq!(
+            hot.play(walk(ours, vec![WirePos { x: at.x + 1, ..at }]))
+                .unwrap(),
+            None
+        );
+        let mut host = Host {
+            opened: Vec::new(),
+            settings: Settings::default(),
+        };
+        let restarted = hot.restarted(&game);
+        let mut kept = Kept {
+            settings: Some(host.settings),
+            ..Kept::default()
+        };
+        let mut viewed = Viewed {
+            hot: &mut hot,
+            game: &game,
+            dialogs: Some(&mut host),
+            map: &game.map,
+            rules: &rules,
+            player: red,
+            colour: 3,
+            from: None,
+            left: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+        };
+        assert!(viewed.dialogs());
+        assert_eq!(viewed.settings(), Some(Settings::default()));
+        let closed = viewed.system_options(1_000).unwrap().closed().unwrap();
+        assert_eq!(closed, Closed::Save);
+        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        let closed = viewed.save(2_000).unwrap().closed().unwrap();
+        assert_eq!(viewed.dialog_closed(closed), None);
+        for (closed, end) in [
+            (Closed::Load, End::Load),
+            (Closed::MainMenu, End::MainMenu),
+            (Closed::Quit, End::Quit),
+            (Closed::Restart, End::Restart(Box::new(restarted))),
+        ] {
+            assert_eq!(viewed.dialog_closed(closed), Some(end));
+        }
+        drop(viewed);
+        assert_eq!(
+            host.opened,
+            [("system options", 3, 1_000, 0), ("save", 3, 2_000, 1)]
+        );
+        // Without the host's dialogs: none to open, the settings none.
+        let mut kept = Kept::default();
+        let mut bare = Viewed {
+            hot: &mut hot,
+            game: &game,
+            dialogs: None,
+            map: &game.map,
+            rules: &rules,
+            player: red,
+            colour: 0,
+            from: None,
+            left: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+        };
+        assert!(!bare.dialogs());
+        assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
+        assert_eq!(bare.dialog_closed(Closed::Return), None);
+        assert_eq!(bare.settings(), None);
+    }
+
     #[test]
     fn a_battle_pauses_the_turn_s_timer_and_gives_its_time_back() {
         // E24 M5 T6a (MCL-Q75 (b), design §5.33): a minute's turn, read first at the host's 1 s;
@@ -1233,6 +1452,8 @@ pub(crate) mod tests {
         let mut kept = Kept::default();
         let mut viewed = Viewed {
             hot: &mut hot,
+            game: &game,
+            dialogs: None,
             map: &game.map,
             rules: &rules,
             player: red,
