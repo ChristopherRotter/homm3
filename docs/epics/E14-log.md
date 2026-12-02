@@ -1525,7 +1525,9 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   T7c2 the objects, T7c3 the fixed sides; the description's texts harvested, not in the code.
 - **Shared** (`shared/e14-t7c1`, #1335, `cross-lane`: one line each in the adventure lane's
   `h3-map` `Cargo.toml` and `lib.rs`): `h3-map → h3-rmg`, `h3-pack-rmg`'s dev edge to `h3-map`,
-  `crates/h3-map/src/generated*` the rmg lane's.
+  `crates/h3-map/src/generated*` the rmg lane's. CI failed twice on it: `clients/Cargo.lock`
+  without `h3-rmg` (the client workspace builds `h3-map`), then `clients.yml`'s path lists
+  without `crates/h3-rmg/**` (`check.sh`'s "ci paths"); both fixed on the branch (`TRAPS.md`).
 - **Harvest** (`cross-lane`: `h3-formats`' `rmg_texts` and the decoration table in `RmgTables`,
   `h3-harvest`'s `text_lines`, `packs/README.md`): `[generator]`'s `object_decoration` (classes
   114-161, 165-211) and the nine text keys (the name 0x682900, the format 0x68286C, the suffixes,
