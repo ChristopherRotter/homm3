@@ -10,29 +10,20 @@ M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin cal
 CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
-T2b1 done 2026-12-02, decision 93): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95): the epic's M5
+section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T2b2, the rest of the system options** (decision 92; §4.1, §4.2, §4.8; CLT-Q74,
-  CLT-Q102). **Scope:** the held presses (a button's press drawn, off it and back, the release
-  off it nothing) with their samples heard over play (the press sample `button.wav`: play's
-  `Dialog` has no sound yet, a `cross-lane` addition or a host's own stream; High and Low's one
-  click, CLT-Q74), the right press's popups (style 4, `Help.txt` 320 to 325 and 326 + (id − 201)
-  for 201 to 242; the title and a box's name none), `opt-first`'s dialog shots masked around the
-  dialog (T2b1's seven boxes, its `unmask` moved), another colour than Red recorded (§6.4: a
-  recipe whose human plays another colour). T2b1's dialog, settings and harness stand
-  (`h3_view::shell::system`, `h3_client::in_play`, `drawn`'s settings file). **Acceptance:**
-  exact against `opt-first` and the new colour's recipe. **Depends on:** nothing. **Status:**
-  ready.
 - **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
   **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
   dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
   `CLT-STUB-18` lifted (the four's stub's notice); the hardware cursor under a box over the
-  dialog (decision 93: the drawn arrow follows `Dialog::boxed`, the hardware one not yet).
-  **Depends on:** T2b2. **Status:** waiting (T2b2).
+  dialog and hidden under a help popup (decisions 93, 95: the drawn arrow follows
+  `Dialog::boxed` and `Dialog::hides_cursor`, the hardware one not yet). T2b2's popups, samples
+  and `opt-blue` stand. **Depends on:** nothing. **Status:** ready.
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
   `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:

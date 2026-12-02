@@ -405,6 +405,11 @@ no frame past the black's: begin an in-play clip at the black or later (`step` t
   and `cradvntr.def` frame 0 are near alike; draw each DEF's frame at the point and see which
   matches. And a `thiscall`'s arguments are pushed right to left: `push 1; push 0; call
   mouse_set_cursor` is `(0, 1)` (design §4.1 read it (0, 0): CLT-Q182).
+- **No kept sound recipe in play; a mask's far edges excluded** (E27 M5 T2b2): a recipe with
+  `sound = true` that enters play logs the map's loops beside the dialog's presses, and the
+  viewer's play writes no `sample` lines, so `drawn` could never match it: observe with
+  `h3shell.py play <id>` (the recipe added for the run, then taken out). A `mask:` box excludes
+  its x1 and y1 (`digest`): to the screen's edge is 800 or 600, not 799 or 599.
 - **A flag a path tests, read in one function** (E27 M3 T1b2): grep every write of it before
   building or capturing the path (`scripts/exe.py grep '\+ 0x1864\]'`): design §3.3's first
   showing with GENRLTXT 503 was a network game's alone, the constructor setting the flag (a

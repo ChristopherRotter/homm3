@@ -216,6 +216,121 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
 }
 
 #[test]
+fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
+    // E27 M5 T2b2 (`opt-first`): the right press over an item shows its help while held, the
+    // cursor hidden; a left press closes it too, letting what it holds go; the presses' samples
+    // play's to play: a box's and a DEF button's once each (CLT-Q74: Low once), a bar's none.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let pack =
+        r#"{ "shell": { "system": { "help": { "load": "{Load}\n\nLoad.", "route": "Route" } } } }"#;
+    let catalogue = h3_ui::text::Catalogue {
+        packs: vec![h3_ui::text::pack::Pack::from_json("en", pack).unwrap()],
+    };
+    let words = Words {
+        system: system::Texts::new(&catalogue),
+        ..words()
+    };
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Original, false),
+        system::Settings::FIRST_RUN,
+        None,
+    );
+    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
+    dialog.draw(&mut screen).unwrap();
+    let right = |dialog: &mut dyn Dialog, at: Option<(i32, i32)>| {
+        if let Some(at) = at {
+            dialog.input(&event(Event::Pointer(Some(at))), 0);
+        }
+        dialog.input(&key(Key::RightButton), 0);
+    };
+    let right_up =
+        |dialog: &mut dyn Dialog| dialog.input(&event(Event::KeyUp(Key::RightButton)), 0);
+    // No point given yet: nothing.
+    right(dialog.as_mut(), None);
+    assert!(!dialog.hides_cursor() && !dialog.changed());
+    // Over Load: its help, the cursor hidden; a move and a key dropped; the right release closes.
+    right(dialog.as_mut(), Some((455, 378)));
+    assert!(dialog.hides_cursor() && dialog.changed());
+    dialog.draw(&mut screen).unwrap();
+    dialog.input(&event(Event::Pointer(Some((421, 123)))), 0);
+    dialog.input(&key(Key::Escape), 0);
+    dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
+    assert!(dialog.hides_cursor() && dialog.closed().is_none() && !dialog.changed());
+    right_up(dialog.as_mut());
+    assert!(!dialog.hides_cursor() && dialog.changed());
+    // The title and a box's name: none.
+    right(dialog.as_mut(), Some((280, 88)));
+    assert!(!dialog.hides_cursor());
+    right_up(dialog.as_mut());
+    right(dialog.as_mut(), Some((530, 123)));
+    assert!(!dialog.hides_cursor());
+    right_up(dialog.as_mut());
+    // Show Route's box held, then its help: the popup's left release closes it, the box let go
+    // without its click.
+    dialog.input(
+        &event(Event::Click {
+            down: true,
+            at: (421, 123),
+        }),
+        0,
+    );
+    assert_eq!(dialog.sounds(), ["button.wav"]);
+    right(dialog.as_mut(), Some((421, 123)));
+    assert!(dialog.hides_cursor());
+    dialog.input(
+        &event(Event::Click {
+            down: false,
+            at: (421, 123),
+        }),
+        0,
+    );
+    assert!(!dialog.hides_cursor());
+    // A left press closes it too (and goes no further).
+    right(dialog.as_mut(), Some((421, 123)));
+    dialog.input(
+        &event(Event::Click {
+            down: true,
+            at: (421, 123),
+        }),
+        0,
+    );
+    assert!(!dialog.hides_cursor());
+    dialog.input(
+        &event(Event::Click {
+            down: false,
+            at: (421, 123),
+        }),
+        0,
+    );
+    assert!(dialog.sounds().is_empty());
+    // A box, Low (a DEF button among 235 to 242: once), a bar (none), Load (its stub's notice,
+    // whose OK sounds as it goes down).
+    click(dialog.as_mut(), (421, 155));
+    click(dialog.as_mut(), (330, 348));
+    click(dialog.as_mut(), (254, 433));
+    assert_eq!(dialog.sounds(), ["button.wav", "button.wav"]);
+    assert!(dialog.sounds().is_empty());
+    click(dialog.as_mut(), (455, 378));
+    assert_eq!(dialog.sounds(), ["button.wav"]);
+    dialog.input(&key(Key::Return), 0);
+    assert_eq!(dialog.sounds(), ["button.wav"]);
+    dialog.input(&event(Event::KeyUp(Key::Return)), 0);
+    dialog.input(&key(Key::Escape), 0);
+    dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
+    assert_eq!(dialog.closed(), Some(Closed::Return));
+    drop(dialog);
+    // Show Route kept (its press let go twice), Move Reminder off, Low.
+    assert!(in_play.settings.show_route);
+    assert!(!in_play.settings.move_reminder && !in_play.settings.bink_video);
+}
+
+#[test]
 fn save_s_notice_is_a_stub_closed_by_its_ok() {
     // E27 M5 T1b (CLT-STUB-17): Save's screen is the client's notice in the viewer's colours;
     // Enter or a click on its OK closes it back to the map, the stub over with it.
