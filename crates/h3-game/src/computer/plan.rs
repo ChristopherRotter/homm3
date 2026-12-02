@@ -69,6 +69,10 @@ const LAST_DAY: u8 = 7;
 /// × 21 / 100).
 const NEAR_PERCENT: i32 = 21;
 
+/// The candidates' cost with `ai_hero_candidates` 0x42EDD0's third argument set (0x42F129:
+/// 10 000), a hire's prospects' (CPU-TWN-014).
+const FIXED_COST: i32 = 10_000;
+
 /// The best node cost before any candidate is taken (0x42E58A: 0x7FFF).
 const NO_COST: i32 = 0x7FFF;
 
@@ -149,6 +153,9 @@ pub(super) struct Planner<'a> {
     pub(super) marks: &'a [Pos],
     /// The turn's overlay of points (CPU-WLK-011), by hero: the colleagues' points less it.
     pub(super) spent: &'a [(HeroId, u32)],
+    /// The candidates' cost 10 000 ([`FIXED_COST`]; `ai_hero_candidates` 0x42EDD0's third
+    /// argument, set by a hire's prospects, CPU-TWN-014), else each node's second cost.
+    pub(super) fixed_cost: bool,
 }
 
 impl<'a> Planner<'a> {
@@ -172,6 +179,7 @@ impl<'a> Planner<'a> {
             mode: SearchMode::Plan,
             marks: &[],
             spent: &[],
+            fixed_cost: false,
         }
     }
 

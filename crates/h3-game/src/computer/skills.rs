@@ -117,32 +117,27 @@ pub(super) fn reads(
 
 /// A University's value to `hero` (`ai_university_value` 0x525BF0; CPU-SKL-003) offering
 /// `skills`, with the flag-set path's `reads` ([`reads`]): 0 when it knows the most skills, or
-/// with `gold_test` while its owner has less than 2 000 gold (the market's cost resource); else
-/// the sum (32 bits) of the flag-set skill values (`h3_heroes::computer_skill_value`) of the
-/// offered skills its class may get (a weight above 0), it lacks and it would take
-/// (`h3_heroes::computer_takes_new_skill`). All four count though the gold may buy one (survey
-/// §5.5 #20, a slip ported as read).
+/// with its owner's `treasury` (by resource; the gold's test) while that holds less than 2 000
+/// gold (the market's cost resource); else the sum (32 bits) of the flag-set skill values
+/// (`h3_heroes::computer_skill_value`) of the offered skills its class may get (a weight above
+/// 0), it lacks and it would take (`h3_heroes::computer_takes_new_skill`). All four count though
+/// the gold may buy one (survey §5.5 #20, a slip ported as read).
 // rule: CPU-SKL-003
 pub(super) fn university_value(
-    state: &GameState,
     rules: &GameRuleset,
     hero: Fighter<'_>,
     reads: &ComputerReads,
-    (skills, gold_test): (&[SkillId], bool),
+    (skills, treasury): (&[SkillId], Option<&[i32]>),
 ) -> i32 {
     let (core, details) = (rules.core(), hero.details);
     if details.skills.len() >= MAX_HERO_SKILLS {
         return 0;
     }
-    if gold_test {
+    if let Some(treasury) = treasury {
         let gold = rules.adventure().params().market().map(|m| m.cost());
         let stock = gold
-            .and_then(|g| {
-                state
-                    .treasury(hero.on_map.owner)
-                    .and_then(|t| t.get(g.index()).copied())
-            })
-            .map_or(0, |amount| i32::from_ne_bytes(amount.to_ne_bytes()));
+            .and_then(|g| treasury.get(g.index()).copied())
+            .unwrap_or(0);
         if stock < UNIVERSITY_GOLD {
             return 0;
         }
@@ -163,4 +158,27 @@ pub(super) fn university_value(
         .fold(0_i32, |sum, skill| {
             sum.wrapping_add(computer_skill_value(details, core, reads, skill))
         })
+}
+
+/// [`university_value`] with the gold's test on the game's treasury when `gold_test` (the tests').
+#[cfg(test)]
+pub(super) fn university_tested(
+    state: &GameState,
+    rules: &GameRuleset,
+    hero: Fighter<'_>,
+    reads: &ComputerReads,
+    (skills, gold_test): (&[SkillId], bool),
+) -> i32 {
+    let treasury: alloc::vec::Vec<i32> = state
+        .treasury(hero.on_map.owner)
+        .unwrap_or_default()
+        .iter()
+        .map(|&amount| i32::from_ne_bytes(amount.to_ne_bytes()))
+        .collect();
+    university_value(
+        rules,
+        hero,
+        reads,
+        (skills, gold_test.then_some(&treasury[..])),
+    )
 }

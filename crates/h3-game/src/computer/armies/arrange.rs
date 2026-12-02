@@ -38,7 +38,7 @@ pub(in crate::computer) struct Formation {
 
 /// `army` in the formation's order (CPU-ARM-007).
 // rule: CPU-ARM-007
-fn arranged(rules: &GameRuleset, army: &Army) -> Army {
+pub(in crate::computer) fn arranged(rules: &GameRuleset, army: &Army) -> Army {
     let speed = |creature| info(rules, creature).map_or(0, |c| c.speed);
     let mut entries: Vec<_> = (0..SLOTS)
         .filter_map(|at| army.0[at].map(|stack| (speed(stack.0), at, stack)))

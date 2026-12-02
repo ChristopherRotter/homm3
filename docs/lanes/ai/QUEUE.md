@@ -29,9 +29,9 @@ resumes (the epic file); its tasks are cut then.
   of the start and the middle, the middle's start, the join without room; `POLICY_VERSION` 3,
   memory v8; `E31-log.md` T3b). **T3c done** (2026-12-02: the build choice, the original's
   buildable-now set and the Grail's slip cost, the two-day mark kept by the policy;
-  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **Next:** T3d the hires, the allies' shares,
-  the middle whole (AI-STUB-3
-  lifted); T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
+  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **T3d done** (2026-12-02: the hires with
+  the prospects, the allies' gifts, the middle whole; `POLICY_VERSION` 5, memory v10; AI-Q48;
+  `E31-log.md` T3d). **Next:** T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
   artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
   Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
   the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once

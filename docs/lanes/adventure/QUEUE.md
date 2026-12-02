@@ -53,6 +53,14 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
+  **in your paths, for your review; nothing to do**): the computer's search (`search.rs`, the ai
+  lane's code, AI-Q41) gained `AdventureState::computer_search_as`, the search of a hero the
+  caller gives (on the map or not: a tavern hero put on a town's entrance for a hire's
+  prospects, CPU-TWN-014); `computer_search` looks the hero up and delegates to it, and the
+  private `prepare` takes the hero (`search/tests.rs`' three calls follow). No search changed:
+  `computer-turns-towns-36`'s searches and `reach-xl-144` measured.
+
 - 2026-12-02 (the adventure lane itself, E10 T10a2a; **a test to fix, not E10's**): `h3-map`'s
   `a_viewer_learns_nothing_it_cannot_see` failed on a random case that fails the same on
   `master` 88674e8's code: the two games (`unseen.seed` another seed) show the viewer other guild
