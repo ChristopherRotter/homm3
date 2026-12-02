@@ -369,11 +369,14 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
     assert!(r.at(10).unwrap().drawn.path.is_empty());
     let (t, stand) = r.reach_asked().unwrap();
     assert_eq!(t, 10);
+    // The engine's path in its order from the hero's tile (`Reach::of`).
+    let mut path = east();
+    path.sort_by_key(|a| a.at.x);
     r.add_reach(
         t,
         stand,
         &Arc::new(Reach {
-            paths: vec![east()],
+            paths: vec![path],
             costs: BTreeMap::new(),
         }),
     );
@@ -404,6 +407,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         battle: None,
         boats: Vec::new(),
         stops: None,
+        sighted: crate::timeline::Sighted::default(),
     };
     r.add_walks(40, &[south], &[]);
     assert_eq!(r.at(400).unwrap().drawn.hero.unwrap().at, at(17, 18));

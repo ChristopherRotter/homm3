@@ -4371,3 +4371,73 @@ coverage step. The VM restarted once (a build lost, run again).
   `--by-hand`; the shipped game's test with its new counts); `test_h3play` 2; clippy, fmt; the
   map-client scope's verify (exit 2, no failing step). `--with-original-data` skipped (no engine
   code changed).
+
+### M5 T8 — M5's closure: the reviewers and their fixes (2026-12-01 to 12-02)
+
+On `map-client/e24-m5-t8`, `master` at 78c2117 (T7b's #1293 merged; CI and Clients green), merged
+again at the end (#1298's "Begin calls play", E10 T6). Original data staged from the user's repo
+folder at the start (the PC's shell then gone for the session); the setup's baseline (`check.sh`
+in full) green.
+
+- **Asked at the start:** the cut (four parts, or the fix and the reviewers, or whole) and the
+  exit's "from the shell's Begin" while the client lane's "Begin calls play" was queued. The user:
+  T8 kept whole; the checkpoint (the review list and the hand test) waits for Begin calls play
+  (merged during the session, #1298).
+- **T7b's missing cover box** (design §5.40): played again under Xvfb to Red's day-8 End Turn,
+  then read with a scratch build printing the box's opens and closes: the record player's director
+  (`for_played`) pressed Enter at 402 ms for the new week's message, which in play closed the hot
+  seat's cover box (Blue's and Red's day 8; T7b's file pressed one more Return for Red). Fixed:
+  a live view's input the player's alone (F4 later set it up without running the director at
+  all); the test on the shipped map fails without it; `judgement-day.window.txt` one Return more.
+- **Reviewed** (one fresh reviewer at a time, reading only; R4 and R6 on a read-only checkout so
+  that fixers could edit): R1 the session and the seats (9 findings), R2 live input (10), R3 the
+  boxes, picks, notices and the facts audit (8; the audit found no unexpected read in play), R4 the
+  hand-over and the clock (9), R5 the battles (6), R6 the script, the harness and the data (8):
+  50 findings, about 25 bugs; their notes and the fixers' reports on the review branch
+  `map-client/e24-m5-t8-review` (`docs/lanes/map-client/review-m5/`, not for merging).
+- **Fixed** by six fixers, one at a time, each finding with a test or a reason:
+  - F1 (f820b49, c3f8163): a timed turn run out with the same human next seen by the view (each
+    seat counts its turns) and no second turn ended; `HotSeat::turn` gives the engine's
+    `waiting_for` (a two humans' battle's defender's level-up held play's end); a human's attack on
+    a computer's side played (its side the battle AI's, its level-up the default:
+    `MCL-STUB-13` narrowed to a computer attacking a human); records and replay written when play
+    fails; the seats' frames kept decoded; `HotSeat::play` refusing a player not in turn (R2-6).
+  - F2 (607207f, 79de51d, 410011b, 310c9d0, cc58345): a stand counts the battles given (clicks
+    dead after a plain cut); a kept path in the engine's order; the host's questions in the order
+    asked; the engine's no reach told apart; the mouse-over kept current through the view; a
+    reveal's gone objects and other players' flags laid over the map's (`MCL-STUB-18` narrowed to
+    a random object's picture).
+  - F3 (69674df, 0902a8a): every offer and choice asked or noticed (a School of War stalled the
+    game; a rejected End Turn ended play), revisits keyed apart, a mine's owner from its object, a
+    live visit's gain on the panels at once (`MCL-STUB-17` narrowed to the boxes), play's live
+    helpers tested (T7b's chest fix included), a monster's gold price.
+  - F5 (980c542, 3c6e386): the defender the battle's, not the tile's object (a hero on a mine's
+    entrance, a town's visitor); a plain cut's army the projected one; a guards' rest after the
+    last hosted level-up only; a decision a battle leaves open closed by its default (R3-1's
+    stopgap); `MCL-STUB-12` reworded.
+  - F6 (5f44ccc, 483d740, a221f42): a script's refused End Turn its line's outcome; a defender's
+    level-up answered by the script's lines; `h3play.py`'s paths, exit and display; the runbook;
+    the shipped game's hash pinned (0x4848a783813540f6, TRAPS); `MCL-STUB-16` kept (M) with its
+    second marker; a plain cut's level-ups answered by default.
+  - F4 (6a5ccac, 4ef3fec, 5243313): a lone human's cover in place holds the session's clock; a
+    timer after a computer's turn in sight; a recording's cover told a computer's turn (the 479 px
+    of every `seat-defend-*`: our bug, MCL-Q82 narrowed; the eight frames `drawn` again and
+    recorded); the wait's input dropped by a box the start opens; the window's clock keys off in
+    play; the sound archives read once; a timed event's text alone given its box; each colour its
+    expiry box.
+- **Placed:** `MCL-STUB-19` (a defender's level-up after two humans' battle answered by default),
+  `-20` (a decision a battle leaves open answered by default), `-21` (a plain cut's level-ups by
+  default), `-22` (a guarded pile fought at once: no rest), `-23` (the mouse-over's visited marks
+  the view start's); MCL-Q86 (a timed event's negative amount). Narrowed: `MCL-STUB-13`, `-17`,
+  `-18`, MCL-Q82. M5's review list completed (T5, T6, T7b and T8's items, R5-4 and R6-6; F1's
+  corrections).
+- **Checked** (after the last fix and `master`'s merge): `clients/scripts/check.sh` (every gate;
+  the coverage gate then two regions short in `h3-map-view`, a `?` no test could take: a live
+  visit asking no question tested, an event box's close mapped; `h3-map-view` at 100 % lines and
+  regions again); the map-client scope's verify `--with-original-data` (exit 2, no failing step);
+  the window game from `judgement-day.window.txt` alone under Xvfb (16 views, 48 of 48 checks
+  exact, replay and records byte for byte the script's, 0x4848a783813540f6; its day-8 battle's
+  commands 17 s since two runs stalled at 15 s); `h3map.py drawn` over every situation and
+  sequence (F4 had recorded the eight `seat-defend-*` cover frames). The hand-test kit (the shell
+  `h3-client.exe` from Begin, `h3-map-view.exe`, the kit's own `clients/` data and packs, `m5.cmd`,
+  `m5-notes.txt`'s five parts) built for Windows (`x86_64-pc-windows-gnu`).

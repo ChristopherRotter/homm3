@@ -16,6 +16,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `h3-view`'s `text::entries` lists (an `optional` family it does not list is skipped silently,
   its keys shown as themselves: `artifact` until E17 M6 T5a); check a new key with
   `h3-view text <key>` against the original's tables.
+- A key of the client's own pack (`clients/text/en.json`, the keys with no original form) is listed
+  by name in `h3-battle-client`'s `text::tests::the_client_s_own_pack_gives_its_keys`: add each new
+  one there in its sorted place, or `check.sh`'s test step fails (E27 M5 T1b).
 - The wire's stack `morale` and `luck` already hold the timed effects (the engine's materialised, clamped values; its doc said "before" until the server lane's fix): never add Mirth's to Misfortune's again (T2a1 did).
 - No float arithmetic or platform transcendental in the client's drawing and timing, the binary included (`clippy.toml`): f32 behaviour in fixed point (`anim::f32_round`), tangents by series; SDL's floats only at the adapter's edge (coordinates, `audio::gain`).
 - The harness's `actions` are the viewer's mouse (`pointer::inputs`, design §9.10): a new action

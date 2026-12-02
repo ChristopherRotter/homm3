@@ -54,3 +54,8 @@ id = "map.stub.army"
 
 [[key]]
 id = "map.stub.garrison"
+
+# A visit's offer or choice the view does not ask on its object (E24 M5 T8, F3, R3-1): its OK the
+# engine's default (the offer declined, the chest's gold, the Arena's first skill, the School left).
+[[key]]
+id = "map.stub.visit"

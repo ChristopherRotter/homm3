@@ -1519,7 +1519,8 @@ original = [{ at = "ADVEVENT:14" }]
 
 # The choices (E24 M4 T2b2 part B; design §5.4): the "or" between a chest's pictures
 # (`message_box_build` 0x4F737D), a treasure chest's choice (`chest_gold_or_experience` 0x4A6440),
-# the Arena's (`visit_arena` 0x49E7D0), a School of Magic's (`visit_school_of_magic` 0x4A33E0).
+# the Arena's (`visit_arena` 0x49E7D0), a School of Magic's (`visit_school_of_magic` 0x4A33E0);
+# since E24 M5 T8 the School of War's (0x4A7A40, design §5.4's not built: ADVEVENT 158).
 [[key]]
 id = "map.ask.or"
 original = [{ at = "GENRLTXT:5" }]
@@ -1535,6 +1536,10 @@ original = [{ at = "ADVEVENT:0" }]
 [[key]]
 id = "map.ask.school"
 original = [{ at = "ADVEVENT:71" }]
+
+[[key]]
+id = "map.ask.school-war"
+original = [{ at = "ADVEVENT:158" }]
 
 # A level-up's dialog (E24 M4 T2c; design §5.5: `level_up_dialog` 0x4F8880): the hero's name
 # gaining a level (2002), its name, new level and class (2003), the primary skill's name raised
@@ -4137,6 +4142,14 @@ id = "shell.stub.loaded"
 
 [[key]]
 id = "shell.stub.load-refused"
+
+# E27 M5 T1b (CLT-STUB-17): the dialogs play hosts over the map until they are built, in the
+# viewing player's colours: the system options' (until M5 T2), Save's screen's (until T4).
+[[key]]
+id = "shell.stub.system-options"
+
+[[key]]
+id = "shell.stub.save"
 
 # E27 M4 T1a: High Scores' headings (high_scores_draw 0x4E9E50: GENRLTXT 434 to 437, 673, 76;
 # docs/epics/E27-design.md §2.8). The rows' texts are the user's tables' (CampHigh.txt's

@@ -3,7 +3,7 @@ use h3_game::GameRuleset;
 use super::*;
 use crate::hot_seat::UNLIMITED;
 use crate::hot_seat::tests::hero;
-use crate::play::tests::{MapFile, PEASANTS, TWO, peasants};
+use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 use crate::play::{Game, begin};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -24,8 +24,8 @@ fn run(
 }
 
 /// `hot`'s game as a replay verifies against the map file's import, also once written and read
-/// back as `h3 adventure verify` reads it; its commands and day.
-fn verified(hot: &HotSeat<'_>, game: &Game, rules: &GameRuleset) -> (usize, u32) {
+/// back as `h3 adventure verify` reads it; its commands, day and final state hash.
+fn verified(hot: &HotSeat<'_>, game: &Game, rules: &GameRuleset) -> (usize, u32, u64) {
     let replay = hot.replay(game).unwrap();
     let root = game.map.parent().unwrap();
     let name = game.map.file_name().unwrap().to_str().unwrap();
@@ -34,7 +34,7 @@ fn verified(hot: &HotSeat<'_>, game: &Game, rules: &GameRuleset) -> (usize, u32)
     let text = h3_files::adventure::replay_to_toml(&replay).unwrap();
     let read = h3_files::adventure::parse_replay(&text).unwrap();
     assert_eq!(read, replay);
-    (replay.commands.len(), replay.final_day)
+    (replay.commands.len(), replay.final_day, replay.final_hash)
 }
 
 #[test]
@@ -128,7 +128,8 @@ fn two_humans_walk_and_end_their_turns_by_script_and_the_game_is_a_replay() {
     assert_eq!((played.accepted, played.refused, played.battles), (5, 1, 0));
     let (_, at) = hero(&hot, RED);
     assert_eq!((at.x, at.y), (6, 6));
-    assert_eq!(verified(&hot, &game, &rules), (5, 2));
+    let (commands, day, _) = verified(&hot, &game, &rules);
+    assert_eq!((commands, day), (5, 2));
 }
 
 #[test]
@@ -203,7 +204,7 @@ fn a_battle_by_its_commands_then_auto_combat_and_the_game_goes_on() {
     assert_eq!(played.lines[5], "line 4 (colour 0): accepted");
     assert_eq!((played.refused, played.battles), (0, 1));
     assert_eq!(hot.fighting(), None);
-    let (commands, day) = verified(&hot, &game, &rules);
+    let (commands, day, _) = verified(&hot, &game, &rules);
     assert!(
         commands > played.accepted,
         "the Peasants' turns are the system actor's"
@@ -236,6 +237,123 @@ fn a_battle_s_line_of_the_side_that_does_not_act_stops_the_script() {
     );
 }
 
+/// E24 M5 T8 (F6): Red's hero on (5, 5) with 150 Marksmen, a pile of gold guarded by ten Pikemen a
+/// step north (their question held open by the step), Blue's hero far off.
+fn guarded_pile() -> MapFile {
+    // Objects.txt's line (the identifiers and numbers alone): a pile of gold.
+    let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2, map_army = [[3, 50], [3, 50], [3, 50]] }, \
+        { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\n\
+        view = [0, 0, 0]\n\
+        objects = [{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
+        guards = { army = [[0, 10]], text = \"Guards. Fight?\" } }]\n";
+    MapFile::with("script-guarded", text, &[gold])
+}
+
+#[test]
+fn an_end_turn_refused_is_its_line_s_outcome_and_an_answer_begins_a_battle() {
+    // E24 M5 T8 (F6, R6-1, R6-8): Red's step onto a guarded pile holds the guards' question open:
+    // Red's End Turn is the engine's refusal, the line's outcome counted (no longer the script's
+    // error); the question's OK begins the battle, held for the next lines (Auto Combat's); won,
+    // handed back, and Red's End Turn then passes the day; the game the engine's replay.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = guarded_pile();
+    let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+    let hot = HotSeat::start(&game, &rules).unwrap();
+    let (ours, _) = hero(&hot, RED);
+    drop(hot);
+    let script =
+        format!("0 move {ours} 5,4,0\n0 end-turn\n0 answer offer accept\n0 auto\n0 end-turn\n");
+    let (hot, played) = run(&game, &rules, &script).unwrap();
+    assert_eq!(played.lines[1], "line 1 (colour 0): accepted");
+    assert!(
+        played.lines[2].starts_with("line 2 (colour 0): End Turn: refused: ")
+            && played.lines[2].contains("DecisionOpen"),
+        "{:?}",
+        played.lines
+    );
+    assert_eq!(
+        played.lines[3],
+        "line 3 (colour 0): accepted; a battle begins"
+    );
+    assert_eq!(played.lines[4], "line 4 (colour 0): Auto Combat: 1 turns");
+    assert_eq!(
+        played.lines[5..],
+        [
+            "the battle ends: the attacker wins; colour 0's turn, day 1".to_owned(),
+            "line 5 (colour 0): End Turn; colour 0's turn, day 2".into(),
+            "5 lines: 4 commands accepted, 1 refused, 1 battles; day 2".into(),
+        ][..],
+        "{:?}",
+        played.lines
+    );
+    assert_eq!(hot.fighting(), None);
+    assert_eq!(verified(&hot, &game, &rules).1, 2);
+}
+
+#[test]
+fn a_defender_s_level_up_after_two_humans_battle_is_answered_by_its_lines() {
+    // E24 M5 T8 (F6, R6-2, R6-8): Red's hero attacking Blue's, both humans' (`AMBUSH`): Blue's
+    // wins and levels up in Red's turn, the game held for its answer (GAM-DEC-002). Blue's lines
+    // answer it (the human who may act first, F1's `HotSeat::turn`), then Red's turn runs on to
+    // its End Turn. The script is the game a first run through the host played (the battle by
+    // `strike`, each level-up its first offer), its humans' commands as a replay writes them.
+    use crate::hot_seat::tests::{fight, strike, walk};
+    use h3_protocol::wire::game::{Answer, SkillOffer};
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::new("script-ambush", AMBUSH);
+    let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let (ours, at) = hero(&hot, RED);
+    let east = Pos { x: at.x + 1, ..at };
+    assert_eq!(hot.play(RED, walk(ours, vec![east])).unwrap(), None);
+    let mut seat = hot.battle().unwrap();
+    fight(&mut seat, |s| hot.serve(s).unwrap(), strike);
+    hot.returned();
+    let mut levels = 0;
+    while hot.held() == Some(BLUE) {
+        let answer = Answer::LevelUp {
+            offer: SkillOffer::First,
+        };
+        assert_eq!(
+            hot.play(BLUE, GameCommand::Answer { answer }).unwrap(),
+            None
+        );
+        levels += 1;
+    }
+    assert!(levels > 0, "Blue's hero levels up");
+    assert_eq!(hot.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    let first = hot.replay(&game).unwrap();
+    let script: String = (first.commands.iter())
+        .filter(|(actor, _)| *actor != Actor::System)
+        .map(|(actor, command)| h3_files::adventure::format_command(*actor, command) + "\n")
+        .collect();
+    drop(hot);
+    let (hot, played) = run(&game, &rules, &script).unwrap();
+    let ends = (played.lines.iter())
+        .position(|l| l.starts_with("the battle ends"))
+        .unwrap();
+    assert_eq!(
+        played.lines[ends],
+        "the battle ends: the defender wins; colour 1's level-up, day 1"
+    );
+    let answers = &played.lines[ends + 1..ends + 1 + levels];
+    assert!(
+        answers.iter().all(|l| l.ends_with("(colour 1): accepted")),
+        "{answers:?}"
+    );
+    let last = played.lines.len() - 2;
+    assert!(
+        played.lines[last].ends_with("(colour 0): End Turn; colour 1's turn, day 1"),
+        "{:?}",
+        played.lines
+    );
+    assert_eq!((played.refused, played.battles), (0, 1));
+    assert_eq!(hot.replay(&game).unwrap(), first);
+}
+
 #[test]
 fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // E24 M5 T7a's game (`clients/map/games/judgement-day.txt`, design §5.38; re-made at T7b with
@@ -255,11 +373,94 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
         played.lines.last().unwrap(),
         "88 lines: 103 commands accepted, 1 refused, 2 battles; day 8"
     );
-    assert_eq!(verified(&hot, &game, &rules), (128, 8));
+    // The game itself pinned, not its counts alone (E24 M5 T8, F6, R6-5): the replay's final
+    // hash, the window game's (`judgement-day.window.txt`). When it moves (a change of the
+    // engine's rules or of play's input), the window file is run again (the map-client TRAPS'
+    // "A game by hand").
+    assert_eq!(
+        verified(&hot, &game, &rules),
+        (128, 8, 0x4848_a783_8135_40f6)
+    );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
         let text = hot.record(PlayerId::new(k)).unwrap();
         let loaded = h3_map_view::engine::load(&text, &bytes, &rules).unwrap();
         assert_eq!(loaded.first().unwrap().viewer, k);
+    }
+}
+
+#[test]
+fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
+    // E24 M5 T8 (design §5.40): T7b's Blue on day 8 (week 2's first day, its last hero beaten in
+    // Red's turn) saw its cover with no "Blue's turn." box. A live view was set up with the record
+    // player's input, whose Enter at 402 ms for the new week's message closed the cover's box,
+    // which opens first in play. On the shipped map (skipped without the installation).
+    let install = crate::files::default_install();
+    let map = install.join("Maps/Judgement Day.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, UNLIMITED), &rules).unwrap();
+    let text = std::fs::read_to_string(crate::files::default_map().join("games/judgement-day.txt"))
+        .unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut run = Run::start(&hot);
+    let blue = PlayerId::new(1);
+    // Blue's view as play leaves it at each End Turn of Blue's: the last at day 7's.
+    let mut left = None;
+    for line in &parse(&text).unwrap() {
+        let before = hot.turn();
+        run.step(&mut hot, line).unwrap();
+        if before == Some(blue) && hot.turn() != Some(blue) {
+            left = hot.leave(blue, Vec::new());
+        }
+    }
+    assert_eq!(hot.turn(), Some(blue));
+    let dir = crate::files::default_map();
+    let mut tables = crate::files::load_tables(&dir).unwrap();
+    let layout = crate::files::load_layout(&dir).unwrap();
+    let bytes = crate::files::read_archives(&install).unwrap();
+    let archives = crate::files::parse_archives(&bytes).unwrap();
+    tables.texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    let assets = crate::paint::Assets {
+        tables: &tables,
+        layout: &layout,
+        archives: &archives,
+        templates: &templates,
+        bugs: h3_render::Bugs::default(),
+    };
+    let (record, live) = hot.since(blue, left.as_ref()).unwrap();
+    let label = "Blue's day 8".to_owned();
+    let (mut setup, _) =
+        crate::paint::for_live(&assets, &map, (record, &rules, live), label).unwrap();
+    assert!(setup.actions.is_empty(), "{:?}", setup.actions);
+    let seated = crate::paint::Seated {
+        names: hot
+            .seats()
+            .iter()
+            .filter(|s| s.human)
+            .map(|s| (s.colour, s.name.clone()))
+            .collect(),
+        sample: None,
+        timed: false,
+        computers: false,
+        framed: Some(0),
+    };
+    setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+    let date = setup.start.turns[0].turn.kingdom.date;
+    assert_eq!((date.week, date.day), (2, 1), "a week's first day");
+    let mut start = setup.start;
+    start.live = true;
+    let rules = h3_map_view::timeline::Rules::new(&tables, &layout, h3_render::Bugs::default());
+    let mut map = h3_map_view::timeline::Loop::start(rules, &start).unwrap();
+    // The cover's box waits for the player's OK.
+    for t in [0, 402, 462, 2_000] {
+        map.run(t, &[]).unwrap();
+        assert!(
+            map.drawn().message.is_some() && map.drawn().cover.is_some(),
+            "{t} ms"
+        );
     }
 }

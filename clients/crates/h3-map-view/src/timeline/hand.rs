@@ -173,7 +173,8 @@ impl Loop {
     /// The next timed event's box over the covered picture (MCL-Q71: its resources added and the
     /// resource bar drawn with them as it opens), or after the last the turn's start: the cover
     /// gone, the turn's end its human left, the start's date window built once more (MCL-Q72),
-    /// [`Loop::day_start`], then the actions given during the wait.
+    /// [`Loop::day_start`], then the actions given during the wait (dropped by a box the start or
+    /// an event opens: E24 M5 T8, F4, R4-4).
     pub(super) fn hand_events(&mut self, t: u32) -> Result<(), Unplayable> {
         let Some(mut handing) = self.handing.take() else {
             self.idle_message(t);
@@ -187,6 +188,8 @@ impl Loop {
                 covered.resources = Some(self.kingdom.resources);
             }
             self.drawn.cover = self.covered;
+            // The box empties the input queue as it opens (E24 M5 T8, F4, R4-4).
+            handing.queued.clear();
             self.handing = Some(handing);
             self.open_box(message, Told::Event);
             return Ok(());
@@ -207,8 +210,14 @@ impl Loop {
         // recorded, three `newday.wav` in the start's millisecond; not read).
         self.choose(t, true);
         self.day_start(t, next, choice, ended);
-        for action in queued {
-            self.act(t, action, false)?;
+        // The messages kept through the wait (E24 M5 T8, F4, R4-4): gone with a box the start
+        // opened (the days left's, the week's: it empties the queue as it opens), else given as
+        // the queue gives them after a walk ([`Loop::give_queued`]: one that walks puts the rest
+        // in its ring). The start's own emptying of the queue is the hand-over's, before the
+        // cover (0x4C7720).
+        if self.boxed.is_none() {
+            self.flush = false;
+            self.give_queued(t, queued)?;
         }
         Ok(())
     }

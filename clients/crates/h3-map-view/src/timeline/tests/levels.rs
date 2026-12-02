@@ -523,7 +523,7 @@ fn play_hosted(
         if l.host.is_none() && open(&l).is_some() {
             // The stand's reach the engine's: none after the walk, as the recording's facts.
             let mut host = host.clone();
-            let stand = l.stand_of(l.index.unwrap_or_default());
+            let stand = l.stand_of(l.index.unwrap_or_default(), &host);
             for answers in 0..3 {
                 let stand = Stand { answers, ..stand };
                 host.reaches.push((stand, Arc::new(Reach::default())));

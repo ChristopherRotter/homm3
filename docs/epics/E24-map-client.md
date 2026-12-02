@@ -229,7 +229,13 @@ clock and the battles as the original's.
   **done** 2026-12-01: the log's "M5 T7b", design §5.39; the game re-made with every dwelling's
   offer declined, the user's choice; `play --by-hand`, `h3play.py`,
   `clients/map/games/judgement-day.window.txt`; two fixes, `MCL-STUB-17`, `-18`);
-  T8, M5's closure. A task that grows is cut at a seam agreed with the user.
+  T8, M5's closure (kept whole by the user at its start, its checkpoint after the client lane's
+  "Begin calls play", merged 2026-12-01 as #1298): the reviewers and their fixes **done**
+  2026-12-02 (the log's "M5 T8", design §5.40: T7b's missing cover box fixed, six reviewers, 50
+  findings fixed or stubbed by six fixers, `MCL-STUB-19` to `-23`, MCL-Q86; `MCL-STUB-13`,
+  `-17`, `-18` narrowed); **next:** the user's checkpoint (the review list and the hand test from
+  the shell's Begin, the kit in `clients/out/win/m5/`), then M5 archived. A task that grows is cut
+  at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
   script and in the window by hand, every command the engine's; no rules table or map text read
@@ -331,14 +337,16 @@ here.
   back from their text (as a client of the wire would), a gap in a seat's numbers an error; the
   turn's duration's minutes the original's table (`turn_duration_minutes` 0x641AE8) kept in
   `hot_seat::TURN_MINUTES` beside `h3-server`'s own; no level-up time and the session's default
-  battle allowance under a limited duration until T5 reads the original's; a computer that may act
-  but not end its turn an error (`MCL-STUB-5`); the command line's begin unlimited by default
+  battle allowance under a limited duration until T5 reads the original's; a computer that may
+  neither answer nor end its turn an error (`MCL-STUB-5`; since T8 its open decision answered
+  with the engine's default first); the command line's begin unlimited by default
   (`--duration`; T2b's left the record 0, a minute, unused until T3a); `--turns` headless and
-  `--records` (the humans' records as `h3-server record` names them).
+  `--records` (the humans' records, named on the map's stem; `h3-server record` names them on the
+  replay's stem and writes every player's; written even when play fails since T8).
 - The session in the window (M5 T3b, *provisional*; design §5.25): a view a window call of its
   own, set up from the seat's record since it was left (the window and the sound lent again, the
-  music and loops started again at each view); the same human's next day in place, its record
-  since read again at each End Turn; the facings each seat's window last drew (MCL-Q58 asks the
+  music and loops started again at each view); the same human's next day in place (since T8 the
+  session keeps each seat's frames decoded: its record since sliced, not read again); the facings each seat's window last drew (MCL-Q58 asks the
   engine's); the kingdom's heroes in the view's hero list's order (a hire at the end); the
   unattended run's seconds for the whole of play; no hand-over until T5 (one view follows the
   other).
@@ -383,4 +391,57 @@ here.
   game's replay from the session's journal (`play --replay`); `Judgement Day` to day 8 written with
   a scratch policy's help (not kept) and kept in `clients/map/games/`, its test skipped without the
   installation; the hot seat's records equal to `h3-server record`'s but the refusals and the
-  commands' numbers (the host's one sequence).
+  commands' numbers (two sequences: the host's and each battle seat's own), with unlimited turns
+  only (a timed game's `GameClock` frames are numbered in the record; `h3-server record` replays
+  under `Clock::UNLIMITED`).
+- The hand-over and the clock (M5 T5, *provisional*; design §5.31, §5.32; added at T8, R5-4): the
+  hand-over's steps as `next_player_turn`'s (the input emptied, the cover, its box, the wait for the
+  cover's sound at most 4 s, the minimap, the buttons, the clock, the timed events' boxes over the
+  covered picture, MCL-Q71, then the start); a recording's humans the live part's colours with a
+  hero, the first ones; the cover's sample's length frames × 1 000 over the rate rounded up; the
+  timer's warnings from the loop's own clock, its start placed by the session's time left; the
+  host's clock held from a turn's passing to the next view's timer start (MCL-Q76) and while a
+  battle runs (MCL-Q75 (b)); in play only the expiry's box has a deadline; the chat carried by each
+  line's host time (MCL-Q70); since T8 a box the start or a timed event opens drops the input the
+  wait kept (else it is given with the queue's rules), each colour its own expiry box, a lone
+  human's cover in place holding the clock, and a timed-out turn's view left and set up again at
+  the next day's start as a hand-over's (not in place: the timeline keeps one expiry a view).
+- The battles in play (M5 T6, *provisional*; design §5.33 to §5.37; added at T8, R5-4): the battle
+  AI's stream (`StreamId::AGENT`) for an unowned side and, since T8, a computer colour's side; the
+  battle seat's numbers echoed apart from the host's; the view set to the engine's projection at
+  the battle's end and the walked hero's army the projected one (`SRV-STUB-9`), since T8 a plain
+  cut's too; the zone's entry and every answer's battle by the switch, a plain cut only for a
+  battle no find tells (another player's garrison: `MCL-STUB-12`); the clock held from the
+  hand-over, not from the walk; Auto Combat's computer all-seeing, a refused choice replaced by
+  the player's first legal battle command (which the engine's order may make a retreat); the
+  guards' rest laid out again after the last hosted level-up (since T8 only while a hosted one is
+  left); a bank's box, an artifact's take as a pickup's, an event's aftermath, the levels before
+  Pandora's rest; since T8 the defender the battle's (`BattleStarted`), not the tile's object (a
+  town's beaten visitor dissolved before the capture), and the stopgaps answering with the
+  engine's default a defender's level-up (`MCL-STUB-19`), a decision a battle leaves open that the
+  view asks nowhere (`MCL-STUB-20`) and a plain cut's level-ups (`MCL-STUB-21`), each a line in
+  play's report.
+- Play by hand (M5 T7b, *provisional*; design §5.39; added at T8, R6-6): `play --by-hand` (a
+  `--check` run's battles take the mouse); `h3play.py`'s command file and its waits (a walk 0.6 s a
+  step and 2 s, a battle command 15 s, `await` for a pixel's colour), since T8 its paths the
+  caller's, a hung run failing and the display stopped by it; the script's Auto Combat always
+  asking the hero's cast, where the window follows the Combat Auto Spells setting; the game re-made
+  with every dwelling's offer declined (the user's choice at T7b); the game's final hash pinned in
+  its test (since T8, TRAPS).
+- M5's closure (M5 T8, *provisional*; design §5.40): a live view's input the player's alone (the
+  record player's director not run for it: its Enter for a new week's message had closed a hot
+  seat's cover box); `HotSeat::play` refusing a player not in turn and `HotSeat::turn` giving the
+  engine's `waiting_for` first; the in-turn line naming a held level-up; a stand counting the
+  battles given; the host's questions answered in the order asked, a reach first in its
+  millisecond, the battles apart; the engine's "no reach" its own report line, a `Moves` tree that
+  does not read ending play; the mouse-over kept current through the view (a reveal's tiles, a
+  taken object's tile showing what lay under it, two taken on one tile plain land, a raised flag's
+  owner, the heroes where the loop has them) and a reveal's gone objects and other players' flags
+  laid over the map's (one the engine shows unowned keeps the file's owner: `Owners` has no
+  "none"); every offer and choice asked or noticed (a School of War's question built from
+  ADVEVENT 158, not recorded; a monster's offer placed on its anchor, its creature the file's
+  subclass's for a random monster, `MCL-STUB-18`; the visit notice's words, `map.stub.visit`); a
+  rejected End Turn a refusal line; revisits keyed by their own count; a mine's owner from the
+  object; the window's clock keys (Pause, Frame, Restart, the playback keys) doing nothing in play;
+  a timed event with a text alone given its box (recordings), one with neither none; the sound
+  archives read once per play.
