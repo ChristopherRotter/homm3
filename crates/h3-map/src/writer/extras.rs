@@ -3,14 +3,16 @@
 //! transitions, rivers and roads are written exactly, and objects of any template, each with the
 //! body the map editor gives such an object left as placed. [`write_with`](super::write_with)
 //! writes them; without them it writes what [`write`](super::write) wrote before, byte for byte.
+//! Since E14 T7b W2 (survey `docs/rules/surveys/E14-generator.md` §3.3.3 item 6) the bodies are
+//! written in the format's layout (RoE, AB, SoD), as the reader reads them.
 
 use std::collections::BTreeMap;
 
 use super::{
-    ARMY_SLOTS, Map, ObjectTemplate, Out, RoadKind, Terrain, Town, TownBuildings, WriteError,
-    out_of_range, write_army, write_town,
+    ARMY_SLOTS, Codes, Map, ObjectTemplate, Out, RoadKind, Terrain, Town, TownBuildings,
+    WriteError, out_of_range, write_army, write_town,
 };
-use crate::model::Mission;
+use crate::model::{Mission, Reward};
 
 /// River kinds in map files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,14 +81,19 @@ pub struct Extras {
     pub objects: Vec<AnyObject>,
     /// The quest of a Seer's Hut (83) or a Quest Guard (215) of [`Extras::objects`], by its
     /// index there (E24 M3 T6a2b, the map client lane's additive change): written in the SoD
-    /// layout with no deadline and no texts, a seer's reward nothing; the others' left without
-    /// one. A hero's or a monster's mission names its object's identifier (an object's index
-    /// in the written list plus one: the map's placed objects, then these).
+    /// layout with no deadline and no texts (AB's the same; E14 T7b W2: an RoE Seer's Hut's the
+    /// one artifact of a [`Mission::Artifacts`] alone, its codes one byte each), a seer's reward
+    /// nothing (or a [`Layout::rewards`](super::Layout::rewards)' since E14 T7b); the others'
+    /// left without one. A hero's or a monster's mission names its object's identifier (an
+    /// object's index in the written list plus one: the map's placed objects, then these; or as
+    /// a [`Layout`](super::Layout) gives it, E14 T7b).
     pub quests: BTreeMap<usize, Mission>,
 }
 
 /// The classes whose bodies name a hero: a hero, a prison, a random hero, a hero placeholder.
 const HERO_CLASSES: [u32; 4] = [34, 62, 70, 214];
+/// Object class of a Seer's Hut: its quest is followed by a reward (E14 T7b).
+pub(super) const SEER_HUT_OBJECT: u32 = 83;
 /// How far past the map's side an object's position may lie (`x <= side + PAST_RIGHT`, the
 /// right edge's column being `side - 1`): a template is at most 8 tiles wide and 6 high, so one
 /// further out would have no cell on the map (its leftmost column `x - 7`, its top row `y - 5`).
@@ -94,13 +101,15 @@ const PAST_RIGHT: u16 = 6;
 const PAST_BOTTOM: u16 = 4;
 /// A witch hut's possible skills as the editor sets them: all 28 but Leadership (6) and
 /// Necromancy (12); 213 of the 259 witch huts in the game's 56 SoD maps (E24 M1 T3a, as every
-/// count below).
+/// count below); 316 of the 322 in its 55 AB maps (E14 T7b W2, as every AB and RoE count below).
+/// An RoE map stores none.
 const WITCH_HUT_SKILLS: [u8; 4] = [0xbf, 0xef, 0xff, 0x0f];
 /// An abandoned mine's possible resources as the editor sets them: all but wood (bits 1–6); 45
-/// of the 54.
+/// of the 54; 82 of the 86 in AB maps, 16 of the 18 in its 49 RoE maps.
 const ABANDONED_MINE_RESOURCES: [u8; 4] = [0x7e, 0, 0, 0];
 /// A random dwelling's factions when no town decides them: all nine (SoD's two bytes; each of
-/// the 28 such dwellings).
+/// the 28 such dwellings; AB's two bytes, 139 of its 156). RoE's set is one byte: its eight
+/// factions, the first byte (no RoE map holds a random dwelling).
 const ALL_FACTIONS: [u8; 2] = [0xff, 0x01];
 /// Rewards that give nothing: experience, mana, morale, luck, seven resources, four primary
 /// skills, four empty lists, eight unused bytes.
@@ -125,7 +134,7 @@ fn packed(level: u8, (x, y): (u8, u8)) -> u64 {
     u64::from(level) << 16 | u64::from(x) << 8 | u64::from(y)
 }
 
-pub(super) fn validate(map: &Map, extras: &Extras) -> Result<(), WriteError> {
+pub(super) fn validate(map: &Map, extras: &Extras, codes: &Codes) -> Result<(), WriteError> {
     for (&index, mission) in &extras.quests {
         let class = extras.objects.get(index).map(|o| o.template.class);
         if !matches!(class, Some(83 | 215)) {
@@ -141,6 +150,16 @@ pub(super) fn validate(map: &Map, extras: &Extras) -> Result<(), WriteError> {
         };
         if listed > usize::from(u8::MAX) {
             return Err(out_of_range("quest list length", listed));
+        }
+        let one_artifact = matches!(mission, Mission::Artifacts(a) if a.len() == 1);
+        if class == Some(SEER_HUT_OBJECT) && !one_artifact {
+            codes.since_ab(
+                "a Seer's Hut's quest in an RoE map (not one artifact; index)",
+                index,
+            )?;
+        }
+        if !codes.format.at_least_ab() {
+            validate_roe_codes(mission, codes)?;
         }
     }
     let levels = 1 + u8::from(map.underground.is_some());
@@ -195,6 +214,16 @@ pub(super) fn validate(map: &Map, extras: &Extras) -> Result<(), WriteError> {
     Ok(())
 }
 
+/// An RoE quest's codes (E14 T7b W2): one byte each, below RoE's artifacts and creatures (AB's and
+/// SoD's two-byte codes are written as given, as before).
+fn validate_roe_codes(mission: &Mission, codes: &Codes) -> Result<(), WriteError> {
+    match mission {
+        Mission::Artifacts(artifacts) => artifacts.iter().try_for_each(|&a| codes.artifact(a)),
+        Mission::Army(stacks) => stacks.iter().try_for_each(|s| codes.creature(s.creature)),
+        _ => Ok(()),
+    }
+}
+
 /// The given tiles of one level, by tile (row by row).
 pub(super) fn given_tiles(map: &Map, extras: &Extras, level: u8) -> Vec<Option<GivenTile>> {
     let side = usize::from(map.size);
@@ -225,19 +254,35 @@ pub(super) fn tile_bytes(tile: &GivenTile) -> [u8; 7] {
 /// most common body in the game's SoD maps, E24 M1 T3a): nothing optional, no message, no
 /// guards, no quest, random amounts and choices, the owner or neutral; `identifier` for a
 /// monster's and a town's. The hero classes never reach it (`validate`). A Seer's Hut's or a
-/// Quest Guard's `quest` replaces its empty one (E24 M3 T6a2b).
+/// Quest Guard's `quest` replaces its empty one (E24 M3 T6a2b); a Seer's Hut's `reward` follows
+/// its quest (E14 T7b, survey `docs/rules/surveys/E14-generator.md` §3.3.3 item 4; `None`
+/// nothing). In the format's layout (E14 T7b W2, survey item 6; the reader's version branches):
+/// RoE's monster and town without an identifier, its Seer's Hut's quest one artifact, its Witch
+/// Hut without skills, its garrison without the removable flag, its random dwelling's factions
+/// one byte, its codes one byte; AB's town without SoD's alignment.
 pub(super) fn write_empty_body(
     out: &mut Out,
     object: &AnyObject,
     identifier: u32,
     quest: Option<&Mission>,
+    reward: Option<&Reward>,
 ) {
     let template = &object.template;
+    let ab = out.1.at_least_ab();
     if let Some(mission) = quest {
-        write_quest(out, mission);
-        if template.class == 83 {
-            // The reward: nothing; two unused.
-            out.bytes(&[0; 3]);
+        if template.class == SEER_HUT_OBJECT && !ab {
+            // RoE's quest: the one artifact (checked).
+            let artifact = match mission {
+                Mission::Artifacts(artifacts) => artifacts.first().copied(),
+                _ => None,
+            };
+            out.code(artifact);
+        } else {
+            write_quest(out, mission);
+        }
+        if template.class == SEER_HUT_OBJECT {
+            write_reward(out, reward.unwrap_or(&Reward::Nothing));
+            out.bytes(&[0; 2]); // unused
         }
         return;
     }
@@ -256,16 +301,20 @@ pub(super) fn write_empty_body(
         // A monster: a random count, aggressive (3 580 of the 4 978 monsters), no message or
         // treasure, may flee, grows.
         54 | 71..=75 | 162..=164 => {
-            out.u32(identifier);
+            if ab {
+                out.u32(identifier);
+            }
             out.u16(0);
             out.u8(2);
             out.bytes(&[0; 5]);
         }
         // An ocean bottle or a sign: an empty text.
         59 | 91 => out.bytes(&[0; 8]),
-        // A seer hut without a quest: mission 0, the reward's unused byte, two unused.
-        83 => out.bytes(&[0; 4]),
-        113 => out.bytes(&WITCH_HUT_SKILLS),
+        // A seer hut without a quest: mission 0 (RoE: no artifact), the reward's unused byte,
+        // two unused.
+        83 if ab => out.bytes(&[0; 4]),
+        83 => out.bytes(&[0xff, 0, 0, 0]),
+        113 if ab => out.bytes(&WITCH_HUT_SKILLS),
         // A scholar: a random bonus (271 of the 290).
         81 => {
             out.u8(0xff);
@@ -275,7 +324,9 @@ pub(super) fn write_empty_body(
         33 | 219 => {
             out.u32(owner);
             write_army(out, &[None; ARMY_SLOTS]);
-            out.bool(true);
+            if ab {
+                out.bool(true);
+            }
             out.bytes(&[0; 8]);
         }
         // An artifact: no message.
@@ -305,7 +356,12 @@ pub(super) fn write_empty_body(
             out.u32(owner);
             if class != 218 {
                 out.u32(0);
-                out.bytes(&ALL_FACTIONS);
+                let factions = if ab {
+                    &ALL_FACTIONS[..]
+                } else {
+                    &ALL_FACTIONS[..1]
+                };
+                out.bytes(factions);
             }
             if class != 217 {
                 out.bytes(&[0, 6]);
@@ -327,7 +383,8 @@ pub(super) fn write_empty_body(
 }
 
 /// A quest in the SoD layout (`docs/formats/h3m.md`, the quest guard's body): the mission's code
-/// and data, no deadline (-1) and three empty texts.
+/// and data, no deadline (-1) and three empty texts; AB's the same, RoE's (a Quest Guard's, E14
+/// T7b W2) with one-byte codes.
 fn write_quest(out: &mut Out, mission: &Mission) {
     match mission {
         Mission::Level(n) => {
@@ -350,14 +407,14 @@ fn write_quest(out: &mut Out, mission: &Mission) {
             out.u8(5);
             out.u8(u8::try_from(a.len()).unwrap_or(u8::MAX));
             for &a in a {
-                out.u16(a);
+                out.code(Some(a));
             }
         }
         Mission::Army(a) => {
             out.u8(6);
             out.u8(u8::try_from(a.len()).unwrap_or(u8::MAX));
             for s in a {
-                out.u16(s.creature);
+                out.code(Some(s.creature));
                 out.u16(s.count);
             }
         }
@@ -372,6 +429,41 @@ fn write_quest(out: &mut Out, mission: &Mission) {
     }
     out.u32(u32::MAX); // no deadline
     out.bytes(&[0; 12]); // three empty texts
+}
+
+/// A Seer's Hut's reward (E14 T7b): its code and data as the reader reads them
+/// (`parse::objects`' `reward`), an artifact's and a creature's code at the format's width (the
+/// codes checked, `layout`'s `validate_reward`).
+fn write_reward(out: &mut Out, reward: &Reward) {
+    match *reward {
+        Reward::Nothing => out.u8(0),
+        Reward::Experience(points) => {
+            out.u8(1);
+            out.u32(points);
+        }
+        Reward::Mana(points) => {
+            out.u8(2);
+            out.u32(points);
+        }
+        Reward::Morale(change) => out.bytes(&[3, change.to_le_bytes()[0]]),
+        Reward::Luck(change) => out.bytes(&[4, change.to_le_bytes()[0]]),
+        Reward::Resource { resource, amount } => {
+            out.bytes(&[5, resource]);
+            out.u32(amount);
+        }
+        Reward::PrimarySkill { skill, amount } => out.bytes(&[6, skill, amount]),
+        Reward::SecondarySkill { skill, level } => out.bytes(&[7, skill, level]),
+        Reward::Artifact(artifact) => {
+            out.u8(8);
+            out.code(Some(artifact));
+        }
+        Reward::Spell(spell) => out.bytes(&[9, spell]),
+        Reward::Creatures(stack) => {
+            out.u8(10);
+            out.code(Some(stack.creature));
+            out.u16(stack.count);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -576,6 +668,60 @@ mod tests {
         let bytes = write(&golden_map()).unwrap();
         assert_eq!((bytes.len(), crc32(&bytes)), (19_514, 0x4909_679c));
         assert_eq!(write_with(&golden_map(), &Extras::default()), Ok(bytes));
+    }
+
+    /// E14 T7b: the default layout is the writer's own, byte for byte, with extras of every
+    /// kind the layout touches (a monster's and a town's identifiers, a seer's quest, a
+    /// decoration past the edges, a given tile) and in the RoE format.
+    #[test]
+    fn the_default_layout_writes_what_write_with_writes() {
+        let map = golden_map();
+        let mut town = object(1, (20, 20), template(77, 0));
+        town.owner = Some(1);
+        let mut extras = Extras {
+            tiles: vec![GivenTile {
+                level: 0,
+                tile: (1, 1),
+                terrain: Terrain::Sand,
+                picture: 3,
+                river: None,
+                road: None,
+                flags: 0,
+            }],
+            objects: vec![
+                object(0, (41, 39), template(118, 0)),
+                object(0, (22, 22), template(54, 3)),
+                town,
+                object(0, (24, 24), template(83, 0)),
+                object(0, (26, 24), template(215, 0)),
+            ],
+            quests: BTreeMap::new(),
+        };
+        extras.quests.insert(3, Mission::Artifacts(vec![7]));
+        extras.quests.insert(4, Mission::KillCreature(12));
+        let laid = super::super::write_laid_out(
+            &map,
+            &extras,
+            &super::super::Layout::default(),
+            super::super::Format::Sod,
+        );
+        assert_eq!(laid, write_with(&map, &extras));
+        assert!(laid.is_ok());
+        let mut roe = smoke_like_map();
+        if let MapObject::Hero(hero) = &mut roe.objects[0] {
+            hero.primary = None;
+        }
+        let laid = super::super::write_laid_out(
+            &roe,
+            &Extras::default(),
+            &super::super::Layout::default(),
+            super::super::Format::RoE,
+        );
+        assert_eq!(
+            laid,
+            super::super::write_in(&roe, super::super::Format::RoE)
+        );
+        assert!(laid.is_ok());
     }
 
     #[test]

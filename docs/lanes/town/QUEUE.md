@@ -228,6 +228,10 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   **Update (E14 decision 32, 2026-12-02):** increment 7 has started and the user consented: the
   rmg lane closes (a) and (b) in `writer/town.rs` at E14 T7b, `cross-lane`; leave them to it (the
   neutral main town's check, RMG-QUIRK-23, stays your question, at E14 T7d).
+  **Update (E14 T7b, 2026-12-02, `rmg/e14-t7b`):** (a) and (b) closed in `writer/town.rs`
+  through `writer::Layout::main_towns` (`GivenMainTown`: the generate-hero flag and type byte as
+  given, the referenced town's entrance whatever its owner); your writer's own main towns
+  unchanged. The question above stays yours, for T7d.
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 

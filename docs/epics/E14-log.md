@@ -1450,3 +1450,66 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **Decision 33** (the user, one by one): the decorations past the edges are harmless, as read,
   no flag; a treasure or junction zone's town at a coloured position joins the allowed towns as
   read below 8, and the port refuses one past 7 (T4e's refusal extended to neutral towns, T7c).
+
+## T7b — the writer's gaps closed (2026-12-02)
+
+- **Sandbox:** a new chat; the PC's repo folder was behind GitHub (#1329, T7a, had merged):
+  GitHub's state taken. Staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`,
+  58 sums checked; no oracle run). The setup's baseline ran the light gates (CI's fingerprint on
+  `master`'s 86007d4). Branch `rmg/e14-t7b`, `cross-lane` (decision 32: `crates/h3-map/src/writer*`,
+  the adventure lane's, and `writer/town.rs`, the town lane's).
+- **The cut:** asked with three options (three parts, two, whole); the user kept T7b whole. Two
+  workers, one after the other: W1 the SoD gaps (survey §3.3.3 items 1-5, 7-9), W2 the RoE and AB
+  layouts (item 6).
+- **The seam** (agent decision, change freely): `Map` and `Extras` are struct literals in other
+  lanes' code (the adventure lane's TRAPS: `Map`; the map client's `situation.rs` builds `Extras`
+  field by field), so nothing is added to them. A new `writer::Layout` carries what the generator
+  lays out otherwise, written by a new `write_laid_out(map, extras, layout, format)`; the old
+  entry points call it with `Layout::default()`, which writes the old bytes (every earlier test
+  unchanged, one test compares the bytes).
+- **W1** (`5ff23e2`, `writer/layout.rs` new): `Layout::order` (`Slot { object: ObjectRef, identifier }`,
+  `ObjectRef::Placed` by `Map::placed`'s order or `Extra` by `Extras::objects`' index): every object
+  once, in that order, a given identifier where the body has one (items 1, 2), the extra objects
+  keeping `Extras`' limits wherever they stand (item 8); `templates` written as given, each object
+  naming the first equal entry, an object in none refused (item 3); `rewards` by the extra object's
+  index, the reader's `model::Reward`, all eleven kinds after the quest, a reward without a quest or
+  not a Seer's Hut's refused (item 4); `banned_artifacts: Option<Vec<u16>>` the whole set, refused
+  together with `Map::banned_artifacts` (item 5); `main_towns: [Option<GivenMainTown>; 8]`: the
+  flag and type byte as given, the referenced town's entrance whatever its owner (RMG-QUIRK-23), a
+  colour nobody plays, one with a main town of its own or a reference not a town refused (item 7,
+  `writer/town.rs`); `unused_towns` written in an unused colour's layout, refused for a colour that
+  plays (item 9). A given order without a given table keeps the writer's own table.
+- **W2** (`b0d1db7`): `Format::Ab` (0x15). `Codes::refuse` split into `since_ab` (refused in RoE)
+  and `since_sod` (refused in RoE and AB), each check placed by the reader's version branches; the
+  header by version (level limit AB on; allowed towns u8 or u16; SoD's town-choice byte; the main
+  town's generate-hero and type bytes AB on, RoE always generating its hero; AB on the byte after
+  the hero type and the heroes' list; an unused colour's 6, 12 or 13 bytes; allowed heroes 16 or 20
+  bytes; AB on the placeholders, SoD's disposed heroes; banned artifacts AB 17 bytes, SoD 18, RoE
+  none; SoD's spells, skills and 156 hero bytes); the bodies (AB on the identifiers of heroes,
+  prisons, random heroes, monsters and towns; a hero's experience SoD a flag and the u32, AB and
+  RoE the u32; AB on the biography flag and sex 0xFF, AB's one spell byte 0xFE, SoD's spells' and
+  primary skills' flags; codes one byte in RoE everywhere; a town's required spells AB on, its
+  alignment SoD's; a Seer's Hut's RoE artifact byte, AB on its quest; a Witch Hut's mask, a
+  garrison's removable flag AB on; a random dwelling's factions 1 or 2 bytes; a timed event's human
+  flag SoD's). Lifted in RoE: towns of the eight factions (Conflux refused), the main town (one
+  without its hero refused), the extra objects whose bodies the reader reads (RoE's random
+  dwelling's one faction byte `0xFF`: no RoE map has one to measure).
+- **AB's editor defaults** (measured on the 55 shipped AB maps, a scratch example not committed):
+  the allowed heroes as SoD's (35 of 55); banned artifacts 127 and 128 (`AB_BANNED_ARTIFACTS`, 47
+  of 55); a Witch Hut's skills as SoD's (316 of 322); an abandoned mine's resources `0x7E` (82 of
+  86; RoE 16 of 18); a random dwelling's nine factions (139 of 156); a hero's spell byte 0xFE
+  (`AB_TYPE_SPELLS`, 164 of 164).
+- **Tests:** W1 nine in `layout.rs` (order and identifiers, an order that misses or repeats, the
+  template table, the rewards and their refusals, the banned set, the main towns, an unused
+  colour's towns) and the default layout's bytes in `extras.rs`; W2 five (`tests::versions`: an RoE
+  and an AB map holding every object they can, read back; AB refusing what only SoD holds; RoE
+  refusing a Conflux and a quest it cannot hold). Two earlier tests changed by W2: `rewards.rs`'
+  `roe_maps_hold_what_roe_can` refuses a Conflux, not a Castle; W1's
+  `an_roe_map_refuses_extra_objects` removed. `cargo test -p h3-map` (252 + 7), `-p h3-experiment`
+  (its three RoE refusals unchanged), `cargo check --workspace --all-targets`, the map client's
+  `h3-map-view`, `h3-map`'s `original_data` (160 maps): pass.
+- **Open, for T7c and T7e:** the extra objects' bodies in AB stay the SoD editor's defaults (a
+  town's standard buildings with a fort is not AB's most common body, about 220 of some 480); a
+  hero's spell set in AB is refused, not mapped to the one byte; an RoE main town's type byte is
+  dropped. T7c's byte comparison (SoD) and T7e's RoE and AB oracle cases show which of these the
+  generator reaches.
