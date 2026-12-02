@@ -222,7 +222,7 @@ pub struct GameSetup {
     /// RoE has (TWN-GRO-002, [`h3_towns::TownRecord::roe`]). Read by nothing else.
     pub roe: bool,
     /// The scenario's victory condition (GAM-VIC-001, E10 T10a1; increment 2's design note
-    /// `E10-design.md` §22): a map's import gives the map's (map import v31), a hand-built setup
+    /// `E10-design.md` §22): a map's import gives the map's (map import v32), a hand-built setup
     /// [`Victory::Standard`]. Checked when the game is built ([`GameSetupError::Condition`]);
     /// settled and kept by the state from E10 T10a2, tested from T10b1.
     pub victory: Victory,

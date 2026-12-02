@@ -126,7 +126,7 @@ every one reads to its padding, and every body kind but the hero placeholder occ
 Versions the reader rejects: Heroes Chronicles (`0x1D`), HotA (`0x20`), WoG (`0x33`) and every
 other code.
 
-## Import (E08 T5a, T6a, T12a, T13a, T18b, T19a, T20a2a, T21a, T29, T49a, T49b, T54, T61a, T61b, T72, T83a, T93b, T97b1, T103b, T113b, T123b, T132b; E09 T7a1, T8a1, T11, T26a2, T37b, T39a; `MAP_IMPORT_VERSION` 27)
+## Import (E08 T5a, T6a, T12a, T13a, T18b, T19a, T20a2a, T21a, T29, T49a, T49b, T54, T61a, T61b, T72, T83a, T93b, T97b1, T103b, T113b, T123b, T132b; E09 T7a1, T8a1, T11, T26a2, T37b, T39a, T67b; `MAP_IMPORT_VERSION` 31)
 
 `h3_map::import` turns a raw map and the game's rules into `h3_game::GameSetup`, which the game
 then validates (ADR-0015 point 4); `import_map` is its static layer. The import maps codes to
@@ -465,7 +465,10 @@ by its type, as a placed hero's customisations over a body that sets none; a typ
 table refused (`UnknownCode`). The game gives every hero it builds of the type the entry (a
 random hero's, a main town's, a record the taverns offer). A placed hero (not a prisoner) right of a town's entrance stands on
 the entrance (TWN-SET-010; survey `E09-towns.md` §4.6); a town's entrance is blocked and visitable,
-so a hero on it is no hero in a town; on any other blocked tile of a town `HeroInTown` stays. The
+so a hero on it is no hero in a town; on any other blocked tile of a town `HeroInTown` stays. Since
+v31 (E09 T67b; T-29, `TWN-QUIRK-25`) a hero so standing on the entrance of a town a player of
+another team owns at the start is refused (`HeroAtEnemyTown`); a neutral town's or its own team's
+stays. The
 pool's inputs (survey §4.2): the allowed heroes (an RoE-format map's 128 bits and the 16 Conflux
 heroes, never 144 to 155; from AB on the 156 bits as given; a type the ruleset lacks left out),
 SoD's disposed heroes' colour masks, the prisoners' types. `Unsupported::HeroAtMainTown` and

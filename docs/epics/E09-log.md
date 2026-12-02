@@ -7867,3 +7867,51 @@ stands for the rest). The PC's original data staged at once (the 58 files of the
   (the same result as before); the Stables' type the part's first of its kind; the level-up's gap
   kept (a Wisdom from the Academy's level teaches at the next trigger; design §124's *As built*);
   the opening listed for the visit's gains too (decision 175's rule).
+
+### T67b — T-29's refusal and fallback, the Thieves' Guild's tie (2026-12-02)
+
+One session, the user present at the start; branch `town/e09-t67b`, `cross-lane` (the adventure
+lane's `h3-map` `import/mod.rs`, `lib.rs` and tests, `h3-adventure`'s tests and comments, its
+golden replays' `import_version` line, `docs/formats/h3m.md`). Starting point: `master` at cc0f1f0
+(T67a's #1310 merged, then the ai lane's #1312 and the rmg lane's #1311); the setup's baseline
+passed fmt, clippy, deny, the checks and the tests, then was stopped in its coverage build (CI's
+run on `master` stands for the rest). The PC's original data staged at once (the four LODs, the
+two executables, the five DLLs, the two tars). **T67b whole** (decision 259).
+
+- **The refusal** (TWN-SET-010 amended; design §132; map import **v31**): `h3_map::import` refuses
+  a placed hero (not a prisoner) that stands, after `hero_tile`'s move, on the entrance of a town
+  a player of another team owns at the start (`Unsupported::HeroAtEnemyTown`, "a hero on the
+  entrance of another team's town"; `import/town.rs`' `owners` and `at_enemy_town`, the teams the
+  import's `PlayerSetup::team`). A neutral town's entrance and one of the hero's team's stay
+  supported. The 143 goldens' `import_version` line moved; no hash.
+- **The fallback** (TWN-VIS-002 amended, §121 call 8; `TWN-QUIRK-25`, exploit-fix, VCMI's):
+  `AdventureState::visits_town(index, owner)` (the town lane's `h3-adventure` `town.rs`): a hero
+  on a town's entrance visits it unless a player of another team owns the town. Read by
+  `town_visitor` (so every service, gain, learning, growth, refill and view that reads the
+  visitor), `besieges` (so the step, the passage and the reach's `unmark_visitors` meet such a
+  hero as a hero: a field battle at the gate against it alone, GAM-BAT-004, whoever steps) and
+  `town_visit`'s defending visitor. `siege::defending_side` lost its TWN-SET-010 case (doc only:
+  no siege has such a defender now). A step onto another player's undefended town makes the
+  stepping hero its visitor once the game's capture (before the visit's end in `settle_outcome`)
+  makes the town its own.
+- **The tie** (TWN-TAV-009 amended, decision 236 (1)): `town::thieves`' best hero walks the
+  player's heroes in `AdventureState::hero_list`'s order (`listed`); the best creature keeps the
+  adventure's order (its heroes' loop not re-read).
+- **Rules:** TWN-SET-010, TWN-VIS-002, TWN-SIE-001, TWN-TAV-009 amended with their sources (the
+  T-29 reading, VCMI, design §132; the tie's re-read); GAM-1-8's observation entered on TWN-SIE-001
+  and -002 (the adventure lane's inbox note, its GAM-1-4 part kept). `TWN-QUIRK-25` in
+  `quirks-town.md` (exploit-fix, no flag).
+- **Tests:** `h3-map`'s `a_hero_on_another_team_s_town_s_entrance_is_refused` (on, right of, a
+  random hero; an ally's, a neutral and an own town supported); `h3-adventure`'s town tests (the
+  owner's step onto blue's hero on red's town a field battle with the garrison kept; the visitor of
+  an enemy's town none until the capture; red's hero on blue's town no visitor, still a meeting
+  for red); `h3-game`'s `twn_quirk_25_…` (red of blue's team and of none: the field battle, green
+  the owner, no siege, no merge) replacing the placed visitor's own-side siege; the market ally
+  test's enemy visitor none; the Thieves' Guild's best hero after an Enter and a Leave reorder the
+  list.
+- **Verify:** the scoped verify with the original data passed every step but `check-lane` (by
+  design; `check-lane --cross-lane` ok) and coverage, whose one region (`town_visitor`'s second `?`,
+  a town object always has its entrance) the lookups folded into one `zip` closed (the step re-run:
+  ok). `bench-check` within its gate (the largest, `fork-bonuses-xl-144` +1.56 %, a fork workload
+  without a town step); `original-data` ok (no shipped map refused). Run apart: `h3-protocol`'s and
+  `h3-server`'s lib tests, `h3-sim`'s tests, clippy on `h3-sim`, `h3-cli`, `h3-files`.

@@ -784,7 +784,7 @@ cut** (decision 43): T9, then T10a cut at the import and the build, T10a1 in thi
   (the standard ones for a hand-built setup); the setup's check after the banned sets
   (`GameSetupError::Condition`: an artifact, creature or resource not the ruleset's, a town past
   the setup's towns, a hero past its placed heroes, a monster no wandering monster; *agent's call*
-  for the hero and the monster). `h3_map::import` (`import/conditions.rs`, map import v31): a town
+  for the hero and the monster). `h3_map::import` (`import/conditions.rs`, map import v32, E09 T67b having taken v31): a town
   by its entrance, a hero by the placed hero on the tile after TWN-SET-010's move (**its index
   among the setup's heroes**: heroes are no static objects, design note §23's "As built"), a
   monster by the first wandering monster anchored on the tile (its static index, which the
@@ -801,3 +801,10 @@ cut** (decision 43): T9, then T10a cut at the import and the build, T10a1 in thi
   rest within ±1.5 %); `h3-cli`'s adventure replays, `h3-protocol`'s fold, session and manifest
   tests, `h3-server`'s record tests and `h3-sim`'s adventure tests pass; `cargo check --workspace
   --all-targets` clean after merging `master` (T9's #1316 merged first).
+- **CI on #1318** failed once in coverage: `h3-map`'s `every_step_keeps_the_commands_invariants`
+  found a case (`cc 66804281…`) where an undefended town's capture took the last town of a player
+  without a hero, so the command's check defeated it and freed its objects (E10 T4's GAM-END-001,
+  -003): the plans' oracle for a capture's events now allows the `ObjectFreed` that follow
+  (`play.rs`, not this task's behaviour; the case added to the regressions). Merging `master`
+  then met the town lane's E09 T67b (#1317), which had taken map import v31: T10a1's is **v32**,
+  the 143 replays' `import_version` lines 32.

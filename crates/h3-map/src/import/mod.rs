@@ -75,6 +75,13 @@ pub enum Unsupported {
     /// note §7): its prisoner would be freed onto water without a boat; none of the shipped maps'
     /// 89 Prisons has one (survey `E08-spells.md` §1.1).
     PrisonerOnWater(usize),
+    /// The hero object at this index stands on, or right of, the entrance of a town a player of
+    /// another team owns at the start (TWN-SET-010 amended by E09 T67b, decision 240; T-29,
+    /// `TWN-QUIRK-25`): the original makes it that town's visitor, which the town's owner can
+    /// neither attack nor keep from the town screen's services (survey `E09-hero-buildings.md`
+    /// §10, an exploit class); none of the shipped maps has one (§1.7). A hero on a neutral town's
+    /// entrance or on its own team's stays supported.
+    HeroAtEnemyTown(usize),
 }
 
 impl Unsupported {
@@ -90,6 +97,7 @@ impl Unsupported {
             Self::HeroOnWater(_) => "a hero placed on water",
             Self::OwnedOnWater(_) => "an ownable object other than a dwelling entered from water",
             Self::PrisonerOnWater(_) => "a prison entered from water",
+            Self::HeroAtEnemyTown(_) => "a hero on the entrance of another team's town",
         }
     }
 }
@@ -267,8 +275,9 @@ impl From<Unsupported> for ImportError {
 /// The first [`ImportError`] found: the static map, its first object with guards or reward
 /// creatures it cannot represent (or, since E08 T83a, an ownable object entered from water; since
 /// E08 T97b1 not a dwelling), the players' main towns (E09 T7a1), the towns in the map's order, then the hero objects in the
-/// map's order, the banned sets, the timed events, the pool's inputs and (E10 T10a1) the victory
-/// and loss conditions.
+/// map's order (since E09 T67b a hero on another team's town's entrance,
+/// [`Unsupported::HeroAtEnemyTown`]), the banned sets, the timed events, the pool's inputs and
+/// (E10 T10a1) the victory and loss conditions.
 pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportError> {
     let (mut players, colours) = players(map);
     let (static_map, unsupported) = static_layer(map, rules, &colours)?;
@@ -287,6 +296,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         .collect();
     town::starts(map, rules, &mut players, &towns)?;
     let town_setups = town::towns(map, rules, &colours, &town_objects)?;
+    let town_owners = town::owners(&colours, &town_objects)?;
     let mut heroes = Vec::new();
     let mut prisoners = Vec::new();
     for (index, object, template) in objects {
@@ -308,6 +318,9 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
                 hero.pos = town::hero_tile(hero.pos, &towns);
                 if towns.iter().any(|town| town::in_town(town, hero.pos)) {
                     return Err(Unsupported::HeroInTown(index).into());
+                }
+                if town::at_enemy_town(&players, (&towns, &town_owners), (hero.owner, hero.pos)) {
+                    return Err(Unsupported::HeroAtEnemyTown(index).into());
                 }
                 // rule: ADV-SEA-007
                 if on_water(rules, &static_map, hero.pos) {

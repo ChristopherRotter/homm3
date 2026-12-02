@@ -285,11 +285,26 @@ fn the_best_hero_is_the_first_of_the_greatest_power_above_0() {
     second.hero_type = Some(second_type);
     second.pos = Pos::new(0, 1, 0);
     setup.heroes.push(second);
-    // Two heroes of equal power: the first in the adventure's order; its Attack 110 shown as 99.
+    // Two heroes of equal power: the first in red's hero list; its Attack 110 shown as 99.
     let game = game(&rules, &setup, 5000);
     let red = thieves_guild_at(&game, &rules, 2).players[0].hero.unwrap();
     assert_eq!(red.hero_type, game.hero(HeroId::new(0)).unwrap().hero_type);
     assert_eq!(red.skills, Some([99, 2, 3, 4]));
+    // E09 T67b: the list's order, not the ids'. Hero 0 into T0's garrison and out again goes last
+    // in red's list (GAM-HER-003): the second, of equal power, is now the first.
+    let mut listed = setup.clone();
+    listed.heroes[0].pos = ENTRANCE;
+    let mut game = self::game(&rules, &listed, 5000);
+    for change in [TownHeroChange::Enter, TownHeroChange::Leave] {
+        let command = GameCommand::Town(TownCommand::Heroes { town: T0, change });
+        run(&rules, &mut game, RED, command).unwrap();
+    }
+    assert_eq!(
+        game.adventure().hero_list(RED),
+        [HeroId::new(2), HeroId::new(0)]
+    );
+    let red = thieves_guild_at(&game, &rules, 1).players[0].hero.unwrap();
+    assert_eq!(red.hero_type, second_type);
     // A strictly greater power replaces it.
     setup.heroes[2].army = HeroArmy::Custom(vec![stack(1, imp, 10)]);
     let game = self::game(&rules, &setup, 5000);

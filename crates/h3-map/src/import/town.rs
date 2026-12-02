@@ -357,6 +357,41 @@ pub(super) fn hero_tile(pos: Pos, towns: &[ObjectSetup]) -> Pos {
         .unwrap_or(pos)
 }
 
+/// The towns' owners at the start, in the order of `objects` (the towns' objects): each the
+/// player of its body's owner colour, none for neutral ([`object`]'s).
+///
+/// # Errors
+///
+/// [`ImportError::ObjectOwner`] for an owner colour nobody plays (the static layer's check
+/// first).
+pub(super) fn owners(
+    colours: &[Option<PlayerId>; 8],
+    objects: &[(usize, &Object, &Template)],
+) -> Result<Vec<Option<PlayerId>>, ImportError> {
+    objects
+        .iter()
+        .map(|&(index, town, _)| object(colours, index, &town.body).map(|(owner, _)| owner))
+        .collect()
+}
+
+/// Whether a placed hero of `hero` on `pos` (after [`hero_tile`]'s move) stands on the entrance
+/// of a town that a player of another team than `hero`'s owns at the start (TWN-SET-010 amended,
+/// E09 T67b, decision 240; T-29, `TWN-QUIRK-25`, survey `E09-hero-buildings.md` §10): the import
+/// refuses it (`Unsupported::HeroAtEnemyTown`). A neutral town's entrance and one of the hero's
+/// team's towns are not. `towns` and `owners` in the same order ([`owners`]).
+// rule: TWN-SET-010
+pub(super) fn at_enemy_town(
+    players: &[PlayerSetup],
+    (towns, owners): (&[ObjectSetup], &[Option<PlayerId>]),
+    (hero, pos): (PlayerId, Pos),
+) -> bool {
+    let team = |player: PlayerId| players.get(player.index()).map(|p| p.team);
+    towns.iter().zip(owners).any(|(town, owner)| {
+        owner.is_some_and(|owner| team(owner) != team(hero))
+            && entrances(town).any(|entrance| entrance == pos)
+    })
+}
+
 /// Whether a hero on `pos` stands in `town`: on a tile it blocks that is not an entrance (the
 /// import refuses it, `Unsupported::HeroInTown`).
 pub(super) fn in_town(town: &ObjectSetup, pos: Pos) -> bool {

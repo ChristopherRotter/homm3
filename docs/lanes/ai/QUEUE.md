@@ -42,7 +42,7 @@ resumes (the epic file); its tasks are cut then.
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
   `crates/h3-cli/src/ai/census.rs`'s literal gained `victory: Victory::Standard, loss:
-  Loss::Standard` (no number it reports moves). Map import v31: a setup imported from a shipped
+  Loss::Standard` (no number it reports moves). Map import v32: a setup imported from a shipped
   map carries its scenario's victory and loss; the build checks them now and settles and keeps
   them from E10 T10a2 (game state hash v44), and from T10b1 a special goal or loss can end an
   env's game (new `EndReason`s, ADR-0017 point 8).

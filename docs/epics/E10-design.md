@@ -536,7 +536,7 @@ town). A negative count, amount or day refused likewise. The census test in `h3-
 `original_data` (52 special victories, 19 special losses, every one resolved) as increment 1's
 teams census.
 
-*As built (T10a1, decision 43):* a hero is named by its index among the setup's heroes (its
+*As built (T10a1, decision 43; map import **v32**, the town lane's E09 T67b having taken v31):* a hero is named by its index among the setup's heroes (its
 `HeroId` at the build; heroes are no objects of the static map, so "the object's index" is the
 monster's alone); the random monster's index holds through the build (`AdventureState`'s
 `resolve_monsters` draws its creature into the same object, the objects walked beside the

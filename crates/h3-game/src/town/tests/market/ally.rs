@@ -132,9 +132,10 @@ fn an_ally_s_town_opens_no_window_at_a_marketplace_alone_nor_without_the_player_
     let mut away = allied(&rules, (&[], &every), true, false);
     refused_at(&rules, &mut away, T1, TownCommandError::NotOwner);
     assert!(!listed_at(&rules, &away, T1).contains(&window));
-    // An enemy's town, red's hero on its entrance: refused, never listed.
+    // An enemy's town, red's hero on its entrance (no visitor of it since E09 T67b,
+    // `TWN-QUIRK-25`): refused, never listed.
     let mut enemy = allied(&rules, (&[], &every), false, true);
-    assert_eq!(enemy.adventure().town_visitor(T1), Some(RED_HERO));
+    assert_eq!(enemy.adventure().town_visitor(T1), None);
     refused_at(&rules, &mut enemy, T1, TownCommandError::NotOwner);
     assert!(!listed_at(&rules, &enemy, T1).contains(&window));
 }

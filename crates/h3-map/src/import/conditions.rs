@@ -1,4 +1,4 @@
-//! The import of the scenario's conditions (GAM-VIC-001, E10 T10a1, map import v31; increment
+//! The import of the scenario's conditions (GAM-VIC-001, E10 T10a1, map import v32; increment
 //! 2's design note `E10-design.md` §23, survey `E10-conditions.md` §2 and §4): the map's victory
 //! and loss, each tile resolved to what the game names it by. A town is the town whose entrance
 //! the tile is (the anchor less two columns); a hero is the placed hero standing on it, after a

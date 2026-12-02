@@ -287,6 +287,18 @@ fn heroes<'a>(
         .filter_map(|hero| state.hero(hero.id).map(|details| (hero, details)))
 }
 
+/// `player`'s heroes on the map in its hero list's order (`AdventureState::hero_list`, the
+/// original's player record's list, E08 T141a), each with its details: the best hero's walk
+/// (TWN-TAV-009's tie, E09 T67b; survey `E09-hero-buildings.md` §9).
+fn listed<'a>(
+    state: &'a GameState,
+    player: PlayerId,
+) -> impl Iterator<Item = (&'a HeroOnMap, &'a HeroDetails)> + 'a {
+    let adventure = state.adventure();
+    (adventure.hero_list(player).into_iter())
+        .filter_map(move |id| adventure.hero(id).zip(state.hero(id)))
+}
+
 /// A hero's power on the map (ADV-MON-007's, `hero_army_power` 0x427650).
 fn power(core: &Ruleset, (hero, details): (&HeroOnMap, &HeroDetails)) -> u64 {
     h3_adventure::power(core, &hero.army, Some(details))
@@ -348,8 +360,9 @@ pub(super) fn value(
     }
 }
 
-/// `player`'s best hero at `level` (TWN-TAV-009, TD-23): the first of its heroes on the map of the
-/// greatest power above 0, with its skills from level 2.
+/// `player`'s best hero at `level` (TWN-TAV-009, TD-23): the first of its heroes on the map in its
+/// hero list's order ([`listed`]; since E09 T67b, by id before) of the greatest power above 0, with
+/// its skills from level 2.
 // rule: TWN-TAV-009
 fn best_hero(
     state: &GameState,
@@ -358,7 +371,7 @@ fn best_hero(
     level: u8,
 ) -> Option<GuildHero> {
     let core = rules.core();
-    let (best, _) = heroes(state, player).fold((None, 0), |(best, most), hero| {
+    let (best, _) = listed(state, player).fold((None, 0), |(best, most), hero| {
         let power = power(core, hero);
         if power > most {
             (Some(hero.1), power)

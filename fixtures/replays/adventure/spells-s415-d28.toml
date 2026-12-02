@@ -542,7 +542,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-spells-36.h3m"
 hash = "0x438f8dcfa05d7cc7"
-import_version = 31
+import_version = 32
 
 [result]
 day = 29

@@ -45,7 +45,7 @@ checkpoint_every = 1
 [map]
 path = "fixtures/maps/e09-guild-36.h3m"
 hash = "0x048045fa8ddf666a"
-import_version = 31
+import_version = 32
 
 [result]
 day = 2

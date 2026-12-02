@@ -1,7 +1,7 @@
 //! The scenario's conditions as the setup gives them (E10 increment 2, T10a1; GAM-VIC-001;
 //! increment 2's design note `E10-design.md` §22 to §24, ADR-0017 point 1): the map's victory,
 //! standard or one of the eleven special goals with its two flags, and its loss, standard or a
-//! town, a hero or the days. A map's import fills them (`h3_map::import`, map import v31), a
+//! town, a hero or the days. A map's import fills them (`h3_map::import`, map import v32), a
 //! hand-built setup names the standard ones. The setup's checks refuse a condition naming what
 //! the game does not have ([`GameSetupError::Condition`]); the build's settling, the state's
 //! conditions and their latches come with E10 T10a2, the tests at the original's moments with

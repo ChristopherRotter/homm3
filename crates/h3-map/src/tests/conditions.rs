@@ -1,4 +1,4 @@
-//! Tests of the scenario's conditions' import (E10 T10a1, map import v31; GAM-VIC-001; increment
+//! Tests of the scenario's conditions' import (E10 T10a1, map import v32; GAM-VIC-001; increment
 //! 2's design note `E10-design.md` §23): each goal and loss with its codes the ruleset's and its
 //! tile resolved (a town by its entrance, a hero by the placed hero on it after TWN-SET-010's
 //! move, a monster by the wandering monster anchored on it), the flags carried, and the refusals

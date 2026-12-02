@@ -304,3 +304,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-game/src/town/tests/transform.rs`, `the_visitor_transforms_a_whole_stack_into_its_target_for_free` (one command, one stack, changed in place)
 - Decided by / date: the user, 2026-11-24 (TWN-Q35; decision 207); entered by E09 T59b2, 2026-11-28
+
+### TWN-QUIRK-25 — Another team's hero on the entrance of a player's own town
+- Class: exploit-fix, no flag (an exploit, which AGENTS.md always fixes; quirk candidate T-29, the user's own option at the checkpoint, 2026-12-01, TWN-Q39; the epic's decision 240)
+- Context / rules affected: town and adventure, a hero on a town's entrance (TWN-SET-010, TWN-VIS-002, TWN-SIE-001, E09 T67b)
+- Original behavior: a hero the map places on, or one column right of, a town's entrance becomes that town's visitor whatever the town's owner (`placed_heroes_setup` 0x4CAE10, `hero_show` 0x4D75D0). When the town's owner (or its team) steps onto it, `visit_hero` 0x4A2800 sends the step to `town_visit` 0x4AAFD0, which opens the town screen with that hero as the visitor: no battle, the owner can never attack it in its own turn. The screen's services read the visitor with no owner test: the owner sells its creatures and artifacts for its own gold, turns its army into Skeletons, sends it away by the Castle Gate, while the visitor gains the buildings visited once and the guild's spells.
+- Intended/expected behavior: the import refuses a map placing a hero (not a prisoner) on, or right of, the entrance of a town owned at the start by a player not of its team (`h3_map::Unsupported::HeroAtEnemyTown`, map import v31). Wherever the state still arises (a crafted save), such a hero is not the town's visitor (`AdventureState::visits_town`): no service, gain, learning or siege, and a step onto it meets it as a hero, a field battle at the gate against it alone (GAM-BAT-004); its own team's step meets it (GAM-MET-001). VCMI's fix. A neutral town's visitor is any hero on its entrance, as before.
+- Impact: exploit, outside the shipped maps (the 23 heroes on a town's entrance all stand on their own player's town, survey `docs/rules/surveys/E09-hero-buildings.md` §1.7); a crafted map is refused, a crafted state fights.
+- Community status: VCMI 1.7.5 never makes such a hero the town's visitor; the step is a plain field battle (survey §12). The wiki is silent.
+- Sources: code reading (E10 T3c1; E09 T62, survey `docs/rules/surveys/E09-hero-buildings.md` §10); no batch row (TWN-7-10 dropped once the quirk was classified fixed).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `crates/h3-map/src/tests/towns.rs`, `a_hero_on_another_team_s_town_s_entrance_is_refused`; `crates/h3-game/src/town/tests/siege/ally.rs`, `twn_quirk_25_a_hero_of_another_team_than_the_town_s_on_its_entrance_is_met_as_a_hero`
+- Decided by / date: the user, 2026-12-01 (TWN-Q39; decision 240); entered by E09 T67b, 2026-12-02
