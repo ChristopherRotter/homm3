@@ -77,6 +77,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 256. **T66 whole, one pull request** (the user at T66's start, `AskUserQuestion`; recommended): the town part v11 in `h3-towns` and `h3-pack-towns` with the synthetic pack, the gap-fill and the harvest into the three original packs (`h3-harvest`, the battle lane's: `cross-lane`), the goldens' town hash moved once. Not chosen: T66a the part, T66b the harvest and the packs (the goldens re-hashed twice).
 257. **The original's building ids folded into T66** (the user, the same round; recommended; the AI lane's offer at AI-Q46): a building's `original_id` in the part v11, harvested, the synthetic pack's by hand, so one part version and one re-hash; the AI lane's E31 T3c starts from it (its inbox told). Not chosen: left to the AI lane's T3c (the part v12, the goldens re-hashed again).
 
+258. **T67 cut in two, T67a this session** (the user at T67's start, `AskUserQuestion`; recommended): T67a the visit (the buildings visited once and the Stables in `town::buildings` at the Vortex's triggers, E08's marks, the gains and levels, the opening's listing) in one pull request; T67b (T-29's refusal and fallback, the Thieves' Guild's tie) next, in its own. Not chosen: T67a then T67b in one session; T67 whole; T67b first.
+
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
 - **T61** the audit of increment 6's exit criteria, its closure, this refinement. Done 2026-12-01 (decisions 233–237; `E09-log.md`).

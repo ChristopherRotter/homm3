@@ -1901,7 +1901,7 @@ id       = "TWN-GLD-006"
 title    = "The town screen's opening"
 context  = "town"
 status   = "verified"
-summary  = "The town's owner, in its turn with no decision open (GAM-DEC-001), opens its town screen: TownCommand::Open { town }, standing for the original's town screen opened from the town list and its guild's window looked at, free and at will (TD-27, E09 decisions 170, 175, 178). Checked in order, each refusal typed and changing nothing, drawing nothing: the town (UnknownTown), its owner (NotOwner: only the owner opens its town screen, TD-11's rule). No other refusal: an opening that changes nothing is accepted and changes nothing (no event, the state's hash unchanged). Then, infallibly: the Mana Vortex (TWN-GLD-009) to the town's garrison hero, then its visitor, the first it raises, its cleared week flag told to the town's viewers it changes (the owner's, TWN-VEW-004); then the visitor's, then the garrison hero's learning of the guild's spells (TWN-GLD-005, with or without a visitor), each HeroChanged to the hero's owner. No hero is named and no owner of a hero tested (an ally's visitor takes what the owner's opening gives); no movement point is spent. The visit's end applies the same (the Vortex, then the learning; TWN-GLD-005, -009). Listed (design note section 90, decision 175): h3_game::legal_commands gives, per own town after its hires and before its hero moves, its Open only where it would change something: its garrison hero or its visitor would take the Vortex (a standing Mana Vortex, the week's flag set, the hero below the factor times its maximum, h3_towns::vortex) or would learn a spell (h3_towns::teaches not empty); never an idle opening. The env's action encoding v18 has the entry TOWN_OPEN (103), the town by its entrance in the tile head; the adventure replay format v24 the word town open <town>; the protocol v79 the command. E09 T49a2: h3_game's town::guild::open and opens (since E09 T49b town::guild::offers with h3_towns::guild_offers, the book's listing beside it), called from town::command::command and town::offer::legal_builds."
+summary  = "The town's owner, in its turn with no decision open (GAM-DEC-001), opens its town screen: TownCommand::Open { town }, standing for the original's town screen opened from the town list and its guild's window looked at, free and at will (TD-27, E09 decisions 170, 175, 178). Checked in order, each refusal typed and changing nothing, drawing nothing: the town (UnknownTown), its owner (NotOwner: only the owner opens its town screen, TD-11's rule). No other refusal: an opening that changes nothing is accepted and changes nothing (no event, the state's hash unchanged). Then, infallibly: the Mana Vortex (TWN-GLD-009) to the town's garrison hero, then its visitor, the first it raises, its cleared week flag told to the town's viewers it changes (the owner's, TWN-VEW-004); since E09 T67a each of the two in that order visits all the town's buildings: the Vortex, the Stables (TWN-STB-001), the building visited once (TWN-ONC-001); then the visitor's, then the garrison hero's learning of the guild's spells (TWN-GLD-005, with or without a visitor), each HeroChanged to the hero's owner. No hero is named and no owner of a hero tested (an ally's visitor takes what the owner's opening gives); no movement point is spent. The visit's end applies the same (the Vortex, then the learning; TWN-GLD-005, -009). Listed (design note section 90, decision 175): h3_game::legal_commands gives, per own town after its hires and before its hero moves, its Open only where it would change something: its garrison hero or its visitor would take the Vortex (a standing Mana Vortex, the week's flag set, the hero below the factor times its maximum, h3_towns::vortex) or would learn a spell (h3_towns::teaches not empty), or since E09 T67a would take the standing Stables without their week mark (TWN-STB-001) or the standing building visited once without the town's mark (TWN-ONC-001; h3_towns::guild_offers' stables and once, the marks the adventure's); never an idle opening. The env's action encoding v18 has the entry TOWN_OPEN (103), the town by its entrance in the tile head; the adventure replay format v24 the word town open <town>; the protocol v79 the command. E09 T49a2: h3_game's town::guild::open and opens (since E09 T49b town::guild::offers with h3_towns::guild_offers, the book's listing beside it), called from town::command::command and town::offer::legal_builds."
 numeric  = "integer"
 
   [[rule.source]]
@@ -2011,7 +2011,7 @@ id       = "TWN-GLD-009"
 title    = "The Mana Vortex, once a week a town"
 context  = "town"
 status   = "verified"
-summary  = "A town with a standing building of role mana_vortex (TWN-GLD-001: the Dungeon's) whose week flag is set gives the first hero it raises the part's vortex_factor (2) times the hero's maximum spell points (HER-MAN-001; at most 65 535), when the hero's points are below them: HeroChange::SetSpellPoints (HER-CHG-001), told to the hero's owner (HeroChanged), then the flag cleared and the town's views it changed told (the owner's flag, TWN-VEW-004); a hero at or above them leaves the flag for the next. No spell book, no owner (an allied visitor takes it) is tested and nothing is drawn. The flag is set at the build and on every week's first day (GAM-CAL-002: after the towns' growth, before the taverns' week; told with the week's views): once a week a town, not a hero. Given at the visit's end (a step or a Revisit entering a town of the team, an undefended capture: the garrison hero, then the visitor, before their learning, TWN-GLD-005), after every build, a command's and a town event's (after the build's learning, the same order), and after a town's hire (the hired hero alone); not at a turn's start, a night, a move between the bars or a siege's end. Since E09 T49a2 at the opening (TWN-GLD-006, TownCommand::Open: the garrison hero, then the visitor, before their learning). Planned: Castle Gate's arrival (increment 8); the computer's visits (E10, E13). E09 T49a1 (design note section 93): h3_towns::vortex, h3_towns::Towns::start_week and take_vortex, h3_game's town::guild::vortex, vortex_to and visit, called from town::command::build_told, town::hire::hire, GameState::settle_outcome and (E09 T49a2) town::guild::open."
+summary  = "A town with a standing building of role mana_vortex (TWN-GLD-001: the Dungeon's) whose week flag is set gives the first hero it raises the part's vortex_factor (2) times the hero's maximum spell points (HER-MAN-001; at most 65 535), when the hero's points are below them: HeroChange::SetSpellPoints (HER-CHG-001), told to the hero's owner (HeroChanged), then the flag cleared and the town's views it changed told (the owner's flag, TWN-VEW-004); a hero at or above them leaves the flag for the next. No spell book, no owner (an allied visitor takes it) is tested and nothing is drawn. The flag is set at the build and on every week's first day (GAM-CAL-002: after the towns' growth, before the taverns' week; told with the week's views): once a week a town, not a hero. Given at the visit's end (a step or a Revisit entering a town of the team, an undefended capture: the garrison hero, then the visitor, before their learning, TWN-GLD-005), after every build, a command's and a town event's (after the build's learning, the same order), and after a town's hire (the hired hero alone); not at a turn's start, a night, a move between the bars or a siege's end. Since E09 T49a2 at the opening (TWN-GLD-006, TownCommand::Open: the garrison hero, then the visitor, before their learning). Planned: Castle Gate's arrival (increment 8); the computer's visits (E10, E13). E09 T49a1 (design note section 93): h3_towns::vortex, h3_towns::Towns::start_week and take_vortex, h3_game's town::guild::vortex_to, called from town::command::build_told, town::hire::hire, GameState::settle_outcome and (E09 T49a2) town::guild::open; since E09 T67a the first branch of the town's buildings' visit, one hero at a time (h3_game's town::buildings::by: the Vortex, then the Stables, TWN-STB-001, and the building visited once, TWN-ONC-001, for each hero before the next), with the same callers and order and the same result."
 numeric  = "integer"
 
   [[rule.source]]
@@ -2508,3 +2508,81 @@ quirks   = ["TWN-QUIRK-23"]
   ref        = "docs/epics/E10-design.md section 7, 'T3c2 as planned', decisions 23 and 24 (E10 T3c2; survey E09-trades.md section 7.7): the service at an ally's visit, the visitor served and the actor paying; an ally's visitor never served at an own town"
   confidence = "high"
 
+
+[[rule]]
+id       = "TWN-ONC-001"
+title    = "The buildings a hero visits once"
+context  = "town"
+status   = "verified"
+summary  = "A town with a standing building of a visit role (TWN-HBL-001: visit_primary, the Tower's Wall of Knowledge Knowledge +1, the Inferno's Order of Fire Spell Power +1, the Stronghold's Hall of Valhalla Attack +1, the Fortress' Cage of Warlords Defense +1; visit_experience, the Dungeon's Academy of Battle Scholars 1 000) gives it to a hero visiting the town's buildings who is not marked for the town: the mark set first (E08's once-per-hero mark of the town's object, E09 decision 246: one mark a town, kept through dismissal, defeat and re-hire, saved with the state), then the gain told to the hero's owner (HeroChanged): a primary skill raised by the amount (HeroChange::GainPrimary, at most the core's primary_max: ADV-QUIRK-13's fix), or the experience times the hero's Learning (the Learning Stone's rule, h3_heroes::learning_experience, HER-EXP-001's truncation: 1 000, 1 050, 1 100, 1 150) under the scenario's level limit (HER-EXP-003; the mark set at the limit too), then its levels (GAM-DEC-002: one with two offers opens the owner's decision). A marked hero, or a visit before the building stands, gets nothing (no mark). No owner, team or day is tested: an ally's visitor and an ally's garrison hero take it. Each hero visits the buildings in the original's branch order (the Mana Vortex, TWN-GLD-009; the Stables, TWN-STB-001; then this), the garrison hero before the visitor (TD-32 the original's, E09 decision 239): at the visit's end (a step or a Revisit entering a town of the team, an undefended capture), at the opening (TWN-GLD-006; then the learning, TWN-GLD-005), after every build (a command's and a town event's, after the build's learning) and after a town's hire (the hired hero alone). Not at a siege's end, a turn's start or a Town Portal's arrival: such a hero gains at the next opening or visit. The opening is listed while a hero there would take it. Planned: the Castle Gate's arrival (increment 8); the computer's visits (E31). Known gap: a level-up with two offers is the owner's pending decision, so a Wisdom it gives teaches the guild's higher levels at the next trigger (the next opening, listed), where the original's modal level-up comes before the visit's learning. E09 T67a (design note sections 121 call 1, 123): h3_towns::building_visit and VisitGain (the part's derived roles), h3_adventure's AdventureState::mark_town and holds_town_mark, h3_game's town::buildings::visit, by_both and by, called from GameState::settle_outcome, town::guild::open, town::command::build_told and town::hire::hire, listed by town::guild::offers."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md sections 2, 2.1 to 2.3): town_visit_buildings 0x5BD8E0, its five branches on a building of the standing set (the Wall 0x5BDA32, the Order 0x5BDAE7, the Academy 0x5BDB9C, Valhalla 0x5BDC68, the Cage 0x5BDD49), each testing and setting the hero's +0x121 bit of the town (std::bitset<48>) with the gain, no owner, team or day test; the Academy's crt_ftol(hero_learning x 1000.0f) through hero_gain_experience 0x4E33B0 with its levels; the mark cleared only when a hero record is built or reset; the callers town_screen_init 0x5C63C0 (the garrison hero, then the visitor, every opening), town_build_effects 0x5BEDE0 (a build, a town event's too), town_tavern_click 0x5D82B0 (the hired hero), town_castle_gate 0x5D8480, ai_town_visit 0x5253D0; not a siege won nor Town Portal's arrival"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7a.md and E09-batch-7a-run2.md, batch TWN-7 rows TWN-7-1 and TWN-7-2 (the capture harness under Wine, the Complete 4.0 executable in SoD, 2026-12-01, E09 T64; survey E09-hero-buildings.md section 14.1): the Wall's build with both heroes unmarked, the garrison hero's +1 Knowledge first, then the visitor's; the same at a screen's opening; Valhalla's town taken by a siege, +1 Attack only at the next visit; Town Portal's arrival, +1 only at the opening; Expert Learning at the Academy 1 150; a dismissed and re-hired hero keeps its mark"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+  note       = "Marked verified by E09 T67a: rows TWN-7-1 and TWN-7-2 as built (the order, the triggers, the Learning, the mark kept); the Order of Fire's and the Cage's gains are the code reading's (not observed), agreeing with VCMI and the wiki."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 lib/mapObjects/TownBuildingInstance.cpp (wasVisitedBefore) and server/CGameHandler.cpp (visitCastleObjects, buildStructure), as read by survey E09-hero-buildings.md section 12: the five gains once per hero and town, never cleared, none before the building stands; the Academy with Learning; but the entering hero at its entry and Town Portal's arrival, never at a screen's opening (TD-32: the original's chosen, E09 decision 239)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapObjects/TownBuildingInstance.cpp"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Wall of Knowledge, Order of Fire, Battle Scholar Academy, Hall of Valhalla, Cage of Warlords (survey E09-hero-buildings.md section 12): the amounts, once a hero; the Dungeon's page: allied heroes too"
+  url        = "https://heroes.thelazy.net/index.php/Battle_Scholar_Academy"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 (call 1) and 123; E09 decisions 239, 245 (1), (2) and 246"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-STB-001"
+title    = "The town's Stables"
+context  = "town"
+status   = "verified"
+summary  = "A town with a standing building of role stables (TWN-HBL-001: the Castle's Stables) gives a hero visiting the town's buildings, without the week's Stables mark, the adventure part's Stables' points (one value for the map's and the town's, design note section 121 call 3: the first object type of kind Stables in the part, 400): the mark of that type set (E08's timed week mark, ADV-BON-001), its points added to the hero's points left and its day's maximum (saturating), as a map Stables' week's first visit (ADV-BON-005) without its creature upgrade; the later days' land points and the week's clearing are the mark's (HER-ADV-003; the garrison hero's turn start too, TWN-ROW-005). A hero holding the mark gets nothing; a part without a Stables type gives nothing. Told by the command's MovementChanged and TimedMarkChanged to the hero's owner. No owner, team or boat test: an ally's heroes take them. In each hero's visit after the Mana Vortex and before the building visited once (TWN-ONC-001), the garrison hero before the visitor, at the same triggers: the visit's end, the opening (TWN-GLD-006), every build, a town's hire (the hired hero). The opening is listed while a hero there lacks the mark. E09 T67a (design note sections 121 calls 1 and 3, 124): h3_towns::building_visit, h3_adventure's AdventureState::give_town_stables and takes_town_stables, h3_game's town::buildings::by."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 3): town_visit_buildings 0x5BD99A to 0x5BDA2D, a Castle with building 21 standing and the hero's +0x105 bit 1 clear: the bit set, the day's starting points +0x49 and the points left +0x4D each +400 (movement_bonus_stables 0x698A94, MOVEMENT.TXT's Stables row, the map's own value and bit); hero_max_land_movement 0x4E4990 adding 400 on land while the bit is set; the bit cleared on the week's first day (new_day_week_events 0x4C8D1F)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7b.md and E09-batch-7b-run2.md, batch TWN-7 rows TWN-7-3 and TWN-7-1's order (the capture harness under Wine, 2026-12-01, E09 T64; survey E09-hero-buildings.md section 14.1): 860 left after a walk into a Castle with the Stables from 1 560 (+400 at once), the day's maximum 1 960; day 2 1 960; no Stables points at sea, the mark kept; day 8 1 560, the mark cleared; at a visitor's entry the garrison hero's +400 first"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+  note       = "Marked verified by E09 T67a: rows TWN-7-3 and TWN-7-1's Stables part as built."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 config/factions/castle.json and server/CGameHandler.cpp, as read by survey E09-hero-buildings.md section 12: shared with the map's Stables, +400 now and on land to the week's end, no Cavalier upgrade"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/config/factions/castle.json"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Stables (survey E09-hero-buildings.md section 12): +400 movement to the end of the week, agreeing"
+  url        = "https://heroes.thelazy.net/index.php/Stables"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 (calls 1 and 3) and 124; E09 decisions 239 and 245 (3)"
+  confidence = "high"
