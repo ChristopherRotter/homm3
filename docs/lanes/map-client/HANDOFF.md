@@ -37,8 +37,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
   at once: no rest), `-23` (the mouse-over's visited marks). Next ids **MCL-Q87**,
   **MCL-STUB-24**.
-- **Open pull requests** (2026-12-02): T8's (`map-client/e24-m5-t8`; its number in the newest
-  session entry). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
+- **Open pull requests** (2026-12-02): T8's, PR #1308 (`map-client/e24-m5-t8`). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
   `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
@@ -69,7 +68,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   (R4, R6 on a read-only checkout), six fixers one at a time: 50 findings fixed or stubbed
   (`MCL-STUB-19` to `-23`, MCL-Q86; review branch `map-client/e24-m5-t8-review`). The PC's shell
   went early (the originals staged first); the session's server restarted once (F5 resumed).
-  Next: the user's checkpoint with the kit.
+  PR #1308. Next: the user's checkpoint with the kit.
 
 - **2026-12-01, E24 M5 T7b** (one session; kept whole by the user). The window cannot hire (the
   recruit question an M7 notice): the user chose the game re-made with every dwelling's offer
