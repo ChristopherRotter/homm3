@@ -5227,6 +5227,11 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         panic!("the open question alone: {laid:?}");
     };
     assert_eq!(*kept, Kept::default());
+    // A decision no question asks (a level-up: its own dialog's) gives a live visit no question.
+    assert_eq!(
+        visits::live(&visit(0), &level, ([101, 0], None), "Rion"),
+        None
+    );
     // A visit that tells nothing but opens level-ups (the Tree's free level): live, its levels;
     // a record's, nothing.
     let leveled = engine::Visit {

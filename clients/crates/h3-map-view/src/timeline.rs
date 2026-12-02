@@ -4843,10 +4843,9 @@ impl Loop {
             }
             Told::Event => {
                 // The start's redraws due since run in that millisecond (recorded:
-                // `seat-timed-event`'s objects stepped at 5 160, the box's close).
-                self.hand_events(t)?;
-                self.idle_message(t);
-                return Ok(());
+                // `seat-timed-event`'s objects stepped at 5 160, the box's close). The queue the
+                // wait kept is gone with the event's box (F4, R4-4): nothing given here fails.
+                return self.hand_events(t).map(|()| self.idle_message(t));
             }
             _ => {}
         }
