@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a and T3b done, T3c next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3c done, T3d next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -138,6 +138,15 @@ the victory town's hold and the victory values (E10 increment 2).
   (`computer/armies/join.rs`, CPU-ARM-008: an open army dialog answered with the plan's merges and
   put as moves, then its close; AI-STUB-30 the reward stacks' order); `POLICY_VERSION` 3, memory
   encoding v8 (the passes of the start and the middle, the fold). Record: `E31-log.md` T3b.
+- **T3c** (2026-12-02, whole, the user's choice over a proposed split): the build choice
+  (`computer/build.rs`): the excluded creatures with Easy's handicap (CPU-TWN-007), the buildings'
+  values by the town pack's `original_id` with the faction specials (CPU-TWN-008), the score
+  (CPU-TWN-009), the day's builds over all towns paid with trades and bought as
+  `TownCommand::Build`, an errand after the middle's threat fold (CPU-TWN-010), a computer-only
+  team's second day of the mark below Hard kept by the policy (CPU-TWN-011); the original's
+  buildable-now set for the demand and the choice, the Grail's slip cost (§5.5 #80, AI-STUB-26
+  lifted); slips #22 to #24 ported as read; AI-STUB-31 the victory values (E10);
+  `POLICY_VERSION` 4, memory encoding v9. Record: `E31-log.md` T3c.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

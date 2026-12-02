@@ -2618,3 +2618,42 @@ numeric  = "integer"
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 (calls 1 and 3) and 124; E09 decisions 239 and 245 (3)"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-TRS-001"
+title    = "The Treasury"
+context  = "town"
+status   = "verified"
+summary  = "On a week's first day (day 8, 15, ...; the game's first day runs no day start), for each town a player owns with a building of role treasury ever built (TWN-HBL-001: the Rampart's Treasury, 10; the every-built set, so a building superseding it keeps it paying), in town order, the owner's gold income gains trunc(G x percent / 100), G the owner's gold before the day's income (each Treasury the same G, not compounded), in the day's income beside the towns' halls (TWN-INC-001), its mines and heroes: one ResourceGained per resource. The product in 64 bits, the income and the treasury saturating (GAM-RES-001; TWN-QUIRK-27, the original's i32 overflow, fixed by construction). A neutral town's Treasury pays nobody, an ally's its owner alone. Outside the handicap and the computer's difficulty bonus once they are modelled (TD-33, decision 244; TWN-STUB-24). The projection's callers (the computer's turn start, CPU-STA-003) read it with the gold they hold; the Thieves' Guild's income row (TWN-TAV-008) reads a day without the week's start. E09 T68a: h3_towns::treasury_gold, h3_game's town::add_income in GameState::day_income."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 4.1): player_daily_income 0x4B8AF0 read whole, on the date word +0x1F63E == 1 (0x4B8C58), each owned town that is a Rampart with 22 in its every-built set (+0x158/+0x15C, 0x4B8C62) adds trunc(gold / 10) (imul 0x66666667) of the owner's treasury (player +0xB4) before new_day 0x4C7FE0 adds the income (0x4C81DD to 0x4C821F); no cap, unsaturated i32; outside player_gold_income 0x4C7930's factors"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7c.md and E09-batch-7c-run2.md, batch TWN-7 row TWN-7-4 (the capture harness under Wine, 2026-12-01, E09 T64): 12 345 gold at day 7's end, day 8's income 1 734 (the hall's 500 and 1 234); two Treasuries on day 15 3 468 (2 x 1 234 and two halls), not compounded"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+  note       = "Marked verified by E09 T68a: the row as built (the game tests' 12 345 gives 1 734, two 3 468)."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 server/processors/NewTurnProcessor.cpp generatePlayerIncome, as read by survey E09-hero-buildings.md section 12: the amount agrees; VCMI scales it by the handicap (rounded up) and the computer's weekly bonus (TD-33: the original's kept, decision 244)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Treasury (survey E09-hero-buildings.md section 12): 10 % of the gold each week, agreeing; silent on rounding and factors"
+  url        = "https://heroes.thelazy.net/index.php/Treasury"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 125; E09 decisions 244 and 245 (4)"
+  confidence = "high"

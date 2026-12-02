@@ -27,9 +27,10 @@ resumes (the epic file); its tasks are cut then.
   formation and the frame's errands, `E31-log.md` T3a; no caller yet; AI-Q47 the computer's own
   trade lot a faithful quirk for the town lane). **T3b done** (2026-12-02: the defence recruits
   of the start and the middle, the middle's start, the join without room; `POLICY_VERSION` 3,
-  memory v8; `E31-log.md` T3b). **Next: T3c** the build choice (its first step, the original's
-  building ids on the town pack's buildings, done by the town lane's T66: the inbox; AI-STUB-26
-  lifted); T3d the hires, the allies' shares, the middle whole (AI-STUB-3
+  memory v8; `E31-log.md` T3b). **T3c done** (2026-12-02: the build choice, the original's
+  buildable-now set and the Grail's slip cost, the two-day mark kept by the policy;
+  `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **Next:** T3d the hires, the allies' shares,
+  the middle whole (AI-STUB-3
   lifted); T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
   artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
   Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
@@ -57,17 +58,6 @@ resumes (the epic file); its tasks are cut then.
   did). For E31's increment 3: the original's `ai_town_visit` 0x5253D0 runs the same visit
   (survey `E09-hero-buildings.md` §2.3); `h3_towns::building_visit` and
   `AdventureState::holds_town_mark` and `takes_town_stables` are the reads.
-
-- 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
-  decisions 256 and 257; **yours: E31 T3c's first step is done**): the user folded AI-Q46's
-  building ids into T66. `h3_towns::BuildingDef`/`Building::original_id: Option<u8>` (the
-  executable's id, 0 to 43, unique in its record, hashed after the slot) and
-  `TownRecord::building_by_original_id`; `h3-pack-towns`' `original_id`; `h3-harvest` writes it
-  for every building of the three original packs (each record's ids unique, the dwellings 30 to
-  43 by level: `h3-pack-towns`' `the_original_hero_buildings`), the synthetic pack's 23 by hand.
-  The town part v11 (also increment 7's eight roles), the goldens' town hash 0x6aa94436113460aa.
-  Your `computer/` tests' `BuildingDef` literals got `original_id: None`. AI-STUB-26 can lift
-  when T3c keys the demand on it (your survey's correction, the Grail's building 26).
 
 - 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
   consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
@@ -168,7 +158,7 @@ resumes (the epic file); its tasks are cut then.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
+- 2026-12-02 (the rmg lane, E14 T6d2, `shared/e14-t6d2`, `cross-lane` with the user's consent, E14 decision 25; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x4d623c166cba313d` to `0x9a8d4332e8ea5ca9` (three `quirk.rmg` flags registered, positions 74 to 76; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5e and the hash of E09 T65's). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for your planning; the env's
   change comes `cross-lane` at E10 T6**): E10 increment 1 (the teams and the game's end) is
   designed (`docs/epics/E10-design.md` §12, §14, §16). The env's step will report the game's

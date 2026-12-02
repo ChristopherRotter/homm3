@@ -1749,7 +1749,7 @@ pub(crate) mod tests {
         let bytes = fs::read(&file.0).unwrap();
         let loaded = h3_map_view::engine::live(since, &bytes, &rules, live).unwrap();
         let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = h3_map_view::engine::played(&loaded, &art, &rules).unwrap();
+        let played = h3_map_view::engine::played(&loaded, &art, &rules, &[]).unwrap();
         assert_eq!(played.turns.len(), 1);
         // The next view: day 2's, its End Turn the next day in place.
         let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);

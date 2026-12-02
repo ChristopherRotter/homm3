@@ -259,13 +259,6 @@ epic   = "E16"
 # reason = "A bonus or primary-skill object's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Its scope: every class `engine::visits::shown` gives nothing for, among them the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation, the Library of Enlightenment, the Fountains of Fortune and of Youth, the Faerie Ring, the Swan Pond, the Rally Flag, the Oasis, the Stables. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level: the Camp's `HeroChanged` `GainPrimary`, the Idol's `OnceMarkChanged`), the record player's at the view's next start as before; the mouse-over's visited marks are the view's start's for every find (not this stub's). The boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a; the primary-skill objects one `Find` as the Star Axis', the Idol as the Temple), as the Temple's and the Star Axis' are"
 # epic   = "E24"
 
-# MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-18"
-# where  = "clients/crates/h3-map-view/src/engine.rs::sighted"
-# reason = "A random object on tiles a walk (or an answer) reveals in play keeps the map file's picture until the view's next start (E24 M5 T7b, design section 5.39, found in the window: a random monster as its template's placeholder, 'MON 3', Judgement Day's Griffins in Blue's day-3 view), and its class for the mouse-over the file's. Narrowed by E24 M5 T8 (F2, R2-10, design section 5.40): the reveal's gone objects and owners are laid over the map's (the view and the mouse-over), with the mouse-over's explored tiles, taken objects and heroes kept current. The engine's reveal names the creature (`GameReveal`'s objects, `engine::became` as a start's); the painter loads no picture mid-view. Since E24 M5 T8 (F3, R3-1) such a monster's offer is asked by its kind, its creature the file's subclass's (a random monster's template's). Lifted with a picture loaded on demand (the painter's shapes and indexes) and the mouse-over's class changed with it"
-# epic   = "E24"
-
 # MCL-STUB-19, a comment for the same reason; its marker `// stub: MCL-STUB-19` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-19"
@@ -367,6 +360,12 @@ where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
 reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there"
 epic   = "E09"
 
+[[stub]]
+id     = "TWN-STUB-24"
+where  = "crates/h3-game/src/town/income.rs::add_income"
+reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and, from T68b, the Mystic Pond's resource (TWN-PND-001) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
+epic   = "E09"
+
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]
@@ -378,7 +377,7 @@ epic   = "E25"
 [[stub]]
 id     = "AI-STUB-3"
 where  = "crates/h3-game/src/computer/turn.rs::fold"
-reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001; the middle's start since T3b, CPU-TWN-006): ai_turn_middle 0x428DD0 (survey section 1.5) lowers the recruit reserve by the day's income and folds the enemies' reach twice (the defence recruits, the threats); its rest, the build loop (T3c), the hire, the weights again and the allies' shares (T3d), is not ported: after the folds the turn's flag is set again and the second pass begins"
+reason = "The original's computer player (E31 T2a; the start's records since T2d, CPU-STA-001; the middle's start since T3b, CPU-TWN-006; its builds since T3c, CPU-TWN-010): ai_turn_middle 0x428DD0 (survey section 1.5) lowers the recruit reserve by the day's income, folds the enemies' reach twice (the defence recruits, the threats) and builds; its rest, the hire, the weights again and the allies' shares (T3d), is not ported: after the builds' errand starts the turn's flag is set again and the second pass begins once the builds end"
 epic   = "E31"
 
 [[stub]]
@@ -428,7 +427,7 @@ epic   = "E31"
 [[stub]]
 id     = "RMG-STUB-1"
 where  = "crates/h3-rmg/src/generate.rs::generate"
-reason = "generate stops after step 15 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards; E14 T5c: the object generators built, valued and creating; E14 T5d: step 10's bands, piles, guards, placing and commit; E14 T5e: step 10's placed hooks, the seer huts and the Keymaster's Tents' guarded piles in near zones; E14 T6b: step 11's underground rock, step 12's shores and step 13's obstacles; E14 T6c: step 14's roads; E14 T6d1: step 15's rivers and deltas): GeneratedMap holds no teams yet. The teams' draw (the write phase's draws) comes with E14 T6d2, the writer's content (the header, players, tiles, objects) with increment 7"
+reason = "generate stops after step 15 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards; E14 T5c: the object generators built, valued and creating; E14 T5d: step 10's bands, piles, guards, placing and commit; E14 T5e: step 10's placed hooks, the seer huts and the Keymaster's Tents' guarded piles in near zones; E14 T6b: step 11's underground rock, step 12's shores and step 13's obstacles; E14 T6c: step 14's roads; E14 T6d1: step 15's rivers and deltas; E14 T6d2: the teams' draw, the write phase's draws, with the header's colours): the writer's content (the header, players, tiles, objects) comes with increment 7"
 epic   = "E14"
 
 [[stub]]
@@ -492,12 +491,6 @@ reason = "The original's computer player (E31 T2j): its Dimension Door relocates
 epic   = "E08"
 
 [[stub]]
-id     = "AI-STUB-26"
-where  = "crates/h3-game/src/computer/start.rs::buildable_now"
-reason = "The original's computer player (E31 T2k, trace T-A; survey section 5.5 #80, a slip): its resource demand (ai_resource_weights 0x428740) counts the Grail's building (26), which town_buildable_now 0x5C0F20 keeps while it is not built and not forbidden (its requirement mask is 0), at the cost building_cost 0x5C1080 reads past the faction's nine rows of special_building_costs 0x6A82DC: the next faction's building 17 (the Castle's the Rampart's Mystic Pond, 2 of each resource and 2 000 gold), the Conflux's superseded_buildings 0x6A8BB8's first row (1 ore, 3 crystal, 7 gold; both observed). The engine's demand leaves the Grail's building out: the town pack does not carry the original's building ids that the cost's row needs (the user, AI-Q45: stubbed); lifted in increment 3 (the towns), whose builds key on those ids"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
 reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
@@ -519,4 +512,10 @@ epic   = "E31"
 id     = "AI-STUB-30"
 where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
 reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-31"
+where  = "crates/h3-game/src/computer/build.rs::castle_value"
+reason = "The original's computer player (E31 T3c): the build choice's values read the scenario's victory condition: the Citadel's and the Castle's 5 000 000 when the condition is to upgrade this town (game +0x1F89C kind 3, its position) and the fort level it asks is not built (ai_build_castle_value 0x42B670), a hall's 5 000 000 from the hall level it asks (ai_build_hall_value 0x42B8B0, also where = build.rs::hall_value); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
 epic   = "E31"

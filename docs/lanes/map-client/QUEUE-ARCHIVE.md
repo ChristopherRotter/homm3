@@ -4,6 +4,23 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-02 (this lane, E24 M5 T9a done, kept whole by the user at its start with a monster's
+  word for the mouse-over folded in, the kit after T9c: the log's "M5 T9a", design §5.41,
+  `MCL-STUB-18` lifted): the task as it stood, verbatim.
+
+  ### E24 M5 T9a — the hand test's blockers (the user's group A)
+
+  - **Scope:** `MCL-STUB-18` lifted: a random monster revealed mid-view drawn as what it became (the
+    user saw "MON 3" placeholders on every monster walked toward): the painter's monster shapes and
+    an overlay of the reveal's `became` laid over the map's objects (the draw, the mouse-over's
+    class), as `Owners` is. Its other blocker, the walk's error from the shell (a key or a click
+    just after a walk's click), was found and fixed at T8's checkpoint (the log).
+  - **Not here:** the walk's stop and the step-by-step reveal (MCL-Q87, MCL-Q39: the adventure and
+    server lanes'; `MCL-STUB-24` meanwhile).
+  - **Acceptance:** a walk toward a random monster on Judgement Day shows its creature under Xvfb;
+    `check.sh`; a kit for the user.
+  - **Depends on:** T8's checkpoint. **Status:** queued.
+
 - 2026-12-01 (this lane, E24 M5 T6e done in three parts, cut by the user at its start: the
   log's "M5 T6e1" to "M5 T6e3", design §5.37: the guards' fights in play and in the record
   player, MCL-Q84, MCL-Q85, MCL-Q48 added to, `MCL-STUB-7` narrowed, `MCL-STUB-9`, `-10` lifted,

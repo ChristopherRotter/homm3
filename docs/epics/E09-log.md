@@ -7941,3 +7941,28 @@ both `.snd`, the two `.vid`, the two tars). **T67c, then T68 in three** (decisio
   checked). The seed met neither arm of the play property; random plays may.
 - **No rule, version or hash moved;** the engine unchanged (test modules are outside the coverage
   report).
+
+### T68a — the Treasury (2026-12-02)
+
+The same session as T67c; branch `town/e09-t68a` on `town/e09-t67c`, `cross-lane` (the adventure
+lane's `h3-game` `state/day.rs`: `day_income`'s call and comments). **T68 in three** (decision 260).
+
+- **The rule** (TWN-TRS-001, design §125; survey `E09-hero-buildings.md` §4.1):
+  `h3_towns::treasury_gold(town, part, gold)`: trunc(gold × percent / 100) for a building of role
+  `treasury` ever built (the every-built set: a building superseding it keeps it paying), the
+  product in 64 bits; 0 without one or a record.
+- **The game** (`h3-game`'s `town::add_income`, now given the state and `(player, week_start)`):
+  with `week_start` each owned town adds its Treasury's gold of the player's gold now, before the
+  day's income (each Treasury of the same gold, not compounded), in the part's gold, saturating
+  (`TWN-QUIRK-27`, T-32 fixed by construction, entered); a neutral town's pays nobody, another
+  player's its owner alone. `GameState::day_income` passes `week_start` through, so the day's
+  income (`pay_income`) and the computer's projections (CPU-STA-003's weights, its trades' income)
+  carry it on a week's first day, as the original's `player_daily_income` 0x4B8AF0 does; the
+  Thieves' Guild's income row asks for a day without the week's start (unchanged).
+  `TWN-STUB-24` registered (the handicap and the computer's bonus, TD-33; the Pond's part T68b's).
+- **Rules:** TWN-TRS-001 entered `verified` (batch TWN-7's TWN-7-4 as built: 12 345 gold gives
+  1 234, two Treasuries 2 468).
+- **Tests:** `h3-towns`' `a_treasury_ever_built_gives_its_percent_of_the_gold` (none, built,
+  superseded, 100 % of `u32::MAX`, no record); `h3-game`'s town income tests: each player's
+  Treasury on days 8 and 15 only, of its own gold (TWN-7-4's 1 734); `twn_quirk_27_…` (two red
+  Treasuries 3 468, then the most gold stays the most); a neutral town's Treasury pays nobody.

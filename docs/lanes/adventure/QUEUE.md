@@ -133,7 +133,8 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
   `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
   `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
-  was lost with its log).
+  was lost with its log). E31 T3c's scoped verify (2026-12-02, `ai/e31-t3c`, `h3-map` unchanged
+  from master 1efb6f4) met it again: `cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`.
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
   adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
@@ -246,7 +247,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane's inbox, from its E01 to E04c list; **for later, nothing blocks**):
   the `.h3m` writer's tile pictures beyond dirt, grass and water (from a game map first).
-- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). Your 131 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
+- 2026-12-02 (the rmg lane, E14 T6d2, `shared/e14-t6d2`, `cross-lane` with the user's consent, E14 decision 25; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x4d623c166cba313d` to `0x9a8d4332e8ea5ca9` (three `quirk.rmg` flags registered, positions 74 to 76; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5e and the hash of E09 T65's). Your 136 `faithful` golden replays' `ruleset_hash` lines changed (re-recorded from their commands; nothing else moved, the 7 `strict-fixed` ones unchanged). A branch of yours that records new `faithful` replays before this merges needs the new hash.
 - 2026-11-30 (the AI lane, E31 T2j, `ai/e31-t2j`; **a decision for you when you take the rows**):
   the original's computer now walks (`h3_game::computer::walk`) and meets three of your rules,
   each its stub, lifted with your decision: (a) row 9, the fog: a stretch onto a tile the player
@@ -558,7 +559,10 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `Extras` in **RoE** (E14 increment 7's census adds such cases; the corpus is SoD). The rmg lane
   turns its `GeneratedMap` into the writer's `Map` and `Extras` in `crates/h3-map/src/generated*`
   (its paths from increment 7, with the edge `h3-map → h3-rmg`; ADR-0029 point 2). A gap still open when E14 increment 7
-  starts is closed by the rmg lane, `cross-lane` with the user's consent. For E12's order: the
+  starts is closed by the rmg lane, `cross-lane` with the user's consent. **Update (E14 decision 32,
+  2026-12-02):** increment 7 has started with gaps (1) to (6) open, and the user consented: the
+  rmg lane closes them in `h3_map::writer` at E14 T7b, `cross-lane`; leave them to it (it will ask
+  for your review on that PR). For E12's order: the
   generated maps hold 115 Seer's Huts (18 of 21 maps), 278 Obelisks (20) and 5 Sanctuaries, all
   blockers in the import today.
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **for your planning,

@@ -86,7 +86,9 @@ pub enum PlayError {
 /// and a Shipyard for each of its towns; plus, for each of its towns and each enemy hero on the
 /// map, the start's and the middle's defence recruits (six merges and, for each of the fourteen
 /// offers, its recruit's five commands and a payment's ten: a Marketplace, the window, a trade
-/// for each resource, the leave); plus the end.
+/// for each resource, the leave); since E31 T3c for each of its towns the middle's build (one a
+/// town a day) and its payment (a Marketplace in each town, the window, a trade for each pair of
+/// resources, the leave); plus the end.
 pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let adventure = state.adventure();
     let mine = |owner: PlayerId| owner == player;
@@ -119,7 +121,10 @@ pub fn turn_bound(state: &GameState, player: PlayerId) -> u32 {
     let enemies = adventure.heroes().iter().filter(|h| !mine(h.owner)).count();
     let towns = u64::try_from(towns).unwrap_or(u64::MAX);
     let defence = towns * u64::try_from(enemies).unwrap_or(u64::MAX) * 2 * (6 + 14 * 15);
-    let bound = walking + u64::from(gold) + towns + defence + 1;
+    let resources = state.treasury(player).map_or(0, <[u32]>::len);
+    let resources = u64::try_from(resources).unwrap_or(u64::MAX);
+    let builds = towns * (1 + towns + 2 + resources * resources);
+    let bound = walking + u64::from(gold) + towns + defence + builds + 1;
     u32::try_from(bound).unwrap_or(u32::MAX)
 }
 

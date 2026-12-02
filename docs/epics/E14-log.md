@@ -1336,3 +1336,117 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   RMG-QUIRK-21 as its seventh item (the runner: `strict-fixed`'s `Brush::visit` marks every river
   cell it visits, `the_river_view_marks_its_surroundings` both ways); the left-border delta's
   stroke under RMG-QUIRK-2, a typed error in `faithful`.
+
+## T6d2 — the teams' draw, the flags, the re-hash (2026-12-02)
+
+- **Sandbox:** a new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`;
+  58 sums checked; no oracle run needed). The setup's baseline passed every gate through `test`,
+  stopped in coverage (CI's `master` stands for it). The user kept T6d2 whole (asked: cut after the
+  draw, or flags first). Branches: `rmg/e14-t6d2` (the draw and the fixed sides, pushed, no PR of
+  its own) under `shared/e14-t6d2` (`cross-lane`, the one PR).
+- **The teams' draw** (`teams.rs`, RMG-WRT-004; `rmg_write_header` 0x549CB0 and `rmg_teams_draw`
+  0x54AB40 read whole): the colours from the zone generators with a town whose zone is a human or
+  computer start and whose position has a colour; the human starts beyond the run's players not
+  marked human turned computer, colour 7 down; the players and computers recounted; the teams'
+  zero counts replaced, with no computers at least 2; both covering their groups: no teams, no
+  draw; else clamped, the members spread (the first `n % t` one more) and `rand() %` the teams
+  with room per flagged colour (0x54ABA6), the players' group from team 0, the computers' after.
+  `GeneratedMap::colours` and `teams`; RMG-STUB-1 narrowed to the writer's content. **Equal at
+  the first run:** the write phase on all 25 (6 cases draw, 4 to 8), and the whole stream: the
+  draws logged and the log's digest, the harness's log rebuilt from the port's draws
+  (`whole_log`), after one fix: `xdd.c` writes it in text mode, **CR LF** (`TRAPS.md`). The
+  own-bytes test now runs its 9 cases to the end: the whole stream on 23 of 25. The property test
+  checks the teams. Found: a colour with both a human start's and a computer start's towns at its
+  position (two start zones of one Ownership; no SoD template) draws in both groups, the last
+  computer draw dividing by zero; a treasure or junction zone with a town and a position above 7
+  reads the colour past +0xEE4's eight entries for the allowed towns (the writer's, increment 7;
+  no SoD zone of those kinds has Ownership).
+- **The fixed sides** (behind the steps' inputs first, then the flags): RMG-QUIRK-17 off
+  (`roads.rs`): a one-way entrance (43) reaches its subclass's exits (44) only, an exit nothing;
+  every jump lands on the far monolith's entrance (the position less its template's entrance
+  offsets); the walk back ends the painter at a step longer than one cell. RMG-QUIRK-31 off
+  (`plan.rs`): the walls' 3 × 3 leaves bit 27 on water. RMG-QUIRK-2's (`RiverInput::delta_bound`)
+  was T6d1's. Unit tests of both sides.
+- **The worker** (the flags, the one re-hash): `quirk.rmg.delta_bound` 74,
+  `quirk.rmg.roads_one_way_monoliths` 75, `quirk.rmg.walled_sea_unkept` 76; the profiles in
+  `packs/base/core.toml`, `h3-harvest` and `h3-pack-rmg`'s synthetic cores (their comment lists
+  gained T5e's -15, -29, -30 too). `faithful`'s core hash `0x4d623c166cba313d` →
+  `0x9a8d4332e8ea5ca9` (`strict-fixed`'s `0x0bd901a144728cc7` unchanged; the brief's
+  `0x0ee6066a4c802530` was stale since T5e and E09 T65); 136 of 143 replays re-recorded from their
+  commands, their `ruleset_hash` lines alone, the 7 `strict-fixed` unchanged; `h3-server`'s pin;
+  both bot reports' `core` lines; the adventure, ai and server inboxes' notes replaced.
+  `RMG_RULESET_HASH_VERSION` stays 7. Measured off, one flag at a time over the corpus to the end:
+  `delta_bound` 0 cases; `roads_one_way_monoliths` 6 from step 14 (`m2-3p-c2-islands`, `l1-4p-a`,
+  `xl1-6p-c2`, `xl2-4p-seed0`, `xl2-8p-t4-islands`; `xl1-4p-seed1` cells only);
+  `walled_sea_unkept` (water of no zone only, as first built) 5 from step 6.
+- **RMG-QUIRK-31's ring, measured** after step 6 in `faithful`: water losing bit 27 in 12 of 25
+  cases, mostly water zones' (`xl2-8p-t4-islands` 1 165 cells of water zones, none of no zone; the
+  four islands cases only water zones'; no-zone water only in `m2-4p`, `l1-4p-c`,
+  `xl1-4p-seed1`, `xl2-4p-seed0`, `m1-2p-ready`): decision 27's "water of no zone" left most of the
+  ring, T6b's split islands sea among it. **Decision 31** (the user): every water cell keeps bit 27
+  off; the teams' crash is RMG-QUIRK-3's. Off, the 12 cases differ from step 6.
+- **Gates:** the worker's: `cargo fmt --all --check`, `check-lane --cross-lane`, `cargo check
+  --workspace --all-targets`, clippy, the tests of `h3-content` (88), `h3-rmg` (275), `h3-pack-rmg`
+  (43, 150 s on two threads), `h3-harvest`, `h3-server`, `h3-cli`, `check-rules`, `check-stubs`,
+  `h3-harvest --check`, both `original_data` examples; then the scoped verify.
+
+## Increment 6's checkpoint (2026-12-02)
+
+- **Exit (a) to (e):** (a) the 21 rules (TER-004, OBS-003 to -007, RDR-001 to -014, WRT-004) in the
+  catalog, each with a `covers:` test; (b) steps 11 to 15 and the whole stream equal the phase
+  oracle on 25 of 25 (draws, cells, `draws=`, `log=`); (c) RMG-QUIRK-2, -17, -31 flagged with both
+  sides tested, -21's roads' and rivers' items both ways, -4's dry flood and -3's teams typed; (d)
+  the property test over arbitrary settings, seeds and the packs' tables runs every step and the
+  teams' draw in both profiles; (e) the depth grid and the river strokes read (T6a).
+- **The user** (decision 32): increment 6 closed; increment 7 cut into T7a to T7f as proposed and
+  refined now; T7b closes the writer's gaps in `h3_map::writer` and `writer/town.rs`,
+  `cross-lane` (RMG-Q2's provision; the adventure and town lanes told).
+
+## T7a — the writer read first (2026-12-02)
+
+- **Sandbox:** a new chat; the PC's repo folder was behind GitHub (T6d2 and increment 6's
+  checkpoint had merged, #1327): GitHub's state taken. Staged the oracle's set from the PC (67
+  files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run needed). The setup's baseline
+  passed every gate through `test` and was stopped in coverage (CI's run on `master`'s 43dfcc6
+  stands for it). Branch `rmg/e14-t7a`, docs only.
+- **WRT-007** (exit (e)): `rmg_write_map` 0x54ABF0 read whole. The objects (+0xEC8's vector) whose
+  template's own class (object +0x4, prototype +0x0, template +0x1C) has the decoration flag in
+  the object settings (+0xC, 0x54AD93) first, then the rest (0x54ADD8), each in placing order;
+  the flag is `object_settings_init`'s from `object_classes_decoration` 0x63A854: classes 114-161
+  and 165-211 (the corpus's 116-161, 199, 206-211 and 143 agree). The file's last fields: the
+  progress report 0x7D0, the events' u32 0, nothing after. The template table: the prototypes
+  whose use count +0x8 is above 0 (raised at creation, lowered at an unplaced object's deletion
+  and a quest artifact's retype, as `h3-rmg` already counts); their masks the generator's +0x4
+  and +0xC, equal to the text on all 1 328 lines of AB's and SoD's tables, none two equal, the
+  priority byte the overlay field's 0 or 1.
+- **The header's colour loop** (0x54A0A5 to 0x54A39B): the first human start's town per colour
+  gives the human bool and the main town (+0x30), the first computer start's the computer bool
+  and the main town over it; every zone with a town at a coloured position, any kind, ORs its
+  town type into the allowed towns (a treasure or junction zone past position 7 reads past
+  +0xEE4: unreachable in the shipped tables). A colour with neither bool writes the unused layout
+  after its allowed towns. Per-version fields of the header and the 15 bodies listed (survey
+  §3.3.3, gap 6).
+- **Field by field against `h3_map::writer`** (as of 43dfcc6): T1c2's seven gaps stand, made
+  precise; new: 8 decorations anchored past the right and bottom edges (inside `Extras`' limits,
+  outside the typed objects'), 9 an unused colour's allowed towns (unreachable). The port's data:
+  the decoration flag is not in the packs (T7c). Not gaps: everything else (the list in §3.3.3).
+- **Two scratch measurements** (a test appended to `h3-pack-rmg`'s `generate.rs`, run in release,
+  reverted; the corpus with the model's own bytes and 400, then 300, port-only choices of the
+  three formats, every fourth `strict-fixed`): 423 and 323 maps. No cell with a river's or road's
+  picture or mirror bits without its type (0 of 5 953 824 cells); 11 929 decorations past an edge,
+  at most 6 columns right and 3 rows below (lakes 126: 6; mountains 134: 6 217 objects), none
+  wholly off the map, no negative position, nothing else past an edge, no river delta past one;
+  serials at most 2 860; Pandora's Boxes at most 19 spells; 379 prisons with 0 experience (the SoD
+  flag 0); the bans equal the base's and the placed prisons' heroes on 323 of 323 (as
+  `without_prisoners` derives them); main towns 1 941 the colour's own, 3 neutral (RMG-QUIRK-23),
+  none another's, every one the town's anchor less two columns; Seer's Huts' rewards 600
+  experience, 685 creature, 604 gold.
+- **Re-read:** RMG-QUIRK-16 (0xEFDF at 0x534141, from AB on), RMG-QUIRK-21's fifth item (the
+  description's sprintf takes +0xF48 before the recount; the town's name by the colour's index,
+  0x549FBA), RMG-QUIRK-23's writer half (the town at the entrance whatever its owner).
+- **E18's rows placed** (the epic, under "Increment 7's tasks"): T7e CT-86 to CT-92, CT-95 and
+  CT-96 (the part's compile refuses content past SoD's rows; CT-89's creatures are keyed by
+  content key already, `CREATURE_KEYS`); no change CT-93, CT-94, CT-97, CT-98.
+- **Decision 33** (the user, one by one): the decorations past the edges are harmless, as read,
+  no flag; a treasure or junction zone's town at a coloured position joins the allowed towns as
+  read below 8, and the port refuses one past 7 (T4e's refusal extended to neutral towns, T7c).

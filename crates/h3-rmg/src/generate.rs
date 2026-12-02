@@ -8,20 +8,21 @@
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
 //! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
 //! since T5e); step 11, the underground's rock, step 12, the shores, and step 13, the obstacles,
-//! since T6b; step 14, the roads, since T6c; step 15, the rivers, since T6d1; the writer's
-//! content comes with increment 7, the teams' draw with T6d2.
+//! since T6b; step 14, the roads, since T6c; step 15, the rivers, since T6d1; the teams' draw, the
+//! writer's draws, since T6d2; the writer's content comes with increment 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_FILL_START_ON_BORDER,
+    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_FILL_START_ON_BORDER,
     RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
     RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED,
-    RMG_PILE_WAY_IN_OTHER_ZONE, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
-    RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_TOWN_COUNT_BY_ZONE,
-    RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH, RMG_ZONE_MEMORY_MODEL, Ruleset,
+    RMG_PILE_WAY_IN_OTHER_ZONE, RMG_ROADS_ONE_WAY_MONOLITHS, RMG_ROE_GUARD_WALK,
+    RMG_ROE_MONSTER_TOWN_BYTE, RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT,
+    RMG_TOWN_COUNT_BY_ZONE, RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH,
+    RMG_WALLED_SEA_UNKEPT, RMG_ZONE_MEMORY_MODEL, Ruleset,
 };
 use h3_kernel::rng::CrtRand;
 
@@ -45,6 +46,7 @@ use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
 use crate::settings::{COLOURS, Settings, SettingsError, Water};
+use crate::teams::{Colours, Teams, TeamsInput, colours, teams};
 use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, positions};
 use crate::terrain::{TerrainFault, TerrainInput, paint};
 use crate::towns::{Placed, TownCounts, TownInput, counted, towns};
@@ -195,6 +197,13 @@ pub enum GenerateError {
     /// Step 15 met what the original reads or writes outside its arrays at (RMG-QUIRK-4): a
     /// point off the map, a river painter's fault.
     Rivers(RiverFault),
+    /// The teams' draw found no team with room for `colour` (RMG-QUIRK-3: the original's draw
+    /// divides by zero): a colour playing both human and computer only, a human start's and a
+    /// computer start's towns at its position.
+    Teams {
+        /// The colour, 0 red.
+        colour: u8,
+    },
     /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
     Stopped {
         /// The last step that ended.
@@ -243,13 +252,14 @@ impl fmt::Display for GenerateError {
             }
             Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
             Self::Rivers(fault) => write!(f, "step 15, the rivers: {fault:?}"),
+            Self::Teams { colour } => write!(f, "the teams: no team with room for colour {colour}"),
             Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
     }
 }
 
-/// A generated map: what the frame and steps 1 to 15 make (stub RMG-STUB-1: the teams' draw comes
-/// with E14 T6d2, the writer's content with increment 7).
+/// A generated map: what the frame, steps 1 to 15 and the teams' draw make (stub RMG-STUB-1: the
+/// writer's content comes with increment 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -285,6 +295,10 @@ pub struct GeneratedMap {
     pub generators: ObjectGenerators,
     /// Step 10's treasures and their guard monsters.
     pub treasured: Treasured,
+    /// The colours as the header's player block takes them (the teams' draw's, RMG-WRT-004).
+    pub colours: Colours,
+    /// The teams the writer draws (RMG-WRT-004).
+    pub teams: Teams,
 }
 
 /// The stream: `CrtRand` seeded once, each draw reported with its call site.
@@ -355,7 +369,10 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// (`rmg_obstacles_fill` 0x537970); step 14, the roads (`rmg_roads_lay` 0x548290: the road type
 /// drawn, every pair of road targets joined along a least-cost flood); step 15, the rivers
 /// (`rmg_rivers_lay` 0x549870: the sources and ends marked, then per Water Wheel a course up to
-/// a source and one down to the sea or the border, RMG-QUIRK-2's bound as read).
+/// a source and one down to the sea or the border, RMG-QUIRK-2's bound as read); then the teams'
+/// draw (`rmg_write_header` 0x549CB0, `rmg_teams_draw` 0x54AB40: the writer's only draws, after
+/// every draw of the generation; the colours from the start zones with towns, a team per
+/// flagged colour among those with room).
 ///
 /// # Errors
 ///
@@ -366,7 +383,7 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
 /// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
 /// step 11's terrain painter's faults, step 13's object faults, step 14's faults, step 15's
-/// faults and object faults.
+/// faults and object faults, the teams' draw's colour without room (RMG-QUIRK-3).
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -579,6 +596,7 @@ pub fn generate<T: Trace>(
             monolith_channels_shared: quirks.is_enabled(RMG_MONOLITH_CHANNELS_SHARED),
             border_guard_both_sides: quirks.is_enabled(RMG_BORDER_GUARD_BOTH_SIDES),
             keymaster_colour_unset: quirks.is_enabled(RMG_KEYMASTER_COLOUR_UNSET),
+            walled_sea_unkept: quirks.is_enabled(RMG_WALLED_SEA_UNKEPT),
         },
         &mut cells,
     )?;
@@ -736,6 +754,7 @@ pub fn generate<T: Trace>(
                     one_way: &connected.one_way,
                     two_way: &connected.two_way,
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    one_way_monoliths: quirks.is_enabled(RMG_ROADS_ONE_WAY_MONOLITHS),
                 },
                 &objects,
                 &mut cells,
@@ -753,8 +772,7 @@ pub fn generate<T: Trace>(
             rivers(
                 &mut stream,
                 &RiverInput {
-                    // RMG-QUIRK-2 as read until E14 T6d2 registers its flag.
-                    delta_bound: true,
+                    delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
                 },
                 &mut objects,
@@ -770,8 +788,14 @@ pub fn generate<T: Trace>(
                     objects: objects.placed(),
                 },
             )?;
+            let colours = colours(&TeamsInput {
+                generators: &zones,
+                zones: &template.zones,
+                positions: &positions,
+                settings: &run,
+            });
             // stub: RMG-STUB-1
-            Ok(GeneratedMap {
+            teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
                 settings: run,
                 seed,
                 template,
@@ -788,6 +812,8 @@ pub fn generate<T: Trace>(
                 town_counts,
                 generators,
                 treasured,
+                colours,
+                teams,
             })
         })
     })

@@ -4,11 +4,15 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 5 closed, the last 2026-12-01, decision 24). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
+Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 6 closed, the last 2026-12-02, decision 32). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
 
-Increment 6 (rock, shores, obstacles, roads, rivers: steps 11 to 15, the road and river painter, the teams' draw), refined 2026-12-01 (decision 25); the epic's "Increment 6's tasks" has each task's scope and output. Each needs the oracle's set staged from the PC.
+Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
 
-- **T6d2** — the teams' draw (RMG-WRT-004): the whole stream equal; RMG-QUIRK-2's, -17's (widened: the jumps' landing and straight runs, decision 28) and -31's flags in the one re-hash (`cross-lane`; decisions 25, 27, 28); the increment's exit, its checkpoint with the user (decision 29). T6d1 done (2026-12-02). Status: `ready`.
+- **T7b** — the writer's gaps closed in `h3_map::writer` and `writer/town.rs` (`cross-lane`, the user's consent, decision 32): survey §3.3.3's final list (T7a: nine, the seventh with the owner, 8 and 9 new). Status: `ready` (T7a done 2026-12-02).
+- **T7c** — `h3_map::generated` (a `shared/` change for the edge `h3-map → h3-rmg` and the paths): the uncompressed `.h3m` equal on 25 of 25. Status: after T7b.
+- **T7d** — a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23). Status: after T7c.
+- **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark). Status: after T7d.
+- **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: after T7e.
 
 ## Inbox
 
@@ -17,6 +21,8 @@ Increment 6 (rock, shores, obstacles, roads, rivers: steps 11 to 15, the road an
   ports CT-86, CT-87, CT-91 to CT-94, CT-96, CT-98 (O1 accepted: the ported generator keeps SoD's
   tables, keyed by content key, and refuses content it has no row for; HotA's generator is a port
   of its own, HT-62). Fixed with your current work (Q60 decision 4). **Decision 25:** a row whose file increment 6
-  touches is fixed in passing; the rest, CT-88 and CT-89 among them, at increment 7.
+  touches is fixed in passing; the rest, CT-88 and CT-89 among them, at increment 7. **Placed at
+  T7a** (the epic, under "Increment 7's tasks"): CT-86 to CT-92, CT-95, CT-96 at T7e; no change
+  CT-93, CT-94, CT-97, CT-98.
   (b) `h3-pack-rmg`'s compile takes a profile only; the rmg part's `SwitchRegistry` (context
   `rmg`) comes with its first switch.

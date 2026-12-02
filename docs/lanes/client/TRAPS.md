@@ -190,6 +190,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   at the first SIGTERM and stops at the second; kill it by its pid (`pidof`), never `pgrep -f`.
   Started on another data directory it makes a new key, which the windows' pins refuse: copy
   `server.key` along (its journals restore its games at the next start: a restart's test).
+- A seat over both humans' sides (`GameSeat::both`, E24 M5 T6c, the map-client lane's
+  `cross-lane` change; design §5.35 there): it relies on the session's order, the acceptance
+  first, each player's events with its snapshot, then the turns; a host that reorders them, or a
+  new message between them, breaks the other human's record (`receive_other`). `ToHost::Command`
+  and `Query` name their `side`, `Auto` and `Answer` a host's seat's Auto Combat (T6d): a host
+  matching on `ToHost` takes every arm.
 - A record that opens mid-battle (E17 M5 T6b2, design §11.3): the snapshot's dead lie among the
   corpses (`anim::lies`), so a stage's looks take their creatures; whether a stack lives is its
   timeline pose's (`scene::living`), never the snapshot's `alive`; the records count every
@@ -370,7 +376,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   key columns row by row, not their digests. **Into play** (E27 M5 T1c1): the replay runs the map
 client's own play in `h3_sdl::Window::headless`, so a map-client merge can move the in-play shots
 (`drawn --group options,scenario,advanced,end` after one); its clock moves only in a wait, and a
-wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. **A keyboard layout
+wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. The in-play masks (E27 M5 T1c2) cover the engine's draws and every animated object (the
+original's phases are its draws at the map's load): a new in-play shot is measured against the
+original's frames and a clip of the map's animation on both sides before its masks are recorded;
+a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

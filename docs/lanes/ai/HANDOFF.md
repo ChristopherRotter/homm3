@@ -32,17 +32,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t3b` (T3b). Merged: #1305 (T3a), #1287 (T3, the checkpoint and increment 3's cut), #1283
+- **Open pull requests:** #1326 `ai/e31-t3c` (T3c). Merged: #1312 (T3b), #1305 (T3a), #1287 (T3, the checkpoint and increment 3's cut), #1283
   (`shared/e31-i3`: the original-data examples by scope, the README's row, ADR-0030's notes), #1273 (T2k), #1269 (the README's row, increment 2 closed), #1254
   (T2j), #1226 (T2i), #1222 (T2i0), #1212 (T2h), #1208 (T2g), #1203 (T2f), #1197 (T2e), #1192,
   #1190 (T2d), #1184 (T2c), #1177 (T2b), #1172 (T2a), #1163 (the shared module PR).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 3 and memory
-  encoding v8 (`MEMORY_ENCODING_VERSION`, E31 T3b: the start's and the middle's passes, the fold) (`docs/08-work-process.md`,
-  "Versions"). Next ids: AI-Q48, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-31
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 4 and memory
+  encoding v9 (`MEMORY_ENCODING_VERSION`, E31 T3c: the builds' errand, the kept marks) (`docs/08-work-process.md`,
+  "Versions"). Next ids: AI-Q48, AI-QUIRK-5 (AI-QUIRK-1 reserved for the slips), AI-STUB-32
   (-27 the battle lane's #1292);
-  CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-012, CPU-ARM-009, CPU-TWN-007,
+  CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-012, CPU-ARM-009, CPU-TWN-012,
   CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006; the survey's
   §5.5 #83.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
@@ -69,8 +69,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   trades, the run's real purchases, the formation, the frame's errands, memory v7; no caller yet;
   AI-Q47: the computer's trade at its own lot a faithful quirk, the town lane's). **T3b done** (the
   defence recruits of the start and the middle as errands, the middle's start, the join without
-  room; policy v3, memory v8; AI-STUB-30 the reward stacks' order). **Next: T3c**, the build
-  choice (its building ids done by the town lane's T66, the inbox; `QUEUE.md`).
+  room; policy v3, memory v8; AI-STUB-30 the reward stacks' order). **T3c done** (the build
+  choice: the excluded creatures, the values by the town pack's original ids, the score, the
+  day's builds paid with trades as an errand, the two-day mark kept by the policy, the Grail's
+  slip cost in the demand; policy v4, memory v9; AI-STUB-26 lifted, AI-STUB-31 the victory
+  values). **Next: T3d**, the hires and the middle whole (`QUEUE.md`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -79,6 +82,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-02 — E31 T3c: the build choice
+
+- A cloud clone; the PC's engine set staged at the start (no Wine set), gone soon after. A split
+  at the values/choice seam proposed (`AskUserQuestion`); the user took T3c whole. The main
+  session read the deciding sites and built it itself; the setup's baseline was already verified
+  on `master` (light gates only). The memory tests' byte offsets moved with the marks; h3-sim's
+  garrison test and `turn_bound` follow the middle's builds. The scoped verify (no original
+  data: its debug sweep takes hours) passed every step but coverage, which stopped on `h3-map`'s
+  known failing view property (a new seed into the adventure lane's inbox note); the touched
+  computer files measured at 100 % with `cargo llvm-cov`. The original-data sweep by hand in
+  release: 800 games, 642 251 commands, no refusal or stall.
 
 ### 2026-12-02 — E31 T3b: the defence recruits, the join without room
 
@@ -101,12 +116,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   on `master` (the adventure lane's inbox; re-baselined). `master` was red on `h3-sim`'s town-map
   play test since #1288: the battle lane's #1292 disabled it (AI-STUB-27, the user's decision; the
   restructuring is in the inbox); T3a's stubs became AI-STUB-28 and -29.
-
-### 2026-12-01 — E31 T3: increment 2's checkpoint, increment 3's cut
-
-- A cloud clone; the PC's whole Wine set staged at the start (the PC behind GitHub, nothing
-  uncommitted), gone before the end: T3g stages it again. One `AskUserQuestion` round (AI-Q46);
-  the cut measured from the address map's sizes. Also the shared PR #1283 (the original-data step
-  by scope, the rmg and town lanes' notes), E10 T4's two stale comments, the inbox trimmed to the
-  archive (39 to 19 KB). `h3 ai computer` builds endless games (E10 T4 had broken the lane-only
-  workload unseen). The VM restarted once during the setup.

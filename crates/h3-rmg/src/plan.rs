@@ -83,6 +83,10 @@ pub(crate) struct PlanInput<'a> {
     /// `quirk.rmg.keymaster_colour_unset` (RMG-QUIRK-27): the Keymaster colour +0xF5C as the
     /// original leaves it, no colour, so no Border Guard is placed (on), or 0 at the start (off).
     pub keymaster_colour_unset: bool,
+    /// `quirk.rmg.walled_sea_unkept` (RMG-QUIRK-31): a wall's 3 × 3 takes bit 27 from water too,
+    /// of a water zone or of none (on), or leaves it there (off), so step 13 puts no rock or reef
+    /// on that sea.
+    pub walled_sea_unkept: bool,
 }
 
 /// +0x2C bit 0: a pending Border Guard, whose cell keeps its bits 26 and 27.
@@ -362,7 +366,8 @@ fn connection_lists(input: &PlanInput<'_>) -> Vec<Vec<(i32, bool)>> {
 /// template's row order, step 2's appended) when it is not wide or, RMG-QUIRK-9 on
 /// (`underground_wide_walled`), the level is 1. A walled cell takes bit 26 and loses 27 (unless
 /// +0x2C bit 0; an object on it or not), and every cell of its 3 × 3 without an object and
-/// without +0x2C bit 0 loses bit 27. The original's second
+/// without +0x2C bit 0 loses bit 27 (RMG-QUIRK-31 off, `walled_sea_unkept`: water, of a zone or
+/// of none, keeps it). The original's second
 /// pass over [y, y + 1) × [x, x + 1) marks the cell alone again when it holds no object: no
 /// change, not ported. The original takes the zone generator by the zone byte unchecked
 /// (+0x10E4, RMG-QUIRK-4): a byte past the zone generators, which step 2 never writes (its
@@ -408,7 +413,8 @@ fn walls(input: &PlanInput<'_>, cells: &mut Cells) {
                 for (u, v) in around(w, h, x, y) {
                     let empty = cells.objects_at(u, v, z).is_empty();
                     let n = cells.clamped_mut(u, v, z);
-                    if empty && !pending(n.pending_guard) {
+                    let sea = n.land() == u32::from(WATER);
+                    if empty && !pending(n.pending_guard) && (input.walled_sea_unkept || !sea) {
                         n.tile_data &= !KEPT;
                     }
                 }

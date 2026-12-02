@@ -13,7 +13,7 @@ use h3_kernel::{Rng, StreamId};
 use super::*;
 use crate::computer::choose;
 use crate::computer::errand::Step;
-use crate::computer::memory::{Memory, Pass, Turn};
+use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::objects::tests::{army, game, object, play, rules, walk};
 use crate::computer::start::Record;
 use crate::{GameCommand, GameRuleset, GameState, HeroArmy};
@@ -60,6 +60,7 @@ fn memory(state: &GameState) -> Memory {
         walk: None,
         errand: None,
         fold: None,
+        marks: Marks::default(),
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);

@@ -213,7 +213,8 @@ impl GameState {
     /// (`h3_adventure::AdventureState::income`), plus `h3_heroes::daily_income` of each of its
     /// heroes on the map (artifacts, Estates, specialists) and since E09 T28b1 of each of its
     /// garrison heroes (TWN-ROW-005), plus since E09 T8c1 the day's income of each town it owns
-    /// (TWN-INC-001, -002: [`crate::town::add_income`]), gained saturating ([`GameState::gain`]:
+    /// (TWN-INC-001, -002: [`crate::town::add_income`]; since E09 T68a on a week's first day its
+    /// Treasuries' gold of its gold before the income, TWN-TRS-001), gained saturating ([`GameState::gain`]:
     /// one [`GameEvent::ResourceGained`] per resource with a non-zero amount, in the core's order,
     /// to the player alone). A mine flagged or a town captured today pays from the next day's
     /// start.
@@ -238,7 +239,8 @@ impl GameState {
     /// -002, TWN-ROW-005; [`Self::pay_income`]'s), by resource in the core's order, saturating:
     /// the adventure's income of its mines and, with `week_start`, its armies' weekly resources,
     /// plus each of its heroes' on the map and its garrison heroes' `h3_heroes::daily_income`,
-    /// plus each of its towns' ([`crate::town::add_income`]). Since E09 T39b1 factored out of the
+    /// plus each of its towns' ([`crate::town::add_income`]; since E09 T68a with `week_start` its
+    /// Treasuries' gold of its gold now, TWN-TRS-001). Since E09 T39b1 factored out of the
     /// day's start: the Thieves' Guild's income row reads its gold (TWN-TAV-008). Public since
     /// E31 T2d (`cross-lane`, the ai lane's): the computer's turn start reads its income
     /// (`ai_resource_weights` 0x428740 over `player_daily_income` 0x4B8AF0's +0x108).
@@ -258,13 +260,7 @@ impl GameState {
                 *entry = entry.saturating_add(amount);
             }
         }
-        town::add_income(
-            &self.adventure,
-            &self.towns,
-            rules.towns(),
-            player,
-            &mut income,
-        );
+        town::add_income(self, rules.towns(), (player, week_start), &mut income);
         income
     }
 

@@ -12,7 +12,13 @@ use h3_kernel::rng::CrtRand;
 
 use super::*;
 
-fn zone(id: i32, kind: ZoneKind, humans: [i32; 2], players: [i32; 2], ownership: i32) -> Zone {
+pub(crate) fn zone(
+    id: i32,
+    kind: ZoneKind,
+    humans: [i32; 2],
+    players: [i32; 2],
+    ownership: i32,
+) -> Zone {
     Zone {
         id,
         kind,
@@ -76,7 +82,7 @@ fn choices() -> Choices {
     }
 }
 
-fn settings() -> Settings {
+pub(crate) fn settings() -> Settings {
     resolve_random(&choices(), &mut CrtRand::new(0)).unwrap()
 }
 

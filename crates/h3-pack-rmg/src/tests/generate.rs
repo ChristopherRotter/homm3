@@ -10,13 +10,13 @@ use h3_rmg::{
     Objects, PaintFault, PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT,
     SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION,
     SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault,
-    Trace, ValueInput, Water, ZoneGenerator, ZoneMemory, generate, generator_spells,
+    Trace, ValueInput, Water, ZoneGenerator, ZoneKind, ZoneMemory, generate, generator_spells,
     guard_creatures, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
-use super::digest::digest12;
+use super::digest::{digest12, sha256};
 use super::*;
 
 /// The draws and the steps' ends, as the phase oracle's log has them, with the draws made before
@@ -615,8 +615,8 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 15 over the
-    /// original tables without a panic (exit criterion (d); `strict-fixed` with every flag off,
+    /// Arbitrary choices, seeds and either profile run the frame, steps 1 to 15 and the teams'
+    /// draw over the original tables without a panic (exit criterion (d); `strict-fixed` with every flag off,
     /// the piles' RMG-QUIRK-15, -29 and -30 among them since E14 T5e); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
     /// error says why not).
@@ -642,6 +642,21 @@ proptest! {
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
             prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
             prop_assert!(map.settings.water != Water::Random);
+            // The teams (RMG-WRT-004): the colours flagged are the positions'; with teams, each
+            // flagged colour's team below the count, the others' 0; without, every team 0.
+            let flagged: Vec<bool> = (0..8)
+                .map(|c| map.colours.human[c] || map.colours.computer[c])
+                .collect();
+            for (c, &f) in flagged.iter().enumerate() {
+                prop_assert!(!f || map.positions.contains(&Some(c as u8)));
+                let team = map.teams.of[c];
+                let fits = if f && map.teams.count > 0 {
+                    team < map.teams.count
+                } else {
+                    team == 0
+                };
+                prop_assert!(fits, "colour {} team {}", c, team);
+            }
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
             // 2's water zones (terrain 8) on level 0 with water, each its own template zone.
@@ -1147,16 +1162,18 @@ struct Totals {
     blocked: Vec<&'static str>,
     rivers: usize,
     deltas: usize,
+    teams: usize,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
 /// the measured bytes and checked against the phase oracle (the doc of
-/// `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15`); what they add up to.
+/// `the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end`); what they add up to.
 fn phase_oracle(islands: bool) -> Totals {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
     let memory = kept_zone_memory();
+    let streams = kept_streams();
     assert_eq!(kept.len(), CORPUS.len());
     assert_eq!(plans.len(), CORPUS.len());
     let mut totals = Totals {
@@ -1167,6 +1184,7 @@ fn phase_oracle(islands: bool) -> Totals {
         blocked: Vec::new(),
         rivers: 0,
         deltas: 0,
+        teams: 0,
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1265,8 +1283,91 @@ fn phase_oracle(islands: bool) -> Totals {
             .iter()
             .filter(|o| o.class == 143)
             .count();
+        // Nothing draws between step 15 and the writer, whose only draws are the teams'.
+        let write = &t.log.draws[t.log.ends[15]..];
+        assert_eq!(phases.get("generated"), Some(&(0, digest12(b""))), "{id}");
+        assert_eq!(
+            Some(&lines_digest(write)),
+            phases.get("write"),
+            "{id} write"
+        );
+        totals.teams += usize::from(!write.is_empty());
+        assert_eq!(
+            (t.log.draws.len(), whole_log(seed, &t.log, &map)),
+            streams[id],
+            "{id}"
+        );
     }
     totals
+}
+
+/// `phases.txt`'s whole streams by case: the draws logged and the log's digest (`draws=`,
+/// `log=`).
+fn kept_streams() -> BTreeMap<String, (usize, String)> {
+    include_str!("../../../../clients/capture/rmg/phases.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| {
+            let field = |name: &str| line.split(' ').find_map(|w| w.strip_prefix(name)).unwrap();
+            let id = line.split(' ').next().unwrap().to_string();
+            (
+                id,
+                (field("draws=").parse().unwrap(), field("log=").to_string()),
+            )
+        })
+        .collect()
+}
+
+/// The digest of a run's whole log as the harness writes it (`clients/capture/xdd.c` 10.,
+/// `rmg<g>.draws`; `log=`, the first 16 hex digits of its SHA-256): "seed <s>", the setup's
+/// draws, "generate", the template's, "step <k>" before each step the original calls (step 7
+/// only with a junction zone generator not on water, step 11 only with two levels; the port's
+/// draw nothing there otherwise), "generated 1", "write", the writer's draws (the teams'), "end
+/// <draws> 0"; each draw "<site in upper-case hex> <value>"; each line ends in CR LF (the C
+/// library's text mode under Wine).
+fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
+    let lines = |draws: &[(u32, u32)]| -> String {
+        draws
+            .iter()
+            .map(|(s, v)| format!("{s:X} {v}\r\n"))
+            .collect()
+    };
+    let (setup, template): (Vec<_>, Vec<_>) = log
+        .frame()
+        .iter()
+        .copied()
+        .partition(|&(site, _)| site == SITE_WATER);
+    let mut text = format!(
+        "seed {seed}\r\n{}generate\r\n{}",
+        lines(&setup),
+        lines(&template)
+    );
+    let junction = map
+        .zones
+        .iter()
+        .any(|g| map.template.zones[g.zone].kind == ZoneKind::Junction && g.terrain != 8);
+    for step in 1..=15 {
+        let draws = &log.draws[log.ends[step - 1]..log.ends[step]];
+        let called = match step {
+            7 => junction,
+            11 => map.settings.two_levels,
+            _ => true,
+        };
+        if called {
+            text += &format!("step {step}\r\n{}", lines(draws));
+        } else {
+            assert!(draws.is_empty(), "step {step}");
+        }
+    }
+    text += &format!(
+        "generated 1\r\nwrite\r\n{}end {} 0\r\n",
+        lines(&log.draws[log.ends[15]..]),
+        log.draws.len()
+    );
+    sha256(text.as_bytes())[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 // covers: RMG-OBJ-009, RMG-OBJ-010, RMG-OBJ-011, RMG-TWN-001, RMG-TWN-002, RMG-TWN-003
@@ -1279,10 +1380,10 @@ fn phase_oracle(islands: bool) -> Totals {
 // covers: RMG-CON-022, RMG-TER-004, RMG-OBS-003, RMG-OBS-004, RMG-OBS-005, RMG-OBS-006
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
-// covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009
+// covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009, RMG-WRT-004
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
-/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_step_15`: each half
+/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
 /// takes about half the time, and the test threads run them at once), step 2's unwritten bytes
 /// as the memory record measured them (`zones.txt`, RMG-QUIRK-1, asked for by the kinds it
 /// records): each case draws the original's template (the first `rand()` after `srand(seed)`, no
@@ -1328,12 +1429,16 @@ fn phase_oracle(islands: bool) -> Totals {
 /// and dump as the original's (15 cases draw, 53 to 224 410 draws: the floods' step costs, one
 /// per neighbour examined, then the river painter's; the last flood's costs and previous cells
 /// with them), 15 deltas placed, RMG-QUIRK-2's bound and RMG-QUIRK-21's fourth item as read
-/// (`faithful`: the cell past the array as the oracle model gives it, rivers under objects). No
+/// (`faithful`: the cell past the array as the oracle model gives it, rivers under objects). The
+/// writer (E14 T6d2): nothing draws between step 15 and it (the oracle's `generated` phase), its
+/// teams' draws equal the original's (6 cases draw, 4 to 8 draws: `m1-4p-t2`, `l1-6p-t3`,
+/// `xl1-6p-c2` here), and every case's whole stream, the draws logged and the log's digest
+/// (`draws=`, `log=`: the harness's log rebuilt from the port's draws), equals the oracle's. No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
-/// (`the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two`).
+/// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
     assert_eq!(
         phase_oracle(false),
         Totals {
@@ -1344,15 +1449,16 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15() {
             blocked: vec!["xl1-6p-c2"],
             rivers: 12,
             deltas: 12,
+            teams: 3,
         }
     );
 }
 
 /// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
 /// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
-/// huts blocked, 15 cases with rivers and 15 deltas.
+/// huts blocked, 15 cases with rivers and 15 deltas, 6 cases with teams drawn.
 #[test]
-fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_15() {
+fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
     assert_eq!(
         phase_oracle(true),
         Totals {
@@ -1363,6 +1469,7 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_15() {
             blocked: vec!["xl2-8p-t4-islands"],
             rivers: 3,
             deltas: 3,
+            teams: 3,
         }
     );
 }
@@ -1423,9 +1530,10 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 }
 
 // covers: RMG-ZON-010, RMG-ZON-011, RMG-TRS-004
-/// The oracle model's own bytes (RMG-QUIRK-1, provisional: the temporary zone's 0BB, a water
-/// zone's nine town types) give the oracle's steps 2 to 13 on 23 of the corpus's 25 (E14 T6b;
-/// steps 2 to 10 since T5e, 2 to 8 since T5b, step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and
+/// The oracle model's own bytes (RMG-QUIRK-1: the temporary zone's 0BB, a water zone's nine town
+/// types) give the oracle's whole stream, every phase's draws and dumps, the draws logged and the
+/// log's digest, on 23 of the corpus's 25 (E14 T6d2; steps 2 to 13 since T6b, 2 to 10 since T5e,
+/// 2 to 8 since T5b, step 2 alone until T4d2): `l1-4p-b`'s and `xl2-4p-seed0`'s first and
 /// fourteenth water zones have none set (one draw fewer in step 2, every later step moved).
 /// Through step 8 no step of the corpus changes with a water zone's town type: `m2-4p`'s sixth
 /// water zone draws Stronghold where the oracle's bytes give Tower (the model's nine town types
@@ -1437,18 +1545,19 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 /// T5e, measured with the port's water zones set to each; the phase oracle's test checks that no
 /// such prototype stands on water). The 16 cases whose measured bytes are all the model's own
 /// generate as the phase oracle's test does (the same answers to the same asks, its kinds
-/// checked there): only the 9 others run, to step 13.
+/// checked there): only the 9 others run, to the end.
 #[test]
-fn the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two() {
+fn the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let memory = kept_zone_memory();
+    let streams = kept_streams();
     let mut run = Vec::new();
     let mut differ = Vec::new();
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         // A case whose measured bytes are all the model's own generates as in
-        // `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15`, which checks it.
+        // `the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end`, which checks it.
         let measured = memory.get(id).map(Vec::as_slice).unwrap_or_default();
         if measured
             .iter()
@@ -1457,19 +1566,16 @@ fn the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two() {
             continue;
         }
         run.push(id);
-        let mut t = Phases {
-            stop: Some(13),
-            ..Phases::default()
-        };
-        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
-        assert_eq!(stopped, Some(GenerateError::Stopped { step: 13 }), "{id}");
+        let mut t = Phases::default();
+        let map = generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
         let (phases, cells) = &kept[id];
-        let equal = (2u8..=13)
+        let equal = (2u8..=15)
             .filter(|step| phases.contains_key(&step.to_string()))
             .all(|step| {
                 t.phases.get(&step.to_string()) == phases.get(&step.to_string())
                     && t.cells.get(&step) == cells.get(&step)
-            });
+            })
+            && (t.log.draws.len(), whole_log(seed, &t.log, &map)) == streams[id];
         if !equal {
             differ.push(id);
         }

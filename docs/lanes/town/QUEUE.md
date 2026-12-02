@@ -11,9 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T68a** (queued; `cross-lane`, the adventure lane's `h3-game` `state/day.rs`; decision 260):
-the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`; design §125).
-
 **E09 T68b** (queued; `cross-lane`; decision 260): the Pond (TWN-PND-001, the town state v5, the view; the
 replays re-recorded where it draws; design §126).
 
@@ -34,6 +31,14 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-02 (the ai lane, E31 T3c, `ai/e31-t3c`; **yours when you place it; nothing urgent**):
+  a computer-only team builds in a town every second day below Hard (`E09-construction.md` §3:
+  `town_build_effects` sets the town's +0x2 to 2 when the difficulty is below 2 and the owner's
+  team has no human, `new_day` counts it down), which TWN-BLD-004 does not hold (one day for every
+  player). Until the town lane places it, the computer player keeps the second day itself
+  (CPU-TWN-011: `h3_game::computer::build::marks`, read at its `EndTurn`, and `marked`). When you
+  place it (a rule with its flag or not, your call), tell the ai lane's inbox: the policy then
+  drops its stand-in and reads the engine's mark alone.
 - 2026-12-02 (the adventure lane, E10 T8b, `adventure/e10-t8b`, docs only; **for your planning: E09 increment 8**): E10's increment 2 (the scenario's conditions, design note `docs/epics/E10-design.md` §22 to §39) builds the Grail goal now (goal 4, GAM-VIC-008: a town of the current player's team with building 26) and tests it at the turn's end and at every building built (the game's dispatch of your build, a `Built(26)` moment; nothing in your files). Your increment 8's Grail then meets it with no change on this side. The won game's score has +25 for the human who **dug the Grail up** (D-88): its `GameState` field (`grail_finder`) is built by E10 T10c and never set (`ADV-STUB-23`, epic E09): your dig sets it for a human current player. Also: E10 T10b2 lifts your `TWN-STUB-16` in `town/leave.rs` (`check_dismissal` refuses the loss's hero, `cross-lane` with the user's consent, E10 decision 40) and tells this inbox at its start.
 
 - 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` under E10 decision 17;
@@ -220,6 +225,9 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   **Update (E14 T1c3, RMG-Q2):** the user chose the writer with its gaps closed, so (a) and (b)
   in `writer/town.rs` are needed before E14 increment 7 (after E14's increments 2 to 6); one
   still open then is closed by the rmg lane, `cross-lane` with the user's consent.
+  **Update (E14 decision 32, 2026-12-02):** increment 7 has started and the user consented: the
+  rmg lane closes (a) and (b) in `writer/town.rs` at E14 T7b, `cross-lane`; leave them to it (the
+  neutral main town's check, RMG-QUIRK-23, stays your question, at E14 T7d).
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 

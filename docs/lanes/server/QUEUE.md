@@ -93,7 +93,7 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   (T70), the Pond's line in the owner's town view (T68), and a new adventure event `TilesHidden`
   telling a team the tiles it lost (T69: the Cover of Darkness; the fog may lose tiles from then,
   decision 247, so the projection and the fold drop tiles too). The version the next at merge.
-- 2026-12-01 (the rmg lane, E14 T5e, `shared/e14-t5e`, `cross-lane` with the user's consent, E14 decision 21; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x7cb49b851afd2cea` to `0xcc3e7f05f5f9ac47` (three `quirk.rmg` flags registered, positions 70 to 72; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5c). `h3-server`'s `record.rs` pin was substituted. A branch of yours pinning the old hash needs the same substitution.
+- 2026-12-02 (the rmg lane, E14 T6d2, `shared/e14-t6d2`, `cross-lane` with the user's consent, E14 decision 25; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x4d623c166cba313d` to `0x9a8d4332e8ea5ca9` (three `quirk.rmg` flags registered, positions 74 to 76; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T5e and the hash of E09 T65's). `h3-server`'s `record.rs` pin was substituted. A branch of yours pinning the old hash needs the same substitution.
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
   E10 decision 25; **in your paths, for your review; yours next: a hosted game's end**): games end
   (GAM-END-001 to -007). **Protocol v92** (`h3-protocol`): the events `LastTownLost`, `DaysLeft`,

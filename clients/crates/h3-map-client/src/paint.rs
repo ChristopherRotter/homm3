@@ -34,8 +34,8 @@ use h3_map_view::hover::{Facts, Hover, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
-    Buttons, Calendar, DateStatus, Explored, Facing, Lifted, Live, Moment, Selected, Stack, Status,
-    Turn, Walking,
+    Buttons, Calendar, DateStatus, Drawn, Explored, Facing, Lifted, Live, Moment, Selected, Stack,
+    Status, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -48,8 +48,8 @@ use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
     Action, AfterBattle, Answer, BATTLE_CURSOR, Boats, Boxes, Computer, Cover, Cursor,
     DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events, FADE_BLACK, Fight, Found,
-    HandOver, Hero, LevelBox, Move, NextTurn, Owners, Question, Rules, Start, Switch, TownBoxes,
-    TurnClock, Walked,
+    HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures, Question, Rules, Start, Switch,
+    TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::{clock, engine, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
@@ -190,7 +190,7 @@ pub fn played_of(
         rules,
     )
     .map_err(|e| failed(&e))?;
-    let game = engine::played(loaded, &art, rules).map_err(|e| failed(&e))?;
+    let game = engine::played(loaded, &art, rules, assets.templates).map_err(|e| failed(&e))?;
     let mut table = start.table;
     table.insert("turn".to_string(), toml::Value::Array(game.turns));
     Ok(Played {
@@ -1348,6 +1348,11 @@ pub struct Painter<'a> {
     owners_at_0: Vec<Option<u8>>,
     owners: Owners,
     minimap_owners: Option<(Owners, Walked)>,
+    /// The objects' pictures at 0 and the random objects' pictures a reveal named that the
+    /// indexes were built for (E24 M5 T9a, `MCL-STUB-18` lifted: `Draw::pictures`, the live
+    /// part's objects holding them).
+    drawn_at_0: Vec<Option<Drawn>>,
+    pictures: Pictures,
     /// The boats the live part holds now (E24 M4 T2d2: `Draw::boats`, the empty ones and the
     /// heroes' as the draw last drawn has them).
     boats: Arc<Boats>,
@@ -1433,6 +1438,7 @@ impl<'a> Painter<'a> {
         let explored = start.explored.clone();
         let own = (start.viewer, start.explored.clone());
         let owners_at_0 = start.objects.iter().map(|o| o.owner).collect();
+        let drawn_at_0 = start.objects.iter().map(|o| o.drawn.clone()).collect();
         let boats = Arc::new(Boats::of(&start));
         let mut painter = Self {
             assets,
@@ -1449,6 +1455,8 @@ impl<'a> Painter<'a> {
             owners_at_0,
             owners: Arc::new(Vec::new()),
             minimap_owners: None,
+            drawn_at_0,
+            pictures: Arc::new(Vec::new()),
             boats,
             batch: Batch::default(),
             added: BTreeSet::new(),
@@ -3291,8 +3299,10 @@ impl<'a> Painter<'a> {
         self.live.covered = draw.cover;
         // The screen chat over the view (E24 M5 T5 part five, design §5.32).
         self.live.chat.clone_from(&draw.chat);
-        // The objects' owners changed (E24 M4 T2d1), the objects taken off the map (E24 M4 T2a2
-        // part B), the terrains revealed (T2b2), then the minimap's own owners (T2d1).
+        // The random objects' pictures a reveal named (E24 M5 T9a), the objects' owners changed
+        // (E24 M4 T2d1), the objects taken off the map (E24 M4 T2a2 part B), the terrains
+        // revealed (T2b2), then the minimap's own owners (T2d1).
+        self.became(&draw.pictures)?;
         self.owned(&draw.owners)?;
         self.reveal(draw.revealed, &draw.walked)?;
         self.taken(&draw.gone)?;
@@ -3380,6 +3390,38 @@ impl<'a> Painter<'a> {
         }
         self.set_owners(changed);
         self.owners = Arc::clone(changed);
+        self.index = self.indexes()?;
+        self.spare = None;
+        self.minimap_owners = None;
+        Ok(())
+    }
+
+    /// The objects' pictures as the view shows them (E24 M5 T9a, `MCL-STUB-18` lifted:
+    /// `changed`, the random objects a reveal named, over the live part's at 0), each new
+    /// picture's shape loaded and its DEF decoded, each level's index built again for them (TRAPS:
+    /// "A level's index holds for the objects it was built for"; the other set's indexes dropped).
+    fn became(&mut self, changed: &Pictures) -> Result<(), String> {
+        if self.pictures == *changed {
+            return Ok(());
+        }
+        for &(i, _) in self.pictures.iter() {
+            if let (Some(object), Some(at_0)) =
+                (self.live.objects.get_mut(i), self.drawn_at_0.get(i))
+            {
+                object.drawn.clone_from(at_0);
+            }
+        }
+        for (i, drawn) in changed.iter() {
+            if self.shapes.get(&drawn.def).is_none() {
+                let shape = files::load_shape(self.assets.archives, &drawn.def)?;
+                self.shapes.insert(&drawn.def, shape);
+            }
+            self.add([drawn.def.to_ascii_uppercase()])?;
+            if let Some(object) = self.live.objects.get_mut(*i) {
+                object.drawn = Some(drawn.clone());
+            }
+        }
+        self.pictures = Arc::clone(changed);
         self.index = self.indexes()?;
         self.spare = None;
         self.minimap_owners = None;

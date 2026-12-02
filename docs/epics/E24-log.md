@@ -4498,3 +4498,37 @@ staged from the user's repo folder at the start; the PC's shell dropped twice du
   level-up), and Auto Combat's fallback for a refused choice made Defend, never a retreat or a
   surrender (the user asked what the original does: it has no such case, its computer's choice
   being the game's own; T9b). M5's archive waits for T9 and a second hand test.
+
+### M5 T9a — a reveal's random objects drawn as what they became (2026-12-02)
+
+On `map-client/e24-m5-t9a`, `master` at 88674e8 (T8's checkpoint, #1320, merged). Kept whole by
+the user at its start, a monster's word for the mouse-over folded in (the user's choice), the
+kit after T9c. Original data staged from the user's repo folder at the start; the VM restarted
+during the setup's baseline (`master`'s green Clients run stood for it). Design §5.41.
+
+- **Built:** `engine::sighted` names, of each object a reveal newly shows, what a start makes of
+  it (`Sighted::pictures`: a random monster its creature's picture, a random resource its pile)
+  and a monster's word (`Sighted::words`); `engine::played` takes the game's templates. The
+  timeline lays them over the map's from the reveal's draw (`Draw::pictures`, `Pictures`; the
+  mouse-over's `Hover::became` and `Hover::word`); the painter puts each in its live object,
+  loads a new DEF's shape on demand and builds the levels' indexes again (`Painter::became`).
+  `MCL-STUB-18` lifted (its registry entry and marker gone).
+- **Found under Xvfb and fixed:** Blue's day-3 walk to the Ogre Fort (`judgement-day.window.txt`)
+  still drew the Royal Griffins at (21, 21) as the file's red placeholder at the shroud's edge.
+  Their tile stays unexplored there; the engine shows them on the fringe (ADV-FOG-005 under
+  ADV-QUIRK-1), and the first build took only objects whose own tiles the reveal explored. Read
+  from Blue's record (a scratch test, deleted): the reveal of message 73 lists them, the explored
+  bits stop at (22, 21) and (21, 22). Now the owners, pictures and words come from the reveal's
+  own objects (the objects the viewer newly sees), paired with the file's as a start pairs them;
+  the gone ones stay the newly explored the view does not show.
+- **Tests:** `a_walk_s_reveal_draws_a_random_object_as_what_it_became` (the random resource
+  explored, the random monster on the fringe, an object the file does not hold; without the
+  templates the monster keeps the file's picture and gets no word, as a start's),
+  `a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s` (the draw's pictures, the
+  mouse-over's class and word), `a_revealed_object_s_class_and_word_are_the_mouse_over_s`;
+  `h3map.py drawn`: the 56 situations and every sequence the same.
+- **Under Xvfb (the acceptance):** `judgement-day.window.txt` from the file (the first `wait`
+  8 s on the fresh VM, a `shot` after Blue's day-3 walk; a scratch copy): the Royal Griffins'
+  picture at the shroud's edge after the walk, as the next view's start draws it; the whole game
+  16 views, 2264 of 2264 frames read back exact, 2595 composed afresh the same, 2313 changes the
+  headless loop's; the replay 128 commands, day 8, 0x4848a783813540f6 as before.

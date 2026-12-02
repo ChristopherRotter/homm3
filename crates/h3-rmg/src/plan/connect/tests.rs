@@ -102,6 +102,7 @@ impl World {
             monolith_channels_shared: self.shared,
             border_guard_both_sides: self.both_sides,
             keymaster_colour_unset: self.unset,
+            walled_sea_unkept: true,
         };
         let mut log = Log::default();
         let r = f(&mut Connect::new(
