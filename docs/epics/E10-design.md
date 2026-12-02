@@ -1,4 +1,7 @@
-# E10 design note: increment 1 (the teams and the game's end)
+# E10 design notes: increment 1 (the teams and the game's end) and increment 2 (the conditions and the score)
+
+Increment 1's note is §1 to §21 (Parts A to D); increment 2's is §22 to §39 (Parts E to H, from
+"Increment 2" below). The code cites each as "increment N's design note §M".
 
 Written by T1b (2026-11-27; E10 decisions 4, 5, 7 and the checkpoint's 9 to 19). The code cites it
 as "increment 1's design note §M". Inputs: the survey `docs/rules/surveys/E10-teams.md` ("survey
@@ -479,3 +482,353 @@ so the replay format moves once.
   inboxes say so.
 - **Not read:** the network's turn and messages (0x691209), the cheats' win and loss, the
   computer's reads of the teams (E31), the scenario's conditions (increment 2).
+
+# Increment 2 (the special victory and loss conditions and the score)
+
+Written by T8b (2026-12-02; E10 decisions 5, 7 and the checkpoint's 34 to 41). The code cites it
+as "increment 2's design note §M". Inputs: the survey `docs/rules/surveys/E10-conditions.md`
+("survey §N" in this part), ADR-0017. Draft: `docs/lanes/adventure/adr-drafts/`
+`0017-e10-increment-2.md` (points 1, 8, 9, 10). ADR-0016 needs none (the adventure's state holds
+nothing new: its outcome reports the moments, point 10's crossing), nor ADR-0028 (the dismissal's
+refusal is ADR-0017 point 1's `Dismiss`; the town lane's file changes `cross-lane`, decision 40).
+
+**The checkpoint's answers** (ADV-Q66, the user at T8b's start; decisions 34 to 41): T8b whole
+(34); the build setup first, then the tests and the verdict, then the score, the stubs and the
+writer, then batch GAM-2 and the audit (35); **each goal tested only at the original's moments**,
+not at every check (36; the recommendation was every check); A-60 fixed, each army counted once
+(37); goal 5 for the winner's team when it holds a human (38, A-62 fixed); D-85 and D-89 the
+original's, A-59 fixed, A-61 and A-63 accepted (39); `TWN-STUB-16` lifted here, `cross-lane` in
+the town lane's `town/leave.rs` (40); the Grail goal built now, tested on a state holding building
+26 (41). The survey's other disputes as it recommends (*agent's calls*, changeable): D-87 (one
+player alone, goals 0, 4, 10 without the standard) and D-88 (the Grail's bonus for the human who
+dug it up) the original's; D-90 (the transport at a visit) the original's, as decision 36 asks.
+
+## Part E — the conditions in the setup and the state
+
+### 22. The setup's conditions (GAM-VIC-001)
+
+`GameSetup` gains `victory: Victory` and `loss: Loss`, the game's own types (`h3_map`'s raw
+`Victory`, `VictoryGoal` and `Loss` stay the reader's; *agent's call* for every name):
+
+- `Victory::Standard` or `Victory::Special { goal, standard_also, computers_too }`;
+- `Goal::Artifact(ArtifactTypeId)`, `Creatures { creature, count: u32 }`, `Resources { resource,
+  amount: u32 }`, `Upgrade { town: TownId, hall: u8, fort: u8 }`, `Grail { town: Option<TownId> }`
+  (`None` any town), `Hero(Option<u32>)`, `Capture(TownId)`, `Monster(Option<u32>)`, `Dwellings`,
+  `Mines`, `Transport { artifact, town: TownId }`, in the file's code order (0 to 10, the tag);
+- `Loss::Standard`, `Town(TownId)`, `Hero(Option<u32>)`, `Time { days: u16 }`.
+
+A hero and a monster are named by the static map object's index (`None` when the import finds no
+object of the kind at the tile, dropped at the build, §24); a town by its `TownId` (ADR-0028 point
+3). The shell fills both for its own games (CLT-Q79); a hosted game takes the map's (the server
+changes neither, *agent's call*).
+
+### 23. The import (map import v31)
+
+`h3_map::import` resolves the tiles (survey §2, §4): a town by its entrance (the anchor less two
+columns: goals 3, 4 with a tile, 6, 10, loss 0); a hero by the tile it stands on (the anchor less
+one column), or the hero object on the town whose entrance the tile is (Wings of War's, moved there
+by TWN-SET-010): its object index, a random hero (Thousand Islands) included; a monster by its
+anchor (a random monster's object too, drawn in place at the build: T10a confirms the index is
+kept). Codes 11 and 12 stay refused (E20's, E34's). **A town condition naming no town is refused**
+(`h3_map::import`'s error; the original crashes on goal 6 and loss 0 and never meets 3 or 10 then;
+no shipped map, so *agent's call*: one rule for all, `TownId` never optional but goal 4's any
+town). A negative count, amount or day refused likewise. The census test in `h3-map`'s
+`original_data` (52 special victories, 19 special losses, every one resolved) as increment 1's
+teams census.
+
+### 24. The build's settling (GAM-VIC-001, -002, -016; survey §1.2)
+
+`GameState::new`, after the heroes are placed and drawn:
+
+1. **The standard flag** (GAM-VIC-002): goal 5 sets it; goals 0, 4 and 10 clear it when the game
+   has one player (D-87); the others keep the setup's.
+2. **The drops**, each to `Standard`, in the original's order: goal 5 when no hero of the object
+   is on the map or **its owner's own team holds a human** (A-59 fixed, `ADV-QUIRK-63`: the
+   original compares a human's team byte with the owner's colour number); goal 7 when the object
+   is no monster on the map (the standard flag then set: the victory is `Standard`); goal 6 when
+   its town's owner's team holds a human; loss 1 when no hero of the object is on the map, when
+   two or more teams hold a human (D-89, the original's) or when its owner's team holds none (an
+   unowned hero kept); loss 0 when two or more teams hold a human, when the town is unowned or its
+   owner's team holds none.
+3. **The victory artifact** of goals 0 and 10 joins the banned artifacts of the random draws
+   (GAM-VIC-016; `hero_pool_init` 0x4C4EF4), whatever the setup's list.
+4. **The hero's object settled** to its `HeroId` (the record the object placed or drew, survey §4:
+   the original's "by type"), kept in the state.
+
+"Holds a human": a player of the team with `human` set (at the build here; at the test in §27).
+A setup naming a `TownId` out of range is refused (`GameSetupError::Condition`, *agent's call*).
+
+### 25. The state and the views (game state hash v44)
+
+- `GameState` holds the settled `victory` and `loss` (the hero's as its `HeroId`) and **two
+  latches**, `victory_met: Option<PlayerId>` and `loss_met: Option<PlayerId>`: the original's met
+  flags and colours (+0x48, +0x49; +0x22, +0x23), set by the tests (§26), read by the verdict
+  (§31). All hashed, in one version (T10a adds the latches with the conditions, so the hash moves
+  once; T10b1 sets them).
+- **The conditions' view** (`GameObservation::conditions`, public: the original's scenario
+  information and the end messages, survey §3): the goal's kind and flags, its artifact, creature
+  and count, resource and amount, its town's `TownId`, its hero's type; the loss's town, hero type
+  or days. **No monster's index and no tile:** an object is named by type and anchor, never by
+  index (`docs/06-security.md`); goal 7's messages take no value. A town's id is public by the
+  same rule as its views' (each player holds the map file). A drawn random hero's type is public
+  from the build (*agent's call*; T10a compares E27's scenario information, §21).
+- The latches are not shown: the original shows nothing until its check.
+
+## Part F — the tests and the verdict
+
+### 26. The moments (decision 36; GAM-VIC-004 to -014, GAM-LOS-001 to -003)
+
+Each goal and loss is tested only where the original calls its test (survey §1.3), **for the
+current player**: the player whose turn runs (ADR-0017 point 7's one-player groups), at a turn's
+end the outgoing player, at a turn's start the incoming one, in a battle the attacking hero's
+owner (the original's battles are its current player's). The game marks each moment where it does
+the original's event: `GameState::moment(rules, moment, player)` (*agent's call* for the name)
+runs the settled goal's or loss's test when its set holds the moment and latches the result (a
+latch once set is kept until the verdict reads it). It changes nothing else and tells nothing; a
+standard condition returns at once (the 108 and 141 maps, every fixture), measured in T10b1.
+
+| Moment | Where the engine marks it | Tests |
+|---|---|---|
+| `TurnEnd` | `end_turn`, after `TurnEnded`, before its check | goals 0, 1, 2, 3, 4 |
+| `HumanTurnStart` | the turn start, before its check (none at the game's first, A-57) | goal 2, loss 2 |
+| `NewDay` | the day's start (`state/day.rs`): a met goal runs the check there | goal 2 |
+| `Artifact` | an artifact a hero of the player gains by a rule (a pickup, a reward, a battle's spoils, a purchase): the adventure's outcome reports it, the game's own gains mark it | goal 0 |
+| `Battle` | a battle's settle (`state/battle.rs`) | goal 1 |
+| `Event`, `Visit` | a map event, an object's visit: the outcome reports it | goals 1, 2 |
+| `TownVisit` | a hero's entry into a town (`AdventureOutcome::town_entered`) | goal 1 |
+| `Built(b)` | a town's building built (the game's dispatch of the town's build) | goal 3; goal 4 for building 26 |
+| `DwellingOwner` | a dwelling flagged (`flagged_dwelling`) | goal 8 |
+| `MineOwner` | a mine, an abandoned mine or a Lighthouse flagged (a new outcome flag) | goal 9 |
+
+The event goals and losses (§29, §30) test at their own events with the event's facts. The
+original's callers of goals 1 and 2 are counted (seven and eight) but not all named: **T10b1 pins
+them first** (`scripts/exe.py`'s cross references) and maps each to an engine site; a caller with
+no site is a residual (§39). The adventure's outcome gains the moments it reaches (`moments`, a
+small set, and goal 7's object, §29): point 10's crossing, no adventure state. Against "every
+check" (the recommendation not taken): a goal reached and lost again between two moments does not
+win (gold from a trade spent before the turn's end; batch row GAM-2-11).
+
+### 27. The human test (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`)
+
+Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (its
+`human` flags at the test: a handed-over colour no longer counts) or the goal's `computers_too`;
+goals 3, 4, 5 and 7 never test it (the original's; the editor sets the flag for 3, 4 and 7 on
+every map, goal 5 is the verdict's, §31). Every test first requires the current player not
+defeated.
+
+### 28. The goals of a state (GAM-VIC-004 to -008, -012, -013)
+
+- **0, an artifact** (GAM-VIC-004): a hero of the current player (on the map, a visitor, a
+  garrison hero) holds it, or one hero holds every part of a combination's set (no shipped map;
+  the parts from the core's combinations). Met by the current player.
+- **1, creatures** (GAM-VIC-005): the type's count (its upgrade not counted) over the current
+  player's heroes, garrison heroes included, and its towns' garrisons **without a garrison hero**:
+  each army once (A-60 fixed, `ADV-QUIRK-64`, decision 37; D-86 as VCMI). Met by the current
+  player. GAM-2-1 confirms the reading.
+- **2, resources** (GAM-VIC-006): the current player's stock of the resource at least the amount.
+- **3, the town's upgrade** (GAM-VIC-007): the condition's town has an owner and its hall code
+  (0, 1, 2: buildings 11, 12, 13) and fort code (0, 1, 2: buildings 7, 8, 9) built; another code
+  never. Met by the town's owner, a computer too.
+- **4, the Grail** (GAM-VIC-008; decision 41): a town of the current player's team (the
+  condition's, or any) has building 26. Met by that town's owner. Built and tested now on a state
+  given building 26; met in play once E09's increment 8 builds the Grail (its build is a `Built(26)`
+  moment, no change on this side).
+- **8, the dwellings** (GAM-VIC-012): every dwelling of classes 17 and 20 owned by the current
+  player's team; an unowned one fails it. Met by the current player.
+- **9, the mines** (GAM-VIC-013): every mine, abandoned mine and **Lighthouse** (classes 53, 220,
+  42; D-85 the original's, the wiki's) owned by the current player's team. GAM-2-2 confirms.
+
+### 29. The goals of an event (GAM-VIC-009 to -011, -014)
+
+- **5, a hero** (GAM-VIC-009): at the settle of a battle between heroes: an attack won, the
+  attacker's owner for the defender's hero; lost (a retreat and a surrender too), the defender's
+  owner for the attacker's hero; both lost, both. Met when the hero is the settled `HeroId`, by the
+  winner's owner. A hero lost to a monster or a neutral town: no owner, nothing. The verdict counts
+  it only for a team holding a human (§31, A-62 fixed, `ADV-QUIRK-66`, decision 38). A re-hired
+  hero of the type is the same record and counts again (the original's by type).
+- **6, a town's capture** (GAM-VIC-010): at `town::capture` (`settle_outcome`, a siege's capture
+  as a rest of the visit included), the condition's town: the new owner, with the human test.
+- **7, a monster** (GAM-VIC-011): at its removal by a battle won (after its treasure), a flight
+  (not after a fight) or a join (free or for gold): the outcome names the object; met by the
+  hero's owner when it is the condition's. GAM-2-6 confirms the flight.
+- **10, the transport** (GAM-VIC-014): at a hero's entry into a town (`town_entered`: own, or
+  after its capture) and Town Portal's arrival (marked by T10b2 if the arrival reports no entry):
+  the condition's town and a hero holding the artifact (by its owner) or every part of its
+  combination (by the current player). Not while the hero stays (D-90; GAM-2-7).
+
+### 30. The losses (GAM-LOS-001 to -003)
+
+- **0, a town** (GAM-LOS-001): at the capture of the condition's town, for its former owner.
+- **1, a hero** (GAM-LOS-002): at a battle's settle where the hero leaves its player (lost,
+  retreated, surrendered) and at the original's town visit's site (`town_visit` 0x4AB179: T10b2
+  reads what leaves there), for its former owner. **Its dismissal is refused** (decision 40,
+  `TWN-STUB-16` lifted, `cross-lane`): `check_dismissal` takes the loss's hero from its callers and
+  refuses it (`ManageError::Critical`, *agent's call*), the legal listing with it (ADR-0017 point
+  1's `Dismiss`).
+- **2, the time** (GAM-LOS-003): at a human's turn start, the day past the days (day 85 for 84):
+  for the current player. The original's extra test at a network turn's end has no engine site
+  (no network game): no visible difference (§39).
+
+After §24's drops the losses 0 and 1 stand only when one team holds the humans and owns the piece.
+
+### 31. The verdict (GAM-VIC-015, amends GAM-END-004; survey §1.4)
+
+After the eliminations (§10), with the latches:
+
+1. **A goal met** by `c`: for goal 5 with no human on `c`'s team, the latch is cleared and the
+   check goes on (A-62); otherwise the game is over, `Goal { goal, player: c }`, the winner `c`'s
+   team (a computer's too: the humans then lose).
+2. **A loss met** by `c`: the time, or a town or hero with a human on `c`'s team, makes a pending
+   end, `Lost { loss, player: c }` or `TimeOut`, no winner; a town or hero loss of a team without
+   a human (all handed over) is cleared.
+3. **The conquest** (GAM-END-004) only when the victory is standard or allows it: it ends the game
+   and overrides step 2's pending loss (the original overwrites it in the same check). A game
+   built with one team (decision 27) keeps its first-check conquest only when the standard counts:
+   Island of Fire plays on to its monster or its 112 days.
+4. The pending loss ends the game.
+5. **No human left** (GAM-END-005), as before.
+
+`EndReason` gains `Goal { goal: GoalKind, player }`, `Lost { loss: LossKind, player }` and
+`TimeOut` (tags 2, 3, 4; *agent's call*); `GameResult` keeps its shape. The end and its refusals
+as §13, `GameOver` last (decision 31). The endless switch (decision 26) latches but never ends.
+
+## Part G — the score, the wire, the stubs
+
+### 32. The score (GAM-SCO-001, -002; A-63 accepted, `ADV-QUIRK-67`)
+
+- `GameState::score(player) -> Option<Score>` once the game is over, for a human player on the
+  winning team (none for a loss, a no-human end or a computer): `Score { base: i32, total: i32 }`.
+- **The base** (GAM-SCO-001): 200 − (day + 10) / (towns + 5), `i32` division toward zero, the day
+  from 1 and the player's own towns at the end; + 25 when the player found the Grail
+  (`grail_finder`, built now and never set: **`ADV-STUB-23`**, E09's increment 8's dig sets it for
+  a human current player, D-88); + 25 when the reason is `Conquest`.
+- **The total** (GAM-SCO-002): trunc(base × F), F the difficulty's `f32` factor exactly
+  (13 421 773 / 2²⁴, 1, 10 905 190 / 2²³, 13 421 773 / 2²³, 2): an `i64` product divided toward
+  zero, no float. On Hard a multiple of 10 scores one nearer zero (200 → 259; A-63 accepted). The
+  factors are constants with the executable's address (`difficulty_score_factors` 0x67F558), as
+  `DAYS_WITHOUT_TOWN`: no rule of play reads them (*agent's call*, not ruleset data).
+- `GameObservation::score` is the viewer's own; the env may read `GameState::score`.
+
+### 33. The events, the views and the wire
+
+- No new event: `GameOver { result }` carries the new reasons; nothing tells a latch.
+- `GameObservation` gains `conditions` (§25, T10a) and `score` (§32, T10c).
+- **The wire** (`h3-protocol`, the server lane's mapping in the same pull request, `cross-lane`;
+  the global trap): the conditions' view (T10a), `EndReason`'s variants (T10b1), `ManageError::
+  Critical` (T10b2), the score (T10c); the protocol's number at each, the server lane's.
+
+### 34. Elsewhere
+
+- **`ADV-STUB-9`'s fact** (decision 6): `RetreatFacts::wanted` set at `start_battle` for the side
+  whose hero is the settled goal 5's (whatever the flags or the side: `ai_retreat_test` 0x41E570);
+  the stub's other facts stay E31's, its reason amended (T10b2).
+- **The env** (`h3-sim`, the AI lane's): the terminal reports the new reasons; the seats' `human`
+  marks decide which goals count (§27); `h3-sim` and `h3-ffi` change `cross-lane` only where their
+  build breaks, else their inbox (T10b1's note).
+- **The clients:** the end screens from `result` and `conditions` (E27 §5.2), the score (CLT-Q105);
+  the client and map-client lanes' inboxes, told by the wire tasks.
+- **The town lane:** `TWN-STUB-16` lifted by T10b2 (`cross-lane`); E09's increment 8's Grail meets
+  goal 4 through `Built(26)` and its dig lifts `ADV-STUB-23` (its inbox, T8b).
+
+### 35. Replays, maps, properties, benchmarks
+
+- **The writer** (`h3_map::writer`) writes the conditions' record (T10c), for the fixtures and
+  batch GAM-2; `h3-experiment`'s map spec with it (`cross-lane`, decision 42).
+- **Replays:** a fixture map per goal kind ended by its goal, one by the time, one by each loss
+  (T10b1, T10b2); Island of Fire played past its first check (original data only); the shipped
+  maps' end replays re-recorded where a condition changes their end; every golden replay rehashed
+  for the game state hash (skill `homm3-rerecord-replays`). The replay format does not move (the
+  setup comes from the map).
+- **Properties:** a standard game plays as before (increment 1's properties unchanged); a latch is
+  never set for a defeated player; a test changes nothing but its latch; the score's total equals
+  the `f32` product (in the test, against `f32` arithmetic).
+- **Benchmarks:** the moments sit on hot sites (each visit, battle, artifact); T10b1 measures the
+  fixture workloads against `master` at its first build (skill `homm3-bench-regression`).
+
+### 36. Versions, rule ids, quirks, stubs
+
+- **Versions:** map import v31 (T10a), game state hash v44 (T10a: the conditions and the
+  latches); `h3-protocol`'s at each wire task (the server lane's). Unchanged: the adventure state
+  hash, the ruleset parts, the replay format, the action encoding.
+- **Rule ids** (survey §10): `GAM-VIC-001` to `-016`, `GAM-LOS-001` to `-003`, `GAM-SCO-001`,
+  `-002`, each written by its task; GAM-END-004 amended by T10b1.
+- **Quirks:** `ADV-QUIRK-63` (A-59, fixed), `-64` (A-60, fixed), `-65` (A-61, accepted), `-66`
+  (A-62, fixed), `-67` (A-63, accepted), each written by the task that builds it; no profile flag
+  (a fixed exploit or a reading with no engine counterpart, the viewing player).
+- **Stubs:** `ADV-STUB-23` (the score's Grail finder, E09) written by T10c; `TWN-STUB-16` lifted
+  and `ADV-STUB-9`'s reason amended by T10b2.
+
+## Part H — batch GAM-2 and the cut
+
+### 37. Batch GAM-2 (survey §8; decision 35)
+
+Rows GAM-2-1 to -9 as planned, after T10c (the writer), and **GAM-2-11** for decision 36: goal 2,
+the amount reached by a Marketplace trade and spent below it before End Turn (no win), and kept
+(won at the turn's end). GAM-2-10 (the Grail's +25) is the original's reading alone, on a shipped
+map's Grail dug up; the engine's half comes with E09's increment 8. A row against its reading
+opens a fix task before the audit.
+
+### 38. Shared and `cross-lane` work; the building tasks; the exit criteria
+
+**Decision 42** (the user after the note, ADV-Q66's last round): the cut, the draft and the
+agent's calls as written.
+
+**Shared:** T9 (`shared/e10-t9`): the draft applied to ADR-0017 (points 1, 8, 9, 10);
+`docs/03-domain.md`'s terms (a victory condition, a loss condition, the standard victory, a goal
+met, the score); `docs/06-security.md`'s lines (the conditions public with their ids, never a
+monster's index or a tile; a met goal untold until the check; the score the viewer's own). The
+audit's `shared/` task amends them as built. **`cross-lane` elsewhere:** `h3-protocol` at each wire
+task, the town lane's `town/leave.rs` (T10b2, decision 40), `h3-experiment` (T10c, decision 42),
+`h3-sim` and `h3-ffi` only if their build breaks (T10b1). **The inboxes:** town (T8b: goal 4 and
+`ADV-STUB-23`), server, AI, client and map client (told by the wire tasks).
+
+**The building tasks**, in rounds of one or two (each task's cut confirmed at its start):
+
+| Round | Tasks | Content |
+|---|---|---|
+| 2 | **T9** | `shared/`: the draft applied, the glossary, `docs/06-security.md` |
+| 3 | **T10a** | the setup, the import, the build's settling, the state and the conditions' view (§22 to §25; map import v31, game state hash v44; GAM-VIC-001, -002, -016; `ADV-QUIRK-63`; the wire) |
+| 4 | **T10b1** | the moments (their callers pinned first), the human test, the goals of a state and the time, the verdict and its reasons on the wire (§26 to §28, §30's time, §31; `ADV-QUIRK-64`, `-65`; measured at once) |
+| 4 | **T10b2** | the goals of an event, the town and hero losses, the dismissal refused (`cross-lane`), the retreat's fact (§29, §30, §34; `ADV-QUIRK-66`) |
+| 5 | **T10c** | the score (§32; `ADV-QUIRK-67`, `ADV-STUB-23`), the writer's conditions and the experiment's spec (`cross-lane`), the replays (§35) |
+| 6 | **T11** | batch GAM-2 (§37; needs the PC) |
+| 7 | **T12** | the audit against the exit criteria; the ADR as built (`shared/`); increment 2 closed; increment 3's survey queued |
+
+*Agent's calls:* the setup and the state first, so the hash moves once (T10a); the state goals and
+the verdict together (the end's reasons on the wire once, T10b1); the event goals with the town
+lane's file last in round 4; the writer with the score so the batch follows the build.
+
+**Increment 2's exit criteria:**
+1. The 160 shipped maps import with their conditions resolved (52 special victories, 19 special
+   losses); codes 11 and 12 and a town condition naming no town refused (GAM-VIC-001).
+2. The build settles them as the original: the standard flag, the drops (A-59 fixed, D-89), the
+   victory artifact out of the random draws (GAM-VIC-001, -002, -016).
+3. Each goal and loss is tested at the original's moments for its player with its human test and
+   latched, at no other moment (GAM-VIC-003 to -014, GAM-LOS-001 to -003).
+4. The verdict: the goal, the loss, the conquest only with the standard (overriding the loss), no
+   human left; goal 5 for a team holding a human; Island of Fire plays past its first check
+   (GAM-VIC-015).
+5. A garrison hero's army counted once (A-60), the Lighthouses with the mines (D-85), the
+   transport at its visit (D-90).
+6. The loss's hero cannot be dismissed; the retreat's fact set for the goal's hero.
+7. A won game's score per winning human, exact on every difficulty (GAM-SCO-001, -002; A-63).
+8. A viewer sees and is told what §25 and §33 say; the wire and the env's terminal as §33, §34.
+9. Every new rule has its id, source and tests; the gates pass (coverage, determinism with the new
+   and rehashed replays, the benchmarks at their baselines); batch GAM-2 run and scored, its rows'
+   rules `verified`.
+
+### 39. Risks and open points
+
+- **The moments' sites:** the callers of goals 1 and 2 are counted, not all named; T10b1 pins
+  them; a caller with no engine site (the network turn's end, a computer's own visit paths: E31)
+  is listed as a residual in its test's doc.
+- **A battle closed by the defender's command:** its moments are the attacker's owner's (the
+  turn's player); the check waits for the battle's end as in increment 1.
+- **The original's moments miss a state reached between them** (decision 36): the intended
+  behaviour; GAM-2-11 shows it.
+- **A random monster or hero named by its object:** T10a confirms the build keeps the object's
+  index through the draw (else the import names the drawn object at the build).
+- **The hero by its record:** a goal 5 hero retreated and re-hired by another player keeps its
+  record; the goal follows the record, as the original follows the type.
+- **Not read:** the campaigns' conditions and kept heroes (E20), codes 11 and 12 (E20, E34), the
+  computer's reads of the conditions beyond the retreat (E31), the cheats' win and loss.
