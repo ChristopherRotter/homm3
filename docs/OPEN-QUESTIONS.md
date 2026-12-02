@@ -177,7 +177,9 @@ same waveform plays twice in phase: the new day sounds at double amplitude (abou
 than one start), unless Miles' mix clips it. The viewer starts it twice too (built as the original's).
 Options: (a) the original's; (b) the client starts it once, the original's behind `--bugs
 original` for the comparisons. **Recommended (b)** (the doubling is an accident of the two
-builds; one start sounds as the sample was made). Blocks nothing.
+builds; one start sounds as the sample was made). Play's player (E24 M5 T9b, design §5.42) plays one
+sound's starts of one millisecond as one (its single stream did so before), the view's cues the
+original's. Blocks nothing.
 
 #### MCL-Q31 — The view follows a computer's hero still under the fog (E24 M4 T1b1, a recording)
 
@@ -857,6 +859,22 @@ effects off or no audio device), at most 4 s; (c) 4 s always (play before T9b: n
 their wait (they are the Wine recordings). **Recommended:** (a), unless a re-check in the original
 (Sound Volume above 0, `NewWeek.wav` heard at the cover, OK pressed at once) shows a wait of about
 4 s: then (b). Blocks nothing.
+
+#### MCL-Q90 — A selection sounds the date's window again (E24 M5 T9b, a reading; the user's hand test)
+
+In the 3 000 ms the date's window is asked after a turn's start, a hero's selection (a list's
+click, the start's own), a town's (`town_select`'s full update) and a hero's step by a key force
+the status window's chooser (`status_window_choose` 0x415DE0 from 0x41800B, 0x4174BC, 0x4090FE),
+and the date's kind, still asked, builds the date's window again (`status_window_date` 0x415FB0):
+on an ordinary day `newday.wav` starts once more, on a free one of category 3's sample handles,
+over the one still playing (design §5.42). Clicking between a hero and a town early in a day
+sounds the fanfare at each click. Options: (a) the original's; (b) the client sounds the date's
+window only where a turn's start or a cover builds it, not where a selection or a step builds it
+again, the original's behind `--bugs original` for the comparisons. **Built (a)** (play's player
+had cut and begun its one stream again at each: the user's "re-started"; now it plays over the one
+before, as category 3's handles). **Recommended (a)**: an audible part of the original's day start
+that a player meets (unlike MCL-Q30's in-phase doubles, which add only level); (b) if the user
+finds it noise. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

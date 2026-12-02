@@ -159,12 +159,17 @@ impl Loop {
         true
     }
 
-    /// The start after the wait (0x4C7862 to 0x4C78F0): the minimap drawn over the shield (the
-    /// view's corner as it stands), sleep, cast and End Turn enabled (move hero as it stood: `panels::STARTED`), the clock
-    /// started; then the timed events and the turn's start ([`Loop::hand_events`]).
+    /// The start after the wait (0x4C7862 to 0x4C78F0): what is left of the cover's sound ended
+    /// (`wait_for_sample`'s `AIL_end_sample`, E24 M5 T9b), the minimap drawn over the shield (the
+    /// view's corner as it stands), sleep, cast and End Turn enabled (move hero as it stood:
+    /// `panels::STARTED`), the clock started; then the timed events and the turn's start
+    /// ([`Loop::hand_events`]).
     fn hand_start(&mut self, t: u32) -> Result<(), Unplayable> {
         if let Some(handing) = &mut self.handing {
             handing.until = None;
+        }
+        if let Some(sound) = &mut self.sound {
+            sound.cover_end(t);
         }
         if let Some(covered) = &mut self.covered {
             covered.started = true;

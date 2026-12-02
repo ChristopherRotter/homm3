@@ -6611,3 +6611,59 @@ horseman drawn enabled under the cover, blank once the map shows; play drew it b
 - **Built:** `Loop::hand_over` sets move hero enabled for the opening cover (`Cover::opening`);
   the start sets it from the path as before. `seat-start`'s replay is unchanged (its memory says 1
   already).
+
+**The sounds at a turn's start** (the user: a hot seat's new week "played the 'new week'-sound
+twice"; switching between hero and town while it played "re-started it"; a single scenario's start
+had no new day's sound; does the original lower the music under them?).
+- **Read:** `wait_for_sample` 0x59A4C0's end (`AIL_end_sample` whether it waited or not);
+  `play_sample` 0x59A210 with `sample_channels` 0x684AB8 (category 3, `play_sound_async`'s:
+  handles 6 to 13, the first done, else the next in turn, cut; the table's third field steps so
+  that the last is never taken in turn and the first twice running); `play_sound_async` 0x59A590
+  and its thread `play_sound_async_wait` 0x59A6B0 (*provisional* name: 100-ms sleeps while the
+  sample plays, up to the time-out, then it ends; nothing of the music); `music_fade_out`
+  0x59B010's callers (the cover 0x4CA8CD, the network's turn window 0x419CAE, 0x45B95F: no sound
+  played once); `status_window_choose` 0x415DE0 and `status_window_date` 0x415FB0 with
+  `hero_select`'s call (0x41800B, with its c) and `town_select`'s full update (0x4179CE, the
+  chooser 1, 0, 0 at 0x4174BC); `adventure_manager_start`'s kinds (0x407597, 0x40759D: 0 for any
+  game); `game_main`'s first day (0x4EFE3E to 0x4EFE7B: a new game 101, a restart 107 or
+  `first_day_due`).
+- **Twice on a new week is the original's:** `NewWeek.wav` at the cover and `newweek.wav` (the
+  same 5 759-ms sample, §5.31) with the week's box after the start (`seat-new-week`: 7 500 and
+  11 760). But `wait_for_sample` ends the cover's before the start, so they never overlap (the
+  recording: 4 260 ms of the first, cut, then the second whole). Play let the cover's stream run
+  through the start: before T9b up to its last 1 759 ms, since part 1 (MCL-Q89 (a), no wait)
+  nearly whole under the week's. **Built:** `Cue::CoverEnd` (`Sound::cover_end`) at the wait's
+  end (`Loop::hand_start`: a recording's 4 000 ms after the OK, play's in the OK's step; a defended
+  battle's `defend_switch` too); play's `Player` stops the cover's stream. Heard now: the cover's
+  sound until the OK, then the week's from its start.
+- **A selection while the date's window shows:** a hero's selection with its c (a list's click,
+  the turn's start's), a town's and a key's step (0x4090FE) force the chooser; with the
+  date's kind still asked (its 3 000 ms from the start) `status_window_date` builds it again: on an
+  ordinary day `newday.wav` once more (a week's first day silent), never the cover's or the
+  week's sample. Each start takes a free handle of category 3 and plays over the one before, which
+  plays on. Play's view did so, but its player had one stream for every sound played once (M3
+  T5b2), so each start cut the one playing and began it again: the user's "re-started" (the cover's
+  `NewWeek.wav`, not cut, still under it). **Built:** the `Player`'s sounds played once on
+  `EFFECTS` (8) streams as category 3's handles: the first free (empty, not held), else the next in
+  turn as `play_sample` steps it; one sound's starts in one millisecond play as one (MCL-Q30: the
+  start's three `newday.wav` one, at its level, as play played them; *provisional*). The sound
+  again on a selection: MCL-Q90, built as the original's.
+- **A single game's first day:** its start asks no date's window (the kinds 0: the selected
+  hero's window), and `game_main` plays `newday.wav` once after the manager's start for a new
+  game or a restart (not a load), before the turn's timer and the first day's events. Play's view
+  has no cue for it. **Built:** `Session::first_day` (play's `Viewed`: the view's first,
+  uncovered, of a game with no command played; a save made before any reads the same) gives one
+  `Cue::Effect` of `[map.status.date] sound` at the view's 0, after the start's cues. A hot seat's
+  covered start sounds its own (`seat-start`'s three at the start, `game_main`'s among them).
+- **The music under them is left alone:** `play_sound_async` only services the stream, its thread
+  only waits for its sample, and only the cover fades the music; so in a single game the music
+  plays on at its volume under `newday.wav` and the week's sound. In a hot seat the cover faded it
+  and the start's `adventure_view_enter` asks the terrain's track again, fading in over 900 ms
+  (§3.11) under the start's sounds. Play does the same: nothing built.
+- **Moves nothing recorded:** `Cue::CoverEnd` starts no sample (the `<id>-sounds.txt` comparisons
+  list starts: the `seat-*` and `seat-defend-*` replays as before); the streams are play's alone;
+  no frame changes. Tests: `the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again`,
+  `a_hot_seat_s_cover_fades_the_music_and_plays_its_sound` (the end's cue and line),
+  `an_attack_without_sound_or_a_turn_after_it` (the switch without sound),
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (`first_day`),
+  `the_sounds_played_once_are_taken_in_turn_as_the_original_steps_them`.

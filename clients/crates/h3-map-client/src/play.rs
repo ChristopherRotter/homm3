@@ -574,6 +574,12 @@ impl window::Session for Viewed<'_, '_> {
         self.seated.as_ref()
     }
 
+    // A game begun or restarted (no command played: a save made before any reads the same),
+    // its view's first, uncovered.
+    fn first_day(&self) -> bool {
+        self.from.is_none() && self.seated.is_none() && self.game.played.is_empty()
+    }
+
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         let left = self
             .hot
@@ -1775,7 +1781,11 @@ pub(crate) mod tests {
         let day = |hot: &HotSeat<'_>| hot.seat(red).unwrap().view.as_ref().unwrap().day;
         let mut kept = Kept::default();
         let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        // A game begun: its uncovered first view sounds the first day (E24 M5 T9b); covered
+        // (its start's own), not.
+        assert!(view.first_day());
         view.seated = Some(Seated::default());
+        assert!(!view.first_day());
         assert!(view.tick(1_000).unwrap());
         assert_eq!(view.end_turn(10_000).unwrap(), Ended::Again);
         assert_eq!(day(view.hot), 2);

@@ -288,6 +288,13 @@ pub(crate) trait Session {
     fn seated(&self) -> Option<&paint::Seated> {
         None
     }
+    /// Whether the view is a game's first, begun or begun again and not covered (E24 M5 T9b,
+    /// design §5.42): `game_main` plays the first day's `newday.wav` once the adventure manager
+    /// started (0x4EFE53, a new game or a restart; a load none), which the view does not; a hot
+    /// seat's covered start sounds it among its start's.
+    fn first_day(&self) -> bool {
+        false
+    }
     /// A timed game's clock for the view (E24 M5 T5 part five, design §5.32): the turn's limit
     /// and the time the session gives the view's turn now, ms; none: unlimited turns.
     fn clock(&self) -> Option<(u32, Option<u32>)> {
@@ -1075,6 +1082,8 @@ pub(crate) fn window(
     let mut revisits = 0;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
+    // The game's first day's sound (E24 M5 T9b), played at the view's 0 after the start's cues.
+    let mut first_day: Option<String> = None;
     let (setup, what) = match source {
         Source::Options => set_up(&assets, options)?,
         // A human's view in play (E24 M5 T3b): its record since it was last left, set up as a
@@ -1083,6 +1092,7 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             picks = live.picks;
+            first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
             let (setup, heroes) =
                 paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
             ids = heroes;
@@ -1238,6 +1248,7 @@ pub(crate) fn window(
     let mut first_cues = Vec::new();
     if let Some((library, player)) = &mut *audio {
         first_cues = replay.take_cues(0).map_err(unplayable)?;
+        first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
         library.prepare(&first_cues, player, &mut lines);
     }
     // The map is live after a sequence's last input (from the start without one).
@@ -1598,7 +1609,7 @@ pub(crate) fn window(
             let mut cues = std::mem::take(&mut first_cues);
             cues.extend(replay.take_cues(ms).map_err(unplayable)?);
             for (t, cue) in cues {
-                player.cue(library, &cue, &mut lines);
+                player.cue(library, t, &cue, &mut lines);
                 if options.cues.is_some() {
                     cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                 }
@@ -1768,7 +1779,7 @@ pub(crate) fn window(
                         return Ok(());
                     };
                     for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                        player.cue(library, &cue, &mut lines);
+                        player.cue(library, t, &cue, &mut lines);
                         if options.cues.is_some() {
                             cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                         }

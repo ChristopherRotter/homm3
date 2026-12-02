@@ -482,6 +482,10 @@ pub enum Cue {
     /// A hot seat's cover's sound (`play_sound_file` 0x59A470, category 2; E24 M5 T5:
     /// `NewWeek.wav`), on a channel of its own beside the effects'.
     Cover(String),
+    /// What is left of the cover's sound ended (E24 M5 T9b, design §5.42: `wait_for_sample`
+    /// 0x59A4C0's `AIL_end_sample` after its wait, whether it waited or not): at the hand-over's
+    /// start, at a defended battle's switch.
+    CoverEnd,
 }
 
 /// An ambient slot (the manager's +0x228 entries): a sound and its distance.
@@ -559,6 +563,11 @@ impl Sound {
     /// A hot seat's cover's sound `name` (E24 M5 T5).
     pub fn cover(&mut self, t: u32, name: &str) {
         self.cues.push((t, Cue::Cover(name.into())));
+    }
+
+    /// The cover's sound ended at its wait's end (E24 M5 T9b, design §5.42).
+    pub fn cover_end(&mut self, t: u32) {
+        self.cues.push((t, Cue::CoverEnd));
     }
 
     /// Whether a step sound loops (`step_sound_playing` 0x6968E0; E24 M5 T5 part five: the
@@ -822,6 +831,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::Effect(name) => format!("{t} effect {name}"),
         Cue::Fade => format!("{t} fade"),
         Cue::Cover(name) => format!("{t} cover {name}"),
+        Cue::CoverEnd => format!("{t} cover-end"),
     }
 }
 

@@ -774,6 +774,11 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     );
     let lines: Vec<String> = cues.iter().map(|(t, c)| line(*t, c)).collect();
     assert_eq!(lines, ["7 fade", "7 cover NewWeek.wav"]);
+    // E24 M5 T9b: what is left of it ended at the wait's end.
+    s.cover_end(8);
+    let cues = s.take();
+    assert_eq!(cues, [(8, Cue::CoverEnd)]);
+    assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
 }

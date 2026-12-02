@@ -122,10 +122,14 @@ impl Loop {
         true
     }
 
-    /// The wait's end at `t`: the lists and the quest log drawn over the cover, then the switch of
-    /// the battle `battle` won by `winner` from the screen as it shows (its fades as a walk's
-    /// battle's, the battle handed over at its whole: [`Loop::battles`]).
+    /// The wait's end at `t`: what is left of the cover's sound ended (E24 M5 T9b), the lists
+    /// and the quest log drawn over the cover, then the switch of the battle `battle` won by
+    /// `winner` from the screen as it shows (its fades as a walk's battle's, the battle handed
+    /// over at its whole: [`Loop::battles`]).
     fn defend_switch(&mut self, t: u32, (battle, winner): (u32, i32)) {
+        if let Some(sound) = &mut self.sound {
+            sound.cover_end(t);
+        }
         self.covered = self.covered.map(|c| Covered { lists: true, ..c });
         self.drawn.cover = self.covered;
         self.draw_lists();

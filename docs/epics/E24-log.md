@@ -4552,3 +4552,16 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   the start, play's start without buttons),
   `a_lone_human_s_cover_in_place_holds_the_session_s_clock` (the warning's length read once); the
   nine recorded hand-overs replay as recorded.
+- **Part 2, the sounds at a turn's start.** Read: `wait_for_sample`'s end, `play_sample` and
+  `sample_channels` (category 3: handles 6 to 13, the first done else the next in turn),
+  `play_sound_async` and its thread 0x59A6B0, `music_fade_out`'s callers, the chooser's forced
+  calls on a selection (0x41800B, 0x4174BC), `adventure_manager_start`'s kinds and `game_main`'s
+  first day (0x4EFE3E). Found: a new week's two `NewWeek.wav` are the original's, but it ends the
+  cover's at the wait's end (play let it run under the start); a selection or a key's step in the
+  date's window's 3 000 ms sounds `newday.wav` again over the one playing (play's one stream cut
+  and restarted it; MCL-Q90); a single game's start plays `newday.wav` from `game_main` (play
+  none); nothing lowers the music under these sounds. Built: `Cue::CoverEnd` at the hand-over's
+  start and a defended battle's switch; play's sounds played once on eight streams as category 3
+  (one sound's starts in one millisecond one, MCL-Q30); `Session::first_day`. Tests: the new
+  `the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again`, two extended;
+  the recorded hand-overs as recorded.
