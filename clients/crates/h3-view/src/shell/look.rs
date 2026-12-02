@@ -28,6 +28,7 @@ use super::menu::{Arrow, Front, Kind, Stale, TITLE};
 use super::play::LoadingLook;
 use super::scenario::{DescriptionLook, ListLook, TeamsLook};
 use super::scores::ScoresLook;
+use super::system::SystemLayout;
 use super::{Game, Screen};
 use crate::message::MessageLayout;
 
@@ -64,6 +65,8 @@ pub struct ShellLayout {
     pub high_scores: ScoresLook,
     /// The credits (§2.9, §36: `credits_screen` 0x4EDDA0; E27 M4 T2).
     pub credits: CreditsLook,
+    /// The system options over play's map (§4.1: `system_options_create` 0x5B1790; E27 M5 T2b1).
+    pub system_options: SystemLayout,
 }
 
 /// The scenario screen: its two backgrounds, its dialog, its list's rows and bar, its teams'
@@ -172,6 +175,7 @@ pub fn parse_layout(text: &str) -> Result<ShellLayout, String> {
         &mut layout.hot_seat,
         &mut layout.scenario.dialog,
         &mut layout.high_scores.dialog,
+        &mut layout.system_options.dialog,
     ] {
         *dialog = dialog.clone().expanded();
     }
@@ -329,6 +333,7 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
         &layout.hot_seat,
         &layout.scenario.dialog,
         &scores.dialog,
+        &layout.system_options.dialog,
     ] {
         for draw in dialog.draws(&Shown::default(), "") {
             names.extend(h3_ui::paint::names(&draw).into_iter().map(String::from));

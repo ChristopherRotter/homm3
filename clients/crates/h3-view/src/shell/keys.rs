@@ -23,6 +23,9 @@
 //!   C Campaign (0x2E), S Standard (0x1F), each at its release; Exit's Enter (0x1C) and Escape
 //!   end the dialog at their press (`high_scores_proc` 0x4EA1D0 ends it on both key downs), so
 //!   Exit's command ends it at its key down whatever its key.
+//! - **The system options** over play's map (`system_options_create` 0x5B1790, the buttons' scan
+//!   codes; E27 M5 T2b1, design §4.1): L Load (0x26), S Save (0x1F), R Restart (0x13), M Main
+//!   Menu (0x32), Q Quit (0x10), Escape Return (1), each at its release.
 //! - **An edit's own keys** (E27 M2 T7b, decision 39: the client's profile): Home, End, Left,
 //!   Right, Delete and BackSpace, taken while an edit has the focus ([`Context::Edit`], asked
 //!   before its dialog's); **the hot seat's ring** (`hot_seat_edit_key` 0x50DF60): Tab and Down to
@@ -68,6 +71,8 @@ pub enum Context {
     Scenario,
     /// High Scores with nothing over it (E27 M4 T1a).
     HighScores,
+    /// The system options over play's map with nothing over them (E27 M5 T2b1).
+    SystemOptions,
     /// The credits (E27 M4 T2): no command; every key but F4 ends them
     /// (`super::credits::Credits::key`).
     Credits,
@@ -95,6 +100,9 @@ pub enum Command {
     /// The load mode's Delete at the key's press (E27 M4 T4b1; `scenario_dialog_proc` 0x587D00,
     /// `saved_game_delete` 0x58DFB0: the scan code 0x53).
     Delete,
+    /// The system options' button, as the main menu's (E27 M5 T2b1, by id: its ids are other
+    /// dialogs' too).
+    System(u16),
 }
 
 /// A move of the scenario list by a key at its press (E27 M3 T1b1), and of the description's
@@ -166,6 +174,18 @@ pub const LIST: [(Scroll, &str, &str); 6] = [
     (Scroll::PageDown, "scenario-page-down", "PageDown"),
     (Scroll::Left, "scenario-left", "Left"),
     (Scroll::Right, "scenario-right", "Right"),
+];
+
+/// The system options' buttons with a hotkey (E27 M5 T2b1), by id, with their names and the
+/// original's keys (`system_options_create` 0x5B1790, the buttons' scan codes 0x26, 0x1F, 0x13,
+/// 0x32, 0x10 and 1).
+pub const SYSTEM: [(u16, &str, &str); 6] = [
+    (102, "system-load", "L"),
+    (106, "system-save", "S"),
+    (107, "system-restart", "R"),
+    (108, "system-main-menu", "M"),
+    (105, "system-quit", "Q"),
+    (0x7802, "system-return", "Escape"),
 ];
 
 /// The load mode's Delete (E27 M4 T4b1), its name and the original's key.
@@ -242,6 +262,10 @@ impl Command {
                 .find(|&&(l, _, _)| l == scroll)
                 .map(|&(_, name, key)| (name, one(key))),
             Self::Delete => Some((DELETE.0, one(DELETE.1))),
+            Self::System(id) => SYSTEM
+                .iter()
+                .find(|&&(b, _, _)| b == id)
+                .map(|&(_, name, key)| (name, one(key))),
         };
         let (name, chords) = found.unwrap_or(("", Vec::new()));
         (String::from(name), chords)
@@ -254,7 +278,7 @@ impl keys::Command for Command {
 
     /// Every command, in the table's order: the main menu's buttons, the game type menus', the
     /// box's, the dialogs', High Scores', an edit's own keys, the hot seat's ring, the scenario
-    /// list's.
+    /// list's, Delete, the system options'.
     fn all() -> Vec<Self> {
         let mut all: Vec<Self> = MAIN_MENU.map(|(id, _, _)| Self::Button(id)).into();
         all.extend(GAME_TYPE.map(|(c, _, _)| Self::Choice(c)));
@@ -265,6 +289,7 @@ impl keys::Command for Command {
         all.extend(RING.map(|(next, _, _)| Self::Ring(next)));
         all.extend(LIST.map(|(scroll, _, _)| Self::List(scroll)));
         all.push(Self::Delete);
+        all.extend(SYSTEM.map(|(id, _, _)| Self::System(id)));
         all
     }
 
@@ -280,7 +305,8 @@ impl keys::Command for Command {
 
     /// The main menu's buttons over the main menu, a game type menu's over it, the box's keys
     /// over a box, a dialog's over it, an edit's while it has the focus, the ring over the hot
-    /// seat's names, the list's and Delete over the scenario screen.
+    /// seat's names, the list's and Delete over the scenario screen, the system options' over
+    /// them.
     fn context(self) -> Option<Context> {
         Some(match self {
             Self::Button(_) => Context::MainMenu,
@@ -296,6 +322,10 @@ impl keys::Command for Command {
             Self::Edit(_) => Context::Edit,
             Self::Ring(_) => Context::HotSeat,
             Self::List(_) | Self::Delete => Context::Scenario,
+            Self::System(id) => {
+                SYSTEM.iter().find(|&&(b, _, _)| b == id)?;
+                Context::SystemOptions
+            }
         })
     }
 

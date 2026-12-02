@@ -327,6 +327,52 @@ impl Settings {
         }
         text
     }
+
+    /// The settings file's new text over its text `file` (none: no file yet): the `[battle]`
+    /// table ([`Settings::write`]), then the file's other tables as they were ([`others`]: the
+    /// system options' `[system]`, E27 M5 T2b1).
+    #[must_use]
+    pub fn write_over(&self, file: Option<&str>) -> String {
+        let mut text = self.write();
+        text.push_str(&others(file, &["battle"]));
+        text
+    }
+}
+
+/// The settings file's tables but those named `own`, as the file's text `text` has them (E27 M5
+/// T2b1, *provisional*: each writer of the file keeps the other writers' tables, the combat
+/// options' `[battle]` the system options' `[system]` and the reverse): each other table's lines
+/// from its header to the next header, verbatim, after a blank line; nothing when there is none,
+/// no file or a file that is not TOML. The lines before the first header (comments: a value
+/// outside a table is no setting) are left out.
+#[must_use]
+pub fn others(text: Option<&str>, own: &[&str]) -> String {
+    let Some(text) = text.filter(|t| toml::from_str::<toml::Table>(t).is_ok()) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    let mut kept = false;
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('[') {
+            let name = trimmed
+                .trim_start_matches('[')
+                .split([']', '.'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .trim_matches(['"', '\'']);
+            kept = !own.contains(&name);
+            if kept && !out.ends_with("\n\n") {
+                out.push('\n');
+            }
+        }
+        if kept {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
 }
 
 /// A sound's volume on Miles' scale (0 to 127) at a volume setting (`sound_volume` 0x5996C0): for

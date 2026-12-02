@@ -151,12 +151,16 @@ pub struct Options {
     /// The saves' folder (E27 M4 T4b1: `--games`; else `games` here, *provisional*): the load
     /// mode lists its saves, a replay's the harness's made saves.
     games: Option<PathBuf>,
+    /// The settings file (E27 M5 T2b1: `--settings`; else in a window `settings.toml` here, the
+    /// battle window's, *provisional*): the system options' settings read from it and written
+    /// at their close after a change; a replay's the harness's (a recipe's registry).
+    settings: Option<PathBuf>,
 }
 
 impl Options {
     /// Parses `[--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>]
     /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
-    /// [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
+    /// [--keys <file>] [--scores <file>]] [--games <dir>] [--settings <file>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
     /// defaults to `$H3_INSTALL`, then the repository's `original-data/install`.
     ///
@@ -173,7 +177,7 @@ impl Options {
         let (mut pointer, mut input_step, mut scale) = (None, None, None);
         let (mut intro, mut window, mut bink_video) = (true, false, true);
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
-        let (mut scores, mut games, mut probes) = (None, None, None);
+        let (mut scores, mut games, mut probes, mut settings) = (None, None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -195,6 +199,7 @@ impl Options {
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scores" => scores = Some(PathBuf::from(value()?)),
                 "--games" => games = Some(PathBuf::from(value()?)),
+                "--settings" => settings = Some(PathBuf::from(value()?)),
                 "--window" => window = true,
                 "--no-intro" => intro = false,
                 "--effects" => {
@@ -267,6 +272,7 @@ impl Options {
             keys,
             scores,
             games,
+            settings,
         })
     }
 
@@ -276,7 +282,42 @@ impl Options {
             .clone()
             .unwrap_or_else(|| PathBuf::from(crate::saves::GAMES))
     }
+
+    /// The system options' settings (E27 M5 T2b1, *provisional*): the settings file's
+    /// (`--settings`, else in a window [`SETTINGS_FILE`] here) when it is there, else a first
+    /// run's (`h3_view::shell::system::Settings::read`), each value its reading left out told on
+    /// standard error; the file the dialog writes them to (none in a replay or a script without
+    /// `--settings`).
+    ///
+    /// # Errors
+    /// The file does not read, or is not the settings' TOML.
+    fn settings(&self) -> Result<(h3_view::shell::system::Settings, Option<PathBuf>), String> {
+        let window = matches!(self.mode, Mode::Window(_));
+        let path = (self.settings.clone()).or_else(|| window.then(|| PathBuf::from(SETTINGS_FILE)));
+        let text = match &path {
+            Some(p) => match fs::read_to_string(p) {
+                Ok(text) => Some(text),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+                Err(e) => return Err(format!("{}: {e}", p.display())),
+            },
+            None => None,
+        };
+        let from = || {
+            path.as_ref()
+                .map_or(String::new(), |p| p.display().to_string())
+        };
+        let (settings, notes) = h3_view::shell::system::Settings::read(text.as_deref())
+            .map_err(|e| format!("{}: {e}", from()))?;
+        for note in notes {
+            eprintln!("h3-client shell: settings: {}: {note}", from());
+        }
+        Ok((settings, path))
+    }
 }
+
+/// The settings file looked for in the working directory (E27 M5 T2b1, *provisional*: the battle
+/// window's, `[battle]` the combat options', `[system]` the system options').
+const SETTINGS_FILE: &str = "settings.toml";
 
 /// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
 /// beside `settings.toml` and `keys.toml`).
@@ -1005,11 +1046,13 @@ fn menus(
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
         load_refused: laid("shell.stub.load-refused", Style::Ok),
-        // The dialogs play hosts (E27 M5 T1b): laid out in the viewer's colours as each opens.
-        in_play: [
-            catalogue.text("shell.stub.system-options", &Args::new()),
-            catalogue.text("shell.stub.save", &Args::new()),
-        ],
+        // The dialogs play hosts (E27 M5 T1b, T2b1): laid out in the viewer's colours as each
+        // opens.
+        in_play: crate::in_play::Words {
+            system: h3_view::shell::system::Texts::new(&catalogue),
+            system_stub: catalogue.text("shell.stub.system-options", &Args::new()),
+            save: catalogue.text("shell.stub.save", &Args::new()),
+        },
     };
     let menus = Menus {
         main,
@@ -1067,9 +1110,10 @@ struct PlayNotices {
     loaded: MessageBox,
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
-    /// The texts of the dialogs play hosts until they are built (E27 M5 T1b, `CLT-STUB-17`):
-    /// `shell.stub.system-options` (until M5 T2b), `shell.stub.save` (until T4).
-    in_play: [String; 2],
+    /// The words of the dialogs play hosts (E27 M5 T1b, T2b1): the system options', the notice
+    /// over them (`shell.stub.system-options`, `CLT-STUB-18`, until M5 T3), Save's notice
+    /// (`shell.stub.save`, `CLT-STUB-17`, until T4).
+    in_play: crate::in_play::Words,
 }
 
 /// The advanced options' texts (E27 M3 T3a): the catalogue's `shell.advanced.*` and, for the
@@ -1525,11 +1569,12 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
 /// A replay's play (E27 M5 T1c1, decision 87; `crate::replay_play`): the game `r` begun, set up
 /// as Begin sets it up and played with [`crate::replay_play::REPLAY_SEED`] in play's headless
 /// loop from the step `first` of `steps` on, at `r`'s clock and pointer, the shell's dialogs lent
-/// (their settings a first run's), the shots and clips written into the replay's frames. The
-/// listing's lines; the setup's refusal a `stop` line.
+/// (their settings the settings file's, a recipe's registry: E27 M5 T2b1; no audio device), the
+/// shots and clips written into the replay's frames. The listing's lines; the setup's refusal a
+/// `stop` line.
 ///
 /// # Errors
-/// The probes file does not read.
+/// The probes file or the settings file does not read.
 fn replayed_play(
     options: &Options,
     drawer: &Drawer,
@@ -1562,17 +1607,18 @@ fn replayed_play(
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let keys = Keys::original();
-    let [system_options, save] = &drawer.play.in_play;
+    // The harness's settings file read once, never written (the replay's dialogs the host's).
+    let (settings, _) = options.settings()?;
     let mut dialogs = crate::in_play::InPlay::new(
         (
             &drawer.layout.message,
             &drawer.batch,
             &drawer.layout.player_palette,
         ),
-        [system_options, save],
-        &keys,
-        drawer.bugs,
-        h3_map_client::play::Settings::default(),
+        (&drawer.layout.system_options, &drawer.play.in_play),
+        (&keys, drawer.bugs, false),
+        settings,
+        None,
     );
     let start = crate::replay_play::Start {
         time: r.time(),
@@ -1665,9 +1711,9 @@ fn in_window(
     let (keys, keys_from) =
         h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
     eprintln!("h3-client shell: keys: {keys_from}");
-    // The system options' settings handed to play and read back (E27 M5 T1b; *provisional*: a
-    // first run's until M5 T2b keeps them in the client's `settings.toml`).
-    let mut settings = h3_map_client::play::Settings::default();
+    // The system options' settings handed to play and read back (E27 M5 T1b), the settings
+    // file's (T2b1), written there as the dialog closes after a change.
+    let (mut settings, settings_file) = options.settings()?;
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
     let mut front: Option<Front> = None;
@@ -2075,7 +2121,7 @@ fn in_window(
                     (drawer, &keys),
                     options,
                     (&mut win, &mut host),
-                    &mut settings,
+                    (&mut settings, settings_file.as_deref()),
                 ) {
                     Ok(end) => {
                         // A restart begins the game again from the setup play handed back: each
@@ -2183,7 +2229,7 @@ fn begun_game(
 /// a seed drawn from the system's randomness, else the window's clock) under the shell's rules,
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
-/// shell's `settings` handed in and read back); how play ended (the shell's ending:
+/// shell's `settings` handed in and read back, written to `file` at a change: T2b1); how play ended (the shell's ending:
 /// [`play_ended`]).
 ///
 /// # Errors
@@ -2193,7 +2239,7 @@ fn hosted(
     (drawer, keys): (&Drawer, &Keys<Command>),
     options: &Options,
     (win, host): (&mut Window, &mut Option<HostSound>),
-    settings: &mut h3_map_client::play::Settings,
+    (settings, file): (&mut h3_view::shell::system::Settings, Option<&Path>),
 ) -> Result<h3_map_client::play::End, String> {
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
@@ -2203,17 +2249,17 @@ fn hosted(
     let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
     eprintln!("h3-client shell: {} played, seed {seed}", begun.file);
     let game = begun.for_play(&options.install, seed);
-    let [system_options, save] = &drawer.play.in_play;
+    let audio = host.is_some();
     let mut dialogs = crate::in_play::InPlay::new(
         (
             &drawer.layout.message,
             &drawer.batch,
             &drawer.layout.player_palette,
         ),
-        [system_options, save],
-        keys,
-        drawer.bugs,
+        (&drawer.layout.system_options, &drawer.play.in_play),
+        (keys, drawer.bugs, audio),
         *settings,
+        file,
     );
     let end = h3_map_client::play::play(
         &game,

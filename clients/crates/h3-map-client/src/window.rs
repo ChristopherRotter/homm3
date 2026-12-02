@@ -1836,7 +1836,12 @@ pub(crate) fn window(
                     }
                 };
                 if look.hardware() {
-                    hardware(&mut *win, &mut painter, &mut hw, Some(dialogs::arrow(OFF)))?;
+                    hardware(
+                        &mut *win,
+                        &mut painter,
+                        &mut hw,
+                        Some(dialogs::arrow(OFF, false)),
+                    )?;
                 }
                 let map = dialogs::Map {
                     painter: &mut painter,
@@ -1876,8 +1881,16 @@ pub(crate) fn window(
                 break Some(run);
             };
             win.set_text_input(false);
-            hosted(&mut start).closed.push(t);
-            replay.close_dialog(t);
+            if let Some(r) = run {
+                mouse = r.pointer.or(mouse);
+            }
+            // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
+            // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse.
+            let closing = run.map(|_| (clock.ms(win.ticks_ns()), mouse.unwrap_or(OFF)));
+            let host = hosted(&mut start);
+            host.closed.push(t);
+            host.closes.extend(closing);
+            replay.close_dialog(t, closing);
             let settings = s.settings();
             let end_of = run.and_then(|r| r.closed).and_then(|c| s.dialog_closed(c));
             if s.settings() != settings {
@@ -1894,9 +1907,6 @@ pub(crate) fn window(
                 lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
                 end = e;
                 break 'run;
-            }
-            if let Some(r) = run {
-                mouse = r.pointer.or(mouse);
             }
             mouse_again = true;
             maker.recycle(next.take());
