@@ -173,6 +173,13 @@ objects' values and the guards' strengths read from the original rather than gue
    re-hash; `strict-fixed` leaves bit 27 on water of no zone beside a wall. T6b measured rocks and
    reefs on that ring splitting a sea in 3 of 25 corpus maps and 7 of 98 port-only runs (one sea of
    2 002 cells into 1 002, 967 and 15).
+28. **T6c's quirk candidates, one by one** (the user, 2026-12-02): the road flood's monolith jumps
+   landing on the far monolith's anchor and painted as one straight road between aligned monoliths
+   (the oracle's too: 5 of 25 corpus maps) **join RMG-QUIRK-17** (fix-optional; its T6d flag, off,
+   also lands a jump on the entrance and paints no road across it); the river view marking only
+   with a picture written is measured at T6d with the dry flood, then classified; harmless, no flag:
+   the stored picture read unchecked, the entrance test reading the cell's first object only; no road
+   target (the original crashes on a null pointer) is the port's error in every profile.
 
 **Agent decisions** (change freely):
 
@@ -220,8 +227,8 @@ about one session, the oracle's set staged from the PC for each):
 |---|---|---|
 | T6a (done) | Exit (e), the items not read, into the survey (code reading only): `rmg_prototype_depth_grid` 0x532E40's values (OBS-006; §2.4), the river walks' calls into the road and river painter (RDR-010; §2.7.4); the deferred candidate (decision 19: water of no zone beside a wall losing bit 27, whether steps 11 to 13 read it there); the wog lane's inbox check (the Subterranean Gate between terrains: which land's gate prototype each end takes, against ERA 2.150's fix) | the survey, OBS-006 and RDR-010 rewritten where it moves them, `map.toml`; candidates for the user |
 | T6b (done) | Steps 11 to 13 (RMG-TER-004, RMG-OBS-003 to -007): the rock underground through the terrain painter's level view, the shores' bit 21, the obstacles (the fill stack, the 45 types over `rand_trn.txt`'s rows, the score with the depth grid, the weight draw, the final freeing) | the cells after steps 11 to 13 and the draws to them equal on the corpus |
-| T6c | The road and river painter (RMG-RDR-010 to -014: the strokes, the visit, the picture and shape, the sets) and step 14, the roads (RMG-RDR-001 to -004: the type draw, the cost flood with the teleports, the trace, the re-floods); RMG-QUIRK-17's and -21's third item as read (`faithful`) | the cells after step 14 and the draws to it equal on the corpus |
-| T6d | Step 15, the rivers (RMG-RDR-005 to -009: sources, ends and delta sites, the two courses per Water Wheel, the delta placed), RMG-QUIRK-2's past-the-end byte (the oracle model) and -21's fourth item; the teams' draw (RMG-WRT-004, the `write` phase's draws); RMG-QUIRK-2's, -17's and -31's flags (decision 27) and increment 6's one re-hash; the increment's exit (a) to (e) | the cells after step 15 and the whole stream (`draws=`, `log=`) equal on the corpus (25 of 25 with the measured zone bytes, the model's own on 23, RMG-QUIRK-1) |
+| T6c (done) | The road and river painter (RMG-RDR-010 to -014: the strokes, the visit, the picture and shape, the sets) and step 14, the roads (RMG-RDR-001 to -004: the type draw, the cost flood with the teleports, the trace, the re-floods); RMG-QUIRK-17's and -21's third item as read (`faithful`) | the cells after step 14 and the draws to it equal on the corpus |
+| T6d | Step 15, the rivers (RMG-RDR-005 to -009: sources, ends and delta sites, the two courses per Water Wheel, the delta placed), RMG-QUIRK-2's past-the-end byte (the oracle model) and -21's fourth item; the teams' draw (RMG-WRT-004, the `write` phase's draws); RMG-QUIRK-2's, -17's (widened, decision 28) and -31's flags (decision 27) and increment 6's one re-hash; the river-marks candidate measured with the dry flood (decision 28); the increment's exit (a) to (e) | the cells after step 15 and the whole stream (`draws=`, `log=`) equal on the corpus (25 of 25 with the measured zone bytes, the model's own on 23, RMG-QUIRK-1) |
 
 ## Risks
 
@@ -263,3 +270,8 @@ increment 5's (T5a to T5e): `E14-archive.md`.
   **draws and cells equal the phase oracle on 25 of 25 to step 13**, each at its first run;
   RMG-QUIRK-21's sixth item both ways; the bit-27 sea ring measured, RMG-QUIRK-31 (decision 27);
   log `## T6b`.
+- T6c (2026-12-02): the road and river painter (`strokes.rs`; RMG-RDR-010 to -014) and step 14, the
+  roads (`roads.rs`; RMG-RDR-001 to -004): **draws and cells equal the phase oracle on 25 of 25 to
+  step 14**, at the first run; every road and river picture of the oracle's dumps as the shape rule
+  gives (10 476 and 2 080 cells); RMG-QUIRK-21's third item both ways, RMG-QUIRK-17 as read and
+  widened (decision 28); log `## T6c`.

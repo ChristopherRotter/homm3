@@ -46,8 +46,8 @@ pub(crate) const WEIGHT: u32 = 4;
 const RANGES: usize = (MAX_SHAPE as usize + 1) * 2;
 
 /// The neighbours in the painters' order (`neighbour_offsets` 0x6A80A8): N, NE, E, SE, S, SW,
-/// W, NW; even indexes orthogonal.
-const RING: [[i32; 2]; 8] = [
+/// W, NW; even indexes orthogonal (the road and river painter's too).
+pub(crate) const RING: [[i32; 2]; 8] = [
     [0, -1],
     [1, -1],
     [1, 0],
