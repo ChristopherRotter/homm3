@@ -15,6 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
+### 2026-12-02 (6) — T7b: the writer's gaps closed (`rmg/e14-t7b`, in progress)
+
+A new chat; the PC's repo was behind GitHub (#1329 merged): GitHub's taken. Staged the oracle's set (67 files and ERA's `CHANGELOG.md`, 58 sums checked). The setup's baseline ran the light gates (CI's fingerprint). The user kept T7b whole. **In progress:** W1 done (`5ff23e2`: items 1-5, 7-9 in SoD through `writer::Layout` and `write_laid_out`; no field added to `Map` or `Extras`, the default layout byte for byte the old writer); next W2 (item 6, the RoE and AB layouts), then the docs and the pull request.
+
 ### 2026-12-02 (5) — T7a: the writer read first (`rmg/e14-t7a`)
 
 A new chat; the PC's repo was behind GitHub (#1327 merged): GitHub's taken. Staged the oracle's set (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. `rmg_write_map` read whole: the decorations (classes 114-161, 165-211 by the template's own class) first; the header's colour loop (main towns, allowed towns). Field by field against `h3_map::writer`: the seven gaps stand, 8 (decorations past the edges) and 9 (an unused colour's allowed towns) new; two scratch measurements over 746 port maps. E18's rows placed (T7e). Decision 33: the decorations past the edges harmless, as read; a treasure or junction zone's town as read below position 8, refused past 7 (T7c). Full record: the log's `## T7a`.
@@ -22,7 +26,3 @@ A new chat; the PC's repo was behind GitHub (#1327 merged): GitHub's taken. Stag
 ### 2026-12-02 (4) — T6d2 and increment 6's checkpoint (`shared/e14-t6d2`, #1327)
 
 A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. The user kept T6d2 whole. `teams.rs` (RMG-WRT-004): the whole stream equal on 25 of 25 at the first run, once the rebuilt log used CR LF. The fixed sides of RMG-QUIRK-17 and -31; one worker registered the three flags (74 to 76) and re-hashed (136 replays). Decision 31: RMG-QUIRK-31's fix keeps bit 27 on every water cell (the ring is mostly water zones'); the teams' crash is RMG-QUIRK-3's. Decision 32: increment 6 closed, increment 7 cut into T7a to T7f, T7b's writer gaps `cross-lane`. Full record: the log's `## T6d2`, `## Increment 6's checkpoint`.
-
-### 2026-12-02 (3) — T6d1: step 15, the rivers (`rmg/e14-t6d1`)
-
-A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked); the setup's baseline ran the light gates (CI's fingerprint on `master`). The harness logs the cell past the generator's cells at step 15 (`xdd.c` 10., RMG-QUIRK-2); one oracle run (25 of 25, no ballast needed). One worker: `rivers.rs`, **25 of 25 to step 15 at the first run**, 0.16 s of a debug corpus pass; RMG-QUIRK-2's model `PAST`. The user classed the dry flood (RMG-QUIRK-4), the river marks (RMG-QUIRK-21's seventh item, its `strict-fixed` side here) and the left-border delta (RMG-QUIRK-2) (decision 30). Full record: the log's `## T6d1`.
