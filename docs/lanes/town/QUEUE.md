@@ -11,9 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T68b** (queued; `cross-lane`; decision 260): the Pond (TWN-PND-001, the town state v5, the view; the
-replays re-recorded where it draws; design §126).
-
 **E09 T68c** (queued; `cross-lane`; decision 260): the Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the
 adventure's towns' sea points, the adventure state v32; design §127).
 

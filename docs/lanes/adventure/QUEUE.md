@@ -61,6 +61,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
+  decision 261; **yours: a version clash to settle at merge**): the Mystic Pond's week in the town
+  record (town state hash v5) takes **game state hash v44**, which your E10 T10a2 plans too: the
+  second to merge bumps to v45 and re-records the goldens again (T68b's moved only their hash
+  lines and the `game_state_hash_version` line). In your files: `state/day.rs` (one call,
+  `town::income::draw_ponds`, after `Towns::start_week`, from the towns' stream, and the
+  `advance_day` comment), `lib.rs` (`PondDraw` re-exported, the version's line), `h3-map`'s
+  `tests/view.rs` (the oracle's `TownBuildingsView::pond`) and `tests/play.rs` (`check_towns`), the
+  143 goldens.
+
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q88; **for your planning, the
   user's choice; nothing blocks**): the original shows a path to any tile a hero can reach, the
   steps past today's points in red (the destination kept for the next days). Play asks

@@ -929,43 +929,43 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xeced8ca8de339c17",
-    "0x227f7bcf815f465a",
-    "0x473c913cfd4abc1d",
-    "0x4d20b2bd61d8494e",
-    "0x7c68a18f0071725a",
-    "0x3862b8953c24a3d4",
-    "0xf018fe0c79050013",
-    "0x183be4147a704e13",
-    "0x45a45b07d9756be0",
-    "0x52f93624dc453865",
-    "0x7b2eec58f5a4716b",
-    "0x7f9a22d3b5f44019",
-    "0x4bf9355d8258e219",
-    "0x56742a0c8221effd",
-    "0x6b2b387471aae8a8",
-    "0x19a798126ba935ff",
-    "0xdb50d439758f1b4c",
-    "0x1a2a0f3c8bb55fab",
-    "0x6179711fa3d47c74",
-    "0xdeccf8a8d665659b",
-    "0x2c05c31992b5cbb1",
-    "0x7360c79824f864dc",
-    "0x0eca414616299457",
-    "0xb0c4ca2a8840cc4e",
-    "0x93e4d37db83b88cf",
-    "0x726fbea91f046bad",
-    "0x8d913620c5bab26a",
-    "0x86b46de2be3386b5",
-    "0x53ee712cc3957a4c",
-    "0xfa327b7f45356109",
-    "0xacaa231a87204ef5",
-    "0x4b08ba38811e5f3c",
-    "0x1b43075315b87ef7",
-    "0xc7796a1623b9cf8a",
-    "0xc106c3e09b0ca82c",
-    "0xe0c6c6313bde66fc",
-    "0xb46b3c086235d253",
+    "0xdbb8e394d05903a7",
+    "0x50e2c1825f215d8e",
+    "0x80d2646f2e747d0d",
+    "0xc37fbb46ef2be6ba",
+    "0xcbee80032db16c82",
+    "0xb52681f7ed68d2fa",
+    "0xc2067b71743319eb",
+    "0x158d63e83899299b",
+    "0x9bc87805db2fdd80",
+    "0xa8fb4e0471db3759",
+    "0xf24ac91281f9e2e7",
+    "0x1f3454879557dfb5",
+    "0xa9853ea4c586df95",
+    "0x22e553d366880977",
+    "0x7e208f6c9a3ecd0c",
+    "0x56f4d1faea8122c5",
+    "0x7401f0855e71a892",
+    "0x572de6c59e533161",
+    "0x350f9a86b0839132",
+    "0x361c8866dc790d1f",
+    "0xa644c0606e386379",
+    "0x14d52560f2978824",
+    "0x79f1df4abba5e25b",
+    "0x0329e7ef029b365a",
+    "0xfde46089eb870c09",
+    "0x05d8c528475df98d",
+    "0xc18a833138007434",
+    "0xe9dfbac19f9a4b6f",
+    "0xdf982574e8d1d292",
+    "0x1effe14aec3f729f",
+    "0x959ca5dfb089279f",
+    "0xd244579fd4f5a11a",
+    "0xc51408ab4bce5b31",
+    "0xfd4872288bf2fe50",
+    "0x04843a33b850a0f0",
+    "0x20180768644ef6a4",
+    "0x323cd75530b2804f",
 ]
 
 [replay]
@@ -996,7 +996,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 43
+game_state_hash_version = 44
 adventure_state_hash_version = 31
 checkpoint_every = 25
 
@@ -1007,7 +1007,7 @@ import_version = 32
 
 [result]
 day = 61
-final_hash = "0xd1bc83f29ad3ed19"
+final_hash = "0xd7782215895e6d5d"
 
 [[players]]
 colour = 0

@@ -226,5 +226,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// T59b1, the town lane's, `cross-lane`; GAM-DEC-006 amended): a University's decision writes its
 /// place's tag before the place's fields (0: a map object's type and anchor; 1: a town's id). v43
 /// (E10 T4, design note §8): each player's defeat and days without a town after its acting flag,
-/// the game's result after the players (GAM-END-001 to -007).
-pub const GAME_STATE_HASH_VERSION: u32 = 43;
+/// the game's result after the players (GAM-END-001 to -007). v44 (E09 T68b, the town lane's,
+/// `cross-lane`): the store of towns' encoding v5, each town's Mystic Pond's week
+/// (`h3_towns::Town::pond`, TWN-PND-001; E09 design §126); the towns' stream's week draws the Ponds'
+/// after the Vortex flags.
+pub const GAME_STATE_HASH_VERSION: u32 = 44;

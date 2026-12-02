@@ -12,6 +12,12 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
+  decision 261; **for your review; nothing to act on**): **protocol v95**: the owner's
+  `wire::game::TownBuildings::pond` (`Option<Amount>`: the Mystic Pond's week, TWN-PND-001, drawn on
+  a week's first day; none before the first draw), mapped in `map/game.rs`' `town_buildings` and
+  folded from `TownChanged` as the rest of the buildings; the round-trip and fold tests carry it.
+
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q87; **for your planning; the
   user's direction, nothing blocks**): a hero's walk stopped by the player mid-way, as the
   original's (a key or a click stops it after the current step). The user's direction: the walk

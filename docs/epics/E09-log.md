@@ -7966,3 +7966,41 @@ lane's `h3-game` `state/day.rs`: `day_income`'s call and comments). **T68 in thr
   superseded, 100 % of `u32::MAX`, no record); `h3-game`'s town income tests: each player's
   Treasury on days 8 and 15 only, of its own gold (TWN-7-4's 1 734); `twn_quirk_27_…` (two red
   Treasuries 3 468, then the most gold stays the most); a neutral town's Treasury pays nobody.
+
+### T68b — the Mystic Pond (2026-12-02)
+
+One session, the user present at the start; branch `town/e09-t68b`, `cross-lane` (the adventure
+lane's `h3-game` `state/day.rs` and `lib.rs`, `h3-map`'s `tests/view.rs` and `tests/play.rs`, the
+goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
+
+- **The record** (`h3-towns`): `Town::pond` (`PondDraw`: the resource and the amount; none before
+  the first draw), `Town::with_pond`; the town state hash **v5** (each town's week after its Vortex
+  flag; the store's pin moved). `h3_towns::has_pond` (a building of role `pond` ever built: the
+  Fountain superseding it keeps it drawing) and `draw_pond` (the resource uniformly over the part's
+  `pond_resources`, then the amount within `pond_amount`, two draws: the original's two
+  `random_between`); `Towns::draw_ponds` draws every town's week in `TownId` order, neutral ones
+  too, clears every other, and writes only the changed towns.
+- **The game** (`h3-game`): `town::income::draw_ponds` from the towns' stream on a week's first day
+  right after `Towns::start_week` (before the taverns, the neutral garrisons' week and the Portals,
+  whose towns' draws follow it); `add_income` pays each owned town's week on a week's first day
+  (the Treasury's gate), so the day's income, the computer's projections and their `ResourceGained`
+  carry it; a neutral town's week is drawn and paid to nobody. The first week is empty (no draw at
+  the new game or a build). The game state hash **v44** (the store's encoding v5, as v26, v28 and
+  v38 followed the store's).
+- **The view and the wire:** `TownBuildingsView::pond` (the owner's, and an ally's visitor's
+  player's while it visits), told with the week's views; `wire::game::TownBuildings::pond`
+  (`Option<Amount>`), **protocol v95**; the round-trip and fold tests carry a week. `PondDraw`
+  re-exported by `h3-game`.
+- **The oracles:** `h3-map`'s view oracle builds the week; `check_towns` (the plans' record
+  oracle, the trap "a new field of `Town`") lets the week move only with a week's start, requires
+  every Pond town's week drawn and every other's clear after it, and the owner told.
+- **Rules:** TWN-PND-001 entered `verified` (batch TWN-7's TWN-7-5 as built). `TWN-STUB-24`'s
+  text names the Pond's part as built.
+- **Tests:** `h3-towns`' draw (every resource and amount comes up, the resource's draw first, the
+  Fountain, no Pond, no record, no parameters, one resource and equal bounds), the store's week
+  (the Pond town's two draws alone, a stale week cleared, nothing copied without a change), the
+  hash's two fields; `h3-game`'s income tests: each owned Pond's week paid on days 8 and 15 only,
+  shown to its owner alone and told; the stream in town order; a neutral town's week paid to
+  nobody; a capture's new owner sees the week's draw, paid from the next week.
+- **The goldens:** the 143 adventure goldens (140 and the three shipped maps') re-recorded from
+  their own commands: only the checkpoints, the final hash and `game_state_hash_version` moved.
