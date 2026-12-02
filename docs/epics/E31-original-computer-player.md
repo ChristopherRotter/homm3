@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a done, T3b next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a and T3b done, T3c next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -130,6 +130,14 @@ the victory town's hold and the victory values (E10 increment 2).
   town lane (AI-Q47, survey §5.3 row 10); §5.5 #81 and #82 exploit-fixes; AI-STUB-28 and -29
   (-27 is the battle lane's #1292's).
   Record: `E31-log.md` T3a.
+- **T3b** (2026-12-02): the defence recruits (`computer/defence.rs`, CPU-TWN-006: the start's and
+  the middle's defence fold, each threatened town's run on its upper bar an errand, the enemies'
+  searches kept for the threat fold after it; the start's records on the state the recruits made,
+  the last turn's record meanwhile; the middle's reserve less the day's income, its threat fold;
+  AI-STUB-12 lifted, AI-STUB-3 narrowed to the middle's rest) and the join without room
+  (`computer/armies/join.rs`, CPU-ARM-008: an open army dialog answered with the plan's merges and
+  put as moves, then its close; AI-STUB-30 the reward stacks' order); `POLICY_VERSION` 3, memory
+  encoding v8 (the passes of the start and the middle, the fold). Record: `E31-log.md` T3b.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

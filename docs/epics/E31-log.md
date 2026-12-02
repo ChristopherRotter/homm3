@@ -1246,3 +1246,51 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   bench-check: `batch-random-encounters-v1` +2.10 % (lane-only; it counts inside
   `BattleBatch::step`, which T3a does not reach): the battle lane's merges since its baseline
   (#1288's fixes, POLICY_VERSION 21), re-baselined naming that cause.
+
+## T3b — the defence recruits, the middle's start, the join without room (2026-12-02, increment 3)
+
+- **Whole, one session** (the user: a couple of small tasks or a bigger one a session; T3b small,
+  so taken without a split). A cloud clone; the PC's engine set staged at the start (the four
+  LODs, the executables, the DLLs, the sounds, `maps.tar`, `extracted.tar`, the 40 MP3s; no Wine
+  set), gone soon after. The main session read the deciding sites and built it itself.
+- **The readings** (main session): `ai_town_defence_recruit` 0x428580 read again whole (the
+  offers 0x4285E2 to 0x42862E: each of the fourteen indexes with a count above 0, its creature by
+  `town_creatures` 0x6747B4, an upgraded index its upgrade alone; the run's arguments 0x428630 to
+  0x42867D: the garrison army, morale 3, no spare, the player's resources, trades on, the
+  Alliance's flag; +0x28 cleared at 0x428667), `ai_reach_fold_towns` 0x4282B0 (the functor's
+  third method after the capture test, per town, inside each enemy's search: a later town and a
+  later search are tested on the state the earlier runs made), `ai_turn_middle` 0x428DD0's start
+  (the reserve less the day's income, at least 0, 0x428E11 to 0x428E32; both folds, 0x428E44 and
+  0x428E59, before the build loop), `ai_join_without_room` 0x52BC60 (the plan with the group free,
+  no spare, the current player's resources, trades off, the hero's morale with no arguments, the
+  Alliance's flag) and its caller `grant_rewards` at 0x4A09A8 to 0x4A09D4 (the computer tries each
+  stack's room, then its join without room, slot by slot). `ai_player_records_init` 0x4340E0
+  sets only each record's colour: a new game's records keep the last game's values, a fresh
+  process's zeros.
+- **Built** (`crates/h3-game/src/computer/`): `defence.rs` (CPU-TWN-006: `Fold`, the enemies'
+  searches and the defence fold's place, in the memory; each threatened town's run,
+  `Run::new(Site::Upper(town), offers, (alliance, 3), (false, true))`, started as an errand, its
+  offers sold by the first standing building whose recruitment sells the index); `start.rs`
+  (`reaches`, the searches once for both folds, the recruits changing nothing a search reads;
+  `threats` on them; `recorded` on the state the recruits made, `record` the tests'); `turn.rs`
+  (`Pass::Start` and `Pass::Middle`: the defence fold, then at the start the whole records and the
+  trace's start, in the middle the threats, the flag and the second pass; the middle's start
+  lowering the reserve by the day's income; the record until the start's fold ends is the last
+  turn's, an empty memory's the original's zeros with the rate's row 1: the runs' trades read and
+  write it as the original's record); `armies/join.rs` (CPU-ARM-008: `Join`, an errand answering
+  the open army dialog: per group stack in slot order the add when the army takes it, else the
+  plan's merges as moves and its put as the group's stack moved onto the slot, a swap leaving a
+  displaced stack in the group; then the dialog's close; `turn::join` before the default answer,
+  not for a mine's Leave Guards); `errand.rs` (the routine `Join`, the bar `Group`, the step
+  `CloseDialog`); `towns.rs` (`morale`, `wears_alliance` as free functions), `armies.rs`
+  (`joined`). `POLICY_VERSION` 3, memory encoding v8. `h3_sim::computer::turn_bound` counts the
+  folds' runs and the joins' moves.
+- **Stubs:** AI-STUB-12 lifted; AI-STUB-3 narrowed to the middle's rest (the build loop, the hire,
+  the weights, the shares); AI-STUB-30 new: the engine joins a reward's stacks with room before
+  the dialog, the original tries each stack's room and join in turn (the adventure lane's, the
+  giving being shared).
+- **Bench** (`computer-turns-towns-36`, lane-only): `master` 19 975 088 930 Ir (+0.12 % on its
+  baseline), the branch 13 001 312 938 (−34.9 %), same shape: the defence recruits change the
+  games (5 364 commands for 6 080, 410 battle commands for 185), so fewer heroes plan
+  (`Planner::destination` 18.8 G to 11.6 G); the folds' own searches, the middle's new, 0.27 G to
+  0.47 G (`start::reaches` 3.6 %). Re-baselined naming that cause.

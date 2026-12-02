@@ -25,12 +25,11 @@ resumes (the epic file); its tasks are cut then.
   its record `E31-log.md` T3): seven tasks by dependency, about one session each, T3a and T3b
   small enough to pair. **T3a done** (2026-12-01: the trades, the run's real purchases, the
   formation and the frame's errands, `E31-log.md` T3a; no caller yet; AI-Q47 the computer's own
-  trade lot a faithful quirk for the town lane). **Next: T3b** the defence recruits (AI-STUB-12;
-  the first caller of the run: `Run` on the upper bar with no spare, a replaced stack dismissed,
-  trades on) and the join
-  without room; T3c the build choice (its first pull request the original's building ids on the
-  town pack's buildings, harvested, `cross-lane` with the user's consent: the town and battle
-  lanes told; AI-STUB-26 lifted); T3d the hires, the allies' shares, the middle whole (AI-STUB-3
+  trade lot a faithful quirk for the town lane). **T3b done** (2026-12-02: the defence recruits
+  of the start and the middle, the middle's start, the join without room; `POLICY_VERSION` 3,
+  memory v8; `E31-log.md` T3b). **Next: T3c** the build choice (its first step, the original's
+  building ids on the town pack's buildings, done by the town lane's T66: the inbox; AI-STUB-26
+  lifted); T3d the hires, the allies' shares, the middle whole (AI-STUB-3
   lifted); T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
   artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
   Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
