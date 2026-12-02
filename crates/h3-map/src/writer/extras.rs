@@ -10,7 +10,7 @@ use super::{
     ARMY_SLOTS, Map, ObjectTemplate, Out, RoadKind, Terrain, Town, TownBuildings, WriteError,
     out_of_range, write_army, write_town,
 };
-use crate::model::Mission;
+use crate::model::{Mission, Reward};
 
 /// River kinds in map files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,14 +79,18 @@ pub struct Extras {
     pub objects: Vec<AnyObject>,
     /// The quest of a Seer's Hut (83) or a Quest Guard (215) of [`Extras::objects`], by its
     /// index there (E24 M3 T6a2b, the map client lane's additive change): written in the SoD
-    /// layout with no deadline and no texts, a seer's reward nothing; the others' left without
+    /// layout with no deadline and no texts, a seer's reward nothing (or a
+    /// [`Layout::rewards`](super::Layout::rewards)' since E14 T7b); the others' left without
     /// one. A hero's or a monster's mission names its object's identifier (an object's index
-    /// in the written list plus one: the map's placed objects, then these).
+    /// in the written list plus one: the map's placed objects, then these; or as a
+    /// [`Layout`](super::Layout) gives it, E14 T7b).
     pub quests: BTreeMap<usize, Mission>,
 }
 
 /// The classes whose bodies name a hero: a hero, a prison, a random hero, a hero placeholder.
 const HERO_CLASSES: [u32; 4] = [34, 62, 70, 214];
+/// Object class of a Seer's Hut: its quest is followed by a reward (E14 T7b).
+pub(super) const SEER_HUT_OBJECT: u32 = 83;
 /// How far past the map's side an object's position may lie (`x <= side + PAST_RIGHT`, the
 /// right edge's column being `side - 1`): a template is at most 8 tiles wide and 6 high, so one
 /// further out would have no cell on the map (its leftmost column `x - 7`, its top row `y - 5`).
@@ -225,19 +229,22 @@ pub(super) fn tile_bytes(tile: &GivenTile) -> [u8; 7] {
 /// most common body in the game's SoD maps, E24 M1 T3a): nothing optional, no message, no
 /// guards, no quest, random amounts and choices, the owner or neutral; `identifier` for a
 /// monster's and a town's. The hero classes never reach it (`validate`). A Seer's Hut's or a
-/// Quest Guard's `quest` replaces its empty one (E24 M3 T6a2b).
+/// Quest Guard's `quest` replaces its empty one (E24 M3 T6a2b); a Seer's Hut's `reward` follows
+/// its quest (E14 T7b, survey `docs/rules/surveys/E14-generator.md` §3.3.3 item 4; `None`
+/// nothing).
 pub(super) fn write_empty_body(
     out: &mut Out,
     object: &AnyObject,
     identifier: u32,
     quest: Option<&Mission>,
+    reward: Option<&Reward>,
 ) {
     let template = &object.template;
     if let Some(mission) = quest {
         write_quest(out, mission);
-        if template.class == 83 {
-            // The reward: nothing; two unused.
-            out.bytes(&[0; 3]);
+        if template.class == SEER_HUT_OBJECT {
+            write_reward(out, reward.unwrap_or(&Reward::Nothing));
+            out.bytes(&[0; 2]); // unused
         }
         return;
     }
@@ -372,6 +379,41 @@ fn write_quest(out: &mut Out, mission: &Mission) {
     }
     out.u32(u32::MAX); // no deadline
     out.bytes(&[0; 12]); // three empty texts
+}
+
+/// A Seer's Hut's reward (E14 T7b): its code and data as the reader reads them
+/// (`parse::objects`' `reward`), an artifact's and a creature's code at the format's width (the
+/// codes checked, `layout`'s `validate_reward`).
+fn write_reward(out: &mut Out, reward: &Reward) {
+    match *reward {
+        Reward::Nothing => out.u8(0),
+        Reward::Experience(points) => {
+            out.u8(1);
+            out.u32(points);
+        }
+        Reward::Mana(points) => {
+            out.u8(2);
+            out.u32(points);
+        }
+        Reward::Morale(change) => out.bytes(&[3, change.to_le_bytes()[0]]),
+        Reward::Luck(change) => out.bytes(&[4, change.to_le_bytes()[0]]),
+        Reward::Resource { resource, amount } => {
+            out.bytes(&[5, resource]);
+            out.u32(amount);
+        }
+        Reward::PrimarySkill { skill, amount } => out.bytes(&[6, skill, amount]),
+        Reward::SecondarySkill { skill, level } => out.bytes(&[7, skill, level]),
+        Reward::Artifact(artifact) => {
+            out.u8(8);
+            out.code(Some(artifact));
+        }
+        Reward::Spell(spell) => out.bytes(&[9, spell]),
+        Reward::Creatures(stack) => {
+            out.u8(10);
+            out.code(Some(stack.creature));
+            out.u16(stack.count);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -576,6 +618,60 @@ mod tests {
         let bytes = write(&golden_map()).unwrap();
         assert_eq!((bytes.len(), crc32(&bytes)), (19_514, 0x4909_679c));
         assert_eq!(write_with(&golden_map(), &Extras::default()), Ok(bytes));
+    }
+
+    /// E14 T7b: the default layout is the writer's own, byte for byte, with extras of every
+    /// kind the layout touches (a monster's and a town's identifiers, a seer's quest, a
+    /// decoration past the edges, a given tile) and in the RoE format.
+    #[test]
+    fn the_default_layout_writes_what_write_with_writes() {
+        let map = golden_map();
+        let mut town = object(1, (20, 20), template(77, 0));
+        town.owner = Some(1);
+        let mut extras = Extras {
+            tiles: vec![GivenTile {
+                level: 0,
+                tile: (1, 1),
+                terrain: Terrain::Sand,
+                picture: 3,
+                river: None,
+                road: None,
+                flags: 0,
+            }],
+            objects: vec![
+                object(0, (41, 39), template(118, 0)),
+                object(0, (22, 22), template(54, 3)),
+                town,
+                object(0, (24, 24), template(83, 0)),
+                object(0, (26, 24), template(215, 0)),
+            ],
+            quests: BTreeMap::new(),
+        };
+        extras.quests.insert(3, Mission::Artifacts(vec![7]));
+        extras.quests.insert(4, Mission::KillCreature(12));
+        let laid = super::super::write_laid_out(
+            &map,
+            &extras,
+            &super::super::Layout::default(),
+            super::super::Format::Sod,
+        );
+        assert_eq!(laid, write_with(&map, &extras));
+        assert!(laid.is_ok());
+        let mut roe = smoke_like_map();
+        if let MapObject::Hero(hero) = &mut roe.objects[0] {
+            hero.primary = None;
+        }
+        let laid = super::super::write_laid_out(
+            &roe,
+            &Extras::default(),
+            &super::super::Layout::default(),
+            super::super::Format::RoE,
+        );
+        assert_eq!(
+            laid,
+            super::super::write_in(&roe, super::super::Format::RoE)
+        );
+        assert!(laid.is_ok());
     }
 
     #[test]

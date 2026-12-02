@@ -303,30 +303,81 @@ fn main_towns(map: &Map, colour: u8) -> impl Iterator<Item = (u8, &AnyTown)> {
         })
 }
 
+/// Whether `colour` has a main town of its own on the map (an [`AnyTown`] it owns with
+/// [`AnyTown::main`]).
+pub(super) fn has_main_town(map: &Map, colour: u8) -> bool {
+    main_towns(map, colour).next().is_some()
+}
+
+/// A colour's main town as the header records it (`docs/formats/h3m.md`, "Players"): SoD's
+/// generate-hero flag and town-type byte, its entrance and level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct HeaderTown {
+    /// The generate-hero flag (SoD's byte).
+    pub(super) generates_hero: bool,
+    /// The town-type byte (SoD's).
+    pub(super) town_type: u8,
+    /// The entrance's column and row, and the level.
+    pub(super) entrance: [u8; 3],
+}
+
+/// The header's record of a main town given by its template, position and level (E14 T7b, survey
+/// `docs/rules/surveys/E14-generator.md` §3.3.3 item 7: whatever the town's owner, RMG-QUIRK-23):
+/// its entrance is the template's first visitable tile; `None` if it lies off the map of `side`.
+pub(super) fn header_town(
+    template: &ObjectTemplate,
+    (x, y): (u8, u8),
+    level: u8,
+    side: u8,
+    generates_hero: bool,
+    town_type: u8,
+) -> Option<HeaderTown> {
+    let (left, above) = entrance(template)?;
+    let column = x.checked_sub(left).filter(|&c| c < side)?;
+    let row = y.checked_sub(above).filter(|&r| r < side)?;
+    Some(HeaderTown {
+        generates_hero,
+        town_type,
+        entrance: [column, row, level],
+    })
+}
+
+/// The header's record of `colour`'s own main town, if it has one: the town's flag, the
+/// faction's subclass as the type (`0xFF` for a random town), the position of its entrance.
+fn own_main_town(map: &Map, colour: u8) -> Option<HeaderTown> {
+    let (level, town) = main_towns(map, colour).next()?;
+    let town_type = match town.template.class {
+        TOWN_OBJECT => u8::try_from(town.template.subclass).unwrap_or(u8::MAX),
+        _ => u8::MAX,
+    };
+    // Checked: the entrance is on the map.
+    let (left, above) = entrance(&town.template).unwrap_or((0, 0));
+    Some(HeaderTown {
+        generates_hero: town.main.is_some_and(|main| main.generates_hero),
+        town_type,
+        entrance: [
+            town.tile.0.saturating_sub(left),
+            town.tile.1.saturating_sub(above),
+            level,
+        ],
+    })
+}
+
 /// The header's main town of `colour` (`docs/formats/h3m.md`, "Players"): none, or the flag, SoD's
 /// generate-hero flag and town-type byte (the faction's subclass, `0xFF` for a random town), the
-/// position of its entrance.
-pub(super) fn write_main_town(out: &mut Out, map: &Map, colour: u8) {
-    let Some((level, town)) = main_towns(map, colour).next() else {
+/// position of its entrance. A `given` one (E14 T7b, [`Layout::main_towns`](super::Layout)) is
+/// written in place of the colour's own (which it then has none of, checked).
+pub(super) fn write_main_town(out: &mut Out, map: &Map, colour: u8, given: Option<&HeaderTown>) {
+    let Some(town) = given.copied().or_else(|| own_main_town(map, colour)) else {
         out.bool(false);
         return;
     };
     out.bool(true);
     if out.1 == super::Format::Sod {
-        out.bool(town.main.is_some_and(|main| main.generates_hero));
-        let town_type = match town.template.class {
-            TOWN_OBJECT => u8::try_from(town.template.subclass).unwrap_or(u8::MAX),
-            _ => u8::MAX,
-        };
-        out.u8(town_type);
+        out.bool(town.generates_hero);
+        out.u8(town.town_type);
     }
-    // Checked: the entrance is on the map.
-    let (left, above) = entrance(&town.template).unwrap_or((0, 0));
-    out.bytes(&[
-        town.tile.0.saturating_sub(left),
-        town.tile.1.saturating_sub(above),
-        level,
-    ]);
+    out.bytes(&town.entrance);
 }
 
 /// A town's body (`docs/formats/h3m.md`, classes 77 and 98): the name, the garrison, the

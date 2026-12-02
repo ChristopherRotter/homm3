@@ -70,9 +70,16 @@
 //! any kind ([`AnyTown`]: random towns with their alignments, a player's main town in the header,
 //! a name, random garrison stacks) and random heroes ([`RandomHero`]); since E09 T19a (design
 //! note §32) a town's events ([`TownEvent`]).
+//!
+//! Since E14 T7b (the rmg lane's `cross-lane` change, survey
+//! `docs/rules/surveys/E14-generator.md` §3.3.3) [`write_laid_out`] writes a map as the original
+//! random map generator lays it out ([`Layout`]): one object list in the given order with the
+//! given identifiers, the template table as given, a Seer's Hut's reward, the banned artifacts as
+//! a set, a colour's main town whatever its owner and an unused colour's allowed towns.
 
 mod economy;
 mod extras;
+mod layout;
 mod rewards;
 mod town;
 
@@ -86,6 +93,7 @@ pub use economy::{
     VERTICAL_GARRISON_OBJECT,
 };
 pub use extras::{AnyObject, Extras, GivenTile, RiverKind};
+pub use layout::{GivenMainTown, Layout, ObjectRef, Slot};
 pub use rewards::{
     ARTIFACT_OBJECT, EVENT_OBJECT, Event, Message, PANDORA_OBJECT, RANDOM_ARTIFACT_OBJECTS,
     RewardBody, RewardObject, SCROLL_OBJECT, SHRINE_OBJECTS, SIGN_OBJECTS, SPELL_COUNT, Treasure,
@@ -947,9 +955,33 @@ pub fn write_with(map: &Map, extras: &Extras) -> Result<Vec<u8>, WriteError> {
 }
 
 fn write_all(map: &Map, extras: &Extras, format: Format) -> Result<Vec<u8>, WriteError> {
+    write_laid_out(map, extras, &Layout::default(), format)
+}
+
+/// Writes `map` with `extras` as an uncompressed map in `format`, laid out as `layout` says (E14
+/// T7b, survey `docs/rules/surveys/E14-generator.md` §3.3.3): the objects in its order with its
+/// identifiers, its template table, its Seer's Huts' rewards, its banned artifacts, its main
+/// towns and its unused colours' allowed towns. With [`Layout::default`] the bytes are
+/// [`write_with`]'s (in [`Format::Sod`]) and [`write_in`]'s (without extras).
+///
+/// # Errors
+/// As [`write_with`] and [`write_in`]; also an object list that does not name every placed and
+/// extra object exactly once, an object whose template is in no entry of a given table, a reward
+/// of an object without a quest or not a Seer's Hut, or with a code the format cannot hold, a
+/// banned artifact past the format's count or a set given with [`Map::banned_artifacts`], a main
+/// town for a colour nobody plays or with a main town of its own, of an object not a town or
+/// with its entrance off the map, an unused colour's allowed towns for a colour that plays; in
+/// [`Format::RoE`] also an extra object, a banned artifact and allowed towns past eight factions.
+pub fn write_laid_out(
+    map: &Map,
+    extras: &Extras,
+    layout: &Layout,
+    format: Format,
+) -> Result<Vec<u8>, WriteError> {
     let codes = Codes::of(format);
     validate(map, &codes)?;
     extras::validate(map, extras)?;
+    let plan = layout::plan(map, extras, layout, &codes)?;
     let sod = format == Format::Sod;
     let mut out = Out(Vec::new(), format);
     out.u32(format.version().code());
@@ -963,7 +995,11 @@ fn write_all(map: &Map, extras: &Extras, format: Format) -> Result<Vec<u8>, Writ
         out.u8(map.level_limit);
     }
     for (colour, player) in map.players.iter().enumerate() {
-        write_player(&mut out, map, colour, player.as_ref())?;
+        let given = PlayerLayout {
+            main_town: plan.main_towns[colour].as_ref(),
+            unused_towns: layout.unused_towns[colour],
+        };
+        write_colour(&mut out, map, colour, player.as_ref(), given)?;
     }
     out.u8(0xff); // victory: standard
     out.u8(0xff); // loss: standard
@@ -983,8 +1019,13 @@ fn write_all(map: &Map, extras: &Extras, format: Format) -> Result<Vec<u8>, Writ
     }
     out.bytes(&[0; 31]); // map options (unused)
     if sod {
-        let mut banned = DEFAULT_BANNED_ARTIFACTS;
-        for &code in &map.banned_artifacts {
+        // A given set replaces the editor's default (the map's own are then none, checked).
+        let mut banned = match layout.banned_artifacts {
+            None => DEFAULT_BANNED_ARTIFACTS,
+            Some(_) => [0; DEFAULT_BANNED_ARTIFACTS.len()],
+        };
+        let given = layout.banned_artifacts.iter().flatten();
+        for &code in map.banned_artifacts.iter().chain(given) {
             banned[usize::from(code / 8)] |= 1 << (code % 8);
         }
         out.bytes(&banned);
@@ -1015,51 +1056,57 @@ fn write_all(map: &Map, extras: &Extras, format: Format) -> Result<Vec<u8>, Writ
         };
         write_terrain(&mut out, map.size, &below);
     }
-    let templates = templates(map, extras);
-    out.u32(len32(templates.len()));
-    for template in &templates {
+    out.u32(len32(plan.templates.len()));
+    for template in plan.templates.iter() {
         template.write(&mut out)?;
     }
-    let placed = map.placed().count();
-    out.u32(len32(placed + extras.objects.len()));
-    for (index, (level, object)) in map.placed().enumerate() {
-        let template = object_template(object);
-        let template_index = templates.iter().position(|t| *t == template).unwrap_or(0);
-        let (x, y) = position(object);
-        out.bytes(&[x, y, level]);
-        out.u32(len32(template_index));
-        out.bytes(&[0; 5]);
-        let identifier = len32(index).saturating_add(1);
-        match object {
-            MapObject::Hero(hero) => write_hero(&mut out, hero, identifier)?,
-            MapObject::Monster(monster) => write_monster(&mut out, monster, identifier)?,
-            MapObject::Pile(pile) => write_pile(&mut out, pile)?,
-            MapObject::Ground(_) | MapObject::Plain(_) => {} // no body
-            MapObject::Town(town) => write_town(&mut out, town, identifier),
-            MapObject::AnyTown(town) => town::write_body(&mut out, town, identifier)?,
-            MapObject::RandomHero(hero) => town::write_hero(&mut out, hero, identifier)?,
-            MapObject::Reward(reward) => rewards::write_body(&mut out, &reward.body)?,
-            MapObject::Owned(owned) => economy::write_body(&mut out, owned.body),
-            MapObject::Prison(prison) => {
-                let prisoner = Hero {
-                    owner: NO_OWNER,
-                    ..prison.prisoner.clone()
-                };
-                write_hero(&mut out, &prisoner, identifier)?;
+    out.u32(len32(plan.objects.len()));
+    for entry in &plan.objects {
+        let identifier = entry.identifier;
+        match entry.object {
+            layout::Written::Placed(level, object) => {
+                let (x, y) = position(object);
+                out.bytes(&[x, y, level]);
+                out.u32(entry.template);
+                out.bytes(&[0; 5]);
+                write_placed(&mut out, object, identifier)?;
+            }
+            layout::Written::Extra(index, object) => {
+                let (x, y) = object.tile;
+                out.bytes(&[x, y, object.level]);
+                out.u32(entry.template);
+                out.bytes(&[0; 5]);
+                let quest = extras.quests.get(&index);
+                let reward = layout.rewards.get(&index);
+                extras::write_empty_body(&mut out, object, identifier, quest, reward);
             }
         }
     }
-    for (index, object) in extras.objects.iter().enumerate() {
-        let template_index = templates.iter().position(|t| *t == object.template);
-        let (x, y) = object.tile;
-        out.bytes(&[x, y, object.level]);
-        out.u32(len32(template_index.unwrap_or(0)));
-        out.bytes(&[0; 5]);
-        let identifier = len32(placed + index).saturating_add(1);
-        extras::write_empty_body(&mut out, object, identifier, extras.quests.get(&index));
-    }
     economy::write_events(&mut out, &map.events)?;
     Ok(out.0)
+}
+
+/// A placed object's body; `identifier` where it has one.
+fn write_placed(out: &mut Out, object: &MapObject, identifier: u32) -> Result<(), WriteError> {
+    match object {
+        MapObject::Hero(hero) => write_hero(out, hero, identifier)?,
+        MapObject::Monster(monster) => write_monster(out, monster, identifier)?,
+        MapObject::Pile(pile) => write_pile(out, pile)?,
+        MapObject::Ground(_) | MapObject::Plain(_) => {} // no body
+        MapObject::Town(town) => write_town(out, town, identifier),
+        MapObject::AnyTown(town) => town::write_body(out, town, identifier)?,
+        MapObject::RandomHero(hero) => town::write_hero(out, hero, identifier)?,
+        MapObject::Reward(reward) => rewards::write_body(out, &reward.body)?,
+        MapObject::Owned(owned) => economy::write_body(out, owned.body),
+        MapObject::Prison(prison) => {
+            let prisoner = Hero {
+                owner: NO_OWNER,
+                ..prison.prisoner.clone()
+            };
+            write_hero(out, &prisoner, identifier)?;
+        }
+    }
+    Ok(())
 }
 
 /// Wraps `data` in a gzip stream (RFC 1952), the way the game stores maps.
@@ -1308,20 +1355,45 @@ fn validate_town(map: &Map, town: &Town, codes: &Codes) -> Result<(), WriteError
     town::validate(map, &AnyTown::from(town), codes)
 }
 
+/// A colour's header record as the writer's own layout writes it.
+#[cfg(test)]
 fn write_player(
     out: &mut Out,
     map: &Map,
     colour: usize,
     player: Option<&Player>,
 ) -> Result<(), WriteError> {
+    write_colour(out, map, colour, player, PlayerLayout::default())
+}
+
+/// What a [`Layout`] gives a colour's header record (E14 T7b): its main town and, for a colour
+/// nobody plays, its allowed towns (checked).
+#[derive(Default, Clone, Copy)]
+struct PlayerLayout<'a> {
+    /// The main town in place of the colour's own.
+    main_town: Option<&'a town::HeaderTown>,
+    /// The allowed towns of a colour nobody plays.
+    unused_towns: u16,
+}
+
+/// A colour's header record.
+fn write_colour(
+    out: &mut Out,
+    map: &Map,
+    colour: usize,
+    player: Option<&Player>,
+    given: PlayerLayout<'_>,
+) -> Result<(), WriteError> {
     let sod = out.1 == Format::Sod;
     let Some(player) = player else {
         // Nobody plays this colour: the game skips 13 bytes (RoE: 6); the editor writes the
-        // fields of an empty player there (no town, no main hero).
+        // fields of an empty player there (no town, no main hero), the generator its allowed
+        // towns where they are for a player (E14 T7b; RoE's one byte, checked).
+        let [low, high] = given.unused_towns.to_le_bytes();
         if sod {
-            out.bytes(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0, 0, 0, 0, 0]);
+            out.bytes(&[0, 0, 0, 0, low, high, 0, 0, 0, 0xff, 0, 0, 0, 0, 0]);
         } else {
-            out.bytes(&[0, 0, 0, 0, 0, 0, 0, 0xff]);
+            out.bytes(&[0, 0, 0, low, 0, 0, 0, 0xff]);
         }
         return Ok(());
     };
@@ -1336,7 +1408,8 @@ fn write_player(
         out.u8(player.towns.to_le_bytes()[0]);
     }
     out.bool(false); // town not random
-    town::write_main_town(out, map, u8::try_from(colour).unwrap_or(u8::MAX));
+    let colour_code = u8::try_from(colour).unwrap_or(u8::MAX);
+    town::write_main_town(out, map, colour_code, given.main_town);
     let heroes: Vec<u8> = map
         .placed()
         .filter_map(|(_, object)| match object {
