@@ -1209,7 +1209,11 @@ fn enters_teleporter(game: &GameState, rules: &GameRuleset, command: &GameComman
 /// gains and payments it is told, which are its own. Its open decision and its purchases change
 /// only as its offers' events say: an offer it is told opened is its decision, an answer closes it,
 /// an accepted Cartographer's adds the type to its purchases (E08 T14b); a level-up it is told
-/// opened is its decision, and the level it is told it gained closes it (E08 T30); a reveal it is
+/// opened is its decision, and the level it is told it gained closes it (E08 T30); (E09 T67c) one
+/// told opened while a decision shows waits in `later`, the viewer's queue that outlives the
+/// command (GAM-DEC-002: after its open ones), and shows once the decisions before it closed, unless
+/// the closed level-up's hero's next took its place (a build's two visitors' levels, TWN-ONC-001);
+/// a reveal it is
 /// told explores at least that many more tiles; its keys change only by the keys it is told it
 /// gained (T15a); its heroes' details only by the changes it is told, each of a hero it saw as its
 /// own (T19a2a). Its planes change only by its own command (`own`), and its explored tiles grow at
@@ -1299,7 +1303,7 @@ fn own_view(view: &GameObservation, hero: HeroId) -> Option<&OwnHeroView> {
 fn check_told(
     viewer: PlayerId,
     (before, after): (&GameObservation, &GameObservation),
-    told: &[GameEvent],
+    (told, later): (&[GameEvent], &mut Vec<LevelUpView>),
     own: bool,
 ) -> Result<(), TestCaseError> {
     let mut day = before.day;
@@ -1601,14 +1605,18 @@ fn check_told(
                 offers,
             } => {
                 prop_assert_eq!(player, viewer);
-                prop_assert!(decision.is_none());
                 let view = LevelUpView {
                     hero,
                     level,
                     primary,
                     offers,
                 };
-                decision = Some(Open::LevelUp(view));
+                // E09 T67c: behind a shown decision it waits (a build's garrison hero's, then its
+                // visitor's; TWN-ONC-001), the closed level-up's next taking its place first.
+                match decision {
+                    Some(_) => later.push(view),
+                    None => decision = Some(Open::LevelUp(view)),
+                }
             }
             GameEvent::BattleStarted { seen_by, .. } => {
                 prop_assert_eq!(seen_by, alone);
@@ -2483,6 +2491,7 @@ fn check_told(
             GameEvent::PlayerDefeated { player, .. } => {
                 if player == viewer {
                     decision = None;
+                    later.clear();
                     today.clear();
                 }
             }
@@ -2492,6 +2501,7 @@ fn check_told(
                 acting.iter_mut().for_each(|acts| *acts = false);
                 started = false;
                 decision = None;
+                later.clear();
                 today.clear();
             }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
@@ -2647,6 +2657,10 @@ fn check_told(
     }
     prop_assert_eq!(&after.treasury, &treasury);
     prop_assert_eq!(&after.events_today, &today);
+    // E09 T67c: the first waiting level-up shows once the decisions before it closed.
+    if decision.is_none() && !later.is_empty() {
+        decision = Some(Open::LevelUp(later.remove(0)));
+    }
     prop_assert_eq!(after.decision.as_ref().map(named), decision);
     prop_assert_eq!(&after.adventure.bought, &bought);
     prop_assert_eq!(after.adventure.keys, keys);
@@ -4062,6 +4076,8 @@ proptest! {
             .iter()
             .map(|&p| observe(&state, rules, Viewer::Player(p)))
             .collect();
+        // E09 T67c: each viewer's level-ups waiting behind its shown decision ([`check_told`]).
+        let mut later = vec![Vec::new(); players.len()];
         for (&player, view) in players.iter().zip(&views) {
             check_hire_sources(&state, rules, player, view, &[])?;
             check_town_views(&state, rules, player, view)?;
@@ -4072,11 +4088,11 @@ proptest! {
             let (actor, command) = resolve(&state, rules, &legal, step);
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command, &mut events);
-            for (&player, view) in players.iter().zip(&mut views) {
+            for ((&player, view), later) in players.iter().zip(&mut views).zip(&mut later) {
                 let after = observe(&state, rules, Viewer::Player(player));
                 let own = Actor::Player(player) == actor && result.is_ok();
                 let told = told(&events, player);
-                check_told(player, (view, &after), &told, own)?;
+                check_told(player, (view, &after), (&told, later), own)?;
                 // E08 T96b1: the dwellings and the camps, to every player.
                 check_hire_sources(&state, rules, player, &after, &told)?;
                 // E09 T9b2a: the towns, to every player.
@@ -4210,6 +4226,8 @@ fn town_views_move_as_the_events_say() {
             .iter()
             .map(|&p| observe(&state, rules, Viewer::Player(p)))
             .collect();
+        // E09 T67c: each viewer's level-ups waiting behind its shown decision ([`check_told`]).
+        let mut later = vec![Vec::new(); players.len()];
         for (&player, view) in players.iter().zip(&views) {
             check_town_views(&state, rules, player, view).unwrap();
         }
@@ -4218,11 +4236,11 @@ fn town_views_move_as_the_events_say() {
             let (actor, command) = resolve(&state, rules, &legal, step);
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command, &mut events);
-            for (&player, view) in players.iter().zip(&mut views) {
+            for ((&player, view), later) in players.iter().zip(&mut views).zip(&mut later) {
                 let after = observe(&state, rules, Viewer::Player(player));
                 let own = Actor::Player(player) == actor && result.is_ok();
                 let told = told(&events, player);
-                check_told(player, (view, &after), &told, own).unwrap();
+                check_told(player, (view, &after), (&told, later), own).unwrap();
                 check_town_views(&state, rules, player, &after).unwrap();
                 met.count(player, (view, &after), &told);
                 *view = after;
@@ -5143,6 +5161,8 @@ fn boat_visits_are_told_as_they_happen() {
             .iter()
             .map(|&p| observe(&state, rules, Viewer::Player(p)))
             .collect();
+        // E09 T67c: each viewer's level-ups waiting behind its shown decision ([`check_told`]).
+        let mut later = vec![Vec::new(); players.len()];
         for (&player, view) in players.iter().zip(&views) {
             check_hire_sources(&state, rules, player, view, &[]).unwrap();
             check_town_views(&state, rules, player, view).unwrap();
@@ -5155,11 +5175,11 @@ fn boat_visits_are_told_as_they_happen() {
             let (actor, command) = resolve(&state, rules, &legal, step);
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command, &mut events);
-            for (&player, view) in players.iter().zip(&mut views) {
+            for ((&player, view), later) in players.iter().zip(&mut views).zip(&mut later) {
                 let after = observe(&state, rules, Viewer::Player(player));
                 let own = Actor::Player(player) == actor && result.is_ok();
                 let told = told(&events, player);
-                check_told(player, (view, &after), &told, own).unwrap();
+                check_told(player, (view, &after), (&told, later), own).unwrap();
                 check_hire_sources(&state, rules, player, &after, &told).unwrap();
                 check_town_views(&state, rules, player, &after).unwrap();
                 *view = after;

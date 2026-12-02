@@ -166,6 +166,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   Stables points, `stabled`, and its level-up opened by the Academy's experience), `check_timed`
   (a town event's build's gains modelled after its learning, the levels left out) and `view.rs`'
   `check_hired` (the hired hero's gains and levels folded). A new visit gain is taught to all three.
+  One command can open **two level-ups of one player** (a build's garrison hero's, then its
+  visitor's; E09 T67c, found by CI by chance): the engine queues the second (GAM-DEC-002) and shows
+  the first, so `check_told` keeps each viewer's waiting ones across commands (`later`) and
+  `check_progression` passes a pending level behind the shown one.
 
 - **A plan's town has no `KINDS` entry** (E09 T9b1): `towns_laid_out` lays the plan's towns
   (`TownPlan`) out after every other object but the boats, each with a template appended after

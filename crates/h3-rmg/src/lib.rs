@@ -67,6 +67,7 @@ mod part;
 mod partition;
 mod pile;
 mod plan;
+mod rivers;
 mod roads;
 mod rock;
 mod settings;
@@ -128,6 +129,7 @@ pub use plan::{
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
     SITE_ZONE_OBJECT_CELL,
 };
+pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{
     COLOURS, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES, Water,

@@ -466,7 +466,8 @@ fn the_views_write_their_bits() {
 // covers: RMG-RDR-011, RMG-RDR-012
 /// The river view's slot 1 with a type marks the cell's 3 × 3 with bit 31 and clears bit 30 on
 /// its 5 × 5's cells without a river, clipped to the map; a river cell whose picture is kept
-/// (slot 2 alone) marks nothing.
+/// (slot 2 alone) marks nothing as read, and is marked with the cosmetic flag off
+/// (RMG-QUIRK-21's seventh item).
 #[test]
 fn the_river_view_marks_its_surroundings() {
     let mut cells = dirt(7);
@@ -514,6 +515,38 @@ fn the_river_view_marks_its_surroundings() {
     assert!(cells.cells().iter().all(|c| c.tile_data & RIVER_BAND == 0));
     assert_eq!(cells.get(2, 2, 0).unwrap().tile_data & RIVER, RIVER);
     assert_eq!(cells.get(2, 1, 0).unwrap().tile_data & RIVER_END, RIVER_END);
+    // The same with the cosmetic flag off (RMG-QUIRK-21's seventh item): still nothing drawn,
+    // but the cell visited is marked: bit 31 on its 3 × 3, bit 30 cleared above it.
+    for c in cells.cells_mut() {
+        c.tile &= !(0xFFF << 14);
+        c.tile_data = 0;
+    }
+    for [x, y] in course {
+        Layer::River.write_kind(&mut cells, [x, y, 0], 1);
+    }
+    let mut log = Log::default();
+    let mut stream = Stream::new(6, &mut log);
+    let mut b = brush(&mut cells, &mut stream, Layer::River, 1, false);
+    for [x, y] in course {
+        b.fit([x, y]);
+    }
+    for c in cells.cells_mut() {
+        c.tile_data &= !RIVER_BAND;
+    }
+    cells.clamped_mut(2, 1, 0).tile_data |= RIVER_END;
+    let mut log = Log::default();
+    let mut stream = Stream::new(6, &mut log);
+    let _ = Stroke::new(&mut cells, &mut stream, Layer::River, 1, [2, 2, 0], false);
+    assert!(log.draws.is_empty());
+    assert_fitted(&cells, Layer::River);
+    for y in 0..7 {
+        for x in 0..7 {
+            let band = (1..4).contains(&x) && (1..4).contains(&y);
+            let d = cells.get(x, y, 0).unwrap().tile_data;
+            assert_eq!(d & RIVER_BAND != 0, band, "({x}, {y})");
+        }
+    }
+    assert_eq!(cells.get(2, 1, 0).unwrap().tile_data & RIVER_END, 0);
 }
 
 // covers: RMG-RDR-010

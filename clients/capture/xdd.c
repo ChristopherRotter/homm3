@@ -158,7 +158,9 @@
       bytes the constructor reads uninitialised (RMG-QUIRK-1) among them; after each step k
       that ran, beside its dump, "generators <k> <n>" and per zone generator of the generator's
       +0x10E0 in order its words +0x4 to +0x2C as signed numbers (town types +4 and +8, terrain,
-      x, y, z, size, the box; E14 T3c); last "end".
+      x, y, z, size, the box; E14 T3c); at step 15's first call "past 15 <n> <bytes>": the n
+      (0x30, fewer where its region ends) bytes just past the cells in hex, the cell the delta
+      sites' x bound reads (RMG-QUIRK-2, E14 T6d1); last "end".
       The ack's eighteenth field counts the hooks placed (22 with H3RMG).
   11. HotA under Wine (E34 M1 T1c; the runbook, "HotA"): in h3hota.exe only (the main module's
       file name), with or without H3CLOCK, before anything else. HotA.dll restores a patched code
@@ -1585,6 +1587,24 @@ static void rmg_hex(FILE *f, const BYTE *p, size_t n)
         fprintf(f, "%02X", p[i]);
 }
 
+/* The 0x30 bytes just past the generator's cells (the header's 10., E14 T6d1): the cell that
+   rmg_river_delta_site_mark's x bound reads at the last level's last cell (RMG-QUIRK-2), as
+   memory holds it at step 15's first call; fewer when its region ends first. */
+static void rmg_past(int step)
+{
+    BYTE *map = rmg_gen + 0xC;
+    BYTE *cells = *(BYTE **)(map + 8);
+    long width = *(long *)(map + 0xC), height = *(long *)(map + 0x10);
+    long levels = *(long *)(map + 0x14);
+    const BYTE *past = cells ? cells + 0x30 * width * height * levels : NULL;
+    unsigned long n = readable(past);
+    if (n > 0x30)
+        n = 0x30;
+    fprintf(rmg_memory, "past %d %lu ", step, n);
+    rmg_hex(rmg_memory, past, n);
+    fputc('\n', rmg_memory);
+}
+
 /* The zone generators after step `step` (the header's 10.): their words +0x4 to +0x2C. */
 static void rmg_generators(int step)
 {
@@ -1658,8 +1678,11 @@ __attribute__((used)) DWORD __cdecl rmg_pre(DWORD back, DWORD ecx, DWORD *args)
         rmg_step = h->what;
         fprintf(rmg_log, "step %d\n", rmg_step);
         fflush(rmg_log);
-        if (rmg_memory)
+        if (rmg_memory) {
             fprintf(rmg_memory, "cw %d %04X\n", rmg_step, rmg_control_word());
+            if (rmg_step == 15)
+                rmg_past(rmg_step);
+        }
     }
     return h->target;
 }
