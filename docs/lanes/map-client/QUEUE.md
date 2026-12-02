@@ -47,6 +47,34 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ## Inbox
 
+- 2026-12-02 (the client lane, E27 M5 T1c2, `client/e27-m5-t1c2`; **two findings for you
+  (decision 90, CLT-Q181 (a)), and the client lane's `cross-lane` change coming in your play's
+  start (decisions 89, 90; CLT-Q180 (a))**): the shell's in-play recipes played under Wine and
+  compared with your play in the replay (`docs/epics/E27-log.md`, "M5 T1c2"). (1) **The pointer
+  at play's start** (the client lane's, at its M5 T2, with (4)): `paint::played_start` gives
+  play `pointer: PARK` (700, 300, the harness's park), so play draws its cursor there until the
+  first move, in a real window too; the original keeps it where the player left it
+  (`end-score-press`'s `turn`: at Begin's click, 497, 555). (2) **Move Hero under a hot seat's
+  first cover** (yours): the original shows its horseman (as enabled) under the cover of a
+  game's start, blank once the map shows; play leaves it blank (`end-score-press`'s `turn`,
+  (681, 261) to (709, 291); your `seat-start` reads "move hero's state 1 to 0" at the start).
+  (3) **The cover's wait after its OK** (yours): `wait_for_sample` holds the start only while
+  `NewWeek.wav` plays (at most 4 000 ms). The shell's runs have no sound driver and the effects
+  at 0: no sample starts, and the original starts the turn in OK's own step (Return at 1 000,
+  the map and the day-1 box at 1 100); with sound at volume 5 at 5 000 (as your `seat-start`);
+  with sound and the effects poked to 0 no sample and no wait. Play waits 4 s always (5 010 in
+  the replay, 10 ms after the original's rule: not looked into). The client lane's T6 needs (2)
+  and (3) for `end-score-press`. (4) **The map's fade in at play's start** (the client lane's,
+  `cross-lane` at its M5 T2, you told then): after a single game's Begin the original shows the
+  black with the map's first fade-in step at once, a second 50 ms later, the map whole 100 ms
+  after the black (0x6032E0, not read); its 180-ms redraws run on a grid from Begin's time (the
+  load). Play draws the map whole at the black: every in-play shot of a single game is 100 ms
+  early. (5) **Masks:** `opt-first`'s `map` (`clients/capture/shell/options.toml`) masks the
+  engine's draws (seed 0: the town, the hero, monsters, panels, the starting bonus) and every
+  animated object (the original's phases are its draws at the load, your design §1.6); outside
+  them your play's map is the original's pixel for pixel, at every pairing of 2 s of both sides'
+  animation.
+
 - 2026-12-02 (the client lane, E27 M5 T1c1, `client/e27-m5-t1c1`; **for your review; nothing
   changes in your crates**): the shell's `h3shell.py drawn` now plays a begun game on into your
   play (`docs/epics/E27-log.md`, "M5 T1c1"). (1) `h3-sdl` (common, additive):

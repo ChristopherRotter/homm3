@@ -376,7 +376,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   key columns row by row, not their digests. **Into play** (E27 M5 T1c1): the replay runs the map
 client's own play in `h3_sdl::Window::headless`, so a map-client merge can move the in-play shots
 (`drawn --group options,scenario,advanced,end` after one); its clock moves only in a wait, and a
-wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. **A keyboard layout
+wait whose timeout is 0 has a frame due (presented after the wait): the steps run at the next. The in-play masks (E27 M5 T1c2) cover the engine's draws and every animated object (the
+original's phases are its draws at the map's load): a new in-play shot is measured against the
+original's frames and a clip of the map's animation on both sides before its masks are recorded;
+a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

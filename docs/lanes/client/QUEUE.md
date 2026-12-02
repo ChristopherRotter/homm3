@@ -8,28 +8,24 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin calling play done
 2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
 CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
-86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
+decisions 89, 90): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T1c2, the comparisons measured** (decisions 84, 87). **Scope:** the recipes that reach
-  play (`options`, the scenario group's saves, `end-score-press`) run under Wine with their
-  frames (`h3shell.py run --group …`, the runbook), play's in-play shots compared pixel by pixel
-  with the original's: whole frames where play's map is the original's, a mask recorded per shot
-  where it cannot be (the engine's draws, the map's start), the kept digests recorded again, a
-  question for any difference beyond the expected (found at T1c1: `opt-first`'s `map` at t600
-  against the original's t700, its `until:adventure` matching 100 ms later: the map's fade in at
-  play's start?; the first box passed over, `MCL-STUB-8`, decision 88). **Acceptance:** `drawn`
-  lists the `options` group's `map` shot as recorded or masked, each mask recorded; the inbox's
-  map-client notes (E24 M5 T6c, T6d) read and placed; the map-client lane told. **Builds on:**
-  T1c1 (`h3_client::replay_play`, `h3_sdl::Window::headless`; `E27-log.md`, "M5 T1c1").
-  **Depends on:** nothing. **Status:** ready.
-- **M5 T2, the system options dialog** (§4.1, §4.2, §4.5, §4.7; CLT-Q102). **Acceptance:** exact
+- **M5 T2, play's start, then the system options dialog** (decisions 89, 90; §4.1, §4.2, §4.5,
+  §4.7; CLT-Q102). **Scope:** first, `cross-lane` in `h3-map-client` (the label; the map-client
+  lane's inbox told): play fades a single game's map in after the black as the original (two
+  50-ms steps, whole 100 ms after it; its 180-ms redraws on a grid from Begin's time) and takes the
+  window's pointer at its start (not `paint::PARK`); `opt-first`'s `map` then exact at t700 under
+  its masks (`E27-log.md`, "M5 T1c2"). Then the dialog; its shots mask what the map shows around
+  the dialog as `opt-first`'s `map` does (its boxes outside the dialog). **Acceptance:** exact
   against `opt-first`, `opt-rows`, `opt-bars`; the settings in `settings.toml`, handed to play
-  (`drawn` hands the recipe's registry to the viewer's settings: T1c1 starts play with a first
-  run's). **Depends on:** T1c2. **Status:** waiting (T1c2).
+  (`drawn` hands the recipe's registry to the viewer's settings, the run's effects at 0 unless a
+  poke sets them: T1c1 starts play with a first run's). **Depends on:** nothing. **Status:**
+  ready.
 - **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
   **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
   dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
@@ -45,6 +41,9 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   2026-12-01). **Acceptance:**
   exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`,
   `end-week`, `end-lost-week`, `end-lost-skip`; the score `CLT-STUB-16` until E10 increment 2.
+  The hot seats' in-play shots (`end-score-press`'s `turn`, `message`) need the map-client
+  lane's two fixes (decision 90, its inbox 2026-12-02: Move Hero under the first cover, the
+  cover's wait only while its sample plays), then masks as `opt-first`'s `map`'s.
   **Depends on:** T5. **Status:** waiting (T5).
 - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
   every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows
