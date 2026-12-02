@@ -28,7 +28,8 @@ own crate the client lane's, first: its inbox): T7a (the game headless by a scri
 user; the game re-made with every dwelling's offer declined) done 2026-12-01 (`MCL-STUB-17`, `-18`
 since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done 2026-12-02
 (`MCL-STUB-19` to `-23` since T8); its checkpoint 2026-12-02 cut T9 into T9a to T9c; T9a (kept
-whole by the user, a monster's word folded in) done 2026-12-02.
+whole by the user, a monster's word folded in) done 2026-12-02; T9b (kept whole in one pull request
+by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` since T9b).
 
 ### E24 M5 T8 — M5's closure
 
@@ -45,63 +46,19 @@ whole by the user, a monster's word folded in) done 2026-12-02.
   checkpoint** 2026-12-02 (the log's "M5 T8's checkpoint"): the kit in the user's
   `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
   hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
-  **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted). **Next:** T9b,
-  T9c; M5 archived after T9 and a second hand test of its fixes (one kit after T9c, the user).
-
-### E24 M5 T9b — the hand-over, the sounds and the review's changes (the user's group B)
-
-- **Scope:** the hand test's notes (`m5-notes.txt`, parts 1, 4, 5), each read in the original
-  where the reading is missing: after the hand-over box's OK the map stays covered until the new
-  week's sound ends (the original starts the turn at once: design §5.31's wait for the cover's
-  sound); the new week's sound played twice, and again when the selection switches between hero
-  and town; the step sound looping while a box at a walk's end is open (a chest), the chest's
-  sound; System Options stopping the music at once (the client lane's dialog or play's); a
-  single scenario's first day without the new day's or week's sound, and whether the original
-  lowers the music under it; the Move Reminder asked with no points left (`next_hero`'s
-  `movable`). From the review list (the user, 2026-12-02): `MCL-STUB-19` lifted (a defending
-  human's level-up after a two humans' battle asked of that human); Auto Combat's fallback for a
-  refused choice Defend, never a retreat or a surrender (the original has no such case).
-- **With it:** the inbox's note from the client lane (2026-12-02, E27 M5 T1c2), its (2) Move Hero
-  under a hot seat's first cover and (3) the cover's wait after its OK (`wait_for_sample` holds
-  4 s with no sample playing; the original starts the turn in the OK's step): the same code.
-- **Depends on:** T9a (done 2026-12-02). **Status:** queued.
+  **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted); T9b **done**
+  2026-12-03 (the log's "M5 T9b", design §5.42: `MCL-STUB-19` lifted). **Next:** T9c; M5 archived
+  after T9 and a second hand test of its fixes (one kit after T9c, the user).
 
 ### E24 M5 T9c — the map's facts left (the user's group C)
 
 - **Scope:** `MCL-STUB-17` (the Idol of Fortune's and the like's boxes; the user saw nothing at
   an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red path past
   today's reach to the adventure lane (MCL-Q88).
-- **Depends on:** T9b. **Status:** queued.
+- **Depends on:** T9b (done 2026-12-03). **Status:** queued.
 
 ## Inbox
 
-- 2026-12-02 (the client lane, E27 M5 T1c2, `client/e27-m5-t1c2`; **two findings for you
-  (decision 90, CLT-Q181 (a)), and the client lane's `cross-lane` change coming in your play's
-  start (decisions 89, 90; CLT-Q180 (a))**): the shell's in-play recipes played under Wine and
-  compared with your play in the replay (`docs/epics/E27-log.md`, "M5 T1c2"). (1) **The pointer
-  at play's start** (the client lane's, at its M5 T2, with (4)): `paint::played_start` gives
-  play `pointer: PARK` (700, 300, the harness's park), so play draws its cursor there until the
-  first move, in a real window too; the original keeps it where the player left it
-  (`end-score-press`'s `turn`: at Begin's click, 497, 555). (2) **Move Hero under a hot seat's
-  first cover** (yours): the original shows its horseman (as enabled) under the cover of a
-  game's start, blank once the map shows; play leaves it blank (`end-score-press`'s `turn`,
-  (681, 261) to (709, 291); your `seat-start` reads "move hero's state 1 to 0" at the start).
-  (3) **The cover's wait after its OK** (yours): `wait_for_sample` holds the start only while
-  `NewWeek.wav` plays (at most 4 000 ms). The shell's runs have no sound driver and the effects
-  at 0: no sample starts, and the original starts the turn in OK's own step (Return at 1 000,
-  the map and the day-1 box at 1 100); with sound at volume 5 at 5 000 (as your `seat-start`);
-  with sound and the effects poked to 0 no sample and no wait. Play waits 4 s always (5 010 in
-  the replay, 10 ms after the original's rule: not looked into). The client lane's T6 needs (2)
-  and (3) for `end-score-press`. (4) **The map's fade in at play's start** (the client lane's,
-  `cross-lane` at its M5 T2, you told then): after a single game's Begin the original shows the
-  black with the map's first fade-in step at once, a second 50 ms later, the map whole 100 ms
-  after the black (0x6032E0, not read); its 180-ms redraws run on a grid from Begin's time (the
-  load). Play draws the map whole at the black: every in-play shot of a single game is 100 ms
-  early. (5) **Masks:** `opt-first`'s `map` (`clients/capture/shell/options.toml`) masks the
-  engine's draws (seed 0: the town, the hero, monsters, panels, the starting bonus) and every
-  animated object (the original's phases are its draws at the load, your design §1.6); outside
-  them your play's map is the original's pixel for pixel, at every pairing of 2 s of both sides'
-  animation.
 
 - 2026-12-02 (the client lane, E27 M5 T1c1, `client/e27-m5-t1c1`; **for your review; nothing
   changes in your crates**): the shell's `h3shell.py drawn` now plays a begun game on into your

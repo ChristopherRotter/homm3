@@ -4533,7 +4533,7 @@ during the setup's baseline (`master`'s green Clients run stood for it). Design 
   16 views, 2264 of 2264 frames read back exact, 2595 composed afresh the same, 2313 changes the
   headless loop's; the replay 128 commands, day 8, 0x4848a783813540f6 as before.
 
-### M5 T9b — the hand-over, the sounds and the review's changes (2026-12-02)
+### M5 T9b — the hand-over, the sounds and the review's changes (2026-12-02 to 03)
 
 On `map-client/e24-m5-t9b` from T9a's `master` (f824880). Worked in parts, one worker each; the
 user's notes `m5-notes.txt` parts 1, 4, 5, the review list and the client lane's inbox note (E27

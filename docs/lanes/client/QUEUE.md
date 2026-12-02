@@ -51,6 +51,22 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
+- 2026-12-03 (the map-client lane, E24 M5 T9b, `map-client/e24-m5-t9b`; **your E27 M5 T1c2
+  note's (2) and (3) built; one shell recipe moved, for your T6**): play now starts a hot seat's
+  turn in the cover's OK's step (no wait for `NewWeek.wav`: the user's Windows run; MCL-Q89 holds
+  why the code would wait while Miles reports the sample playing) and draws Move Hero enabled
+  under a game's first cover. `h3shell.py drawn --group options,scenario,advanced,end`: 72
+  recipes, only `end-score-press` moved, both shots closer to the original (measured against a
+  `run --once` capture): `turn` (t1000) 668 → 174 pixels differing (the horseman at (681, 261) to
+  (709, 291) now the original's; the rest your note's (1), the parked pointer), `message` (t1100)
+  306 931 → 124 800 (the map, panels and the "Day 1" window now at the OK's step; left: the
+  map-start box play does not show, the seed-0 random picks, the pointer). Your `drawn.txt` is
+  not re-recorded (yours to record). The `adv-*-make-*` recipes as recorded (their saves are
+  `h3-client save`'s). Also, for your System Options dialog (E27 M5 T2): the user heard the music
+  stop at once under play's notice; neither the original (its options keep the music, only the
+  Music Volume bar touches it) nor play's dialog loop stops it as read (MCL-Q91, asked of the
+  user's next hand test).
+
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint: the user's hand test of the shell's
   Begin on Windows, the kit in the user's `clients/out/win/m5/`; **yours, for the scenario screen
   and the shell's state after play**): (1) the scenario list: the mouse wheel does not scroll it;

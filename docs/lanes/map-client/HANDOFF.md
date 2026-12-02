@@ -12,15 +12,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `target/debug`). **M5** (hot seat on the adventure map, refined 2026-11-24 at T0; the user's
   rules there bind every task: **the engine and the server the only authority**, **the shell on
   top**): T1 to T8 done (the epic's M5 task line; design §5.22 to §5.40); T8's checkpoint
-  2026-12-02 cut the hand test's findings into T9a to T9c. **T9a done** 2026-12-02 (design §5.41:
-  a reveal's random objects drawn as what they became, the fringe's too; `MCL-STUB-18` lifted).
-  **Next: T9b**, then T9c, one kit and a second hand test, M5 archived and the README's E24 row (a
-  `shared/` PR).
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88 (none blocks; MCL-Q87 the
-  walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q83 a scripted computer).
-  **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-17`, `-19` to
-  `-24`. Next ids **MCL-Q89**, **MCL-STUB-25**.
-- **Open pull requests** (2026-12-02): T9a's (`map-client/e24-m5-t9a`). The review branches
+  2026-12-02 cut the hand test's findings into T9a to T9c. **T9a done** 2026-12-02 (design §5.41;
+  `MCL-STUB-18` lifted). **T9b done** 2026-12-03 (kept whole in one PR by the user, six workers in
+  turn; design §5.42: play starts a turn at the cover's OK, the start's and the visits' sounds, the
+  Move Reminder by the points left, a refused battle choice Defend, a defending human's level-up
+  asked; `MCL-STUB-19` lifted). **Next: T9c**, then one kit and a second hand test (MCL-Q89 and
+  MCL-Q91 ask the user to look again), M5 archived and the README's E24 row (a `shared/` PR).
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q91 (none blocks; MCL-Q87 the
+  walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q83 a scripted computer,
+  MCL-Q89 the cover's wait and MCL-Q91 the music under System Options for the next hand test).
+  **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-17`, `-20` to
+  `-26`. Next ids **MCL-Q92**, **MCL-STUB-27**.
+- **Open pull requests** (2026-12-03): T9b's (`map-client/e24-m5-t9b`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -46,6 +49,17 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-03, E24 M5 T9b** (kept whole in one PR by the user, its work spread over six
+  workers run one at a time: five parts, then the checks). The PC's originals, MP3s, shell videos
+  and the user's hand-test notes staged first; the setup's baseline stopped (`master`'s CI stood
+  for it). Built: the cover's OK starts the turn (MCL-Q89: the code waits while Miles reports the
+  sample playing, so the user's Windows run is unexplained), Move Hero under the first cover, the
+  cover's sound cut, eight effect streams, the first day's `newday.wav`, the visit sounds
+  (`visit_sound` 0x4AB410), the Move Reminder by `hero_can_move`, Defend as the fallback,
+  `MCL-STUB-19` lifted. Checks: `drawn` all the same, the window game exact (hash kept),
+  `end-score-press` closer to the original (the client lane told), `check.sh` and the verify
+  green.
+
 - **2026-12-02, E24 M5 T9a** (kept whole by the user, a monster's word folded in, the kit after
   T9c). A reveal's random objects drawn as what they became (`Sighted::pictures`, `words`; the
   painter loads the picture on demand). Under Xvfb the Royal Griffins on Blue's day 3 stayed the
@@ -60,11 +74,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   user's hand test: about twenty findings, cut into T9a to T9c; the walk's stop and the red path
   asked of the engine lanes (MCL-Q87, MCL-Q88); the walk's error fixed. The review list read (two
   changes for T9b). The PC's shell dropped twice, the VM restarted twice.
-
-- **2026-12-01 to 02, E24 M5 T8** (kept whole by the user; its checkpoint after "Begin calls
-  play", merged meanwhile as #1298). T7b's cover box: the record player's Enter for a new week's
-  message closed it (a live view's input now the player's alone). Six reviewers one at a time
-  (R4, R6 on a read-only checkout), six fixers one at a time: 50 findings fixed or stubbed
-  (`MCL-STUB-19` to `-23`, MCL-Q86; review branch `map-client/e24-m5-t8-review`). The PC's shell
-  went early (the originals staged first); the session's server restarted once (F5 resumed).
-  PR #1308. Next: the user's checkpoint with the kit.
