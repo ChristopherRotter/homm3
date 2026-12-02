@@ -434,7 +434,7 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
     let (record, live) = hot.since(blue, left.as_ref()).unwrap();
     let label = "Blue's day 8".to_owned();
     let (mut setup, _) =
-        crate::paint::for_live(&assets, &map, (record, &rules, live), label, 3_600_000).unwrap();
+        crate::paint::for_live(&assets, &map, (record, &rules, live), label).unwrap();
     assert!(setup.actions.is_empty(), "{:?}", setup.actions);
     let seated = crate::paint::Seated {
         names: hot

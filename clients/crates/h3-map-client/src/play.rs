@@ -281,6 +281,9 @@ struct Kept {
     held: u64,
     /// The chat's lines, oldest first.
     chat: Vec<(Warning, Option<u64>)>,
+    /// The cover's sound's and the warning's lengths once read (E24 M5 T8, F4, R4-7:
+    /// [`window::Session::samples`]).
+    samples: Option<[Option<u32>; 2]>,
 }
 
 impl Kept {
@@ -355,11 +358,16 @@ impl window::Session for Viewed<'_, '_> {
             }
             self.shown = self.turns();
         }
-        Ok(if self.runs(now) {
-            Ended::Again
-        } else {
-            Ended::Left
-        })
+        if !self.runs(now) {
+            return Ok(Ended::Left);
+        }
+        // A hot seat down to one human (MCL-Q73): its next day in place is covered too, the
+        // session's clock held from the turn's passing to its timer's start after the cover
+        // (MCL-Q76; E24 M5 T8, F4, R4-1).
+        if self.seated.is_some() {
+            self.kept.hold(now);
+        }
+        Ok(Ended::Again)
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
@@ -415,6 +423,10 @@ impl window::Session for Viewed<'_, '_> {
             .and_then(|c| c.turn)
             .map(|timer| timer.left_ms);
         self.limit.map(|limit| (limit, left))
+    }
+
+    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        *self.kept.samples.get_or_insert_with(read)
     }
 
     fn chat(&mut self, now: u64) -> Vec<ChatLine> {
@@ -1399,6 +1411,42 @@ pub(crate) mod tests {
         assert_eq!(view.end_turn(79_000).unwrap(), Ended::Again);
         assert_eq!(day(view.hot), 3);
         assert!(view.tick(80_000).unwrap());
+    }
+
+    #[test]
+    fn a_lone_human_s_cover_in_place_holds_the_session_s_clock() {
+        // E24 M5 T8 (F4, R4-1; MCL-Q73, MCL-Q76): a hot seat's view down to one human (Red, its
+        // computer Blue), one-minute turns: Red's End Turn at 10 s is its next day in place,
+        // covered; the session's clock held from it to the timer's start after the cover (10 s
+        // on), so the day runs out a minute after that start, not after the End Turn. The sound
+        // samples' lengths read once a play, kept for the next view (R4-7).
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("lone-cover", TWO);
+        let game = begin(&file.0, Some(&[0][..]), (4, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let day = |hot: &HotSeat<'_>| hot.seat(red).unwrap().view.as_ref().unwrap().day;
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        view.seated = Some(Seated::default());
+        assert!(view.tick(1_000).unwrap());
+        assert_eq!(view.end_turn(10_000).unwrap(), Ended::Again);
+        assert_eq!(day(view.hot), 2);
+        view.started(20_000);
+        assert!(view.tick(79_000).unwrap());
+        assert!(!view.tick(80_000).unwrap());
+        assert_eq!(day(view.hot), 3);
+        let mut reads = 0;
+        {
+            let mut read = || {
+                reads += 1;
+                [Some(5_759), None]
+            };
+            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
+            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
+        }
+        assert_eq!(reads, 1);
     }
 
     #[test]

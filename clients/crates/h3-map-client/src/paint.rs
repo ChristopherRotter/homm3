@@ -57,7 +57,7 @@ use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
-use h3_ui::text::Args;
+use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
 
@@ -337,7 +337,7 @@ pub fn for_sequence<'a>(
         .map_err(|e| format!("{}: {e}", live_path.display()))?;
     // A hot seat's hand-overs (E24 M5 T5, design §5.31): each human's turn covered, the game's
     // first too with `start`; the cover's sound's length for the wait in a sound run.
-    let (turns, seat) = match sequence.names()? {
+    let (turns, seat, humans) = match sequence.names()? {
         Some(names) => {
             let sample = if sequence.sound {
                 Some(sample_length(install, &assets.tables.map.turn.cover)?)
@@ -362,9 +362,9 @@ pub fn for_sequence<'a>(
                 timed: sequence.timed(),
                 framed: None,
             };
-            (turns, Some(seat))
+            (turns, Some(seat), humans)
         }
-        None => (turns, None),
+        None => (turns, None, Vec::new()),
     };
     // A timed hot seat's clock (E24 M5 T5 part five, design §5.32): its limit the duration's
     // minutes, restarted at the sequence's 0 but at a game's start (`h3map.py`'s staging), the
@@ -380,7 +380,7 @@ pub fn for_sequence<'a>(
             } else {
                 None
             };
-            let mut clock = painter.turn_clock(u32::from(minutes) * 60_000, sample)?;
+            let mut clock = painter.turn_clock(u32::from(minutes) * 60_000, sample, &humans)?;
             clock.running = !sequence.start;
             clock.tick = STAGED_TICK;
             Some(clock)
@@ -521,9 +521,10 @@ pub fn for_record<'a>(
 /// message a snapshot of the view then), its rules and the facts its host saw (`live`), on the map
 /// file `map`; with the map's hero each of the start's heroes is (by id: `turn::record_heroes`,
 /// what the host keeps of the facings as it leaves the view), named `label` in messages. Its
-/// input is the player's alone (E24 M5 T8, design §5.40): the record player's answers to the
-/// boxes its start opens (a new week's message at 402 ms, `h3_map_view::director`) are not given,
-/// a hot seat's cover's box opening first.
+/// input is the player's alone (E24 M5 T8, design §5.40): no record player directs it (since F4,
+/// R4-6, `h3_map_view::director` is not run: its answers to the boxes the start opens, a new
+/// week's message at 402 ms, were thrown away), a hot seat's cover's box opening first; no
+/// record's battles.
 ///
 /// # Errors
 /// The map file does not read; the record is not of it or of `rules` (`engine::live`); its start
@@ -533,14 +534,19 @@ pub fn for_live<'a>(
     map: &Path,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     label: String,
-    limit: u32,
 ) -> Result<(Setup<'a>, Vec<(u16, usize)>), String> {
     let (bytes, raw) = read_map(map)?;
     let loaded = engine::live(record, &bytes, rules, live).map_err(|e| format!("{label}: {e}"))?;
     let played = played_of(assets, &raw, &loaded, rules, label)?;
-    let (mut setup, _) = for_played(assets, &raw, &played, limit)?;
-    setup.actions.clear();
-    let heroes = turn::record_heroes(&played.shown, &setup.painter.live.heroes);
+    let (painter, start) = played_start(assets, &raw, &played)?;
+    let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
+    let setup = Setup {
+        painter,
+        start,
+        actions: BTreeMap::new(),
+        recorded: None,
+        battles: Vec::new(),
+    };
     Ok((setup, heroes))
 }
 
@@ -936,6 +942,37 @@ fn for_played<'a>(
     played: &Played,
     limit: u32,
 ) -> Result<(Setup<'a>, u32), String> {
+    let (painter, start) = played_start(assets, raw, played)?;
+    let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+    let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
+    let directed = director::direct(
+        rules,
+        &start,
+        &played.commands,
+        &heroes,
+        Pace::default(),
+        limit,
+    )
+    .map_err(|(t, why)| format!("{}: at {t} ms: {why}", played.label))?;
+    Ok((
+        Setup {
+            painter,
+            start,
+            actions: directed.actions,
+            recorded: None,
+            battles: directed.battles,
+        },
+        directed.end,
+    ))
+}
+
+/// A record's start and walks (`played`, on the map `raw`): its painter and the timeline's start
+/// ([`for_played`]'s, and play's without the record player: [`for_live`]).
+fn played_start<'a>(
+    assets: &'a Assets<'a>,
+    raw: &RawMap,
+    played: &Played,
+) -> Result<(Painter<'a>, Start), String> {
     let corner = ViewAt { x: 0, y: 0, z: 0 };
     let after = Some((played.label.as_str(), &played.table));
     let mut painter = Painter::new(assets, raw, None, after, corner, &[])?;
@@ -1000,27 +1037,7 @@ fn for_played<'a>(
         seat: None,
         clock: None,
     };
-    let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
-    let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
-    let directed = director::direct(
-        rules,
-        &start,
-        &played.commands,
-        &heroes,
-        Pace::default(),
-        limit,
-    )
-    .map_err(|(t, why)| format!("{label}: at {t} ms: {why}"))?;
-    Ok((
-        Setup {
-            painter,
-            start,
-            actions: directed.actions,
-            recorded: None,
-            battles: directed.battles,
-        },
-        directed.end,
-    ))
+    Ok((painter, start))
 }
 
 /// A situation (`<map>/situations/<id>.toml`) set up to stand still: its map (the writer's, or the
@@ -1158,6 +1175,56 @@ pub fn cover_turns(turns: &mut [NextTurn]) {
     }
 }
 
+/// Whether each human's turn of a recording's `turns` (each its player and whether a computer
+/// plays it) comes after a computer's (`covered_view_redraw` 0x4CA5B0: its cover's sleep, move
+/// hero, cast and End Turn drawn disabled; E24 M5 T5, design §5.31): a computer's turn among them
+/// since the human before (E24 M5 T8, F4, R4-3: the computer's turn in sight between two humans,
+/// `seat-defend-*`'s, as [`cover_turns`]), or a computer's colour of the game's (`colours` but
+/// `humans`) between the human before (the first's: `viewer`) and it in the turns' order (a turn
+/// out of sight, none among `turns`: `seat-new-day-ai`'s). A computer's turn's own: false.
+fn computers_told(
+    turns: &[(u8, bool)],
+    viewer: u8,
+    (colours, humans): (&[u8], &[u8]),
+) -> Vec<bool> {
+    let (mut before, mut passed) = (viewer, false);
+    turns
+        .iter()
+        .map(|&(player, computer)| {
+            if computer {
+                passed = true;
+                return false;
+            }
+            let between = (1..8)
+                .map(|k| (before + k) % 8)
+                .take_while(|&c| c != player)
+                .any(|c| colours.contains(&c) && !humans.contains(&c));
+            before = player;
+            core::mem::take(&mut passed) || between
+        })
+        .collect()
+}
+
+/// A map's timed event's boxes (E24 M5 T5, MCL-Q71): its text and its `resources`' pictures
+/// (`finds::rewards`), else its text alone in a box of its own (E24 M5 T8, F4, R4-8:
+/// `map_timed_events` 0x4CD910 shows the message; *provisional*: an event with neither text nor
+/// resources none, not read).
+fn event_told(text: &str, resources: [i32; 7], texts: &Catalogue) -> Vec<Told> {
+    let rewards = h3_map::model::Rewards {
+        resources,
+        ..Default::default()
+    };
+    let (boxes, _) = finds::rewards(&rewards, texts, "", text);
+    let mut told: Vec<Told> = boxes.into_iter().map(|reward| reward.told).collect();
+    if told.is_empty() && !text.is_empty() {
+        told.push(Told {
+            text: text.into(),
+            pictures: Vec::new(),
+        });
+    }
+    told
+}
+
 /// The map's hero of each of `kingdom`'s heroes, slot by slot, of `colour`'s (E24 M5 T5: a hot
 /// seat's other human, whose list the mouse-over's facts do not hold): the colour's hero whose
 /// record the facts name by the slot's portrait, else its slot's among the colour's in the live
@@ -1193,11 +1260,29 @@ fn colour_heroes(
 /// # Errors
 /// The archives unread, or the sample missing or undecodable.
 pub fn sample_length(install: &Path, name: &str) -> Result<u32, String> {
-    let bytes = crate::sounds::read_archives(install)?;
-    let archives = crate::sounds::parse_archives(&bytes)?;
-    let pcm = crate::sounds::decode(&archives, &crate::sounds::stem(name))
-        .ok_or_else(|| format!("{name}: not in the sound archives"))??;
-    Ok(length_of(&pcm))
+    let [length] = sample_lengths(install, [name]);
+    length
+}
+
+/// The lengths of the samples `names` ([`sample_length`]'s), the sound archives read once (E24 M5
+/// T8, F4, R4-7: play's cover's and warning's sounds); each its own error.
+pub fn sample_lengths<const N: usize>(
+    install: &Path,
+    names: [&str; N],
+) -> [Result<u32, String>; N] {
+    let bytes = match crate::sounds::read_archives(install) {
+        Ok(bytes) => bytes,
+        Err(e) => return names.map(|_| Err(e.clone())),
+    };
+    let archives = match crate::sounds::parse_archives(&bytes) {
+        Ok(archives) => archives,
+        Err(e) => return names.map(|_| Err(e.clone())),
+    };
+    names.map(|name| {
+        let pcm = crate::sounds::decode(&archives, &crate::sounds::stem(name))
+            .ok_or_else(|| format!("{name}: not in the sound archives"))??;
+        Ok(length_of(&pcm))
+    })
 }
 
 /// A decoded sample's length, ms, rounded up ([`sample_length`]).
@@ -1627,14 +1712,28 @@ impl<'a> Painter<'a> {
         let boxes = humans
             .iter()
             .zip(names)
-            .map(|(&colour, name)| Ok((colour, self.hand_box(colour, name)?)))
+            .map(|(&colour, name)| {
+                // The name as the hand-over shows it (E24 M5 T8, F4, R4-9: a default `Player`
+                // the colour's, as play's).
+                let name = turn::seat_name(&self.assets.tables.texts, colour, Some(name));
+                Ok((colour, self.hand_box(colour, &name)?))
+            })
             .collect::<Result<Vec<_>, String>>()?;
-        let mut before = self.live.viewer;
+        // Each turn a computer's (or one played as a computer's, kind 5's), and what each human's
+        // cover tells of the turns before it.
+        let computer: Vec<(u8, bool)> = turns
+            .iter()
+            .map(|n| {
+                let player = n.turn.player;
+                let kind_5 = matches!(n.turn.status, Status::Turn(_));
+                (player, !humans.contains(&player) || kind_5)
+            })
+            .collect();
+        let told = computers_told(&computer, self.live.viewer, (&colours, &humans));
         // The seat shown since the last human's cover (none: the live part's own view).
         let mut shown: Option<usize> = None;
-        for next in &mut turns {
-            let player = next.turn.player;
-            if !humans.contains(&player) || matches!(next.turn.status, Status::Turn(_)) {
+        for ((next, (player, computer)), computers) in turns.iter_mut().zip(computer).zip(told) {
+            if computer {
                 // A computer's walks seen by the human shown (E24 M5 T6c: `seat-defend-*`'s,
                 // another human's view than the live part's).
                 if let Some(seat) = shown.and_then(|k| self.live.seats.get(k)) {
@@ -1642,7 +1741,6 @@ impl<'a> Painter<'a> {
                         seen_by(walk, &self.live.heroes, &seat.explored);
                     }
                 }
-                before = player;
                 continue;
             }
             let at = next.turn.at;
@@ -1651,11 +1749,6 @@ impl<'a> Painter<'a> {
                 .seats
                 .iter()
                 .position(|s| s.at == at && s.shown == player);
-            // A computer's colour of the game's between the human before and this one.
-            let computers = (1..8)
-                .map(|k| (before + k) % 8)
-                .take_while(|&c| c != player)
-                .any(|c| colours.contains(&c) && !humans.contains(&c));
             let selection = seat.and_then(|k| live.seats.get(k)?.selection.clone());
             let kingdom = &next.turn.kingdom;
             if kingdom.selected == Selected::None {
@@ -1681,7 +1774,6 @@ impl<'a> Painter<'a> {
                 events,
                 opening: false,
             });
-            before = player;
         }
         if opening {
             let events = self.timed_events(raw, self.live.viewer, self.live.kingdom.date)?;
@@ -1888,13 +1980,23 @@ impl<'a> Painter<'a> {
     }
 
     /// A timed turn's clock of `limit` ms (E24 M5 T5 part five, design §5.32, *provisional*): the
-    /// expiry's box framed in the viewer's colours, the warning's sound's length `sample` (none:
-    /// none played); not running at 0, the tick's next call at 0, no chat, the loop's own expiry
+    /// expiry's box of each of `humans` framed in its colours (E24 M5 T8, F4, R4-9: a recording's
+    /// every human's, play's its viewer's), the warning's sound's length `sample` (none: none
+    /// played); not running at 0, the tick's next call at 0, no chat, the loop's own expiry
     /// (play's host sets its own: [`TurnClock::hosted`]).
     ///
     /// # Errors
     /// The box's fonts not decoded.
-    pub fn turn_clock(&mut self, limit: u32, sample: Option<u32>) -> Result<TurnClock, String> {
+    pub fn turn_clock(
+        &mut self,
+        limit: u32,
+        sample: Option<u32>,
+        humans: &[u8],
+    ) -> Result<TurnClock, String> {
+        let expired = humans
+            .iter()
+            .map(|&colour| Ok((colour, self.expiry_box(colour)?)))
+            .collect::<Result<Vec<_>, String>>()?;
         Ok(TurnClock {
             limit,
             running: false,
@@ -1902,7 +2004,7 @@ impl<'a> Painter<'a> {
             left: None,
             chat: Vec::new(),
             sample,
-            expired: self.expiry_box(self.live.viewer)?,
+            expired,
             hosted: false,
             expiry: None,
         })
@@ -1925,8 +2027,8 @@ impl<'a> Painter<'a> {
 
     /// The map's timed events `colour`'s human gets at its start on `date` (E24 M5 T5, MCL-Q71:
     /// `map_timed_events` 0x4CD910, *provisional*: those for its colour and humans whose first
-    /// day or one of its repeats is the date), each its box (its text and its resources'
-    /// pictures, `finds::rewards`) framed in the colour's colours, with its resources.
+    /// day or one of its repeats is the date), each its boxes ([`event_told`]) framed in the
+    /// colour's colours, with its resources.
     fn timed_events(
         &mut self,
         raw: &RawMap,
@@ -1946,19 +2048,14 @@ impl<'a> Painter<'a> {
                 continue;
             }
             let text = decode_windows_1252(event.message.as_bytes());
-            let rewards = h3_map::model::Rewards {
-                resources: event.resources,
-                ..Default::default()
-            };
             let texts = &self.assets.tables.texts;
-            let (boxes, _) = finds::rewards(&rewards, texts, "", &text);
-            for reward in boxes {
-                let pictures = self.pictures(&reward.told)?;
+            for told in event_told(&text, event.resources, texts) {
+                let pictures = self.pictures(&told)?;
                 let assets = self.assets;
                 let message = Arc::new(message::pictures(
                     &assets.layout.message,
                     self.fonts()?,
-                    &reward.told.text,
+                    &told.text,
                     &pictures,
                     (colour, assets.bugs),
                 ));
@@ -3813,6 +3910,50 @@ mod tests {
         assert!(turns[0].cover.is_none());
         assert_eq!(turns[1].cover.as_ref().map(|c| c.computers), Some(true));
         assert_eq!(turns[2].cover.as_ref().map(|c| c.computers), Some(false));
+    }
+
+    #[test]
+    fn a_recording_s_cover_tells_a_computer_s_turn_since_the_human_before() {
+        // E24 M5 T8 (F4, R4-3): `seat-defend-*`'s turns (Red the viewer, Blue a human, Tan a
+        // computer whose turn is in sight): Blue's cover after Red's turn tells none, Red's after
+        // Tan's tells it; `seat-new-day-ai`'s (Blue a computer out of sight, no turn of its own
+        // among them) tells it by its colour; a computer's own turn none.
+        let (colours, humans) = ([0, 1, 2], [0, 1]);
+        let defend = [(1, false), (2, true), (0, false)];
+        assert_eq!(
+            computers_told(&defend, 0, (&colours, &humans)),
+            [false, false, true]
+        );
+        let out_of_sight = [(0, false), (0, false)];
+        assert_eq!(
+            computers_told(&out_of_sight, 0, (&[0, 1], &[0])),
+            [true, true]
+        );
+        // A human recorded as a computer's (kind 5's): told as one.
+        assert_eq!(
+            computers_told(&[(1, true), (0, false)], 0, (&[0, 1], &[0, 1])),
+            [false, true]
+        );
+    }
+
+    #[test]
+    fn a_timed_event_with_a_text_alone_shows_it() {
+        // E24 M5 T8 (F4, R4-8): an event's resources in its box with its text; a text without
+        // resources in a box of its own, no picture; neither, no box.
+        let texts = Catalogue::default();
+        let gold = event_told("An event.", [0, 0, 0, 0, 0, 0, 500], &texts);
+        assert_eq!(gold.len(), 1);
+        assert_eq!(gold[0].text, "An event.");
+        assert!(!gold[0].pictures.is_empty());
+        let alone = event_told("A word.", [0; 7], &texts);
+        assert_eq!(
+            alone,
+            [Told {
+                text: "A word.".into(),
+                pictures: Vec::new(),
+            }]
+        );
+        assert!(event_told("", [0; 7], &texts).is_empty());
     }
 
     #[test]

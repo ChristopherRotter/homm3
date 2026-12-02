@@ -292,6 +292,11 @@ pub(crate) trait Session {
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         None
     }
+    /// The cover's sound's and the turn's warning's lengths, ms, by `read` the first time play
+    /// asks (E24 M5 T8, F4, R4-7: kept for its later views; none: unknown).
+    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        read()
+    }
     /// The screen chat's lines the view before left (MCL-Q70), each first drawn by the clock of
     /// a view whose 0 is the host's `now` (ms); taken.
     fn chat(&mut self, _now: u64) -> Vec<ChatLine> {
@@ -538,6 +543,26 @@ fn reach_of(t: u32, moves: Option<&Moves>, table: &[u8]) -> Result<(Reach, Strin
         reach.paths.len()
     );
     Ok((reach, line))
+}
+
+/// Whether `command` is one of the window's own keys that run the view's clock apart from the
+/// host's (E24 M5 T8, F4, R4-5, *provisional*: Pause, Frame, Restart and the record's playback);
+/// in play (a session hosts the view) they do nothing, the session's clock and the view's one.
+fn clock_key(command: Command) -> bool {
+    matches!(
+        command,
+        Command::Window(Own::Pause | Own::Frame | Own::Restart) | Command::Playback(_)
+    )
+}
+
+/// The view's turn's timer started at `at` (the map's ms, as far as the loop ran) told to the
+/// host at the map's `ms`, once a start (`told`: the start told last; E24 M5 T5 part five, since
+/// E24 M5 T8, F4, R4-1, each start's: a turn added in place starts its own after its cover): how
+/// long ago it started, ms, when it is to be told now.
+fn timer_told(told: &mut Option<u32>, at: Option<u32>, ms: u32) -> Option<u32> {
+    let at = at.filter(|&at| at <= ms && *told != Some(at))?;
+    *told = Some(at);
+    Some(ms - at)
 }
 
 /// The window's clock in milliseconds (the session's host's clock, E24 M5 T3b).
@@ -1026,31 +1051,44 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             picks = live.picks;
-            let (setup, heroes) = paint::for_live(
-                &assets,
-                s.map(),
-                (record, s.rules(), live),
-                label,
-                RECORD_LIMIT,
-            )?;
+            let (setup, heroes) =
+                paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
             ids = heroes;
+            // The cover's sound's and the warning's lengths from the installation (none: no wait,
+            // no warning's sound held), read once a play (E24 M5 T8, F4, R4-7: play keeps them),
+            // a failure a line of play's report.
+            let [cover, warning] = if s.seated().is_some() || s.clock().is_some() {
+                let names = [&tables.map.turn.cover, &tables.map.clock.sound];
+                s.samples(&mut || {
+                    let read = paint::sample_lengths(&options.install, names.map(String::as_str));
+                    let mut kept = [None; 2];
+                    for ((name, length), keep) in names.iter().zip(read).zip(&mut kept) {
+                        match length {
+                            Ok(ms) => *keep = Some(ms),
+                            Err(e) => lines.push(format!("sound {name}: {e}; its length unknown")),
+                        }
+                    }
+                    kept
+                })
+            } else {
+                [None; 2]
+            };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
             if let Some(seated) = s.seated() {
-                // The cover's sound's length from the installation (none: no wait).
-                let sample = paint::sample_length(&options.install, &tables.map.turn.cover).ok();
                 let seated = paint::Seated {
-                    sample,
+                    sample: cover,
                     ..seated.clone()
                 };
                 setup.painter.play_seat(&mut setup.start, &seated)?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
-            // turn, the view shows its warnings and the expiry's box; a hand-over's starts at its
-            // cover's start, an uncovered view's runs at 0; the chat the view before left.
+            // turn, the view shows its warnings and the expiry's box (the viewer's); a
+            // hand-over's starts at its cover's start, an uncovered view's runs at 0; the chat the
+            // view before left.
             if let Some((limit, left)) = s.clock() {
-                let sample = paint::sample_length(&options.install, &tables.map.clock.sound).ok();
-                let mut clock = setup.painter.turn_clock(limit, sample)?;
+                let viewer = [s.colour()];
+                let mut clock = setup.painter.turn_clock(limit, warning, &viewer)?;
                 clock.running = s.seated().is_none();
                 clock.left = left;
                 clock.hosted = true;
@@ -1205,9 +1243,10 @@ pub(crate) fn window(
     let mut hw: Option<([u32; 2], bool)> = None;
     let mut clock = Clock::new(win.ticks_ns(), 0);
     let mut shown: Option<Frame> = None;
-    // The session's expiry given to the view, and its timer's start told to the host (E24 M5 T5
-    // part five).
-    let (mut expired, mut released) = (false, false);
+    // The session's expiry given to the view (one a view: since E24 M5 T8, F1, R1-1, a turn run
+    // out leaves it), and the timer's start told to the host, each turn's once (E24 M5 T5 part
+    // five; since F4, R4-1, a turn in place's too: [`timer_told`]).
+    let (mut expired, mut released) = (false, None);
     let read = options.run.is_some_and(|(_, read)| read);
     let mut maker = Maker {
         check: read,
@@ -1278,14 +1317,9 @@ pub(crate) fn window(
         // The view's turn's timer started on the screen (E24 M5 T5 part five): the session's
         // clock, held since the turn passed, runs again from then.
         if let Some(s) = session.as_deref_mut()
-            && !released
-            && let Some(at) = replay.timer_at()
+            && let Some(ago) = timer_told(&mut released, replay.timer_at(), clock.ms(now))
         {
-            let ms = clock.ms(now);
-            if at <= ms {
-                released = true;
-                s.started(host_ms(win).saturating_sub(u64::from(ms - at)));
-            }
+            s.started(host_ms(win).saturating_sub(u64::from(ago)));
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -1385,8 +1419,10 @@ pub(crate) fn window(
             match command {
                 _ if repeat => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
-                // Unattended, the window's other keys do nothing.
+                // Unattended, the window's other keys do nothing; in play those that run the
+                // view's clock apart from the session's ([`clock_key`]).
                 _ if unattended => {}
+                Some(command) if session.is_some() && clock_key(command) => {}
                 Some(Command::Window(Own::Pause)) => {
                     clock.toggle(now);
                     if let Some((_, player)) = &mut *audio {
@@ -2980,6 +3016,38 @@ mod tests {
         };
         assert_eq!(unasked(Some(&level), false), None);
         assert_eq!(unasked(None, false), None);
+    }
+
+    #[test]
+    fn in_play_the_window_s_clock_keys_do_nothing() {
+        // E24 M5 T8 (F4, R4-5, *provisional*): Pause, Frame, Restart and the playback's run the
+        // view's clock apart from the session's; the sound's, the cursor's, the window's and Quit
+        // do not.
+        let clock: Vec<Command> = [Own::Pause, Own::Frame, Own::Restart]
+            .map(Command::Window)
+            .into_iter()
+            .chain(Playback::ALL.map(Command::Playback))
+            .collect();
+        assert!(clock.into_iter().all(clock_key));
+        let others = [Own::Music, Own::Effects, Own::Vsync, Own::Cursor];
+        let others = others.into_iter().chain([Own::Fullscreen, Own::Quit]);
+        assert!(!others.map(Command::Window).any(clock_key));
+        assert!(!clock_key(Command::Visit));
+    }
+
+    #[test]
+    fn each_timer_start_is_told_once() {
+        // E24 M5 T5 part five, since E24 M5 T8 (F4, R4-1): the view's timer's start told to the
+        // host once the map's clock reaches it, how long ago; again for a turn added in place
+        // (its own start after its cover), not for the same start run again.
+        let mut told = None;
+        assert_eq!(timer_told(&mut told, None, 100), None);
+        assert_eq!(timer_told(&mut told, Some(200), 100), None);
+        assert_eq!(timer_told(&mut told, Some(200), 260), Some(60));
+        assert_eq!(timer_told(&mut told, Some(200), 300), None);
+        assert_eq!(timer_told(&mut told, None, 400), None);
+        assert_eq!(timer_told(&mut told, Some(5_000), 5_000), Some(0));
+        assert_eq!(told, Some(5_000));
     }
 
     fn args(list: &[&str]) -> Vec<String> {

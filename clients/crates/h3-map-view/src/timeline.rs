@@ -1053,9 +1053,11 @@ pub struct TurnClock {
     /// The warning's sound's length, ms (`timeover.wav`: a warning while the chat's last sample
     /// still plays sounds none); none: no sound.
     pub sample: Option<u32>,
-    /// The expiry's box (GENRLTXT 202, style 1, centred, no picture, framed in the expired
-    /// player's colours: laid out by the adapter).
-    pub expired: Arc<MessageBox>,
+    /// The expiry's box by each human's colour (GENRLTXT 202, style 1, centred, no picture,
+    /// framed in the expired player's colours: laid out by the adapter; E24 M5 T8, F4, R4-9: a
+    /// recording's every human's, play's the viewer's): the current player's shown, else the
+    /// first; none laid out, none shown.
+    pub expired: Boxes,
     /// The host's session ends the turn ([`Loop::expire`]: play's system actor): the loop's own
     /// test of the time since the start off, and no box's deadline but the expiry's own (the
     /// session's model, design §5.32's "Built").
@@ -4593,6 +4595,10 @@ impl Loop {
             self.hand_over(t, next, choice);
             return Ok(());
         }
+        // Else timed from its start, as after the viewer's own turn (E24 M5 T8, F4, R4-2:
+        // `turn_timer_start` 0x4C78F0 at every human's start; play's one human between the
+        // computers' turns had no timer from its second day).
+        self.timer_start(t);
         self.day_start(t, next, choice, ended);
         Ok(())
     }
@@ -7774,9 +7780,20 @@ impl Loop {
 
     /// The loop's turn after a walk at its last millisecond: the actions given during it and
     /// left in the queue (a key's step leaves all; the path's walk those behind the one that
-    /// ended it) as their messages, then the idle message. One that walks again queues the rest;
-    /// a path's walk empties the queue at its start (0x407E87: M2 T6a, the reviewer's R1-5).
+    /// ended it) as their messages ([`Loop::give_queued`]), then the idle message unless one
+    /// walks again.
     fn resume(&mut self, t: u32, queued: Vec<Action>) -> Result<(), Unplayable> {
+        if !self.give_queued(t, queued)? {
+            self.idle_message(t);
+        }
+        Ok(())
+    }
+
+    /// The messages `queued` at `t`, each as the input queue gives it: one that empties the queue
+    /// (a box opened, a path's walk at its start: 0x407E87, M2 T6a, the reviewer's R1-5) drops
+    /// the rest; one that walks puts the rest in the walk's ring. Whether one walks (since E24 M5
+    /// T8, F4, R4-4, a hot seat's start's too: [`Loop::hand_events`]).
+    fn give_queued(&mut self, t: u32, queued: Vec<Action>) -> Result<bool, Unplayable> {
         let mut queued = queued.into_iter();
         while let Some(action) = queued.next() {
             self.act(t, action, false)?;
@@ -7787,11 +7804,10 @@ impl Loop {
                 for action in queued {
                     wait_in(moving, action, self.rules.bugs);
                 }
-                return Ok(());
+                return Ok(true);
             }
         }
-        self.idle_message(t);
-        Ok(())
+        Ok(false)
     }
 
     /// The selected hero lifted off its tile (`hero_select` with b clear: +0x20C, the standing
