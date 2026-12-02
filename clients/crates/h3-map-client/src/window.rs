@@ -70,6 +70,7 @@ use h3_ui::keys::Window as Own;
 
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
+use crate::dialogs::{self, Closed, Dialog, Settings};
 use crate::files;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
@@ -328,6 +329,36 @@ pub(crate) trait Session {
     /// The session's.
     fn returned(&mut self, _now: u64) -> Result<bool, String> {
         Ok(true)
+    }
+    /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
+    /// the System Options button asks for them (`Hosted::dialogs`). None by default.
+    fn dialogs(&self) -> bool {
+        false
+    }
+    /// The host's system options opened over the map at the host's `now` (ms; E27 M5 T1b).
+    ///
+    /// # Errors
+    /// None lent, or the host's dialog does not open.
+    fn system_options(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        Err("no dialogs are lent".into())
+    }
+    /// The host's Save screen opened over the map at the host's `now` (ms; E27 M5 T1b, after the
+    /// system options closed with Save), the game so far handed over.
+    ///
+    /// # Errors
+    /// None lent, the session keeps no commands, or the host's screen does not open.
+    fn save(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        Err("no dialogs are lent".into())
+    }
+    /// A hosted dialog closed as `closed` (E27 M5 T1b): the host's settings read again; play's
+    /// end where it ends play, none to go on.
+    fn dialog_closed(&mut self, _closed: Closed) -> Option<End> {
+        None
+    }
+    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Their effects
+    /// on the map are not built (the map client's).
+    fn settings(&self) -> Option<Settings> {
+        None
     }
 }
 
@@ -976,6 +1007,8 @@ pub(crate) fn window(
         start.host = Some(Hosted {
             picks,
             notices: painter.notices()?,
+            // The host's dialogs (E27 M5 T1b): the System Options button asks for them.
+            dialogs: session.as_deref().is_some_and(|s| s.dialogs()),
             ..Hosted::default()
         });
     }
@@ -1501,6 +1534,100 @@ pub(crate) fn window(
             replay.add_turns(t, &added);
             renew = true;
             continue;
+        }
+        // The host's dialog asked (E27 M5 T1b, decision 79): the System Options button's or its
+        // hotkey's command at the clock's millisecond. Hosted over the running map until it
+        // closes (`crate::dialogs::host`), Save's screen after the system options' Save (E27
+        // design §4.3); a dialog that does not open told and the map going on. Then the
+        // timeline told it closed, the mouse's point given again, the frame whole; an end ends
+        // play.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(t) = replay.dialog_asked()
+            && t <= clock.ms(win.ticks_ns())
+        {
+            let mut save = false;
+            let run = loop {
+                let opened = if save {
+                    s.save(host_ms(win))
+                } else {
+                    s.system_options(host_ms(win))
+                };
+                let mut dialog = match opened {
+                    Ok(dialog) => dialog,
+                    Err(why) => {
+                        lines.push(format!("{t} ms: the host's dialog did not open: {why}"));
+                        break None;
+                    }
+                };
+                if look.hardware() {
+                    hardware(&mut *win, &mut painter, &mut hw, Some(dialogs::arrow(OFF)))?;
+                }
+                let map = dialogs::Map {
+                    painter: &mut painter,
+                    replay: &mut replay,
+                    clock: &clock,
+                    frame: look.frame,
+                    hardware: look.hardware(),
+                };
+                let mut serve = |replay: &mut Replay, ms: u32| -> Result<(), String> {
+                    let Some((library, player)) = &mut *audio else {
+                        return Ok(());
+                    };
+                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                        player.cue(library, &cue, &mut lines);
+                        if options.cues.is_some() {
+                            cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                        }
+                    }
+                    player.service(library, &mut lines);
+                    Ok(())
+                };
+                let stop = stop_ns.map(|s| started.saturating_add(s));
+                let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
+                drop(dialog);
+                lines.push(format!(
+                    "{t} ms: the host's {} hosted, {} frames shown, {}",
+                    if save { "save" } else { "system options" },
+                    run.frames,
+                    run.closed
+                        .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
+                ));
+                if run.closed == Some(Closed::Save) && !save {
+                    save = true;
+                    mouse = run.pointer.or(mouse);
+                    continue;
+                }
+                break Some(run);
+            };
+            win.set_text_input(false);
+            hosted(&mut start).closed.push(t);
+            replay.close_dialog(t);
+            let settings = s.settings();
+            let end_of = run.and_then(|r| r.closed).and_then(|c| s.dialog_closed(c));
+            if s.settings() != settings {
+                lines.push(format!(
+                    "{t} ms: the host's settings changed: {:?}",
+                    s.settings()
+                ));
+            }
+            if run.is_some_and(|r| r.quit) {
+                end = End::Quit;
+                break 'run;
+            }
+            if let Some(e) = end_of {
+                lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
+                end = e;
+                break 'run;
+            }
+            if let Some(r) = run {
+                mouse = r.pointer.or(mouse);
+            }
+            mouse_again = true;
+            maker.recycle(next.take());
+            texture.held = None;
+            hw = None;
+            (renew, after_battle) = (true, true);
+            continue 'run;
         }
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from

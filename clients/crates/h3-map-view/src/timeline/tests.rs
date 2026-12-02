@@ -3184,6 +3184,7 @@ mod choices;
 mod clocks;
 mod computers;
 mod defends;
+mod dialogs;
 mod director;
 mod finds;
 mod flags;

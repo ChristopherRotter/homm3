@@ -997,6 +997,11 @@ fn menus(
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
         load_refused: laid("shell.stub.load-refused", Style::Ok),
+        // The dialogs play hosts (E27 M5 T1b): laid out in the viewer's colours as each opens.
+        in_play: [
+            catalogue.text("shell.stub.system-options", &Args::new()),
+            catalogue.text("shell.stub.save", &Args::new()),
+        ],
     };
     let menus = Menus {
         main,
@@ -1054,6 +1059,9 @@ struct PlayNotices {
     loaded: MessageBox,
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
+    /// The texts of the dialogs play hosts until they are built (E27 M5 T1b, `CLT-STUB-17`):
+    /// `shell.stub.system-options` (until M5 T2), `shell.stub.save` (until T4).
+    in_play: [String; 2],
 }
 
 /// The advanced options' texts (E27 M3 T3a): the catalogue's `shell.advanced.*` and, for the
@@ -1572,6 +1580,9 @@ fn in_window(
     let (keys, keys_from) =
         h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
     eprintln!("h3-client shell: keys: {keys_from}");
+    // The system options' settings handed to play and read back (E27 M5 T1b; *provisional*: a
+    // first run's until M5 T2 keeps them in the client's `settings.toml`).
+    let mut settings = h3_map_client::play::Settings::default();
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
     let mut front: Option<Front> = None;
@@ -1974,7 +1985,13 @@ fn in_window(
         };
         if due {
             let ended = match game.take() {
-                Some(mut begun) => match hosted(&begun, drawer, options, &mut win, &mut host) {
+                Some(mut begun) => match hosted(
+                    &begun,
+                    (drawer, &keys),
+                    options,
+                    (&mut win, &mut host),
+                    &mut settings,
+                ) {
                     Ok(end) => {
                         // A restart begins the game again from the setup play handed back: each
                         // Random town and drawn starting hero as the engine drew them, a new seed
@@ -2079,17 +2096,19 @@ fn begun_game(
 /// `begun` played (E27, "Begin calls play"): handed to the map client's play
 /// (`h3_map_client::play::play`, E24 M5 T2b's API) as play's game ([`crate::begin::Game::for_play`],
 /// a seed drawn from the system's randomness, else the window's clock) under the shell's rules,
-/// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent;
-/// how play ended (the shell's ending: [`play_ended`]).
+/// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
+/// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
+/// shell's `settings` handed in and read back); how play ended (the shell's ending:
+/// [`play_ended`]).
 ///
 /// # Errors
 /// Play's refusal (the map, the client's files, the engine refusing the game).
 fn hosted(
     begun: &crate::begin::Game,
-    drawer: &Drawer,
+    (drawer, keys): (&Drawer, &Keys<Command>),
     options: &Options,
-    win: &mut Window,
-    host: &mut Option<HostSound>,
+    (win, host): (&mut Window, &mut Option<HostSound>),
+    settings: &mut h3_map_client::play::Settings,
 ) -> Result<h3_map_client::play::End, String> {
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
@@ -2099,7 +2118,28 @@ fn hosted(
     let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
     eprintln!("h3-client shell: {} played, seed {seed}", begun.file);
     let game = begun.for_play(&options.install, seed);
-    h3_map_client::play::play(&game, &drawer.rules, win, host, &folders)
+    let [system_options, save] = &drawer.play.in_play;
+    let mut dialogs = crate::in_play::InPlay::new(
+        (
+            &drawer.layout.message,
+            &drawer.batch,
+            &drawer.layout.player_palette,
+        ),
+        [system_options, save],
+        keys,
+        drawer.bugs,
+        *settings,
+    );
+    let end = h3_map_client::play::play(
+        &game,
+        &drawer.rules,
+        win,
+        host,
+        &folders,
+        Some(&mut dialogs),
+    );
+    *settings = dialogs.settings;
+    end
 }
 
 /// How play ended (`h3_map_client::play::End`) as the shell's ending (E27, "Begin calls play"):
