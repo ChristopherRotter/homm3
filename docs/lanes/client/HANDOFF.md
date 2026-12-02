@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   saves to be reworked later to be independent of the engine's version); the shell's recipes
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open
-  pull request: M5 T2b2's (`client/e27-m5-t2b2`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  pull request: M5 T2b2's **#1336** (`client/e27-m5-t2b2`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -67,7 +67,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-03, E27 M5 T2b2 (done; `client/e27-m5-t2b2`, `cross-lane`).** The PC's 64 files
+- **2026-12-03, E27 M5 T2b2 (done; `client/e27-m5-t2b2`, #1336, `cross-lane`).** The PC's 64 files
   staged first. Taken whole (decision 94). The help popups, the press samples over play; found
   under Wine the hidden cursor under a popup and the even-x arrow, built in play's host with the
   samples (decision 95, the map-client lane's inbox told); CLT-Q74 heard once by an observation
