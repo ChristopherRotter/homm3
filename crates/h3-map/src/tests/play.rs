@@ -4910,13 +4910,16 @@ fn landing(
         ]
     );
     // (E09 T9b1) An undefended town's capture reveals around it too (TWN-CAP-001): its
-    // `TilesRevealed` follows.
+    // `TilesRevealed` follows; (E10 T4) when it took the last town of a player without a hero,
+    // the command's check defeats that player, its objects freed (GAM-END-001, -003:
+    // `ObjectFreed` each).
     let captured = matches!(
         visit,
         [
             AdventureEventKind::TownCaptured { .. },
-            AdventureEventKind::TilesRevealed { .. }
-        ]
+            AdventureEventKind::TilesRevealed { .. },
+            freed @ ..
+        ] if freed.iter().all(|k| matches!(k, AdventureEventKind::ObjectFreed { .. }))
     );
     // (E08 T106b1) A Whirlpool's loss comes before its jump (ADV-TEL-006): the jump's event
     // follows ([`check_jumps`]; the jump's exit, [`jumped_to`]).
