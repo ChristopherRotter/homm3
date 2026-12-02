@@ -61,6 +61,9 @@ whole by the user, a monster's word folded in) done 2026-12-02.
   `movable`). From the review list (the user, 2026-12-02): `MCL-STUB-19` lifted (a defending
   human's level-up after a two humans' battle asked of that human); Auto Combat's fallback for a
   refused choice Defend, never a retreat or a surrender (the original has no such case).
+- **With it:** the inbox's note from the client lane (2026-12-02, E27 M5 T1c2), its (2) Move Hero
+  under a hot seat's first cover and (3) the cover's wait after its OK (`wait_for_sample` holds
+  4 s with no sample playing; the original starts the turn in the OK's step): the same code.
 - **Depends on:** T9a (done 2026-12-02). **Status:** queued.
 
 ### E24 M5 T9c — the map's facts left (the user's group C)
