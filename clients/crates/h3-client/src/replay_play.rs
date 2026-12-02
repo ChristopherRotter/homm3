@@ -10,7 +10,9 @@
 //!   `until` and a clip checked or kept each [`UNTIL_STEP`], `step` its time. With no hardware
 //!   cursor, play draws its cursor into the frame (as the original's own). A wait whose timeout
 //!   is 0 has a frame due at its clock, so the steps wait for the next (the frame a wait is given
-//!   is then the one shown at its clock).
+//!   is then the one shown at its clock). The window's pointer at play's start is the recipe's
+//!   where the shell's replay left it (E27 M5 T2a: `Script::pointer`, Begin's click), which play
+//!   takes for its cursor.
 //! - **The inputs** as `xdotool` gives them to the window: a click a move, a press and a
 //!   release; `down` and `right` a move and a press; a key its down (with Shift as `shift+`
 //!   holds it) and up, a typed text a key a character (the character typed while the window takes
@@ -440,7 +442,7 @@ impl Steps {
             };
             self.run.borrow_mut().next = k + 1;
             let stub = self.run.borrow().stub;
-            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17, M5 T2)");
+            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17, M5 T2b)");
             let ms = now / MS;
             match step {
                 Step::Shot(name) => {
@@ -678,6 +680,12 @@ impl Script for Steps {
         let frame = narrow(shown);
         self.run_steps(now, limit, &frame, text_input)
     }
+
+    /// The recipe's pointer at play's start (E27 M5 T2a, decision 90: Begin's click where the
+    /// shell's replay left it), as the shell's window shows the mouse before play.
+    fn pointer(&self) -> Option<(i32, i32)> {
+        Some((self.pointer[0], self.pointer[1]))
+    }
 }
 
 /// The host's dialogs as the replay lends them: the shell's ([`InPlay`]) with the pokes'
@@ -695,7 +703,7 @@ impl Lent<'_, '_> {
 }
 
 /// `dialog` opened, watched for the stub's notice (`CLT-STUB-17`: every dialog in play a notice
-/// until M5 T2 and T4).
+/// until M5 T2b and T4).
 fn watched<'s>(dialog: Box<dyn Dialog + 's>, run: Rc<RefCell<Run>>) -> Box<dyn Dialog + 's> {
     run.borrow_mut().stub = true;
     Box::new(Watched { dialog, run })

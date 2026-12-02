@@ -571,6 +571,17 @@ monster found, the flags 23 and 38.
 "Holds a human": a player of the team with `human` set (at the build here; at the test in §27).
 A setup naming a `TownId` out of range is refused (`GameSetupError::Condition`, *agent's call*).
 
+*As built (T10a2a, decision 44):* `h3_game::conditions::Conditions::settle` on the built
+adventure (each town's owner as built), called in `GameState::new` after the heroes are placed and
+drawn. Point 1 as the code (`victory_standard_set` 0x4BF780): goals 0, 4 and 10 clear the flag
+with one player and **set** it with two or more (0x4BF862; the note named only the clearing), goal
+5 sets it; a campaign's branch is E20's. Point 3 joins the artifact to the setup's bans in its
+adventure setup (`victory_artifact`), so the given marks the Merchants resume hold it too
+(`artifacts_given_init` copies the bans after `hero_pool_init` marked it). Point 4: the setup
+names the hero by its `HeroId` (`Goal::Hero`, `Loss::Hero` take `Option<HeroId>`, the import
+gives the placed hero's), which is the record the build places or draws, so the settling only
+reads its owner. Every placed hero has an owner, so the loss's "unowned hero kept" never arises.
+
 ### 25. The state and the views (game state hash v44)
 
 - `GameState` holds the settled `victory` and `loss` (the hero's as its `HeroId`) and **two
@@ -586,6 +597,14 @@ A setup naming a `TownId` out of range is refused (`GameSetupError::Condition`, 
   same rule as its views' (each player holds the map file). A drawn random hero's type is public
   from the build (*agent's call*; T10a compares E27's scenario information, §21).
 - The latches are not shown: the original shows nothing until its check.
+
+*As built (T10a2a, decision 44):* the state's `Conditions` (the settled `victory`, `loss`, and
+the latches `victory_met`, `loss_met`, unset until T10b1) in the state's `Calendar` block (`None`
+on a map without events and with the standard victory and loss; a latch's write copies the block:
+a field of their own cost the XL fork workloads 19 to 22 Ir a fork, over the gate), hashed after
+the fixtures' switch (game state hash **v44**: the victory's tag, goal code and fields, its two flags; the
+loss's tag and code; each latch as an option); `GameState::victory`, `loss` public. The view and
+its wire are T10a2b's (decision 44).
 
 ## Part F — the tests and the verdict
 

@@ -30,11 +30,14 @@ use crate::command::{
     Actor, AdventureSink, Answer, Consent, GameCommandError, GameEvent, HireAnswer, Sink,
     TavernAnswer, UniversityAnswer,
 };
+use crate::conditions::Conditions;
 use crate::end::{Defeat, GameResult};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
-use crate::{GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, TimedEventSetup};
+use crate::{
+    GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Loss, TimedEventSetup, Victory,
+};
 pub(crate) use levels::Progression;
 use rests::{Held, Rest};
 
@@ -365,8 +368,10 @@ pub struct GameState {
     /// Whether the map is a Restoration of Erathia one ([`GameSetup::roe`], E09 T26a2): read only
     /// by the week's draw.
     roe: bool,
-    /// The map's timed events and, since E09 T18c, the towns' events' facts ([`Calendar`]):
-    /// static, shared by forks; none for a map with neither, so a fork of one counts no reference
+    /// The map's timed events, since E09 T18c the towns' events' facts and since E10 T10a2 the
+    /// scenario's settled conditions with their latches ([`Calendar`]): shared by forks, copied
+    /// on a latch's write (the rest static); none for a map with none of them (the standard
+    /// victory and loss), so a fork of one counts no reference
     /// (`bench-check`, fork-sea-xl-144: the month and this block cost a fork 15 Ir, +0.4 %; an
     /// `Arc` always, 19 Ir; E09 T18c: one block with the towns' events' facts, a thin pointer, 3 Ir
     /// a fork less than the timed events' slice alone, where a block of its own cost 13 Ir more).
@@ -435,7 +440,9 @@ impl GameState {
     /// adventure's start of the game
     /// after them (the heroes' day's points and reveals from their details, E08 T40; each owned
     /// town's reveal by its own radius, TWN-CAP-001), then (E09 T48a) the heroes of each main town
-    /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), a stream
+    /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), (E10 T10a2) the
+    /// scenario's conditions settled on the built map (GAM-VIC-001, -002: [`Self::victory`],
+    /// [`Self::loss`]; the victory's artifact kept out of the draws above, GAM-VIC-016), a stream
     /// and the difficulty's human row of starting resources per player (GAM-RES-002), sequential
     /// play (GAM-TRN-001) on day 1 (GAM-CAL-001), day 1's start-of-day step and the first group's
     /// turn started, so the first day starts as every later one (ADR-0017 point 3).
@@ -513,6 +520,10 @@ impl GameState {
                 days_without_town: None,
             })
             .collect();
+        // rule: GAM-VIC-001, GAM-VIC-002
+        // E10 T10a2: the scenario's conditions settled once the heroes are placed and drawn, on
+        // the towns' owners as built (the original's `victory_standard_set` 0x4BF780 with 1).
+        let conditions = Conditions::settle(setup, &adventure);
         // rule: GAM-TRN-001
         let groups = (0..=u8::MAX)
             .take(players.len())
@@ -530,7 +541,7 @@ impl GameState {
             month: MonthKind::Normal,
             week: WeekKind::Normal,
             roe: setup.roe,
-            calendar: Calendar::new(setup, &towns),
+            calendar: Calendar::new(setup, &towns, conditions),
             rng: Rng::for_stream(seed, StreamId::GAME),
             towns_rng,
             taverns_rng: Rng::for_stream(seed, StreamId::TAVERNS),
@@ -1716,6 +1727,27 @@ impl GameState {
         self.players.get(player.index()).map(|p| p.human)
     }
 
+    /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
+    /// 2's design note §24): a goal the build dropped is [`Victory::Standard`], the standard flag
+    /// as rewritten. Public (the original's scenario information; `docs/06-security.md`).
+    pub fn victory(&self) -> Victory {
+        self.conditions().victory
+    }
+
+    /// The scenario's loss as the build settled it (GAM-VIC-001; E10 T10a2): a loss the build
+    /// dropped is [`Loss::Standard`]. Public, as [`Self::victory`].
+    pub fn loss(&self) -> Loss {
+        self.conditions().loss
+    }
+
+    /// The scenario's settled conditions and their latches (E10 T10a2): the calendar's, the
+    /// standard ones without one.
+    fn conditions(&self) -> Conditions {
+        self.calendar
+            .as_deref()
+            .map_or_else(Conditions::default, |calendar| calendar.conditions)
+    }
+
     /// A player's team (GAM-TEM-001, E10 T3a), if the player exists: the adventure's allies are
     /// the players of one team ([`h3_adventure::AdventureState::allied`]).
     pub fn team(&self, player: PlayerId) -> Option<u8> {
@@ -1971,7 +2003,9 @@ impl CanonicalHash for GameState {
     /// state's hash. Since v43 (E10 T4) each player's defeat after its acting flag (0 for none,
     /// else 1, the day and the reason's tag: [`Defeat`]'s encoding) and its days without a town
     /// (0 for none, else 1 and the days), and the game's result after the players (0 for none,
-    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build.
+    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build. Since
+    /// v44 (E10 T10a2) the settled conditions and their latches after the fixtures' switch
+    /// ([`Conditions`]' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(GAME_STATE_HASH_VERSION);
         h.write_u64(self.seed);
@@ -2015,6 +2049,8 @@ impl CanonicalHash for GameState {
         hash_option(self.result.as_ref(), h);
         h.write_bool(self.human_at_build);
         h.write_bool(self.endless);
+        // v44 (E10 T10a2): the settled conditions and their latches.
+        self.conditions().hash_into(h);
         self.treasuries.hash_into(h);
         let decisions = self.decisions.as_deref().unwrap_or_default();
         h.write_len(decisions.len());
@@ -2289,7 +2325,10 @@ impl CanonicalHash for GameState {
 
 /// What the calendar reads that never changes after the build: the map's timed events (GAM-CAL-004,
 /// E08 T85b) and, since E09 T18c, whether a town has events and the town events that fired inside
-/// the build (TWN-EVT-001).
+/// the build (TWN-EVT-001); since E10 T10a2 the scenario's settled conditions and their latches,
+/// which only a test's latch writes (from E10 T10b1, copying the block). One block, as the towns'
+/// events' facts joined it: a field of their own cost the XL fork workloads 19 to 22 Ir a fork
+/// (+0.5 %; inline, or an `Option<Arc>`), in this block none on a map without them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Calendar {
     /// The map's timed events in the map's order (the setup's).
@@ -2301,21 +2340,27 @@ struct Calendar {
     /// order they fired. What the build told nobody, kept for a client; no rule reads it, so the
     /// hash leaves it out (it follows from the setup).
     start_events: Vec<(PlayerId, TownId, u16)>,
+    /// The scenario's conditions as the build settled them, with their latches (GAM-VIC-001,
+    /// -002; E10 T10a2, increment 2's design note §24, §25): the victory and the loss the tests
+    /// read from E10 T10b1, the players whose tests met them until the check.
+    conditions: Conditions,
 }
 
 impl Calendar {
-    /// The setup's timed events and whether a town of `towns` has events; none for a map with
-    /// neither.
-    fn new(setup: &GameSetup, towns: &Towns) -> Option<Arc<Self>> {
+    /// The setup's timed events, whether a town of `towns` has events and the settled
+    /// `conditions`; none for a map with no event and the standard victory and loss.
+    fn new(setup: &GameSetup, towns: &Towns, conditions: Conditions) -> Option<Arc<Self>> {
         let town_events = (0..=u16::MAX)
             .map(TownId::new)
             .map_while(|town| towns.town_static(town))
             .any(|s| !s.events.is_empty());
-        (town_events || !setup.events.is_empty()).then(|| {
+        let special = conditions != Conditions::default();
+        (town_events || !setup.events.is_empty() || special).then(|| {
             Arc::new(Self {
                 events: setup.events.clone(),
                 town_events,
                 start_events: Vec::new(),
+                conditions,
             })
         })
     }

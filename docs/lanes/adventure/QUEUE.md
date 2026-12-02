@@ -4,18 +4,17 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 43 increment 2's (T8a, T8b, T10a's cut), the next 44; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 44 increment 2's (T8a, T8b, T10a's and T10a2's cuts), the next 45; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T10a2 — the build's settling, the state and the conditions' view** (round 3; §24, §25; decision 43)
+**E10 T10a2b — the conditions' view and its wire** (round 3; §25's view, §33; decisions 43, 44)
 
-- The build's settling (GAM-VIC-001's drops, GAM-VIC-002, -016; A-59 fixed, `ADV-QUIRK-63`; D-87,
-  D-89), the hero's index to its `HeroId` (the record), the state's conditions and latches (game
-  state hash v44; every golden replay rehashed, skill `homm3-rerecord-replays`; the census of
-  T10a1 extended to the built game); `GameObservation::conditions` and its wire (`h3-protocol`,
-  `cross-lane`: the server lane's mapping; its inbox told). T10a1 (decision 43) built the setup's
-  `victory`, `loss`, the import (map import v32) and the setup's check (`E10-design.md` §23's
-  "As built").
-- **Depends on:** T10a1 merged. **Status:** next.
+- `GameObservation::conditions` (§25: the goal's kind and flags, its artifact, creature and
+  count, resource and amount, its town's `TownId`, its hero's type; the loss's town, hero type or
+  days; no monster's index and no tile; the latches never shown) and its wire (`h3-protocol`,
+  `cross-lane`: the server lane's mapping, its protocol number; its inbox told; the client and
+  map client lanes' inboxes told). T10a2a (decision 44) built the settling and the state's
+  `Conditions` (`GameState::victory`, `loss`; game state hash v44).
+- **Depends on:** T10a2a merged. **Status:** next.
 
 **E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
 
@@ -25,7 +24,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
   of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
   `homm3-bench-regression`); a replay per goal kind.
-- **Depends on:** T10a2 merged. **Status:** queued.
+- **Depends on:** T10a2b merged. **Status:** queued.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
@@ -68,6 +67,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   prospects, CPU-TWN-014); `computer_search` looks the hero up and delegates to it, and the
   private `prepare` takes the hero (`search/tests.rs`' three calls follow). No search changed:
   `computer-turns-towns-36`'s searches and `reach-xl-144` measured.
+
+- 2026-12-02 (the adventure lane itself, E10 T10a2a; **a test to fix, not E10's**): `h3-map`'s
+  `a_viewer_learns_nothing_it_cannot_see` failed on a random case that fails the same on
+  `master` 88674e8's code: the two games (`unseen.seed` another seed) show the viewer other guild
+  slots of a town in a `check_same` (`view.rs` 802), the towns' stream's guild draws
+  (TWN-GLD-002) differing with the seed. The case is not committed (CI's random runs would turn
+  red): append `cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5` to
+  `crates/h3-map/proptest-regressions/tests/view.txt` to replay it, then end the comparison
+  where the viewer sees a drawn guild (as `unguilded` does after a build) or keep such towns
+  out of `hygienic`'s plans; the town lane's guild draws are not at fault.
 
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q88; **for your planning, the
   user's choice; nothing blocks**): the original shows a path to any tile a hero can reach, the

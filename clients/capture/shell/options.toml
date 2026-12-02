@@ -20,7 +20,8 @@
 # E24 design §1.6): the drawn town and the hero at its gate, the random monsters, the animated
 # objects, the lists' pictures, the hero panel, the starting bonus's sulfur (CLT-STUB-9).
 # Measured against the original's map and its animation over 2 s: outside the boxes play's map
-# is the original's, 100 ms early (CLT-Q180). `unmask` after the shot: the dialog's shots are T2's.
+# is the original's (100 ms early until M5 T2a built the map's fade in, CLT-Q180: exact at t700
+# since). `unmask` after the shot: the dialog's shots are T2b's.
 
 [[recipe]]
 id = "opt-first"

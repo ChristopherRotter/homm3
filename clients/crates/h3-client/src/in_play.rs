@@ -1,7 +1,7 @@
 //! The shell's dialogs in play (E27 M5 T1b, decision 79): the shell's side of play's trait
 //! (`h3_map_client::play::Dialogs`), its dialogs hosted by play over the running map.
 //!
-//! Until M5 T2 builds the system options and T4 Save's screen, each is the client's notice in
+//! Until M5 T2b builds the system options and T4 Save's screen, each is the client's notice in
 //! its own words (`shell.stub.system-options`, `shell.stub.save`; a box of style 1 in the viewing
 //! player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and play goes on. The
 //! settings are the shell's, handed to play as they stand and read back after it (none changes
@@ -62,7 +62,7 @@ impl<'d> InPlay<'d> {
                 .ok_or_else(|| format!("{name}: not loaded"))
         };
         let fonts = (font(&self.layout.font)?, font(&self.layout.caption_font)?);
-        // stub: CLT-STUB-17 (the system options and Save's screen in play a notice until M5 T2, T4)
+        // stub: CLT-STUB-17 (the system options and Save's screen in play a notice until M5 T2b, T4)
         let laid = message::layout(
             self.layout,
             fonts,

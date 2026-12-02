@@ -1068,7 +1068,7 @@ struct PlayNotices {
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
     /// The texts of the dialogs play hosts until they are built (E27 M5 T1b, `CLT-STUB-17`):
-    /// `shell.stub.system-options` (until M5 T2), `shell.stub.save` (until T4).
+    /// `shell.stub.system-options` (until M5 T2b), `shell.stub.save` (until T4).
     in_play: [String; 2],
 }
 
@@ -1666,7 +1666,7 @@ fn in_window(
         h3_battle_client::window::load_keys::<Command>(options.keys.as_deref())?;
     eprintln!("h3-client shell: keys: {keys_from}");
     // The system options' settings handed to play and read back (E27 M5 T1b; *provisional*: a
-    // first run's until M5 T2 keeps them in the client's `settings.toml`).
+    // first run's until M5 T2b keeps them in the client's `settings.toml`).
     let mut settings = h3_map_client::play::Settings::default();
     // What takes the inputs on the screen, opened as its screen shows (`on`: the screen it was
     // opened for; `previous`: what took them before, the Multiplayer dialog's menu).
