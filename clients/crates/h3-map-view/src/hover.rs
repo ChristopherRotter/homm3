@@ -1079,6 +1079,7 @@ impl Hover {
 
     /// The hint of an entrance of a class of [`VISITS`] (design §4.11): its name, the bonus the
     /// viewer knows and the mark ([`Facts::visits`] of its object); its name alone with neither.
+    // stub: MCL-STUB-23 (the marks the view's start's: a find visited since not marked)
     fn visits(&self, class: u32, tile: &Tile) -> Hint {
         let visit = tile
             .object

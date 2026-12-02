@@ -380,7 +380,7 @@ fn levels_hold(hosted: impl IntoIterator<Item = bool>) -> bool {
 /// next question asks it; E24 M5 T8, F5, R3-1 (b), a stopgap: an event's reward's army dialog
 /// after its guards' battle, a find's fight with no rest of its own): its notice's closing answer,
 /// the engine's default (`notice::closing`); none for a level-up (its dialog's) or one asked.
-// Proposed stub (F5's report, its id the runner's): that decision's dialog after the battle.
+// stub: MCL-STUB-20 (that decision's dialog after the battle)
 fn unasked(open: Option<&Decision>, asked: bool) -> Option<WireAnswer> {
     open.filter(|_| !asked).and_then(notice::closing)
 }
@@ -414,7 +414,7 @@ fn close_unasked(
 /// the session `s` with the engine's default, at the view's `t`, a line in play's report each
 /// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused). A stopgap, as F1's
 /// for another human's level-up.
-// Proposed stub (F6's report, its id the runner's): a plain cut's level-up dialogs.
+// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
 pub(crate) fn close_levels(
     s: &mut dyn Session,
     t: u32,

@@ -493,7 +493,7 @@ impl window::Session for Viewed<'_, '_> {
         // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two
         // humans' battle's defender that won, GAM-BAT-008), which the original asks over the
         // attacker's view: no view asks it yet, the engine's default answers it, each level's.
-        // Proposed stub (F1's report, its id the runner's): that level-up's dialog in the view.
+        // stub: MCL-STUB-19 (that level-up's dialog in the view)
         while let Some(other) = self.hot.held().filter(|&p| p != self.player) {
             if !self.hot.answer_default(other)? {
                 break;

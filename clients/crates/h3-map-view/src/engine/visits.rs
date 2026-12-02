@@ -1247,6 +1247,7 @@ fn laid_live(
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
 /// its rewards after it not told, as an unguarded event's.
 // stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
+// stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;
     let fought =

@@ -260,6 +260,41 @@ epic   = "E16"
 # reason = "A random object on tiles a walk (or an answer) reveals in play keeps the map file's picture until the view's next start (E24 M5 T7b, design section 5.39, found in the window: a random monster as its template's placeholder, 'MON 3', Judgement Day's Griffins in Blue's day-3 view), and its class for the mouse-over the file's. Narrowed by E24 M5 T8 (F2, R2-10, design section 5.40): the reveal's gone objects and owners are laid over the map's (the view and the mouse-over), with the mouse-over's explored tiles, taken objects and heroes kept current. The engine's reveal names the creature (`GameReveal`'s objects, `engine::became` as a start's); the painter loads no picture mid-view. Since E24 M5 T8 (F3, R3-1) such a monster's offer is asked by its kind, its creature the file's subclass's (a random monster's template's). Lifted with a picture loaded on demand (the painter's shapes and indexes) and the mouse-over's class changed with it"
 # epic   = "E24"
 
+# MCL-STUB-19, a comment for the same reason; its marker `// stub: MCL-STUB-19` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-19"
+# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::returned"
+# reason = "A two humans' battle's defender that won and levels up (GAM-BAT-008, a decision of its owner's outside its turn) is not asked its level-up in play (E24 M5 T8, F1, R1-2, design section 5.40): the original asks it over the attacker's view, uncovered (`seat-defend-level`, design sections 5.34 and 5.35); play's battle return answers it with the engine's default (`HotSeat::answer_default`) and a line in play's report, so the game goes on. Lifted with a level box built from the defender's decision (`HotSeat::decision`) and answered through its seat (M; the window and the timeline's level boxes)"
+# epic   = "E24"
+
+# MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-20"
+# where  = "clients/crates/h3-map-client/src/window.rs::unasked"
+# reason = "A viewer's decision a battle leaves open that no question or level-up of the view asks (an event's reward's army dialog after its guards' battle: creatures with no room, GAM-DEC-004) is not shown in play (E24 M5 T8, F3 and F5, R3-1, design section 5.40): at the battle's return, and after the winner's last hosted level-up, the window answers it with its notice's closing answer (`notice::closing`, the engine's default) and a line in play's report; before T8 every later walk and End Turn was refused. Lifted with a find's fight carrying its next question (the army dialog's, M6's screen meanwhile its notice)"
+# epic   = "E24"
+
+# MCL-STUB-21, a comment for the same reason; its marker `// stub: MCL-STUB-21` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-21"
+# where  = "clients/crates/h3-map-client/src/window.rs::close_levels"
+# reason = "A battle no find tells (a plain cut: another player's garrison attacked) leaves the viewer's level-ups with no dialog in play (E24 M5 T8, F6, design section 5.40): the window answers each with the engine's default (`Session::answer_default`) and a line in play's report, else every walk and End Turn stay refused. Lifted with the timeline carrying a plain cut's level boxes (`Loop::add_battle` with `LevelBox`es) and showing them at its return (M), or a garrison's battle told as a find of its own (MCL-STUB-12)"
+# epic   = "E24"
+
+# MCL-STUB-22, a comment for the same reason; its marker `// stub: MCL-STUB-22` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-22"
+# where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
+# reason = "A guarded pile, scroll or artifact whose guards fight at once from the walk (ADV-PIK-004: no message text) shows no rest in play or in the record player (E24 M5 T8, F3, R3-4, design section 5.40): its battle is hosted, but `fighting` and `shown` tell no find for those classes, so the resources, the object taken and its removal show only at the view's next start. Lifted with such a walk's battle told as an answer's fight with its rest (`Spoils` by class through `switch_out`, `fought_after` and `add_rest`: M to L)"
+# epic   = "E24"
+
+# MCL-STUB-23, a comment for the same reason; its marker `// stub: MCL-STUB-23` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-23"
+# where  = "clients/crates/h3-map-view/src/hover.rs::Hover::visits"
+# reason = "The mouse-over's visited marks stay the view's start's for every find (E24 M5 T8, F3, R3-5, design section 5.40): a Temple, a Star Axis or a Mercenary Camp visited in the view still hints 'not visited' until the next view (the panels follow the engine at once since T8). Lifted with a mark set from the record's `ObjectMarked`/`OnceMarkChanged` as the find's box closes (`Hover::mark`, M)"
+# epic   = "E24"
+
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-11"
