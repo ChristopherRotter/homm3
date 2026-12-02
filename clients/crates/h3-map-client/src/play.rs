@@ -470,6 +470,10 @@ impl window::Session for Viewed<'_, '_> {
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
+    fn answer_default(&mut self) -> Result<bool, String> {
+        self.hot.answer_default(self.player)
+    }
+
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
         self.hot.returned();
@@ -863,7 +867,8 @@ pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String
     Ok(lines)
 }
 
-/// Whose turn runs in `hot`, and its day, as its seat's view has it.
+/// Whose turn runs in `hot`, and its day, as its seat's view has it; a level-up that holds the
+/// game named as its (E24 M5 T8, F6, R6-2: a battle's defender that won, in the attacker's turn).
 pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
     let Some(seat) = hot.turn().and_then(|p| hot.seat(p)) else {
         return "no human's turn runs".into();
@@ -873,7 +878,12 @@ pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
         .name
         .as_deref()
         .map_or_else(String::new, |n| format!(" ({n})"));
-    format!("colour {}{name}'s turn, day {day}", seat.colour)
+    let what = if hot.held() == Some(seat.player) {
+        "level-up"
+    } else {
+        "turn"
+    };
+    format!("colour {}{name}'s {what}, day {day}", seat.colour)
 }
 
 /// The game `hot` hosts so far written to `file` as an adventure replay (E24 M5 T7a,
@@ -1466,6 +1476,52 @@ pub(crate) mod tests {
                  (no view asks it yet)"
             ]
         );
+    }
+
+    #[test]
+    fn the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default() {
+        // E24 M5 T8 (F6, F5's leftover): Red's twenty Archangels beat a thousand Peasants and the
+        // hero levels up. Where no find tells the battle (a plain cut: another player's garrison),
+        // the view lays out no level box: its return answers each level with the engine's
+        // default, a line in play's report each, and Red's walks and End Turn are taken again.
+        // Nothing is answered while no level-up is open.
+        use crate::hot_seat::tests::{fight, hero, strike};
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("level-view", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
+        let game = begin(&file.0, Some(&[0]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        let mut lines = Vec::new();
+        window::close_levels(&mut view, 500, &mut lines).unwrap();
+        assert!(lines.is_empty());
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(view.walk(1_000, ours, vec![north]).unwrap(), None);
+        let mut seat = view.battle(2_000).unwrap();
+        let serve = |s: &mut GameSeat| {
+            let refused = view.serve(s).unwrap();
+            assert!(refused.is_empty(), "{refused:?}");
+            Vec::new()
+        };
+        fight(&mut seat, serve, strike);
+        assert!(view.returned(3_000).unwrap());
+        assert!(matches!(view.decision(), Some(Decision::LevelUp { .. })));
+        let Ended::Refused(_) = view.end_turn(3_500).unwrap() else {
+            panic!("End Turn with a level-up open");
+        };
+        window::close_levels(&mut view, 4_000, &mut lines).unwrap();
+        assert_eq!(view.decision(), None);
+        assert!(!lines.is_empty());
+        assert!(
+            lines.iter().all(|l| l
+                == "4000 ms: the viewer's level-up after a battle no find tells: the engine's \
+                    default answer given (no box of the view asks it)"),
+            "{lines:?}"
+        );
+        assert_eq!(view.end_turn(5_000).unwrap(), Ended::Again);
     }
 
     #[test]

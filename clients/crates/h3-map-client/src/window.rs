@@ -273,6 +273,15 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's (a frame that does not read).
     fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
+    /// The viewer's first open decision answered with the engine's default (E24 M5 T8, F6: a
+    /// level-up no box of the view asks, [`close_levels`]); whether it had one. None answered
+    /// without a host.
+    ///
+    /// # Errors
+    /// The session's (the game rejects it, a frame that does not read).
+    fn answer_default(&mut self) -> Result<bool, String> {
+        Ok(false)
+    }
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
     fn seated(&self) -> Option<&paint::Seated> {
@@ -392,6 +401,26 @@ fn close_unasked(
         Some(why) => format!("its default refused: {why}"),
     };
     lines.push(format!("{t} ms: the decision the battle left open {line}"));
+    Ok(())
+}
+
+/// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
+/// another player's garrison attacked; the view lays out no level box for it) answered through
+/// the session `s` with the engine's default, at the view's `t`, a line in play's report each
+/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused). A stopgap, as F1's
+/// for another human's level-up.
+// Proposed stub (F6's report, its id the runner's): a plain cut's level-up dialogs.
+pub(crate) fn close_levels(
+    s: &mut dyn Session,
+    t: u32,
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    while matches!(s.decision(), Some(Decision::LevelUp { .. })) && s.answer_default()? {
+        lines.push(format!(
+            "{t} ms: the viewer's level-up after a battle no find tells: the engine's default \
+             answer given (no box of the view asks it)"
+        ));
+    }
     Ok(())
 }
 
@@ -2069,6 +2098,10 @@ pub(crate) fn window(
                 .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
                 .map(|f| (asked.battle, f.answer.is_some()));
             if resting.is_none() {
+                // A plain cut's (no find of the battle): its level-ups no box asks (F6).
+                if fought.is_none() {
+                    close_levels(s, t, &mut lines)?;
+                }
                 let asks_next = fought
                     .as_ref()
                     .and_then(|f| f.answer.as_ref())
@@ -2135,6 +2168,7 @@ pub(crate) fn window(
         // record player, is its fade out's first, the battle's last frame), the focus and the
         // mouse as the battle left them (R5-5).
         // The next of a walk's and an answer's, the walk's first in the same millisecond.
+        // stub: MCL-STUB-16 (a battle another human began against the viewer in its turn: not handed over)
         let walk = replay.battles().get(handed.0).copied();
         let answer = answered.get(handed.1).copied();
         let due_battle = match (walk, answer) {
