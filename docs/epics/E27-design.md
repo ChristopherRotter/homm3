@@ -1007,7 +1007,10 @@ T1b3 was cut in two (decision 14): the end of a scenario is T1b3b's.
 
 - **Opened** by the adventure screen's System Options button (`adventure_command`'s item 10,
   0x409D03); the command's out byte takes the result, set when play is to end. `system_options_open`:
-  a call not read (the ambient sounds', presumably), the arrow cursor (0, 0), Walk Speed kept, the
+  a call not read (the ambient sounds', presumably), the arrow cursor (`mouse_set_cursor(0, 1)`
+  0x41AC38: the adventure cursor's frame 0, `cradvntr.def`; read as (0, 0) until E27 M5 T2b1,
+  whose recordings show it, CLT-Q182; a message box over the dialog sets the default cursor's
+  while it shows), Walk Speed kept, the
   manager's lifted-hero byte +0x20C kept and the hero put back (`adventure_hero_stop` 0, 1); built,
   run, destroyed (`system_options_destroy` 0x5B3040).
 - **The dialog** (`system_options_vtable` 0x642468, `system_options_dialog` in `structs.toml`):
