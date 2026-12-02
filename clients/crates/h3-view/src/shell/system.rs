@@ -177,7 +177,7 @@ impl Texts {
                 .collect(),
             no_sound: catalogue.text(NO_SOUND, &Args::new()),
             help: helped()
-                .filter_map(|id| Some((id, catalogue.text(&help_key(id)?, &Args::new()))))
+                .flat_map(|id| help_key(id).map(|key| (id, catalogue.text(&key, &Args::new()))))
                 .collect(),
         }
     }
