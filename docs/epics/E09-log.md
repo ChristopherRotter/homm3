@@ -7993,7 +7993,10 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   re-exported by `h3-game`.
 - **The oracles:** `h3-map`'s view oracle builds the week; `check_towns` (the plans' record
   oracle, the trap "a new field of `Town`") lets the week move only with a week's start, requires
-  every Pond town's week drawn and every other's clear after it, and the owner told.
+  every Pond town's week drawn and every other's clear after it, and the owner told;
+  `check_income` (the plans' income oracle, which the play property failed at once: a new trap)
+  adds each owned town's Pond's week, read after the day, and T68a's Treasury share of the gold
+  before it, which T68a had not taught it.
 - **Rules:** TWN-PND-001 entered `verified` (batch TWN-7's TWN-7-5 as built). `TWN-STUB-24`'s
   text names the Pond's part as built.
 - **Tests:** `h3-towns`' draw (every resource and amount comes up, the resource's draw first, the

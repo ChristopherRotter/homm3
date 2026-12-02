@@ -152,6 +152,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   hero and to be set at a week's start, told to the owner. A new field of `Town` is taught to
   `check_towns`, not only to its command's check.
 
+- **A new part of the day's income meets `check_income`** (E09 T68b): the plans' income oracle
+  sums each player's day independently from the state before it (mines, towns, heroes, weekly
+  creatures); T68a's Treasury passed its CI by chance, T68b's Pond failed the play property at
+  once. A new income part is added there in the same task; a part drawn during the day (the Pond's
+  week) is read from the state after it, its draw checked by `check_towns`.
+
 - **A silent write of a hero's details meets two oracles** (E09 T49a1, the night's refill and a
   hire's Mana Vortex): `play.rs`' conservation (`check_conservation`) folds each hero's details
   from its told changes, with the day's regain and the towns' night modelled at `DayStarted`
