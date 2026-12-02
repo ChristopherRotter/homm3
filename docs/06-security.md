@@ -453,6 +453,28 @@ checks that every change is told.
   `ObjectFreed` to the players that see the object and to its old owner; a defeated player's
   heroes' `HeroRemoved` and boats' `BoatRemoved` by the fog's rules. The fold gate covers each.
 
+### The scenario's conditions and the score (E10 increment 2)
+
+ADR-0017 points 1, 8, 9 and 10 (E10 decisions 34 to 42; the design note `epics/E10-design.md`
+§22 to §35; rules GAM-VIC, GAM-LOS, GAM-SCO). The build tasks E10 T10a to T10c implement it, each
+with its view tests; the fold gate checks that every change is told.
+
+- **The conditions are public, with their ids:** every viewer sees the settled victory and loss
+  as the original's scenario information shows them (the goal's kind and flags, its artifact,
+  creature and count, resource and amount, its town's `TownId`, its hero's type; the loss's town,
+  hero type or days), each player holding the map file. **Never a monster's index or a tile:** a
+  goal's monster is named by neither (an object is named by type and anchor, never by index), and
+  goal 7's view takes no value.
+- **The conditions come from the setup and the build alone:** no command sets or changes them; a
+  town condition naming no town and a `TownId` out of range are refused (the import's error,
+  `GameSetupError::Condition`).
+- **A met goal or loss is untold until the check:** the latches (the victory and the loss met, by
+  whom) are in no view; the check's verdict tells the end as the game's result (public, with its
+  reason), as the original shows nothing before its check.
+- **The score is the viewer's own:** a winning human's score is in its own view only.
+- **The loss's hero is validated against the state:** `Manage::Dismiss` naming it is refused
+  (typed, changing nothing), whatever the command says.
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).
