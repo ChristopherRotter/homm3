@@ -7816,3 +7816,54 @@ session); CI is the record.
 **The queue:** T66 out; T67 next (the visit, `cross-lane`). Ids: decisions next 258. The AI lane's
 inbox told (the field landed, its T3c's first step done); the adventure lane's (the goldens'
 town hash line, for its open #1296).
+
+### T67a — the town's buildings' visit: the buildings visited once and the Stables (2026-12-02)
+
+One session, the user present at the start; branch `town/e09-t67a`, `cross-lane` (the adventure
+lane's `h3-game` `state.rs` and `h3-adventure` `state/rewards.rs`, its golden replays, benchmark
+files and `h3-map`'s property plans). Starting point: `master` at 5591a0d (T66's #1304 merged, then
+the ai lane's #1305 and the rmg lane's #1302); the setup's baseline passed fmt, clippy, deny, the
+checks and the tests on 01f401e before it was stopped in its coverage build (CI's run on `master`
+stands for the rest). The PC's original data staged at once (the 58 files of the sums, checked).
+**T67 cut in two, T67a now** (decision 258).
+
+- **`h3-towns`:** `building_visit` (new module `visit.rs`): `BuildingVisit { stables, once:
+  Option<VisitGain> }`, `VisitGain::{Primary, Experience}`, read through the part's derived
+  `GuildRoles`, which gain the `stables` and `once` sets (their superseders in `superseding`;
+  `GuildRead` shared, its `visit_stands` and `once`). `GuildOffers` gains `stables` and `once` (what
+  stands where a hero is). No part or state version moved.
+- **`h3-adventure`** (the town lane's `src/town/visit.rs`): `give_town_stables` and
+  `takes_town_stables` (the part's first type of kind `Stables`, its points and week mark, the
+  visitor or the garrison hero), `mark_town` and `holds_town_mark` (E08's once-per-hero mark of the
+  town's object, decision 246); `visits_mut` widened to `pub(crate)` (`state/rewards.rs`).
+- **`h3-game`** (design §121 call 1): `town::buildings` (`visit`, `by_both`, `by`, `once`) replaces
+  `guild::visit` and `guild::vortex`: each hero in order the Vortex (`vortex_to` one hero at a
+  time), the Stables, the building visited once (`GainPrimary`; `GainExperience` of
+  `learning_experience`, then `give_levels`); the visit's end (`settle_outcome`) and `Open` the
+  garrison hero then the visitor then the learning; `build_told` the same after its learning; the
+  hire the hired hero. **The opening's listing** (decision 175) asks the marks where a building
+  stands (`guild::offers`).
+- **Rules:** TWN-ONC-001 and TWN-STB-001 new, `verified` (the code reading, batch TWN-7's rows 1 to
+  3, VCMI and the wiki); TWN-GLD-006 and -009 amended (the visit's other branches, the listing).
+- **Tests:** `h3-towns`' `visit/tests.rs` (what stands, superseded, no record; the listing's
+  offers), `h3-adventure`'s `town/visit/tests.rs` (the Stables to the visitor and the garrison
+  hero once a week, told; none without the part's Stables; the mark), `h3-game`'s
+  `town/tests/visit.rs` (the opening, listed until marked, the Stables again next week; the
+  Academy's experience at a step with its levels; a build's garrison hero then visitor, a hire's
+  hired hero alone; an ally's heroes each told to its owner; no part Stables, nothing listed); the
+  learning tests' fixture `rules_with` (more buildings, an adventure edit).
+- **The plans' oracles** (`h3-map`, the scoped verify's coverage met three): `check_isolation`
+  (another player's visitor's or garrison hero's Stables points, `stabled`; its level-up opened by
+  the Academy), `check_timed` (a town event's build's gains after its learning, the levels left
+  out), `view.rs`' `check_hired` (the hired hero's gains and levels folded, its offered levels
+  taken after a level). The trap in `TRAPS.md`.
+- **Replays and benchmarks:** two goldens re-recorded from their commands, only hash lines moved
+  (`builds-s271-d14`, `builds-s290-d14`; the other 138 verified unchanged); `legal-towns-36`
+  re-baselined (+0.33 % on `master`'s games in the same sandbox, the listing's test; `master` +1.87 %
+  over the committed count), `day-start-guild-36` re-baselined (+2.26 % on `master`, the same code:
+  the guild map's games changed course); every other adventure workload inside its gate; the bot
+  reports unchanged.
+- *Agent's calls* (change freely): the Vortex given one hero at a time inside each hero's visit
+  (the same result as before); the Stables' type the part's first of its kind; the level-up's gap
+  kept (a Wisdom from the Academy's level teaches at the next trigger; design §124's *As built*);
+  the opening listed for the visit's gains too (decision 175's rule).

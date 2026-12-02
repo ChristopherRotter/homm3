@@ -159,6 +159,14 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (`check_hired`) builds a hired hero from its slot's view and parts; a hire's check
   (`check_town_hire`) compares the town's record whole. A new silent writer is modelled there.
 
+- **A gain at a town's visit reaches heroes of other players and turn starts** (E09 T67a, the
+  buildings a hero visits): the visit runs at the visit's end, `Open`, every build (a town
+  event's too, inside a turn start) and a hire, for the visitor and the garrison hero of any
+  player. Three oracles met it in the scoped verify: `check_isolation` (another player's hero's
+  Stables points, `stabled`, and its level-up opened by the Academy's experience), `check_timed`
+  (a town event's build's gains modelled after its learning, the levels left out) and `view.rs`'
+  `check_hired` (the hired hero's gains and levels folded). A new visit gain is taught to all three.
+
 - **A plan's town has no `KINDS` entry** (E09 T9b1): `towns_laid_out` lays the plan's towns
   (`TownPlan`) out after every other object but the boats, each with a template appended after
   the objects'. Code that reads a plan object's kind from its template (`(template - 1) /

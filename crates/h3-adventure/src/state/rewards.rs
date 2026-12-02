@@ -60,8 +60,9 @@ pub(super) fn changes(hero: HeroId, changes: Vec<HeroChange>) -> AdventureOutcom
 
 impl AdventureState {
     /// The visits' block to write: built on its first write (none before, so a fork costs nothing
-    /// more until then), copied when a fork shares it.
-    pub(super) fn visits_mut(&mut self) -> &mut Visits {
+    /// more until then), copied when a fork shares it (since E09 T67a also the town's once-per-hero
+    /// mark, `town::visit`).
+    pub(crate) fn visits_mut(&mut self) -> &mut Visits {
         let (objects, players) = (self.map.objects().len(), self.players);
         let block = self
             .visits

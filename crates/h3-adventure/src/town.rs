@@ -9,7 +9,9 @@
 //! TWN-VIS-002), with the garrison merged into its army first (TWN-SIE-002, [`merge`]). Since
 //! E09 T38a1 a hired hero's placement on its town's entrance (TWN-TAV-003, `hire`); since E09 T59a
 //! a boat built at its Shipyard on its spot (TWN-SHY-001, `boat`); since E09 T59b2 a stack of the
-//! town's armies transformed at its Skeleton Transformer (TWN-TRF-001, `transform`).
+//! town's armies transformed at its Skeleton Transformer (TWN-TRF-001, `transform`); since E09
+//! T67a the town's Stables and its once-per-hero mark at the visit of its buildings (TWN-STB-001,
+//! TWN-ONC-001, `visit`).
 
 use alloc::vec::Vec;
 
@@ -18,6 +20,7 @@ mod hire;
 mod merchants;
 mod rows;
 mod transform;
+mod visit;
 
 pub use hire::TavernVisit;
 pub(crate) use merchants::Merchants;

@@ -11,10 +11,11 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T67** (queued; `cross-lane`): T67a the town's buildings' visit (`town::buildings::visit`,
-§121 call 1) with the buildings visited once (TWN-ONC-001, E08's object marks) and the Stables
-(TWN-STB-001) at the Vortex's triggers; T67b T-29's refusal and fallback (TWN-SET-010,
-TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`) and the Thieves' Guild's tie (TWN-TAV-009).
+**E09 T67b** (queued; `cross-lane`; T67a done, decision 258): T-29's refusal and fallback
+(TWN-SET-010, TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`; design §132: `h3_map::import`'s new
+`Unsupported` reason, the map import version; `AdventureState::town_visitor` and `besieges`, the
+visitor of another team met as a hero; `siege::defending_side`) and the Thieves' Guild's tie
+(TWN-TAV-009: the first of equals in `AdventureState::hero_list`'s order).
 
 **E09 T68** (queued; `cross-lane`): the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`),
 the Pond (TWN-PND-001, the town state v5, the view; the replays re-recorded where it draws), the

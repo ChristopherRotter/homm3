@@ -776,8 +776,13 @@ pub(crate) struct GuildRoles {
     pub(crate) aurora: BuildingSet,
     /// Of role `library`.
     pub(crate) library: BuildingSet,
-    /// Those that supersede one of `guild` or `vortex`: of a town's buildings only these can make
-    /// such a building not stand.
+    /// Of role `stables` (E09 T67a, TWN-STB-001: the visit's second branch).
+    pub(crate) stables: BuildingSet,
+    /// Of a visit role, `visit_primary` or `visit_experience` (E09 T67a, TWN-ONC-001: the
+    /// building visited once; at most one, TWN-HBL-001).
+    pub(crate) once: BuildingSet,
+    /// Those that supersede one of `guild`, `vortex`, `stables` or `once`: of a town's buildings
+    /// only these can make such a building not stand.
     pub(crate) superseding: BuildingSet,
 }
 
@@ -800,9 +805,13 @@ impl GuildRoles {
                     add(&mut roles.vortex, b.roles.mana_vortex);
                     add(&mut roles.aurora, b.roles.aurora);
                     add(&mut roles.library, b.roles.library);
+                    add(&mut roles.stables, b.roles.stables);
+                    add(&mut roles.once, b.roles.visited_once());
                     roles
                 });
-        let read = roles.guild.union(roles.vortex);
+        let read = (roles.guild.union(roles.vortex))
+            .union(roles.stables)
+            .union(roles.once);
         let ids = (0..).map_while(BuildingId::from_index);
         roles.superseding = record
             .buildings

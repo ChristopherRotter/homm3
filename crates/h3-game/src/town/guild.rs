@@ -4,7 +4,8 @@
 //! town's required and banned spells and the scenario's bans (GAM-SET-003; E09 T47a2); since E09
 //! T48a the town's heroes learning its spells at the town's triggers ([`learn`], TWN-GLD-005);
 //! since E09 T49a1 the spell points a town gives its heroes: the night's refill ([`refilled`],
-//! TWN-GLD-008) and the Mana Vortex once a week a town ([`vortex`], [`visit`], TWN-GLD-009);
+//! TWN-GLD-008) and the Mana Vortex once a week a town ([`vortex_to`], TWN-GLD-009; since E09 T67a
+//! one branch of the town's buildings' visit, `super::buildings`);
 //! since E09 T49a2 the town screen's opening ([`open`], TWN-GLD-006); since E09 T49b a spell
 //! book's purchase at the guild ([`buy_book`], TWN-GLD-007), both listed by [`offers`].
 
@@ -91,7 +92,7 @@ pub(crate) fn draw_guilds(
 /// visit's end (a step or a `Revisit` entering a town of the team, an undefended capture: the
 /// outcome's `town_entered`, after the capture, in `GameState::settle_outcome`) and a siege's end
 /// whoever won (in `GameState::end_battle`, before the winner's levels); since E09 T49a1 the
-/// visit's end through [`visit`], after the Vortex; since E09 T49a2 the opening ([`open`]); the
+/// visit's end through `super::buildings::visit`, after the Vortex; since E09 T49a2 the opening ([`open`]); the
 /// book is T49b's.
 // rule: TWN-GLD-005
 pub(crate) fn learn<S: Sink>(
@@ -147,24 +148,6 @@ pub(crate) fn heroes(state: &GameState, town: TownId) -> [Option<(HeroId, Player
     [visitor, adventure.town_hero(town)].map(|on| on.map(|on| (on.id, on.owner)))
 }
 
-/// The town's visit at its end (TWN-GLD-005, TWN-GLD-009; design §89, §90; survey `E09-guild.md`
-/// §12, §15: the original's town screen opened by `town_visit` 0x4AAFD0, its
-/// `town_screen_init` 0x5C63C0 visiting the buildings, then the visit's learning): the Mana
-/// Vortex to the garrison hero, then the visitor ([`vortex`]), then their learning ([`learn`]).
-/// Called at the visit's end (a step or a `Revisit` entering a town of the team, an undefended
-/// capture: `GameState::settle_outcome`'s `town_entered`, after the capture's effects) and by the
-/// opening ([`open`], E09 T49a2). Not at a siege's end, which teaches alone.
-// rule: TWN-GLD-005, TWN-GLD-009
-pub(crate) fn visit<S: Sink>(
-    state: &mut GameState,
-    rules: &GameRuleset,
-    town: TownId,
-    sink: &mut S,
-) {
-    vortex(state, rules, town, sink);
-    learn(state, rules, town, sink);
-}
-
 /// Opens `player`'s `town`'s screen (TWN-GLD-006; E09 T49a2, design §90; decisions 170, 175, 178;
 /// survey `E09-guild.md` §12, §15: the original's `town_screen_open` 0x5BE210 from the town list,
 /// its `town_screen_init` 0x5C63C0 visiting the buildings, then the screen's bars and the guild
@@ -176,9 +159,11 @@ pub(crate) fn visit<S: Sink>(
 ///    [`TownCommandError::NotOwner`] (TD-11's rule, E09 decision 42: only the owner opens its
 ///    town screen; an ally's visitor of the town still takes what the owner's opening gives).
 ///
-/// Then [`visit`]: the Mana Vortex to the garrison hero, then the visitor, its cleared flag told
-/// to the town's owner (TWN-GLD-009), then the visitor's, then the garrison hero's learning
-/// (TWN-GLD-005; decision 178: with or without a visitor), each `HeroChanged` to the hero's owner.
+/// Then the town's visit ([`super::buildings::visit`]): the garrison hero, then the visitor, each
+/// visiting the buildings: the Mana Vortex, its cleared flag told to the town's owner
+/// (TWN-GLD-009), since E09 T67a the Stables (TWN-STB-001) and the building visited once
+/// (TWN-ONC-001); then the visitor's, then the garrison hero's learning (TWN-GLD-005; decision
+/// 178: with or without a visitor), each `HeroChanged` to the hero's owner.
 /// No other refusal: an opening that changes nothing is accepted and changes nothing (no event,
 /// the state's hash unchanged). Nothing is drawn; no movement point is spent.
 ///
@@ -200,7 +185,7 @@ pub(crate) fn open<S: Sink>(
     if super::command::owner(state, town) != Some(player) {
         return Err(GameCommandError::Town(TownCommandError::NotOwner));
     }
-    visit(state, rules, town, sink);
+    super::buildings::visit(state, rules, town, sink);
     Ok(())
 }
 
@@ -281,7 +266,9 @@ pub(crate) fn buy_book<S: Sink>(
 /// (TWN-GLD-006, decision 175: never an idle opening, which would flood the env's plans): its
 /// garrison hero or its visitor would take the Mana Vortex ([`h3_towns::vortex`]: a standing
 /// Vortex, the week's flag set, the hero below the factor times its maximum) or would learn a
-/// spell ([`h3_towns::teaches`] not empty); and whether its spell book's purchase ([`buy_book`])
+/// spell ([`h3_towns::teaches`] not empty), or since E09 T67a would take the standing Stables
+/// without their week mark (TWN-STB-001) or the standing building visited once without the
+/// town's mark (TWN-ONC-001); and whether its spell book's purchase ([`buy_book`])
 /// would be accepted (TWN-GLD-007): a standing Mage Guild, its visitor, else its garrison hero,
 /// wearing no spell book, `player`'s treasury holding the price, the ruleset having a book. One
 /// question to the town's part for both ([`h3_towns::guild_offers`]: its derived roles read once).
@@ -289,7 +276,7 @@ pub(crate) fn buy_book<S: Sink>(
 /// found once a town for the hires, these and the moves), `garrison` its garrison hero. Neither
 /// for a town no hero stands in, the cheapest test first (the heroes, then the town's record;
 /// `bench-check`'s `legal-towns-36`, the town lane's `TRAPS.md`).
-// rule: TWN-GLD-006, TWN-GLD-007
+// rule: TWN-GLD-006, TWN-GLD-007, TWN-STB-001, TWN-ONC-001
 pub(crate) fn offers(
     state: &GameState,
     rules: &GameRuleset,
@@ -309,6 +296,8 @@ pub(crate) fn offers(
     let none = h3_towns::GuildOffers {
         opening: false,
         book: None,
+        stables: false,
+        once: false,
     };
     let offers = towns
         .get(town)
@@ -323,20 +312,17 @@ pub(crate) fn offers(
             && h3_heroes::spell_book(core).is_some()
             && !h3_heroes::wears_spell_book(buyer, core)
     });
-    (offers.opening, book)
-}
-
-/// The Mana Vortex of `town` to its garrison hero, then its visitor ([`vortex_to`]): the visit's
-/// end ([`visit`]) and every build after its learning ([`super::command::build_told`]).
-// rule: TWN-GLD-009
-pub(crate) fn vortex<S: Sink>(
-    state: &mut GameState,
-    rules: &GameRuleset,
-    town: TownId,
-    sink: &mut S,
-) {
-    let [visitor, garrison] = heroes(state, town);
-    vortex_to(state, rules, town, [garrison, visitor], sink);
+    // E09 T67a: the visit's buildings, asked only where one stands (most towns: neither), the
+    // marks then hero by hero, the garrison hero first.
+    let opening = offers.opening || {
+        let adventure = state.adventure();
+        let takes = |hero: HeroId| {
+            (offers.stables && adventure.takes_town_stables(rules.adventure(), hero))
+                || (offers.once && !adventure.holds_town_mark(town, hero))
+        };
+        (offers.stables || offers.once) && garrison.into_iter().chain(visitor).any(takes)
+    };
+    (opening, book)
 }
 
 /// The Mana Vortex of `town` given to the first of `heroes`, in order, whose points it raises
@@ -346,10 +332,11 @@ pub(crate) fn vortex<S: Sink>(
 /// ([`h3_towns::Towns::take_vortex`]), then the views it changed told to their viewers ([`Told`]:
 /// the owner's flag, TWN-VEW-004), so the rest gets nothing until the week's start sets the flag
 /// again (`Towns::start_week`, GAM-CAL-002). No owner is tested (an allied visitor takes it) and
-/// nothing is drawn; nothing without a hero it raises. Its callers: the visit's end and every
-/// build after its learning, a command's and a town event's (the garrison hero, then the visitor:
-/// [`vortex`]), and a town's hire (the hired hero, [`super::hire::hire`]); never a turn's start,
-/// the night or a siege's end.
+/// nothing is drawn; nothing without a hero it raises. Since E09 T67a called for one hero at a
+/// time, the first branch of its visit of the town's buildings ([`super::buildings::by`]): the
+/// visit's end and the opening, every build after its learning, a command's and a town event's
+/// (the garrison hero, then the visitor), and a town's hire (the hired hero); never a turn's
+/// start, the night or a siege's end.
 // rule: TWN-GLD-009
 pub(crate) fn vortex_to<S: Sink>(
     state: &mut GameState,

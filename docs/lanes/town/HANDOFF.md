@@ -8,14 +8,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   design notes Parts A to H). **Increment 7** (the buildings for heroes and the map with the
   town's creature upgrade) refined at T61 (`TWN-Q38`), surveyed at T62, designed at T63 (Part I
   §121 to §140), batch TWN-7 at T64, its drafts applied at T65 (`QuirkFlag(73)`), the town part
-  v11 built at T66 (TWN-HBL-001; decisions 256, 257: whole, the AI lane's original building ids
-  folded in). **Next T67**, the visit (`cross-lane`), then T68 to T72 (`QUEUE.md`, design §138).
-  In the inbox: E18's counts rows (CT-66 to CT-85, with the current work), the hygiene seeds
-  (`hygienic_town`), E10's sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the
-  battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`.
-- **Open pull requests:** T66's **#1304** (`town/e09-t66`, `cross-lane`; `master` merged after the
-  adventure lane's #1296, its five new goldens patched); watch it until it merges. `master`
-  merged again after E10 T7 (#1301, #1306) and E27's #1303 (the queue's inbox the only conflict).
+  v11 at T66, **T67a** the visit (TWN-ONC-001, TWN-STB-001; decision 258: T67 in two). **Next
+  T67b** (T-29's refusal and fallback, the Thieves' Guild's tie; `cross-lane`), then T68 to T72
+  (`QUEUE.md`, design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
+  E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
+  `-17`, `-18`.
+- **Open pull requests:** T67a's (`town/e09-t67a`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -29,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans town state v5,
   adventure state v32, encoding v27 (design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 258; quirks `TWN-QUIRK-24` (its flag registered,
+- **Ids** (next): questions `TWN-Q42`; decisions 259; quirks `TWN-QUIRK-24` (its flag registered,
   its ledger entry T68's); stubs `TWN-STUB-23`; experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
@@ -41,6 +40,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-02 — T67a: the town's buildings' visit
+
+Baseline 5591a0d (#1304 merged; the setup's light gates and tests passed on 01f401e, its coverage
+stopped; CI's run on `master`). 58 files staged from the PC at the start. Decision 258 (T67 in two,
+T67a now). Built: `town::buildings` (the Vortex, the Stables, the building visited once, each hero
+in turn) at the visit's end, `Open`, a build and a hire; the opening listed for them; E08's marks.
+TWN-ONC-001, TWN-STB-001 `verified`. The plans' three oracles taught (a trap); two builds goldens
+re-hashed; `legal-towns-36` and `day-start-guild-36` re-baselined. No sub-agents.
 
 ### 2026-12-01 — T66: the town part v11 with the original ids
 
@@ -61,13 +69,3 @@ the town screen's and the overview's stacks, two runs each (Wine waited an hour 
 archive), every row as read (T-30 confirmed; the row TWN-7-8's slip; T-33 to the adventure
 lane). T65: the five drafts into the ADRs with the verdicts, the glossary, the security section,
 the flag at 73 after the rmg lane's 70 to 72 (`master` merged twice, re-hashed twice).
-
-### 2026-12-01 — T62 and T63: increment 7's survey and design
-
-Baseline defa5b8 (#1267 merged; CI green; the setup's light gates only). 58 files staged from the
-PC (SHA-256 as its sums; the PC's repository two merges behind GitHub); the PC went offline later.
-Decision 238: T62 then T63 in one session, sub-agents two at a time (15 ran: the census, five code
-readings, VCMI, the wiki, a second look, the map's merge, two reports of the reused paths, the
-drafts' writer). T62: the survey, 78 map entries, `TWN-Q39` (T-29 the user's own option: such maps
-refused, VCMI's fix the fallback). T63: Part I, five drafts, `TWN-Q40`, `TWN-Q41` (all as
-recommended). One PR for both.

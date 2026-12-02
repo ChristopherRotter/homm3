@@ -8600,6 +8600,8 @@ fn check_timed(
     }
     let mut expected = Vec::new();
     let mut learned = std::collections::BTreeMap::<HeroId, h3_heroes::HeroDetails>::new();
+    // E09 T67a: the heroes a town event's build marked for its town (TWN-ONC-001).
+    let mut marked: Vec<(TownId, HeroId)> = Vec::new();
     for event in &events[turn..] {
         let GameEvent::TurnStarted { player } = *event else {
             continue;
@@ -8711,6 +8713,40 @@ fn check_timed(
                             });
                         }
                     }
+                    // E09 T67a: then its garrison hero, then its visitor, visit its buildings:
+                    // the building visited once's gain to a hero not marked for the town
+                    // (TWN-ONC-001), told to its owner (the Stables' points are the turn's
+                    // movement, told last; the levels the experience brings are left to the
+                    // progression's oracles, below).
+                    let once = h3_towns::building_visit(&standing, part).once;
+                    for on in [adventure.town_hero(town), visitor].into_iter().flatten() {
+                        let Some(gain) = once else {
+                            continue;
+                        };
+                        if adventure.holds_town_mark(town, on.id) || marked.contains(&(town, on.id))
+                        {
+                            continue;
+                        }
+                        marked.push((town, on.id));
+                        let details = learned
+                            .entry(on.id)
+                            .or_insert_with(|| before.hero(on.id).unwrap().clone());
+                        let change = match gain {
+                            h3_towns::VisitGain::Primary(primary) => {
+                                let mut gains = [0; 4];
+                                gains[primary.skill.index()] = primary.amount;
+                                HeroChange::GainPrimary(gains)
+                            }
+                            h3_towns::VisitGain::Experience(amount) => HeroChange::GainExperience(
+                                h3_heroes::learning_experience(details, rules.core(), amount),
+                            ),
+                        };
+                        expected.push(GameEvent::HeroChanged {
+                            player: on.owner,
+                            hero: on.id,
+                            change,
+                        });
+                    }
                 }
             }
         }
@@ -8745,8 +8781,16 @@ fn check_timed(
                 e,
                 GameEvent::DaysLeft { .. } | GameEvent::LastTownLost { .. }
             );
+            // E09 T67a: the levels a town event's build's visit brings (the Academy's
+            // experience, TWN-ONC-001), the progression's oracles' (`check_progression`).
+            let levels = built
+                && matches!(
+                    e,
+                    GameEvent::LevelGained { .. } | GameEvent::LevelUpOpened { .. }
+                );
             !moved
                 && !days
+                && !levels
                 && !(built
                     && matches!(
                         e,
@@ -13962,6 +14006,26 @@ fn told_army(
 /// the battle both own, and the one that ends it changes the other's hero (its army, or its
 /// removal; since E09 T29b a garrison hero's that defended) and, by a surrender, its treasury
 /// ([`check_battle_end`]); since E09 T38b2 the actor's dismissal takes its hero off the map.
+/// Whether the command gave `b`, another player's hero (`a` after it), the town's Stables (E09
+/// T67a, TWN-STB-001: the actor's town's visit gives its visitor and its garrison hero, an ally's
+/// or another team's, the Stables' points): its week mark told held and its points left and its
+/// day's maximum raised by the same amount.
+fn stabled(
+    events: &[GameEvent],
+    (b, a): (&h3_adventure::HeroOnMap, &h3_adventure::HeroOnMap),
+) -> bool {
+    let marked = events.iter().any(|e| {
+        matches!(e, GameEvent::Adventure(AdventureEvent {
+            kind: AdventureEventKind::TimedMarkChanged { hero, held: true, .. },
+            ..
+        }) if *hero == b.id)
+    });
+    let raised = a.movement.checked_sub(b.movement);
+    marked
+        && raised.is_some_and(|by| by > 0)
+        && raised == a.max_movement.checked_sub(b.max_movement)
+}
+
 fn check_isolation(
     before: &GameState,
     after: &GameState,
@@ -14013,7 +14077,7 @@ fn check_isolation(
         };
         prop_assert_eq!((b.pos, &army), (a.pos, &a.army));
         let started = events.contains(&GameEvent::TurnStarted { player: b.owner });
-        prop_assert!(started || b.movement == a.movement);
+        prop_assert!(started || b.movement == a.movement || stabled(events, (b, a)));
     }
     // E09 T28a: or the actor's garrison hero out onto its town's entrance (TWN-ROW-003, -004);
     // E09 T38a2: or the actor's hero hired onto it (TWN-TAV-003), told by its `HeroHired`.
@@ -14045,6 +14109,9 @@ fn check_isolation(
         let mut kept = a.clone();
         if events.contains(&GameEvent::TurnStarted { player: b.owner }) {
             prop_assert_eq!(a.movement, a.max_movement, "{:?}", a);
+            (kept.movement, kept.max_movement) = (b.movement, b.max_movement);
+        }
+        if stabled(events, (b, a)) {
             (kept.movement, kept.max_movement) = (b.movement, b.max_movement);
         }
         prop_assert_eq!(&kept, b);
@@ -14147,7 +14214,17 @@ fn check_isolation(
             prop_assert_eq!(before.meeting(player), after.meeting(player));
             prop_assert_eq!(before.army_dialog(player), after.army_dialog(player));
             // E08 T30: a level-up opens for the other owner of the battle the command ended.
-            if !partners.contains(&player) {
+            // E09 T67a: or for the owner of the actor's town's visitor or garrison hero (an
+            // ally's; another team's on the entrance until T67b) whose visit of the town's
+            // buildings gave it the Academy's experience (TWN-ONC-001), told to it.
+            let schooled = events.iter().any(|e| {
+                matches!(*e, GameEvent::HeroChanged {
+                    player: p,
+                    change: HeroChange::GainExperience(_),
+                    ..
+                } if p == player)
+            });
+            if !partners.contains(&player) && !schooled {
                 prop_assert_eq!(before.level_up(player), after.level_up(player));
             }
             prop_assert_eq!(

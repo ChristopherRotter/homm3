@@ -22,6 +22,7 @@ use crate::building::BuildingSet;
 use crate::command::TownCommandError;
 use crate::record::{Town, TownStatic};
 use crate::ruleset::{GuildRoles, TownParams, TownRecord, TownRuleset};
+use crate::visit::VisitGain;
 
 /// The spell levels a guild holds, 1 to 5 (the part's `guild_slots`, TWN-GLD-001).
 const LEVELS: usize = 5;
@@ -444,12 +445,20 @@ pub struct GuildOffers<'a> {
     /// garrison hero). Whether that hero wears one ([`h3_heroes::wears_spell_book`]) is the
     /// caller's to ask, after the treasury (the dearer test last).
     pub book: Option<&'a [(ResourceId, u32)]>,
+    /// Whether a building of role `stables` stands (E09 T67a, TWN-STB-001): an opening gives its
+    /// points to a hero there without the week's Stables mark, which is the game's to ask.
+    pub stables: bool,
+    /// Whether a building visited once stands (E09 T67a, TWN-ONC-001): an opening gives its gain
+    /// to a hero there not marked for the town, which is the game's to ask.
+    pub once: bool,
 }
 
 /// The legal listing's two questions to `town`'s guild at once (E09 T49b, design §90, §91): whether
 /// its opening gives its garrison hero or its visitor anything ([`opening_gives`], TWN-GLD-006),
 /// and the spell book's price where a guild stands to sell one to a hero there
-/// ([`check_spell_book`], TWN-GLD-007). The same answers as those, the town's derived roles and
+/// ([`check_spell_book`], TWN-GLD-007); since E09 T67a also whether its Stables and its building
+/// visited once stand where a hero is there ([`crate::building_visit`]'s tests; the heroes' marks
+/// are the game's to ask). The same answers as those, the town's derived roles and
 /// what supersedes its guild read once for both (`bench-check`'s `legal-towns-36`: the listing
 /// asks it of every owned town a hero stands in). The treasury, the hero's own book and the
 /// ruleset's book are the game's to test.
@@ -465,21 +474,34 @@ pub fn guild_offers<'a>(
         return GuildOffers {
             opening: false,
             book: None,
+            stables: false,
+            once: false,
         };
     };
     let opening = read.gift(town, statics, part).is_some_and(|gift| {
         garrison.is_some_and(|details| gift.gives(details, core))
             || visitor.is_some_and(|details| gift.gives(details, core))
     });
-    let book = ((visitor.is_some() || garrison.is_some()) && read.guild_stands(town))
-        .then(|| book_price(part));
-    GuildOffers { opening, book }
+    let hero = visitor.is_some() || garrison.is_some();
+    let book = (hero && read.guild_stands(town)).then(|| book_price(part));
+    let (stables, once) = if hero {
+        read.visit_stands(town)
+    } else {
+        (false, false)
+    };
+    GuildOffers {
+        opening,
+        book,
+        stables,
+        once,
+    }
 }
 
 /// A town's guild read through its part's derived roles (E09 T49a2's design, shared since E09
 /// T49b): the town's record, the roles' sets and what its built buildings supersede, walking only
-/// those that can supersede a guild or a Vortex.
-struct GuildRead<'a> {
+/// those that can supersede a guild or a Vortex (since E09 T67a also the Stables or a building
+/// visited once, [`crate::building_visit`]).
+pub(crate) struct GuildRead<'a> {
     record: &'a TownRecord,
     roles: GuildRoles,
     superseded: BuildingSet,
@@ -487,7 +509,7 @@ struct GuildRead<'a> {
 
 impl<'a> GuildRead<'a> {
     /// `town`'s read; none without its faction's record in `part`.
-    fn of(town: &Town, part: &'a TownRuleset) -> Option<Self> {
+    pub(crate) fn of(town: &Town, part: &'a TownRuleset) -> Option<Self> {
         let (record, roles) = part.town_with_guild_roles(town.faction())?;
         let built = town.built();
         let superseded = built
@@ -504,11 +526,31 @@ impl<'a> GuildRead<'a> {
 
     /// Whether a building of role `guild` stands in `town` (TWN-GLD-007's test).
     fn guild_stands(&self, town: &Town) -> bool {
-        !town
-            .built()
-            .intersection(self.roles.guild)
-            .difference(self.superseded)
-            .is_empty()
+        !self.standing(town, self.roles.guild).is_empty()
+    }
+
+    /// Of `set`, the buildings standing in `town` (its ever built less what they supersede).
+    fn standing(&self, town: &Town, set: BuildingSet) -> BuildingSet {
+        town.built().intersection(set).difference(self.superseded)
+    }
+
+    /// Whether a building of role `stables` stands in `town`, and one visited once (E09 T67a;
+    /// TWN-STB-001, TWN-ONC-001): the legal listing's test of an opening's visit.
+    pub(crate) fn visit_stands(&self, town: &Town) -> (bool, bool) {
+        (
+            !self.standing(town, self.roles.stables).is_empty(),
+            !self.standing(town, self.roles.once).is_empty(),
+        )
+    }
+
+    /// The standing building visited once of `town` with its gain (E09 T67a; TWN-ONC-001): its
+    /// first in id order (a record has at most one, TWN-HBL-001).
+    pub(crate) fn once(&self, town: &Town) -> Option<VisitGain> {
+        let standing = self.standing(town, self.roles.once);
+        standing
+            .iter()
+            .filter_map(|id| self.record.building(id))
+            .find_map(|b| VisitGain::of(&b.roles))
     }
 
     /// What an opening of `town` would give a hero ([`opening_gives`]): the Vortex's factor where

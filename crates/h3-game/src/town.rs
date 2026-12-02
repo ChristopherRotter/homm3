@@ -22,7 +22,9 @@
 //! town's mage guild at the build ([`guild`]); since E09 T57 it draws the Artifact Merchants' stock
 //! at the new game and each month ([`merchants`]); since E09 T58a1 it opens a town's market window
 //! and resolves it for E08's market decision ([`market`]); since E09 T59a, T59b1 and T59b2 the
-//! services ([`smith`], [`boat`], [`university`], [`transform`]; listed by [`services`]).
+//! services ([`smith`], [`boat`], [`university`], [`transform`]; listed by [`services`]); since
+//! E09 T67a its heroes visit its buildings ([`buildings`]: the Vortex, the Stables, the building
+//! visited once).
 
 use alloc::vec::Vec;
 
@@ -35,6 +37,7 @@ use crate::{GameRuleset, GameSetup, GameSetupError, PlayerSetup};
 
 pub(crate) mod boat;
 pub(crate) mod build;
+pub(crate) mod buildings;
 pub(crate) mod capture;
 pub(crate) mod command;
 pub(crate) mod day;

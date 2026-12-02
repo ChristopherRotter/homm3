@@ -25,7 +25,7 @@ use h3_towns::{TownCommand, TownCommandError};
 use super::command::owner;
 use super::rows::{most_heroes, town_error};
 use super::tavern::{self, Parts, TAVERN_BACKPACK_SHOWN};
-use super::{guild, leave};
+use super::{buildings, guild, leave};
 use crate::command::{Answer, GameCommand, GameCommandError, GameEvent, Sink, TavernAnswer};
 use crate::{GameRuleset, GameState};
 
@@ -119,8 +119,9 @@ impl HiredPart {
 /// `TavernOffered` with its parts, or its emptying); then the town's heroes learn its guild's
 /// spells (TWN-GLD-005, E09 T48a, [`guild::learn`]: the hired visitor first, then the garrison
 /// hero, each `HeroChanged` to its owner; the original's 0x5BE030 after `hero_place`); then the
-/// town's Mana Vortex to the hired hero alone (TWN-GLD-009, E09 T49a1, [`guild::vortex_to`]: the
-/// original's `town_tavern_click` 0x5D846C), its cleared flag told. The town's views do not move
+/// hired hero alone visits the town's buildings (E09 T67a, [`buildings::by`]: the original's
+/// `town_tavern_click` 0x5D846C): its Mana Vortex (TWN-GLD-009, E09 T49a1), its cleared flag told;
+/// its Stables (TWN-STB-001); its building visited once (TWN-ONC-001). The town's views do not move
 /// otherwise (the visitor is the adventure's hero view); the hero's movement points come by the
 /// command's `MovementChanged`. No field of the command is trusted but the town's id and the
 /// slot: the price is the part's (ADR-0004).
@@ -128,7 +129,7 @@ impl HiredPart {
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the town's refusal, or [`GameCommandError::CannotPay`].
-// rule: TWN-TAV-003, TWN-GLD-005, TWN-GLD-009
+// rule: TWN-TAV-003, TWN-GLD-005, TWN-GLD-009, TWN-STB-001, TWN-ONC-001
 pub(crate) fn hire<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -140,9 +141,9 @@ pub(crate) fn hire<S: Sink>(
     place(state, rules, (player, slot), checked, sink);
     // rule: TWN-GLD-005
     guild::learn(state, rules, town, sink);
-    // rule: TWN-GLD-009
+    // rule: TWN-GLD-009, TWN-STB-001, TWN-ONC-001
     let [hired, _] = guild::heroes(state, town);
-    guild::vortex_to(state, rules, town, [hired, None], sink);
+    buildings::by(state, rules, town, [hired, None], sink);
     Ok(())
 }
 

@@ -676,4 +676,4 @@ fn sum(a: u32, b: u32, most: u32) -> Result<u32, TownHeroError> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

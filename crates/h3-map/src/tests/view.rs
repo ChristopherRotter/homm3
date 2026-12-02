@@ -854,11 +854,15 @@ fn untavern(told: Vec<GameEvent>) -> Vec<GameEvent> {
 /// with the parts told after it (`HiredPartSeen`, in [`HiredPart`]'s order), is its details in
 /// `after` whole: the view's type, level, experience, primary skills, spell points, skills and
 /// worn artifacts by position, its first backpack places, then the parts' levels offered, its
-/// positions' count, the rest of its backpack and its spells.
+/// positions' count, the rest of its backpack and its spells. Since E09 T67a a hero that gained a
+/// level after its hire (`levelled`: the Academy's experience, TWN-ONC-001) has the levels at which
+/// Wisdom and a school were last offered its level-up's, which no event tells (the level-up's
+/// oracles check them), taken as they are.
 fn check_hired(
     after: &GameObservation,
     (hero, view): (HeroId, Option<&TavernHeroView>),
     parts: &[HiredPart],
+    levelled: bool,
 ) -> Result<(), TestCaseError> {
     let view =
         view.ok_or_else(|| TestCaseError::fail(format!("{hero:?} hired from an empty slot")))?;
@@ -902,7 +906,15 @@ fn check_hired(
         mana: view.hero.mana,
     };
     let info = after.heroes.iter().find(|h| h.id == hero);
-    prop_assert_eq!(info.and_then(|h| h.details.as_deref()), Some(&folded));
+    let details = info.and_then(|h| h.details.as_deref());
+    let folded = HeroDetails {
+        offered: match details {
+            Some(details) if levelled => details.offered,
+            _ => folded.offered,
+        },
+        ..folded
+    };
+    prop_assert_eq!(details, Some(&folded));
     Ok(())
 }
 
@@ -1383,6 +1395,8 @@ fn check_told(
     // E09 T38a2: the heroes it hired, each with its slot's view as it was told and the parts told
     // after its `HeroHired`.
     let mut hired: Vec<(HeroId, Option<TavernHeroView>, Vec<HiredPart>)> = Vec::new();
+    // E09 T67a: those of them a level gained after the hire (the Academy's, TWN-ONC-001).
+    let mut levelled: Vec<HeroId> = Vec::new();
     let alone = Viewers::NONE.with(viewer);
     for event in told {
         match *event {
@@ -1515,6 +1529,53 @@ fn check_told(
                         if let Some(view) = at.1.as_mut() {
                             view.hero.mana = points;
                         }
+                    }
+                    // E09 T67a: and its visit of the town's buildings, after the Vortex, a
+                    // primary skill or experience (TWN-ONC-001) with the levels it brings.
+                    (
+                        Some(at),
+                        GameEvent::HeroChanged {
+                            change: HeroChange::GainPrimary(gains),
+                            ..
+                        },
+                    ) => {
+                        if let Some(view) = at.1.as_mut() {
+                            for (skill, gain) in view.hero.primary.iter_mut().zip(gains) {
+                                *skill = skill.saturating_add(gain);
+                            }
+                        }
+                    }
+                    (
+                        Some(at),
+                        GameEvent::HeroChanged {
+                            change: HeroChange::GainExperience(points),
+                            ..
+                        },
+                    ) => {
+                        if let Some(view) = at.1.as_mut() {
+                            view.hero.experience = view.hero.experience.saturating_add(points);
+                        }
+                    }
+                    (
+                        Some(at),
+                        GameEvent::LevelGained {
+                            level,
+                            primary,
+                            skill,
+                            ..
+                        },
+                    ) => {
+                        if let Some(view) = at.1.as_mut() {
+                            view.hero.level = level;
+                            let raised = &mut view.hero.primary[primary.index()];
+                            *raised = raised.saturating_add(1);
+                            match skill.map(|s| (s, view.skills.iter_mut().find(|k| k.0 == s))) {
+                                Some((_, Some(known))) => known.1 += 1,
+                                Some((skill, None)) => view.skills.push((skill, 1)),
+                                None => {}
+                            }
+                        }
+                        levelled.push(hero);
                     }
                     _ => {}
                 }
@@ -2517,7 +2578,12 @@ fn check_told(
     );
     prop_assert_eq!(seen, folded, "the tavern heroes changed untold");
     for (hero, view, parts) in &hired {
-        check_hired(after, (*hero, view.as_ref()), parts)?;
+        check_hired(
+            after,
+            (*hero, view.as_ref()),
+            parts,
+            levelled.contains(hero),
+        )?;
     }
     prop_assert_eq!(after.month, month);
     prop_assert_eq!(after.week, week);

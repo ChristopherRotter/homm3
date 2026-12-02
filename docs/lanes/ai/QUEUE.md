@@ -39,6 +39,18 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`; **for your information; the env's games
+  move**): a town's buildings a hero visits now give their gains (TWN-ONC-001: the Wall of
+  Knowledge, the Order of Fire, Valhalla, the Cage, +1 of a primary skill; the Academy 1 000
+  experience times Learning, with its levels; once a hero and town, E08's object mark of the town;
+  TWN-STB-001: the Castle's Stables, the map's 400 points under its week mark), at the visit's
+  end, `TownCommand::Open`, every build and a hire, the garrison hero before the visitor. **The
+  opening (`TOWN_OPEN`) is listed also where they would give** (decision 175), so the random
+  agent's games with such towns change course (no encoding moved; `day-start-guild-36`'s games
+  did). For E31's increment 3: the original's `ai_town_visit` 0x5253D0 runs the same visit
+  (survey `E09-hero-buildings.md` §2.3); `h3_towns::building_visit` and
+  `AdventureState::holds_town_mark` and `takes_town_stables` are the reads.
+
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decisions 256 and 257; **yours: E31 T3c's first step is done**): the user folded AI-Q46's
   building ids into T66. `h3_towns::BuildingDef`/`Building::original_id: Option<u8>` (the

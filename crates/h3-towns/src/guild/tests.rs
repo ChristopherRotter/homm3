@@ -563,7 +563,9 @@ fn gives(
         offers,
         GuildOffers {
             opening: expected,
-            book
+            book,
+            stables: false,
+            once: false,
         },
         "{:?}",
         town.built()
@@ -643,6 +645,8 @@ fn an_opening_gives_exactly_where_the_vortex_or_the_guild_would() {
     let none = GuildOffers {
         opening: false,
         book: None,
+        stables: false,
+        once: false,
     };
     let offers = guild_offers(&keep, &statics, &parts[1], &core, (None, None));
     assert_eq!(offers, none);
