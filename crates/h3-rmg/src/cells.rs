@@ -10,6 +10,8 @@ use crate::objects::{Object, ObjectFault, Shape};
 
 /// +0x28 bit 28, the land bit.
 const LAND: u32 = 1 << 28;
+/// +0x28 bit 21: a shore, land beside water (step 12).
+pub(crate) const SHORE: u32 = 1 << 21;
 /// +0x28 bit 22: an object's entrance.
 pub(crate) const ENTRANCE: u32 = 1 << 22;
 /// +0x28 bit 23: a pile's cell on its ring (`rmg_pile_build`; the piles' own maps only).
@@ -174,6 +176,12 @@ impl Cells {
     /// order placed; none outside the map.
     pub fn objects_at(&self, x: i32, y: i32, z: i32) -> &[u32] {
         self.index(x, y, z).map_or(&[], |i| &self.objects[i])
+    }
+
+    /// The objects on the cell of index `i` in the map's order ([`Cells::index`]), for a loop that
+    /// holds the index.
+    pub(crate) fn objects_of(&self, i: usize) -> &[u32] {
+        &self.objects[i]
     }
 
     /// `rmg_map_place_object` 0x531EA0 for object `object` (its index among the placed objects)

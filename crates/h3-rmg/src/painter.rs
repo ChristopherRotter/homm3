@@ -268,6 +268,12 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
         self.fault = self.fault.or(Some(fault));
     }
 
+    /// The map as painted so far (step 11 reads it between its rectangles: every write is the
+    /// painter's while it works, so the original's copy equals it).
+    pub(crate) fn cells(&self) -> &Cells {
+        self.cells
+    }
+
     fn on_map(&self, x: i32, y: i32) -> bool {
         (0..self.width).contains(&x) && (0..self.height).contains(&y)
     }

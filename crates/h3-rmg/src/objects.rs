@@ -79,6 +79,8 @@ pub enum ObjectFault {
     EmptyOutline,
     /// A footprint cell past the masks' 48 bits (a footprint past 8 × 6): `std::bitset`'s range
     /// error 0x41B410, which the original throws; the placing stops there, the test refuses.
+    /// Also step 13's candidate prototype past 8 × 6, whose score writes past its 10 × 8 flags
+    /// and its depth grid (RMG-QUIRK-4): the prototype is skipped.
     MaskBit,
     /// A cell read or written without a test off the map: a footprint on a level the map has not,
     /// an entrance (or the cell below it) off the map (RMG-QUIRK-4); the flood and the count are
@@ -142,7 +144,9 @@ pub enum ObjectFault {
     Density,
     /// Step 10's weighted choice over generators whose densities sum to 0: `rand() % 0` after
     /// its draw (`rmg_object_choose` 0x546492, RMG-QUIRK-3); or whose walk passes the last (a
-    /// negative density: the original reads past its vector, RMG-QUIRK-4); no object.
+    /// negative density: the original reads past its vector, RMG-QUIRK-4); no object. Also step
+    /// 13's choice over obstacles whose scores sum to 0 in 32 bits (`rmg_obstacle_fill_from`
+    /// 0x5376B9 after its draw, RMG-QUIRK-3): nothing placed from that cell.
     Weight,
     /// Step 10's fill of a pile already holding as many objects as its map has cells: objects
     /// without a blocked or entrance cell take no room, and the original's loop (`rmg_pile_fill`

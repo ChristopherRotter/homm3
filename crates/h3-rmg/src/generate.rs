@@ -7,7 +7,8 @@
 //! connections since T4d1 (by land, by a shipyard, by gates, by monoliths), their Border Guards
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
 //! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
-//! since T5e); steps 11 to 15 and the writer's content come with increments 5 to 7.
+//! since T5e); step 11, the underground's rock, step 12, the shores, and step 13, the obstacles,
+//! since T6b; steps 14 and 15 come with increment 6, the writer's content with 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -32,12 +33,14 @@ use crate::junctions::{JunctionFault, JunctionInput, junctions};
 use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::mines::{MineInput, Mined, mines};
 use crate::objects::{Object, ObjectFault, Objects};
+use crate::obstacles::{ObstacleInput, obstacles};
 use crate::painter::{PaintFault, Pictures};
 use crate::part::RmgRuleset;
 use crate::partition::{
     MemoryZone, Partition, PartitionFault, PartitionInput, ZoneMemory, partition,
 };
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::rock::{shores, underground};
 use crate::settings::{COLOURS, Settings, SettingsError, Water};
 use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, positions};
 use crate::terrain::{TerrainFault, TerrainInput, paint};
@@ -223,8 +226,8 @@ impl fmt::Display for GenerateError {
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 10 make (stub RMG-STUB-1: steps 11 to
-/// 15 and the writer's content come with increments 5 to 7).
+/// A generated map: so far what the frame and steps 1 to 13 make (stub RMG-STUB-1: steps 14 and
+/// 15 come with increment 6, the writer's content with 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -313,7 +316,12 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// 0x5405D0 once more, its carves placing the pending Border Guards they cross); step 10, the
 /// treasures (`rmg_zone_treasures_place` 0x547360 per zone generator: the bands, the piles built,
 /// guarded, placed and committed, their placed hooks run: the seer huts and the Keymaster's
-/// Tents' guarded piles in near zones).
+/// Tents' guarded piles in near zones); step 11, with two levels the underground's cells left
+/// for obstacles made rock (`rmg_underground_rock_paint` 0x5439E0), reported to the trace on one
+/// level too (the phase oracle records no step 11 there, where the port draws nothing); step 12,
+/// the land beside water marked a shore (`rmg_map_shores_mark` 0x531310); step 13, the obstacles
+/// grown from the cells marked for them, then every cell left passable kept free
+/// (`rmg_obstacles_fill` 0x537970).
 ///
 /// # Errors
 ///
@@ -322,7 +330,8 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
-/// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults.
+/// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
+/// step 11's terrain painter's faults, step 13's object faults.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -628,9 +637,8 @@ pub fn generate<T: Trace>(
             &mut banned_heroes,
         )
         .map(|treasured| (mined, town_counts, treasured))
-    });
-    // stub: RMG-STUB-1
-    done.map(|(mined, town_counts, treasured)| {
+    })
+    .and_then(|done| {
         stream.trace.step_end(
             10,
             StepState {
@@ -639,23 +647,72 @@ pub fn generate<T: Trace>(
                 objects: objects.placed(),
             },
         );
-        GeneratedMap {
-            settings: run,
-            seed,
-            template,
-            template_name: source.name.clone(),
-            positions,
-            banned_heroes,
-            cells,
-            zones,
-            partition,
-            objects,
-            placed,
-            connected,
-            mined,
-            town_counts,
-            generators,
-            treasured,
-        }
+        let cosmetic = quirks.is_enabled(RMG_COSMETIC);
+        let painted = if levels > 1 {
+            underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)
+        } else {
+            Ok(())
+        };
+        painted.map(|()| {
+            stream.trace.step_end(
+                11,
+                StepState {
+                    cells: &cells,
+                    zones: &zones,
+                    objects: objects.placed(),
+                },
+            );
+            done
+        })
+    });
+    // stub: RMG-STUB-1
+    done.and_then(|(mined, town_counts, treasured)| {
+        shores(&mut cells);
+        stream.trace.step_end(
+            12,
+            StepState {
+                cells: &cells,
+                zones: &zones,
+                objects: objects.placed(),
+            },
+        );
+        obstacles(
+            &mut stream,
+            &ObstacleInput {
+                templates: part.object_templates(),
+                rows: part.obstacles(),
+                cosmetic: quirks.is_enabled(RMG_COSMETIC),
+            },
+            &mut cells,
+            &mut objects,
+        )
+        .map(|()| {
+            stream.trace.step_end(
+                13,
+                StepState {
+                    cells: &cells,
+                    zones: &zones,
+                    objects: objects.placed(),
+                },
+            );
+            GeneratedMap {
+                settings: run,
+                seed,
+                template,
+                template_name: source.name.clone(),
+                positions,
+                banned_heroes,
+                cells,
+                zones,
+                partition,
+                objects,
+                placed,
+                connected,
+                mined,
+                town_counts,
+                generators,
+                treasured,
+            }
+        })
     })
 }
