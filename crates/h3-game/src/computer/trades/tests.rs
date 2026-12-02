@@ -40,6 +40,7 @@ pub(in crate::computer) fn market_rules_with(gog: u32, shooter: bool) -> GameRul
             key: "marketplace".into(),
             name: "Marketplace".into(),
             slot: Some(14),
+            original_id: None,
             supersedes: vec![],
             forbidden_with: None,
             auto_with: vec![],
