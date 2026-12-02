@@ -481,6 +481,7 @@ dependencies = [
  "h3-content",
  "h3-contracts",
  "h3-game",
+ "h3-rmg",
  "miniz_oxide",
 ]
 
@@ -595,6 +596,14 @@ version = "0.1.0"
 dependencies = [
  "h3-assets",
  "miniz_oxide",
+]
+
+[[package]]
+name = "h3-rmg"
+version = "0.1.0"
+dependencies = [
+ "h3-content",
+ "h3-kernel",
 ]
 
 [[package]]
