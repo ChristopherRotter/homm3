@@ -340,6 +340,10 @@ pub(crate) fn compose(
     Ok(())
 }
 
+/// The run's sound (E27 M5 T2b2): given the replay, the map's millisecond and the cues to play
+/// first (the dialog's samples), it plays them and the replay's cues up to that millisecond.
+pub(crate) type Serve<'a> = dyn FnMut(&mut Replay, u32, Vec<Cue>) -> Result<(), String> + 'a;
+
 /// What the run reads of the map: its painter, its replay (run on to the clock), its clock, the
 /// frame's size, whether the hardware cursor shows the arrow (else it is drawn) and the profile
 /// (where the drawn arrow is drawn).
@@ -367,7 +371,7 @@ pub(crate) fn host(
     map: Map<'_, '_>,
     mut mouse: Option<[i32; 2]>,
     stop_ns: Option<u64>,
-    sound: &mut dyn FnMut(&mut Replay, u32, Vec<Cue>) -> Result<(), String>,
+    sound: &mut Serve<'_>,
 ) -> Result<Run, String> {
     let Map {
         painter,
