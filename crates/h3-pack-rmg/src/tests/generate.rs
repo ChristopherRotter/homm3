@@ -5,10 +5,10 @@
 use std::collections::BTreeMap;
 
 use h3_rmg::{
-    Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap, GeneratorKind,
-    GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters, Objects, PaintFault,
-    PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE,
-    SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION,
+    Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
+    GeneratorKind, GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters,
+    Objects, PaintFault, PartitionFault, PositionError, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT,
+    SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION,
     SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault,
     Trace, ValueInput, Water, ZoneGenerator, ZoneMemory, generate, generator_spells,
     guard_creatures, kept_templates, resolve_random,
@@ -61,6 +61,26 @@ struct Phases {
     partitioned: Vec<ZoneGenerator>,
     /// Step 2's zones' bytes as measured (`zones.txt`), in the call order.
     memory: Vec<ZoneMemory>,
+    /// The kinds of step 2's zones whose bytes the run asked for, in the call order.
+    kinds: Vec<MemoryZone>,
+    /// The step after which the run stops (a test that checks no later step), and the map and
+    /// the zone generators it left.
+    stop: Option<u8>,
+    stopped: Option<(Cells, Vec<ZoneGenerator>)>,
+}
+
+impl Phases {
+    /// A corpus case's trace with its measured bytes (`zones.txt`), stopping after `stop`.
+    fn measured(id: &str, stop: Option<u8>) -> Self {
+        Self {
+            memory: kept_zone_memory()
+                .get(id)
+                .map(|zones| zones.iter().map(|&(_, bytes)| bytes).collect())
+                .unwrap_or_default(),
+            stop,
+            ..Self::default()
+        }
+    }
 }
 
 /// The log's lines of `draws` (`<site> <value>`, the site in upper-case hex) and their digest.
@@ -93,17 +113,34 @@ impl Trace for Phases {
             2 => self.partitioned = state.zones.to_vec(),
             _ => {}
         }
+        if self.stop == Some(step) {
+            self.stopped = Some((state.cells.clone(), state.zones.to_vec()));
+        }
         self.log.step_end(step, state);
     }
 
-    fn zone_memory(&mut self, _kind: MemoryZone, index: usize) -> Option<ZoneMemory> {
+    fn zone_memory(&mut self, kind: MemoryZone, index: usize) -> Option<ZoneMemory> {
+        self.kinds.push(kind);
         self.memory.get(index).copied()
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        self.stop
     }
 }
 
-/// `zones.txt`'s step 2 zones by case in the call order: the bytes RMG-QUIRK-1 reads.
-fn kept_zone_memory() -> BTreeMap<String, Vec<ZoneMemory>> {
-    let mut out: BTreeMap<String, Vec<ZoneMemory>> = BTreeMap::new();
+/// The bytes the oracle model gives a zone of step 2 of `kind` (RMG-QUIRK-1, provisional).
+fn own_bytes(kind: MemoryZone) -> ZoneMemory {
+    match kind {
+        MemoryZone::Temporary => ZoneMemory::TEMPORARY,
+        MemoryZone::Water => ZoneMemory::WATER,
+    }
+}
+
+/// `zones.txt`'s step 2 zones by case in the call order: each zone's kind and the bytes
+/// RMG-QUIRK-1 reads.
+fn kept_zone_memory() -> BTreeMap<String, Vec<(MemoryZone, ZoneMemory)>> {
+    let mut out: BTreeMap<String, Vec<(MemoryZone, ZoneMemory)>> = BTreeMap::new();
     for line in include_str!("../../../../clients/capture/rmg/zones.txt").lines() {
         if line.starts_with('#') {
             continue;
@@ -116,14 +153,19 @@ fn kept_zone_memory() -> BTreeMap<String, Vec<ZoneMemory>> {
                 .unwrap()
                 .to_string()
         };
-        out.entry(words[0].to_string())
-            .or_default()
-            .push(ZoneMemory {
+        let kind = match words[2] {
+            "temporary" => MemoryZone::Temporary,
+            _ => MemoryZone::Water,
+        };
+        out.entry(words[0].to_string()).or_default().push((
+            kind,
+            ZoneMemory {
                 town_types: u16::from_str_radix(&field("mask="), 16).unwrap(),
                 same_type: field("same=") == "1",
                 terrain_match: field("m84=") == "1",
                 monster_match: field("m94=") == "1",
-            });
+            },
+        ));
     }
     out
 }
@@ -283,27 +325,25 @@ fn corpus_settings(case: usize) -> (&'static str, Settings, u32, &'static str) {
     (id, settings(&c), seed, name)
 }
 
-// covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007
-/// The cases of the oracle's corpus draw the original's templates: the first `rand()` after
-/// `srand(seed)` (no water Random draws nothing before it) over the templates kept, in SoD's
-/// table, the only draw before step 1.
+/// A trace stops the run after the step it names (`Trace::stop_after`: a corpus test stops where
+/// its check ends): `s1-2p` ends its steps in order up to that one and returns
+/// `GenerateError::Stopped` with it, after any of the 15.
 #[test]
-fn the_corpus_draws_the_originals_templates() {
+fn a_run_stops_after_the_step_its_trace_names() {
+    let case = CORPUS.iter().position(|c| c.0 == "s1-2p").unwrap();
+    let (id, s, seed, _) = corpus_settings(case);
     let packs = original("base:faithful");
-    for case in 0..CORPUS.len() {
-        let (id, s, seed, name) = corpus_settings(case);
-        let (map, log) = run(packs, &s, seed);
-        let map = map.unwrap_or_else(|e| panic!("{id}: {e}"));
-        assert_eq!(map.template_name, name, "{id}");
-        assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(
-            log.steps,
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
-            "{id}"
-        );
-        assert_eq!((map.seed, map.settings), (seed, s), "{id}");
-        assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
+    for step in 0..=14 {
+        let mut t = Phases::measured(id, Some(step));
+        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step }));
+        assert_eq!(t.log.steps, (0..=step).collect::<Vec<u8>>());
+        assert!(t.stopped.is_some());
     }
+    assert_eq!(
+        GenerateError::Stopped { step: 3 }.to_string(),
+        "stopped by the trace after step 3"
+    );
 }
 
 // covers: RMG-SET-007, RMG-TPL-005
@@ -1095,6 +1135,129 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
         .collect()
 }
 
+/// What a group of the corpus's cases adds up to: the cases with a step 7 and with a step 11,
+/// the quest artifacts drawn and the seer huts placed in step 10, the cases whose seer huts were
+/// blocked.
+#[derive(Debug, PartialEq, Eq)]
+struct Totals {
+    junctions: usize,
+    undergrounds: usize,
+    quests: usize,
+    seers: usize,
+    blocked: Vec<&'static str>,
+}
+
+/// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
+/// the measured bytes and checked against the phase oracle (the doc of
+/// `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14`); what they add up to.
+fn phase_oracle(islands: bool) -> Totals {
+    let packs = original("base:faithful");
+    let kept = kept_phases();
+    let plans = kept_plan();
+    let memory = kept_zone_memory();
+    assert_eq!(kept.len(), CORPUS.len());
+    assert_eq!(plans.len(), CORPUS.len());
+    let mut totals = Totals {
+        junctions: 0,
+        undergrounds: 0,
+        quests: 0,
+        seers: 0,
+        blocked: Vec::new(),
+    };
+    let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
+    for case in group {
+        let (id, s, seed, name) = corpus_settings(case);
+        let mut t = Phases::measured(id, None);
+        let map =
+            generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
+        assert_eq!(map.template_name, name, "{id}");
+        assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
+        assert_eq!(t.log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
+        assert_eq!(t.log.steps, (0..=14).collect::<Vec<u8>>(), "{id}");
+        assert_eq!((map.seed, map.settings), (seed, s), "{id}");
+        let kinds: Vec<MemoryZone> = memory
+            .get(id)
+            .map(|zones| zones.iter().map(|&(kind, _)| kind).collect())
+            .unwrap_or_default();
+        assert_eq!(t.kinds, kinds, "{id}");
+        assert_eq!(map.template.zones.len(), map.zones.len(), "{id}");
+        let by_town = |k: GeneratorKind| {
+            matches!(
+                k,
+                GeneratorKind::Creature | GeneratorKind::Dwelling | GeneratorKind::SeerCreature
+            )
+        };
+        for g in map
+            .generators
+            .generators()
+            .iter()
+            .filter(|g| by_town(g.kind))
+        {
+            let on_water = map.objects.group(g.object_type as usize).iter().any(|&p| {
+                let shape = map.objects.prototypes()[p].shape;
+                !matches!(shape.page, 4 | 5) && shape.on_terrain(8)
+            });
+            assert!(!on_water, "{id}: type {}", g.object_type);
+        }
+        let step_10 = &t.log.draws[t.log.ends[9]..t.log.ends[10]];
+        totals.quests += step_10
+            .iter()
+            .filter(|&&(site, _)| site == SITE_QUEST_ARTIFACT)
+            .count();
+        totals.seers += map.treasured.seers.len();
+        if map.objects.seers_blocked() {
+            totals.blocked.push(id);
+        }
+        let ((lanes, digest), plan) = &plans[id];
+        let after = &t.log.draws[t.log.ends[5]..];
+        assert!(after.len() >= plan.0, "{id}: {} draws", after.len());
+        assert_eq!(
+            lines_digest(&after[..*lanes]),
+            (*lanes, digest.clone()),
+            "{id}"
+        );
+        assert_eq!(lines_digest(&after[..plan.0]), *plan, "{id}");
+        let (phases, cells) = &kept[id];
+        for phase in ["setup", "template", "1", "2", "3", "4", "5", "6"] {
+            assert_eq!(t.phases.get(phase), phases.get(phase), "{id} {phase}");
+        }
+        for step in [0, 1, 2, 3, 4, 5, 6] {
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
+        // Step 7 only where the original called `rmg_junction_zone_paths`.
+        if phases.contains_key("7") {
+            assert_eq!(t.phases.get("7"), phases.get("7"), "{id} 7");
+            assert_eq!(t.cells.get(&7), cells.get(&7), "{id} cells 7");
+            totals.junctions += 1;
+        } else {
+            assert_eq!(t.phases["7"].0, 0, "{id} 7");
+        }
+        for step in [8, 9] {
+            let phase = step.to_string();
+            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
+        assert_eq!(t.phases.get("10"), phases.get("10"), "{id} 10");
+        assert_eq!(t.cells.get(&10), cells.get(&10), "{id} cells 10");
+        // Step 11 only with two levels.
+        if phases.contains_key("11") {
+            assert_eq!(t.phases.get("11"), phases.get("11"), "{id} 11");
+            assert_eq!(t.cells.get(&11), cells.get(&11), "{id} cells 11");
+            totals.undergrounds += 1;
+        } else {
+            assert_eq!(t.phases["11"].0, 0, "{id} 11");
+        }
+        assert_eq!(t.phases.get("12"), phases.get("12"), "{id} 12");
+        assert_eq!(t.cells.get(&12), cells.get(&12), "{id} cells 12");
+        for step in [13, 14] {
+            let phase = step.to_string();
+            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
+    }
+    totals
+}
+
 // covers: RMG-OBJ-009, RMG-OBJ-010, RMG-OBJ-011, RMG-TWN-001, RMG-TWN-002, RMG-TWN-003
 // covers: RMG-TWN-004, RMG-TWN-005
 // covers: RMG-CON-001, RMG-CON-002, RMG-CON-003, RMG-CON-004, RMG-CON-005, RMG-CON-006
@@ -1105,9 +1268,15 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-022, RMG-TER-004, RMG-OBS-003, RMG-OBS-004, RMG-OBS-005, RMG-OBS-006
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
-/// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
-/// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
-/// in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
+// covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
+/// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
+/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_step_14`: each half
+/// takes about half the time, and the test threads run them at once), step 2's unwritten bytes
+/// as the memory record measured them (`zones.txt`, RMG-QUIRK-1, asked for by the kinds it
+/// records): each case draws the original's template (the first `rand()` after `srand(seed)`, no
+/// water Random drawing before it, over the templates kept in SoD's table: the only draw before
+/// step 1) and ends every step, every zone generator has its template zone; the port's draws
+/// before step 1, in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
 /// with the cells) have the phase oracle's digests (`clients/capture/rmg/phases.txt`) in all 25
 /// cases. RMG-QUIRK-13 and -25 in `faithful` are among them: `xl1-4p-seed1`'s zone 3 and
 /// `xl2-8p-t4-islands`' zone 4, human starts with only their border cells, get no town. Step 6
@@ -1143,85 +1312,38 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// as read (`faithful`: the Overlap column never read). Step 14 (E14 T6c): every case's roads
 /// draw and dump as the original's (115 to 2 998 draws: the type's, then the road painter's one
 /// per picture fitted; the last flood's costs and previous cells with them), RMG-QUIRK-17 as read
-/// (`faithful`: one-way monoliths joined both ways).
+/// (`faithful`: one-way monoliths joined both ways). No prototype of the generators valued by a
+/// town type (creature rewards, dwellings, seer huts' creatures) stands on water
+/// (`the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two`).
 #[test]
 fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14() {
-    let packs = original("base:faithful");
-    let kept = kept_phases();
-    let plans = kept_plan();
-    let memory = kept_zone_memory();
-    assert_eq!(kept.len(), CORPUS.len());
-    assert_eq!(plans.len(), CORPUS.len());
-    let (mut junctions, mut undergrounds) = (0, 0);
-    let (mut quests, mut seers, mut blocked) = (0, 0, Vec::new());
-    for case in 0..CORPUS.len() {
-        let (id, s, seed, _) = corpus_settings(case);
-        let mut t = Phases {
-            memory: memory.get(id).cloned().unwrap_or_default(),
-            ..Phases::default()
-        };
-        let map =
-            generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
-        let step_10 = &t.log.draws[t.log.ends[9]..t.log.ends[10]];
-        quests += step_10
-            .iter()
-            .filter(|&&(site, _)| site == SITE_QUEST_ARTIFACT)
-            .count();
-        seers += map.treasured.seers.len();
-        if map.objects.seers_blocked() {
-            blocked.push(id);
+    assert_eq!(
+        phase_oracle(false),
+        Totals {
+            junctions: 6,
+            undergrounds: 5,
+            quests: 89,
+            seers: 88,
+            blocked: vec!["xl1-6p-c2"],
         }
-        let ((lanes, digest), plan) = &plans[id];
-        let after = &t.log.draws[t.log.ends[5]..];
-        assert!(after.len() >= plan.0, "{id}: {} draws", after.len());
-        assert_eq!(
-            lines_digest(&after[..*lanes]),
-            (*lanes, digest.clone()),
-            "{id}"
-        );
-        assert_eq!(lines_digest(&after[..plan.0]), *plan, "{id}");
-        let (phases, cells) = &kept[id];
-        for phase in ["setup", "template", "1", "2", "3", "4", "5", "6"] {
-            assert_eq!(t.phases.get(phase), phases.get(phase), "{id} {phase}");
+    );
+}
+
+/// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
+/// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
+/// huts blocked.
+#[test]
+fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_14() {
+    assert_eq!(
+        phase_oracle(true),
+        Totals {
+            junctions: 1,
+            undergrounds: 3,
+            quests: 32,
+            seers: 32,
+            blocked: vec!["xl2-8p-t4-islands"],
         }
-        for step in [0, 1, 2, 3, 4, 5, 6] {
-            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
-        }
-        // Step 7 only where the original called `rmg_junction_zone_paths`.
-        if phases.contains_key("7") {
-            assert_eq!(t.phases.get("7"), phases.get("7"), "{id} 7");
-            assert_eq!(t.cells.get(&7), cells.get(&7), "{id} cells 7");
-            junctions += 1;
-        } else {
-            assert_eq!(t.phases["7"].0, 0, "{id} 7");
-        }
-        for step in [8, 9] {
-            let phase = step.to_string();
-            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
-            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
-        }
-        assert_eq!(t.phases.get("10"), phases.get("10"), "{id} 10");
-        assert_eq!(t.cells.get(&10), cells.get(&10), "{id} cells 10");
-        // Step 11 only with two levels.
-        if phases.contains_key("11") {
-            assert_eq!(t.phases.get("11"), phases.get("11"), "{id} 11");
-            assert_eq!(t.cells.get(&11), cells.get(&11), "{id} cells 11");
-            undergrounds += 1;
-        } else {
-            assert_eq!(t.phases["11"].0, 0, "{id} 11");
-        }
-        assert_eq!(t.phases.get("12"), phases.get("12"), "{id} 12");
-        assert_eq!(t.cells.get(&12), cells.get(&12), "{id} cells 12");
-        for step in [13, 14] {
-            let phase = step.to_string();
-            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
-            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
-        }
-    }
-    assert_eq!(junctions, 7);
-    assert_eq!(undergrounds, 8);
-    assert_eq!((quests, seers), (121, 120));
-    assert_eq!(blocked, ["xl1-6p-c2", "xl2-8p-t4-islands"]);
+    );
 }
 
 // covers: RMG-TRS-006, RMG-TRS-007
@@ -1229,8 +1351,8 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14() {
 /// -30's flags off (`quirk.rmg.pile_unguarded`, `quirk.rmg.pile_guard_shift`,
 /// `quirk.rmg.pile_way_in_other_zone`) draws and dumps as the phase oracle through step 9 in every
 /// case and reaches step 10, whose draws differ in 22 of the 25 (equal in `s1-2p`, `s1-2p-dry`,
-/// `s2-2p`). Measured one flag at a time (T5e): RMG-QUIRK-15's off changes step 10 in 1 case
-/// (`m1-2p-ready`), -29's in 20, -30's in 11.
+/// `s2-2p`; the runs stop there). Measured one flag at a time (T5e): RMG-QUIRK-15's off changes
+/// step 10 in 1 case (`m1-2p-ready`), -29's in 20, -30's in 11.
 #[test]
 fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
     let mut base = h3_pack::BASE_CORE.to_string();
@@ -1252,15 +1374,12 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
     let core = core(&cores, "base:faithful");
     let part = compile(&packs, "base:faithful").unwrap();
     let kept = kept_phases();
-    let memory = kept_zone_memory();
     let mut equal = Vec::new();
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
-        let mut t = Phases {
-            memory: memory.get(id).cloned().unwrap_or_default(),
-            ..Phases::default()
-        };
-        generate(&core, &part, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let mut t = Phases::measured(id, Some(10));
+        let stopped = generate(&core, &part, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step: 10 }), "{id}");
         let (phases, cells) = &kept[id];
         // Step 7 only where the original called `rmg_junction_zone_paths`.
         for phase in [
@@ -1294,17 +1413,35 @@ fn the_corpus_with_the_piles_fixed_differs_from_step_10_on() {
 /// rewards', dwellings' and seer huts' creature values), but no prototype of those generators'
 /// types (Pandora's Box 6, dwellings 17, seer huts 83) stands on water, so a candidate valued by
 /// it finds none and draws nothing: every +0x8 from -1 to 8 gave the same step 10 on all 25 (E14
-/// T5e, measured with the port's water zones set to each).
+/// T5e, measured with the port's water zones set to each; the phase oracle's test checks that no
+/// such prototype stands on water). The 16 cases whose measured bytes are all the model's own
+/// generate as the phase oracle's test does (the same answers to the same asks, its kinds
+/// checked there): only the 9 others run, to step 13.
 #[test]
 fn the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two() {
     let packs = original("base:faithful");
     let kept = kept_phases();
+    let memory = kept_zone_memory();
+    let mut run = Vec::new();
     let mut differ = Vec::new();
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
-        let mut t = Phases::default();
-        let map =
-            generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap_or_else(|e| panic!("{id}: {e}"));
+        // A case whose measured bytes are all the model's own generates as in
+        // `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14`, which checks it.
+        let measured = memory.get(id).map(Vec::as_slice).unwrap_or_default();
+        if measured
+            .iter()
+            .all(|&(kind, bytes)| bytes == own_bytes(kind))
+        {
+            continue;
+        }
+        run.push(id);
+        let mut t = Phases {
+            stop: Some(13),
+            ..Phases::default()
+        };
+        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step: 13 }), "{id}");
         let (phases, cells) = &kept[id];
         let equal = (2u8..=13)
             .filter(|step| phases.contains_key(&step.to_string()))
@@ -1315,25 +1452,21 @@ fn the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two() {
         if !equal {
             differ.push(id);
         }
-        let by_town = |k: GeneratorKind| {
-            matches!(
-                k,
-                GeneratorKind::Creature | GeneratorKind::Dwelling | GeneratorKind::SeerCreature
-            )
-        };
-        for g in map
-            .generators
-            .generators()
-            .iter()
-            .filter(|g| by_town(g.kind))
-        {
-            let on_water = map.objects.group(g.object_type as usize).iter().any(|&p| {
-                let shape = map.objects.prototypes()[p].shape;
-                !matches!(shape.page, 4 | 5) && shape.on_terrain(8)
-            });
-            assert!(!on_water, "{id}: type {}", g.object_type);
-        }
     }
+    assert_eq!(
+        run,
+        [
+            "m2-2p",
+            "m2-4p",
+            "m2-3p-c2-islands",
+            "l1-4p-a",
+            "l1-4p-b",
+            "l1-4p-c",
+            "l2-2p-c4-islands",
+            "xl2-4p-seed0",
+            "m1-2p-ready"
+        ]
+    );
     assert_eq!(differ, ["l1-4p-b", "xl2-4p-seed0"]);
 }
 
@@ -1368,15 +1501,12 @@ fn the_corpus_appends_the_originals_water_zones() {
     let packs = original("base:faithful");
     let kept = kept_water();
     let layout = kept_layout();
-    let memory = kept_zone_memory();
     assert_eq!(kept.values().map(Vec::len).sum::<usize>(), 55);
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
-        let mut t = Phases {
-            memory: memory.get(id).cloned().unwrap_or_default(),
-            ..Phases::default()
-        };
-        let map = generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
+        let mut t = Phases::measured(id, Some(2));
+        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step: 2 }), "{id}");
         let before = layout[id].len();
         let water: Vec<[i32; 7]> = t.partitioned[before..]
             .iter()
@@ -1388,7 +1518,6 @@ fn the_corpus_appends_the_originals_water_zones() {
             .collect();
         assert_eq!(water, kept.get(id).cloned().unwrap_or_default(), "{id}");
         assert_eq!(t.layout, t.partitioned[..before], "{id}");
-        assert_eq!(map.template.zones.len(), map.zones.len(), "{id}");
     }
 }
 
@@ -1454,8 +1583,12 @@ fn the_corpus_lays_the_zones_out_as_the_original() {
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         // The zone generators as step 1 left them (step 2 appends water zones).
-        let mut t = Phases::default();
-        generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
+        let mut t = Phases {
+            stop: Some(1),
+            ..Phases::default()
+        };
+        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step: 1 }), "{id}");
         let port: Vec<[i32; 7]> = t
             .layout
             .iter()
@@ -1740,7 +1873,6 @@ fn towns_of(map: &GeneratedMap, zone: usize) -> Vec<(i32, bool)> {
 #[test]
 fn the_corpus_starts_without_ownership_get_their_rows_neutral_towns() {
     let packs = original("base:faithful");
-    let memory = kept_zone_memory();
     for (id, nothing, neutral) in [
         ("s1-3p-2sm2i2", &[2][..], &[4][..]),
         ("s1-2p-2sm0k", &[2, 3][..], &[4, 5, 6, 7][..]),
@@ -1748,10 +1880,7 @@ fn the_corpus_starts_without_ownership_get_their_rows_neutral_towns() {
     ] {
         let case = CORPUS.iter().position(|c| c.0 == id).unwrap();
         let (_, s, seed, _) = corpus_settings(case);
-        let mut t = Phases {
-            memory: memory.get(id).cloned().unwrap_or_default(),
-            ..Phases::default()
-        };
+        let mut t = Phases::measured(id, None);
         let map = generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
         for &g in nothing.iter().chain(neutral) {
             let zone = &map.template.zones[map.zones[g].zone];
@@ -1813,29 +1942,29 @@ fn a_least_town_step_4_never_placed_comes_in_step_5_by_the_flag() {
 // covers: RMG-ZON-013, RMG-TWN-002
 /// RMG-QUIRK-25 over the corpus: in `faithful` `xl1-4p-seed1`'s zone 3 and `xl2-8p-t4-islands`'
 /// zone 4 (human starts whose centre and the cell left of it lie on borders) keep only their
-/// border cells and get no town (the corpus's comparison); in `strict-fixed` their fills start
-/// from a free cell and each gets its first town, of its colour (the other flags off move the
-/// maps too: the cells are not compared).
+/// border cells and get no town by the end of step 5 (the corpus's comparison checks the later
+/// steps); in `strict-fixed` their fills start from a free cell and each gets its first town, of
+/// its colour (the other flags off move the maps too: the cells are not compared).
 #[test]
 fn a_zone_whose_start_lies_on_borders_gets_its_region_by_the_flag() {
     for (id, g, faithful_cells) in [("xl1-4p-seed1", 3, 133), ("xl2-8p-t4-islands", 4, 225)] {
         let case = CORPUS.iter().position(|c| c.0 == id).unwrap();
         let (_, s, seed, _) = corpus_settings(case);
-        let cells = |map: &GeneratedMap| {
-            map.cells
+        let cells = |cells: &Cells| {
+            cells
                 .cells()
                 .iter()
                 .filter(|c| usize::from(c.zone_byte()) == g)
                 .count()
         };
-        let mut t = Phases {
-            memory: kept_zone_memory().get(id).cloned().unwrap_or_default(),
-            ..Phases::default()
-        };
+        // `faithful` to the end of step 5, where the towns are placed.
+        let mut t = Phases::measured(id, Some(5));
         let packs = original("base:faithful");
-        let map = generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
-        assert_eq!(cells(&map), faithful_cells, "{id}");
-        assert_eq!(map.zones[g].town, None, "{id}");
+        let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
+        assert_eq!(stopped, Some(GenerateError::Stopped { step: 5 }), "{id}");
+        let (faithful, zones) = t.stopped.unwrap();
+        assert_eq!(cells(&faithful), faithful_cells, "{id}");
+        assert_eq!(zones[g].town, None, "{id}");
         let (fixed, _) = run(original("base:strict-fixed"), &s, seed);
         let fixed = fixed.unwrap();
         assert!(fixed.zones[g].town.is_some(), "{id}");
@@ -1901,10 +2030,7 @@ fn a_start_zone_without_colour_towns_takes_a_neutral_first_town() {
     let id = "l2-2p-c4-islands";
     let case = CORPUS.iter().position(|c| c.0 == id).unwrap();
     let (_, s, seed, _) = corpus_settings(case);
-    let mut t = Phases {
-        memory: kept_zone_memory().get(id).cloned().unwrap_or_default(),
-        ..Phases::default()
-    };
+    let mut t = Phases::measured(id, None);
     let packs = original("base:faithful");
     let map = generate(&packs.0, &packs.1, &s, seed, &mut t).unwrap();
     let purple = &map.template.zones[31];

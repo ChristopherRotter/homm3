@@ -71,6 +71,13 @@ ht questions).
 
 ## Inbox
 
+- 2026-12-02 (the rmg lane, E14's corpus tests' time; **yours, when CI's coverage job nears its
+  60 minutes**): `h3_map`'s test binary is that job's largest, 1 168.8 s on `master` after E14 T6b
+  (5591a0d) and 1 284.3 s on #1311, about 20 of the job's 46 to 56 minutes. Its last tests to end:
+  `tests::view::town_views_move_as_the_events_say` (E09 T9b2a's, at 1 284 s),
+  `tests::view::views_move_as_the_events_say` and `tests::play::the_plans_visit_the_bonus_visitables`
+  (each binary's `finished in` and the tests' timestamps in the job's log). The rmg lane cut
+  `h3_pack_rmg`'s (769 s on #1311) by stopping each test after the steps it checks.
 - 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`, `cross-lane` under E09 decisions 3 and
   258; **in your paths, for your review; nothing to act on**): the town's buildings a hero visits
   (TWN-ONC-001, TWN-STB-001). In your files: `h3-game`'s `state.rs` (`settle_outcome`'s visit's
