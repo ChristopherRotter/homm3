@@ -363,7 +363,7 @@ fn a_plain_cut_s_battle_given_makes_the_hero_s_stand_another() {
     // asked.
     let mut l = before;
     l.add_reach(ended, &Arc::default());
-    l.add_battle(9, None);
+    l.add_battle(9, None, None);
     let t = handed(&mut l);
     assert_eq!(l.battle_asked(), None);
     let after = Stand {

@@ -360,6 +360,10 @@ pub struct Battled {
     /// *provisional*: a dwelling's guards' question in a record, whose `OfferOpened` names no
     /// guards); none without a snapshot.
     pub guards: Option<(u16, u32)>,
+    /// The defending hero (its `BattleStarted`'s second, the record's id; E24 M5 T8, F5, R5-1):
+    /// another player's hero on whatever object it stands, a town's visitor or its garrison
+    /// hero; none against a monster, guards or a town or garrison without one.
+    pub defender: Option<u16>,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -729,6 +733,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                                     ended: Vec::new(),
                                     tile: tile(at.x, at.y, at.level),
                                     guards: None,
+                                    defender: heroes[1],
                                 });
                                 fighting = Some(visits.len() - 1);
                             }

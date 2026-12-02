@@ -353,6 +353,48 @@ pub(crate) enum Ended {
     Refused(String),
 }
 
+/// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
+/// hold a decision (E24 M5 T8, F5, R5-3: GAM-BAT-008, a level with no offer or one is taken at
+/// once, one with two opens a decision; the engine's reward after the last, GAM-DEC-007): the
+/// battle's rest waits for it.
+fn levels_hold(hosted: impl IntoIterator<Item = bool>) -> bool {
+    hosted.into_iter().any(|h| h)
+}
+
+/// The answer that closes the viewer's decision `open` the engine holds after a battle's return or
+/// its winner's last hosted level-up where the view asks it nowhere (`asked`: the battle's rest's
+/// next question asks it; E24 M5 T8, F5, R3-1 (b), a stopgap: an event's reward's army dialog
+/// after its guards' battle, a find's fight with no rest of its own): its notice's closing answer,
+/// the engine's default (`notice::closing`); none for a level-up (its dialog's) or one asked.
+// Proposed stub (F5's report, its id the runner's): that decision's dialog after the battle.
+fn unasked(open: Option<&Decision>, asked: bool) -> Option<WireAnswer> {
+    open.filter(|_| !asked).and_then(notice::closing)
+}
+
+/// The viewer's decision a battle left open that the view asks nowhere ([`unasked`]) answered
+/// through the session `s` at the host's `now`, at the view's `t`, a line in play's report (E24
+/// M5 T8, F5, R3-1 (b)).
+///
+/// # Errors
+/// The session's.
+fn close_unasked(
+    s: &mut dyn Session,
+    asked: bool,
+    (t, now): (u32, u64),
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    let open = s.decision();
+    let Some(answer) = unasked(open.as_ref(), asked) else {
+        return Ok(());
+    };
+    let line = match s.answer(now, answer)? {
+        None => "closed with the engine's default (no box of the view asks it)".to_owned(),
+        Some(why) => format!("its default refused: {why}"),
+    };
+    lines.push(format!("{t} ms: the decision the battle left open {line}"));
+    Ok(())
+}
+
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
 fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
@@ -938,8 +980,10 @@ pub(crate) fn window(
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
     // by the walk whose visit asks them, in order: each question's facts.
     let mut opened: Vec<(usize, Decision)> = Vec::new();
-    // A guards' battle whose rest waits for the winner's level-ups (E24 M5 T6e2).
-    let mut resting: Option<u32> = None;
+    // A battle whose rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5 T8,
+    // F5, R5-3, the hosted ones', `levels_hold`): its number and whether it is an answer's (a
+    // guards', its rest laid out again after them; a find's has none, F5's R3-1 (b) alone).
+    let mut resting: Option<(u32, bool)> = None;
     // Space's revisits the engine took in this view: the next one's key past them (E24 M5 T8,
     // F3, R3-2: `REVISIT` plus the revisits before it, as the record's).
     let mut revisits = 0;
@@ -1826,18 +1870,27 @@ pub(crate) fn window(
                     next
                 }
             };
-            // The last level-up of a guards' battle's winner answered (E24 M5 T6e2, design
-            // §5.37): the battle's rest laid out again from the record, the engine's reward given.
-            if next.is_empty()
-                && let Some(battle) = resting.take()
-                && let Some(answer) = fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                    .and_then(|f| f.answer)
+            // The last hosted level-up of a guards' battle's winner answered (E24 M5 T6e2, design
+            // §5.37; since E24 M5 T8, F5, R5-3, a level after it with no decision taken at once,
+            // GAM-BAT-008): the battle's rest laid out again from the record, the engine's reward
+            // given; a decision it opened that the view asks nowhere closed (R3-1 (b)).
+            if !levels_hold(next.iter().map(|l| l.hosted))
+                && let Some((battle, answered)) = resting.take()
             {
-                lines.push(format!(
-                    "{t} ms: the battle's rest laid out after its level-ups"
-                ));
-                start.add_rest(battle, &answer);
-                replay.add_rest(battle, &answer);
+                let mut asks_next = false;
+                if answered
+                    && let Some(answer) =
+                        fought_after(&mut painter, s, (&start, &mut opened), battle)?
+                            .and_then(|f| f.answer)
+                {
+                    lines.push(format!(
+                        "{t} ms: the battle's rest laid out after its level-ups"
+                    ));
+                    asks_next = answer.then.is_some();
+                    start.add_rest(battle, &answer);
+                    replay.add_rest(battle, &answer);
+                }
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
             hosted(&mut start)
                 .levels
@@ -2007,34 +2060,43 @@ pub(crate) fn window(
             }
             let runs = s.returned(host_ms(win))?;
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
-            // A guards' battle's rest waits for the winner's level-ups (E24 M5 T6e2): laid out
-            // again once the last is answered.
+            // A battle's rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5
+            // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
+            // answered. With none, a decision the battle left open that the view asks nowhere
+            // closed now (F5, R3-1 (b)).
             resting = fought
                 .as_ref()
-                .filter(|f| f.answer.is_some() && !f.levels.is_empty())
-                .map(|_| asked.battle);
-            // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors).
-            if let Some(fought) = &mut fought {
-                let creatures = Creatures::new(s.rules());
-                fought.fight.army = fighter
-                    .and_then(|hero| s.army(hero))
-                    .map(|stacks| by_slot(&stacks, &creatures));
+                .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
+                .map(|f| (asked.battle, f.answer.is_some()));
+            if resting.is_none() {
+                let asks_next = fought
+                    .as_ref()
+                    .and_then(|f| f.answer.as_ref())
+                    .is_some_and(|a| a.then.is_some());
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
             }
+            // Its army as the engine projects it (SRV-STUB-9: the record tells no survivors), a
+            // find's fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
+            let creatures = Creatures::new(s.rules());
+            let army = fighter
+                .and_then(|hero| s.army(hero))
+                .map(|stacks| by_slot(&stacks, &creatures));
+            if let Some(fought) = &mut fought {
+                fought.fight.army = army;
+            }
+            let stacks: Vec<_> = army.iter().flatten().flatten().collect();
             lines.push(format!(
                 "{t} ms: the battle's result laid out: {}",
                 fought.as_ref().map_or_else(
-                    || "no find of it, the map as folded".to_owned(),
-                    |f| {
-                        let army: Vec<_> = f.fight.army.iter().flatten().flatten().collect();
-                        format!(
-                            "won by {}, {:?}, the army {army:?}",
-                            f.fight.winner, f.fight.after
-                        )
-                    }
+                    || format!("no find of it, the map as folded, the army {stacks:?}"),
+                    |f| format!(
+                        "won by {}, {:?}, the army {stacks:?}",
+                        f.fight.winner, f.fight.after
+                    )
                 )
             ));
-            start.add_battle(asked.battle, fought.as_ref());
-            replay.add_battle(asked, fought.as_ref());
+            start.add_battle(asked.battle, fought.as_ref(), army);
+            replay.add_battle(asked, fought.as_ref(), army);
             if asked.switch {
                 // Its last frame, which the switch's fade out fades.
                 if let Some(last) = &shown.last {
@@ -2850,6 +2912,40 @@ mod tests {
         assert!(!asks(&level));
         assert_eq!(wire_answer(&level, Pick::Yes, false), None);
         assert_eq!(wire_answer(&level, Pick::Yes, true), None);
+    }
+
+    #[test]
+    fn a_battle_s_rest_waits_for_a_hosted_level_up_alone() {
+        // E24 M5 T8 (F5, R5-3, GAM-BAT-008): a level with two offers is a decision the host asks,
+        // one with one offer or none is taken at once; the rest waits while one is hosted.
+        assert!(levels_hold([true, false]));
+        assert!(levels_hold([false, true]));
+        assert!(!levels_hold([false]));
+        assert!(!levels_hold([]));
+    }
+
+    #[test]
+    fn a_decision_a_battle_left_open_unasked_is_closed_by_its_default() {
+        // E24 M5 T8 (F5, R3-1 (b)): an event's reward's army dialog after its guards' battle,
+        // which no box of the view asks, closed (the engine's default); one the battle's rest's
+        // next question asks, a level-up (its dialog's) or none left as they are.
+        let army = Decision::ArmyDialog {
+            hero: 0,
+            group: Vec::new(),
+            mine: None,
+        };
+        assert_eq!(unasked(Some(&army), false), Some(WireAnswer::Close {}));
+        assert_eq!(unasked(Some(&army), true), None);
+        let level = Decision::LevelUp {
+            level_up: LevelUp {
+                hero: 0,
+                level: 2,
+                primary: PrimarySkill::Attack,
+                offers: [0, 1],
+            },
+        };
+        assert_eq!(unasked(Some(&level), false), None);
+        assert_eq!(unasked(None, false), None);
     }
 
     fn args(list: &[&str]) -> Vec<String> {

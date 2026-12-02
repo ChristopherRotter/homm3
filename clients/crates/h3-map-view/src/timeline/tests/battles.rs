@@ -541,6 +541,84 @@ fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
 }
 
 #[test]
+fn the_side_a_fight_is_against_is_the_battle_s() {
+    // E24 M5 T8, F5, R5-1: a town taken is the town's; a hero the battle names (on whatever
+    // object it stands) or a town not taken (its visitor fought alone) the hero's; else none.
+    let town = KingdomTown {
+        faction: 0,
+        fort: true,
+        built: false,
+    };
+    assert_eq!(
+        Defender::of(true, false, Some(town), 0),
+        Some(Defender::Town(town, 0))
+    );
+    assert_eq!(Defender::of(true, false, None, 0), Some(Defender::Hero));
+    assert_eq!(
+        Defender::of(false, true, Some(town), 0),
+        Some(Defender::Hero)
+    );
+    assert_eq!(Defender::of(false, false, Some(town), 0), None);
+    // Taken; beaten; a draw takes both (`MCL-STUB-12`: the attacker leaves); lost; nothing.
+    assert_eq!(
+        Defender::Town(town, 0).after(true, false),
+        AfterBattle::Captured
+    );
+    assert_eq!(Defender::Hero.after(true, false), AfterBattle::Beaten);
+    assert_eq!(Defender::Hero.after(true, true), AfterBattle::Lost);
+    assert_eq!(Defender::Hero.after(false, true), AfterBattle::Lost);
+    assert_eq!(Defender::Hero.after(false, false), AfterBattle::Stays);
+}
+
+#[test]
+fn a_beaten_defender_on_an_object_s_entrance_leaves_and_the_object_stays() {
+    // E24 M5 T8, F5, R5-1: `seat-human-hero` with Blue's hero on an object's entrance (a mine's:
+    // the find blocks on that object, its index one the situation does not draw): dissolved as
+    // on bare grass, the object neither taken nor flagged.
+    const MINE: usize = 9;
+    let (mut start, actions, ..) = humans("seat-human-hero");
+    start.finds[0].blocks = Some(MINE);
+    let l = run_start(&start, &actions, 500);
+    assert_eq!(l.drawn().attacking, None);
+    let l = run_start(&start, &actions, 1310);
+    assert_eq!(l.drawn().left, [1]);
+    let l = run_start(&start, &actions, 1830);
+    assert!(l.dissolving.is_none() && l.cursor().shown);
+    assert!(!l.drawn().gone.contains(&MINE));
+    assert!(l.owners.iter().all(|&(o, _)| o != MINE));
+}
+
+#[test]
+fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
+    // E24 M5 T8, F5, R5-1 (*provisional*: read, `adventure_battle` 0x4AE80F before `town_visit`'s
+    // change of owner): `seat-human-town` with Blue's hero in the town's gate. At the fade in's end
+    // (1 310) the visitor dissolves, the town still Blue's; at the dissolve's end (1 830) the town
+    // Red's, at the end of its list.
+    let gate = Pos { x: 12, y: 12, z: 0 };
+    let (mut start, actions, ..) = humans("seat-human-town");
+    start.heroes[1].at = gate;
+    let l = run_start(&start, &actions, 1310);
+    assert_eq!(l.drawn().left, [1]);
+    assert!(l.dissolving.is_some());
+    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert_eq!(l.kingdom.towns.len(), 1);
+    let l = run_start(&start, &actions, 1830);
+    assert!(l.dissolving.is_none());
+    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert_eq!(l.kingdom.towns.len(), 2);
+    assert_eq!(l.drawn().minimap.owners, l.owners);
+    // Not taken (a garrison hero behind it): the visitor alone leaves (the hero's defence).
+    if let Some(fight) = &mut start.finds[0].fight {
+        fight.defender = Some(Defender::Hero);
+        fight.after = AfterBattle::Beaten;
+    }
+    let l = run_start(&start, &actions, 1830);
+    assert_eq!(l.drawn().left, [1]);
+    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert_eq!(l.kingdom.towns.len(), 1);
+}
+
+#[test]
 fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     // `battle-retreat`: at 810 the hero deselected, drawn nowhere from its dissolve's first step,
     // its slot gone at once, the second hero chosen at the dissolve's end.
@@ -901,9 +979,25 @@ fn given(winner: i32, after: AfterBattle, answer: Option<Answer>) -> Fought {
 /// too, as the window keeps it for its headless check), a switch's closed at its hand-over; the
 /// changes shown, the battles asked, and the start and the actions as they ended.
 fn replayed(
-    mut start: Start,
+    start: Start,
     actions: BTreeMap<u32, Vec<Action>>,
     fought: Option<&Fought>,
+    until: u32,
+) -> (
+    Vec<Change>,
+    Vec<BattleAsked>,
+    Start,
+    BTreeMap<u32, Vec<Action>>,
+) {
+    replayed_with(start, actions, (fought, None), until)
+}
+
+/// [`replayed`] with the walked hero's army the host gives with each battle (E24 M5 T8, F5,
+/// R5-2).
+fn replayed_with(
+    mut start: Start,
+    actions: BTreeMap<u32, Vec<Action>>,
+    (fought, army): (Option<&Fought>, Option<[Option<Stack>; 7]>),
     until: u32,
 ) -> (
     Vec<Change>,
@@ -917,8 +1011,8 @@ fn replayed(
     while let Some(c) = replay.after(shown.last().unwrap().t, 1_000).unwrap() {
         if let Some(a) = replay.battle_asked().filter(|a| c.t >= a.at) {
             asked.push(a);
-            start.add_battle(a.battle, fought);
-            replay.add_battle(a, fought);
+            start.add_battle(a.battle, fought, army);
+            replay.add_battle(a, fought, army);
             if a.switch {
                 replay.give(a.at, Action::BattleClosed);
             }
@@ -1082,6 +1176,28 @@ fn a_live_walk_s_battle_with_no_find_is_asked_at_its_end() {
     let l = run_start(&start, &actions, 1_000);
     assert_eq!(l.battles(), [(ask.at, BATTLE)]);
     assert!(l.idle() && l.drawn().gone.is_empty());
+    // Given with the hero's army as the engine projects it (E24 M5 T8, F5, R5-2): the cut's
+    // return shows it, in the status window and the drawn one alike.
+    let mut army = [None; 7];
+    army[1] = Some(Stack {
+        creature: 2,
+        count: 3,
+    });
+    let given = live("battle-won", record_walk(east, Some(BATTLE)), Vec::new());
+    let (shown, _, given, given_actions) = replayed_with(
+        given,
+        stepped(Direction::East, &[]),
+        (None, Some(army)),
+        1_000,
+    );
+    assert!(as_headless(&shown, &given, &given_actions));
+    let l = run_start(&given, &given_actions, 1_000);
+    let Some(Status::Hero(hero)) = &l.drawn().kingdom.status else {
+        panic!("the hero's window: {:?}", l.drawn().kingdom.status);
+    };
+    assert_eq!(hero.army, army);
+    let before = run_start(&given, &given_actions, ask.at - 1);
+    assert!(matches!(&before.kingdom.status, Some(Status::Hero(h)) if h.army != army));
     // A record's walk asks nothing.
     let mut record = start;
     record.host = None;
@@ -1184,7 +1300,7 @@ fn a_battle_given_brings_its_finds_and_answers_up_to_it() {
         answer: None,
         levels: vec![level.clone()],
     };
-    start.add_battle(BATTLE, Some(&fought));
+    start.add_battle(BATTLE, Some(&fought), None);
     assert_eq!(start.finds[0].levels, core::slice::from_ref(&level));
     assert_eq!(start.finds[1], other);
     assert_eq!(start.finds[2].levels, [level]);
@@ -1201,12 +1317,12 @@ fn a_battle_given_brings_its_finds_and_answers_up_to_it() {
     let mut record = as_record("battle-won", vec![record_walk(AT, Some(BATTLE))]);
     record.finds = vec![battled("battle-won")];
     let mut l = Loop::start(rules(Bugs::Original), &record).unwrap();
-    l.add_battle(BATTLE, Some(&fought));
+    l.add_battle(BATTLE, Some(&fought), None);
     assert_eq!(l.finds[0].fight, Some(fought.fight.clone()));
     assert_eq!(l.host, None);
     let mut bare = live("battle-won", record_walk(AT, None), Vec::new());
     bare.host = None;
-    bare.add_battle(9, None);
+    bare.add_battle(9, None, None);
     assert!(
         bare.host
             .is_some_and(|h| h.fought(9) && h.answers.is_empty())

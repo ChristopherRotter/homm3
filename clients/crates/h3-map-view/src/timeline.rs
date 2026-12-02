@@ -1015,9 +1015,14 @@ impl Start {
     /// The result of the battle `battle` the host gave (E24 M5 T6a, design §5.33), kept with the
     /// host's facts as the loop keeps it ([`Loop::add_battle`]): the window's headless check plays
     /// the start with it as the loop played the battle's return.
-    pub fn add_battle(&mut self, battle: u32, fought: Option<&Fought>) {
+    pub fn add_battle(
+        &mut self,
+        battle: u32,
+        fought: Option<&Fought>,
+        army: Option<[Option<Stack>; 7]>,
+    ) {
         let host = self.host.get_or_insert_default();
-        fought_in(&mut self.finds, Some(host), battle, fought);
+        fought_in(&mut self.finds, Some(host), battle, (fought, army));
     }
 
     /// The rest of the answer whose battle is `battle` laid out again after the winner's level-ups
@@ -1266,11 +1271,49 @@ pub struct Fight {
 /// monster's battle has them (`seat-human-hero`, `seat-human-town`: no box and no cover).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Defender {
-    /// Its hero, the one standing on the find's tile ([`Found::at`]).
+    /// Its hero, the one standing on the find's tile ([`Found::at`]): since E24 M5 T8 (F5, R5-1)
+    /// on whatever object it stands, or a town's visitor fought alone (the town not taken).
     Hero,
     /// Its town, the find's object ([`Found::blocks`]): as the viewer's town list shows it once
-    /// taken, and the colour its flag takes then (the viewer's).
+    /// taken, and the colour its flag takes then (the viewer's). Since E24 M5 T8 (F5, R5-1) a
+    /// town taken alone: a beaten visitor in its gate leaves first (`Loop::won`).
     Town(KingdomTown, u8),
+}
+
+impl Defender {
+    /// The other player's side a find's fight is against (E24 M5 T8, F5, R5-1: by the battle, not
+    /// the tile's object): a town's (`town`: the find's object a town) once the battle's end took
+    /// it (`captured`, as the viewer's town list shows it), its flag the viewer's (`viewer`); else
+    /// its hero where the battle names one (`hero`: the find placed on it, on whatever object it
+    /// stands) or the town's (its visitor fought alone, or the town not taken); none for a
+    /// monster's, a guards'.
+    #[must_use]
+    pub const fn of(
+        town: bool,
+        hero: bool,
+        captured: Option<KingdomTown>,
+        viewer: u8,
+    ) -> Option<Self> {
+        match captured {
+            Some(taken) if town => Some(Self::Town(taken, viewer)),
+            _ if town || hero => Some(Self::Hero),
+            _ => None,
+        }
+    }
+
+    /// What the map shows after a fight against it (E24 M5 T6c, design §5.34; E24 M5 T8, F5,
+    /// R5-1): its town taken; its hero beaten (another hero `beaten` off the map, the visitor not
+    /// `lost`: a draw takes both, `MCL-STUB-12`); else the visitor gone where it is `lost`, or
+    /// nothing.
+    #[must_use]
+    pub const fn after(self, beaten: bool, lost: bool) -> AfterBattle {
+        match self {
+            Self::Town(..) => AfterBattle::Captured,
+            Self::Hero if beaten && !lost => AfterBattle::Beaten,
+            // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
+            Self::Hero => AfterBattle::of_fight(false, lost),
+        }
+    }
 }
 
 /// What the map shows after a battle's switch (E24 M4 T5b2, design §5.19's rest).
@@ -1367,12 +1410,19 @@ fn rest_in(host: Option<&mut Hosted>, battle: u32, answer: &Answer) {
 /// The result of the battle `battle` the host gave (E24 M5 T6a, design §5.33; [`Loop::add_battle`],
 /// [`Start::add_battle`]): each of `finds` whose own fight it is takes the given fight and the
 /// visit's level-ups; each of `host`'s answers whose fight it is the given answer (its fight
-/// the given one) and its find the level-ups; the battle listed as given.
-fn fought_in(finds: &mut [Found], host: Option<&mut Hosted>, battle: u32, fought: Option<&Fought>) {
+/// the given one) and its find the level-ups; the battle listed as given, since E24 M5 T8 (F5,
+/// R5-2) with the walked hero's `army` as the engine projects it ([`Hosted::armies`]).
+fn fought_in(
+    finds: &mut [Found],
+    host: Option<&mut Hosted>,
+    battle: u32,
+    (fought, army): (Option<&Fought>, Option<[Option<Stack>; 7]>),
+) {
     let of = |fight: Option<&Fight>| fight.is_some_and(|f| f.battle == battle);
     let mut leveled = Vec::new();
     if let Some(host) = host {
         host.battles.push(battle);
+        host.armies.extend(army.map(|army| (battle, army)));
         if let Some(fought) = fought {
             for (key, answer) in &mut host.answers {
                 if of(answer.fight.as_ref()) {
@@ -2403,8 +2453,9 @@ enum Then {
     Visited(usize),
     /// A defending hero a battle took off the map (E24 M5 T6c, [`AfterBattle::Beaten`]): the
     /// minimap and the lists drawn, the visit's end (the find's place), the actions given
-    /// meanwhile.
-    Beaten(usize),
+    /// meanwhile; since E24 M5 T8 (F5, R5-1) a town's visitor the same, then its town taken
+    /// first where the defender is the town ([`Loop::captured`]).
+    Beaten(usize, Defender),
     /// A hero a computer's attack on a hot seat's human took off the map (E24 M5 T6c): the
     /// minimap and the lists drawn, the computer's turn going on ([`Loop::defended_left`]).
     Defended,
@@ -3002,14 +3053,20 @@ impl Loop {
     /// laid the record out again, [`Fought`]; none where the record tells no find of it): the
     /// finds and the host's answers whose fight it is brought up to it (their level-ups the
     /// visit's), the switch under way for it too; the battle listed as given; the question
-    /// cleared.
-    pub fn add_battle(&mut self, battle: u32, fought: Option<&Fought>) {
+    /// cleared. Since E24 M5 T8 (F5, R5-2) the walked hero's `army` as the engine projects it,
+    /// which a plain cut's return shows (a battle no find tells, `Loop::finish`).
+    pub fn add_battle(
+        &mut self,
+        battle: u32,
+        fought: Option<&Fought>,
+        army: Option<[Option<Stack>; 7]>,
+    ) {
         let host = self.host.as_mut().map(Arc::make_mut);
         fought_in(
             Arc::make_mut(&mut self.finds).as_mut_slice(),
             host,
             battle,
-            fought,
+            (fought, army),
         );
         if let (Some(switching), Some(fought)) = (&mut self.switching, fought)
             && switching.fight.battle == battle
@@ -5566,10 +5623,13 @@ impl Loop {
                 return self.ai_on(t).map(|_| ());
             }
             Then::Lost(monster) => self.left_map(t, queued, monster)?,
-            Then::Beaten(find) => {
+            Then::Beaten(find, defender) => {
                 self.draw_minimap();
                 self.draw_lists();
-                self.visited(t, find);
+                match defender {
+                    Defender::Town(town, colour) => self.captured(t, find, town, colour),
+                    Defender::Hero => self.visited(t, find),
+                }
                 return self.resume(t, queued);
             }
 
@@ -6009,34 +6069,37 @@ impl Loop {
     /// [`Then::Beaten`]); or its town (the find's object) becomes the viewer's (`town_visit`'s
     /// change of owner after the return, 0x4AB35C: its flag in `colour`, the town at the end of
     /// the kingdom's list with no choice of its own, both lists and the minimap drawn, the view
-    /// with it; no town screen); then the visit's end.
+    /// with it; no town screen); then the visit's end. Since E24 M5 T8 (F5, R5-1, *provisional*:
+    /// read, not recorded) a town's beaten visitor (the map's hero in its gate) leaves first, as a
+    /// beaten defender, the town taken at its dissolve's end ([`Then::Beaten`]).
     fn won(&mut self, t: u32, find: usize, defender: Defender) {
-        let (at, object) = self
-            .finds
-            .get(find)
-            .map_or((None, None), |f| (Some(f.at), f.blocks));
-        match defender {
-            Defender::Hero => {
-                let beaten = (0..self.heroes.len()).find(|&i| {
-                    Some(self.heroes[i].at) == at
-                        && Some(i) != self.index
-                        && !self.left.contains(&i)
-                });
+        let at = self.finds.get(find).map(|f| f.at);
+        let beaten = (0..self.heroes.len()).find(|&i| {
+            Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
+        });
+        match (defender, beaten) {
+            (Defender::Town(town, colour), None) => self.captured(t, find, town, colour),
+            _ => {
                 self.step_objects(t);
                 self.draw(t);
                 self.left.extend(beaten);
-                self.lose(t, Then::Beaten(find));
-            }
-            Defender::Town(town, colour) => {
-                self.raise(object.map(|o| (o, colour)));
-                self.kingdom.towns.push(town);
-                self.chosen.towns.push(None);
-                self.draw_lists();
-                self.draw_minimap();
-                self.draw(t);
-                self.visited(t, find);
+                self.lose(t, Then::Beaten(find, defender));
             }
         }
+    }
+
+    /// Find `find`'s town taken at `t` (E24 M5 T6c, design §5.34; [`Loop::won`]): its flag in
+    /// `colour`, `town` at the end of the kingdom's list with no choice of its own, both lists and
+    /// the minimap drawn, the view with it; then the visit's end.
+    fn captured(&mut self, t: u32, find: usize, town: KingdomTown, colour: u8) {
+        let object = self.finds.get(find).and_then(|f| f.blocks);
+        self.raise(object.map(|o| (o, colour)));
+        self.kingdom.towns.push(town);
+        self.chosen.towns.push(None);
+        self.draw_lists();
+        self.draw_minimap();
+        self.draw(t);
+        self.visited(t, find);
     }
 
     /// The selected hero's army now `army`, by slot (E24 M5 T6a: after a battle, the engine's), in
@@ -7427,6 +7490,7 @@ impl Loop {
     fn finish(&mut self, t: u32, key: bool) {
         // One of the engine's walks ends whole (E24 M4 T4a2): a step it does not take is off the
         // record (a walk a message ended).
+        let mut army = None;
         if let (Some(moves), Some((m, k))) = (&self.moves, self.walking.take()) {
             // The battle the walk began handed over at its end (E24 M4 T5b1, design §5.20); not
             // one a find's switch hands over where the walk stopped (E24 M5 T6a live, T6e3 a
@@ -7443,6 +7507,9 @@ impl Loop {
                     switch: false,
                 };
                 ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
+                // Live, once the host gave it, the hero's army as the engine projects it (E24 M5
+                // T8, F5, R5-2: a plain cut's return; SRV-STUB-9).
+                army = self.host.as_deref().and_then(|h| h.army(n));
             }
             // A walk the record stops on the way ends there (E24 M4 T6, [`Move::stops`]).
             if let Some(&left) = moves
@@ -7452,6 +7519,9 @@ impl Loop {
             {
                 self.off(left);
             }
+        }
+        if let Some(army) = army {
+            self.army_now(army);
         }
         self.stand();
         if let Some(sound) = &mut self.sound {

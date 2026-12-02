@@ -3450,6 +3450,7 @@ fn what_a_record_s_box_tells() {
         ended: Vec::new(),
         tile: None,
         guards: None,
+        defender: None,
     });
     let Some(Told::Ask {
         ask: Ask::OpenBox { rewards, .. },
@@ -3598,6 +3599,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             ended: vec![won.clone()],
             tile: None,
             guards: None,
+            defender: None,
         });
     }
     visits[1].levels = vec![0, 1];
@@ -4592,8 +4594,9 @@ fn a_visit_s_battle_in_a_record() {
         y: 10,
         level: 0,
     };
+    // Its defending hero kept (E24 M5 T8, F5, R5-1: whatever the tile's object).
     let started = GameEvent::BattleStarted {
-        heroes: [Some(red), None],
+        heroes: [Some(red), Some(7)],
         tile,
     };
     let ended = GameEvent::BattleEnded {
@@ -4655,6 +4658,7 @@ fn a_visit_s_battle_in_a_record() {
             ended: vec![ended, removed, flagged],
             tile: Some(h3_map::model::Pos { x: 11, y: 10, z: 0 }),
             guards: None,
+            defender: Some(7),
         })
     );
     assert_eq!(visit.flag, Some(0));
@@ -4710,6 +4714,7 @@ fn what_a_record_s_battles_tell() {
             ended,
             tile: None,
             guards: None,
+            defender: None,
         }),
     };
     let fight =
@@ -5814,6 +5819,7 @@ fn a_live_visit_s_guards_question() {
             ended: Vec::new(),
             tile: Some(at),
             guards: None,
+            defender: None,
         }),
     );
     let [
@@ -5892,6 +5898,7 @@ fn a_record_s_guards_question_as_play_s() {
             ended: vec![won.clone()],
             tile: Some(at),
             guards,
+            defender: None,
         }),
     };
     let fought = visit(
@@ -6572,6 +6579,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             ended,
             tile: Some(at),
             guards: None,
+            defender: None,
         }),
     };
     let text = std::fs::read_to_string(
@@ -6637,6 +6645,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             ended: vec![removed.clone()],
             tile: Some(at),
             guards: None,
+            defender: None,
         }),
         ..answered.clone()
     };
@@ -6749,6 +6758,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             ended,
             tile: Some(at),
             guards: None,
+            defender: None,
         }),
     };
     let text = std::fs::read_to_string(
@@ -6918,6 +6928,7 @@ fn what_a_won_guards_battle_leaves() {
             ended,
             tile: Some(at),
             guards: None,
+            defender: None,
         }),
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);

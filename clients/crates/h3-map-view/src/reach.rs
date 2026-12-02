@@ -46,7 +46,8 @@
 //!   (the battle client on the session's seat) and gives its result as the record laid out again
 //!   tells it ([`Fought`], `Loop::add_battle`), kept by the battle's number; a switch's battle is
 //!   then closed in the same millisecond (`timeline::Action::BattleClosed`), as the record player
-//!   closes a record's.
+//!   closes a record's. Since E24 M5 T8 (F5, R5-2) with the walked hero's army as the engine
+//!   projects it, which a plain cut's return shows ([`Hosted::armies`]).
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -56,7 +57,7 @@ use h3_map::model::Pos;
 use h3_protocol::wire::game::{Moves, Pos as WirePos};
 use h3_ui::message::MessageBox;
 
-use crate::live::Arrow;
+use crate::live::{Arrow, Stack};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox};
 
@@ -147,6 +148,10 @@ pub struct Hosted {
     /// The End Turns the engine refused (E24 M5 T8, F3, R3-1: a decision of the viewer's open), by
     /// the millisecond of their turn's change: none is asked again, the view goes on.
     pub ends: Vec<u32>,
+    /// The walked hero's army as the engine projects it after each battle the host gave (E24 M5
+    /// T8, F5, R5-2; SRV-STUB-9: the record tells no survivors), by the battle's number: a plain
+    /// cut's return shows it (a find's fight carries its own, `timeline::Fight::army`).
+    pub armies: Vec<(u32, [Option<Stack>; 7])>,
 }
 
 impl Hosted {
@@ -188,6 +193,15 @@ impl Hosted {
     #[must_use]
     pub fn fought(&self, battle: u32) -> bool {
         self.battles.contains(&battle)
+    }
+
+    /// The walked hero's army after the battle `battle` the host gave (E24 M5 T8, F5, R5-2).
+    #[must_use]
+    pub fn army(&self, battle: u32) -> Option<[Option<Stack>; 7]> {
+        self.armies
+            .iter()
+            .find(|(b, _)| *b == battle)
+            .map(|&(_, army)| army)
     }
 
     /// The box of `notice` (E24 M5 T4c), given.

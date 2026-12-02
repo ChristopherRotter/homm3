@@ -830,7 +830,9 @@ fn as_recorded(
 /// so before the walk's last tile's entrance, [`asked_on`]'s way); since E24 M5 T6a (design
 /// §5.33, *provisional*) a battle the walk began on the way the same, on the object of the
 /// battle's tile (the defender's: a savage monster whose zone the walk entered), and since E24 M5
-/// T6e3 (design §5.37) a record's too.
+/// T6e3 (design §5.37) a record's too. Since E24 M5 T8 (F5, R5-1) a battle against another
+/// player's hero on the walk's last tile on no object ([`engine::visits::NO_OBJECT`], a hero's
+/// class) by the battle's defender, whatever object the hero stands on, but in a town's gate.
 fn placed(
     tile_of: &dyn Fn(Pos) -> Option<Tile>,
     visit: &engine::Visit,
@@ -863,16 +865,23 @@ fn placed(
     {
         return Some(on(*end, o, tile, false));
     }
-    if let Some(tile) = tile_of(visit.at)
+    // The object whose entrance is the walk's last tile; but a battle there against another
+    // player's hero (E24 M5 T6c, design §5.34: fought from beside, on no object) since E24 M5 T8
+    // (F5, R5-1) on no object by the battle's defending hero, on whatever object it stands (a
+    // mine's entrance, a shrine's), a town's visitor alone on its town (whose capture the battle's
+    // end tells).
+    let tile = tile_of(visit.at);
+    let gate = tile.is_some_and(|t| t.entrance && t.class == h3_map_view::live::TOWN_CLASS);
+    let hero = visit
+        .battle
+        .as_ref()
+        .is_some_and(|b| b.tile == Some(visit.at) && b.defender.is_some());
+    if let Some(tile) = tile.filter(|_| !hero || gate)
         && let Some(o) = tile.object.filter(|_| tile.entrance)
     {
         return Some(on(visit.at, o, tile, beside));
     }
-    // A battle on the walk's last tile, where no object stands (E24 M5 T6c, design §5.34):
-    // another player's hero's, fought from beside, on no object.
-    if visit.battle.as_ref().and_then(|b| b.tile) == Some(visit.at)
-        && tile_of(visit.at).is_some_and(|tile| tile.object.is_none())
-    {
+    if hero {
         return Some(engine::visits::Placed {
             at: visit.at,
             object: engine::visits::NO_OBJECT,
@@ -2305,29 +2314,23 @@ impl<'a> Painter<'a> {
                     beaten,
                     captured,
                 } => {
-                    // Another player's hero (on no object) or town (E24 M5 T6c, design §5.34):
-                    // nothing drawn attacking; won, the hero beaten leaves, the town is the
-                    // viewer's.
-                    let defender = if o == engine::visits::NO_OBJECT {
-                        Some(Defender::Hero)
-                    } else if class == h3_map_view::live::TOWN_CLASS {
-                        Some(Defender::Town(
-                            captured.unwrap_or_default(),
-                            self.live.viewer,
-                        ))
-                    } else {
-                        None
-                    };
+                    // Another player's hero (placed on no object: by the battle's defender since
+                    // E24 M5 T8, F5, R5-1) or town (E24 M5 T6c, design §5.34): nothing drawn
+                    // attacking; won, the hero beaten leaves, the town is the viewer's (its
+                    // beaten visitor gone first).
+                    let defender = Defender::of(
+                        class == h3_map_view::live::TOWN_CLASS,
+                        o == engine::visits::NO_OBJECT,
+                        captured,
+                        self.live.viewer,
+                    );
                     // An event's guards (E24 M5 T6e2, design §5.37, live: `MCL-STUB-9` lifted):
                     // nothing drawn attacking, nothing taken off (an event shows none).
                     let event = class == EVENT_CLASS;
-                    let after = match defender {
-                        Some(Defender::Hero) if beaten && !lost => AfterBattle::Beaten,
-                        Some(Defender::Town(..)) if captured.is_some() => AfterBattle::Captured,
-                        // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
-                        Some(_) => AfterBattle::of_fight(false, lost),
-                        None => AfterBattle::of_fight(taken && !event, lost),
-                    };
+                    let after = defender
+                        .map_or(AfterBattle::of_fight(taken && !event, lost), |d| {
+                            d.after(beaten, lost)
+                        });
                     // Live (E24 M5 T6a, design §5.33; a record's since E24 M5 T6e3, design
                     // §5.37): the monster the fight's own, and told where the walk stopped (its
                     // zone entered) its attack's frame from its own tile, plus 1 with the hero
@@ -3827,7 +3830,8 @@ mod tests {
 
     /// The live helpers' fixtures (E24 M5 T8, F3, R3-6): a hand-made mouse-over of four tiles
     /// on (5, 4) to (8, 4): a mine's entrance (object 1, class 53), a Peasants' monster (object 2),
-    /// a School of War's entrance (object 3, class 107) and a resource pile (object 4, class 79).
+    /// a School of War's entrance (object 3, class 107) and a resource pile (object 4, class 79);
+    /// since F5 (R5-1) a town's gate on (9, 4) (object 5, class 98).
     mod live {
         use h3_map_view::asks::{Ask, Offer as AskOffer};
         use h3_map_view::engine::visits::{NO_OBJECT, Placed};
@@ -3848,6 +3852,7 @@ mod tests {
                 (6, 4) => (2, 54, 139, true),
                 (7, 4) => (3, 107, 0, true),
                 (8, 4) => (4, 79, 6, false),
+                (9, 4) => (5, 98, 0, true),
                 _ => return Some(Tile::default()),
             };
             Some(Tile {
@@ -3994,6 +3999,49 @@ mod tests {
             assert_eq!(
                 on(&fight).map(|p| (p.at, p.object, p.class)),
                 Some((pos(5), 1, [53, 0]))
+            );
+        }
+
+        #[test]
+        fn a_battle_against_a_hero_is_placed_on_the_hero_whatever_its_tile() {
+            // E24 M5 T8, F5, R5-1: another player's hero fought from beside on a mine's
+            // entrance, or on an object's tile that is no entrance, is placed on no object (a
+            // hero's class), by the battle's defender; a town's visitor on its town; the mine's
+            // own guards (no defending hero) on the mine.
+            let walk = Move {
+                tiles: vec![pos(3), pos(4), pos(5)],
+                stops: Some(2),
+                ..Move::default()
+            };
+            let fought = |x: u8, defender: Option<u16>| engine::Visit {
+                battle: Some(engine::Battled {
+                    started: 1,
+                    ended: Vec::new(),
+                    tile: Some(pos(x)),
+                    guards: None,
+                    defender,
+                }),
+                ..visit(pos(x), Vec::new())
+            };
+            let on = |v: &engine::Visit| {
+                placed(&tile_of, v, std::slice::from_ref(&walk), Some(&[]))
+                    .map(|p| (p.at, p.object, p.class, p.beside))
+            };
+            let hero = [engine::visits::HERO, 0];
+            assert_eq!(
+                on(&fought(5, Some(1))),
+                Some((pos(5), NO_OBJECT, hero, true))
+            );
+            assert_eq!(
+                on(&fought(8, Some(1))),
+                Some((pos(8), NO_OBJECT, hero, true))
+            );
+            assert_eq!(on(&fought(9, Some(1))), Some((pos(9), 5, [98, 0], true)));
+            assert_eq!(on(&fought(5, None)), Some((pos(5), 1, [53, 0], true)));
+            // On bare ground as before.
+            assert_eq!(
+                on(&fought(1, Some(1))),
+                Some((pos(1), NO_OBJECT, hero, true))
             );
         }
 
