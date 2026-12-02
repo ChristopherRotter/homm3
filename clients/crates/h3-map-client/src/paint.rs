@@ -782,6 +782,7 @@ pub(crate) fn answer_fight(
         object: (object != engine::visits::NO_OBJECT).then_some(object),
         army: None,
         defender: None,
+        defender_levels: Vec::new(),
     })
 }
 
@@ -2463,6 +2464,7 @@ impl<'a> Painter<'a> {
                         object,
                         army: None,
                         defender,
+                        defender_levels: Vec::new(),
                     });
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
@@ -2511,6 +2513,7 @@ impl<'a> Painter<'a> {
                             object: None,
                             army: None,
                             defender: None,
+                            defender_levels: Vec::new(),
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,
@@ -2750,6 +2753,33 @@ impl<'a> Painter<'a> {
         leveled: &engine::Leveled,
         hosting: bool,
     ) -> Result<LevelBox, String> {
+        let viewer = self.live.viewer;
+        self.level_of(leveled, hosting, viewer)
+    }
+
+    /// Another human's level-up `leveled` that holds the game in the viewer's turn laid out (E24
+    /// M5 T9b, design §5.42, `MCL-STUB-19` lifted: a two humans' battle's defender that won, its
+    /// owner's decision's facts): as a record's ([`Painter::record_level`]), in its owner's colours
+    /// (`colour`: `hero_level_up` 0x4AE42C's dialog, recorded in `seat-defend-level`), the host's to
+    /// answer.
+    ///
+    /// # Errors
+    /// Its hero's portrait past the tables'; an asset that does not decode.
+    pub fn defender_level(
+        &mut self,
+        leveled: &engine::Leveled,
+        colour: u8,
+    ) -> Result<LevelBox, String> {
+        self.level_of(leveled, true, colour)
+    }
+
+    /// [`Painter::record_level`]'s dialog in player `colour`'s colours.
+    fn level_of(
+        &mut self,
+        leveled: &engine::Leveled,
+        hosting: bool,
+        colour: u8,
+    ) -> Result<LevelBox, String> {
         let up = &leveled.up;
         let live = &self.live;
         let slot = live
@@ -2774,7 +2804,8 @@ impl<'a> Painter<'a> {
             .known(&format!("hero-class.{}", leveled.class), &Args::new())
             .unwrap_or_default();
         let name = self.name_of(Some(up.hero));
-        let mut laid = self.lay_levels(core::slice::from_ref(up), &portrait, &name, &class)?;
+        let one = core::slice::from_ref(up);
+        let mut laid = self.lay_levels(one, &portrait, (&name, &class), colour)?;
         let mut level = laid.pop().ok_or("a level-up not laid out")?;
         level.chosen = leveled.chosen;
         // Live, a level-up the engine holds open is the host's to answer (E24 M5 T4b, design
@@ -3117,18 +3148,20 @@ impl<'a> Painter<'a> {
             .and_then(|&(_, class, _)| texts.known(&format!("hero-class.{class}"), &Args::new()))
             .unwrap_or_default();
         let name = self.hero_name();
-        self.lay_levels(&ups, &portrait, &name, &class)
+        let viewer = self.live.viewer;
+        self.lay_levels(&ups, &portrait, (&name, &class), viewer)
     }
 
     /// Level-ups' dialogs `ups` of a hero named `name` of the class named `class` with the large
-    /// portrait `portrait` (E24 M4 T2c, design §5.5; `levels::dialog`) in its owner's colours (the
-    /// viewer's), the layout's pictures, DEFs and fonts decoded.
+    /// portrait `portrait` (E24 M4 T2c, design §5.5; `levels::dialog`) in its owner's colours
+    /// (`owner`: the viewer's, since E24 M5 T9b another human's), the layout's pictures, DEFs
+    /// and fonts decoded.
     fn lay_levels(
         &mut self,
         ups: &[levels::LevelUp],
         portrait: &str,
-        name: &str,
-        class: &str,
+        (name, class): (&str, &str),
+        owner: u8,
     ) -> Result<Vec<LevelBox>, String> {
         let assets = self.assets;
         let texts = &assets.tables.texts;
@@ -3154,7 +3187,7 @@ impl<'a> Painter<'a> {
             .iter()
             .map(|up| {
                 let shown = up.texts(texts, name, class);
-                let dialog = levels::dialog(layout, up, shown, portrait, self.live.viewer);
+                let dialog = levels::dialog(layout, up, shown, portrait, owner);
                 LevelBox {
                     hosted: false,
                     level: up.level,

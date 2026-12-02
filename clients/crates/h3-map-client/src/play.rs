@@ -60,7 +60,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
     Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
 };
-use h3_map_view::engine::{GameRecord, Live};
+use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameQuery, Moves,
     Pos as WirePos,
@@ -336,7 +336,6 @@ fn played(
             seated,
             limit,
             kept: &mut kept,
-            notes: Vec::new(),
         };
         let host = Host::Lent {
             window: &mut *window,
@@ -345,7 +344,6 @@ fn played(
         let (view, view_ok, end) = window::window(&options, Source::Session(&mut viewed), host)?;
         lines.push(format!("colour {colour}'s view:"));
         lines.extend(view.into_iter().map(|line| format!("  {line}")));
-        lines.extend(viewed.notes.drain(..).map(|line| format!("  {line}")));
         ok &= view_ok;
         match viewed.left.take() {
             Some(at) => {
@@ -414,9 +412,6 @@ struct Viewed<'h, 'r> {
     limit: Option<u32>,
     /// What play keeps across the views (the host's clock held, the chat).
     kept: &'h mut Kept,
-    /// What the host did for the view that the view does not show (E24 M5 T8, F1, R1-2: another
-    /// human's level-up answered with the engine's default), for play's report.
-    notes: Vec<String>,
 }
 
 /// What play keeps from one human's view for the next (E24 M5 T5 part five, design §5.32,
@@ -511,6 +506,9 @@ impl window::Session for Viewed<'_, '_> {
         // where it was left). Else the viewer's next turn is its next day in this view. One the
         // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Ended::Refused(why));
+        }
         if self.shows() {
             if let Some(why) = self.hot.play(self.player, GameCommand::EndTurn {})? {
                 return Ok(Ended::Refused(format!("{why:?}")));
@@ -562,6 +560,14 @@ impl window::Session for Viewed<'_, '_> {
     }
 
     fn answer(&mut self, now: u64, answer: Answer) -> Result<Option<String>, String> {
+        // Another human's level-up held in the viewer's turn (E24 M5 T9b, `MCL-STUB-19` lifted):
+        // asked in the view, answered through its owner's seat (the clock read first, as a
+        // command's; the session stops the turn's timer while it holds).
+        if let Some(other) = self.hot.held_over(self.player) {
+            self.elapse(self.kept.clock(now))?;
+            let refused = self.hot.play(other, GameCommand::Answer { answer })?;
+            return Ok(refused.map(|why| format!("{why:?}")));
+        }
         self.command(now, GameCommand::Answer { answer })
     }
 
@@ -648,27 +654,29 @@ impl window::Session for Viewed<'_, '_> {
     }
 
     fn answer_default(&mut self) -> Result<bool, String> {
-        self.hot.answer_default(self.player)
+        let player = self.hot.held_over(self.player).unwrap_or(self.player);
+        self.hot.answer_default(player)
     }
 
+    // Its owner's open decision alone: a level with no offer or one, which the engine takes at
+    // once (GAM-BAT-008), shows no dialog.
+    // stub: MCL-STUB-26 (another human's levels without a decision)
+    fn held_level(&self) -> Option<(Leveled, u8)> {
+        let other = self.hot.held_over(self.player)?;
+        let Some(Decision::LevelUp { level_up }) = self.hot.decision(other) else {
+            return None;
+        };
+        let seat = self.hot.seat(other)?;
+        let leveled = engine::leveled(seat.view.as_ref()?, self.rules, &level_up)?;
+        Some((leveled, seat.colour))
+    }
+
+    // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two
+    // humans' battle's defender that won, GAM-BAT-008) is asked in the view since E24 M5 T9b
+    // (`MCL-STUB-19` lifted, `held_level`): the viewer's turn runs on meanwhile.
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
         self.hot.returned();
-        // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two
-        // humans' battle's defender that won, GAM-BAT-008), which the original asks over the
-        // attacker's view: no view asks it yet, the engine's default answers it, each level's.
-        // stub: MCL-STUB-19 (that level-up's dialog in the view)
-        while let Some(other) = self.hot.held().filter(|&p| p != self.player) {
-            if !self.hot.answer_default(other)? {
-                break;
-            }
-            let colour = self.hot.seat(other).map_or(other.raw(), |s| s.colour);
-            self.notes.push(format!(
-                "colour {colour}'s level-up in colour {}'s turn: the engine's default answer \
-                 given (no view asks it yet)",
-                self.colour
-            ));
-        }
         Ok(self.runs(now))
     }
 
@@ -730,10 +738,21 @@ impl Viewed<'_, '_> {
         runs
     }
 
-    /// Whether the turn the view shows is the one running: the viewer the human in turn, its
-    /// seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
+    /// Whether the turn the view shows is the one running: the viewer the human in turn (or, since
+    /// E24 M5 T9b, its turn held by another human's level-up the view asks, `MCL-STUB-19`
+    /// lifted), its seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
     fn shows(&self) -> bool {
-        self.hot.turn() == Some(self.player) && self.turns() == self.shown
+        let held = self.hot.held_over(self.player).is_some();
+        (held || self.hot.turn() == Some(self.player)) && self.turns() == self.shown
+    }
+
+    /// Why the viewer's own command is refused while another human's level-up holds the game in
+    /// its turn (E24 M5 T9b: the game's rule, GAM-DEC-002; the view's dialog is modal, so none is
+    /// expected); none else.
+    fn held_refusal(&self) -> Option<String> {
+        let other = self.hot.held_over(self.player)?;
+        let colour = self.hot.seat(other).map_or(other.raw(), |s| s.colour);
+        Some(format!("colour {colour}'s level-up holds the game"))
     }
 
     /// The viewer's seat's count of its turns' starts.
@@ -767,6 +786,9 @@ impl Viewed<'_, '_> {
     /// The session's.
     fn command(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
         self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Some(why));
+        }
         if !self.shows() {
             return Ok(Some("the turn's time ran out".into()));
         }
@@ -1281,7 +1303,7 @@ pub(crate) mod tests {
                 Some(&record),
                 parse(&hot.record(player).unwrap()).ok().as_ref()
             );
-            let loaded = h3_map_view::engine::live(record.clone(), &bytes, &rules, live).unwrap();
+            let loaded = engine::live(record.clone(), &bytes, &rules, live).unwrap();
             assert_eq!(loaded.first().unwrap().viewer, id);
             // The same setup and seed begin the same game.
             let again = HotSeat::start(&game, &rules).unwrap();
@@ -1314,7 +1336,7 @@ pub(crate) mod tests {
             let path = dir.join(format!("headless.player-{k}.jsonl"));
             let text = fs::read_to_string(&path).unwrap();
             assert_eq!(Some(text.clone()), hot.record(PlayerId::new(k)));
-            let loaded = h3_map_view::engine::load(&text, &bytes, &rules).unwrap();
+            let loaded = engine::load(&text, &bytes, &rules).unwrap();
             assert_eq!(loaded.first().unwrap().viewer, k);
         }
         fs::remove_dir_all(&dir).unwrap();
@@ -1579,7 +1601,6 @@ pub(crate) mod tests {
             seated: None,
             limit: None,
             kept: &mut kept,
-            notes: Vec::new(),
         };
         assert!(viewed.dialogs());
         assert_eq!(viewed.settings(), Some(Settings::default()));
@@ -1620,7 +1641,6 @@ pub(crate) mod tests {
             seated: None,
             limit: None,
             kept: &mut kept,
-            notes: Vec::new(),
         };
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
@@ -1659,7 +1679,6 @@ pub(crate) mod tests {
             seated: None,
             limit: Some(60_000),
             kept: &mut kept,
-            notes: Vec::new(),
         };
         assert!(viewed.tick(1_000).unwrap());
         assert!(viewed.battle(5_000).is_none());
@@ -1715,7 +1734,6 @@ pub(crate) mod tests {
             seated: None,
             limit,
             kept,
-            notes: Vec::new(),
         }
     }
 
@@ -1752,9 +1770,9 @@ pub(crate) mod tests {
         assert_eq!((left.view.day, &left.facings[..]), (1, &[(ours, 3)][..]));
         let (since, live) = view.hot.since(red, Some(&left)).unwrap();
         let bytes = fs::read(&file.0).unwrap();
-        let loaded = h3_map_view::engine::live(since, &bytes, &rules, live).unwrap();
+        let loaded = engine::live(since, &bytes, &rules, live).unwrap();
         let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
-        let played = h3_map_view::engine::played(&loaded, &art, &rules, &[]).unwrap();
+        let played = engine::played(&loaded, &art, &rules, &[]).unwrap();
         assert_eq!(played.turns.len(), 1);
         // The next view: day 2's, its End Turn the next day in place.
         let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
@@ -1846,12 +1864,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_defender_s_level_up_in_the_attacker_s_view_is_answered_by_default() {
-        // E24 M5 T8 (F1, R1-2): Red's hero attacks Blue's, both humans'; Blue's wins and levels up
-        // in Red's turn. No view asks it yet: the battle's return answers it with the engine's
-        // default, play's report says so, and Red's turn runs on in its view.
+    fn a_defender_s_level_up_is_asked_in_the_attacker_s_view_and_answered_by_its_seat() {
+        // E24 M5 T9b (design §5.42, `MCL-STUB-19` lifted): Red's hero attacks Blue's, both
+        // humans'; Blue's wins and levels up in Red's turn. The battle's return leaves it open:
+        // Red's turn runs on in its view, which asks Blue's level-up (its box from Blue's
+        // decision, in Blue's colour); Red's own commands are refused meanwhile, and the answer is
+        // played as Blue's. Then Red's turn goes on.
         use crate::hot_seat::tests::{fight, hero, strike};
         use crate::window::Session as _;
+        use h3_protocol::wire::game::SkillOffer;
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::new("ambush-view", AMBUSH);
         let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
@@ -1860,6 +1881,7 @@ pub(crate) mod tests {
         let (ours, at) = hero(&hot, red);
         let mut kept = Kept::default();
         let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        assert_eq!(view.held_level(), None);
         assert!(view.tick(1_000).unwrap());
         let east = WirePos { x: at.x + 1, ..at };
         assert_eq!(view.walk(2_000, ours, vec![east]).unwrap(), None);
@@ -1870,16 +1892,73 @@ pub(crate) mod tests {
             Vec::new()
         };
         fight(&mut seat, serve, strike);
-        assert_eq!(view.hot.held(), Some(blue));
         assert!(view.returned(4_000).unwrap());
-        assert_eq!((view.hot.held(), view.hot.turn()), (None, Some(red)));
+        assert_eq!(view.hot.held(), Some(blue));
+        assert!(view.tick(4_100).unwrap());
+        // Its box's facts: Blue's decision, Blue's colour; none of Red's.
+        let Some(Decision::LevelUp { level_up }) = view.hot.decision(blue) else {
+            panic!("Blue's level-up: {:?}", view.hot.decision(blue));
+        };
+        let (leveled, colour) = view.held_level().unwrap();
         assert_eq!(
-            view.notes,
-            [
-                "colour 1's level-up in colour 0's turn: the engine's default answer given \
-                 (no view asks it yet)"
-            ]
+            (leveled.up.level, leveled.chosen, colour),
+            (level_up.level, None, 1)
         );
+        assert_eq!(leveled.up.offers.len(), 2);
+        assert_eq!(view.decision(), None);
+        // Red's own commands refused while it holds (the view's box is modal).
+        let held = "colour 1's level-up holds the game";
+        assert_eq!(view.end_turn(4_200).unwrap(), Ended::Refused(held.into()));
+        assert_eq!(
+            view.walk(4_300, ours, vec![at]).unwrap(),
+            Some(held.to_owned())
+        );
+        // The answer Blue's: accepted in Blue's record, not in Red's.
+        let accepted = |view: &Viewed<'_, '_>, p| {
+            let text = view.hot.record(p).unwrap();
+            text.matches("GameAccepted").count()
+        };
+        let (reds, blues) = (accepted(&view, red), accepted(&view, blue));
+        let offer = SkillOffer::First;
+        let mut answers = 0;
+        while view.held_level().is_some() {
+            let answer = Answer::LevelUp { offer };
+            assert_eq!(view.answer(5_000, answer).unwrap(), None);
+            answers += 1;
+        }
+        assert!(answers > 0);
+        assert_eq!(accepted(&view, red), reds);
+        assert_eq!(accepted(&view, blue), blues + answers);
+        let text = view.hot.record(blue).unwrap();
+        let echo = text.lines().rfind(|l| l.contains("GameAccepted"));
+        assert!(echo.is_some_and(|l| l.contains("LevelUp")), "{echo:?}");
+        // Red's turn goes on: End Turn passes it to Blue.
+        assert_eq!((view.hot.held(), view.hot.turn()), (None, Some(red)));
+        assert_eq!(view.end_turn(6_000).unwrap(), Ended::Left);
+        // With no box of the view to ask it (a battle no find tells), the engine's default
+        // answers it through Blue's seat, a line each (`close_levels`, MCL-STUB-21).
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        assert_eq!(view.walk(2_000, ours, vec![east]).unwrap(), None);
+        let mut seat = view.battle(3_000).unwrap();
+        let serve = |s: &mut GameSeat| {
+            view.serve(s).unwrap();
+            Vec::new()
+        };
+        fight(&mut seat, serve, strike);
+        assert!(view.returned(4_000).unwrap());
+        let mut lines = Vec::new();
+        window::close_levels(&mut view, 4_000, &mut lines).unwrap();
+        assert_eq!((view.hot.held(), view.held_level()), (None, None));
+        assert!(!lines.is_empty());
+        assert!(
+            lines.iter().all(|l| l
+                == "4000 ms: colour 1's level-up after a battle no find tells: the engine's \
+                    default answer given (no box of the view asks it)"),
+            "{lines:?}"
+        );
+        assert_eq!(accepted(&view, red), reds);
     }
 
     #[test]

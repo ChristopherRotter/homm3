@@ -19,6 +19,7 @@
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 
 use crate::hover::Hint;
 use crate::live::Covered;
@@ -142,6 +143,7 @@ impl Loop {
             object: None,
             army: None,
             defender: None,
+            defender_levels: Vec::new(),
         };
         self.cursor.shown = false;
         self.switched.push(fight.battle);

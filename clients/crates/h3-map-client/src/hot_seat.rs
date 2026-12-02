@@ -527,6 +527,17 @@ impl<'r> HotSeat<'r> {
         self.session.state().waiting_for()
     }
 
+    /// Another player whose level-up holds the game while `player`'s turn runs (E24 M5 T9b,
+    /// design §5.42, `MCL-STUB-19` lifted: a two humans' battle's defender that won, asked in
+    /// `player`'s view; a computer's is answered at once, [`HotSeat::computers`]), if one does.
+    #[must_use]
+    pub fn held_over(&self, player: PlayerId) -> Option<PlayerId> {
+        let state = self.session.state();
+        state
+            .waiting_for()
+            .filter(|&p| p != player && state.is_acting(player))
+    }
+
     /// The human in turn ends its turn (`GameCommand::EndTurn`, its command); the computers'
     /// turns ended after it; the human whose turn runs then.
     ///
@@ -1023,7 +1034,9 @@ impl<'r> HotSeat<'r> {
     /// command with the host's number; each chosen by the original's battle AI seeing
     /// everything (`h3_battle_ai::choose`, as `h3_sim::computer`'s system actor) from the host's
     /// stream, a choice the engine refuses replaced by the first of the side's legal commands it
-    /// takes (as the session's own system steps), its frames folded.
+    /// takes (as the session's own system steps; since E24 M5 T9b a computer colour's in
+    /// [`tried`]'s order, Auto Combat's: never a retreat or a surrender it did not choose), its
+    /// frames folded.
     ///
     /// # Errors
     /// The engine takes none of the side's commands; a side still acts after [`SIDE_STEPS`]; a
@@ -1047,23 +1060,17 @@ impl<'r> HotSeat<'r> {
             };
             let choice =
                 h3_battle_ai::choose(battle.state(), self.rules.battle(), side, &mut self.sides);
-            let choice = h3_protocol::map::game::command(&h3_game::GameCommand::Battle(choice));
             let mut out = Vec::new();
             let played = match owner {
                 None => {
+                    let choice =
+                        h3_protocol::map::game::command(&h3_game::GameCommand::Battle(choice));
                     let mut candidates =
                         core::iter::once(choice).chain(self.session.system_legal());
                     candidates.any(|command| self.session.system(command, &mut out).is_ok())
                 }
                 Some(player) => {
-                    let legal = self.seats[player.index()].legal.clone().unwrap_or_default();
-                    let fallback = legal
-                        .into_iter()
-                        .filter(|c| matches!(c, GameCommand::Battle { .. }));
-                    self.seq += 1;
-                    let seq = self.seq;
-                    let mut candidates = core::iter::once(choice).chain(fallback);
-                    candidates.any(|c| self.session.play(player, seq, c, &mut out).is_ok())
+                    self.side_played(player, h3_protocol::map::command(choice), &mut out)
                 }
             };
             self.deliver(out)?;
@@ -1074,6 +1081,25 @@ impl<'r> HotSeat<'r> {
         Err(format!(
             "a battle side still acts after {SIDE_STEPS} commands"
         ))
+    }
+
+    /// A computer colour `player`'s battle `choice` played as its command with the host's next
+    /// number, its frames into `out`; one the engine refuses replaced as [`tried`] orders them
+    /// (E24 M5 T9b, design §5.42: Defend first, never a retreat or a surrender it did not
+    /// choose); whether one was taken.
+    fn side_played(
+        &mut self,
+        player: PlayerId,
+        choice: Command,
+        out: &mut Vec<GameOutbound>,
+    ) -> bool {
+        let legal = self.seats[player.index()].legal.clone().unwrap_or_default();
+        self.seq += 1;
+        let seq = self.seq;
+        tried(choice, &legal).into_iter().any(|command| {
+            let command = GameCommand::Battle { command };
+            self.session.play(player, seq, command, out).is_ok()
+        })
     }
 
     /// Each computer that may act has its turn ended (`MCL-STUB-5`), until none may: an open
@@ -1184,7 +1210,8 @@ impl<'r> HotSeat<'r> {
 /// refused choice, and its place is never taken by a Retreat or a Surrender the human did not
 /// answer for); then, *provisional* (none expected: the choices are checked), the player's other
 /// legal battle commands but those two, in the engine's order, so that no turn waits on a
-/// refusal.
+/// refusal. A computer colour's side in a human's battle the same ([`HotSeat::sides`]: its
+/// battle AI's choice, which may itself be a retreat or a surrender).
 fn tried(choice: Command, legal: &[GameCommand]) -> Vec<Command> {
     let defend = Command::Defend {};
     let mut tried = vec![choice];
@@ -1822,6 +1849,56 @@ pub(crate) mod tests {
         let text = hot.record(red).unwrap();
         let echo = text.lines().rfind(|l| l.contains("GameAccepted"));
         assert!(echo.is_some_and(|l| l.contains("Defend")), "{echo:?}");
+    }
+
+    #[test]
+    fn a_computer_s_refused_battle_choice_is_replaced_by_defend() {
+        // E24 M5 T9b (design §5.42; the user's review of 2026-12-02, as Auto Combat's): Red's
+        // hero attacking Blue's, a computer's, whose twenty Archangels act first. A choice of the
+        // computer's side the engine refuses is replaced by Defend, never by a Retreat or a
+        // Surrender its legal commands list; the battle goes on.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("ambush-refused", AMBUSH);
+        let game = begin(&file.0, Some(&[0][..]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let east = WirePos { x: at.x + 1, ..at };
+        // Red's walk played without the host's settling: Blue's side is to act.
+        hot.seq += 1;
+        let mut out = Vec::new();
+        let seq = hot.seq;
+        hot.session
+            .play(red, seq, walk(ours, vec![east]), &mut out)
+            .unwrap();
+        hot.deliver(out).unwrap();
+        let battle = hot.state().battle(blue).unwrap();
+        assert_eq!(battle.owner_to_act(), Some(blue));
+        let legal = hot.seats[blue.index()].legal.clone().unwrap();
+        let battle = |command| GameCommand::Battle { command };
+        assert!(legal.contains(&battle(Command::Retreat {})), "{legal:?}");
+        let accepted =
+            |hot: &HotSeat<'_>| hot.record(blue).unwrap().matches("GameAccepted").count();
+        let before = accepted(&hot);
+        let shot = Command::Shoot { target: 1, at: 0 };
+        let mut out = Vec::new();
+        assert!(hot.side_played(blue, shot, &mut out));
+        hot.deliver(out).unwrap();
+        assert_eq!(accepted(&hot), before + 1);
+        let text = hot.record(blue).unwrap();
+        let echo = text.lines().rfind(|l| l.contains("GameAccepted"));
+        assert!(echo.is_some_and(|l| l.contains("Defend")), "{echo:?}");
+        assert!(
+            hot.state()
+                .battle(blue)
+                .unwrap()
+                .state()
+                .outcome()
+                .is_none()
+        );
+        // The host's own pass plays the computer's side on to the human's turn.
+        hot.settle().unwrap();
+        assert_ne!(hot.state().battle(blue).unwrap().owner_to_act(), Some(blue));
     }
 
     #[test]

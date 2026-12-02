@@ -6755,5 +6755,48 @@ where legal the Surrender), so a refusal waited, and one with the rest refused l
 Built: `hot_seat::tried`: the choice, then Defend, then (*provisional*, none expected) the other
 legal battle commands but the Retreat and the Surrender; those two stay only as the human's
 answer to Auto Combat's question or offer. A computer colour's side in a human's battle
-(`HotSeat::sides`, not Auto Combat) keeps its first-legal fallback. Moves nothing recorded (no run
-has a refusal). Test: `auto_combat_s_refused_choice_is_replaced_by_defend`.
+(`HotSeat::sides`, not Auto Combat) kept its first-legal fallback (the same order since, below).
+Moves nothing recorded (no run has a refusal). Test:
+`auto_combat_s_refused_choice_is_replaced_by_defend`.
+
+**A defending human's level-up asked in the attacker's view** (`MCL-STUB-19` lifted; the review
+list, the user 2026-12-02).
+- **Read:** `adventure_battle` 0x4AE2F8 to 0x4AE440 (§5.34's reading checked): the attacking
+  hero's `hero_level_up` (0x4AE324, `edi`), then the defending hero's (`ebx`): in a network game
+  sent to its player elsewhere (0x4AE331 to 0x4AE3D8, `player_id_is_human_here`), outside one
+  `hero_level_up` at once (0x4AE42C), whose dialog a human's hero answers on the screen as it
+  is; the outcomes after them (0x4AE431 on: the raised creatures, the attacker lost 0x4AE6AC, the
+  defender 0x4AE80F). So a hot seat's defender that won answers its level-up over the attacker's
+  view in the attacker's turn, no cover, before the loser's hero leaves; the dialog in its
+  owner's colours (`seat-defend-level`, §5.34: a computer's attack, the dialog in Red's colours over
+  Blue's view at the fade in's end, Tan's dissolve after its OK). The two humans' case is read,
+  not recorded (`seat-human-hero`'s attacker wins).
+- **What play did** (T8, F1): the battle's return answered it with the engine's default and a
+  line in play's report.
+- **Built:** `HotSeat::held_over` (another player's level-up holding the game in the viewer's
+  turn); play's `Viewed` keeps the viewer's turn shown while it holds (`shows`), refuses the
+  viewer's own commands then (`held_refusal`: its End Turn a refusal), answers `Session::answer`
+  and `answer_default` through the holder's seat, and gives `Session::held_level`: the holder's
+  decision (`HotSeat::decision`) as a record's level-up (`h3_map_view::engine::leveled`: its type,
+  the offers' levels by its owner's view, its class) and its colour. The window lays it out
+  (`Painter::defender_level`: `record_level`'s dialog in the owner's colours, hosted) into the
+  find's fight at the battle's return (`Fight::defender_levels`); at its OK the answer is the
+  holder's and its next box the engine's next decision (`held_boxes`), keyed by the defender's
+  place among the map's heroes. The timeline shows them at the map's return where the viewer's
+  hero lost (`AfterBattle::Lost`, `Both`): over the map as the return drew it, none of the
+  viewer's panels', the mouse not looked at (as a defended battle's), then the hero's leave
+  (`Loop::lost`, `After::Lost`). A battle no find tells answers it with the engine's default as
+  the viewer's own (`close_levels`, `MCL-STUB-21` widened). Levels the engine takes at once (no
+  offer or one) show no dialog: `MCL-STUB-26`. *Provisional:* the hero's name the type's unless
+  the viewer's start chose its own (`name_of`).
+- **The computer side's fallback:** `HotSeat::sides` plays a computer colour's battle AI choice
+  the engine refuses as Auto Combat's (`HotSeat::side_played` in `tried`'s order: Defend, then the
+  other legal commands but the Retreat and the Surrender); before, the first legal it took (Wait;
+  a Retreat where nothing before it was taken). The unowned side's stays the session's.
+- **Moves nothing recorded:** a record's fight has no defender's level-ups, the record player's
+  defended battle is unchanged (`seat-defend-level`, `seat-defend-hero` and the `seat-human-*`
+  timelines replay as recorded in the timeline's tests); no run has a refusal. Tests:
+  `a_defending_human_s_level_ups_come_before_the_loser_leaves`,
+  `a_defender_s_level_up_is_asked_in_the_attacker_s_view_and_answered_by_its_seat`,
+  `a_computer_s_refused_battle_choice_is_replaced_by_defend`; `a_record_s_visits_and_level_ups`
+  extended (`engine::leveled`).

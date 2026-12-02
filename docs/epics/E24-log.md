@@ -4591,3 +4591,16 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   (`hot_seat::tried`; before: the first legal, Wait). Tests:
   `the_engine_s_points_left_tell_whether_its_hero_can_move_on`,
   `auto_combat_s_refused_choice_is_replaced_by_defend`. No new question or stub.
+- **Part 5, a defending human's level-up and the computer side's fallback.** Read:
+  `adventure_battle` 0x4AE2F8 to 0x4AE440 (the attacker's `hero_level_up` 0x4AE324, the
+  defender's outside a network game 0x4AE42C, the outcomes after them). Built (`MCL-STUB-19`
+  lifted): `HotSeat::held_over`; play's view keeps the attacker's turn while the defender's
+  level-up holds, refuses its own commands, answers through the defender's seat and gives
+  `Session::held_level` (`engine::leveled` from the defender's decision, its colour); the window
+  lays it out (`Painter::defender_level`) into the find's fight (`Fight::defender_levels`), shown at
+  the map's return before the lost hero's leave (`Loop::lost`, `After::Lost`), each next box the
+  engine's next decision; a battle no find tells answers it by default (`MCL-STUB-21` widened).
+  A computer colour's refused battle choice now follows `tried` (`HotSeat::side_played`). New:
+  `MCL-STUB-26` (a level the engine takes at once shows no dialog). Tests: three new, one engine
+  test extended; `h3-map-view` at 100 % (lines and regions); the recorded timelines replay as
+  before (a record's fight has no defender's levels).

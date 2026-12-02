@@ -1274,6 +1274,14 @@ pub struct Fight {
     /// drawn before it, [`AfterBattle::Beaten`] and [`AfterBattle::Captured`] after it. None: a
     /// monster's, a guards'.
     pub defender: Option<Defender>,
+    /// The defending hero's level-ups after it where another human here owns it (E24 M5 T9b,
+    /// design §5.42, `MCL-STUB-19` lifted: a hot seat's two humans' battle won by the defender,
+    /// GAM-BAT-008; `adventure_battle` 0x4AE42C after the attacker's 0x4AE324, before the loser's
+    /// leave): shown at the map's return in its owner's colours, none of the viewer's panels'
+    /// (as a defended battle's, `seat-defend-level`). Live, the host's to answer: the first the
+    /// engine holds, those after it given as each is answered ([`Loop::add_level`]). None in a
+    /// record's (its viewer's own are [`Found::levels`]).
+    pub defender_levels: Vec<LevelBox>,
 }
 
 /// Another player's side a walk's battle is fought against from beside (E24 M5 T6c, design
@@ -2362,6 +2370,9 @@ struct Leveling {
     rest: VecDeque<LevelBox>,
     raised: Gain,
     after: After,
+    /// The hero when it is not the selected one (E24 M5 T9b: a two humans' battle's defender,
+    /// [`Fight::defender_levels`]), its place among the map's heroes.
+    hero: Option<usize>,
 }
 
 /// What follows a visit's level-ups (E24 M4 T2c): where its handler called `hero_level_up`.
@@ -2387,6 +2398,10 @@ enum After {
     /// A guards' battle's rest (E24 M5 T6e2, design §5.37: the find's place): the answer that
     /// began it shown after the winner's level-ups ([`Loop::rest_after`]).
     Rest(usize),
+    /// The selected hero's battle lost to a defending human whose hero levels up (E24 M5 T9b,
+    /// design §5.42: [`Fight::defender_levels`]): the hero's leave after them, a draw's monster
+    /// with it ([`Loop::lost`]).
+    Lost(Option<usize>),
 }
 
 /// An object's dissolve under way (E24 M4 T2a2 part B, design §5.3): its start, the draw before
@@ -5014,6 +5029,7 @@ impl Loop {
                 rest: due,
                 raised: Gain::default(),
                 after,
+                hero: None,
             },
         );
         Ok(None)
@@ -5059,7 +5075,7 @@ impl Loop {
         // Live, a hosted level-up's offer is the host's (E24 M5 T4b, design §5.27): the levels
         // the engine opens after it shown after it; asked first, the click changing nothing.
         if let (true, Some(host), Some(offer)) = (leveling.open.hosted, &self.host, chosen) {
-            let hero = self.index.unwrap_or_default();
+            let hero = leveling.hero.or(self.index).unwrap_or_default();
             let level = leveling.open.level;
             match host.leveled(hero, level) {
                 Some(next) => {
@@ -5096,9 +5112,10 @@ impl Loop {
             self.open_level(t, leveling);
             return Ok(());
         }
-        // A defender's level-ups in a computer's turn (E24 M5 T6c, design §5.34): its hero is
-        // none of the viewer's panels' (`hero_level_up` 0x4AE42C), the mouse not looked at.
-        if leveling.after != After::Defended {
+        // A defender's level-ups in a computer's turn (E24 M5 T6c, design §5.34), and since E24
+        // M5 T9b another human's defending hero's: its hero is none of the viewer's panels'
+        // (`hero_level_up` 0x4AE42C), the mouse not looked at.
+        if leveling.after != After::Defended && leveling.hero.is_none() {
             self.gain(leveling.raised);
             self.column = None;
             self.moved();
@@ -5120,6 +5137,10 @@ impl Loop {
             }
             After::Defended => self.defended_end(t),
             After::Rest(i) => self.rest_after(t, i),
+            After::Lost(monster) => {
+                self.lost(t, monster);
+                Ok(())
+            }
         }
     }
 
@@ -6108,45 +6129,17 @@ impl Loop {
                 }
             }
             (AfterBattle::Lost | AfterBattle::Both, _) => {
-                // `battle_aftermath` 0x4AC930's way: the view shown with the hero, its objects
-                // stepped (`view_show_step`: recorded, `battle-retreat`'s at 810, the flag's frame
-                // the step's), the hero leaving the game (none selected, the lists drawn so), then
-                // its dissolve (`killfade.82M`, the palettes cycling on) into the view without it.
-                // The view's draw shows the hero lifted, the panel's sleep and cast a spell as its
-                // selection left them until the next choice (E24 M5 T1a, design §5.22: recorded,
-                // `battle-retreat` 810 to 1265).
-                self.step_objects(t);
-                // Its tile and facing kept in the map's heroes (as a choice away from it does).
-                self.keep_path();
-                let (slot, index) = (self.selected_hero(), self.index);
-                // The engine's walk under way ends here (E24 M4 T6: the next visit from beside
-                // takes the next), the slot left told ([`Loop::slots_left`]).
-                self.walking = None;
-                self.slots_left.extend(slot);
-                self.kingdom.selected = Selected::None;
-                self.buttons.left = true;
-                // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0:
-                // recorded, `battle-retreat`'s list at 810).
-                let mut i = 0;
-                self.kingdom.heroes.retain(|_| {
-                    i += 1;
-                    Some(i - 1) != slot
-                });
-                let mut i = 0;
-                self.chosen.heroes.retain(|_| {
-                    i += 1;
-                    Some(i - 1) != slot
-                });
-                self.draw_lists();
-                self.draw(t);
-                self.lifted = false;
-                self.hero = None;
-                self.index = None;
-                self.selected_id = None;
-                self.left.extend(index);
                 // A draw's monster taken off after the hero (E24 M4 T6, R5-4).
                 let monster = object.filter(|_| fight.after == AfterBattle::Both);
-                self.lose(t, Then::Lost(monster));
+                // A defending human's level-ups first (E24 M5 T9b, design §5.42: 0x4AE42C, before
+                // the outcomes' 0x4AE6AC), its hero the one on the find's tile.
+                let hero = self.defender_hero(find).unwrap_or(usize::MAX);
+                let after = After::Lost(monster);
+                if let Some(After::Lost(monster)) =
+                    self.defender_level_up(t, hero, fight.defender_levels, after)
+                {
+                    self.lost(t, monster);
+                }
             }
             _ => {
                 self.gain(gain);
@@ -6158,6 +6151,86 @@ impl Loop {
             }
         }
         Ok(())
+    }
+
+    /// The selected hero's battle lost at `t` (its fight's [`AfterBattle::Lost`] or
+    /// [`AfterBattle::Both`], `monster` a draw's), `battle_aftermath` 0x4AC930's way: the view shown
+    /// with the hero, its objects stepped (`view_show_step`: recorded, `battle-retreat`'s at 810,
+    /// the flag's frame the step's), the hero leaving the game (none selected, the lists drawn
+    /// so), then its dissolve (`killfade.82M`, the palettes cycling on) into the view without it.
+    /// The view's draw shows the hero lifted, the panel's sleep and cast a spell as its selection
+    /// left them until the next choice (E24 M5 T1a, design §5.22: recorded, `battle-retreat` 810
+    /// to 1265).
+    fn lost(&mut self, t: u32, monster: Option<usize>) {
+        self.step_objects(t);
+        // Its tile and facing kept in the map's heroes (as a choice away from it does).
+        self.keep_path();
+        let (slot, index) = (self.selected_hero(), self.index);
+        // The engine's walk under way ends here (E24 M4 T6: the next visit from beside takes the
+        // next), the slot left told ([`Loop::slots_left`]).
+        self.walking = None;
+        self.slots_left.extend(slot);
+        self.kingdom.selected = Selected::None;
+        self.buttons.left = true;
+        // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0: recorded,
+        // `battle-retreat`'s list at 810).
+        let mut i = 0;
+        self.kingdom.heroes.retain(|_| {
+            i += 1;
+            Some(i - 1) != slot
+        });
+        let mut i = 0;
+        self.chosen.heroes.retain(|_| {
+            i += 1;
+            Some(i - 1) != slot
+        });
+        self.draw_lists();
+        self.draw(t);
+        self.lifted = false;
+        self.hero = None;
+        self.index = None;
+        self.selected_id = None;
+        self.left.extend(index);
+        self.lose(t, Then::Lost(monster));
+    }
+
+    /// The defending hero's level-ups `levels` (E24 M5 T9b, design §5.42:
+    /// [`Fight::defender_levels`]) shown one after another from `t`, the hero `hero` (its place
+    /// among the map's heroes: the host's key), `after` following the last; `after` given back
+    /// when there are none. As a defended battle's (`seat-defend-level`, design §5.34): over the
+    /// map as the return left it, none of the viewer's panels'.
+    fn defender_level_up(
+        &mut self,
+        t: u32,
+        hero: usize,
+        levels: Vec<LevelBox>,
+        after: After,
+    ) -> Option<After> {
+        let mut rest = VecDeque::from(levels);
+        let Some(open) = rest.pop_front() else {
+            return Some(after);
+        };
+        self.open_level(
+            t,
+            Leveling {
+                open,
+                rest,
+                raised: Gain::default(),
+                after,
+                hero: Some(hero),
+            },
+        );
+        None
+    }
+
+    /// The other player's hero find `find`'s battle was fought against (E24 M5 T6c): the map's
+    /// hero standing on the find's tile, not the selected one nor one gone; none where none
+    /// stands there (a town's garrison's).
+    fn defender_hero(&self, find: usize) -> Option<usize> {
+        let at = self.finds.get(find).map(|f| f.at);
+        (0..self.heroes.len()).find(|&i| {
+            Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
+        })
     }
 
     /// A battle against another player's side won at `t` (E24 M5 T6c, design §5.34,
@@ -6172,10 +6245,7 @@ impl Loop {
     /// read, not recorded) a town's beaten visitor (the map's hero in its gate) leaves first, as a
     /// beaten defender, the town taken at its dissolve's end ([`Then::Beaten`]).
     fn won(&mut self, t: u32, find: usize, defender: Defender) {
-        let at = self.finds.get(find).map(|f| f.at);
-        let beaten = (0..self.heroes.len()).find(|&i| {
-            Some(self.heroes[i].at) == at && Some(i) != self.index && !self.left.contains(&i)
-        });
+        let beaten = self.defender_hero(find);
         match (defender, beaten) {
             (Defender::Town(town, colour), None) => self.captured(t, find, town, colour),
             _ => {

@@ -1263,13 +1263,7 @@ fn level(
     (observation, rules): (&GameObservation, &GameRuleset),
     event: &GameEvent,
 ) {
-    let class = |up: &LevelUp| {
-        rules
-            .core()
-            .hero_type(Handle::from_raw(u16::from(up.hero)))
-            .and_then(|t| u8::try_from(t.class.index()).ok())
-            .unwrap_or(0)
-    };
+    let class = |up: &LevelUp| class_of(rules, up.hero);
     match *event {
         GameEvent::LevelUpOpened {
             hero,
@@ -1309,6 +1303,34 @@ fn level(
         }
         _ => {}
     }
+}
+
+/// The class of hero type `hero` in `rules` (0 for a type they do not hold).
+fn class_of(rules: &GameRuleset, hero: u8) -> u8 {
+    rules
+        .core()
+        .hero_type(Handle::from_raw(u16::from(hero)))
+        .and_then(|t| u8::try_from(t.class.index()).ok())
+        .unwrap_or(0)
+}
+
+/// A level-up decision `up` as its owner's `observation` shows it (E24 M5 T9b, design §5.42:
+/// another human's, a two humans' battle's defender that won, asked in the attacker's view;
+/// `MCL-STUB-19` lifted): its dialog's facts as a record's `LevelUpOpened` gives them, the hero's
+/// class in `rules`, no offer taken; none for a hero `observation` holds no details of.
+#[must_use]
+pub fn leveled(
+    observation: &GameObservation,
+    rules: &GameRuleset,
+    up: &h3_protocol::wire::game::LevelUp,
+) -> Option<Leveled> {
+    let up = level_up(observation, up.hero, up.level, up.primary, &up.offers)?;
+    let class = class_of(rules, up.hero);
+    Some(Leveled {
+        up,
+        chosen: None,
+        class,
+    })
 }
 
 /// The dialog's facts of hero `hero`'s level `level` (its type, the primary skill raised, each of

@@ -488,7 +488,7 @@ fn a_loop_without_a_host_keeps_no_answer() {
 
 /// A level-up to level 2 with one offer (chosen at once), its dialog laid out with the test
 /// layout, the host's to answer.
-fn hosted_level() -> LevelBox {
+pub(super) fn hosted_level() -> LevelBox {
     let layout =
         AdventureLayout::parse(include_str!("../../../../../map/layouts/adventure.toml")).unwrap();
     let up = LevelUp {

@@ -49,7 +49,7 @@ use h3_game::GameRuleset;
 use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
-use h3_map_view::engine::{Creatures, GameRecord, Live, REVISIT};
+use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
@@ -275,13 +275,23 @@ pub(crate) trait Session {
     /// The session's (a frame that does not read).
     fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
     /// The viewer's first open decision answered with the engine's default (E24 M5 T8, F6: a
-    /// level-up no box of the view asks, [`close_levels`]); whether it had one. None answered
-    /// without a host.
+    /// level-up no box of the view asks, [`close_levels`]; since E24 M5 T9b another human's
+    /// level-up held in the viewer's turn, [`Session::held_level`], through its seat); whether it
+    /// had one. None answered without a host.
     ///
     /// # Errors
     /// The session's (the game rejects it, a frame that does not read).
     fn answer_default(&mut self) -> Result<bool, String> {
         Ok(false)
+    }
+    /// Another human's level-up that holds the game in the viewer's turn (E24 M5 T9b, design
+    /// §5.42, `MCL-STUB-19` lifted: a two humans' battle's defender that won, GAM-BAT-008, a
+    /// decision of its owner's outside its turn, `hero_level_up` 0x4AE42C): its dialog's facts as
+    /// its owner's decision gives them (`h3_map_view::engine::leveled`) and its owner's colour;
+    /// none without one. While it holds, [`Session::answer`] answers it through its owner's
+    /// seat, and the viewer's turn runs on in the view.
+    fn held_level(&self) -> Option<(Leveled, u8)> {
+        None
     }
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
@@ -350,10 +360,10 @@ pub(crate) trait Session {
     }
     /// The viewer's battle handed back at the host's `now` (ms; E24 M5 T6a), once the battle
     /// client closed (the result window's OK): the session's clock running again, the battle's
-    /// messages no longer kept, another human's level-up it left holding the game (a two humans'
-    /// battle's defender that won) answered with the engine's default (E24 M5 T8, F1, R1-2: no
-    /// view asks it yet); whether the viewer's turn still runs (a battle's end may pass it on: a
-    /// player left with no hero and no town). Its aftermath (a level-up's offer, the hero
+    /// messages no longer kept (another human's level-up it left holding the game, a two humans'
+    /// battle's defender that won, asked in the view since E24 M5 T9b: [`Session::held_level`]);
+    /// whether the viewer's turn still runs (a battle's end may pass it on: a player left with
+    /// no hero and no town). Its aftermath (a level-up's offer, the hero
     /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
     /// stops the turn's timer while one holds the game, as the original's pause holds it).
     ///
@@ -451,8 +461,9 @@ fn close_unasked(
 /// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
 /// another player's garrison attacked; the view lays out no level box for it) answered through
 /// the session `s` with the engine's default, at the view's `t`, a line in play's report each
-/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused). A stopgap, as F1's
-/// for another human's level-up.
+/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
+/// another human's held after it the same (a defending human's, [`Session::held_level`], whose
+/// box rides on a find's fight). A stopgap.
 // stub: MCL-STUB-21 (a plain cut's level-up dialogs)
 pub(crate) fn close_levels(
     s: &mut dyn Session,
@@ -465,7 +476,28 @@ pub(crate) fn close_levels(
              answer given (no box of the view asks it)"
         ));
     }
+    while let Some((_, colour)) = s.held_level()
+        && s.answer_default()?
+    {
+        lines.push(format!(
+            "{t} ms: colour {colour}'s level-up after a battle no find tells: the engine's \
+             default answer given (no box of the view asks it)"
+        ));
+    }
     Ok(())
+}
+
+/// Another human's level-up holding the game in the viewer's turn (E24 M5 T9b, design §5.42,
+/// `MCL-STUB-19` lifted: [`Session::held_level`]) laid out by `painter` as its level box, the
+/// host's to answer, in its owner's colours; none without one.
+///
+/// # Errors
+/// The painter's.
+fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox>, String> {
+    s.held_level()
+        .map(|(leveled, colour)| painter.defender_level(&leveled, colour))
+        .into_iter()
+        .collect()
 }
 
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
@@ -2034,12 +2066,25 @@ pub(crate) fn window(
                 0 => SkillOffer::First,
                 _ => SkillOffer::Second,
             };
-            let next = match s.answer(host_ms(win), WireAnswer::LevelUp { offer })? {
-                Some(why) => {
+            // Another human's (E24 M5 T9b, `MCL-STUB-19` lifted: a defending human's after a two
+            // humans' battle), answered through its seat: its next the engine's next decision.
+            let held = s.held_level().map(|(_, colour)| colour);
+            let refused = s.answer(host_ms(win), WireAnswer::LevelUp { offer })?;
+            let next = match (refused, held) {
+                (Some(why), _) => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
                 }
-                None => {
+                (None, Some(colour)) => {
+                    let next = held_boxes(&mut painter, s)?;
+                    lines.push(format!(
+                        "{t} ms: colour {colour}'s level-up to level {} taken, {} more",
+                        asked.level,
+                        next.len()
+                    ));
+                    next
+                }
+                (None, None) => {
                     let label = format!("play: colour {}'s view", s.colour());
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
@@ -2255,6 +2300,18 @@ pub(crate) fn window(
             }
             let runs = s.returned(host_ms(win))?;
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
+            // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
+            // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
+            // the find's fight's; with no find of the battle, `close_levels` below answers it.
+            if let Some(fought) = &mut fought {
+                fought.fight.defender_levels = held_boxes(&mut painter, s)?;
+                if let Some((leveled, colour)) = s.held_level() {
+                    lines.push(format!(
+                        "{t} ms: colour {colour}'s level-up to level {} asked in the view",
+                        leveled.up.level
+                    ));
+                }
+            }
             // A battle's rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5
             // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
             // answered. With none, a decision the battle left open that the view asks nowhere
