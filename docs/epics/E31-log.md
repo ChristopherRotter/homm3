@@ -1351,3 +1351,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (`Planner::destination` 11.6 G to 16.2 G, 90 % of the count in both); the builds' own code
   about 0.32 G, 1.4 M Ir a turn (`town_offer` 0.5 %, the rest below 0.2 % each). The release run
   1.42 s for 224 turns, about 6.3 ms a turn. Re-baselined naming that cause.
+- **Verify:** the scoped verify (without the original data: its debug sweep takes hours) passed
+  every step but coverage, which stopped on `h3-map`'s known failing view property on `master`
+  (a new seed added to the adventure lane's inbox note; `h3-map` does not reach the computer);
+  the touched computer files at 100 % lines and regions by `cargo llvm-cov`. The original-data
+  sweep by hand in release (`h3-sim`'s example `original_data`): 800 games of the 160 shipped maps,
+  difficulties 0 to 4, 28 350 turns, 642 251 commands (T3b's 618 441), the longest turn 122, no
+  refusal, stall or turn past its bound.

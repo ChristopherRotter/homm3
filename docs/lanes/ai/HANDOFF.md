@@ -93,7 +93,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   data: its debug sweep takes hours) passed every step but coverage, which stopped on `h3-map`'s
   known failing view property (a new seed into the adventure lane's inbox note); the touched
   computer files measured at 100 % with `cargo llvm-cov`. The original-data sweep by hand in
-  release.
+  release: 800 games, 642 251 commands, no refusal or stall.
 
 ### 2026-12-02 — E31 T3b: the defence recruits, the join without room
 
