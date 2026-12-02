@@ -15,9 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T67c's (`town/e09-t67c`, `cross-lane`) and T68a's on it (`town/e09-t68a`,
-  `cross-lane`; after T67c's squash merge: `git rebase --onto origin/master <T67c's head>`): watch
-  both until they merge.
+- **Open pull requests:** T68a's (`town/e09-t68a`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -48,8 +46,8 @@ In `TRAPS.md`.
 ### 2026-12-02 — T67c and T68a: the view oracles' waiting level-ups, the Treasury
 
 Baseline 1efb6f4 (#1317 merged; CI green; the setup's light gates passed). 17 files staged from the
-PC at the start. Decision 260 (T67c, then T68 in three; T68a this session, its own PR stacked on
-T67c's). T67c: `check_told` keeps each viewer's level-ups waiting behind its shown decision across
+PC at the start. Decision 260 (T67c, then T68 in three; T68a this session, its own PR). T67c
+(#1322, merged): `check_told` keeps each viewer's level-ups waiting behind its shown decision across
 commands, `check_progression` passes a waiting one; the seed added. T68a: `h3_towns::treasury_gold`
 in `town::add_income` on a week's first day (TWN-TRS-001 `verified`, `TWN-QUIRK-27` entered,
 `TWN-STUB-24` registered). No sub-agents.
