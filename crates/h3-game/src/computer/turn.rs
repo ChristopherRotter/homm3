@@ -8,7 +8,9 @@
 //! (CPU-WLK-010) and the turn's boat marks (CPU-WLK-007), and walks to its destination
 //! (`super::walk`, CPU-WLK-001), a walk spanning calls: the frame resumes a walk in progress first.
 //! After a walk the hero is not done: it is picked again while it has points (survey §1.2). Every
-//! read of a hero's points goes through the turn's overlay (CPU-WLK-011).
+//! read of a hero's points goes through the turn's overlay (CPU-WLK-011). Since T3a an errand in
+//! progress (`super::errand`, CPU-TRN-006: a payment, a run, a formation) is resumed before all
+//! of it ([`errand`], asked by [`super::choose`] before an open decision's answer too).
 //!
 //! What the frame calls and the engine or E31 has not built yet is stubbed: the middle
 //! (`AI-STUB-3`, increment 3; the start's records since T2d, `super::start`), the town visit
@@ -24,6 +26,7 @@ use h3_kernel::Rng;
 use h3_towns::{TownCommand, TownHeroChange};
 
 use super::artifacts::Valued;
+use super::errand;
 use super::fight::Fighter;
 use super::memory::{Memory, Pass, Plans, Turn};
 use super::plan::{self, Danger, Outcome, Planner};
@@ -116,6 +119,32 @@ pub(super) fn step(
     }
 }
 
+/// The errand in progress of `player`'s turn now (CPU-TRN-006; `super::errand`): its next command,
+/// the errand kept, or none when the memory holds no turn of the day or no errand or the errand
+/// ends (dropped). [`super::choose`] asks it first, before an open decision's answer and the
+/// frame's walk and passes: an errand's dialogs (the hire dialog, the market window) are its own.
+// rule: CPU-TRN-006
+pub(super) fn errand(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+) -> Option<GameCommand> {
+    let turn = memory.today(state.day())?;
+    let mut errand = turn.errand.take()?;
+    let mut ctx = errand::Ctx {
+        state,
+        rules,
+        player,
+        record: &mut turn.record,
+    };
+    let command = errand.resume(&mut ctx);
+    if command.is_some() {
+        turn.errand = Some(errand);
+    }
+    command
+}
+
 /// The turn's start (`ai_turn_start` 0x4297C0, survey §1.5; CPU-TRN-002): no hero done (every
 /// hero's and garrison hero's +0x11C cleared), the first pass, the turn's flag ([`turn_flag`])
 /// and since T2d the start's records ([`super::start::record`], CPU-STA-001); no hero selected
@@ -131,6 +160,7 @@ fn start(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Turn {
         selected: None,
         spent: Vec::new(),
         walk: None,
+        errand: None,
     }
 }
 

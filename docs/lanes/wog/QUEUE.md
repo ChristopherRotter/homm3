@@ -15,6 +15,14 @@ Epic: `docs/epics/E35-wog.md` (increment 1 closed, increment 2 refined and 3 to 
 
 ## Inbox
 
+- 2026-12-01 (the rmg lane, E14 T6a, decision 26; the answer to your E35 T1f check; **yours at
+  E35's increment 13**): the Subterranean Gate between terrains. SoD draws one gate prototype for
+  both ends of a gate connection and tests neither end's land against its terrains (only water);
+  SoD's one gate line (`AvTCave`) allows every land but water, so SoD's data never show it. The
+  port does the same (`h3-rmg` `plan/connect.rs` `by_gate`). Recorded as harmless, no flag
+  (`docs/rules/quirks-rmg.md`, "Considered, not quirks"). ERA 2.150's fix matters only with
+  terrain-specific gate lines: when ERA's data reach the generator (increment 13), add the flag
+  then (on in `faithful`, off in `strict-fixed` and both ERA profiles).
 - 2026-12-01 (the battle lane, WOG-Q5's battle items, `battle/inbox-e18`; **for E35's ERA layer,
   nothing to do now**): the user classed ERA 2.204's "fix for double damage for Ballista shots and
   'Double Damage' skill like Death Knights" as an **ERA rule, not a SoD bug** (SoD adds +100 % to

@@ -19,10 +19,14 @@
 //! With the Angelic Alliance a creature without a faction is the neutral alignment, where the
 //! original throws (`AI-QUIRK-2`, fixed in every profile).
 //!
-//! Not here: the plan's real purchases and exchanges with the trades (`ai_army_plan_run` 0x42D690,
-//! `ai_army_exchange_apply` 0x42C3B0, `ai_pay_with_trades` 0x42A470), increment 3's hires and
-//! visits; the plan of one creature's offer (`ai_army_plan_init_creature` 0x42CF50) with its
-//! callers, T2h's Refugee Camp and joining creatures.
+//! Since E31 T3a the plan's run with real purchases (`ai_army_plan_run` 0x42D690 with the trades of
+//! `ai_army_purchase_step`, [`run`], CPU-ARM-006) and the formation (`ai_army_arrange` 0x42D8E0,
+//! [`arrange`], CPU-ARM-007), each an errand of the frame (`super::errand`) whose puts and moves
+//! are the human's commands; the purchase step's costs weighed or not (+0x28, [`Plan::weighed`]).
+//!
+//! Not here: the exchanges carried out (`ai_army_exchange_apply` 0x42C3B0, increment 3's visits);
+//! the plan of one creature's offer (`ai_army_plan_init_creature` 0x42CF50) with its callers, T2h's
+//! Refugee Camp and joining creatures.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -33,8 +37,11 @@ use h3_content::{
 use h3_contracts::ArmyStack;
 use h3_kernel::arith::SignedX87;
 
+use super::memory::Reader;
 use crate::GameRuleset;
 
+pub(super) mod arrange;
+pub(super) mod run;
 #[cfg(test)]
 mod tests;
 
@@ -98,18 +105,16 @@ impl Army {
     }
 
     /// Adds `count` of `creature` (`army_add_stack` 0x44ACE0): into `slot`, else its slot of the
-    /// creature or its first empty one; none of them: false, nothing changes. The slot takes the
-    /// creature, a negative count there is 0 first, then the count is added (32 bits).
-    fn add(&mut self, creature: CreatureTypeId, count: i32, slot: Option<usize>) -> bool {
-        let Some(at) = slot
+    /// creature or its first empty one; none of them: none, nothing changes. The slot takes the
+    /// creature, a negative count there is 0 first, then the count is added (32 bits). Returns the
+    /// slot.
+    fn add(&mut self, creature: CreatureTypeId, count: i32, slot: Option<usize>) -> Option<usize> {
+        let at = slot
             .or_else(|| self.slot_of(creature))
-            .or_else(|| self.first_empty())
-        else {
-            return false;
-        };
+            .or_else(|| self.first_empty())?;
         let old = self.0[at].map_or(0, |(_, n)| n.max(0));
         self.0[at] = Some((creature, old.wrapping_add(count)));
-        true
+        Some(at)
     }
 
     /// Clears `slot` (`army_clear_slot` 0x44AB60).
@@ -118,8 +123,10 @@ impl Army {
     }
 
     /// Each later stack of a slot's creature merged into the slot (the loop inlined in
-    /// 0x42C4A0, 0x42D780, `ai_army_merge_types` 0x42D870): slots 0 to 5, each of its later ones.
-    fn merge_types(&mut self) {
+    /// 0x42C4A0, 0x42D780, 0x42D690, `ai_army_merge_types` 0x42D870): slots 0 to 5, each of its
+    /// later ones. Returns each merge, the later slot and the slot, in order.
+    fn merge_types(&mut self) -> Vec<(usize, usize)> {
+        let mut merged = Vec::new();
         for at in 0..SLOTS - 1 {
             let Some((creature, _)) = self.0[at] else {
                 continue;
@@ -128,9 +135,35 @@ impl Army {
                 if let Some((c, n)) = self.0[later].filter(|&(c, _)| c == creature) {
                     self.0[at] = self.0[at].map(|(_, sum)| (c, sum.wrapping_add(n)));
                     self.clear(later);
+                    merged.push((later, at));
                 }
             }
         }
+        merged
+    }
+
+    /// The army as the encoding writes it: each of the seven slots, 0 for none, else 1, the
+    /// creature (u16) and the count (i32).
+    fn encode(&self, out: &mut Vec<u8>) {
+        for slot in &self.0 {
+            out.push(u8::from(slot.is_some()));
+            slot.iter().for_each(|(creature, count)| {
+                out.extend_from_slice(&creature.raw().to_le_bytes());
+                out.extend_from_slice(&count.to_le_bytes());
+            });
+        }
+    }
+
+    /// The army [`Self::encode`] wrote, if the bytes are one's.
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let mut slots = [None; SLOTS];
+        for slot in &mut slots {
+            if reader.flag()? {
+                let creature = CreatureTypeId::from_raw(u16::from_le_bytes(reader.take()?));
+                *slot = Some((creature, reader.int()?));
+            }
+        }
+        Some(Self(slots))
     }
 
     /// Its value (`army_value` 0x44AC80): each stack's creature's AI value times its count,
@@ -233,8 +266,22 @@ pub(super) struct Plan<'a> {
     weights: &'a [SignedX87],
     /// The resources a purchase pays with (+0x24), by resource.
     resources: Vec<i32>,
+    /// Whether a purchase's cost is weighed (+0x28; 0x42D544): the inits set it, the hires' runs
+    /// with trades clear it (survey §3.3).
+    weighed: bool,
     /// Its offers (+0x2C).
     pub(super) offers: Vec<Offer>,
+}
+
+/// Where [`Plan::put`] sent the stack it displaced from the army.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Displaced {
+    /// Into the spare's slot of its creature or its first empty one.
+    Into(usize),
+    /// Over the spare's stack in this slot, which is lost.
+    Over(usize),
+    /// Lost: no spare, or a full one with nothing weaker.
+    Lost,
 }
 
 impl<'a> Plan<'a> {
@@ -257,6 +304,7 @@ impl<'a> Plan<'a> {
             advantage: 0,
             weights,
             resources: Vec::new(),
+            weighed: true,
             offers,
         }
     }
@@ -462,55 +510,61 @@ impl<'a> Plan<'a> {
     /// value times its count's low 16 bits, and with a spare army it goes there (its slot of the
     /// creature or its first empty one; a full spare without it: over the spare's stack of least
     /// AI value times count below its own, the first on ties, which is lost; none such: the
-    /// displaced stack is lost), the slot cleared; then the stack added into the slot.
+    /// displaced stack is lost), the slot cleared; then the stack added into the slot. Returns
+    /// where the displaced stack went, none without one.
     // rule: CPU-ARM-003
-    fn put(&mut self, creature: CreatureTypeId, count: i16, slot: usize) {
+    fn put(&mut self, creature: CreatureTypeId, count: i16, slot: usize) -> Option<Displaced> {
         let rules = self.rules;
         self.gain = self
             .gain
             .wrapping_add(ai_value(rules, creature).wrapping_mul(count.into()));
-        if let Some((old, n)) = self.army.0[slot].filter(|&(c, _)| c != creature) {
+        let displaced = self.army.0[slot].filter(|&(c, _)| c != creature);
+        let went = displaced.map(|(old, n)| {
             let n = i32::from(short(n));
             let worth = ai_value(rules, old).wrapping_mul(n);
             self.gain = self.gain.wrapping_sub(worth);
-            if let Some(spare) = self.spare.as_mut()
-                && !spare.add(old, n, None)
-            {
-                {
-                    let least = (0..SLOTS)
-                        .filter_map(|at| {
-                            spare.0[at].map(|(c, m)| (at, ai_value(rules, c).wrapping_mul(m)))
-                        })
-                        .fold((None, worth.wrapping_neg()), |(best, most), (at, w)| {
-                            if w.wrapping_neg() > most {
-                                (Some(at), w.wrapping_neg())
-                            } else {
-                                (best, most)
-                            }
-                        })
-                        .0;
-                    if let Some(at) = least {
-                        spare.clear(at);
-                        spare.add(old, n, Some(at));
-                    }
-                }
-            }
             self.army.clear(slot);
-        }
-        self.army.add(creature, count.into(), Some(slot));
+            self.spare.as_mut().map_or(Displaced::Lost, |spare| {
+                spare.add(old, n, None).map_or_else(
+                    || {
+                        let least = (0..SLOTS)
+                            .filter_map(|at| {
+                                spare.0[at].map(|(c, m)| (at, ai_value(rules, c).wrapping_mul(m)))
+                            })
+                            .fold((None, worth.wrapping_neg()), |(best, most), (at, w)| {
+                                if w.wrapping_neg() > most {
+                                    (Some(at), w.wrapping_neg())
+                                } else {
+                                    (best, most)
+                                }
+                            })
+                            .0;
+                        least.map_or(Displaced::Lost, |at| {
+                            spare.clear(at);
+                            let _ = spare.add(old, n, Some(at));
+                            Displaced::Over(at)
+                        })
+                    },
+                    Displaced::Into,
+                )
+            })
+        });
+        let _ = self.army.add(creature, count.into(), Some(slot));
+        went
     }
 
     /// Moves the army's stacks worth nothing to the spare army (`ai_army_plan_shed` 0x42C5B0;
     /// CPU-ARM-003): only with a spare; each slot in order, while the spare has fewer than seven
     /// stacks and the army more than one, the stack taken out, the alignments recounted, its
     /// [`Plan::marginal`] asked with its count's low 16 bits: above 0 back into its slot, else into
-    /// the spare.
+    /// the spare. Returns each stack shed, its slot and the spare's, in order.
     // rule: CPU-ARM-003
-    fn shed(&mut self) {
+    fn shed(&mut self) -> Vec<(usize, usize)> {
+        let mut shed = Vec::new();
         let full =
             |plan: &Self| plan.spare.is_none_or(|s| s.stacks() == SLOTS) || plan.army.stacks() == 1;
         if full(self) {
-            return;
+            return shed;
         }
         // The original tests the counts again before each stack (0x42C5F3); only a stack moved to
         // the spare changes them, and that move tests them at once.
@@ -526,13 +580,14 @@ impl<'a> Plan<'a> {
             } else {
                 // The spare has room: the test before the loop or after the last move.
                 self.spare.iter_mut().for_each(|spare| {
-                    let _ = spare.add(creature, count, None);
+                    shed.extend(spare.add(creature, count, None).map(|to| (at, to)));
                 });
                 if full(self) {
-                    return;
+                    return shed;
                 }
             }
         }
+        shed
     }
 
     /// One transfer of an exchange (`ai_army_exchange_step` 0x42C280; CPU-ARM-004), `several`
@@ -570,7 +625,7 @@ impl<'a> Plan<'a> {
                     (short(n) != taken).then(|| (c, n.wrapping_sub(taken.into())))
                 });
             });
-            self.put(creature, taken, slot);
+            let _ = self.put(creature, taken, slot);
             return worth;
         }
         best.0
@@ -593,8 +648,8 @@ impl<'a> Plan<'a> {
         self.join = join;
         self.morale = morale;
         self.advantage = advantage.max(0);
-        self.army.merge_types();
-        self.shed();
+        let _ = self.army.merge_types();
+        let _ = self.shed();
         let mut sum = 0_i32;
         loop {
             let several = self.spare.is_some_and(|s| s.stacks() > 1);
@@ -619,56 +674,74 @@ impl<'a> Plan<'a> {
             })
     }
 
-    /// One purchase of the plan's offers (`ai_army_purchase_step` 0x42D420 without the trades;
-    /// CPU-ARM-005): the alignments recounted; for each offer with a count, its count when free,
-    /// else as many as the resources pay; its [`Plan::marginal`], above 0 and not free less its
+    /// One offer's purchase as `ai_army_purchase_step` 0x42D420 weighs it (CPU-ARM-005): with a
+    /// count, its count when free, else as many as the resources pay; its [`Plan::marginal`],
+    /// above 0 and not free with the costs weighed ([`Plan::weighed`]) less its
     /// [`weighted_cost`] times the count, but never more than three quarters of it (truncated).
-    /// The best above 0 (the first on ties) is [`Plan::put`] into its slot, the resources less its
-    /// cost (when not free) and the offer's count less the count; it is returned (else 0).
+    /// The gain (above 0), the count and the slot; none without a gain.
+    // rule: CPU-ARM-005
+    fn offer_gain(&self, index: usize) -> Option<(i32, i32, usize)> {
+        let offer = self.offers[index];
+        if offer.count <= 0 {
+            return None;
+        }
+        let count = if offer.free {
+            i32::from(offer.count)
+        } else {
+            self.affordable(offer)
+        };
+        if count <= 0 {
+            return None;
+        }
+        let (mut gain, slot) = self.marginal(offer.creature, short(count), false);
+        // A gain above 0 has a slot (`marginal`'s none is worth 0).
+        let slot = slot.filter(|_| gain > 0)?;
+        if !offer.free && self.weighed {
+            let cost = weighted_cost(self.weights, &creature_costs(self.rules, offer.creature))
+                .wrapping_mul(count);
+            let most = gain.wrapping_mul(3) / 4;
+            gain = gain.wrapping_sub(cost.min(most));
+        }
+        Some((gain, count, slot))
+    }
+
+    /// Buys `count` of offer `index` into `slot` (`ai_army_purchase_step` 0x42D420's end;
+    /// CPU-ARM-005): [`Plan::put`], the resources less its cost (when not free), the offer's
+    /// count less the count. Returns where the displaced stack went.
+    // rule: CPU-ARM-005
+    fn take(&mut self, index: usize, count: i32, slot: usize) -> Option<Displaced> {
+        let offer = self.offers[index];
+        let displaced = self.put(offer.creature, short(count), slot);
+        if !offer.free {
+            let costs = creature_costs(self.rules, offer.creature);
+            let n = i32::from(short(count));
+            for (stock, cost) in self.resources.iter_mut().zip(costs) {
+                *stock = stock.wrapping_sub(cost.wrapping_mul(n));
+            }
+        }
+        self.offers[index].count = offer.count.wrapping_sub(short(count));
+        displaced
+    }
+
+    /// One purchase of the plan's offers (`ai_army_purchase_step` 0x42D420 without the trades;
+    /// CPU-ARM-005): the alignments recounted; each offer's [`Plan::offer_gain`]; the best (the
+    /// first on ties) is bought ([`Plan::take`]) and its gain returned (else 0).
     // rule: CPU-ARM-005
     fn purchase_step(&mut self) -> i32 {
         self.recount();
-        let mut best = (0_i32, None);
-        for (index, &offer) in self.offers.iter().enumerate() {
-            if offer.count <= 0 {
-                continue;
-            }
-            let count = if offer.free {
-                i32::from(offer.count)
-            } else {
-                self.affordable(offer)
-            };
-            if count <= 0 {
-                continue;
-            }
-            let (mut gain, slot) = self.marginal(offer.creature, short(count), false);
-            if gain <= 0 {
-                continue;
-            }
-            if !offer.free {
-                let cost = weighted_cost(self.weights, &creature_costs(self.rules, offer.creature))
-                    .wrapping_mul(count);
-                let most = gain.wrapping_mul(3) / 4;
-                gain = gain.wrapping_sub(cost.min(most));
-            }
-            if gain > best.0 {
-                best = (gain, slot.map(|slot| (index, count, slot)));
+        let mut best: Option<(i32, usize, i32, usize)> = None;
+        for index in 0..self.offers.len() {
+            let gain = self.offer_gain(index);
+            if let Some((gain, count, slot)) = gain
+                && best.is_none_or(|(most, ..)| gain > most)
+            {
+                best = Some((gain, index, count, slot));
             }
         }
-        if let (gain, Some((index, count, slot))) = best {
-            let offer = self.offers[index];
-            self.put(offer.creature, short(count), slot);
-            if !offer.free {
-                let costs = creature_costs(self.rules, offer.creature);
-                let n = i32::from(short(count));
-                for (stock, cost) in self.resources.iter_mut().zip(costs) {
-                    *stock = stock.wrapping_sub(cost.wrapping_mul(n));
-                }
-            }
-            self.offers[index].count = offer.count.wrapping_sub(short(count));
-            return gain;
-        }
-        best.0
+        best.map_or(0, |(gain, index, count, slot)| {
+            let _ = self.take(index, count, slot);
+            gain
+        })
     }
 
     /// The value of buying the plan's offers into an army (`ai_army_purchase_value` 0x42D780;
@@ -689,8 +762,8 @@ impl<'a> Plan<'a> {
         self.resources = resources;
         self.join = join;
         self.spare = spare.map(Army::of);
-        self.army.merge_types();
-        self.shed();
+        let _ = self.army.merge_types();
+        let _ = self.shed();
         let mut sum = 0_i32;
         loop {
             let gain = self.purchase_step();

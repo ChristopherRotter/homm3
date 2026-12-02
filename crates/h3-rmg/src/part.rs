@@ -168,8 +168,8 @@ pub struct ObjectTemplate {
     pub passability: u64,
     /// The actions mask (48 bits).
     pub actions: u64,
-    /// The third column's terrains (9 bits; the template's +0x14): the editor's, which the
-    /// generator never tests.
+    /// The third column's terrains (9 bits; the template's +0x14): the editor's, which only step
+    /// 13's score tests (a blocking cell's land, `rmg_obstacle_score` 0x536D06).
     pub editor_terrains: u16,
     /// The fourth column's terrains (9 bits; +0x18): the ones it may stand on, which every
     /// terrain test of the generator reads (VCMI 1.7.5 `ObjectTemplate::readTxt` reads them as

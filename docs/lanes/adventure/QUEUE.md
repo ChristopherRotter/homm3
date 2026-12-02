@@ -36,6 +36,15 @@ decisions 4, 5; the epic's increment 2 sketch)
 
 ## Inbox
 
+- 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a failing property case on `master`**):
+  `h3-map`'s `tests::view::a_viewer_learns_nothing_it_cannot_see` failed twice in T3a's scoped
+  verifies with random cases (an RoE plan, side 10, two levels; the panic at
+  `crates/h3-map/src/tests/view.rs:3413`, the viewer's `GameObservation` differing). T3a changes
+  only `h3_game::computer`, and the seed below fails again on its branch's unchanged `h3-map`
+  (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
+  `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
+  `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
+  was lost with its log).
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
   adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
