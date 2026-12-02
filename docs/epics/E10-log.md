@@ -808,3 +808,43 @@ cut** (decision 43): T9, then T10a cut at the import and the build, T10a1 in thi
   (`play.rs`, not this task's behaviour; the case added to the regressions). Merging `master`
   then met the town lane's E09 T67b (#1317), which had taken map import v31: T10a1's is **v32**,
   the 143 replays' `import_version` lines 32.
+
+### Increment 2, round 3: T10a2a, the build's settling and the state's conditions (2026-12-02, `adventure/e10-t10a2a`, `cross-lane`)
+
+**Baseline:** `master` 88674e8 (T10a1's #1318 merged as 6ced22c, whose engine tree CI ran green
+on ae8ea9f; the map client's commit after it). The user's computer was connected at the start:
+staged `Heroes3.exe` (SHA-256 `aac39e8c…`), `h3maped.exe`, the four LODs, the DLLs, the sound
+and video archives, `maps.tar`, `extracted.tar`, `Objects.txt`. The setup's full baseline was
+stopped at its coverage step, CI's green run standing for it. **The cut** (decision 44): T10a2a
+(the settling, the state, the rehash) now, T10a2b (the view and its wire) next; `cross-lane` for
+the server lane's `h3-server/src/tests/record.rs` literals (the user's consent).
+
+- **The reading checked again** (`scripts/exe.py fn 0x4BF780`): goals 0, 4 and 10 count the
+  colours in the game (+0x1F636): one clears the standard flag, more **set** it (0x4BF862) unless
+  a campaign decides (0x69774C); goal 5 sets it. The design note named only the clearing; built
+  as the code (§24's "As built"). `hero_pool_init`'s mark of the victory's artifact (0x4C4EF4,
+  +0x4E2B4) runs from `new_game_bans` before `artifacts_given_init` copies the bans into the given
+  marks, so the setup's bans carry it.
+- **Built:** `h3_game::conditions::Conditions` (the settled `victory`, `loss`, the latches
+  `victory_met`, `loss_met`), `Conditions::settle` in `GameState::new` after the heroes are placed
+  and drawn, on the towns' owners as built (GAM-VIC-001's drops, GAM-VIC-002's flag; A-59 fixed,
+  `ADV-QUIRK-63`; D-87, D-89 the original's), `victory_artifact` joined to the adventure setup's
+  bans (GAM-VIC-016), `GameState::victory`, `loss`; game state hash **v44** (the conditions and
+  latches after the fixtures' switch). `Goal::Hero` and `Loss::Hero` take `Option<HeroId>` (the
+  import gives the placed hero's; *agent's call*: the setup's index is the `HeroId`, so the
+  settling's point 4 is the type). GAM-VIC-001 amended, GAM-VIC-002 and -016 written.
+- **Tests:** `h3-game`'s `tests/conditions.rs`: the flag's rewrite (one player and two), every
+  drop and keep (the `crossed` seats for A-59, an allied computer, two humans on one team), an
+  unowned town, the Black Market's draw without the victory's ring, every encoding hashed apart.
+  `h3-map`'s census (`original_data`, `built_conditions`): on the built games 52 special victories
+  and 19 losses settled, no drop, 28 with the standard flag (goal 5's five added; no map plays
+  goal 0, 4 or 10 alone), the victory's artifact drawn by nothing on its six maps, the seven heroes'
+  records of their types.
+- **The goldens:** the 143 adventure replays re-recorded from their commands (a scratch script,
+  skill `homm3-rerecord-replays`): only the checkpoints, `final_hash` and
+  `game_state_hash_version` moved; `h3-server`'s `tests/record.rs` literals (`cross-lane`).
+  `h3-server`'s record tests, `h3-protocol`'s fold and session tests and `h3-cli`'s adventure
+  replays pass. The server lane's inbox told.
+- **Found, not this task's:** `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed on a random
+  case (other guild slots under another seed) that fails the same on `master`'s code: the case
+  left uncommitted, the lane's inbox has it.

@@ -223,11 +223,13 @@ pub struct GameSetup {
     pub roe: bool,
     /// The scenario's victory condition (GAM-VIC-001, E10 T10a1; increment 2's design note
     /// `E10-design.md` §22): a map's import gives the map's (map import v32), a hand-built setup
-    /// [`Victory::Standard`]. Checked when the game is built ([`GameSetupError::Condition`]);
-    /// settled and kept by the state from E10 T10a2, tested from T10b1.
+    /// [`Victory::Standard`]. Checked when the game is built ([`GameSetupError::Condition`]),
+    /// its artifact of goals 0 and 10 out of the build's draws (GAM-VIC-016), settled and kept by
+    /// the state since E10 T10a2 ([`GameState::victory`], GAM-VIC-002), tested from T10b1.
     pub victory: Victory,
     /// The scenario's loss condition (GAM-VIC-001, E10 T10a1): as [`Self::victory`], a hand-built
-    /// setup [`Loss::Standard`].
+    /// setup [`Loss::Standard`]; settled and kept by the state since E10 T10a2
+    /// ([`GameState::loss`]).
     pub loss: Loss,
 }
 
@@ -769,7 +771,14 @@ impl GameSetup {
             bans: Bans {
                 skills: self.banned_skills.clone(),
                 spells: self.banned_spells.clone(),
-                artifacts: self.banned_artifacts.clone(),
+                // rule: GAM-VIC-016
+                // E10 T10a2: the victory's artifact of goals 0 and 10 too, whatever the list.
+                artifacts: self
+                    .banned_artifacts
+                    .iter()
+                    .copied()
+                    .chain(conditions::victory_artifact(self.victory))
+                    .collect(),
             },
             // E08 T62b2: what an event tests (ADV-OBJ-007).
             seats: self

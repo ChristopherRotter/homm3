@@ -30,11 +30,14 @@ use crate::command::{
     Actor, AdventureSink, Answer, Consent, GameCommandError, GameEvent, HireAnswer, Sink,
     TavernAnswer, UniversityAnswer,
 };
+use crate::conditions::Conditions;
 use crate::end::{Defeat, GameResult};
 use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
-use crate::{GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, TimedEventSetup};
+use crate::{
+    GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Loss, TimedEventSetup, Victory,
+};
 pub(crate) use levels::Progression;
 use rests::{Held, Rest};
 
@@ -409,6 +412,10 @@ pub struct GameState {
     /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
     /// or ends the game.
     endless: bool,
+    /// The scenario's conditions as the build settled them, with their latches (GAM-VIC-001,
+    /// -002; E10 T10a2, increment 2's design note §24, §25): the victory and the loss the tests
+    /// read from E10 T10b1, the players whose tests met them until the check.
+    conditions: Conditions,
 }
 
 impl GameState {
@@ -435,7 +442,9 @@ impl GameState {
     /// adventure's start of the game
     /// after them (the heroes' day's points and reveals from their details, E08 T40; each owned
     /// town's reveal by its own radius, TWN-CAP-001), then (E09 T48a) the heroes of each main town
-    /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), a stream
+    /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), (E10 T10a2) the
+    /// scenario's conditions settled on the built map (GAM-VIC-001, -002: [`Self::victory`],
+    /// [`Self::loss`]; the victory's artifact kept out of the draws above, GAM-VIC-016), a stream
     /// and the difficulty's human row of starting resources per player (GAM-RES-002), sequential
     /// play (GAM-TRN-001) on day 1 (GAM-CAL-001), day 1's start-of-day step and the first group's
     /// turn started, so the first day starts as every later one (ADR-0017 point 3).
@@ -513,6 +522,10 @@ impl GameState {
                 days_without_town: None,
             })
             .collect();
+        // rule: GAM-VIC-001, GAM-VIC-002
+        // E10 T10a2: the scenario's conditions settled once the heroes are placed and drawn, on
+        // the towns' owners as built (the original's `victory_standard_set` 0x4BF780 with 1).
+        let conditions = Conditions::settle(setup, &adventure);
         // rule: GAM-TRN-001
         let groups = (0..=u8::MAX)
             .take(players.len())
@@ -542,6 +555,7 @@ impl GameState {
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
             endless: false,
+            conditions,
         };
         // rule: TWN-GLD-005
         // E09 T48a: the main towns' heroes learn their guilds' spells (TD-10), drawing nothing.
@@ -1716,6 +1730,19 @@ impl GameState {
         self.players.get(player.index()).map(|p| p.human)
     }
 
+    /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
+    /// 2's design note §24): a goal the build dropped is [`Victory::Standard`], the standard flag
+    /// as rewritten. Public (the original's scenario information; `docs/06-security.md`).
+    pub const fn victory(&self) -> Victory {
+        self.conditions.victory
+    }
+
+    /// The scenario's loss as the build settled it (GAM-VIC-001; E10 T10a2): a loss the build
+    /// dropped is [`Loss::Standard`]. Public, as [`Self::victory`].
+    pub const fn loss(&self) -> Loss {
+        self.conditions.loss
+    }
+
     /// A player's team (GAM-TEM-001, E10 T3a), if the player exists: the adventure's allies are
     /// the players of one team ([`h3_adventure::AdventureState::allied`]).
     pub fn team(&self, player: PlayerId) -> Option<u8> {
@@ -1971,7 +1998,9 @@ impl CanonicalHash for GameState {
     /// state's hash. Since v43 (E10 T4) each player's defeat after its acting flag (0 for none,
     /// else 1, the day and the reason's tag: [`Defeat`]'s encoding) and its days without a town
     /// (0 for none, else 1 and the days), and the game's result after the players (0 for none,
-    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build.
+    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build. Since
+    /// v44 (E10 T10a2) the settled conditions and their latches after the fixtures' switch
+    /// ([`Conditions`]' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(GAME_STATE_HASH_VERSION);
         h.write_u64(self.seed);
@@ -2015,6 +2044,8 @@ impl CanonicalHash for GameState {
         hash_option(self.result.as_ref(), h);
         h.write_bool(self.human_at_build);
         h.write_bool(self.endless);
+        // v44 (E10 T10a2): the settled conditions and their latches.
+        self.conditions.hash_into(h);
         self.treasuries.hash_into(h);
         let decisions = self.decisions.as_deref().unwrap_or_default();
         h.write_len(decisions.len());
