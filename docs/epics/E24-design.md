@@ -6522,3 +6522,9 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (`TurnClock::expired` by colour: the current player's, else the first), so another human's turn
   run out in a recording is framed in that human's colours. Test
   `the_expiry_s_box_is_the_expired_player_s`.
+- **The window game again** (T8's end, the runner): `judgement-day.window.txt` from the file alone
+  under Xvfb after every fix and `master`'s merge: twice it stalled at day 8's battle (the result
+  window never came: a command clicked before its stack's turn, the battle then waiting for a
+  human), once through with a shot after each battle command (about 1 s more each): 16 views, 48 of
+  48 checks exact, the replay and both records byte for byte the headless script's
+  (0x4848a783813540f6). The day-8 battle's commands wait 17 s now (the runbook).

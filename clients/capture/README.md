@@ -1833,7 +1833,7 @@ step and 2 s); a tile at the view's edge 8 pixels in (not in the 16 pixels that 
 Turn E, then Enter for the move reminder's question; each human's cover's box Enter, a new
 week's box Enter too; a chest's gold its picture (337, 376), then its OK (399, 478); a battle's
 command the point `mouse::click` gives it (the hex's point, `h3drive.py`'s, or a slot of the
-target's hex toward where a strike comes from) and 15 s (a Harpy's strike and return about 10); Auto Combat the panel's (179, 578) once
+target's hex toward where a strike comes from) and 17 s (a Harpy's strike and return about 10; 15 s fell short at T8's runs, a command clicked before its stack's turn); Auto Combat the panel's (179, 578) once
 enabled, the result window's OK (582, 542) once shown: `await <x> <y> <rrggbb> <s>` waits for a
 pixel's colour (`fff7de` the enabled button's, `e7cb6b` the OK's), where the file cannot time an
 end (a press on the battle while Auto Combat plays stops it; one before a human's turn is

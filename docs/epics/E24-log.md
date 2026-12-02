@@ -4431,3 +4431,13 @@ in full) green.
   the view start's); MCL-Q86 (a timed event's negative amount). Narrowed: `MCL-STUB-13`, `-17`,
   `-18`, MCL-Q82. M5's review list completed (T5, T6, T7b and T8's items, R5-4 and R6-6; F1's
   corrections).
+- **Checked** (after the last fix and `master`'s merge): `clients/scripts/check.sh` (every gate;
+  the coverage gate then two regions short in `h3-map-view`, a `?` no test could take: a live
+  visit asking no question tested, an event box's close mapped; `h3-map-view` at 100 % lines and
+  regions again); the map-client scope's verify `--with-original-data` (exit 2, no failing step);
+  the window game from `judgement-day.window.txt` alone under Xvfb (16 views, 48 of 48 checks
+  exact, replay and records byte for byte the script's, 0x4848a783813540f6; its day-8 battle's
+  commands 17 s since two runs stalled at 15 s); `h3map.py drawn` over every situation and
+  sequence (F4 had recorded the eight `seat-defend-*` cover frames). The hand-test kit (the shell
+  `h3-client.exe` from Begin, `h3-map-view.exe`, the kit's own `clients/` data and packs, `m5.cmd`,
+  `m5-notes.txt`'s five parts) built for Windows (`x86_64-pc-windows-gnu`).
