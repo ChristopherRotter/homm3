@@ -170,6 +170,16 @@ fn steps(name: &str, list: &[&str]) -> (Steps, Rc<RefCell<Run>>, PathBuf) {
     (steps, run, frames)
 }
 
+#[test]
+fn play_starts_with_the_mouse_where_the_shell_s_replay_left_it() {
+    // E27 M5 T2a (decision 90): the window with no display shows the recipe's pointer at play's
+    // start (Begin's click), which play takes for its cursor.
+    let (s, _, _) = steps("pointer", &[]);
+    assert_eq!(Script::pointer(&s), Some((400, 300)));
+    let win = Window::headless(800, 600, 0, Box::new(s));
+    assert_eq!(win.pointer(), Some((400, 300)));
+}
+
 /// A wait of `steps` at `ms` with `timeout` over `frame`: its time (ms) and events.
 fn wait(steps: &mut Steps, ms: u64, timeout: u32, frame: &[u16]) -> (u64, Vec<Event>) {
     let w = steps.wait(ms * MS, timeout, &widened(frame), false);
@@ -226,7 +236,7 @@ fn the_steps_play_on_the_recipe_s_clock_and_stop_under_the_stub() {
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert_eq!(
         run.borrow().stop.as_deref(),
-        Some("stop 6 stub play (the client's notice: CLT-STUB-17, M5 T2)")
+        Some("stop 6 stub play (the client's notice: CLT-STUB-17, M5 T2b)")
     );
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert!(!run.borrow().done);

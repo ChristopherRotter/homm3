@@ -39,7 +39,7 @@ const WAIT_MS: u32 = 250;
 const LOOK_AHEAD_MS: u32 = 600_000;
 
 /// The system options' settings (E27 design §4.5: the registry's values the dialog shows and
-/// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2 keeps them in
+/// sets, `settings_names` 0x63FF74), as the host holds them (*provisional*: M5 T2b keeps them in
 /// the client's `settings.toml`). [`Settings::default`] is a first run's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Settings {

@@ -4144,7 +4144,7 @@ id = "shell.stub.loaded"
 id = "shell.stub.load-refused"
 
 # E27 M5 T1b (CLT-STUB-17): the dialogs play hosts over the map until they are built, in the
-# viewing player's colours: the system options' (until M5 T2), Save's screen's (until T4).
+# viewing player's colours: the system options' (until M5 T2b), Save's screen's (until T4).
 [[key]]
 id = "shell.stub.system-options"
 

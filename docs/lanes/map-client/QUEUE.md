@@ -83,6 +83,20 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ## Inbox
 
+- 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
+  review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives
+  each play view's start the lent window's pointer (`h3_sdl::Window::pointer`, new in `h3-sdl`:
+  the last point a wait gave; a headless script's start) in place of `paint::PARK`, and its
+  `mouse` (none known: the park, as before); `window::fade_in`, set by `play::play` for the first
+  view of a one-human game (`Options::fade_in`; not `h3-map-view play`, which has no host's black),
+  shows the timeline's first draw through your map fade (`timeline::Switch`, shift 2, then 1, 50
+  ms apart, no cursor) and starts the map's clock at its end, 100 ms after the black; the
+  window's events meanwhile go to the loop's first turn. Measured (`docs/epics/E27-log.md`, "M5
+  T2a"): `opt-first`'s `map` now exact at t700; (4)'s grid was the first box's close, not Begin's
+  (your `MCL-STUB-8` passes it over, so play's objects' redraws run from the fade's end; masked).
+  For (2): the original's fade picture shows Move Hero's horseman too (the first draw before the
+  start's selection), so your fix of (2) covers the fade's two frames as well.
+
 - 2026-12-02 (the client lane, E27 M5 T1c2, `client/e27-m5-t1c2`; **two findings for you
   (decision 90, CLT-Q181 (a)), and the client lane's `cross-lane` change coming in your play's
   start (decisions 89, 90; CLT-Q180 (a))**): the shell's in-play recipes played under Wine and

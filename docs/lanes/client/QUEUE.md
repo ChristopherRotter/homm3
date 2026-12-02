@@ -9,27 +9,26 @@ M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin cal
 2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
 CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
-decisions 89, 90): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T2, play's start, then the system options dialog** (decisions 89, 90; §4.1, §4.2, §4.5,
-  §4.7; CLT-Q102). **Scope:** first, `cross-lane` in `h3-map-client` (the label; the map-client
-  lane's inbox told): play fades a single game's map in after the black as the original (two
-  50-ms steps, whole 100 ms after it; its 180-ms redraws on a grid from Begin's time) and takes the
-  window's pointer at its start (not `paint::PARK`); `opt-first`'s `map` then exact at t700 under
-  its masks (`E27-log.md`, "M5 T1c2"). Then the dialog; its shots mask what the map shows around
-  the dialog as `opt-first`'s `map` does (its boxes outside the dialog). **Acceptance:** exact
-  against `opt-first`, `opt-rows`, `opt-bars`; the settings in `settings.toml`, handed to play
-  (`drawn` hands the recipe's registry to the viewer's settings, the run's effects at 0 unless a
-  poke sets them: T1c1 starts play with a first run's). **Depends on:** nothing. **Status:**
-  ready.
+- **M5 T2b, the system options dialog** (decisions 89 to 91; §4.1, §4.2, §4.5, §4.7; CLT-Q102).
+  **Scope:** the dialog over play's running map in the viewing player's colours, every item, the
+  presses on a release over them, the popups, the bars (never refused, CLT-Q44 (c)), the boxes and
+  the rows; its shots mask what the map shows around the dialog as `opt-first`'s `map` does (its
+  boxes outside the dialog); another colour than Red recorded (§6.4). Cut again at its start if
+  it is large (decision 91). **Acceptance:** exact against `opt-first`, `opt-rows`, `opt-bars`;
+  the settings in `settings.toml`, handed to play (`drawn` hands the recipe's registry to the
+  viewer's settings, the run's effects at 0 unless a poke sets them: T1c1 starts play with a
+  first run's). Play's start is T2a's (the map's fade in, the pointer: `opt-first`'s `map` exact
+  at t700). **Depends on:** nothing. **Status:** ready.
 - **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
   **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
   dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
-  **Depends on:** T2. **Status:** waiting (T2).
+  **Depends on:** T2b. **Status:** waiting (T2b).
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
   `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:

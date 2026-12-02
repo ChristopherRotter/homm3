@@ -1951,7 +1951,7 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   `adventure` screen, `[button.ok]`), in its frames narrowed to 5-6-5, the cursor drawn in them; a
   poke of a setting (design §4.5's addresses) taken as the shell's setting for play's dialogs.
   It stops at a `game+` poke (the end's conditions, M5 T6), at a shot, a wait or an input but a
-  move under the client's notice in place of a dialog (`CLT-STUB-17`, M5 T2 and T4), and at
+  move under the client's notice in place of a dialog (`CLT-STUB-17`, M5 T2b and T4), and at
   play's end or refusal before the recipe's (`play-ended`, `play refused`). A single game's first
   box (the map's timed events of day 1, which play does not show yet: `MCL-STUB-8`) is passed
   over: its OK's press finds no box before play's first input, so no input is given and the
@@ -1960,8 +1960,10 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   original draws each one's phase at the map's load): an in-play shot masks both (E27 M5 T1c2,
   `opt-first`'s `map`: measured against the original's frames, `run --once` then `drawn`, and a
   clip of the map's animation on both sides; `unmask` before shots the masks would hide, as a
-  dialog over the map). Until E27 M5 T2 play shows the map at the black where the original fades
-  it in, 100 ms (decision 89): its shots after a single game's begin are 100 ms early. The
+  dialog over the map). Since E27 M5 T2a play fades a single game's map in after the black as
+  the original (decisions 89, 90: two 50-ms steps, the map whole 100 ms after it, the cursor at
+  Begin's click), so its shots fall at the original's times; its objects' redraws still run from
+  its fade's end, the original's from the first box's close (`MCL-STUB-8`: masked). The
   original's waits on a sample (a hot seat's cover after its OK, `NewWeek.wav`) do not happen in
   these runs (no sound driver, the effects at 0). A change in the map client's window loop moves
   these shots too: `drawn --group options,scenario,advanced,end` after one.
