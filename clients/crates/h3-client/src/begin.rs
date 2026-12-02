@@ -53,8 +53,9 @@ pub struct Game {
 impl Game {
     /// The game as play takes it (`h3_map_client::play::Game`, E24 M5 T2b's API): the map the
     /// installation copy `install` holds ([`map_path`]), the setup, the names by colour, the
-    /// turn's duration and the game's `seed` (the shell's draw). The bonuses and the handicaps
-    /// stay the shell's: play has no field for them (E10's: `CLT-STUB-9`, `CLT-STUB-10`).
+    /// turn's duration and the game's `seed` (the shell's draw), no command played yet. The
+    /// bonuses and the handicaps stay the shell's: play has no field for them (E10's:
+    /// `CLT-STUB-9`, `CLT-STUB-10`).
     #[must_use]
     pub fn for_play(&self, install: &Path, seed: u64) -> h3_map_client::play::Game {
         h3_map_client::play::Game {
@@ -63,6 +64,7 @@ impl Game {
             names: self.names.clone(),
             duration: self.duration,
             seed,
+            played: Vec::new(),
         }
     }
 }
@@ -242,6 +244,7 @@ mod tests {
                 names,
                 duration: 3,
                 seed: 0x1234,
+                played: Vec::new(),
             }
         );
     }

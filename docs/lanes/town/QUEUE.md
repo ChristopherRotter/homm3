@@ -34,6 +34,14 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` under E10 decision 17;
+  **for your review; nothing to act on**): E10's increment 1 closed by its audit. One test added in
+  your `crates/h3-game/src/town/tests/market/ally.rs`:
+  `an_ally_s_visitor_neither_builds_nor_recruits_at_the_ally_s_town` (TWN-BLD-001, TWN-REC-001:
+  red's hero visiting its ally blue's town, red's build and recruitment there `NotOwner`, nothing
+  changed). ADR-0028 point 6 is written as built for an ally's town in `shared/e10-t7` (#1301);
+  no rule of yours changed. `GameOver` is now the last event of every command that ends the game
+  (E10 decision 31; no hash moved).
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "town": hard CT-66 to CT-78; soft CT-79 to CT-82, CT-84,
   CT-85; port CT-83; §3, **a town's dwellings are lines and steps** everywhere (O2 accepted,

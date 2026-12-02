@@ -14,9 +14,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (`hygienic_town`), E10's sources, MCL-Q67, E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the
   battle lane's inbox), `-13`, `-2`, `-16`, `-17`, `-18`.
 - **Open pull requests:** T66's **#1304** (`town/e09-t66`, `cross-lane`; `master` merged after the
-  adventure lane's #1296, its five new goldens patched); watch it until it merges. Its CI fails
-  only the coverage job on `master`'s own red region since #1296 (`h3-protocol`'s
-  `fold.rs:529`; the adventure lane's inbox), every other job green.
+  adventure lane's #1296, its five new goldens patched); watch it until it merges. `master`
+  merged again after E10 T7 (#1301, #1306) and E27's #1303 (the queue's inbox the only conflict).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and

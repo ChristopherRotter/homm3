@@ -2077,3 +2077,47 @@ prerequisites:
   humans at the begin (CLT-Q169 (b)); High Scores' entry after a won scenario (Reset's newest
   rows since T6, CLT-Q162 (b)); the saves to be reworked to be independent of the engine's
   version later (CLT-Q173), not M5's unless the user says so.
+
+## M5 T1a — play's data hooks (2026-12-01)
+
+- **The task:** M5 T1, cut at its start (decision 83) by the user in three (decision 84): T1a play's
+  data hooks (this entry), T1b the hosted dialogs' trait, T1c the replay into play. `cross-lane`
+  in `h3-map-client` (decisions 79, 82: the user's consent). The PC's 64 files staged first (sums
+  checked against the PC's `sha256sum`).
+- **Asked and answered:** CLT-Q178 (a), the restart keeps the drawn starting hero too (design §4.6:
+  the original copies each colour's faction and first hero back), decision 85.
+- **Built** (`h3_map_client::play`, `hot_seat`):
+  - `End` is no longer `Copy`: `End::Over(GameResult)` (the game over, its result as every seat's
+    view was told it: `HotSeat::result`; play's loop ends with it where no human's turn runs,
+    `without_turn`, else the main menu as before), `End::Restart(Box<GameSetup>)` (the restart's
+    setup; nothing produces it before T3's dialog). `GameResult` and `EndReason` re-exported.
+  - `DrawnStart` and `drawn(setup, state)` (each player's faction and first hero as the game drew
+    them: E27 M4 T6's `save::drawn` moved here, the save's table now made from it),
+    `restarted(setup, drawn, rules)` (each player's Random choice fixed to its drawn faction, then
+    its pick to its drawn hero where the engine's offer holds it and no earlier player picked it;
+    the map's own Random towns stay Random), `HotSeat::drawn`, `HotSeat::restarted`.
+  - `Game::played` (the commands played already, each with its actor): `HotSeat::start` restores a
+    loaded game by `GameSession::restore` over `GameEntry::Command`s (the host keeps no
+    checkpoints, so the re-run's entries are the commands alone), every seat told the restored
+    game afresh, its record beginning at the load; a rejected command is the start's error.
+  - The shell (`h3-client`): `Loaded` keeps the save's seed and commands, `Loaded::for_play` (play's
+    game of a loaded one; Load Game plays it at T5); the restart takes play's setup into the kept
+    game; `End::Over` the main menu until T6; `begin::Game::for_play` gives no commands.
+- **Agent decisions** (*provisional*): the names (`Over`, `DrawnStart`, `played`, `restarted`); a
+  timed game's turn starts its whole time again at a load (the journal's elapsed time is not in a
+  save); a drawn hero outside the restarted player's offer left to the draw; `h3-content` added
+  to `h3-map-client`'s dependencies (the ids).
+- **Tests:** `hot_seat`'s duel ends with its result (`Over`, the winner's team, every view's), a
+  loaded game restored from its commands and played on (the same state, turn and names; each
+  record from the load; the whole game's replay after), a rejected command refused; `play`'s
+  restart over `fixtures/maps/e09-towns-36.h3m` (Blue made Random between Stronghold and Fortress,
+  Red's random hero: both fixed, nothing else moved, a game from it with other seeds drawing them
+  so while the first setup's draws move; the offer's and the earlier pick's refusals); the shell's
+  `play_s_ends_are_the_shell_s` with `Over` and `Restart(setup)`; `save`'s loaded game restored by
+  play's host to the load's state. `check.sh --no-coverage` (the two crates are outside the
+  coverage gate).
+- **The inbox:** E10 T4's and T6a's end facts placed (T1a's `End::Over` carries the result; the
+  screens after play read it at T6; the boxes and the hand-over's chat line in play the map
+  client's, decision 80): both moved to `QUEUE-ARCHIVE.md`. The map-client lane's T6c and T6d notes
+  stay for T1c. The map-client lane's inbox told of the API change.
+- **Next:** T1b, the hosted dialogs' trait.

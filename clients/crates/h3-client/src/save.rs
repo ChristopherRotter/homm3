@@ -30,8 +30,8 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
-use h3_contracts::{HeroId, PlayerId};
-use h3_game::{GameRuleset, GameSetup, GameState, NoopSink, apply};
+use h3_contracts::PlayerId;
+use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, apply};
 use h3_map::Limits;
 use h3_sim::adventure::replay::{MapRef, Replay, ReplayError};
 use h3_view::shell::scenario::{Bonus, UNLIMITED};
@@ -304,32 +304,20 @@ fn quoted(text: &str) -> String {
 pub const MOST_BYTES: u64 = 64 << 20;
 
 /// Each colour's town and first hero as the game `state` begun from `setup` drew them, red first
-/// (E27 M4 T6, the review's item 38): the player's faction (`GameState::player_tavern`'s, a
-/// Random choice's draw, TWN-SET-001) and the type of the hero its hero choice gave: the
-/// player's first random hero (TWN-SET-008), else its main town's generated one (TWN-SET-009;
-/// their ids follow the setup's heroes, in player order), a pick's or the draw's.
+/// (E27 M4 T6, the review's item 38), by their indexes: play's [`h3_map_client::play::drawn`]
+/// (moved there at E27 M5 T1a for the restart): the player's faction (`GameState::player_tavern`'s,
+/// a Random choice's draw, TWN-SET-001) and the type of the hero its hero choice gave: the
+/// player's first random hero (TWN-SET-008), else its main town's generated one (TWN-SET-009),
+/// a pick's or the draw's.
 #[must_use]
 pub fn drawn(setup: &GameSetup, state: &GameState) -> [Drawn; 8] {
     let mut drawn = [Drawn::default(); COLOURS];
-    let mut generated = setup.heroes.len();
-    for (player, id) in setup.players.iter().zip((0..=u8::MAX).map(PlayerId::new)) {
-        let generates = player.start.main_town.is_some_and(|t| t.generates_hero);
-        let first = setup
-            .heroes
-            .iter()
-            .position(|h| h.owner == id && h.hero_type.is_none())
-            .or_else(|| generates.then_some(generated));
-        generated += usize::from(generates);
-        let hero = first
-            .and_then(|k| u16::try_from(k).ok())
-            .and_then(|k| state.hero(HeroId::new(k)))
-            .and_then(|d| u8::try_from(d.hero_type.index()).ok());
-        let town = state
-            .player_tavern(id)
-            .and_then(|t| t.faction)
-            .and_then(|f| u8::try_from(f.index()).ok());
-        if let Some(slot) = drawn.get_mut(usize::from(player.colour)) {
-            *slot = Drawn { town, hero };
+    for start in h3_map_client::play::drawn(setup, state) {
+        if let Some(slot) = drawn.get_mut(usize::from(start.colour)) {
+            *slot = Drawn {
+                town: start.town.and_then(|f| u8::try_from(f.index()).ok()),
+                hero: start.hero.and_then(|h| u8::try_from(h.index()).ok()),
+            };
         }
     }
     drawn
@@ -390,6 +378,10 @@ pub struct Loaded {
     pub game: Game,
     /// The game's state after the save's commands, replayed by the engine.
     pub state: GameState,
+    /// The save's seed (its replay's: the game's, which play restores it with; E27 M5 T1a).
+    pub seed: u64,
+    /// The save's commands, each with its actor, in order (its replay's; E27 M5 T1a).
+    pub played: Vec<(Actor, GameCommand)>,
 }
 
 /// Who is human in a loaded game, as the scenario screen's Load hands it on (E27 M4 T6), for E24
@@ -406,6 +398,19 @@ pub enum Humans {
 }
 
 impl Loaded {
+    /// The loaded game as play takes it (E27 M5 T1a, decision 82: `h3_map_client::play::Game`
+    /// with its commands, [`h3_map_client::play::Game::played`]): the map the installation copy
+    /// `install` holds, the save's setup (its humans the save's), names, turn's duration and seed,
+    /// and its commands, which play re-runs before it goes on. A load whose names change the
+    /// humans waits for the engine's step (`CLT-STUB-13`, narrowed; Load Game plays it at T5).
+    #[must_use]
+    pub fn for_play(&self, install: &Path) -> h3_map_client::play::Game {
+        h3_map_client::play::Game {
+            played: self.played.clone(),
+            ..self.game.for_play(install, self.seed)
+        }
+    }
+
     /// Who is human after the load: the hot seat's `names` where its Load handed them on, else
     /// a single load's (the colour whose turn runs in the loaded game; none where none does).
     #[must_use]
@@ -488,6 +493,8 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
             duration: save.duration,
         },
         state,
+        seed: replay.seed,
+        played: replay.commands.clone(),
     })
 }
 
