@@ -237,7 +237,10 @@ clock and the battles as the original's.
   put on the user's machine, the shell's map folder fixed, the hand test's findings cut by the
   user into T9a to T9c, the review list read: MCL-Q87, MCL-Q88, `MCL-STUB-24`); T9, the hand
   test's fixes (cut by the user: T9a the blockers, T9b the hand-over and sounds with the review's
-  two changes, T9c the facts left; the queue has each); then a second hand test and M5 archived.
+  two changes, T9c the facts left; the queue has each): T9a **done** 2026-12-02 (kept whole by the
+  user, a monster's word folded in; the log's "M5 T9a", design §5.41: a reveal's random objects
+  drawn as what they became, the fringe's too, `MCL-STUB-18` lifted); then a second hand test
+  (one kit after T9c) and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
@@ -443,7 +446,8 @@ here.
   laid over the map's (one the engine shows unowned keeps the file's owner: `Owners` has no
   "none"); every offer and choice asked or noticed (a School of War's question built from
   ADVEVENT 158, not recorded; a monster's offer placed on its anchor, its creature the file's
-  subclass's for a random monster, `MCL-STUB-18`; the visit notice's words, `map.stub.visit`); a
+  subclass's for a random monster, `MCL-STUB-18`, lifted at T9a; the visit notice's words,
+  `map.stub.visit`); a
   rejected End Turn a refusal line; revisits keyed by their own count; a mine's owner from the
   object; the window's clock keys (Pause, Frame, Restart, the playback keys) doing nothing in play;
   a timed event with a text alone given its box (recordings), one with neither none; the sound

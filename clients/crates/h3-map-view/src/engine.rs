@@ -70,7 +70,7 @@ use h3_protocol::{PROTOCOL_VERSION, RECORD_FORMAT_VERSION};
 use toml::{Table, Value};
 
 use crate::art::MapArt;
-use crate::live::{BOAT_CLASS, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
+use crate::live::{BOAT_CLASS, Drawn, HERO_CLASS, TOWN_CLASS, built_at_start, owner};
 use crate::objects;
 use crate::record::Records;
 use crate::tables::{CAPITOL, FORT, TownArt};
@@ -597,45 +597,69 @@ fn kept(art: &MapArt) -> Vec<usize> {
 /// [`crate::timeline::Sighted`]): of the import's objects (`entries`, each one's place in the
 /// map's order `kept[k]`) that covered no tile the viewer had explored before it (`before`, the
 /// view's bits then: the view drew the map file's there) and cover one now (`observation`'s, the
-/// reveal folded in), those `observation` does not show are gone (as a start's, [`takeable`]),
-/// and those it shows owned by a player the map's file does not name (`raw`'s) take its colour.
-/// *Provisional:* one the engine shows unowned keeps the file's owner (a defeated player's,
-/// never seen in M5).
-// stub: MCL-STUB-18 (a random object revealed in play keeps the map file's picture)
+/// reveal folded in), those `observation` does not show are gone (as a start's, [`takeable`]).
+/// Of the objects the reveal newly shows (`shown`, its own: on the tiles it explored and on the
+/// fringe, ADV-FOG-005), those owned by a player the map's file does not name (`raw`'s) take its
+/// colour; since E24 M5 T9a (`MCL-STUB-18` lifted) a random one becomes what a start's becomes
+/// ([`became`]: a random monster its creature's picture by the original's number, `creatures`,
+/// from the game's templates `templates`), and a monster gives the mouse-over its word (the
+/// start's: the first count of the view's size word). Each as the start pairs a view's object with
+/// the file's ([`find`]); one it does not pair, nothing. *Provisional:* one the engine shows
+/// unowned keeps the file's owner (a defeated player's, never seen in M5).
 pub(crate) fn sighted(
     (raw, entries, kept): (&RawMap, &[ObjectSetup], &[usize]),
     art: &MapArt,
-    rules: &GameRuleset,
-    observation: &GameObservation,
+    (rules, creatures, templates): (&GameRuleset, &Creatures, &[ObjectTemplate]),
+    (observation, shown): (&GameObservation, &[Object]),
     before: &[WireU64],
 ) -> Sighted {
     let stride = usize::from(observation.adventure.stride);
     let now = &observation.adventure.explored;
     let shift = |id: Option<ObjectTypeId>| drawn_shift(rules, id);
     let mut sighted = Sighted::default();
+    let objects = &observation.adventure.objects;
     for (entry, &index) in entries.iter().zip(kept) {
         let newly = covers(entry, (now, stride), art) && !covers(entry, (before, stride), art);
         // A blocker or an event, never in the view, stays as the file has it.
-        if !newly || !takeable(entry) {
-            continue;
+        if newly
+            && takeable(entry)
+            && !objects
+                .iter()
+                .any(|o| is(entry, o, None) || is(entry, o, Some(&shift)))
+        {
+            sighted.gone.push(index);
         }
-        let objects = &observation.adventure.objects;
-        let shown = objects
-            .iter()
-            .find(|o| is(entry, o, None))
-            .or_else(|| objects.iter().find(|o| is(entry, o, Some(&shift))));
-        match shown {
-            None => sighted.gone.push(index),
-            Some(object) => {
-                let colour = object
-                    .owner
-                    .and_then(|p| observation.players.get(usize::from(p)))
-                    .map(|p| p.colour);
-                let file = raw.objects.get(index).and_then(|o| owner(&o.body));
-                if let Some(colour) = colour.filter(|&c| Some(c) != file) {
-                    sighted.owners.push((index, colour));
-                }
-            }
+    }
+    let none = vec![false; entries.len()];
+    for object in shown {
+        let Some(&index) = find(entries, &none, object, &shift).and_then(|k| kept.get(k)) else {
+            continue;
+        };
+        let colour = object
+            .owner
+            .and_then(|p| observation.players.get(usize::from(p)))
+            .map(|p| p.colour);
+        let file = raw.objects.get(index).and_then(|o| owner(&o.body));
+        if let Some(colour) = colour.filter(|&c| Some(c) != file) {
+            sighted.owners.push((index, colour));
+        }
+        let class = objects::template(art, index).map(|t| t.class);
+        let became = class.and_then(|c| became(c, object, (rules, creatures), templates));
+        let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
+        if let Some((def, class, subclass)) = became {
+            let drawn = Drawn {
+                def,
+                own: None,
+                class,
+                subclass,
+            };
+            sighted.pictures.push((index, drawn));
+        }
+        if let (Some(MONSTER), Some(monster)) = (class, object.monster) {
+            let word = hover::first_count(monster.count_word);
+            sighted
+                .words
+                .push((index, u32::try_from(word).unwrap_or(u32::MAX)));
         }
     }
     sighted

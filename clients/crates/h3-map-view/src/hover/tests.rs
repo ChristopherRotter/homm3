@@ -882,6 +882,24 @@ fn the_towns_the_map_names_named_from_it() {
 }
 
 #[test]
+fn a_revealed_object_s_class_and_word_are_the_mouse_over_s() {
+    // E24 M5 T9a (`MCL-STUB-18` lifted): the chest at (6, 4) read as a monster of creature 7 with
+    // its word (the tiles and the facts); an object past the map's objects changes nothing.
+    let (_, _, hover) = fixture(false);
+    let mut h = (*hover).clone();
+    let chest = |h: &Hover| h.base(at(6, 4)).map(|t| (t.class, t.subclass, t.word));
+    assert_eq!(chest(&h), Some((101, 0, Some(0))));
+    h.became(4, 54, 7);
+    h.word(4, 20);
+    assert_eq!(chest(&h), Some((54, 7, Some(20))));
+    assert_eq!(h.facts().words[4], Some(20));
+    let before = h.clone();
+    h.became(99, 54, 7);
+    h.word(99, 20);
+    assert_eq!(h, before);
+}
+
+#[test]
 fn the_mouse_over_follows_the_view_s_changes() {
     // E24 M5 T8 (R2-2): tiles explored since the start, objects taken off the map (each tile what
     // lies under its object, under two taken none), an owner changed and heroes moved.

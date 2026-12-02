@@ -259,13 +259,6 @@ epic   = "E16"
 # reason = "A bonus or primary-skill object's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Its scope: every class `engine::visits::shown` gives nothing for, among them the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation, the Library of Enlightenment, the Fountains of Fortune and of Youth, the Faerie Ring, the Swan Pond, the Rally Flag, the Oasis, the Stables. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level: the Camp's `HeroChanged` `GainPrimary`, the Idol's `OnceMarkChanged`), the record player's at the view's next start as before; the mouse-over's visited marks are the view's start's for every find (not this stub's). The boxes (ADVEVENT's texts, their pictures) are not read. Lifted with each such class's find read and built (the bonus visitables of E08 T113a; the primary-skill objects one `Find` as the Star Axis', the Idol as the Temple), as the Temple's and the Star Axis' are"
 # epic   = "E24"
 
-# MCL-STUB-18, a comment for the same reason; its marker `// stub: MCL-STUB-18` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-18"
-# where  = "clients/crates/h3-map-view/src/engine.rs::sighted"
-# reason = "A random object on tiles a walk (or an answer) reveals in play keeps the map file's picture until the view's next start (E24 M5 T7b, design section 5.39, found in the window: a random monster as its template's placeholder, 'MON 3', Judgement Day's Griffins in Blue's day-3 view), and its class for the mouse-over the file's. Narrowed by E24 M5 T8 (F2, R2-10, design section 5.40): the reveal's gone objects and owners are laid over the map's (the view and the mouse-over), with the mouse-over's explored tiles, taken objects and heroes kept current. The engine's reveal names the creature (`GameReveal`'s objects, `engine::became` as a start's); the painter loads no picture mid-view. Since E24 M5 T8 (F3, R3-1) such a monster's offer is asked by its kind, its creature the file's subclass's (a random monster's template's). Lifted with a picture loaded on demand (the painter's shapes and indexes) and the mouse-over's class changed with it"
-# epic   = "E24"
-
 # MCL-STUB-19, a comment for the same reason; its marker `// stub: MCL-STUB-19` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-19"

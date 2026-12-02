@@ -346,13 +346,14 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// the view does not ask its notice ([`Ask::Notice`], [`Notice::of`]: a dwelling's hire, a
 /// Shipyard's boat and every window of M6 and M7 but a level-up's), whatever the object.
 ///
-/// Since E24 M5 T8 (F3, R3-1, *provisional*) chosen by the decision's kind first where it names
-/// its question whatever the object's class (the view's class may be the map file's: a random
-/// monster's, `MCL-STUB-18`): a choice of a primary skill the Arena's without leaving, else a
-/// School's (of War where its first skill is Attack: ADVEVENT 158), a monster's offers a
-/// monster's (its creature the tile's subclass); and every offer or choice left (its object's
-/// class not the one the view places it on) a visit's notice ([`Notice::Visit`]), closed by the
-/// engine's default for it ([`crate::notice::closing`]), so that no decision stays open unseen.
+/// Since E24 M5 T8 (F3, R3-1, *provisional*) chosen by the decision's kind first where it names its
+/// question whatever the object's class (the view's class may be the map file's: a random
+/// artifact's or dwelling's, `MCL-STUB-1`; a random monster's until E24 M5 T9a): a choice of a
+/// primary skill the Arena's without leaving, else a School's (of War where its first skill is
+/// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
+/// every offer or choice left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
+/// so that no decision stays open unseen.
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another

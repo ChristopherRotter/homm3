@@ -275,9 +275,16 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
     // E24 M5 T8 (R2-2, R2-10): a walk's first step explores its reveal for the mouse-over too and
     // lays what it shows of the map's objects over the map's: the monster another player beat
     // gone (off the view and the mouse-over), the garrison another player took flagged (its
-    // flag and the mouse-over's owner).
+    // flag and the mouse-over's owner). E24 M5 T9a (`MCL-STUB-18` lifted): an object drawn as
+    // what it became (the draw's pictures, the mouse-over's class), a monster's word.
     let mut l = hovering(true, Bugs::Fixed);
     l.index = Some(0);
+    let became = Drawn {
+        def: "M007.def".into(),
+        own: None,
+        class: 54,
+        subclass: 7,
+    };
     let walk = Move {
         tiles: vec![at(4, 4)],
         points: vec![Some(0)],
@@ -285,6 +292,8 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
         sighted: Sighted {
             gone: vec![3],
             owners: vec![(2, 5)],
+            pictures: vec![(4, became.clone())],
+            words: vec![(4, 20)],
         },
         ..east_walk()
     };
@@ -304,6 +313,11 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
     assert_eq!(h.base([3, 4, 0]).unwrap().owner, Some(5));
     let drawn = l.drawn();
     assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, 5)));
+    assert_eq!(*drawn.pictures, [(4, became)]);
+    let chest = |h: &Hover| h.base([6, 4, 0]).map(|t| (t.class, t.subclass, t.word));
+    assert_eq!(chest(&before), Some((101, 0, Some(0))));
+    assert_eq!(chest(&h), Some((54, 7, Some(20))));
+    assert_eq!(h.facts().words[4], Some(20));
 }
 
 #[test]

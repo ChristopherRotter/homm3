@@ -5,44 +5,24 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E24** (`docs/epics/E24-map-client.md`; log `E24-log.md`, design `E24-design.md`): **M1** to
-  **M4** closed and archived with their review lists (`E24-archive.md`; M4's accepted at M5 T0);
-  the crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its adapters and the
-  `h3-map-view` binary, since M5 T2a); 56 situations and every sequence and scripted game as
-  recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
-  needs"; the scripted ones need `h3` and `h3-server` built in the root's `target/debug`); the
-  66 golden player records play to their end. **M5 refined 2026-11-24 at T0** (hot seat on the
-  adventure map; M6 the hero's screens, M7 the town screen, M8 live play sketched): the user's
-  rules there bind every task, above all **the engine and the server the only authority** (no
-  rules table or map text read in play; the pictures from the map file until an ADR) and **the
-  shell on top** (`h3-map-client` this lane's adapters library, the shell's own crate the client
-  lane's). **T1** to **T7** done 2026-11-24 to 12-01, each cut at its start by the user (the
-  epic's M5 task line, the log's entries; design §5.22 to §5.39): the session, live input, the
-  boxes, the hand-over and clock, the battles in play, `Judgement Day` to day 8 by script
-  (`clients/map/games/judgement-day.txt`) and by hand under Xvfb (`h3play.py`,
-  `judgement-day.window.txt`, its replay the script's byte for byte).
-  **T8** (M5's closure, kept whole by the user; design §5.40): T7b's cover box fixed, six
-  reviewers' 50 findings fixed or stubbed by six fixers (2026-12-02; PR #1308 merged). **T8's
-  checkpoint** 2026-12-02: the kit on the user's machine (`clients/out/win/m5.cmd`,
-  `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`), the hand test's findings cut by
-  the user into T9a to T9c (the queue), the review list read (the log's "M5 T8's checkpoint").
-  The walk's error from the shell found and fixed there. **Next: T9a** (`MCL-STUB-18` lifted),
-  then T9b, T9c, a second hand test and M5 archived. Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
-  mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q88 (none blocks; MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes; MCL-Q83 asks the
-  server's record to keep a scripted computer a computer; MCL-Q82 narrowed at T8). Stubs: `MCL-STUB-1` (a random
-  artifact's picture), `-4` (no days without a town on a record, E10), `-5` (a computer's turn
-  ended at once, E31's increment 2), `-7` (an M6/M7 screen or window: its notice), `-8` (no
-  timed event's box in play), `-11` (the track's kept place at a battle's return, MCL-Q78),
-  `-12` (a draw against a player's side; a garrison's plain cut), `-13` (a computer attacking a
-  human, with `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards'
-  question not shown by the record player), `-16` (a hot seat's defended battle not shown by the
-  record player), `-17` (a bonus or primary-skill object's box), `-18` (a revealed random
-  object's picture), `-19` to `-21` (T8's stopgaps: a defender's level-up, a decision a battle
-  leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
-  at once: no rest), `-23` (the mouse-over's visited marks), `-24` (a walk not stopped by a key or a click, MCL-Q87).
-  Next ids **MCL-Q89**, **MCL-STUB-25**.
-- **Open pull requests** (2026-12-02): #1320, the walk's fix (`map-client/e24-m5-t8-checkpoint`; the
-  checkpoint's #1319 merged). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
-  `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
+  **M4** closed and archived (`E24-archive.md`); the crates `clients/crates/h3-map-view` (pure) and
+  `h3-map-client` (its adapters and the `h3-map-view` binary); 56 situations and every sequence and
+  scripted game as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which
+  captures a change needs"; the scripted ones need `h3` and `h3-server` in the root's
+  `target/debug`). **M5** (hot seat on the adventure map, refined 2026-11-24 at T0; the user's
+  rules there bind every task: **the engine and the server the only authority**, **the shell on
+  top**): T1 to T8 done (the epic's M5 task line; design §5.22 to §5.40); T8's checkpoint
+  2026-12-02 cut the hand test's findings into T9a to T9c. **T9a done** 2026-12-02 (design §5.41:
+  a reveal's random objects drawn as what they became, the fringe's too; `MCL-STUB-18` lifted).
+  **Next: T9b**, then T9c, one kit and a second hand test, M5 archived and the README's E24 row (a
+  `shared/` PR).
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88 (none blocks; MCL-Q87 the
+  walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q83 a scripted computer).
+  **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-17`, `-19` to
+  `-24`. Next ids **MCL-Q89**, **MCL-STUB-25**.
+- **Open pull requests** (2026-12-02): T9a's (`map-client/e24-m5-t9a`). The review branches
+  `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
+  branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
 - **From E17** (`clients/README.md`; ADR-0020, ADR-0024): the decoders, the compositor, the SDL 3 adapter, the string catalogue, the gate, the harness (the original under Wine, `h3mem.py`, `h3map.py`: the runbook `clients/capture/README.md`).
@@ -66,6 +46,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-02, E24 M5 T9a** (kept whole by the user, a monster's word folded in, the kit after
+  T9c). A reveal's random objects drawn as what they became (`Sighted::pictures`, `words`; the
+  painter loads the picture on demand). Under Xvfb the Royal Griffins on Blue's day 3 stayed the
+  placeholder: the engine shows the fringe's objects (ADV-FOG-005), so a reveal's own objects now
+  carry the pictures, owners and words. The window game whole: 16 views exact, the hash kept. The
+  VM restarted during the baseline (`master`'s CI stood for it).
+
 - **2026-12-02, E24 M5 T8's checkpoint.** The first kit never reached the user's checkout: built
   again from cc0f1f0 and put on the user's machine through the PC's shell (five parts written
   anew; part 3's duel map has no pictures: `m5-part3.cmd` on Judgement Day). Fixed: the shell's
@@ -81,11 +68,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   (`MCL-STUB-19` to `-23`, MCL-Q86; review branch `map-client/e24-m5-t8-review`). The PC's shell
   went early (the originals staged first); the session's server restarted once (F5 resumed).
   PR #1308. Next: the user's checkpoint with the kit.
-
-- **2026-12-01, E24 M5 T7b** (one session; kept whole by the user). The window cannot hire (the
-  recruit question an M7 notice): the user chose the game re-made with every dwelling's offer
-  declined (new day-8 battle lines). `play --by-hand` (a `--check` run's battles take the mouse),
-  `h3play.py` and `judgement-day.window.txt`: 16 views by hand, every frame read back exact, the
-  replay the script's byte for byte. Found and fixed: a path turning back beside its start
-  (`in_order`), a chest left drawn; placed: `MCL-STUB-17`, `-18`, a missing cover box for T8;
-  `SRV-STUB-3` seen. The PC needed only for the first minutes; the VM restarted once. PR #1293.

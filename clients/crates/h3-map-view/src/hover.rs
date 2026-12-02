@@ -786,6 +786,29 @@ impl Hover {
         }
     }
 
+    /// Object `object` drawn as the class `class` and subclass `subclass` now (E24 M5 T9a,
+    /// `MCL-STUB-18` lifted: a random object a reveal showed as what it became, a random monster
+    /// a monster of its creature): each tile that records it records it so (a random object's
+    /// tiles record it on top: its entrance, which no other object's shares). The classes it
+    /// becomes the game loads as they are (54, 79).
+    pub fn became(&mut self, object: usize, class: u32, subclass: u32) {
+        for tile in self.tiles.iter_mut().filter(|t| t.object == Some(object)) {
+            tile.class = class;
+            tile.subclass = subclass;
+        }
+    }
+
+    /// Object `object`'s word `word` now (E24 M5 T9a: a monster a reveal showed, its count's
+    /// first as the start's [`Facts::words`]), each tile that records it reading it.
+    pub fn word(&mut self, object: usize, word: u32) {
+        if let Some(w) = self.facts.words.get_mut(object) {
+            *w = Some(word);
+        }
+        for tile in self.tiles.iter_mut().filter(|t| t.object == Some(object)) {
+            tile.word = Some(word);
+        }
+    }
+
     /// Object `object`'s owner's colour as the view knows it now (E24 M5 T8, F3, R3-3: the live
     /// part's, a flag raised in the view since; a mine's too, whose owner the cursor does not read
     /// by its tile, [`Tile::owner`]); none unowned or past the map's objects.

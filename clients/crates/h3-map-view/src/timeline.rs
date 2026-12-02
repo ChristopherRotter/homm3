@@ -145,7 +145,7 @@ use crate::levels::{self, LevelArt};
 use crate::lists::{SLOTS, top_showing};
 use crate::live::{
     Arrow, Attacking, Boat, Buttons, Cast, Chosen, ChosenHero, ChosenTown, Covered, Date,
-    DateStatus, Facing, FoundStatus, HeroStatus, Kingdom, KingdomStatus, KingdomTown, Live,
+    DateStatus, Drawn, Facing, FoundStatus, HeroStatus, Kingdom, KingdomStatus, KingdomTown, Live,
     LiveBoat, Selected, Stack, Status, Summoned, Turn, TurnStatus,
 };
 use crate::minimap::{MinimapArt, divided};
@@ -1107,13 +1107,20 @@ pub struct Move {
 /// `crate::engine`'s `sighted`): the objects on the tiles it explored, which the view drew as the
 /// map file has them, as the engine's view tells them (`GameReveal`), laid over the map's when
 /// the reveal shows: those another player took or beat off the map, and the owners another
-/// player's flag gave.
+/// player's flag gave. Since E24 M5 T9a (`MCL-STUB-18` lifted) what a random object became (its
+/// picture, class and subclass, as a start's) and a monster's word (the mouse-over's hint).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Sighted {
     /// The objects gone, by their places in the map's order.
     pub gone: Vec<usize>,
     /// The objects whose owner the engine names, not the map's, each with its colour.
     pub owners: Vec<(usize, u8)>,
+    /// The random objects shown, each with what it became (E24 M5 T9a: a random monster its
+    /// creature's picture, a random resource its pile's).
+    pub pictures: Vec<(usize, Drawn)>,
+    /// The monsters shown, each with its word as the game holds it (E24 M5 T9a: the first count
+    /// of the view's size word, [`hover::Facts::words`]).
+    pub words: Vec<(usize, u32)>,
 }
 
 impl Sighted {
@@ -1121,6 +1128,8 @@ impl Sighted {
     pub fn add(&mut self, other: Self) {
         self.gone.extend(other.gone);
         self.owners.extend(other.owners);
+        self.pictures.extend(other.pictures);
+        self.words.extend(other.words);
     }
 }
 
@@ -1794,6 +1803,12 @@ pub struct Minimap {
 /// changed: the live part at 0's owners with these over them (each level's index built again).
 pub type Owners = Arc<Vec<(usize, u8)>>;
 
+/// The random objects a reveal showed since the sequence's 0 (E24 M5 T9a, `MCL-STUB-18` lifted:
+/// [`Sighted::pictures`]), each by its index in the map's order with what it became, in the
+/// order first shown: the live part at 0's pictures with these over them (each new picture
+/// loaded, each level's index built again).
+pub type Pictures = Arc<Vec<(usize, Drawn)>>;
+
 /// A draw of the view: its corner, the objects' frame steps and the palette steps since the
 /// sequence's 0 (the draw at 0 shows 0 of each: the still the live part at 0 gives), and the walk's
 /// part: the view's offset, the selected hero, its lifted picture and the path's arrows; the
@@ -1853,6 +1868,9 @@ pub struct Draw {
     /// The objects' owners changed since 0 as the view was last drawn (E24 M4 T2d1, design §5.6:
     /// the flags' colours; the minimap's are [`Minimap::owners`]).
     pub owners: Owners,
+    /// The random objects' pictures a reveal named since 0 (E24 M5 T9a: shown from the reveal's
+    /// draw, as the objects it shows gone).
+    pub pictures: Pictures,
     /// The selected hero off its tile and not lifted (E24 M4 T2d2, design §5.7: +0x1EC 0 after
     /// `hero_select` took it off its tile, +0x20C; a boarding's dissolve and step, a landing's
     /// step): drawn nowhere.
@@ -2671,6 +2689,7 @@ impl Loop {
                 revealed: 0,
                 attacking: None,
                 owners: Arc::new(Vec::new()),
+                pictures: Arc::new(Vec::new()),
                 hidden: false,
                 boats: Arc::new(start.boats.clone()),
                 walked: Arc::new(Vec::new()),
@@ -8037,11 +8056,27 @@ impl Loop {
     }
 
     /// What a reveal shows of the map's objects laid over the map's (E24 M5 T8, R2-10, [`Sighted`]):
-    /// the gone ones off the map, the owners' flags raised.
+    /// the gone ones off the map, the owners' flags raised; since E24 M5 T9a (`MCL-STUB-18`
+    /// lifted) the random ones drawn as what they became from the next draw, the mouse-over's
+    /// class with them, and the monsters' words the mouse-over's.
     fn sight(&mut self, sighted: &Sighted) {
         self.take_off(&sighted.gone);
         for &owned in &sighted.owners {
             self.raise(Some(owned));
+        }
+        // A view shows each object newly once (`crate::engine`'s `sighted`): none twice.
+        if !sighted.pictures.is_empty() {
+            let pictures = Arc::make_mut(&mut self.drawn.pictures);
+            pictures.extend(sighted.pictures.iter().cloned());
+        }
+        if let Some(hover) = &mut self.hover {
+            let hover = Arc::make_mut(hover);
+            for (object, drawn) in &sighted.pictures {
+                hover.became(*object, drawn.class, drawn.subclass);
+            }
+            for &(object, word) in &sighted.words {
+                hover.word(object, word);
+            }
         }
     }
 
@@ -8175,6 +8210,7 @@ impl Loop {
             revealed: self.drawn.revealed,
             attacking: self.drawn.attacking,
             owners: Arc::clone(&self.owners),
+            pictures: Arc::clone(&self.drawn.pictures),
             hidden: self.hidden,
             boats: if *self.drawn.boats == self.boats {
                 Arc::clone(&self.drawn.boats)
