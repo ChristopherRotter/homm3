@@ -276,8 +276,8 @@ epic   = "E16"
 # MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-12"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::record_finds"
-# reason = "A battle between two humans of a hot seat that ends without a beaten hero or a captured town (E24 M5 T6c, design section 5.34: a draw against a hero, both sides fled or surrendered) returns to the map with the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap) and of a captured town (flags, list, minimap) is built, no other ending of a fight against a player's side was recorded. Lifted with a recording of such an ending and its map's side, or another answer then"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Defender::after"
+# reason = "A battle against another player's hero (two humans of a hot seat, or a human's attack on a computer's hero) that ends in a draw (E24 M5 T6c, design section 5.34: both heroes removed) returns to the map with the attacker leaving and the defender still drawn as before the battle: the map's side of a beaten hero (the KILLFADE dissolve, then the lists and minimap; since E24 M5 T8, F5, on whatever object it stands, and a town's visitor before its town's capture) and of a captured town (flags, list, minimap) is built, a draw against a player's side was not recorded. Another player's garrison attacked is no find of its own either: its battle is a plain cut, after which only the walked hero's army changes (the engine's projection), the rest of the map as before the battle until the view's next start. Lifted with a recording of such a draw and of a garrison's battle and their map's side, or another answer then"
 # epic   = "E24"
 
 # MCL-STUB-13, a comment for the same reason; its marker `// stub: MCL-STUB-13` is in the code.

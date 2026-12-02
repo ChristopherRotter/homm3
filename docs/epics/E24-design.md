@@ -6419,3 +6419,34 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (`asked_on`, `placed`, `as_recorded`, `taken_by`), each pinned by a unit test (T7b's chest
   taken by the walk's own removal among them: `an_answer_s_facts_are_the_record_s`); a monster's
   price for gold is its gold's alone, saturating.
+- **F5, R5-1:** another player's hero beaten on an object's entrance (a mine's, a shrine's: a
+  hero stays there after its visit) was laid on that object, so no find told the battle (a plain
+  cut, the hero left drawn); a town's beaten visitor stayed drawn. The find is placed by the
+  battle's defending hero (`Battled::defender`, `BattleStarted`'s second; `paint::placed`) on no
+  object whatever it stands on, a town's visitor on its town; the side is the battle's
+  (`Defender::of`, `Defender::after`): a town taken is the town's, a town not taken with its
+  visitor beaten (a garrison hero behind it) the hero's. A town's beaten visitor dissolves before
+  the flag changes (`Loop::won`, `Then::Beaten`'s town; *provisional*: read, `adventure_battle`
+  0x4AE80F before `town_visit`, not recorded). In play and in the record player, a computer's
+  hero beaten by a human too. Tests
+  `a_battle_against_a_hero_is_placed_on_the_hero_whatever_its_tile`,
+  `the_side_a_fight_is_against_is_the_battle_s`,
+  `a_beaten_defender_on_an_object_s_entrance_leaves_and_the_object_stays`,
+  `a_town_s_beaten_visitor_leaves_before_the_town_is_taken`, `a_visit_s_battle_in_a_record`.
+- **F5, R5-2:** after a plain cut's battle (another player's garrison attacked) the walked hero's
+  army was the one from before the battle until the next view. The host gives the engine's
+  projected army with every battle (`Hosted::armies`), and the plain cut's return shows it
+  (`Loop::finish`, as a find's fight does at its return). Test
+  `a_live_walk_s_battle_with_no_find_is_asked_at_its_end`.
+- **F5, R5-3:** a guards' battle's rest waited for the last level-up whatever its kind, so a
+  hosted level followed by one taken at once (GAM-BAT-008: one offer or none) never laid the
+  rest out again (a mine's flag, a bank's reward, a pile's take lost until the next view). The
+  rest now waits only while a hosted level-up remains (`window::levels_hold`); a find's fight
+  (no rest of its own) waits the same for R3-1 (b) below. Test
+  `a_battle_s_rest_waits_for_a_hosted_level_up_alone`.
+- **F5, R3-1 (b)** (a stopgap; the dialog a stub proposed): a decision the engine holds open after
+  a battle's return, or after its winner's last hosted level-up, that no box of the view asks (an
+  event's reward's army dialog after its guards' battle) left every walk and End Turn refused.
+  The window closes it with its notice's closing answer (`notice::closing`, the engine's default)
+  through the session, a line in play's report (`window::close_unasked`). Test
+  `a_decision_a_battle_left_open_unasked_is_closed_by_its_default`.
