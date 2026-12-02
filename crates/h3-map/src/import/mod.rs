@@ -8,6 +8,7 @@
 //! (E09 T7a1).
 
 pub(crate) mod codes;
+mod conditions;
 mod town;
 
 use std::collections::BTreeMap;
@@ -161,6 +162,18 @@ pub enum ImportError {
     /// `E08-garrisons-bonuses.md` §2, §9.2), so it is refused for good, unlike a placed hero's
     /// ([`Unsupported::RandomStack`]); none of the shipped maps has one.
     RandomStack(usize),
+    /// The victory condition names a town by a tile that is no town's entrance: goals 3, 6 and
+    /// 10, and 4 but for any town (GAM-VIC-001, E10 T10a1; increment 2's design note §23,
+    /// *agent's call*: the original crashes on goal 6 and never meets 3 or 10 then); none of the
+    /// shipped maps has one.
+    VictoryTown,
+    /// The victory condition's count (goal 1) or amount (goal 2) is negative: the file's `i32`,
+    /// which the original reads as a `u32` that is never reached (GAM-VIC-001, E10 T10a1); none of
+    /// the shipped maps has one.
+    VictoryAmount,
+    /// The loss condition names a town by a tile that is no town's entrance (loss 0; GAM-VIC-001,
+    /// E10 T10a1: the original crashes); none of the shipped maps has one.
+    LossTown,
 }
 
 impl fmt::Display for ImportError {
@@ -226,6 +239,11 @@ impl fmt::Display for ImportError {
             Self::RandomStack(object) => {
                 write!(f, "garrison {object} has a random stack")
             }
+            Self::VictoryTown => write!(f, "the victory condition's town is no town's entrance"),
+            Self::VictoryAmount => {
+                write!(f, "the victory condition's count or amount is negative")
+            }
+            Self::LossTown => write!(f, "the loss condition's town is no town's entrance"),
         }
     }
 }
@@ -240,15 +258,17 @@ impl From<Unsupported> for ImportError {
 
 /// Imports a raw map with the game's rules into a game setup: the players in colour order with
 /// their starts, the static map ([`import_map`]), the towns, the heroes placed on it (a random
-/// hero without its type, E09 T7a1), the hero pool's inputs and, since E09 T26a2, whether the map
-/// is RoE's (`GameSetup::roe`, TWN-GRO-002).
+/// hero without its type, E09 T7a1), the hero pool's inputs, since E09 T26a2 whether the map is
+/// RoE's (`GameSetup::roe`, TWN-GRO-002) and since E10 T10a1 the scenario's victory and loss
+/// with their tiles resolved (`GameSetup::victory`, `loss`, GAM-VIC-001).
 ///
 /// # Errors
 ///
 /// The first [`ImportError`] found: the static map, its first object with guards or reward
 /// creatures it cannot represent (or, since E08 T83a, an ownable object entered from water; since
 /// E08 T97b1 not a dwelling), the players' main towns (E09 T7a1), the towns in the map's order, then the hero objects in the
-/// map's order, the banned sets, the timed events and the pool's inputs.
+/// map's order, the banned sets, the timed events, the pool's inputs and (E10 T10a1) the victory
+/// and loss conditions.
 pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportError> {
     let (mut players, colours) = players(map);
     let (static_map, unsupported) = static_layer(map, rules, &colours)?;
@@ -318,6 +338,13 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
     let events = timed_events(map, rules, &colours)?;
     let (allowed_heroes, hero_masks) = town::pool(map, rules)?;
     let custom_types = custom_types(map, rules)?;
+    let places = conditions::Places {
+        towns: &towns,
+        heroes: &heroes,
+        objects: &static_map.objects,
+    };
+    let victory = conditions::victory(map, rules, &places)?;
+    let loss = conditions::loss(map, &places)?;
     Ok(GameSetup {
         players,
         difficulty: DEFAULT_DIFFICULTY,
@@ -335,6 +362,8 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         custom_types,
         // rule: TWN-GRO-002
         roe: map.header.version == Version::RoE,
+        victory,
+        loss,
     })
 }
 

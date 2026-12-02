@@ -44,7 +44,7 @@ pub(super) fn town_template(class: u32, subclass: u32) -> crate::model::Template
 }
 
 /// A town's body owned by `owner` (`0xFF` neutral), standard without a Fort, no alignment.
-fn town_body(owner: u8) -> Body {
+pub(super) fn town_body(owner: u8) -> Body {
     Body::Town(Box::new(TownBody {
         owner,
         alignment: 0xFF,
@@ -53,7 +53,7 @@ fn town_body(owner: u8) -> Body {
 }
 
 /// A hero's body of `owner` and type code `hero_type`, its sex the type's.
-fn hero_body(owner: u8, hero_type: u8) -> Body {
+pub(super) fn hero_body(owner: u8, hero_type: u8) -> Body {
     Body::Hero(Box::new(HeroBody {
         owner,
         hero_type,
@@ -66,7 +66,7 @@ fn hero_body(owner: u8, hero_type: u8) -> Body {
 /// (class 98), 1 a random town (77), 2 a hero (34), 3 a random hero (70), 4 a prison (62), each
 /// hero visited one column left of its anchor; a red Castle anchored at (6, 4), its entrance
 /// (4, 4).
-fn town_map(v: Version) -> RawMap {
+pub(super) fn town_map(v: Version) -> RawMap {
     let mut m = sample(v);
     m.header.size = 8;
     m.terrain.size = 8;

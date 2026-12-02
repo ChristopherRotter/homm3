@@ -100,7 +100,11 @@ pub use parse::parse;
 /// refused, `Unsupported::PrisonerOnWater`) and the Market of Time (class 50) typed.
 /// v30 (E10 T3a, E10 design note §1): each player's team from the map's teams, else its own
 /// (`PlayerSetup::team`, GAM-TEM-001).
-pub const MAP_IMPORT_VERSION: u32 = 30;
+/// v31 (E10 T10a1, increment 2's design note §23): the scenario's victory and loss into the setup
+/// (`GameSetup::victory`, `loss`, GAM-VIC-001): a town by its entrance (a tile naming none
+/// refused), a hero by the placed hero on its tile, a monster by the wandering monster anchored
+/// on it (either `None` when the tile names none), a negative count or amount refused.
+pub const MAP_IMPORT_VERSION: u32 = 31;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

@@ -1841,3 +1841,29 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E10 decision 15 (D-83: a removed player's colour goes to the computer player; the engine's half SystemCommand::HandOver); E10-design.md section 14 (NotHuman: agent's call)"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-001"
+title    = "The scenario's victory and loss come from the map, their objects resolved"
+context  = "game"
+status   = "implemented"
+summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal, from E10 T10a2). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). The settling (the standard flag, the drops, the victory artifact out of the draws, the hero's record) is E10 T10a2's. E10 T10a1 (`h3_map::import` `conditions.rs`, map import v31; `h3_game::conditions::check`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md sections 1.1 and 1.2; docs/exe/map.toml): map_conditions_read 0x4C3200 reads the flags and each code's fields (a town's, hero's or monster's tile, the Grail's tile with 0xFF bytes as -1 for any town); victory_standard_set 0x4BF780 with 1 finds goal 5's hero by its map tile (kept by type), goal 7's monster by its entrance tile, goal 6's and loss 0's town by the towns' entrances (a missing town read through address 1, a crash), loss 1's hero by its tile"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "the 160 shipped maps (survey E10-conditions.md section 2, h3_map::read): victory standard 108, special 52 (by code 5, 2, 1, 1, 7, 5, 14, 7, 5, 4, 1); loss standard 141, the time 15, a town 2, a hero 2; a town named by its entrance, a hero by the tile it stands on (Wings of War's after its move onto the entrance, Thousand Islands' a random hero), a monster by its anchor"
+  retrieved  = "2026-12-02"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp readVictoryLossConditions: the same codes and fields, each tile resolved to an object once at the load (survey E10-conditions.md section 6)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
