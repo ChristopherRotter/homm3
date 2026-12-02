@@ -254,8 +254,11 @@ dumps after step 2 are `rmg1-2.cells` in each case's clock folder (`h3rmg.read_c
   unwritten town-type bytes (RMG-QUIRK-1) and step 15's read past the cells (RMG-QUIRK-2) are
   modelled on a fresh start's first map here, `fixed` zeroing them; the cell bits
   `rmg_map_cell_reset` leaves are not a quirk (the port zeroes them). Step 2's bytes are measured
-  (T3a, above; the model's form at increment 3's checkpoint, T3d); step 15's cell past the array
-  is not logged yet (increment 6).
+  (T3a, above; the model's form at increment 3's checkpoint, T3d). Step 15's cell past the array
+  is logged since T6d1 (`rmg1.memory`'s `past 15 48 <hex>`: the 0x30 bytes past the cell array at
+  step 15's first call): zero on the 10 L and XL cases, a heap header from +0xC to +0x1F on the
+  15 S and M ones (its byte +0x10 the size's), +0x24 and +0x28, the words the delta-site test
+  reads, zero in all 25: land 0 without an entrance, the port's model (`rivers.rs`' `PAST`).
 - **A first map varied** in T1c2's sandbox (2026-11-24: `m2-4p` another map, 113 282 bytes, in
   the corpus, as kept alone) and in T2c's (2026-11-25: the same map in the corpus and alone, step
   2's draws of 0x532A5B differing): the sandbox's environment, whose size moves the water zones'

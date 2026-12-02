@@ -1293,3 +1293,46 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   job 49.0 minutes (`master`'s 50.7), `h3_map` 1 304.5 s (1 102.5 s on `master`: runner variance).
 - **Decision 29** (the user): T6d cut after step 15, into T6d1 (step 15 and the two measurements)
   and T6d2 (the teams' draw, the flags and the re-hash, the increment's exit).
+
+## T6d1 — step 15, the rivers (2026-12-02)
+
+- **Sandbox:** a new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`;
+  58 sums checked). The setup's baseline ran the light gates (CI's fingerprint on `master`'s
+  code). The harness first: `xdd.c` section 10 logs the 0x30 bytes just past the generator's
+  cells at step 15's first call (`rmg1.memory`'s `past 15 <n> <hex>`, `readable`-guarded), the
+  cell RMG-QUIRK-2's bound reads. One oracle run, `corpus --phases` (no ballast needed: the free
+  bytes 0.96 GiB modulo 4 GiB): 25 of 25 as `kept.txt` and `phases.txt`; the past bytes all zero
+  on the 10 L and XL cases (their cell arrays are blocks of their own), a heap header from +0xC to
+  +0x1F on the 15 S and M ones (`37310000 4?007500 00000000 FFFFFFFF FFFF0000`, the `?` 3, 4, 6, 9
+  by size and levels). One worker on `rmg/e14-t6d1`.
+- **The worker** (`rivers.rs`, `rivers/tests.rs`; RMG-RDR-005 to -009): step 15 as read, **equal
+  on 25 of 25 at the first run** (15 cases draw in it, 53 to 224 410 draws; 15 deltas placed;
+  the brief's "17" counted the `generated`, `write` and `end` lines). The floods' queue a heap on
+  (cost, order queued), checked against a literal copy of the original's sorted vectors on 300
+  random maps; stale entries expanded with their draws as the original does. Step 15 0.16 s of
+  a debug corpus pass (step 14 0.82 s in the same pass). `GenerateError::Rivers(RiverFault)`;
+  the delta-site test reads a cell's land (+0x24) and entrance bit (+0x28 bit 22), not its
+  objects: the model's cell past the array is `PAST = [0, 0]` (both words zero on all 25).
+  RMG-QUIRK-2 measured: past reads 21 on the corpus and 158 in 200 port-only runs, none deciding;
+  next-row reads 2 769 and 26 465, deciding no site on the corpus and 4 in 3 port-only runs (an
+  extra direction bit on border cells, draws and rivers unchanged); behind `RiverInput::
+  delta_bound` (true until T6d2's flag). RMG-QUIRK-21's fourth item: off, a course refuses a cell
+  holding an object unless it carries the course's target bit (a source's cell lies under its
+  lake or mountain), the wheel's own seeds untested. The two corpus tests renamed `…_to_step_15`,
+  the `s1-2p` stop test 0 to 15. 12 tests; the scoped verify passed every step (coverage 457 s,
+  `rivers.rs` 100 %). Survey corrections: the delta-site test reads the entrance bit, not the
+  objects; the lower course's three seeds are taken third, second, first; the delta-site refusal
+  comes after the draw and refuses moving away from the water (a site is entered from inland or
+  its sides); stale queue entries draw too.
+- **The measurements** (`faithful`, the corpus and 200 port-only runs; the numbers in the
+  ledger): the dry flood (upper courses never dry; lower 8 of 65 and 70 of 580, the bit on the
+  last cell in 0 and 5: 4 a seed on an earlier river, 1 a refused cell, the original's walk
+  before the cells, a crash; e.g. XL, two levels, 1 human and 7 computers, no water, seed
+  84 677 005); the river marks (0 of 2 080 and 4 of 16 399 river cells typed without a picture,
+  no effect measured). Not classified, noted: deltas placed with no placement test, some
+  anchored off the map (passable decorations; increment 7's writer, `TRAPS.md`); rivers start
+  under the Water Wheel (RMG-QUIRK-21's fourth item); the floods' 16-bit cost never capped.
+- **Decision 30** (the user, one by one): the dry flood joins RMG-QUIRK-4; the river marks join
+  RMG-QUIRK-21 as its seventh item (the runner: `strict-fixed`'s `Brush::visit` marks every river
+  cell it visits, `the_river_view_marks_its_surroundings` both ways); the left-border delta's
+  stroke under RMG-QUIRK-2, a typed error in `faithful`.

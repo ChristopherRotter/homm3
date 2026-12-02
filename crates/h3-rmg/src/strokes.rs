@@ -118,10 +118,6 @@ pub(crate) enum Layer {
     /// Rivers (step 15; `rmg_river_view_*` 0x5324E0 to 0x532860): the type in +0x24 bits 14-17,
     /// the picture in +0x24 bits 18-25, the flips in +0x28 bits 17 (left-right) and 18; bit 29
     /// with a type, and slot 1 marks the river's surroundings ([`Layer::write`]).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "step 15 paints rivers (E14 T6d)")
-    )]
     River,
 }
 
@@ -199,20 +195,27 @@ impl Layer {
                     | (tb << 18)
                     | (u32::from(r.kind != 0) << 29);
                 if r.kind != 0 {
-                    let (width, height, _) = cells.size();
-                    for v in (y - 1).max(0)..(y + 2).min(height) {
-                        for u in (x - 1).max(0)..(x + 2).min(width) {
-                            cells.clamped_mut(u, v, z).tile_data |= RIVER_BAND;
-                        }
-                    }
-                    for v in (y - 2).max(0)..(y + 3).min(height) {
-                        for u in (x - 2).max(0)..(x + 3).min(width) {
-                            let c = cells.clamped_mut(u, v, z);
-                            if c.tile & (0xF << 14) == 0 {
-                                c.tile_data &= !RIVER_END;
-                            }
-                        }
-                    }
+                    Self::mark(cells, [x, y, z]);
+                }
+            }
+        }
+    }
+
+    /// The river view's marks around a river cell (slot 1's, [`Layer::write`]): bit 31 on its
+    /// 3 × 3 and bit 30 cleared on its 5 × 5's cells without a river type, both clipped to the
+    /// level, the cell itself included.
+    fn mark(cells: &mut Cells, [x, y, z]: [i32; 3]) {
+        let (width, height, _) = cells.size();
+        for v in (y - 1).max(0)..(y + 2).min(height) {
+            for u in (x - 1).max(0)..(x + 2).min(width) {
+                cells.clamped_mut(u, v, z).tile_data |= RIVER_BAND;
+            }
+        }
+        for v in (y - 2).max(0)..(y + 3).min(height) {
+            for u in (x - 2).max(0)..(x + 3).min(width) {
+                let c = cells.clamped_mut(u, v, z);
+                if c.tile & (0xF << 14) == 0 {
+                    c.tile_data &= !RIVER_END;
                 }
             }
         }
@@ -335,8 +338,10 @@ pub(crate) struct Stroke {
     z: i32,
     kind: i32,
     at: [i32; 2],
-    /// `quirk.rmg.cosmetic` (RMG-QUIRK-21's third item): `road_river_rect_clear`'s right column
-    /// one row short on the map's second-last row as read; off, the whole column.
+    /// `quirk.rmg.cosmetic` (RMG-QUIRK-21's third and seventh items): `road_river_rect_clear`'s
+    /// right column one row short on the map's second-last row, and a river cell marked only
+    /// with a picture written, as read; off, the whole column, and every river cell visited
+    /// marked.
     cosmetic: bool,
     fault: Option<StrokeFault>,
 }
@@ -463,6 +468,12 @@ impl<T: Trace> Brush<'_, '_, T> {
         }
         let [x, y] = at;
         self.layer.write_kind(self.cells, [x, y, self.z], self.kind);
+        // As read (`cosmetic`) only slot 1 marks, so a cell whose stored picture already fits
+        // gets no marks of its own; off, every river cell visited is marked (RMG-QUIRK-21's
+        // seventh item, E14 decision 30).
+        if self.layer == Layer::River && !self.cosmetic {
+            Layer::mark(self.cells, [x, y, self.z]);
+        }
         self.fit(at);
         let same = self.same(at, self.kind);
         for (k, [dx, dy]) in RING.iter().enumerate() {

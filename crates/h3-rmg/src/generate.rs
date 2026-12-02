@@ -8,8 +8,8 @@
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
 //! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
 //! since T5e); step 11, the underground's rock, step 12, the shores, and step 13, the obstacles,
-//! since T6b; step 14, the roads, since T6c; step 15 comes with increment 6, the writer's
-//! content with 7.
+//! since T6b; step 14, the roads, since T6c; step 15, the rivers, since T6d1; the writer's
+//! content comes with increment 7, the teams' draw with T6d2.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -41,6 +41,7 @@ use crate::partition::{
     MemoryZone, Partition, PartitionFault, PartitionInput, ZoneMemory, partition,
 };
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
 use crate::settings::{COLOURS, Settings, SettingsError, Water};
@@ -191,6 +192,9 @@ pub enum GenerateError {
     /// Step 14 met what the original reads or writes outside its arrays at (RMG-QUIRK-4): no
     /// road target, a point off the map, a road painter's fault.
     Roads(RoadFault),
+    /// Step 15 met what the original reads or writes outside its arrays at (RMG-QUIRK-4): a
+    /// point off the map, a river painter's fault.
+    Rivers(RiverFault),
     /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
     Stopped {
         /// The last step that ended.
@@ -238,13 +242,14 @@ impl fmt::Display for GenerateError {
                 write!(f, "step 7, junction zone generator {zone}: {fault:?}")
             }
             Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
+            Self::Rivers(fault) => write!(f, "step 15, the rivers: {fault:?}"),
             Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 14 make (stub RMG-STUB-1: step 15
-/// comes with increment 6, the writer's content with 7).
+/// A generated map: what the frame and steps 1 to 15 make (stub RMG-STUB-1: the teams' draw comes
+/// with E14 T6d2, the writer's content with increment 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -348,7 +353,9 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// the land beside water marked a shore (`rmg_map_shores_mark` 0x531310); step 13, the obstacles
 /// grown from the cells marked for them, then every cell left passable kept free
 /// (`rmg_obstacles_fill` 0x537970); step 14, the roads (`rmg_roads_lay` 0x548290: the road type
-/// drawn, every pair of road targets joined along a least-cost flood).
+/// drawn, every pair of road targets joined along a least-cost flood); step 15, the rivers
+/// (`rmg_rivers_lay` 0x549870: the sources and ends marked, then per Water Wheel a course up to
+/// a source and one down to the sea or the border, RMG-QUIRK-2's bound as read).
 ///
 /// # Errors
 ///
@@ -358,7 +365,8 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
 /// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
-/// step 11's terrain painter's faults, step 13's object faults, step 14's faults.
+/// step 11's terrain painter's faults, step 13's object faults, step 14's faults, step 15's
+/// faults and object faults.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -736,6 +744,26 @@ pub fn generate<T: Trace>(
         .and_then(|()| {
             stream.end(
                 14,
+                StepState {
+                    cells: &cells,
+                    zones: &zones,
+                    objects: objects.placed(),
+                },
+            )?;
+            rivers(
+                &mut stream,
+                &RiverInput {
+                    // RMG-QUIRK-2 as read until E14 T6d2 registers its flag.
+                    delta_bound: true,
+                    cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                },
+                &mut objects,
+                &mut cells,
+            )
+        })
+        .and_then(|()| {
+            stream.end(
+                15,
                 StepState {
                     cells: &cells,
                     zones: &zones,
