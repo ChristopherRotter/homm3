@@ -1133,3 +1133,81 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
   packs' tables runs steps 8 to 10 in both profiles; (e) the pile ring read (T5a).
 - **The user** (decision 24): increment 5 closed; RMG-QUIRK-1's form final (the model's own
   bytes); RMG-QUIRK-15's fixed side the pile not placed; increment 6 refined in a later session.
+
+## Increment 6's refinement (2026-12-01, decision 25)
+
+- **Sandbox:** a new chat; staged from the PC the oracle's set (67 files: the 58 of
+  `sync/staged-sums-2026-11-25.txt`, all equal, SoD's three tables, `games/` (3), Complete's two
+  generated maps, the sums file) and ERA's `CHANGELOG.md`; the PC's repo folder 16 commits behind
+  GitHub; #1291 (T5e) had merged.
+- **The proposal** (from survey §3.2.11, §3.2.12, §3.2.14, §3.2.15, the ledger, `map.toml`'s sizes
+  and `phases.txt`'s draws per step): steps 11 to 13 about 6.4 kB of code (11 of the 25 cases run
+  step 11, all 25 step 13, 142 to 3 940 draws), the painter and step 14 about 6.7 kB (115 to
+  2 998 draws), step 15 and the teams about 5 kB (step 15 draws in 17 cases, up to 224 410 in
+  `xl1-4p-seed1`; the `write` phase 4 to 8 in the 7 team cases). Each task ends at a step the
+  phase oracle dumps. The depth grid reads the prototypes' passable and visible masks only
+  (`map.toml`), no graphics: nothing to harvest from the pictures.
+- **The user's answers:** four tasks, T6a to T6d, as proposed; this session the cut, T6a and T6b;
+  E18's audit rows in passing, the rest at increment 7. The flags at T6d's one re-hash, as
+  decision 21's pattern.
+
+## T6a — the depth grid, the river strokes, bit 27 on walled water, the gates (2026-12-01)
+
+- **Worker 1** (code reading only, `scripts/exe.py`): `rmg_prototype_depth_grid` 0x532E40 read whole
+  (per footprint column leftward, rows upward: a running value from the passable mask, reset by a
+  passable cell to the left neighbour's depth when that one is blocked; stored for the visible
+  cells; the overlay byte +0x28 starts it at 0 and keeps it), `rmg_obstacle_score` 0x536BC0 whole
+  (the depths compared only where a visible passable cell of the candidate lies on another object's
+  blocked cell; both orders on one object: −5000; **the Overlap column never read**, 0x536D34), the
+  river courses' paint-back (`rmg_river_to_source` 0x548500, `rmg_river_to_mouth` 0x548DF0, the
+  river view's set 0x532520: one painter per course after its flood's draws, one stroke, the delta's
+  extra cell; every river cell bit 31, so a later lower course never ends on an earlier river;
+  **a dry flood paints from a refused end**, 0x54887A, 0x5492A7). Survey §2.1, §2.3, §2.4, §2.5,
+  §2.7.4, §3.2 (OBS-006, RDR-008, RDR-010, §3.2.15) and `map.toml` (0x532E40 read; three new sites);
+  `structs.toml`'s three stale fields corrected.
+- **The deferred candidate** (decision 19): step 13's score reads bit 27, so a rock's or reef's
+  blocking cell (`rand_trn.txt` rows 147, 161 allow water) may stand on the sea ring a wall took the
+  bit from; the step's last pass gives it back to a cell left uncovered. Steps 11 (level 1 only) and
+  12 do not read it.
+- **The wog lane's check:** SoD's gates draw one prototype for both ends and test neither end's land;
+  never with SoD's one gate line; the port as SoD (`plan/connect.rs` `by_gate`); the answer in the wog
+  lane's inbox.
+- **The user's classes** (decision 26): the Overlap values are RMG-QUIRK-21's sixth item; the bit-27
+  ring measured in T6b; the dry flood measured at T6d; four harmless.
+
+## T6b — steps 11 to 13: the rock underground, the shores, the obstacles (2026-12-01)
+
+- **Sandbox:** the VM restarted twice in the session (the setup's baseline lost after its tests had
+  passed, before coverage; CI's `master` stands for it, red only on `h3-sim`'s
+  `the_env_plays_the_town_map_to_its_end_of_days`, in the ai and battle lanes' inboxes). One oracle
+  run, `corpus --phases`, in two parts (the VM cut the first after 16 cases; the other 9 with
+  `--only`): 25 of 25 as `phases.txt`, the whole logs and dumps kept for the workers. The main
+  clone switched to the branch after T6a (one target dir: the disk).
+- **Worker 2** (`rock.rs`; RMG-TER-004, RMG-OBS-003): step 11 (`rmg_underground_rock_paint`
+  0x5439E0, two levels only) paints the underground's cells left for obstacles (free, not kept free,
+  no entrance, not rock) rock, one rectangle a cell, then per level-1 zone generator its rock cells
+  kept free or under an object its terrain, the painter flushed to the first such zone's terrain at
+  once; each cell tested on the map as painted so far. Step 12 (`rmg_map_shores_mark` 0x531310)
+  marks land beside water (bit 21). Equal at the first run: the 8 two-level cases' step 11 (2 892 to
+  45 701 draws), every case's step 12 dump. Survey §1.5's row and §2.4 corrected (the test is free,
+  not kept free, no entrance, not rock; the first level-1 zone's flush). `h3-pack-rmg`'s tests 230 s
+  before, 244 s after.
+- **Worker 3** (`obstacles.rs`; RMG-OBS-004 to -007): step 13 whole (`rmg_obstacles_fill` 0x537970,
+  `rmg_obstacle_fill_from` 0x5373A0, `rmg_obstacle_score` 0x536BC0, the depth grid 0x532E40, the
+  weight draw 0x5376AA); the 45 types a const table at 0x6408EC; each prototype's row and depth grid
+  computed up front. **Equal on 25 of 25 at the first run** (142 to 3 940 draws). A first straight
+  port cost 55 s per debug corpus pass; three exact shortcuts (the score's −5000 refusals and the
+  lands summed before its flags; prototypes whose +0x14 refuses the popped cell's land dropped; the
+  flags as bit sets, pass 2 over the flagged cells only) brought it to 15.8 s: `h3-pack-rmg`'s tests
+  238 s before, 302 s after. RMG-QUIRK-21's sixth item: off, the store at 0x536D34 skipped (a
+  blocking cell keeps flags 2 and 4: its Overlap value, its depth compared;
+  `the_overlap_column_is_read_only_with_the_cosmetic_flag_off`). Survey corrections: with no bit-26
+  cell the final pass does not run; the final pass makes cells kept free (27 set, 26 cleared); the
+  format tests refuse nothing (`rmg_objects_read` filtered the types before); the start cell and a
+  pending guard's keep bit 26; anchors may lie right of or below the map (tens a case, the oracle's
+  too: increment 7's writer, `TRAPS.md`).
+- **The bit-27 sea ring measured** (decision 26): the corpus 161 of 34 209 obstacles in 9 cases on
+  250 of 3 751 ring cells, 3 seas split (`m2-4p` 1 799 cells into 1 613, 169 and 2); 98 port-only
+  runs 9 seas split in 7 runs, 3 cutting off 10 cells or more. **The user:** RMG-QUIRK-31,
+  fix-optional, its own flag at T6d (decision 27).
+

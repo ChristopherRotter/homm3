@@ -1811,7 +1811,7 @@ id       = "GAM-END-007"
 title    = "After the end every command is refused"
 context  = "game"
 status   = "implemented"
-summary  = "The check that ends the game sets its result (public: `GameObservation::result`), ends every running turn without `TurnEnded`, drops every open decision and held rest (a level-up, the capture's town: the original shows no town screen after a capture's check), then tells `GameOver { result }` to every player; the command that ended it keeps its events up to the check. From then every command and system command is refused (`GameCommandError::GameOver`, checked first, nothing changed), `legal_commands` is empty for every actor, the game waits for nobody (`waiting_for` none), no turn, day or count-down advances, and `events_today` is empty. E10 T4 (`end`, `is_over`)."
+summary  = "The check that ends the game sets its result (public: `GameObservation::result`), ends every running turn without `TurnEnded`, drops every open decision and held rest (a level-up, the capture's town: the original shows no town screen after a capture's check); `apply` then tells `GameOver { result }` to every player as the last event of the command that ended it (E10 decision 31, T7: after its tells, an `EndTurn` whose turn start's check ended the game too); that command keeps its events up to the check. From then every command and system command is refused (`GameCommandError::GameOver`, checked first, nothing changed), `legal_commands` is empty for every actor, the game waits for nobody (`waiting_for` none), no turn, day or count-down advances, and `events_today` is empty. E10 T4 (`end`, `is_over`)."
 numeric  = "integer"
 
   [[rule.source]]

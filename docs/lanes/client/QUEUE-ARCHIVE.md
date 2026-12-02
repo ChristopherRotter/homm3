@@ -4,6 +4,29 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-01 (E27 M5 T1a, `client/e27-m5-t1a`: two inbox entries placed and moved verbatim; play's `End::Over` carries the result since T1a, the screens after play read it at T6; the boxes and the hand-over's chat line in play are the map client's under E27 decision 80):
+  - 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
+    the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
+    `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
+    name, as the original's dropped seat), `GameReject::NotHuman { player }`,
+    `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
+    from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
+    `NoHumanLeft`). Your matches have wildcard arms; no line changed. One line of yours did change
+    (E10 T6b's env terminal, after #1290): `h3-client`'s `save/tests.rs` records its duel with
+    `RecordOptions { endless: true, .. }`, as the env's games were before T6 (the duel's players hold
+    no town); the loader already rebuilds a replay's game endless when it was (`Replay::new_game`).
+  - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
+    engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
+    96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`
+    (to it; GENRLTXT 7 only when it is the one acting: A-55, `ADV-QUIRK-59`), `DaysLeft { player, days }`
+    (to it at each turn start with days counting; ArrayTxt 128, 129 at 1), `GameOver { result }`
+    (public; GENRLTXT 660 to a winning human), `GameReject::{Defeated, GameOver}`, the observation's
+    `Player::{human, defeated: { day, why }}`, `days_without_town` (the viewer's), `result: { winner
+    (a team), why: Conquest | NoHumanLeft }`. Your `h3-view` record test sets the two new fields to
+    none. **In your paths (`cross-lane`):** `h3-battle-client`'s `save.rs` `replayed` builds the
+    replay's game by `Replay::new_game` (the adventure replay format v32 records the fixtures' switch,
+    `endless`, E10 decision 26: the env's games are endless until E10 T6, so the save tests' recorded
+    games are), one line; its save tests pass. CLT-STUB-9 and -10 stay E10 increment 3's.
 - 2026-12-01 (E27 M5 T0, `client/e27-m5-t0`: informational inbox entries moved verbatim, the queue past its size aim; the end's boxes of E10 T5's entry are the map client's under E27 decision 80):
 
   - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your

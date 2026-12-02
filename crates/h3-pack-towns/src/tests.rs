@@ -1,7 +1,7 @@
 //! Tests of the town pack format (E09 T5a1), on the synthetic packs' files (E09 T5b2a).
 
 use h3_content::FactionId;
-use h3_towns::{Building, BuildingId, BuildingSet, Horde, TownRecord};
+use h3_towns::{Building, BuildingId, BuildingSet, Horde, PrimarySkill, TownRecord, VisitPrimary};
 
 use super::*;
 
@@ -399,6 +399,88 @@ fn the_trades_parse() {
 }
 
 #[test]
+fn the_hero_buildings_parse() {
+    // covers: TWN-HBL-001
+    // E09 T66: the Pond's parameters, increment 7's roles, the original ids.
+    let part = compiled();
+    let core = core(&[h3_pack::SYNTHETIC_CORE, h3_pack::SYNTHETIC_EXT_CORE]);
+    let params = part.params().unwrap();
+    let resource = |k: &str| {
+        let index = core.resources().iter().position(|r| r.key.as_str() == k);
+        index.and_then(h3_content::ResourceId::from_index).unwrap()
+    };
+    let (coin, shard) = (resource("synthetic:coin"), resource("synthetic:shard"));
+    assert_eq!(params.pond_resources, [shard, coin]);
+    assert_eq!(params.pond_amount, [2, 3]);
+    let record = vale(&part);
+    let roles = |k: &str| building(record, k).roles;
+    assert_eq!(
+        roles("wall_of_lore").visit_primary,
+        Some(VisitPrimary {
+            skill: PrimarySkill::Power,
+            amount: 2
+        })
+    );
+    assert!(roles("stables").stables && roles("lighthouse").lighthouse && roles("pond").pond);
+    assert_eq!(
+        (roles("treasury").treasury, roles("cover").cover),
+        (Some(20), Some(12))
+    );
+    assert_eq!(
+        (roles("amplifier").necromancy, roles("grail").necromancy),
+        (Some(1500), Some(500))
+    );
+    let only = |role: fn(&BuildingRoles) -> bool| {
+        record.buildings.iter().filter(|b| role(&b.roles)).count()
+    };
+    let counts = [
+        only(BuildingRoles::visited_once),
+        only(|r| r.stables),
+        only(|r| r.lighthouse),
+        only(|r| r.treasury.is_some()),
+        only(|r| r.pond),
+        only(|r| r.cover.is_some()),
+        only(|r| r.necromancy.is_some()),
+    ];
+    assert_eq!(counts, [1, 1, 1, 1, 1, 1, 2]);
+    // The original ids: the 23 that mirror the original's, the others none.
+    let ids = record.buildings.iter().filter_map(|b| b.original_id);
+    assert_eq!(ids.count(), 23);
+    assert_eq!(building(record, "village_hall").original_id, Some(10));
+    assert_eq!(building(record, "stables").original_id, None);
+    assert_eq!(
+        record.building_by_original_id(23),
+        record.building_by_key("wall_of_lore")
+    );
+    // Every skill's word, and the experience.
+    for (word, skill) in [
+        ("attack", PrimarySkill::Attack),
+        ("defense", PrimarySkill::Defense),
+        ("knowledge", PrimarySkill::Knowledge),
+    ] {
+        let text = VALE.replace("skill = \"power\"", &format!("skill = \"{word}\""));
+        let pack = parse(&text).unwrap();
+        let wall = pack.towns[0]
+            .buildings
+            .iter()
+            .find(|b| b.key == "wall_of_lore");
+        let visit = wall.and_then(|b| b.roles.visit_primary).map(|v| v.skill);
+        assert_eq!(visit, Some(skill));
+    }
+    let text = VALE.replace(
+        "visit_primary = { skill = \"power\", amount = 2 }",
+        "visit_experience = 500",
+    );
+    let pack = parse(&text).unwrap();
+    let wall = pack.towns[0]
+        .buildings
+        .iter()
+        .find(|b| b.key == "wall_of_lore");
+    let roles = wall.map(|b| (b.roles.visit_primary, b.roles.visit_experience));
+    assert_eq!(roles, Some((None, Some(500))));
+}
+
+#[test]
 fn an_upgrade_and_a_parsed_pack_keep_what_they_say() {
     let manifest = h3_pack::parse_pack(h3_pack::SYNTHETIC_CORE)
         .unwrap()
@@ -474,6 +556,21 @@ fn the_parser_is_strict() {
         &VALE.replace("reveal = \"all\"", "reveal = \"some\"")
     ));
     assert!(syntax(&VALE.replace("reveal = 20", "reveal = 300")));
+    assert!(syntax(
+        &VALE.replace("skill = \"power\"", "skill = \"speed\"")
+    ));
+    assert!(syntax(
+        &VALE.replace("amount = 2 }", "amount = 2, bonus = 1 }")
+    ));
+    assert!(syntax(
+        &VALE.replace("necromancy = 1500", "necromancy = 70000")
+    ));
+    assert!(syntax(
+        &VALE.replace("original_id = 23", "original_id = 300")
+    ));
+    assert!(syntax(
+        &VALE.replace("pond_amount = [2, 3]", "pond_amount = [2]")
+    ));
     assert!(syntax(
         &VALE.replace("defender = { attack = 2,", "defender = { speed = 2,")
     ));
@@ -735,6 +832,7 @@ fn the_original_packs_compile_with_every_faction() {
     the_original_taverns(&roe, &sod, &core);
     the_original_guilds(&roe, &sod, &core);
     the_original_trades(&roe, &sod, &core);
+    the_original_hero_buildings(&roe, &sod, &core);
     // The parameters.
     let params = sod.params().unwrap();
     assert_eq!(params.hall_gold, [500, 1000, 2000, 4000]);
@@ -1184,6 +1282,124 @@ fn the_original_trades(roe: &TownRuleset, sod: &TownRuleset, core: &Ruleset) {
         roe.towns()
             .iter()
             .all(|r| r.buildings.iter().all(|b| !b.roles.university))
+    );
+}
+
+/// E09 T66's harvest in the shipped packs (design §122; survey `E09-hero-buildings.md` §2 to §7):
+/// each role on its building alone, with its value; the Pond's parameters; every building's
+/// original id, the record's only one, the executable's id.
+fn the_original_hero_buildings(roe: &TownRuleset, sod: &TownRuleset, core: &Ruleset) {
+    // covers: TWN-HBL-001
+    let at = |role: fn(&BuildingRoles) -> Option<String>| -> Vec<(String, String, String)> {
+        let mut at: Vec<_> = sod
+            .towns()
+            .iter()
+            .flat_map(|r| {
+                let faction = core.factions()[r.faction.index()].key.as_str().to_owned();
+                r.buildings.iter().filter_map(move |b| {
+                    role(&b.roles).map(|value| (faction.clone(), b.key.clone(), value))
+                })
+            })
+            .collect();
+        at.sort_unstable();
+        at
+    };
+    let triples = |list: &[(&str, &str, &str)]| -> Vec<(String, String, String)> {
+        list.iter()
+            .map(|&(f, b, v)| (f.to_owned(), b.to_owned(), v.to_owned()))
+            .collect()
+    };
+    fn flag(on: bool) -> Option<String> {
+        on.then(|| "true".to_owned())
+    }
+    assert_eq!(
+        at(|r| {
+            r.visit_primary
+                .map(|v| format!("{} {}", v.skill.name(), v.amount))
+        }),
+        triples(&[
+            ("base:fortress", "cage_of_warlords", "defense 1"),
+            ("base:inferno", "order_of_fire", "power 1"),
+            ("base:stronghold", "hall_of_valhalla", "attack 1"),
+            ("base:tower", "wall_of_knowledge", "knowledge 1"),
+        ])
+    );
+    assert_eq!(
+        at(|r| r.visit_experience.map(|n| n.to_string())),
+        triples(&[("base:dungeon", "battle_scholar_academy", "1000")])
+    );
+    assert_eq!(
+        at(|r| flag(r.stables)),
+        triples(&[("base:castle", "stables", "true")])
+    );
+    assert_eq!(
+        at(|r| flag(r.lighthouse)),
+        triples(&[("base:castle", "lighthouse", "true")])
+    );
+    assert_eq!(
+        at(|r| r.treasury.map(|n| n.to_string())),
+        triples(&[("base:rampart", "treasury", "10")])
+    );
+    assert_eq!(
+        at(|r| flag(r.pond)),
+        triples(&[("base:rampart", "mystic_pond", "true")])
+    );
+    assert_eq!(
+        at(|r| r.cover.map(|n| n.to_string())),
+        triples(&[("base:necropolis", "cover_of_darkness", "20")])
+    );
+    assert_eq!(
+        at(|r| r.necromancy.map(|n| n.to_string())),
+        triples(&[
+            ("base:necropolis", "necromancy_amplifier", "1000"),
+            ("base:necropolis", "soul_prison", "2000"),
+        ])
+    );
+    // The Pond's draw: the table's mercury, sulfur, crystal and gems, 1 to 4, from RoE on.
+    let resource = |k: &str| {
+        let index = core.resources().iter().position(|r| r.key.as_str() == k);
+        index.and_then(h3_content::ResourceId::from_index).unwrap()
+    };
+    let params = sod.params().unwrap();
+    let pond = ["mercury", "sulfur", "crystal", "gems"].map(|k| resource(&format!("base:{k}")));
+    assert_eq!(params.pond_resources, pond);
+    assert_eq!(params.pond_amount, [1, 4]);
+    assert_eq!(roe.params().unwrap().pond_amount, [1, 4]);
+    // Every building's original id (AI-Q46): the dwellings 30 to 43 by level, the Village Hall
+    // 10, the faction's specials as listed (the Castle's Stables 21, its Lighthouse 17).
+    for record in sod.towns() {
+        let ids: Vec<u8> = record
+            .buildings
+            .iter()
+            .filter_map(|b| b.original_id)
+            .collect();
+        assert_eq!(ids.len(), record.buildings.len());
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), ids.len());
+        assert!(ids.iter().all(|&id| id <= 43));
+        let village = record.building_by_key("village_hall");
+        assert_eq!(record.building_by_original_id(10), village);
+        for b in &record.buildings {
+            if let Some(d) = b.roles.dwelling {
+                let first = if d.upgraded { 37 } else { 30 };
+                assert_eq!(b.original_id, Some(first + d.level - 1), "{}", b.key);
+            }
+        }
+    }
+    let castle = sod
+        .town(core.faction_by_key("base:castle").unwrap())
+        .unwrap();
+    assert_eq!(
+        (
+            castle.building_by_original_id(21),
+            castle.building_by_original_id(17)
+        ),
+        (
+            castle.building_by_key("stables"),
+            castle.building_by_key("lighthouse")
+        )
     );
 }
 

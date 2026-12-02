@@ -10,7 +10,6 @@
 
 use std::collections::BTreeSet;
 
-use h3_adventure::AdventureEventKind;
 use h3_contracts::PlayerId;
 use h3_game::{
     Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState, SystemCommand, apply,
@@ -91,30 +90,14 @@ fn check_out(
     Ok(())
 }
 
-/// Whether `event` is one of [`apply`]'s tells of what a command changed (a hero's movement, its
-/// battle bonuses and marks, an ally's view of its army).
-fn tell(event: &GameEvent) -> bool {
-    match event {
-        GameEvent::Adventure(event) => matches!(
-            event.kind,
-            AdventureEventKind::MovementChanged { .. }
-                | AdventureEventKind::BonusChanged { .. }
-                | AdventureEventKind::OnceMarkChanged { .. }
-                | AdventureEventKind::TimedMarkChanged { .. }
-        ),
-        GameEvent::HeroStackSeen { .. } => true,
-        _ => false,
-    }
-}
-
 proptest! {
     #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
 
     /// Random play to the end with hand-overs on random teams (the module's oracles): a rejected
     /// command changes nothing; each `PlayerDefeated` told once, by the command whose check
     /// defeated its player, and `GameOver` once, the last event of the command that ended the
-    /// game (after an `EndTurn`, whose turn start's check ended it, only the command's tells of
-    /// the turn start's changes follow); a hand-over tells `PlayerHandedOver` first and clears that player's flag alone, or is
+    /// game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a hand-over
+    /// tells `PlayerHandedOver` first and clears that player's flag alone, or is
     /// refused for a stranger, a defeated player, a computer or after the end; a defeated player
     /// owns nothing and is in no loop; allies see the same tiles; after the end every command the
     /// game listed before it, and every player's `EndTurn`, is refused (`GameOver`).
@@ -176,8 +159,13 @@ proptest! {
                     prop_assert_eq!(error, GameCommandError::GameOver);
                 }
                 if let GameCommand::System(SystemCommand::HandOver { player }) = command {
+                    // GAM-END-008's order: the end, another player's level-up holding the game
+                    // (E10 T7: CI met a stranger's hand-over under a level-up), the player.
+                    let holder = before.waiting_for().filter(|&owner| owner != player);
                     let expected = if before.is_over() {
                         GameCommandError::GameOver
+                    } else if let Some(owner) = holder {
+                        GameCommandError::WaitingForLevelUp(owner)
                     } else if before.human(player).is_none() {
                         GameCommandError::UnknownPlayer(player)
                     } else if before.defeated(player).is_some() {
@@ -226,19 +214,9 @@ proptest! {
                 .count();
             prop_assert_eq!(ended, usize::from(state.is_over() && !over));
             if ended == 1 {
-                // `GameOver` last; after an `EndTurn` (its turn start's check ended the game) only
-                // the command's tells of what the turn start changed may follow (`apply`'s).
+                // `GameOver` last, whatever the command (E10 decision 31).
                 let result = state.result().unwrap();
-                let at = (events.iter())
-                    .position(|e| *e == GameEvent::GameOver { result })
-                    .unwrap();
-                let end_turn = matches!(
-                    command,
-                    GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
-                );
-                for event in &events[at + 1..] {
-                    prop_assert!(end_turn && tell(event), "{:?} after the end", event);
-                }
+                prop_assert_eq!(events.last(), Some(&GameEvent::GameOver { result }));
                 over = true;
             }
         }

@@ -1974,13 +1974,16 @@ fn in_window(
         };
         if due {
             let ended = match game.take() {
-                Some(begun) => match hosted(&begun, drawer, options, &mut win, &mut host) {
-                    Ok(ended) => {
-                        // A restart begins the same game again (CLT-Q97: a new seed).
-                        if ended == Ended::Play(PlayEnd::Request(Request::Restart)) {
+                Some(mut begun) => match hosted(&begun, drawer, options, &mut win, &mut host) {
+                    Ok(end) => {
+                        // A restart begins the game again from the setup play handed back: each
+                        // Random town and drawn starting hero as the engine drew them, a new seed
+                        // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
+                        if let h3_map_client::play::End::Restart(setup) = &end {
+                            begun.setup = (**setup).clone();
                             game = Some(begun);
                         }
-                        Some(ended)
+                        Some(play_ended(&end))
                     }
                     Err(e) => {
                         eprintln!("h3-client shell: play refused the game: {e}");
@@ -2077,7 +2080,7 @@ fn begun_game(
 /// (`h3_map_client::play::play`, E24 M5 T2b's API) as play's game ([`crate::begin::Game::for_play`],
 /// a seed drawn from the system's randomness, else the window's clock) under the shell's rules,
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent;
-/// how play ended as the shell's ending ([`play_ended`]).
+/// how play ended (the shell's ending: [`play_ended`]).
 ///
 /// # Errors
 /// Play's refusal (the map, the client's files, the engine refusing the game).
@@ -2087,7 +2090,7 @@ fn hosted(
     options: &Options,
     win: &mut Window,
     host: &mut Option<HostSound>,
-) -> Result<Ended, String> {
+) -> Result<h3_map_client::play::End, String> {
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
         bugs: drawer.bugs,
@@ -2096,18 +2099,19 @@ fn hosted(
     let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
     eprintln!("h3-client shell: {} played, seed {seed}", begun.file);
     let game = begun.for_play(&options.install, seed);
-    h3_map_client::play::play(&game, &drawer.rules, win, host, &folders).map(play_ended)
+    h3_map_client::play::play(&game, &drawer.rules, win, host, &folders)
 }
 
 /// How play ended (`h3_map_client::play::End`) as the shell's ending (E27, "Begin calls play"):
 /// the request play makes of the menu loop's top (§2.2: Main Menu the main menu, Load Load Game's
-/// menu, Restart play again, Quit the end).
-fn play_ended(end: h3_map_client::play::End) -> Ended {
+/// menu, Restart play again, Quit the end). The game over (E27 M5 T1a) the main menu until M5 T6
+/// builds the screens after play (the lost and won screens, the score, the entry).
+fn play_ended(end: &h3_map_client::play::End) -> Ended {
     use h3_map_client::play::End;
     Ended::Play(PlayEnd::Request(match end {
-        End::MainMenu => Request::MainMenu,
+        End::MainMenu | End::Over(_) => Request::MainMenu,
         End::Load => Request::LoadGame,
-        End::Restart => Request::Restart,
+        End::Restart(_) => Request::Restart,
         End::Quit => Request::Quit,
     }))
 }
@@ -2252,13 +2256,25 @@ mod tests {
     /// (Main Menu the main menu, Load Load Game's menu, Restart play again, Quit the end).
     #[test]
     fn play_s_ends_are_the_shell_s() {
-        use h3_map_client::play::End;
+        use h3_map_client::play::{End, EndReason, GameResult};
         use h3_view::shell::{Choice, Ended, Game, Request, Screen, Shell};
+        let over = GameResult {
+            winner: Some(0),
+            why: EndReason::Conquest,
+        };
+        // A restart's setup (E27 M5 T1a): the committed duel map's import.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let duel =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+        let map = crate::begin::read(&duel).unwrap();
+        let setup = Box::new(h3_map::import(&map, &rules).unwrap());
         for (end, screen) in [
             (End::MainMenu, Screen::MainMenu),
             (End::Load, Screen::GameType(Game::Load)),
-            (End::Restart, Screen::Play { restart: true }),
+            (End::Restart(setup), Screen::Play { restart: true }),
             (End::Quit, Screen::End),
+            // E27 M5 T1a: the game over the main menu until M5 T6's screens after play.
+            (End::Over(over), Screen::MainMenu),
         ] {
             let mut shell = Shell::new(false);
             for ended in [
@@ -2269,10 +2285,10 @@ mod tests {
                 shell.end(ended).unwrap();
             }
             assert_eq!(shell.screen(), Screen::Play { restart: false });
-            assert_eq!(shell.end(play_ended(end)), Ok(screen), "{end:?}");
+            assert_eq!(shell.end(play_ended(&end)), Ok(screen), "{end:?}");
             // A restart's play ends as a first play's.
             if screen == (Screen::Play { restart: true }) {
-                assert_eq!(shell.end(play_ended(End::MainMenu)), Ok(Screen::MainMenu));
+                assert_eq!(shell.end(play_ended(&End::MainMenu)), Ok(Screen::MainMenu));
             }
         }
     }

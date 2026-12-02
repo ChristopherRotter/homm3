@@ -18,8 +18,8 @@ use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, GarrisonRow,
-    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, TownCompileError, TownDef, TownPack, TownParams,
-    TownParamsDef, TownRecord,
+    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, TownCompileError,
+    TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -409,6 +409,7 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
         ));
     }
     let trades = trade_params(scope, def)?;
+    let pond_resources = pond_resources(scope, def)?;
     Ok(TownParams {
         gold,
         hall_gold: def.hall_gold,
@@ -436,7 +437,42 @@ fn compile_params(scope: &Scope<'_>, def: &TownParamsDef) -> Result<TownParams> 
         transformer_into: trades.transformer_into,
         transformer_dragons_into: trades.transformer_dragons_into,
         transformer_dragons: Vec::new(),
+        pond_resources,
+        pond_amount: def.pond_amount,
     })
+}
+
+/// The Mystic Pond's parameters (TWN-HBL-001; E09 design §122): its resources of the core, at
+/// least one, each once, kept in draw order; its amount `1 <= least <= most`.
+// rule: TWN-HBL-001
+fn pond_resources(scope: &Scope<'_>, def: &TownParamsDef) -> Result<Vec<ResourceId>> {
+    let mut seen = BTreeSet::new();
+    let resources = def
+        .pond_resources
+        .iter()
+        .map(|key| {
+            let resource = scope.resource(key)?;
+            if seen.insert(resource) {
+                Ok(resource)
+            } else {
+                Err(TownCompileError::InvalidParams(
+                    "a Mystic Pond's resource is given twice",
+                ))
+            }
+        })
+        .collect::<Result<Vec<_>>>()?;
+    if resources.is_empty() {
+        return Err(TownCompileError::InvalidParams(
+            "the Mystic Pond draws from no resource",
+        ));
+    }
+    let [least, most] = def.pond_amount;
+    if least == 0 || least > most {
+        return Err(TownCompileError::InvalidParams(
+            "the Mystic Pond's amount needs 1 <= least <= most",
+        ));
+    }
+    Ok(resources)
 }
 
 /// The trades' parameters resolved (TWN-TRD-001; E09 design §102).
@@ -625,6 +661,7 @@ fn check_building(
     def: &BuildingDef,
     creatures: &[CreatureLevel],
     slots: &mut BTreeSet<u8>,
+    original_ids: &mut BTreeSet<u8>,
 ) -> Result<()> {
     let bad = |reason| Err(invalid_building(faction, def, reason));
     let roles = &def.roles;
@@ -636,6 +673,9 @@ fn check_building(
         .is_some_and(|slot| slot >= BUILDING_SLOTS || !slots.insert(slot))
     {
         return bad("a slot is below 41 and the faction's only one");
+    }
+    if def.original_id.is_some_and(|id| !original_ids.insert(id)) {
+        return bad("an original id is the faction's only one");
     }
     if roles.hall.is_some_and(|level| !(1..=4).contains(&level)) {
         return bad("a hall level is 1 to 4");
@@ -669,6 +709,32 @@ fn check_building(
     {
         return bad("a guild level is 1 to 5");
     }
+    check_hero_roles(roles).map_err(|reason| invalid_building(faction, def, reason))
+}
+
+/// The values of increment 7's roles (TWN-HBL-001; E09 design §122): at most one visit role, a
+/// visit's amount and experience at least 1, a Treasury's percent 1 to 100, a Cover's radius at
+/// least 1, the Necromancy's basis points 1 to [`MAX_NECROMANCY_BASIS_POINTS`].
+// rule: TWN-HBL-001
+fn check_hero_roles(roles: &BuildingRoles) -> core::result::Result<(), &'static str> {
+    if roles.visit_primary.is_some() && roles.visit_experience.is_some() {
+        return Err("it has two visit roles");
+    }
+    if roles.visit_primary.is_some_and(|v| v.amount == 0) || roles.visit_experience == Some(0) {
+        return Err("a visit gives at least 1");
+    }
+    if roles.treasury.is_some_and(|p| !(1..=100).contains(&p)) {
+        return Err("a Treasury's percent is 1 to 100");
+    }
+    if roles.cover == Some(0) {
+        return Err("a Cover's radius is at least 1");
+    }
+    if roles
+        .necromancy
+        .is_some_and(|n| !(1..=MAX_NECROMANCY_BASIS_POINTS).contains(&n))
+    {
+        return Err("a Necromancy's basis points are 1 to 10 000");
+    }
     Ok(())
 }
 
@@ -684,8 +750,9 @@ fn compile_buildings(
     let ids: Vec<BuildingId> = (0..defs.len()).filter_map(BuildingId::from_index).collect();
     let mut index: BTreeMap<&str, BuildingId> = BTreeMap::new();
     let mut slots = BTreeSet::new();
+    let mut original_ids = BTreeSet::new();
     for (def, &id) in defs.iter().zip(&ids) {
-        check_building(faction, def, creatures, &mut slots)?;
+        check_building(faction, def, creatures, &mut slots, &mut original_ids)?;
         if index.insert(def.key.as_str(), id).is_some() {
             return Err(invalid_building(
                 faction,
@@ -800,6 +867,7 @@ fn compile_buildings(
             key: def.key.clone(),
             name: def.name.clone(),
             slot: def.slot,
+            original_id: def.original_id,
             supersedes,
             forbidden_with,
             auto_with,
@@ -880,7 +948,9 @@ fn forbidden_cycle(forbidden: &[Option<BuildingId>], start: BuildingId) -> bool 
 /// `MAX_TOWN_BONUSES` with a morale or luck change; each dwelling once, the level-1 and level-2
 /// ones present; each index's horde once; at most one building of each guild level, one Library,
 /// one Aurora Borealis and one Mana Vortex (TWN-GLD-001); at most one Marketplace, Artifact
-/// Merchants, Freelancer's Guild, University and Transformer (TWN-TRD-001).
+/// Merchants, Freelancer's Guild, University and Transformer (TWN-TRD-001); at most one building
+/// visited once, Stables, Lighthouse, Treasury, Mystic Pond and Cover of Darkness (TWN-HBL-001;
+/// the Necromancy's buildings summed, any number).
 fn check_roles(faction: &str, buildings: &[Building]) -> Result<()> {
     let count =
         |role: &dyn Fn(&BuildingRoles) -> bool| buildings.iter().filter(|b| role(&b.roles)).count();
@@ -959,6 +1029,22 @@ fn check_roles(faction: &str, buildings: &[Building]) -> Result<()> {
             faction,
             "has more than one Marketplace, Artifact Merchants, Freelancer's Guild, University or \
              Transformer",
+        ));
+    }
+    // rule: TWN-HBL-001
+    let heroes: [&dyn Fn(&BuildingRoles) -> bool; 6] = [
+        &BuildingRoles::visited_once,
+        &|r| r.stables,
+        &|r| r.lighthouse,
+        &|r| r.treasury.is_some(),
+        &|r| r.pond,
+        &|r| r.cover.is_some(),
+    ];
+    if heroes.iter().any(|role| count(role) > 1) {
+        return Err(invalid_town(
+            faction,
+            "has more than one building visited once, Stables, Lighthouse, Treasury, Mystic Pond \
+             or Cover of Darkness",
         ));
     }
     Ok(())

@@ -14,7 +14,14 @@
 //!   (`crate::window`): every fact the engine's (the user at M5 T0: no rules table or map text
 //!   read in play), the pictures the map file's.
 //! - **Its ends:** the window's quit key (and an unattended run's end) [`End::MainMenu`], the
-//!   window closed [`End::Quit`]; [`End::Load`] and [`End::Restart`] wait for E27 M5's system menu.
+//!   window closed [`End::Quit`], the game over [`End::Over`] with its result (E27 M5 T1a,
+//!   decision 80: the boxes at a scenario's end the map client's, the screens after it the
+//!   host's); [`End::Load`] and [`End::Restart`] wait for E27 M5's system menu (T1b, T3), the
+//!   restart's setup made by [`HotSeat::restarted`]: the first game's with each player's Random
+//!   town and drawn starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
+//! - **A loaded game** (E27 M5 T1a, decision 82): a [`Game`] whose [`Game::played`] holds a
+//!   save's commands is restored by re-running them (`HotSeat::start`: `GameSession::restore`),
+//!   its humans as its setup has them (the save's), and played on from there.
 //! - **The window lent** (800 × 600, the map's frame, at the host's scale): play sets the cursor
 //!   and the key repeats it needs and turns text input off; the host sets its own again once play
 //!   returned. **The sound lent:** the map's streams added on the host's sound and removed before
@@ -40,8 +47,11 @@ use std::process::ExitCode;
 
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::game_seat::GameSeat;
-use h3_contracts::PlayerId;
-use h3_game::{GameRuleset, GameSetup};
+use h3_content::{FactionId, HeroTypeId};
+use h3_contracts::{HeroId, PlayerId};
+use h3_game::{
+    Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
+};
 use h3_map_view::engine::{GameRecord, Live};
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, Decision, GameAnswer, GameCommand, GameQuery, Moves,
@@ -55,6 +65,10 @@ use crate::hot_seat::{self, HotSeat, Left};
 use crate::paint::Seated;
 use crate::window::{self, Ended, Host, Source};
 use h3_map_view::clock::{ChatLine, Warning};
+
+/// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
+/// screens after play read them).
+pub use h3_protocol::wire::game::{EndReason, GameResult};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -72,6 +86,11 @@ pub struct Game {
     pub duration: u8,
     /// The game's seed: the same setup and seed begin the same game.
     pub seed: u64,
+    /// The commands the game played already, each with its actor, in order (E27 M5 T1a, decision
+    /// 82): none for a game begun; a loaded game's, its save's replay's, which play re-runs over
+    /// the setup and the seed before it goes on (`GameSession::restore`; the setup's humans the
+    /// save's).
+    pub played: Vec<(Actor, EngineCommand)>,
 }
 
 /// Where play reads its files and how it draws: the installation copy (its archives, sounds and
@@ -100,14 +119,97 @@ impl Folders {
     }
 }
 
-/// How play ended: back to the main menu, to the load menu, the scenario begun again, or the
-/// program's end.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How play ended: back to the main menu, to the load menu, the scenario begun again, the
+/// program's end, or the game over.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum End {
     MainMenu,
     Load,
-    Restart,
+    /// The scenario begun again (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a): the setup to begin it
+    /// from, the game's with each player's Random town and drawn starting hero fixed as the engine
+    /// drew them ([`HotSeat::restarted`]); the host draws a new seed.
+    Restart(Box<GameSetup>),
     Quit,
+    /// The game over (E27 M5 T1a, decision 80; GAM-END-007): its result as the engine told every
+    /// player. The boxes at a scenario's end are the map client's (not built yet), the screens
+    /// after it the host's.
+    Over(GameResult),
+}
+
+/// A player's start as the game drew it (E27 M5 T1a; E27 M4 T6's `h3_client::save::drawn`, moved
+/// here for the restart): its faction (`GameState::player_tavern`'s, a Random choice's draw,
+/// TWN-SET-001) and the type of the hero its hero choice gave (its first random hero,
+/// TWN-SET-008, else its main town's generated one, TWN-SET-009: a pick's or the draw's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DrawnStart {
+    /// The player's colour.
+    pub colour: u8,
+    /// Its faction, if it has one.
+    pub town: Option<FactionId>,
+    /// Its first hero's type, if its hero choice gave one.
+    pub hero: Option<HeroTypeId>,
+}
+
+/// Each player's start as the game `state` begun from `setup` drew it, in player order
+/// ([`DrawnStart`]): the generated heroes' ids follow the setup's heroes, in player order.
+#[must_use]
+pub fn drawn(setup: &GameSetup, state: &GameState) -> Vec<DrawnStart> {
+    let mut generated = setup.heroes.len();
+    let mut drawn = Vec::with_capacity(setup.players.len());
+    for (player, id) in setup.players.iter().zip((0..=u8::MAX).map(PlayerId::new)) {
+        let generates = player.start.main_town.is_some_and(|t| t.generates_hero);
+        let first = setup
+            .heroes
+            .iter()
+            .position(|h| h.owner == id && h.hero_type.is_none())
+            .or_else(|| generates.then_some(generated));
+        generated += usize::from(generates);
+        let hero = first
+            .and_then(|k| u16::try_from(k).ok())
+            .and_then(|k| state.hero(HeroId::new(k)))
+            .map(|h| h.hero_type);
+        let town = state.player_tavern(id).and_then(|t| t.faction);
+        drawn.push(DrawnStart {
+            colour: player.colour,
+            town,
+            hero,
+        });
+    }
+    drawn
+}
+
+/// `setup` made to begin its scenario again (E27 M5 T1a; CLT-Q97 (a), CLT-Q178 (a), design §4.6:
+/// the original's restart copies each colour's faction and first hero back): each player's
+/// Random town fixed to the faction `drawn` gives its colour, then its starting hero's draw fixed
+/// to the hero type `drawn` gives where the engine's offer for it holds that type and no earlier
+/// player picked it (TWN-SET-006; else the draw stays, *provisional*). Everything else as it was:
+/// the map's own draws are new with the new seed.
+#[must_use]
+pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -> GameSetup {
+    let mut again = setup.clone();
+    let of = |colour: u8| drawn.iter().find(|d| d.colour == colour);
+    for player in &mut again.players {
+        if let (Some(FactionChoice::Random), Some(town)) =
+            (player.start.choice, of(player.colour).and_then(|d| d.town))
+        {
+            player.start.choice = Some(FactionChoice::Fixed(town));
+        }
+    }
+    for index in 0..again.players.len() {
+        let player = &again.players[index];
+        let hero = of(player.colour).and_then(|d| d.hero);
+        let Some(hero) = hero.filter(|_| player.start.pick.is_none()) else {
+            continue;
+        };
+        let id = PlayerId::new(u8::try_from(index).unwrap_or(u8::MAX));
+        let taken = again.players[..index]
+            .iter()
+            .any(|earlier| earlier.start.pick == Some(hero));
+        if !taken && again.offer(rules, id).contains(&hero) {
+            again.players[index].start.pick = Some(hero);
+        }
+    }
+    again
 }
 
 /// Plays `game` (its setup validated under `rules`) in the host's `window` (opened at the map's
@@ -172,8 +274,9 @@ fn played(
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
-            lines.push("no human's turn runs: play ends".into());
-            return Ok((lines, ok, End::MainMenu));
+            let (line, end) = without_turn(hot);
+            lines.push(line);
+            return Ok((lines, ok, end));
         };
         let mut options = options.clone();
         // Each view's cues a file of its own (E24 M5 T6a).
@@ -230,6 +333,19 @@ fn played(
             }
             None => return Ok((lines, ok, end)),
         }
+    }
+}
+
+/// How play ends where no human's turn runs in `hot` (E27 M5 T1a): the game over, with its result
+/// as the engine told it ([`HotSeat::result`]); else (a level-up of another player's holding the
+/// game) the main menu, as before. A line for it.
+pub(crate) fn without_turn(hot: &HotSeat<'_>) -> (String, End) {
+    match hot.result() {
+        Some(result) => (
+            format!("the game is over ({result:?}): play ends"),
+            End::Over(result),
+        ),
+        None => ("no human's turn runs: play ends".into(), End::MainMenu),
     }
 }
 
@@ -745,6 +861,7 @@ pub fn begin(
         names: Default::default(),
         duration,
         seed,
+        played: Vec::new(),
     })
 }
 
@@ -1571,6 +1688,117 @@ pub(crate) mod tests {
             "{lines:?}"
         );
         assert_eq!(view.end_turn(5_000).unwrap(), Ended::Again);
+    }
+
+    /// The committed towns map (`fixtures/maps/e09-towns-36.h3m`): Red's main Castle generates its
+    /// starting hero and Red has a random hero; Blue's main Stronghold.
+    fn towns() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e09-towns-36.h3m")
+    }
+
+    #[test]
+    fn a_restart_keeps_the_towns_and_heroes_drawn() {
+        // E27 M5 T1a (CLT-Q97 (a), CLT-Q178 (a), design §4.6): Blue's choice made Random between
+        // Stronghold and Fortress, Red's first random hero drawn; the restart's setup fixes Blue's
+        // faction and Red's hero as the game drew them, nothing else, and a game begun from it
+        // with another seed draws them so, where the first setup's draws move with the seed.
+        use h3_game::{FactionSet, PlayerStart};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let mut game = begin(&towns(), None, (5, hot_seat::UNLIMITED), &rules).unwrap();
+        let blue = &mut game.setup.players[1].start;
+        let (stronghold, fortress) = (FactionId::from_raw(6), FactionId::from_raw(7));
+        blue.factions = FactionSet::EMPTY.with(stronghold).with(fortress);
+        blue.choice = Some(FactionChoice::Random);
+        game.setup.validate(&rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let drawn = hot.drawn(&game);
+        assert_eq!(drawn.iter().map(|d| d.colour).collect::<Vec<_>>(), [0, 1]);
+        let (red_hero, blue_town) = (drawn[0].hero.unwrap(), drawn[1].town.unwrap());
+        assert_eq!(
+            (drawn[0].town, drawn[1].hero),
+            (Some(FactionId::from_raw(0)), None)
+        );
+        assert!([stronghold, fortress].contains(&blue_town));
+        let again = hot.restarted(&game);
+        assert_eq!(
+            again.players[1].start.choice,
+            Some(FactionChoice::Fixed(blue_town))
+        );
+        assert_eq!(again.players[0].start.pick, Some(red_hero));
+        // Nothing else moved: Red's fixed Castle, Blue's draw of no hero, the map's random towns.
+        let mut same = again.clone();
+        same.players[1].start.choice = Some(FactionChoice::Random);
+        same.players[0].start.pick = None;
+        assert_eq!(same, game.setup);
+        assert_eq!(
+            (again.players[1].start.pick, again.players[0].start.choice),
+            (None, Some(FactionChoice::Fixed(FactionId::from_raw(0))))
+        );
+        again.validate(&rules).unwrap();
+        // Begun again with other seeds: the same town and hero; the first setup's draws move.
+        let (mut moved_town, mut moved_hero) = (false, false);
+        for seed in 6..40 {
+            let restarted = Game {
+                setup: again.clone(),
+                seed,
+                ..game.clone()
+            };
+            let anew = HotSeat::start(&restarted, &rules)
+                .unwrap()
+                .drawn(&restarted);
+            assert_eq!(
+                (anew[0].hero, anew[1].town),
+                (Some(red_hero), Some(blue_town))
+            );
+            let first = Game {
+                seed,
+                ..game.clone()
+            };
+            let anew = HotSeat::start(&first, &rules).unwrap().drawn(&first);
+            moved_hero |= anew[0].hero != Some(red_hero);
+            moved_town |= anew[1].town != Some(blue_town);
+            if moved_hero && moved_town {
+                break;
+            }
+        }
+        assert!(moved_hero && moved_town);
+        // A drawn hero the offer does not hold (another faction's), or one an earlier player
+        // picked, is not fixed: the draw stays.
+        let mut other = drawn.clone();
+        other[0].hero = Some(HeroTypeId::from_raw(96));
+        assert_eq!(
+            restarted(&game.setup, &other, &rules).players[0].start.pick,
+            None
+        );
+        // Red's pick made already, Blue a Castle player whose main town generates its hero (its
+        // offer Red's): Red's hero not fixed for Blue too.
+        let mut picked = game.setup.clone();
+        picked.players[0].start.pick = Some(red_hero);
+        let main = picked.players[1]
+            .start
+            .main_town
+            .map(|m| h3_game::MainTown {
+                generates_hero: true,
+                ..m
+            });
+        picked.players[1].start = PlayerStart {
+            choice: Some(FactionChoice::Fixed(FactionId::from_raw(0))),
+            main_town: main,
+            ..picked.players[1].start
+        };
+        assert!(picked.offer(&rules, PlayerId::new(1)).contains(&red_hero));
+        let mut both = drawn.clone();
+        both[1].hero = Some(red_hero);
+        let fixed = restarted(&picked, &both, &rules);
+        let picks = |s: &GameSetup| (s.players[0].start.pick, s.players[1].start.pick);
+        assert_eq!(picks(&fixed), (Some(red_hero), None));
+        // Without Red's pick the same hero is Blue's to keep.
+        picked.players[0].start.pick = None;
+        both[0].hero = None;
+        assert_eq!(
+            picks(&restarted(&picked, &both, &rules)),
+            (None, Some(red_hero))
+        );
     }
 
     #[test]

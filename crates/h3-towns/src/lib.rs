@@ -91,6 +91,8 @@ pub use guild::{
 };
 /// The moat's kind a town record gives (the battle's contract type, ADR-0023 point 2).
 pub use h3_contracts::Moat;
+/// The primary skill a building's [`VisitPrimary`] gives (the hero model's, `h3-heroes`).
+pub use h3_heroes::PrimarySkill;
 pub use income::{daily_income, hall_level};
 pub use market::{TownMarket, check_market, marketplaces};
 pub use portal::{has_portal, summon};
@@ -101,8 +103,9 @@ pub use recruit::{
 pub use ruleset::{
     BUILDING_SLOTS, Building, BuildingDef, BuildingRoles, CreatureLevel, CreatureLevelDef,
     DefenderBonus, Dwelling, GarrisonRow, GarrisonWeekParams, Horde, MAX_CREATURE_LEVELS,
-    MAX_MERCHANTS_STOCK, Reveal, TownCompileError, TownDef, TownOverride, TownPack, TownParams,
-    TownParamsDef, TownPatch, TownRecord, TownRuleset, WeekParams,
+    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, Reveal, TownCompileError, TownDef,
+    TownOverride, TownPack, TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset,
+    VisitPrimary, WeekParams,
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, check_boat,
@@ -150,5 +153,8 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 4;
 /// T56): the trades' parameters (the merchants' stock, the boat's price and type, the University's
 /// skills and price, the Transformer's targets and dragons), the roles `marketplace`,
 /// `artifact_merchants`, `freelancers`, `university` and `transformer` and each building's war
-/// machine (TWN-TRD-001, design §102).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 10;
+/// machine (TWN-TRD-001, design §102). v11 (E09 T66): the Mystic Pond's parameters, the roles
+/// `visit_primary`, `visit_experience`, `stables`, `lighthouse`, `treasury`, `pond`, `cover` and
+/// `necromancy` (TWN-HBL-001, design §122) and each building's original id (AI-Q46, E09
+/// decision 257).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 11;

@@ -6,7 +6,8 @@
 # Gameplay data and names only (OPEN-QUESTIONS Q13); sources: docs/formats/installation.md
 # 7.61, docs/rules/surveys/E09-towns.md 16, E09-construction.md 5 and 6, E09-guild.md 2
 # (the guild weights, docs/epics/E09-design.md 83), E09-trades.md 4 and 7.5 (the war
-# machines and the Transformer, design 102); format: crates/h3-pack-towns.
+# machines and the Transformer, design 102), E09-hero-buildings.md 2 to 7 (the buildings
+# for heroes and the map, design 122); format: crates/h3-pack-towns.
 
 [[town_override]]
 faction = "base:castle"

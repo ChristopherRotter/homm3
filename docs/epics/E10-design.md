@@ -312,7 +312,10 @@ has no resignation; the server maps a resign or a dropped seat to it).
 The engine tells the facts whenever they happen; A-55 and A-56 are the clients' rule (the shell's
 and the map client's), accepted as the original's boxes: `ADV-QUIRK-59` (A-55) and `-60` (A-56)
 record them with the box each client shows. A days' reset is no event (the town's capture tells
-it; the owner's observation shows the days).
+it; the owner's observation shows the days). *As built (T7, decision 31):* `GameOver` is the last
+event of the command that ended the game, after `apply`'s tells, an `EndTurn` whose turn start's
+check ended it too. `ADV-QUIRK-62` (A-58, decision 30) is the clients' as A-55 and A-56: a human
+defeated in its own turn keeps its map until its End Turn after GENRLTXT 96.
 
 ### 16. The wire, the env, the server, the clients
 
@@ -327,6 +330,15 @@ it; the owner's observation shows the days).
   turns ended by the host's clock until E31.
 - **The clients:** the end screens (E27 M5: the result, each colour's defeat, why and the day),
   `MCL-STUB-4` (the map client's seven days, E24) lifted by §15's events.
+- *As built (T4, T6, T7):* protocol **v92** (T4: the end's events, rejections and fields) and
+  **v94** (T6a: the hand-over and `NotHuman`; v93 the battle lane's BAT-Q65 (b)); the env
+  (`AdventureEnv::new`) plays by the rules: `StepResult::result` on the terminal step,
+  `defeated` the step's new defeats, `truncated` the day limit alone, no defeated or ended seat to
+  move; `AdventureEnv::endless()` keeps the fixture maps' long games (decision 26: its tests, the
+  protocol's random plays, the server's journal measure, the bench's `--endless` workloads); the
+  action encoding v26 (E09 T59b2's) and the observation unchanged. The server's policy (when a
+  seat that leaves is handed over), the end screens and `MCL-STUB-4` are their lanes' (the inboxes
+  told at T4 and T6).
 
 ### 17. Replays, maps, properties, benchmarks
 
@@ -341,6 +353,17 @@ it; the owner's observation shows the days).
   changes nothing); the random play's oracles (`play.rs`) know the new events.
 - **Benchmarks:** the random-play workloads at their baselines (the `allied` read, §2; the check
   after every command, §9), a game played to its end baselined.
+- *As built (T4, T6):* replay format **v32** (T4: `endless`, decision 26) and **v33** (T6a: the
+  word `system for <p> hand-over`); the end is checked through the final hash (the game state hash
+  v43 holds the defeats, the days and the result), the shipped maps' replays also by their events
+  (`adventure_replays`' `the_shipped_maps_replays_end_with_reds_seven_days`). The goldens: the
+  three shipped maps (`fixtures/replays/adventure/original/`, run only with the original data
+  staged), `teams-conquest-s1` on a fixture map `h3_map::writer` wrote (`e10-teams-36.h3m`: the
+  allies' meeting with a gift, the shared fog, Tan out after seven turns, the conquest on day 8)
+  and `towns-handover-s1` (two hand-overs, the no-human end); the 44 E08 fixture replays without a
+  town per player recorded `endless`. The properties in `h3-game`'s `tests/end.rs` (the check's
+  idempotence, random turns and hand-overs) and `h3-map`'s `tests/end.rs` (random play to the end:
+  `GameOver` last since decision 31); `random-play-end-duel-36` baselined (545 669 949 Ir).
 
 ### 18. Versions, rule ids, quirks, stubs
 
@@ -357,6 +380,10 @@ it; the owner's observation shows the days).
   task that builds their events (T4a).
 - **Stubs:** `TWN-STUB-21` and `MCL-STUB-4` lifted; `AI-STUB-18` (the computer's ally values) stays
   E31's with the teams readable; `ADV-STUB-20` gains the team list (§7). No new stub.
+- *As built (T7):* map import v30, adventure state hash v31, adventure ruleset part v27, game
+  state hash **v43** (T4; E09 T59b1 took v42), adventure replay format **v33**, protocol **v94**
+  (above); `GAM-END-008` written by T6a; `ADV-QUIRK-62` (A-58) by T5; `TWN-STUB-21` lifted by T3c2,
+  `MCL-STUB-4` the map client lane's.
 
 ## Part D — batch GAM-1 and the cut
 

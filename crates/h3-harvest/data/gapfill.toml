@@ -3940,6 +3940,13 @@ url = "docs/rules/surveys/E09-trades.md"
 retrieved = "2026-11-24"
 
 [[source]]
+id = "exe-hero-buildings"
+kind = "original-data"
+ref = "Heroes3.exe code reading (docs/rules/surveys/E09-hero-buildings.md 2 to 7, scored by batch TWN-7 in 14.1; E09-design.md 122): town_visit_buildings 0x5BD8E0 gives a hero once Knowledge +1 at the Tower's Wall of Knowledge (23), Spell Power +1 at the Inferno's Order of Fire (23), 1 000 experience at the Dungeon's Academy of Battle Scholars (23), Attack +1 at the Stronghold's Hall of Valhalla (23) and Defence +1 at the Fortress' Cage of Warlords (17), and the Castle's Stables (21) their movement; the Castle's Lighthouse (17) adds the sea points (hero_max_land_movement 0x4E4990); player_daily_income 0x4B8AF0 pays a tenth of the gold for the Rampart's Treasury (22); new_day 0x4C8111 draws the Rampart's Mystic Pond (17) from mercury, sulfur, crystal and gems (table 0x63E668), 1 to 4; cover_of_darkness_hide 0x4C7BA0 hides radius 20 around the Necropolis's Cover of Darkness (17); hero_necromancy_power 0x4E3CD0 adds 0.10 for the Necropolis's Necromancy Amplifier (21) and 0.20 for its Soul Prison (26)"
+url = "docs/rules/surveys/E09-hero-buildings.md"
+retrieved = "2026-12-01"
+
+[[source]]
 id = "exe-thieves-guild"
 kind = "original-data"
 ref = "Heroes3.exe code reading (docs/rules/surveys/E09-tavern.md 6 and 13; E09-design.md 73): thieves_guild_row_value 0x5DEE70 ranks row 2 by the treasury's gold (player +0xB4, index 6), row 3 by wood and ore (+0x9C and +0xA4, indexes 0 and 2) and row 4 by mercury, sulfur, crystal and gems (+0xA0, +0xA8, +0xAC, +0xB0, indexes 1, 3, 4 and 5)"
@@ -4010,6 +4017,18 @@ role = [
   { faction = "Stronghold", building = 21, roles = { freelancers = true }, sources = ["exe-town-trades"] },
   { faction = "Conflux", building = 21, roles = { university = true }, sources = ["exe-town-trades"] },
   { faction = "Necropolis", building = 22, roles = { transformer = true }, sources = ["exe-town-trades"] },
+  { faction = "Tower", building = 23, roles = { visit_primary = { skill = "knowledge", amount = 1 } }, sources = ["exe-hero-buildings"] },
+  { faction = "Inferno", building = 23, roles = { visit_primary = { skill = "power", amount = 1 } }, sources = ["exe-hero-buildings"] },
+  { faction = "Dungeon", building = 23, roles = { visit_experience = 1000 }, sources = ["exe-hero-buildings"] },
+  { faction = "Stronghold", building = 23, roles = { visit_primary = { skill = "attack", amount = 1 } }, sources = ["exe-hero-buildings"] },
+  { faction = "Fortress", building = 17, roles = { visit_primary = { skill = "defense", amount = 1 } }, sources = ["exe-hero-buildings"] },
+  { faction = "Castle", building = 21, roles = { stables = true }, sources = ["exe-hero-buildings"] },
+  { faction = "Castle", building = 17, roles = { lighthouse = true }, sources = ["exe-hero-buildings"] },
+  { faction = "Rampart", building = 22, roles = { treasury = 10 }, sources = ["exe-hero-buildings"] },
+  { faction = "Rampart", building = 17, roles = { pond = true }, sources = ["exe-hero-buildings"] },
+  { faction = "Necropolis", building = 17, roles = { cover = 20 }, sources = ["exe-hero-buildings"] },
+  { faction = "Necropolis", building = 21, roles = { necromancy = 1000 }, sources = ["exe-hero-buildings"] },
+  { faction = "Necropolis", building = 26, roles = { necromancy = 2000 }, sources = ["exe-hero-buildings"] },
 ]
 
 # The [town_params] beside the executable's tables (TWN-INC-001, TWN-CAP-001, TWN-CAP-002).
@@ -4068,6 +4087,13 @@ university_price = 2000
 # The Thieves' Guild's [town_params] (TWN-TAV-008, E09 T39b1, design §73, decision 152): the
 # resources its rows 2 to 4 sum, by RESTYPES.TXT's index (gold; wood and ore; the rare four),
 # written as their keys.
+# The Mystic Pond's [town_params] (E09 T66, design §122): the table 0x63E668's resources in its
+# order, by RESTYPES.TXT name, and the amount's bounds.
+[towns.pond]
+sources = ["exe-hero-buildings"]
+resources = ["Mercury", "Sulfur", "Crystal", "Gems"]
+amount = [1, 4]
+
 [towns.guild]
 sources = ["exe-thieves-guild"]
 resources = [[6], [0, 2], [1, 3, 4, 5]]

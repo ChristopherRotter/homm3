@@ -777,7 +777,10 @@ demand) is traded at the market rate for the short resources, Marketplaces bough
    the hero's owner's artifact and weights (the same on its own turn). (d) `ai_buy_marketplaces`
    tests the current player's resources, not the town owner's.
 6. **Not read**: `ai_army_plan_init_creature` 0x42CF50 (`ai_army_plan_init_town_value` 0x42CE30, formerly `ai_army_offers_add`, read at E31 T2g: the own town's plan of its available creatures),
-   `market_trade_factor` 0x5ECD20, `stack_base_morale`'s middle. Read at T1a3c (§3.3):
+   `stack_base_morale`'s middle. Read at E31 T3a: `market_trade_factor` 0x5ECD20 (the computer's
+   units given per unit wanted, never better than the human's lot: map.toml, CPU-TRD-004), and the
+   affordable count's interpolation only when the next breakpoint is more than one above (0x42AAB2;
+   the count is the breakpoint itself else). Read at T1a3c (§3.3):
    `ai_army_exchange_apply` 0x42C3B0, `ai_army_arrange` 0x42D8E0, `ai_army_plan_run`'s town
    callers, `ai_army_plan_init_town` 0x42D1B0, `ai_army_merge_types` 0x42D870.
 
@@ -1932,6 +1935,16 @@ from an explored tile into an unexplored one while it owns a town, and anywhere 
 explored tiles only). Row 9, the adventure lane's (its inbox); until it decides, the policy's
 candidates and walks keep to explored tiles, which changes a townless computer's plans most.
 
+**A tenth rule** (E31 T3a; AI-Q47): the computer's market trade (`ai_market_trades` 0x42AC20) is
+made at its own lot, `market_trade_factor` 0x5ECD20's (f64, rounding against the computer), and
+written straight into its treasury in no window; the human's lot (ADV-MKT-002, f32, half up) is
+the same or better: better in 98 of the base pack's 420 (pair, count) cells (4 crystal for a gem
+at 5 Marketplaces where the human gives 3; 174 gold for a gem at 6 where the human gets 175). The
+count of Marketplaces is the human's trader count (TWN-MKT-001), and the policy can open a window
+at one of them, so the lot is the only difference. The user (AI-Q47): **a faithful quirk**, the
+town lane's (its inbox, 2026-12-01; the computer's lot in `faithful`, the human's in
+`strict-fixed`); until it is built the policy trades as a human at the engine's lot (CPU-TRD-004).
+
 
 **The sources beside the reading** (the wiki and VCMI, read at T1b; `docs/04-rules-and-sources.md`
 §2): the wiki's Difficulty level and AI Behavior pages agree where they speak: the computer builds
@@ -2107,3 +2120,5 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 78 | §1.11 | a border gate and a border guard are passed by the current player's key, not the searching hero's owner's: an enemy's reach (mode 3) uses the computer's keys | 0x56ABB1 (0x56AB40) | slip | ai | read at T2i0, blind-confirmed | the danger map and the threat fold; ported as read (CPU-PTH-005) |
 | 79 | §1.11 | mode 4 sets both flying and water-walking levels from the masteries even where the spell cannot be cast, so Fly may be chosen onto water with only Water Walk castable | 0x56B6A3, 0x56B6FE (0x56B440), 0x4B2C31 (0x4B2300) | slip | ai | read at T2i0, blind-confirmed | the hero's own search; ported as read (CPU-PTH-007; the caller sets the levels as the original) |
 | 80 | §1.5 | the demand counts the Grail's building (26), which `town_buildable_now` keeps (no requirement, never built), at the cost `building_cost` reads past the faction's nine rows: the next faction's building 17, the Conflux's `superseded_buildings`' first row (1 ore, 3 crystal, 7 gold) | 0x5C0F20, 0x5C1080 (0x428740) | slip | ai | observed at T2k (trace T-A: the Castle's demand of 2 of each rare resource; the Conflux's row read in memory) | not ported: AI-STUB-26 (AI-Q45), the town pack has no building ids; increment 3 |
+| 81 | §2.3 | a purchase step's scan trades for each offer before its count (0x42D4CF), so a later offer's trades may sell the surplus the chosen offer's count was paid from; the put then takes the cost without a test and the treasury goes below 0 | 0x42D4CF, 0x42D5DB (0x42D420) | exploit-fix | ai | read at T3a | fixed in every profile: the engine's recruit refuses an unpaid purchase (`CannotPay`), the port drops it and ends the run (AI-STUB-29) |
+| 82 | §3.3 | the formation keeps each stack's count in 16 bits on the way, so a stack above 32 767 comes back wrapped | 0x42D922, 0x42DA39, 0x42DAD9 (0x42D8E0) | exploit-fix | ai | read at T3a | fixed in every profile: the formation is the human's moves, which keep every count (CPU-ARM-007) |

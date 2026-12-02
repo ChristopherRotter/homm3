@@ -553,6 +553,7 @@ pub(crate) fn building(key: &str, supersedes: &[usize], roles: BuildingRoles) ->
         key: key.into(),
         name: key.into(),
         slot: None,
+        original_id: None,
         supersedes: set(supersedes),
         forbidden_with: None,
         auto_with: BuildingSet::EMPTY,
@@ -775,6 +776,8 @@ fn params() -> TownParams {
         transformer_into: creature(50),
         transformer_dragons_into: creature(50),
         transformer_dragons: Vec::new(),
+        pond_resources: vec![WOOD, ORE],
+        pond_amount: [1, 4],
     }
 }
 
