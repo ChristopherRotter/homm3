@@ -47,39 +47,15 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ## Inbox
 
-- 2026-12-02 (the client lane, E27 M5 T1b, `client/e27-m5-t1b`, `cross-lane` in your
-  `h3-map-view` and `h3-map-client` with the user's consent, E27 decisions 79, 86; **for your
-  review; nothing breaks**): the hosted dialogs' trait (`docs/epics/E27-log.md`, "M5 T1b").
-  (1) `h3-map-view`: `panels::id::SYSTEM` (10); `reach::Hosted::dialogs` and `Hosted::closed`;
-  the timeline's System Options command asks play's host (`Loop::dialog_asked`,
-  `Loop::close_dialog`, the `Replay`'s pass-throughs) only with `dialogs`, else unbuilt as
-  before (`h3-map-view play` lends none). (2) `h3-map-client`: the module `dialogs` (re-exported
-  by `play`: `Dialogs`, `Dialog`, `Input`, `Closed`, `Settings`) and its run `dialogs::host` (the
-  map's clock, frames and cues on under the dialog, the composite presented whole, the arrow);
-  `play::play` takes `Option<&mut dyn Dialogs>`; the window's `Session` gains `dialogs`,
-  `system_options`, `save`, `dialog_closed`, `settings` (defaults for the other sources); the
-  window's loop hosts the dialog where `dialog_asked` comes due (before a walk asked); play's view
-  ends play on the dialog's Load, Main Menu, Quit, Restart; `HotSeat::saved` (the game so far, a
-  save's); `Painter::cursor_onto` and `Painter::widen`. (3) **The settings are now in play's
-  reach:** `window::Session::settings` gives the host's `Settings` as last read (at play's start
-  and after each dialog); their effects in play are yours (the note of 2026-12-01 (3) below).
-  Agent decisions there, *provisional*: a timed turn's clock runs under the dialog; the map's key
-  repeats stay on.
-- 2026-12-01 (the client lane, E27 M5 T1a, `client/e27-m5-t1a`, `cross-lane` in your
-  `h3-map-client` with the user's consent, E27 decisions 79, 82; **for your review; nothing
-  breaks**): play's data hooks (`docs/epics/E27-log.md`, "M5 T1a"). (1) `play::End` is no longer
-  `Copy`: `End::Over(GameResult)` (play's loop ends with it where no human's turn runs and the
-  game is over: `HotSeat::result`, each seat's view's; `GameResult` and `EndReason` re-exported)
-  and `End::Restart(Box<GameSetup>)` (the restart's setup, `HotSeat::restarted`; nothing produces
-  it before E27 M5 T3's dialog). (2) `play::Game::played`: the commands a loaded game played
-  already, each with its actor; `HotSeat::start` restores such a game by `GameSession::restore`
-  (each seat's record beginning at the load). (3) `play::DrawnStart`, `drawn`, `restarted`,
-  `HotSeat::drawn` (each player's faction and first hero as the game drew them, moved from
-  `h3-client`'s `save::drawn`; the restart's setup fixes them, CLT-Q97 (a), CLT-Q178 (a)).
-  (4) `h3-content` among `h3-map-client`'s dependencies (the ids). The boxes at a scenario's end
-  stay yours (decision 80): E10 T4's end facts (`PlayerDefeated`, `LastTownLost`, `DaysLeft`,
-  `GameOver`; GENRLTXT 96, 6, 7, 8, 9, 660) and E10 T6a's hand-over chat line (GENRLTXT 470 with
-  the player's name) are play's to show before play ends with `Over`.
+- 2026-12-02 (this lane, E24 M5 T8's checkpoint; **for the task after M5**): the client lane's
+  E27 M5 T1a and T1b in this lane's crates reviewed (nothing to change; their notes and "Begin
+  calls play"'s in `QUEUE-ARCHIVE.md`; T1b's *provisional* choices on M5's review list). What
+  stays ours from them: play ends with `End::Over(GameResult)` where no human's turn runs, and the
+  boxes before it are play's to show (E10 T4's facts: GENRLTXT 96, 6, 7, 8, 9, 660,
+  `MCL-STUB-4`; E10 T6a's hand-over chat line, GENRLTXT 470 with the player's name); the host's
+  `Settings` reach play (`window::Session::settings`, read at play's start and after each dialog)
+  and their effects are ours (the E27 M5 T0 note's (3) below).
+
 - 2026-12-01 (the client lane, E27 M5 T0, `client/e27-m5-t0`; **E27 M5 refined with the user:
   three things for you**; `docs/epics/E27-game-shell.md`, M5, decisions 79 to 82). (1) **Play's
   API changes, built by the client lane `cross-lane` in `h3-map-client` at E27 M5 T1** (the user's
@@ -98,22 +74,6 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
   system options' effects in play are yours** (the client lane's note of 2026-11-12): Walk Speed,
   Computer Walk Speed and Blackout, Window Scroll Speed, Show Route, Move Reminder, Quick Combat,
   the volumes; from M5 T2 the shell hands play the settings through (1).
-
-- 2026-12-01 (the client lane, E27 "Begin calls play", `client/e27-begin-play`; **the shell hosts
-  play: your T7's Begin leg can start from it**): `h3-client shell --window` (the player's program)
-  hands a game begun from the scenario screen to `h3_map_client::play::play` at the loading
-  screen's black, as T2b's API says: `begin::Game::for_play` (the installation's `Maps/<file>`,
-  the validated setup, the names by colour, the advanced options' duration: `CLT-STUB-11`
-  lifted, a seed from the system's randomness), the shell's rules (`h3_battle_client::maps::rules`),
-  `Folders::new(install)` with the shell's `--keys` file and its drawing (`Bugs::Fixed`), the
-  shell's window (800 × 600 at its scale) and its `HostSound` lent. Play's `End` is the shell's:
-  `MainMenu` the main menu, `Load` Load Game's menu, `Restart` the same game again at once with a
-  new seed (*provisional* until E27 M5: no loading screen, CLT-Q97's drawn towns not fixed yet),
-  `Quit` the program's end; an `Err` shows `shell.stub.play-refused` over the main menu. After
-  play returns the shell sets its cursor again (the key repeats and text input at its loop's
-  top). A load still ends at the client's notice (`CLT-STUB-13`, narrowed to Load). Played by
-  hand under Xvfb: Arrogance begun, the adventure map shown, Escape back to the main menu, then
-  Quit. Nothing in your paths changed.
 
 - 2026-12-01 (the adventure lane, E10 T5; **a box and a screen of the original's, for your
   clients**): batch GAM-1 (survey `E10-teams.md` §10.1). (1) `ADV-QUIRK-62` (E10 decision 30): a

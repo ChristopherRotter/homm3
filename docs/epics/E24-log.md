@@ -4441,3 +4441,28 @@ in full) green.
   sequence (F4 had recorded the eight `seat-defend-*` cover frames). The hand-test kit (the shell
   `h3-client.exe` from Begin, `h3-map-view.exe`, the kit's own `clients/` data and packs, `m5.cmd`,
   `m5-notes.txt`'s five parts) built for Windows (`x86_64-pc-windows-gnu`).
+
+### M5 T8's checkpoint (2026-12-02, in progress)
+
+On `map-client/e24-m5-t8-checkpoint`, `master` at cc0f1f0 (T8's #1308 merged). Original data
+staged from the user's repo folder at the start.
+
+- **The kit:** the first one (attached to T8's chat) never reached the user's checkout
+  (`clients/out/` is not in git); built again from cc0f1f0 for Windows and put into the user's
+  `clients/out/win/` through the PC's shell (`m5.cmd`, `m5-notes.txt`, `m5/`: both exes, their
+  own `clients/` data and packs, `e08-duel-36.h3m`), the zip attached too. Its five parts written
+  anew (the first kit's sheet was not kept): a two-human hot seat from the shell's Begin on
+  Judgement Day; the same with a 1-minute turn; the battles on the duel map (`h3-map-view play`,
+  records and replay kept in `m5-out/`); one human alone from the shell; the original for
+  comparison.
+- **Fixed while building it:** the shell's Begin hands play `Folders::new`, whose map folder was
+  `files::default_map()`, the build machine's `CARGO_MANIFEST_DIR` path: on the user's machine
+  play would find no tables and the shell would show its refusal. `default_map` and
+  `default_packs` are now `h3_battle_client::assets::clients_dir()`'s (the build's here, a copied
+  build's own folder there; a test); TRAPS' Windows build entry says so.
+- **Reviewed** (the user's choice for the session besides the checkpoint): the client lane's
+  E27 M5 T1a (4286094e) and T1b (8705b7f1, 9e288e13) in `h3-map-view` and `h3-map-client` as
+  merged by T8 (c58aca02, 170ac30b): no bug; T1b's *provisional* choices on M5's review list;
+  their inbox notes and "Begin calls play"'s archived, what stays ours in one inbox note.
+- **Next:** the user's hand test with the kit, then the review list read with the user, M5
+  archived and the README's E24 row.

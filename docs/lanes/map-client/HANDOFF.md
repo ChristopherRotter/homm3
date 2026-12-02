@@ -21,9 +21,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (`clients/map/games/judgement-day.txt`) and by hand under Xvfb (`h3play.py`,
   `judgement-day.window.txt`, its replay the script's byte for byte).
   **T8** (M5's closure, kept whole by the user; design §5.40): T7b's cover box fixed, six
-  reviewers' 50 findings fixed or stubbed by six fixers (2026-12-02). **Next: T8's checkpoint**
-  (the user: the review list, the hand test from the shell's Begin with the kit
-  `clients/out/win/m5/`; "Begin calls play" merged, #1298), then M5 archived (its queue entry). Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
+  reviewers' 50 findings fixed or stubbed by six fixers (2026-12-02; PR #1308 merged). **Next:
+  T8's checkpoint** (the user: the hand test with the kit, in the user's `clients/out/win/` since
+  2026-12-02: `m5.cmd`, `m5-notes.txt`'s five parts, `m5/`; then the review list), then M5
+  archived (its queue entry) and the README's E24 row. Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
   mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q86 (none blocks; MCL-Q83 asks the
   server's record to keep a scripted computer a computer; MCL-Q82 narrowed at T8). Stubs: `MCL-STUB-1` (a random
   artifact's picture), `-4` (no days without a town on a record, E10), `-5` (a computer's turn
@@ -37,7 +38,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
   at once: no rest), `-23` (the mouse-over's visited marks). Next ids **MCL-Q87**,
   **MCL-STUB-24**.
-- **Open pull requests** (2026-12-02): T8's, PR #1308 (`map-client/e24-m5-t8`). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
+- **Open pull requests** (2026-12-02): none; the checkpoint's branch `map-client/e24-m5-t8-checkpoint`
+  (the kit's map-folder fix, the inbox review) waits for the hand test. The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
   `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
@@ -62,6 +64,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-02, E24 M5 T8's checkpoint** (in progress). The first kit never reached the user's
+  checkout: built again from cc0f1f0 and unpacked into the user's `clients/out/win/` through the
+  PC's shell (five parts written anew). Fixed on the way: the shell's Begin gave play the build
+  machine's map folder (`files::default_map`, now `clients_dir()`'s). The client lane's E27 M5
+  T1a and T1b in our crates reviewed (no bug; inbox notes archived). Next: the user's hand test,
+  the review list, M5 archived.
+
 - **2026-12-01 to 02, E24 M5 T8** (kept whole by the user; its checkpoint after "Begin calls
   play", merged meanwhile as #1298). T7b's cover box: the record player's Enter for a new week's
   message closed it (a live view's input now the player's alone). Six reviewers one at a time
@@ -77,11 +86,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   replay the script's byte for byte. Found and fixed: a path turning back beside its start
   (`in_order`), a chest left drawn; placed: `MCL-STUB-17`, `-18`, a missing cover box for T8;
   `SRV-STUB-3` seen. The PC needed only for the first minutes; the VM restarted once. PR #1293.
-
-- **2026-12-01, E24 M5 T7a** (one session; the user cut T7 in two, day 8, the shell's move the
-  client lane's first). Built `h3_map_client::script` (a human's command a line, `to` and `auto`,
-  battles through the seat), `HotSeat::replay`, `play --script`/`--replay`; `Judgement Day` played
-  to day 8 by `clients/map/games/judgement-day.txt` (118 commands, 2 battles), its replay verified
-  and its records equal to `h3-server record`'s; `MCL-STUB-16` (the record player's defended
-  battle). The PC was needed only for the first minutes (58 originals staged, sums checked).
-  PR #1289.

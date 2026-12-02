@@ -445,3 +445,9 @@ here.
   object; the window's clock keys (Pause, Frame, Restart, the playback keys) doing nothing in play;
   a timed event with a text alone given its box (recordings), one with neither none; the sound
   archives read once per play.
+- The host's dialogs in play (E27 M5 T1b, the client lane's in this lane's crates with the user's
+  consent; reviewed at T8's checkpoint, *provisional*): a timed turn's clock runs on under the
+  dialog, its expiry seen once the dialog closed (the original's not read); the map's key repeats
+  stay on; a closed dialog keyed by the millisecond it was asked (none asked again on a run from
+  before it); the composite drawn whole at each change; the System Options button not built where
+  no host lends dialogs (`h3-map-view play`).
