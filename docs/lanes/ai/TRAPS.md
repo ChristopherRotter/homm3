@@ -122,8 +122,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   choice. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
   skills on both sides: give them eight Expert skills, and let the harness write the engine's
   primary skills, spell points and chest words into the original. What an increment does not port
-  must stay idle on the trace's map (T-A's drain); the town pack has no original building ids
-  (AI-STUB-26).
+  must stay idle on the trace's map (T-A's drain).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).
