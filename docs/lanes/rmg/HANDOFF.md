@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E14** (the original's random map generator, ported to give the same map per seed): in progress since 2026-11-23. **Increments 1 to 6 closed** (the last 2026-12-02, decision 32; `docs/epics/E14-archive.md`): the survey `docs/rules/surveys/E14-generator.md`, the ledger `docs/rules/quirks-rmg.md`, the oracle and the phase oracle `ORACLE.md`, **ADR-0029**; `h3-rmg`: the rmg part, the frame, steps 1 to 15, the painters and the teams' draw (**the whole stream, `draws=` and `log=`, and every step's cells equal the phase oracle on 25 of 25**), the catalog `docs/rules/catalog/rmg.toml`. **Increment 7 refined** (decision 32: T7a to T7f, the epic's "Increment 7's tasks"; T7b closes the writer's gaps `cross-lane`, the user's consent).
 - **Next:** **T7a** (read first, docs only: WRT-007's +0xC, the file's last fields, `rmg_write_map` against `h3_map::writer` field by field, the final gap list; RMG-QUIRK-16, -21's description, -23; E18's audit rows placed). It needs the executable staged; an oracle run needs the clone at `/home/claude/homm3` (`TRAPS.md`).
-- **Open pull requests:** #1325 `shared/e14-t6d2` (`cross-lane`; T6d2 and increment 6's checkpoint; `rmg/e14-t6d2`, its first commits, has no PR of its own): watch it until it merges.
+- **Open pull requests:** #1327 `shared/e14-t6d2` (`cross-lane`; T6d2 and increment 6's checkpoint; `rmg/e14-t6d2`, its first commits, has no PR of its own): watch it until it merges.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/` (`h3-map`'s `src/generated*` joins at increment 7, T7c), the packs' `rmg.toml`, the RMG rules (`docs/rules/catalog/rmg.toml`) and quirks, E14's epic, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 7 (T5c), `RMG_GENERATOR_VERSION` 1 (no map written before increment 7; `h3-rmg`); the core's `RULESET_HASH_VERSION` 54 (T2c, shared). `CrtRand` has none (its sequence is the original's).
 - **Ids:** questions `RMG-Q<n>` (next 4; none open), quirks `RMG-QUIRK-<n>` (next 32; four candidates open in the ledger, increments 3 and 4's, for increment 7's census), stubs `RMG-STUB-<n>` (next 5; open: RMG-STUB-1 the writer's content), decisions next 33. Registry: 77 of 128 positions taken (52, 53, 56 to 72, 74 to 76 the rmg lane's `quirk.rmg` flags, 73 the town lane's); `faithful`'s core hash `0x9a8d4332e8ea5ca9` (E14 T6d2), `strict-fixed`'s `0x0bd901a144728cc7`.
@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
-### 2026-12-02 (4) — T6d2 and increment 6's checkpoint (`shared/e14-t6d2`, #1325)
+### 2026-12-02 (4) — T6d2 and increment 6's checkpoint (`shared/e14-t6d2`, #1327)
 
 A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. The user kept T6d2 whole. `teams.rs` (RMG-WRT-004): the whole stream equal on 25 of 25 at the first run, once the rebuilt log used CR LF. The fixed sides of RMG-QUIRK-17 and -31; one worker registered the three flags (74 to 76) and re-hashed (136 replays). Decision 31: RMG-QUIRK-31's fix keeps bit 27 on every water cell (the ring is mostly water zones'); the teams' crash is RMG-QUIRK-3's. Decision 32: increment 6 closed, increment 7 cut into T7a to T7f, T7b's writer gaps `cross-lane`. Full record: the log's `## T6d2`, `## Increment 6's checkpoint`.
 
