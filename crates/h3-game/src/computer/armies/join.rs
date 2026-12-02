@@ -55,18 +55,15 @@ impl Join {
     }
 
     /// The join's next batch (CPU-ARM-008; `Errand::resume` gives it), false at its end: the next
-    /// stack of the group that gives one ([`Join::stack`]; a stack lost gives none), then the
-    /// dialog's `Close`.
+    /// stack of the group's ([`Join::stack`]; a stack lost gives none, and the errand asks again),
+    /// then the dialog's `Close`.
     // rule: CPU-ARM-008
     pub(in crate::computer) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
         // stub: AI-STUB-30
-        while !self.left.is_empty() {
+        if !self.left.is_empty() {
             let slot = self.left.remove(0);
-            let batch = self.stack(ctx, slot);
-            if !batch.is_empty() {
-                queue.extend(batch);
-                return true;
-            }
+            queue.extend(self.stack(ctx, slot));
+            return true;
         }
         if self.closed {
             return false;

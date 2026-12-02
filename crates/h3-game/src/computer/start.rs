@@ -206,8 +206,11 @@ pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) 
 
 /// `hero` as a fighter: on the map with its details, if both.
 pub(super) fn fighter(state: &GameState, hero: HeroId) -> Option<Fighter<'_>> {
-    let on_map = state.adventure().hero(hero)?;
-    state.hero(hero).map(|details| Fighter { on_map, details })
+    let adventure = state.adventure();
+    adventure
+        .hero(hero)
+        .zip(state.hero(hero))
+        .map(|(on_map, details)| Fighter { on_map, details })
 }
 
 /// The threat fold's result: [`Record::threats`] and [`Record::towns`].
