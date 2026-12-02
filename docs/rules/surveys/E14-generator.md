@@ -2570,7 +2570,7 @@ corpus and 200 port-only runs, `faithful`:)* no upper course ran dry; lower cour
 and 70 of 580 times, with the bit on the last cell examined in 0 and 5: 4 a seed (cost 0) on an
 earlier lower river, already of the type (nothing painted), 1 a refused border cell (an icy course
 walled in its snow, its last cell taken on row 1): the original's walk then goes before the cells
-(`docs/rules/quirks-rmg.md`, "Open"). No dry painter off the map.
+(RMG-QUIRK-4, E14 decision 30: a typed error in every profile). No dry painter off the map.
 
 **A cell's picture** (`road_river_picture_draw`): the same-type flags of its 8 neighbours (on the
 map; the type compared is the cell's own), the shape and two mirror flags (left-right, top-bottom:
