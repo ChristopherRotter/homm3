@@ -15,6 +15,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Recent sessions
 
+### 2026-12-02 (3) — T6d1: step 15, the rivers (`rmg/e14-t6d1`, in progress)
+
+A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked). The setup's baseline ran the light gates (CI's fingerprint on `master`). `xdd.c` logs the 0x30 bytes past the cells at step 15's first call (`past 15 48 <hex>`, RMG-QUIRK-2); one oracle run, `corpus --phases`: 25 of 25, past bytes zero on L and XL, a heap header on S and M (`…373100004?0075…FFFFFFFFFFFF…`, the byte by size and levels). **In progress:** one worker ports step 15 and measures the two candidates; then the user classifies them; then the docs and the PR.
+
 ### 2026-12-02 (2) — the corpus tests' time (`rmg/e14-corpus-time`, #1314)
 
 A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked; not used: no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. CI's coverage log per binary: `h3_pack_rmg` 409 s after T6b, 769 s on #1311 (six tests generated all 25 cases to step 14 whatever they checked); `h3_map` 1 169 to 1 284 s, the job's largest (the adventure lane's inbox). `Trace::stop_after` and `GenerateError::Stopped`; the tests stop at their last step, the own-bytes test runs its 9 differing cases, the phase oracle's test takes the templates' checks and splits into land and islands. The user cut T6d after step 15 (decision 29). Full record: the log's `## The corpus tests' time`.
@@ -22,7 +26,3 @@ A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.m
 ### 2026-12-02 — T6c: the road and river painter, step 14 (`rmg/e14-t6c`, #1311)
 
 A new chat; staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked) before it went offline. The setup's baseline passed every gate through `test` and was stopped in coverage (CI's `master` stands for it). One oracle run (25 of 25; a 1.6 GB ballast for the 32-bit disk check). The user kept T6c whole (seam: after the painter). Two workers, one at a time: W1 the painter (`strokes.rs`; every road and river picture of the oracle's dumps as its rule gives), W2 step 14 (`roads.rs`; **25 of 25 to step 14 at the first run**; 0.95 s of a 69 s debug corpus pass after two exact shortcuts). Five candidates classified one by one (decision 28). Full record: the log's `## T6c`.
-
-### 2026-12-01 (3) — increment 6 refined; T6a the readings; T6b steps 11 to 13 (`rmg/e14-t6ab`, #1302)
-
-A new chat; staged the oracle's set from the PC (67 files, 58 sums checked) and ERA's `CHANGELOG.md`; the VM restarted twice (the baseline lost after its tests; CI's `master` red only on `h3-sim`'s town-map test, other lanes'). The user chose four tasks T6a to T6d, this session the cut, T6a and T6b, E18's audit rows in passing (decision 25). One oracle run (25 of 25, in two parts). Three workers, one at a time: W1 read the depth grid, the obstacle score, the river strokes, the bit-27 ring and the gates (the user classed the candidates, decision 26); W2 ported steps 11 and 12, W3 step 13 (each equal at the first run, 25 of 25 to step 13) and measured the sea ring (RMG-QUIRK-31, decision 27). Full record: the log's `## Increment 6's refinement`, `## T6a`, `## T6b`.
