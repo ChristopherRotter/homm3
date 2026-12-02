@@ -6,10 +6,15 @@
 //! note §7); a main town also goes into its owner's header (the position of its entrance, survey
 //! `docs/rules/surveys/E09-towns.md` finding 3). [`Town`](super::Town), E04c's town of a fixed
 //! faction, is written as an [`AnyTown`] without these.
+//!
+//! Since E14 T7b W2 (survey `docs/rules/surveys/E14-generator.md` §3.3.3 item 6) in RoE and AB
+//! too, as the reader reads them: AB on the identifier, the required spells and the main town's
+//! generate-hero and type bytes, SoD's alignment byte; RoE holds no Conflux, required spells or
+//! alignment and always generates a main town's hero, AB no alignment.
 
 use super::{
-    ARMY_SLOTS, Codes, FACTION_COUNT, MAP_BUILDINGS, Map, MapObject, ObjectTemplate, Out, PLAYERS,
-    SPELL_COUNT, TOWN_OBJECT, TimedEvent, Town, TownBuildings, WriteError, economy, len32,
+    ARMY_SLOTS, Codes, FACTION_COUNT, Format, MAP_BUILDINGS, Map, MapObject, ObjectTemplate, Out,
+    PLAYERS, SPELL_COUNT, TOWN_OBJECT, TimedEvent, Town, TownBuildings, WriteError, economy, len32,
     out_of_range, write_army,
 };
 
@@ -23,6 +28,9 @@ pub const RANDOM_HERO_OBJECT: u32 = 70;
 const RANDOM_LEVELS: u8 = 7;
 /// The format's code of an empty slot (SoD).
 const NONE: u16 = u16::MAX;
+/// The Conflux's faction ([`TOWN_OBJECT`]'s subclass): Armageddon's Blade added it, an RoE map
+/// holds none (E14 T7b W2; RoE's eight factions, `Version::faction_bytes`).
+const CONFLUX: u32 = 8;
 
 /// The code of a random stack of `level` (1 to 7), upgraded or not, in a town's garrison: one of
 /// the 14 codes below the format's "none", level 1's `0xFFFE` (upgraded `0xFFFD`) down to level
@@ -67,7 +75,7 @@ pub struct TownEvent {
 /// A town's required and banned spells (E09 T44, batch TWN-5; survey
 /// `docs/rules/surveys/E09-guild.md` §3.4): spell codes below [`SPELL_COUNT`], each set written as
 /// the map's nine bytes (bit `i % 8` of byte `i / 8` the spell `i`). The required set exists in
-/// AB and SoD maps only (the writer's towns are SoD's).
+/// AB and SoD maps only (an RoE map refuses one, E14 T7b W2).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TownSpells {
     /// The required spells: a guild slot of a spell's level takes the first not excluded
@@ -103,7 +111,7 @@ pub struct AnyTown {
     /// Owning player (0 = red … 7 = pink), `None` for a neutral town.
     pub owner: Option<u8>,
     /// A random town's alignment (SoD's byte): the colour whose faction it takes; `None` the
-    /// byte `0xFF` (the owner's, else drawn). Only a random town has one.
+    /// byte `0xFF` (the owner's, else drawn). Only a random town has one, only in SoD.
     pub alignment: Option<u8>,
     /// Whether the town is its owner's main town; at most one per player.
     pub main: Option<MainTown>,
@@ -190,10 +198,12 @@ fn entrance(template: &ObjectTemplate) -> Option<(u8, u8)> {
         .map(|k| (k % 8, k / 8))
 }
 
-/// Checks a town of any kind: its class and subclass, a town in a SoD map, a playable owner, an
-/// alignment only for a random town and of a colour that plays, a main town owned with its
-/// entrance on the map, the garrison's codes (a creature the map may name or a random stack's)
-/// and counts, the buildings' bits and each event's, the spells' codes (E09 T44).
+/// Checks a town of any kind: its class and subclass, what the format holds (E14 T7b W2: in RoE
+/// no Conflux, required spells or alignment and a main town that generates its hero, in AB no
+/// alignment, before SoD no event without human players), a playable owner, an alignment only
+/// for a random town and of a colour that plays, a main town owned with its entrance on the map,
+/// the garrison's codes (a creature the map may name or a random stack's) and counts, the
+/// buildings' bits and each event's, the spells' codes (E09 T44).
 pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), WriteError> {
     let ObjectTemplate {
         class, subclass, ..
@@ -205,7 +215,12 @@ pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), W
         RANDOM_TOWN_OBJECT => return Err(out_of_range("random town subclass", subclass)),
         _ => return Err(out_of_range("town object class", class)),
     }
-    codes.refuse("town in an RoE map", subclass)?;
+    let past_roe = (class == TOWN_OBJECT && subclass == CONFLUX)
+        || town.alignment.is_some()
+        || !town.spells.required.is_empty();
+    if past_roe {
+        codes.since_ab("town in an RoE map", subclass)?;
+    }
     if let Some(owner) = town.owner
         && !plays(map, owner)
     {
@@ -221,6 +236,7 @@ pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), W
         if !plays(map, colour) {
             return Err(out_of_range("town alignment (no playable player)", colour));
         }
+        codes.since_sod("town alignment in an AB map", colour)?;
     }
     if town.main.is_some() {
         let Some(owner) = town.owner else {
@@ -230,6 +246,9 @@ pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), W
             .is_some_and(|(left, above)| town.tile.0 >= left && town.tile.1 >= above);
         if !on_map {
             return Err(out_of_range("main town's entrance (off the map)", owner));
+        }
+        if town.main.is_some_and(|main| !main.generates_hero) {
+            codes.since_ab("main town without its hero in an RoE map", owner)?;
         }
     }
     if let Some(garrison) = &town.garrison {
@@ -249,6 +268,9 @@ pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), W
     if town.events.iter().any(|event| past_slots(&event.buildings)) {
         return Err(out_of_range("town event building (bit)", MAP_BUILDINGS));
     }
+    for event in &town.events {
+        economy::validate_event(&event.event, codes)?;
+    }
     let mut spells = town.spells.required.iter().chain(&town.spells.banned);
     if let Some(&spell) = spells.find(|&&spell| spell >= SPELL_COUNT) {
         return Err(out_of_range("town spell", spell));
@@ -265,7 +287,7 @@ const fn past_slots(bits: &[u8; 6]) -> bool {
 
 /// Checks a random hero: a playable owner, its object's position on the map, its army.
 pub(super) fn validate_hero(map: &Map, hero: &RandomHero, codes: &Codes) -> Result<(), WriteError> {
-    codes.refuse("random hero in an RoE map", hero.owner)?;
+    codes.since_ab("random hero in an RoE map", hero.owner)?;
     if !plays(map, hero.owner) {
         return Err(out_of_range("hero owner (no playable player)", hero.owner));
     }
@@ -309,13 +331,13 @@ pub(super) fn has_main_town(map: &Map, colour: u8) -> bool {
     main_towns(map, colour).next().is_some()
 }
 
-/// A colour's main town as the header records it (`docs/formats/h3m.md`, "Players"): SoD's
-/// generate-hero flag and town-type byte, its entrance and level.
+/// A colour's main town as the header records it (`docs/formats/h3m.md`, "Players"): AB's and
+/// SoD's generate-hero flag and town-type byte, its entrance and level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct HeaderTown {
-    /// The generate-hero flag (SoD's byte).
+    /// The generate-hero flag (AB's and SoD's byte; RoE always generates the hero).
     pub(super) generates_hero: bool,
-    /// The town-type byte (SoD's).
+    /// The town-type byte (AB's and SoD's).
     pub(super) town_type: u8,
     /// The entrance's column and row, and the level.
     pub(super) entrance: [u8; 3],
@@ -363,27 +385,29 @@ fn own_main_town(map: &Map, colour: u8) -> Option<HeaderTown> {
     })
 }
 
-/// The header's main town of `colour` (`docs/formats/h3m.md`, "Players"): none, or the flag, SoD's
-/// generate-hero flag and town-type byte (the faction's subclass, `0xFF` for a random town), the
-/// position of its entrance. A `given` one (E14 T7b, [`Layout::main_towns`](super::Layout)) is
-/// written in place of the colour's own (which it then has none of, checked).
+/// The header's main town of `colour` (`docs/formats/h3m.md`, "Players"): none, or the flag, AB's
+/// and SoD's generate-hero flag and town-type byte (the faction's subclass, `0xFF` for a random
+/// town), the position of its entrance. A `given` one (E14 T7b,
+/// [`Layout::main_towns`](super::Layout)) is written in place of the colour's own (which it then
+/// has none of, checked).
 pub(super) fn write_main_town(out: &mut Out, map: &Map, colour: u8, given: Option<&HeaderTown>) {
     let Some(town) = given.copied().or_else(|| own_main_town(map, colour)) else {
         out.bool(false);
         return;
     };
     out.bool(true);
-    if out.1 == super::Format::Sod {
+    if out.1.at_least_ab() {
         out.bool(town.generates_hero);
         out.u8(town.town_type);
     }
     out.bytes(&town.entrance);
 }
 
-/// A town's body (`docs/formats/h3m.md`, classes 77 and 98): the name, the garrison, the
-/// buildings, the required and banned spells, the events, the alignment.
+/// A town's body (`docs/formats/h3m.md`, classes 77 and 98): the identifier (AB on), the name,
+/// the garrison, the buildings, the required (AB on) and banned spells, the events, the alignment
+/// (SoD's).
 pub(super) fn write_body(out: &mut Out, town: &AnyTown, identifier: u32) -> Result<(), WriteError> {
-    out.u32(identifier);
+    write_identifier(out, identifier);
     out.u8(town.owner.unwrap_or(0xff));
     out.bool(town.name.is_some());
     if let Some(name) = &town.name {
@@ -395,12 +419,19 @@ pub(super) fn write_body(out: &mut Out, town: &AnyTown, identifier: u32) -> Resu
 /// A town of a fixed faction's body ([`Town`]): an [`AnyTown`]'s without a name or events, so
 /// nothing fails.
 pub(super) fn write_unnamed(out: &mut Out, town: &Town, identifier: u32) {
-    out.u32(identifier);
+    write_identifier(out, identifier);
     out.u8(town.owner.unwrap_or(0xff));
     out.bool(false); // no custom name
     write_settings(out, &AnyTown::from(town));
     out.u32(0); // no events
     write_alignment(out, None);
+}
+
+/// A town's identifier: AB's and SoD's, none in RoE (E14 T7b W2).
+fn write_identifier(out: &mut Out, identifier: u32) {
+    if out.1.at_least_ab() {
+        out.u32(identifier);
+    }
 }
 
 /// A town's body after its name: its settings, its events (E09 T19a: each a timed event, the
@@ -420,7 +451,8 @@ fn write_rest(out: &mut Out, town: &AnyTown) -> Result<(), WriteError> {
     Ok(())
 }
 
-/// A town's garrison, formation, buildings and its required and banned spells (E09 T44).
+/// A town's garrison, formation, buildings and its required (AB on; RoE's none, checked) and
+/// banned spells (E09 T44).
 fn write_settings(out: &mut Out, town: &AnyTown) {
     out.bool(town.garrison.is_some());
     if let Some(garrison) = &town.garrison {
@@ -438,13 +470,18 @@ fn write_settings(out: &mut Out, town: &AnyTown) {
             out.bytes(forbidden);
         }
     }
-    out.bytes(&spell_bits(&town.spells.required));
+    if out.1.at_least_ab() {
+        out.bytes(&spell_bits(&town.spells.required));
+    }
     out.bytes(&spell_bits(&town.spells.banned));
 }
 
-/// A town's alignment (SoD's byte, `0xFF` none) and its three unused bytes.
+/// A town's alignment (SoD's byte, `0xFF` none; before SoD none, checked) and its three unused
+/// bytes.
 fn write_alignment(out: &mut Out, alignment: Option<u8>) {
-    out.u8(alignment.unwrap_or(0xff));
+    if out.1 == Format::Sod {
+        out.u8(alignment.unwrap_or(0xff));
+    }
     out.bytes(&[0; 3]);
 }
 

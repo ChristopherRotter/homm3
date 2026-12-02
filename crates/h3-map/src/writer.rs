@@ -75,7 +75,10 @@
 //! `docs/rules/surveys/E14-generator.md` §3.3.3) [`write_laid_out`] writes a map as the original
 //! random map generator lays it out ([`Layout`]): one object list in the given order with the
 //! given identifiers, the template table as given, a Seer's Hut's reward, the banned artifacts as
-//! a set, a colour's main town whatever its owner and an unused colour's allowed towns.
+//! a set, a colour's main town whatever its owner and an unused colour's allowed towns. Since E14
+//! T7b W2 (survey item 6) it writes the RoE and AB layouts too ([`Format::RoE`], [`Format::Ab`]):
+//! the header and every body by the reader's version branches (`parse`), towns, main towns and
+//! extra objects in RoE.
 
 mod economy;
 mod extras;
@@ -138,9 +141,20 @@ impl std::error::Error for WriteError {}
 pub enum Format {
     /// The Restoration of Erathia's (version `0x0E`): no level limit, banned lists, custom hero
     /// types or hero spells and primary skills, one-byte artifact and creature codes, 128 hero
-    /// types, 18 artifact slots, 8 factions, no towns (the writer's), no Witch Hut skills (batch
-    /// E7's row E7-7, A-21).
+    /// types, 18 artifact slots, 8 factions (no Conflux town), no Witch Hut skills (batch E7's
+    /// row E7-7, A-21); since E14 T7b W2 towns without an identifier, required spells or an
+    /// alignment, a main town that generates its hero (no generate-hero or type byte), a Seer's
+    /// Hut whose quest is one artifact.
     RoE,
+    /// Armageddon's Blade's (version `0x15`; E14 T7b W2, survey
+    /// `docs/rules/surveys/E14-generator.md` §3.3.3 item 6): RoE's with a level limit, 156 hero
+    /// types, two-byte artifact and creature codes, 129 artifacts (17 banned bytes), 145
+    /// creatures, 9 factions, the bodies' identifiers, quests, a hero's biography, sex and one
+    /// spell byte, a town's required spells, a garrison's removable flag and a Witch Hut's
+    /// skills; without SoD's town choice, disposed heroes, banned spells and skills, customised
+    /// hero types, hero spells and primary skills, fifth miscellaneous slot, town alignment and
+    /// timed events' human flag.
+    Ab,
     /// The Shadow of Death's (version `0x1C`).
     #[default]
     Sod,
@@ -151,8 +165,14 @@ impl Format {
     const fn version(self) -> Version {
         match self {
             Self::RoE => Version::RoE,
+            Self::Ab => Version::Ab,
             Self::Sod => Version::Sod,
         }
+    }
+
+    /// Whether the format holds what Armageddon's Blade added (AB and SoD).
+    const fn at_least_ab(self) -> bool {
+        !matches!(self, Self::RoE)
     }
 }
 
@@ -179,7 +199,7 @@ impl Codes {
             artifacts: v.artifacts(),
             creatures: match format {
                 Format::RoE => ROE_CREATURE_COUNT,
-                Format::Sod => CREATURE_COUNT,
+                Format::Ab | Format::Sod => CREATURE_COUNT,
             },
             slots: v.artifact_slots(),
         }
@@ -194,11 +214,18 @@ impl Codes {
         }
     }
 
+    /// A creature the map may name.
+    pub(super) fn creature(&self, creature: u16) -> Result<(), WriteError> {
+        if creature < self.creatures {
+            Ok(())
+        } else {
+            Err(out_of_range("creature", creature))
+        }
+    }
+
     /// A stack names a creature the map may name and holds one or more.
     pub(super) fn stack(&self, creature: u16, count: u16) -> Result<(), WriteError> {
-        if creature >= self.creatures {
-            return Err(out_of_range("creature", creature));
-        }
+        self.creature(creature)?;
         if count == 0 {
             return Err(out_of_range("stack size", count));
         }
@@ -221,11 +248,23 @@ impl Codes {
         Ok(())
     }
 
-    /// Refuses what the format cannot hold.
-    fn refuse(&self, what: &'static str, value: impl TryInto<u64>) -> Result<(), WriteError> {
-        match self.format {
-            Format::RoE => Err(out_of_range(what, value)),
-            Format::Sod => Ok(()),
+    /// Refuses, in a format before Armageddon's Blade (RoE), what AB added (E14 T7b W2: the
+    /// reader's `v == Version::RoE` branches).
+    fn since_ab(&self, what: &'static str, value: impl TryInto<u64>) -> Result<(), WriteError> {
+        if self.format.at_least_ab() {
+            Ok(())
+        } else {
+            Err(out_of_range(what, value))
+        }
+    }
+
+    /// Refuses, in a format before The Shadow of Death (RoE and AB), what SoD added (E14 T7b W2:
+    /// the reader's `v == Version::Sod` branches).
+    fn since_sod(&self, what: &'static str, value: impl TryInto<u64>) -> Result<(), WriteError> {
+        if self.format == Format::Sod {
+            Ok(())
+        } else {
+            Err(out_of_range(what, value))
         }
     }
 }
@@ -241,7 +280,8 @@ pub const HERO_COUNT: u8 = 156;
 pub const HERO_CLASS_COUNT: u8 = 18;
 /// Number of artifacts in a SoD map's tables.
 pub const ARTIFACT_COUNT: u16 = 144;
-/// Number of creatures a SoD map may name.
+/// Number of creatures a SoD map may name, and an AB map (E14 T7b W2: VCMI 1.7.5
+/// `MapFeaturesH3M::getFeaturesAB`, `creaturesCount`: AB added the Conflux's and the neutrals).
 pub const CREATURE_COUNT: u16 = 145;
 /// Number of secondary skills.
 pub const SKILL_COUNT: u8 = 28;
@@ -374,7 +414,9 @@ const MAX_PILE_AMOUNT: u32 = 0x7_FFFF;
 /// Longest string we write (the game reads a `u32` length; this keeps files sane).
 const MAX_STRING: usize = 30_000;
 /// Hero types banned from the random pool by default in SoD maps (the RoE Lord Haart, 4, and the
-/// campaign heroes 145–155), as in the editor's default (observed in the game's own SoD maps).
+/// campaign heroes 145–155), as in the editor's default (observed in the game's own SoD maps);
+/// AB's the same (E14 T7b W2: these 20 bytes in 35 of the game's 55 AB maps and 28 of its 56 SoD
+/// maps).
 const DEFAULT_ALLOWED_HEROES: [u8; 20] = [
     0xef, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0x01, 0x00,
@@ -387,6 +429,13 @@ const ROE_ALLOWED_HEROES: [u8; 16] = [0xff; 16];
 const DEFAULT_BANNED_ARTIFACTS: [u8; 18] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0xff, 0xff,
 ];
+/// An AB map's banned artifacts by default (E14 T7b W2): the Vial of Dragon Blood (127) and
+/// Armageddon's Blade (128) in AB's 17 bytes, as in 47 of the game's 55 AB maps.
+const AB_BANNED_ARTIFACTS: [u8; 17] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x01];
+/// An AB hero body's spell byte for the hero type's own spells (E14 T7b W2, `docs/formats/h3m.md`:
+/// `0xFF` none, `0xFE` the type's own, else that spell beside them): every one of the 164 heroes,
+/// prisons and random heroes in the game's 55 AB maps.
+const AB_TYPE_SPELLS: u8 = 0xfe;
 
 /// Terrain types in map files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -891,10 +940,10 @@ pub struct Map {
     /// The secondary skills the map bans, by their codes (0 Pathfinding … 27 First Aid, below
     /// [`SKILL_COUNT`]; E08 T36b): no level-up offers one the hero does not know (HER-LVL-003).
     pub banned_skills: Vec<u8>,
-    /// The artifacts the map bans besides the editor's default ones (127 to 143), by their codes
-    /// below the format's artifact count (E08 T128: batch E14's E14-3; GAM-SET-003): no Black
-    /// Market draws one (survey `docs/rules/surveys/E08-trades.md` §7.1). None in an RoE map,
-    /// which holds no banned artifacts.
+    /// The artifacts the map bans besides the editor's default ones (127 to 143; AB's 127 and
+    /// 128, E14 T7b W2), by their codes below the format's artifact count (E08 T128: batch E14's
+    /// E14-3; GAM-SET-003): no Black Market draws one (survey `docs/rules/surveys/E08-trades.md`
+    /// §7.1). None in an RoE map, which holds no banned artifacts.
     pub banned_artifacts: Vec<u16>,
     /// The spells the map bans, by their codes below [`SPELL_COUNT`] (E09 T44: batch TWN-5's
     /// TWN-5-2; GAM-SET-003): no guild draws one (survey `docs/rules/surveys/E09-guild.md` §3.1).
@@ -929,14 +978,19 @@ pub fn write(map: &Map) -> Result<Vec<u8>, WriteError> {
     write_with(map, &Extras::default())
 }
 
-/// Writes `map` as an uncompressed map in `format` (E08 T56: batch E7's RoE map); in
-/// [`Format::Sod`] the bytes are [`write()`]'s.
+/// Writes `map` as an uncompressed map in `format` (E08 T56: batch E7's RoE map; E14 T7b W2: an AB
+/// map); in [`Format::Sod`] the bytes are [`write()`]'s.
 ///
 /// # Errors
 /// As [`write()`]; in [`Format::RoE`] also what an RoE map cannot hold: a level limit, banned
-/// skills, artifacts or spells, a town, a hero type, artifact or creature past RoE's, a hero's
-/// spells, primary skills or fifth miscellaneous artifact, a Witch Hut's skills, a town choice
-/// past the eight factions, an [`AB_TRADE_OBJECTS`] class.
+/// skills, artifacts or spells, a Conflux town, a town's required spells or alignment, a main
+/// town that does not generate its hero, a random hero, a hero type, artifact or creature past
+/// RoE's, a hero's spells, primary skills or fifth miscellaneous artifact, a Witch Hut's skills,
+/// a town choice past the eight factions, an [`AB_TRADE_OBJECTS`] class, AB's objects (a random
+/// dwelling, a vertical garrison, SoD's abandoned mine class) and a garrison not removable; in
+/// [`Format::Ab`] what an AB map cannot hold: banned skills or spells, a hero's spells, primary
+/// skills or fifth miscellaneous artifact, a town's alignment, an event (the map's or a town's)
+/// without human players, an artifact past AB's 129.
 pub fn write_in(map: &Map, format: Format) -> Result<Vec<u8>, WriteError> {
     write_all(map, &Extras::default(), format)
 }
@@ -971,7 +1025,9 @@ fn write_all(map: &Map, extras: &Extras, format: Format) -> Result<Vec<u8>, Writ
 /// banned artifact past the format's count or a set given with [`Map::banned_artifacts`], a main
 /// town for a colour nobody plays or with a main town of its own, of an object not a town or
 /// with its entrance off the map, an unused colour's allowed towns for a colour that plays; in
-/// [`Format::RoE`] also an extra object, a banned artifact and allowed towns past eight factions.
+/// [`Format::RoE`] also a banned artifact, allowed towns past eight factions, a given main town
+/// that does not generate its hero, a Seer's Hut's quest not one artifact and a quest's artifact
+/// or creature past RoE's (E14 T7b W2: an extra object is written in the format's layout).
 pub fn write_laid_out(
     map: &Map,
     extras: &Extras,
@@ -980,8 +1036,9 @@ pub fn write_laid_out(
 ) -> Result<Vec<u8>, WriteError> {
     let codes = Codes::of(format);
     validate(map, &codes)?;
-    extras::validate(map, extras)?;
+    extras::validate(map, extras, &codes)?;
     let plan = layout::plan(map, extras, layout, &codes)?;
+    let ab = format.at_least_ab();
     let sod = format == Format::Sod;
     let mut out = Out(Vec::new(), format);
     out.u32(format.version().code());
@@ -991,7 +1048,7 @@ pub fn write_laid_out(
     out.string(&map.name)?;
     out.string(&map.description)?;
     out.u8(1); // difficulty: normal
-    if sod {
+    if ab {
         out.u8(map.level_limit);
     }
     for (colour, player) in map.players.iter().enumerate() {
@@ -1010,25 +1067,31 @@ pub fn write_laid_out(
             out.bytes(&teams.of_player);
         }
     }
-    if sod {
+    if ab {
         out.bytes(&without_prisoners(map, DEFAULT_ALLOWED_HEROES));
         out.u32(0); // no campaign hero placeholders
-        out.u8(0); // no disposed heroes
     } else {
         out.bytes(&without_prisoners(map, ROE_ALLOWED_HEROES));
     }
-    out.bytes(&[0; 31]); // map options (unused)
     if sod {
-        // A given set replaces the editor's default (the map's own are then none, checked).
-        let mut banned = match layout.banned_artifacts {
-            None => DEFAULT_BANNED_ARTIFACTS,
-            Some(_) => [0; DEFAULT_BANNED_ARTIFACTS.len()],
+        out.u8(0); // no disposed heroes
+    }
+    out.bytes(&[0; 31]); // map options (unused)
+    if ab {
+        // A given set replaces the editor's default (the map's own are then none, checked); the
+        // format's bytes (AB 17, SoD 18) hold its artifacts' bits.
+        let mut banned = match (layout.banned_artifacts.is_some(), format) {
+            (false, Format::Sod) => DEFAULT_BANNED_ARTIFACTS.to_vec(),
+            (false, _) => AB_BANNED_ARTIFACTS.to_vec(),
+            (true, _) => vec![0; codes.artifacts.div_ceil(8)],
         };
         let given = layout.banned_artifacts.iter().flatten();
         for &code in map.banned_artifacts.iter().chain(given) {
             banned[usize::from(code / 8)] |= 1 << (code % 8);
         }
         out.bytes(&banned);
+    }
+    if sod {
         out.bytes(&town::spell_bits(&map.banned_spells));
         let mut banned = [0u8; SKILL_COUNT.div_ceil(8) as usize];
         for &code in &map.banned_skills {
@@ -1134,10 +1197,10 @@ fn validate(map: &Map, codes: &Codes) -> Result<(), WriteError> {
         return Err(out_of_range("banned skill", code));
     }
     if map.level_limit != 0 {
-        codes.refuse("level limit in an RoE map", map.level_limit)?;
+        codes.since_ab("level limit in an RoE map", map.level_limit)?;
     }
     if let Some(&code) = map.banned_skills.first() {
-        codes.refuse("banned skill in an RoE map", code)?;
+        codes.since_sod("banned skill in an RoE map", code)?;
     }
     if let Some(&code) = map
         .banned_artifacts
@@ -1147,17 +1210,17 @@ fn validate(map: &Map, codes: &Codes) -> Result<(), WriteError> {
         return Err(out_of_range("banned artifact", code));
     }
     if let Some(&code) = map.banned_artifacts.first() {
-        codes.refuse("banned artifact in an RoE map", code)?;
+        codes.since_ab("banned artifact in an RoE map", code)?;
     }
     if let Some(&code) = map.banned_spells.iter().find(|&&code| code >= SPELL_COUNT) {
         return Err(out_of_range("banned spell", code));
     }
     if let Some(&code) = map.banned_spells.first() {
-        codes.refuse("banned spell in an RoE map", code)?;
+        codes.since_sod("banned spell in an RoE map", code)?;
     }
     for player in map.players.iter().flatten() {
         if player.towns >> 8 != 0 {
-            codes.refuse("allowed towns in an RoE map (eight factions)", player.towns)?;
+            codes.since_ab("allowed towns in an RoE map (eight factions)", player.towns)?;
         }
     }
     let below = map.underground.iter().flat_map(|u| &u.patches);
@@ -1257,10 +1320,10 @@ fn validate_body(hero: &Hero, codes: &Codes) -> Result<(), WriteError> {
         return Err(out_of_range("hero type", hero.hero_type));
     }
     if hero.spells.is_some() {
-        codes.refuse("hero spells in an RoE map", hero.hero_type)?;
+        codes.since_sod("hero spells in an RoE map", hero.hero_type)?;
     }
     if hero.primary.is_some() {
-        codes.refuse("hero primary skills in an RoE map", hero.hero_type)?;
+        codes.since_sod("hero primary skills in an RoE map", hero.hero_type)?;
     }
     if let Some(skills) = &hero.skills {
         if skills.len() > 8 {
@@ -1275,7 +1338,7 @@ fn validate_body(hero: &Hero, codes: &Codes) -> Result<(), WriteError> {
     }
     if let Some(artifacts) = &hero.artifacts {
         if let Some(&artifact) = artifacts.worn[codes.slots..].iter().flatten().next() {
-            codes.refuse("artifact at misc 5 in an RoE map", artifact)?;
+            codes.since_sod("artifact at misc 5 in an RoE map", artifact)?;
         }
         let worn = artifacts.worn.iter().flatten();
         for &artifact in worn.chain(&artifacts.backpack) {
@@ -1342,7 +1405,7 @@ fn validate_plain(plain: &Plain, codes: &Codes) -> Result<(), WriteError> {
     } else if template.class == MARKET_OF_TIME_OBJECT && template.subclass != 0 {
         Err(out_of_range("Market of Time subclass", template.subclass))
     } else if AB_TRADE_OBJECTS.contains(&template.class) {
-        codes.refuse("an AB trade in an RoE map", template.class)
+        codes.since_ab("an AB trade in an RoE map", template.class)
     } else {
         Ok(())
     }
@@ -1384,16 +1447,17 @@ fn write_colour(
     player: Option<&Player>,
     given: PlayerLayout<'_>,
 ) -> Result<(), WriteError> {
+    let ab = out.1.at_least_ab();
     let sod = out.1 == Format::Sod;
     let Some(player) = player else {
-        // Nobody plays this colour: the game skips 13 bytes (RoE: 6); the editor writes the
-        // fields of an empty player there (no town, no main hero), the generator its allowed
+        // Nobody plays this colour: the game skips 13 bytes (AB: 12, RoE: 6); the editor writes
+        // the fields of an empty player there (no town, no main hero), the generator its allowed
         // towns where they are for a player (E14 T7b; RoE's one byte, checked).
         let [low, high] = given.unused_towns.to_le_bytes();
-        if sod {
-            out.bytes(&[0, 0, 0, 0, low, high, 0, 0, 0, 0xff, 0, 0, 0, 0, 0]);
-        } else {
-            out.bytes(&[0, 0, 0, low, 0, 0, 0, 0xff]);
+        match out.1 {
+            Format::RoE => out.bytes(&[0, 0, 0, low, 0, 0, 0, 0xff]),
+            Format::Ab => out.bytes(&[0, 0, 0, low, high, 0, 0, 0, 0xff, 0, 0, 0, 0, 0]),
+            Format::Sod => out.bytes(&[0, 0, 0, 0, low, high, 0, 0, 0, 0xff, 0, 0, 0, 0, 0]),
         }
         return Ok(());
     };
@@ -1402,6 +1466,8 @@ fn write_colour(
     out.u8(0); // AI tactic: random
     if sod {
         out.u8(0); // town choice not offered
+    }
+    if ab {
         out.u16(player.towns);
     } else {
         // Eight factions in one byte (checked).
@@ -1426,7 +1492,7 @@ fn write_colour(
         }
         None => out.u8(0xff),
     }
-    if sod {
+    if ab {
         out.u8(0); // unknown, always 0 in the game's maps
         out.u32(len32(heroes.len()));
         for hero in heroes {
@@ -1547,10 +1613,13 @@ fn position(object: &MapObject) -> (u8, u8) {
 
 /// A hero's body; RoE's has no identifier, always an experience (0 for the hero type's own), one
 /// byte per code, 18 artifact slots and nothing after the patrol but the unused bytes (spells and
-/// primary skills were refused).
+/// primary skills were refused). AB's (E14 T7b W2) has RoE's experience and 18 slots, two-byte
+/// codes, the identifier, the biography and sex after the patrol and one spell byte (the type's
+/// own, [`AB_TYPE_SPELLS`]) where SoD has its spells and primary skills (refused).
 fn write_hero(out: &mut Out, hero: &Hero, identifier: u32) -> Result<(), WriteError> {
+    let ab = out.1.at_least_ab();
     let sod = out.1 == Format::Sod;
-    if sod {
+    if ab {
         out.u32(identifier);
     }
     out.u8(hero.owner);
@@ -1590,9 +1659,14 @@ fn write_hero(out: &mut Out, hero: &Hero, identifier: u32) -> Result<(), WriteEr
         }
     }
     out.u8(0xff); // no patrol
-    if sod {
+    if ab {
         out.bool(false); // no custom biography
         out.u8(0xff); // sex of the hero type
+    }
+    if out.1 == Format::Ab {
+        out.u8(AB_TYPE_SPELLS);
+    }
+    if sod {
         out.bool(hero.spells.is_some());
         if let Some(spells) = &hero.spells {
             out.bytes(spells);
@@ -1608,7 +1682,7 @@ fn write_hero(out: &mut Out, hero: &Hero, identifier: u32) -> Result<(), WriteEr
 
 /// A monster's body; RoE's has no identifier.
 fn write_monster(out: &mut Out, monster: &Monster, identifier: u32) -> Result<(), WriteError> {
-    if out.1 == Format::Sod {
+    if out.1.at_least_ab() {
         out.u32(identifier);
     }
     out.u16(monster.count);
@@ -1681,7 +1755,7 @@ impl Out {
     fn code(&mut self, code: Option<u16>) {
         match self.1 {
             Format::RoE => self.u8(code.map_or(0xff, |c| c.to_le_bytes()[0])),
-            Format::Sod => self.u16(code.unwrap_or(0xffff)),
+            Format::Ab | Format::Sod => self.u16(code.unwrap_or(0xffff)),
         }
     }
     /// An army's seven slots: a code and a count each.
