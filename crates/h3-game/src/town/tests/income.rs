@@ -345,10 +345,27 @@ fn each_pond_pays_its_owner_its_week_s_draw_on_a_week_s_first_day() {
     assert_eq!(ponds(&game), [None, None]);
     // Day 8: each town's week drawn and paid in the day's income, with no visit, beside the
     // hall's gold (batch TWN-7's TWN-7-5).
-    let week = gains(&end_day(&rules, &mut game));
+    let events = end_day(&rules, &mut game);
     let drawn = ponds(&game);
     let [red, blue] = [gold_of(drawn[0]), gold_of(drawn[1])];
-    assert_eq!(week, [(RED, GOLD, 500 + red), (BLUE, GOLD, 500 + blue)]);
+    assert_eq!(
+        gains(&events),
+        [(RED, GOLD, 500 + red), (BLUE, GOLD, 500 + blue)]
+    );
+    // Shown to its owner alone (TWN-VEW-004), told with the week's views.
+    let shown = |player, town: usize| {
+        let view = observe(&game, &rules, Viewer::Player(player));
+        view.towns[town].buildings.map(|b| b.pond)
+    };
+    assert_eq!([shown(RED, 0), shown(BLUE, 0)], [Some(drawn[0]), None]);
+    assert_eq!(shown(BLUE, 1), Some(drawn[1]));
+    let told = |player: PlayerId, at: u16| {
+        events.iter().any(|event| {
+            matches!(event, GameEvent::TownChanged { player: p, town, buildings: Some(b), .. }
+                if *p == player && *town == TownId::new(at) && b.pond == drawn[usize::from(at)])
+        })
+    };
+    assert!(told(RED, 0) && told(BLUE, 1));
     // The week stays drawn and unpaid through days 9 to 14.
     for day in gains_to(&rules, &mut game, 14) {
         assert_eq!(day, [(RED, GOLD, 500), (BLUE, GOLD, 500)]);
@@ -397,4 +414,37 @@ fn a_neutral_town_s_pond_draws_its_week_and_pays_nobody() {
     gains_to(&rules, &mut game, 7);
     assert_eq!(gains(&end_day(&rules, &mut game)), [(RED, GOLD, 500)]);
     gold_of(ponds(&game)[1]);
+}
+
+// covers: TWN-PND-001, TWN-VEW-004
+#[test]
+fn a_capture_s_new_owner_sees_the_week_s_draw_paid_from_the_next_week() {
+    let rules = pond_rules();
+    let mut setup = towns_setup(&rules);
+    setup.heroes[0].pos = Pos::new(3, 1, 0);
+    setup.towns[1].buildings = custom(&[POND_SLOT]);
+    // Blue loses its only town: the game must not end (E10 decision 26).
+    let mut game = GameState::new(&rules, &setup, 7).unwrap().endless();
+    gains_to(&rules, &mut game, 8);
+    let drawn = ponds(&game)[1];
+    gold_of(drawn);
+    // Red takes blue's undefended town on day 8: it sees the week's draw, kept through the
+    // capture; blue no more.
+    let step = GameCommand::Adventure(AdventureCommand::MoveHero {
+        hero: HeroId::new(0),
+        path: [Pos::new(3, 0, 0)].to_vec(),
+    });
+    play(&rules, &mut game, RED, step);
+    assert_eq!(game.adventure().owner(1), Some(RED));
+    let pond_of = |player| {
+        let view = observe(&game, &rules, Viewer::Player(player));
+        view.towns[1].buildings.map(|b| b.pond)
+    };
+    assert_eq!([pond_of(RED), pond_of(BLUE)], [Some(drawn), None]);
+    // Paid to nobody until the next week's first day, then to red.
+    for day in gains_to(&rules, &mut game, 14) {
+        assert_eq!(day, [(RED, GOLD, 1000)]);
+    }
+    let week = gains(&end_day(&rules, &mut game));
+    assert_eq!(week, [(RED, GOLD, 1000 + gold_of(ponds(&game)[1]))]);
 }
