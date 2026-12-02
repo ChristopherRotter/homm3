@@ -482,6 +482,9 @@ pub struct Window {
     /// No display (E27 M5 T1c1): the script, the clock and the frame shown; every SDL pointer
     /// above null.
     headless: Option<Headless>,
+    /// The pointer's last point a wait gave, in the frame's pixels (E27 M5 T2a): a move's or a
+    /// button's; none before any and once it left the window ([`Window::pointer`]).
+    pointer: Option<(i32, i32)>,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -504,6 +507,13 @@ pub trait Script {
     /// the window takes text input (its typed characters are dropped otherwise). What the wait
     /// gave: the clock after it (never before `now`) and the inputs then.
     fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited;
+
+    /// Where the pointer is as the window opens, in the frame's pixels (E27 M5 T2a: a script's
+    /// own, as a window shows the mouse where it was before); none: not known until a wait gives
+    /// a move or a click ([`Window::pointer`]).
+    fn pointer(&self) -> Option<(i32, i32)> {
+        None
+    }
 }
 
 /// What a wait of a window with no display gave ([`Script::wait`]): the window's clock after it
@@ -651,6 +661,7 @@ impl Window {
                 text_input: false,
                 typed: Vec::new(),
                 headless: None,
+                pointer: None,
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -720,6 +731,7 @@ impl Window {
     #[must_use]
     pub fn headless(width: u32, height: u32, now: u64, script: Box<dyn Script>) -> Self {
         let pixels = usize::try_from(u64::from(width) * u64::from(height)).unwrap_or(0);
+        let pointer = script.pointer();
         Self {
             window: null_mut(),
             renderer: null_mut(),
@@ -741,6 +753,7 @@ impl Window {
                 now,
                 frame: vec![0; pixels],
             }),
+            pointer,
         }
     }
 
@@ -841,6 +854,7 @@ impl Window {
             if self.text_input {
                 self.typed = waited.typed;
             }
+            self.follow(&waited.events);
             return waited.events;
         }
         // Whether the last key down was a repeat left out (its text left out too).
@@ -877,7 +891,28 @@ impl Window {
             // SAFETY: as above.
             got = unsafe { SDL_PollEvent(&mut ev) };
         }
+        self.follow(&events);
         events
+    }
+
+    /// The pointer's last point, in the frame's pixels (E27 M5 T2a, decision 90: play takes it at
+    /// its start, where the original's cursor shows the mouse as the screen before left it): the
+    /// last move or button a wait gave (a headless window's script's start before any,
+    /// [`Script::pointer`]); none before any and once the pointer left the window.
+    #[must_use]
+    pub const fn pointer(&self) -> Option<(i32, i32)> {
+        self.pointer
+    }
+
+    /// The pointer's point after `events`.
+    fn follow(&mut self, events: &[Event]) {
+        for event in events {
+            match *event {
+                Event::Pointer(at) => self.pointer = at,
+                Event::Click { at, .. } => self.pointer = Some(at),
+                _ => {}
+            }
+        }
     }
 
     /// An SDL event as the viewer's, if it answers it.
@@ -1719,6 +1754,42 @@ mod tests {
         seen: Seen,
     }
 
+    /// A script with a pointer at its start (E27 M5 T2a).
+    struct Pointed;
+
+    impl Script for Pointed {
+        fn wait(&mut self, now: u64, _: u32, _: &[u32], _: bool) -> Waited {
+            Waited {
+                now,
+                events: vec![Event::Key(Key::O)],
+                ..Waited::default()
+            }
+        }
+
+        fn pointer(&self) -> Option<(i32, i32)> {
+            Some((7, 8))
+        }
+    }
+
+    #[test]
+    fn the_window_keeps_the_pointers_last_point() {
+        // E27 M5 T2a: a script's own start, kept through a wait without a move.
+        let mut win = Window::headless(3, 2, 0, Box::new(Pointed));
+        assert_eq!(win.pointer(), Some((7, 8)));
+        assert_eq!(win.wait(10), vec![Event::Key(Key::O)]);
+        assert_eq!(win.pointer(), Some((7, 8)));
+        // A move's point, a button's, the window left.
+        win.follow(&[Event::Pointer(Some((1, 2))), Event::Key(Key::O)]);
+        assert_eq!(win.pointer(), Some((1, 2)));
+        win.follow(&[Event::Click {
+            down: true,
+            at: (3, 4),
+        }]);
+        assert_eq!(win.pointer(), Some((3, 4)));
+        win.follow(&[Event::Pointer(None)]);
+        assert_eq!(win.pointer(), None);
+    }
+
     impl Script for Scripted {
         fn wait(&mut self, now: u64, timeout_ms: u32, shown: &[u32], text_input: bool) -> Waited {
             self.seen
@@ -1755,6 +1826,7 @@ mod tests {
         };
         let mut win = Window::headless(3, 2, 5_000_000, Box::new(script));
         assert!(win.is_headless());
+        assert_eq!(win.pointer(), None);
         assert_eq!(win.ticks_ns(), 5_000_000);
         assert_eq!(win.scale(), 1);
         assert!(win.describe().starts_with("no display: 3 × 2"));

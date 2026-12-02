@@ -100,7 +100,7 @@ search the parent directories).
   (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); a load
   still ends at the client's notice (`CLT-STUB-13`), and the replay stops at play. Since E27 M5
   T1b the shell lends play its dialogs (`h3_map_client::play::Dialogs`): the System Options
-  button and O open them over the running map, each a notice in the client's words until M5 T2
+  button and O open them over the running map, each a notice in the client's words until M5 T2b
   and T4 (`CLT-STUB-17`).
 - **A look at the drawers:** `cargo run --release -p h3-battle-client -- sprite CPKMAN.DEF --group 2
   --background CmBkGrMt.pcx [--mirror]` draws every frame of one group of a DEF side by side over
