@@ -298,7 +298,7 @@ fn the_corpus_draws_the_originals_templates() {
         assert_eq!(log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
         assert_eq!(
             log.steps,
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
             "{id}"
         );
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
@@ -358,7 +358,10 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
         [Some(0), Some(1), None, None, None, None, None, None]
     );
     assert_eq!(map.template.zones.len(), 3);
-    assert_eq!(log.steps, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    assert_eq!(
+        log.steps,
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    );
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
     assert_eq!(run(&packs, &two, 7).0, Err(GenerateError::NoTemplate));
@@ -572,7 +575,7 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 13 over the
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 14 over the
     /// original tables without a panic (exit criterion (d); `strict-fixed` with every flag off,
     /// the piles' RMG-QUIRK-15, -29 and -30 among them since E14 T5e); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
@@ -597,7 +600,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -1100,7 +1103,8 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 // covers: RMG-CON-019, RMG-CON-021, RMG-TER-005, RMG-OBS-001, RMG-OBS-002
 // covers: RMG-MIN-001, RMG-MIN-002, RMG-MIN-003, RMG-MIN-004, RMG-MIN-005, RMG-MIN-006
 // covers: RMG-CON-022, RMG-TER-004, RMG-OBS-003, RMG-OBS-004, RMG-OBS-005, RMG-OBS-006
-// covers: RMG-OBS-007
+// covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
+// covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus, step 2's unwritten bytes as
 /// the memory record measured them (`zones.txt`, RMG-QUIRK-1): the port's draws before step 1,
 /// in it and in steps 2 to 9, and its dumps after the frame and after steps 1 to 9 (the objects
@@ -1136,9 +1140,12 @@ fn kept_plan() -> BTreeMap<String, KeptPlan> {
 /// the 17 others, where the port's draws nothing. Step 12 (E14 T6b): every case's shores (0 to
 /// 2 152 cells) dump as the original's, no draw. Step 13 (E14 T6b): every case's obstacles draw
 /// and dump as the original's (142 to 3 940 draws, one per obstacle), RMG-QUIRK-21's sixth item
-/// as read (`faithful`: the Overlap column never read).
+/// as read (`faithful`: the Overlap column never read). Step 14 (E14 T6c): every case's roads
+/// draw and dump as the original's (115 to 2 998 draws: the type's, then the road painter's one
+/// per picture fitted; the last flood's costs and previous cells with them), RMG-QUIRK-17 as read
+/// (`faithful`: one-way monoliths joined both ways).
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_13() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14() {
     let packs = original("base:faithful");
     let kept = kept_phases();
     let plans = kept_plan();
@@ -1205,8 +1212,11 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_13() {
         }
         assert_eq!(t.phases.get("12"), phases.get("12"), "{id} 12");
         assert_eq!(t.cells.get(&12), cells.get(&12), "{id} cells 12");
-        assert_eq!(t.phases.get("13"), phases.get("13"), "{id} 13");
-        assert_eq!(t.cells.get(&13), cells.get(&13), "{id} cells 13");
+        for step in [13, 14] {
+            let phase = step.to_string();
+            assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
+            assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
+        }
     }
     assert_eq!(junctions, 7);
     assert_eq!(undergrounds, 8);
@@ -1470,6 +1480,11 @@ fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrain
     )
 }
 
+/// A zone row with one least player town.
+fn with_town(row: String) -> String {
+    row.replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]")
+}
+
 /// An rmg pack with one template of `zones`, its zones connected in a chain, and the synthetic
 /// pack's object templates and generator tables.
 fn one_template(zones: &[String]) -> String {
@@ -1497,11 +1512,12 @@ fn one_template(zones: &[String]) -> String {
 /// the flag `rand() % 4` of the four entries, the -1 and the padding among them; without, of
 /// those before the -1, Conflux not in RoE, and none (-1, no draw) when the row starts with -1.
 /// The synthetic rows: rough Stronghold, Conflux, -1, Castle; swamp -1, Fortress, Necropolis,
-/// Castle. The zones with a town type copy it.
+/// Castle. The zones with a town type copy it. The human start holds a town: a road target,
+/// without which step 14 fails as the original does (E14 T6c, `RoadFault::NoTarget`).
 #[test]
 fn a_zone_without_a_town_type_draws_its_second_by_the_flag() {
     let rmg = one_template(&[
-        zone_row(1, "human_start", 10, 1, "111111111", "00000000"),
+        with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000000")),
         zone_row(2, "computer_start", 10, 2, "000000010", "00000000"),
         zone_row(3, "treasure", 5, 0, "000000000", "00000100"),
         zone_row(4, "treasure", 5, 0, "000000000", "00001000"),
@@ -1755,7 +1771,7 @@ fn the_corpus_starts_without_ownership_get_their_rows_neutral_towns() {
 /// RMG-QUIRK-13 over the packs: a zone without a town type that asks for one least neutral town
 /// gets none in step 4 (type -1 refused); with the flag step 5 skips that town as step 4's, so the
 /// zone has none; without it step 5 places it, its type drawn among all nine (no type set), at
-/// the cell nearest the centre.
+/// the cell nearest the centre. The human start holds a town (step 4's: a road target, as above).
 #[test]
 fn a_least_town_step_4_never_placed_comes_in_step_5_by_the_flag() {
     let treasure = zone_row(3, "treasure", 10, 0, "000000000", "00000001").replace(
@@ -1763,7 +1779,7 @@ fn a_least_town_step_4_never_placed_comes_in_step_5_by_the_flag() {
         "neutral_towns = [1, 0, 0, 0]",
     );
     let rmg = one_template(&[
-        zone_row(1, "human_start", 10, 1, "111111111", "00000001"),
+        with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000001")),
         zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
         treasure,
     ]);

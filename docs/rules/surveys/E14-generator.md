@@ -1967,6 +1967,21 @@ change; when it painted and j is not the last target, the flood from i runs agai
 follow earlier ones (cost 2). An unreachable target gets no road. Progress +1000 per re-flood and
 per i.
 
+*Read whole and ported (T6c; 25 of 25 corpus cases equal to step 14).* The object tests read the
+cell's **first** object and only on a cell with bit 22 (an entrance); the jumps go from the cell
+taken to the other monolith's position (+8, its anchor) with no refusal tested, and a monolith
+reaches itself too (no improvement). The queue holds a cell again each time its cost falls; a
+taken entry is expanded at the cell's current cost (a stale one improves nothing); the
+neighbours from `rmg_neighbours`' last to its first (NE, N, …, E; from a five-way cell W, SW, S,
+SE, E). Without any road target the loop's bound, the count less 1 unsigned, is 2³² − 1: the
+first target is read through the empty vector's null pointer (after the draw). The walk back
+makes a new **painter** (`road_painter_init`) for each straight run, not a stroke: the stretch
+of the type is skipped at the walk's start and again after every diagonal step and level change,
+the painter made at the stretch's last cell (at the new level's first cell when the level
+changed while skipping), and each previous cell on the same row or column stroked to
+(`road_river_stroke_to`), however far: a monolith jump between two monoliths of one row or
+column is painted as a straight road between them, across whatever lies between.
+
 **Step 15, rivers** (T1a1's shipyards are Water Wheels, type 109). Bit 29 (a river or a source) on
 one cell of every lake (126), mountain (134) and Gem Pond (53, subtype 5): its entrance, else the
 cell half its footprint up and left of its position. Bit 30 (a river's end) on the map's border
@@ -2948,7 +2963,7 @@ Reads: `rand_trn.txt`, the obstacle types. Floats: none. Limits: the stack until
 | RMG-RDR-001 | One road type, rand % 3 + 1 (dirt, gravel, cobblestone). | 0x54829B %3 | §2.5 |
 | RMG-RDR-002 | Per road target i but the last (towns, then shipyards): costs reset, a flood over the map, ties FIFO; 2 road to road else 20, ×3 diagonal; refuses water, rock, bit 25 clear, blocking objects; settings +1, +2 clear: left by five neighbours only, entered not SE, S, SW. | — | §2.5 |
 | RMG-RDR-003 | Teleports: one-way monoliths reach every one-way of their subtype at +50, two-way their own list, gates the other level at +1. *(QC: one-way used both ways)* | — | §2.5 |
-| RMG-RDR-004 | Per later target of cost ≤ 30000, traced back (its end's stretch of the type skipped) to the painter, a new stroke after each diagonal step or level change; painted: i re-flooded. | RDR-011's | §2.5 |
+| RMG-RDR-004 | Per later target of cost ≤ 30000, traced back (its end's stretch of the type skipped) to the painter, a new painter (T6c: not a stroke) after each diagonal step or level change; painted: i re-flooded. | RDR-011's | §2.5 |
 | RMG-RDR-005 | Sources bit 29 on lakes (126), mountains (134), Gem Ponds (53/5): entrance, else half the footprint up-left. | — | §2.5 |
 | RMG-RDR-006 | Ends bit 30 on the border and delta sites (3 water across, 3 land beyond, 4 land in d, no objects: the fourth, d in bits 8–11). *(QC: `x > width` bound reads past the cells)* | — | §2.5 |
 | RMG-RDR-007 | Per Water Wheel (109) in order: a course up from its entrance, one down from three cells beside it. | RDR-008's | §2.5 |

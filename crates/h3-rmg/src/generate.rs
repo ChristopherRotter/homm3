@@ -8,7 +8,8 @@
 //! since T4d2; step 7, the junction zones, since T4e; step 8, the mines, the towns counted and
 //! step 9, the joining again, since T5b; step 10, the treasures, since T5d (its placed hooks
 //! since T5e); step 11, the underground's rock, step 12, the shores, and step 13, the obstacles,
-//! since T6b; steps 14 and 15 come with increment 6, the writer's content with 7.
+//! since T6b; step 14, the roads, since T6c; step 15 comes with increment 6, the writer's
+//! content with 7.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -40,6 +41,7 @@ use crate::partition::{
     MemoryZone, Partition, PartitionFault, PartitionInput, ZoneMemory, partition,
 };
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
 use crate::settings::{COLOURS, Settings, SettingsError, Water};
 use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, positions};
@@ -181,6 +183,9 @@ pub enum GenerateError {
         /// What went wrong.
         fault: JunctionFault,
     },
+    /// Step 14 met what the original reads or writes outside its arrays at (RMG-QUIRK-4): no
+    /// road target, a point off the map, a road painter's fault.
+    Roads(RoadFault),
 }
 
 impl From<SettingsError> for GenerateError {
@@ -222,12 +227,13 @@ impl fmt::Display for GenerateError {
             Self::Junction { zone, fault } => {
                 write!(f, "step 7, junction zone generator {zone}: {fault:?}")
             }
+            Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
         }
     }
 }
 
-/// A generated map: so far what the frame and steps 1 to 13 make (stub RMG-STUB-1: steps 14 and
-/// 15 come with increment 6, the writer's content with 7).
+/// A generated map: so far what the frame and steps 1 to 14 make (stub RMG-STUB-1: step 15
+/// comes with increment 6, the writer's content with 7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
@@ -321,7 +327,8 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// level too (the phase oracle records no step 11 there, where the port draws nothing); step 12,
 /// the land beside water marked a shore (`rmg_map_shores_mark` 0x531310); step 13, the obstacles
 /// grown from the cells marked for them, then every cell left passable kept free
-/// (`rmg_obstacles_fill` 0x537970).
+/// (`rmg_obstacles_fill` 0x537970); step 14, the roads (`rmg_roads_lay` 0x548290: the road type
+/// drawn, every pair of road targets joined along a least-cost flood).
 ///
 /// # Errors
 ///
@@ -331,7 +338,7 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
 /// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
-/// step 11's terrain painter's faults, step 13's object faults.
+/// step 11's terrain painter's faults, step 13's object faults, step 14's faults.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -665,7 +672,6 @@ pub fn generate<T: Trace>(
             done
         })
     });
-    // stub: RMG-STUB-1
     done.and_then(|(mined, town_counts, treasured)| {
         shores(&mut cells);
         stream.trace.step_end(
@@ -686,7 +692,7 @@ pub fn generate<T: Trace>(
             &mut cells,
             &mut objects,
         )
-        .map(|()| {
+        .and_then(|()| {
             stream.trace.step_end(
                 13,
                 StepState {
@@ -695,6 +701,28 @@ pub fn generate<T: Trace>(
                     objects: objects.placed(),
                 },
             );
+            roads(
+                &mut stream,
+                &RoadInput {
+                    targets: &placed.road_targets,
+                    one_way: &connected.one_way,
+                    two_way: &connected.two_way,
+                    cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                },
+                &objects,
+                &mut cells,
+            )
+        })
+        .map(|()| {
+            stream.trace.step_end(
+                14,
+                StepState {
+                    cells: &cells,
+                    zones: &zones,
+                    objects: objects.placed(),
+                },
+            );
+            // stub: RMG-STUB-1
             GeneratedMap {
                 settings: run,
                 seed,

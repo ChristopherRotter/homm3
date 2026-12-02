@@ -11,12 +11,6 @@
 //! [`Stroke`] holds none: each call takes the map and the stream, and the step reads and writes
 //! the map between calls as the original's walks do (the previous cells, a lower course's bit 30).
 
-// The steps that call the painter come with E14 T6c's second half (step 14) and T6d (step 15).
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "steps 14 and 15 call it (E14 T6c, T6d)")
-)]
-
 use alloc::vec::Vec;
 
 use crate::cells::{Cell, Cells};
@@ -35,11 +29,14 @@ pub(crate) const RIVER_END: u32 = 1 << 30;
 pub(crate) const RIVER_BAND: u32 = 1 << 31;
 
 /// The ring's indexes the shape rule reads by name (`neighbour_offsets` 0x6A80A8's order).
+/// N and W: read by the tests only (the rule takes them by destructuring).
+#[cfg(test)]
 const N: usize = 0;
 const NE: usize = 1;
 const E: usize = 2;
 const S: usize = 4;
 const SW: usize = 5;
+#[cfg(test)]
 const W: usize = 6;
 
 /// `road_river_corner_flips` 0x63FF1C: the corners in the order the shape rule tries them, as
@@ -121,6 +118,10 @@ pub(crate) enum Layer {
     /// Rivers (step 15; `rmg_river_view_*` 0x5324E0 to 0x532860): the type in +0x24 bits 14-17,
     /// the picture in +0x24 bits 18-25, the flips in +0x28 bits 17 (left-right) and 18; bit 29
     /// with a type, and slot 1 marks the river's surroundings ([`Layer::write`]).
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "step 15 paints rivers (E14 T6d)")
+    )]
     River,
 }
 

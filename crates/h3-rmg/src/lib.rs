@@ -27,9 +27,9 @@
 //! (E14 T5d) and step 10, the treasure piles built, guarded, placed and committed
 //! ([`Treasured`], E14 T5d) and their placed hooks, the seer huts and the Keymaster's Tents'
 //! guarded piles in near zones (E14 T5e); step 11, the underground's cells left for obstacles
-//! made rock, and step 12, the shores (E14 T6b); the game's road and river painter, which
-//! steps 14 and 15 paint with (E14 T6c). Steps 13 to 15 come with increment 6, the writer's
-//! content with 7.
+//! made rock, step 12, the shores, and step 13, the obstacles (E14 T6b); the game's road and
+//! river painter, which steps 14 and 15 paint with, and step 14, the roads (E14 T6c). Step 15
+//! comes with increment 6, the writer's content with 7.
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -67,6 +67,7 @@ mod part;
 mod partition;
 mod pile;
 mod plan;
+mod roads;
 mod rock;
 mod settings;
 mod strokes;
@@ -127,6 +128,7 @@ pub use plan::{
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
     SITE_ZONE_OBJECT_CELL,
 };
+pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{
     COLOURS, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES, Water,
     resolve_random,
