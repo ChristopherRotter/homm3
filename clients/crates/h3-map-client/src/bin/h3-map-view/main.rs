@@ -154,7 +154,8 @@ commands:
           --duration (turndur.txt's record, 0 to 10, default 10 unlimited); and plays it as the
           shell will (`h3_map_client::play::play`), hosted in-process with a seat per player, in
           a window and on a sound of its own lent to play, with the map's keys and mouse as
-          `window`'s. It prints the window's report and how play ended (MainMenu: the quit key or
+          `window`'s (but the window's pause, frame, restart and playback keys, which do nothing:
+          the session's clock times the turn, E24 M5 T8). It prints the window's report and how play ended (MainMenu: the quit key or
           the unattended run's end; Quit: the window closed). --check and --measure as
           `window`'s; with --by-hand (E24 M5 T7b) their battles take the window's mouse and keys
           as an attended run's (a game played by hand under --check), not the unattended

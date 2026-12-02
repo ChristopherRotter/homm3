@@ -5638,7 +5638,8 @@ test, the boxes' 15 s: survey `E16-timer-survey.md` §3 to §5, not repeated.
   opened late stays until the end, where the session answers it; the nearest to survey §5). The
   warnings come from the loop's own clock, its start placed by the session's time left
   (`GameClock`'s `turn`); the host's clock fed to the session is held from a turn's passing (End
-  Turn or its time) to the next view's timer start after its cover (`play::Kept`, MCL-Q76), so
+  Turn or its time) to the next view's timer start after its cover (`play::Kept`, MCL-Q76; since
+  E24 M5 T8, F4, R4-1, a lone human's next day in place too, to its own cover's), so
   the session and the view agree on the turn's end within the window's millisecond; the chat
   carried into the next human's view by each line's host time (MCL-Q70, built as the original);
   an End Turn the loop asks ahead of the clock (the expiry's box's own close, run ahead to) played
@@ -5988,7 +5989,8 @@ with its listed gaps and its original's frames compared (`-frames.txt`).
   refused (`MCL-STUB-13`) until computers take turns (`MCL-STUB-5`).
 - **Left as listed differences:** the palette's first step after a return (MCL-Q81) and the water
   after it, which follows the phase at 0; the `walk` group at a hot seat's start and after unseen
-  moves, with the End Turn button under the hand-over cover (MCL-Q82); Auto Combat enabled in the
+  moves (MCL-Q82; the End Turn button under the hand-over cover, listed with it, was ours: drawn
+  disabled since E24 M5 T8, F4, R4-3); Auto Combat enabled in the
   original's defended battles, greyed in ours because a scripted computer is recorded as human
   (MCL-Q83); the battlefield's obstacles (MCL-Q49); the walk's reveal from its first step (MCL-Q39).
 
@@ -6473,3 +6475,50 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   engine's default through the session (`Session::answer_default`, `window::close_levels`), a
   line in play's report each. Test
   `the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default`.
+- **F4, R4-1** (what F1's R1-1 left of it): a hot seat down to one human (MCL-Q73) covers its
+  next day in place too, but the session's clock ran on through that cover. Its End Turn's
+  `Ended::Again` holds `play::Kept` as a passing to another human does, and the window tells the
+  host each timer start once by its millisecond (`window::timer_told`, no longer once a view), so
+  the day's own start after its cover runs the clock again (MCL-Q76). The window's `expired` and
+  the loop's `expired_at` need no reset: since R1-1 a turn run out leaves its view. Tests
+  `a_lone_human_s_cover_in_place_holds_the_session_s_clock`, `each_timer_start_is_told_once`.
+- **F4, R4-2:** a human's uncovered turn after a computer's turn in sight started no timer
+  (`Loop::ai_end` called `day_start` alone), so play's one human against computers had no warning
+  and no expiry from its second day. Every human's start starts it (`turn_timer_start`). Test
+  `a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start`.
+- **F4, R4-3:** a recording's cover after a computer's turn in sight (`seat-defend-*`: Tan between
+  Blue and Red) told no computer's turn, because `Painter::hot_seat` moved the human before onto
+  the computer, so it drew End Turn enabled: `paint::computers_told` counts the computer's turn
+  passed, as `cover_turns` does. The eight frames of the four `seat-defend-*` whose frame check
+  kept 479 px (MCL-Q82's End Turn) changed, and nothing else in `drawn` did. Each differs from
+  the old drawing by 479 px in the button's box (701, 359)–(722, 385); `drawn.txt` was recorded
+  again. Test `a_recording_s_cover_tells_a_computer_s_turn_since_the_human_before`.
+- **F4, R4-4:** the actions kept through a hand-over's wait were given after the start whatever it
+  opened. A key or a click went to the week's (or days-left) box the start had just opened, the
+  rest were acted on mid-walk, and they outlived a timed event's box. Now a box empties them as it
+  opens (the start's, an event's). Otherwise they are given as the queue gives them after a walk
+  (`Loop::give_queued`, `resume`'s rules): a path's walk drops the rest, and a key's step puts the
+  rest in its ring. Tests `input_during_the_wait_follows_the_queue_s_rules_at_the_start` and
+  `an_action_the_loop_cannot_play_given_during_the_wait_fails_at_the_start`.
+- **F4, R4-5** (*provisional*): in play the window's Pause, Frame, Restart and the record's
+  playback keys do nothing (`window::clock_key`). They ran the view's clock apart from the
+  session's: a pause held the warnings and the 15-s box while the session's clock ran on, and a
+  restart made the view again for a session that had played on. Quit and the sound's, cursor's,
+  fullscreen's and vsync's keys stay. Test `in_play_the_window_s_clock_keys_do_nothing`.
+- **F4, R4-6:** `for_live` builds its start without the record player (`paint::played_start`,
+  `for_played`'s first part). The first T8 fix threw away the director's input, but the director
+  still ran through the whole record at each view's set-up. It could also refuse to open a view
+  whose record it could not play. The record's battles are left out too.
+- **F4, R4-7:** play reads the cover's and the warning's sample lengths once
+  (`paint::sample_lengths`: the sound archives read once; `Session::samples` keeps them in
+  `play::Kept`), no longer twice a view. A sample that cannot be read is a line in play's report.
+- **F4, R4-8:** a recording's timed event with a text and no resources showed no box
+  (`finds::rewards` makes boxes with pictures only). `paint::event_told` now shows its text alone
+  (*provisional*: an event with neither shows none). A negative amount is still added below 0,
+  because the original's clamp has not been read (a question proposed). Test
+  `a_timed_event_with_a_text_alone_shows_it`.
+- **F4, R4-9:** a recording's cover box names the human through `turn::seat_name` (a default
+  `Player` is the colour's name), as play's does. The expiry's box is each human's
+  (`TurnClock::expired` by colour: the current player's, else the first), so another human's turn
+  run out in a recording is framed in that human's colours. Test
+  `the_expiry_s_box_is_the_expired_player_s`.
