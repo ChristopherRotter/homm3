@@ -387,6 +387,9 @@ pub const QUEUED: usize = 63;
 
 /// An action given during a walk, waiting in the ring ([`keep_ring`]); a key's repeat dropped while
 /// a key's step waits, the client's fix (MCL-Q25), else a step as the original's every WM_KEYDOWN.
+/// The original also stops the walk after the current step (the user's hand test, MCL-Q87): the
+/// engine has applied the whole walk already, so the view does not.
+// stub: MCL-STUB-24 (a key or a click during a walk does not stop it)
 fn wait_in(moving: &mut Moving, action: Action, bugs: Bugs) {
     let action = match action {
         Action::Repeat(_) if moving.key && bugs == Bugs::Fixed => return,
