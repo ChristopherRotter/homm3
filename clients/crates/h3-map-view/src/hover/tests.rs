@@ -909,6 +909,14 @@ fn the_mouse_over_follows_the_view_s_changes() {
     h.own(2, 5);
     assert_eq!(h.base(at(3, 4)).unwrap().owner, Some(5));
     assert_eq!(h.owners[2], Some(5));
+    // An object the cursor finds no owner of by its tile (E24 M5 T8, F3, R3-3: a mine's; here the
+    // chest on (6, 4)): its owner the object's.
+    assert_eq!((h.owner(2), h.owner(3), h.owner(99)), (Some(5), None, None));
+    h.own(4, 3);
+    assert_eq!(
+        (h.owner(4), h.base(at(6, 4)).unwrap().owner),
+        (Some(3), None)
+    );
     // A hero walked: placed where the loop has it.
     let tiles = [pos(4, 3), pos(7, 3), pos(3, 2)];
     assert!(h.placed(tiles));

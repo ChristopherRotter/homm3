@@ -46,12 +46,13 @@ use std::sync::Arc;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
+use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
-use h3_map_view::notice;
+use h3_map_view::notice::{self, Notice};
 use h3_map_view::reach::{Fought, Hosted, Pick, Reach};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
@@ -230,11 +231,12 @@ pub(crate) trait Session {
     /// The viewer's End Turn played at the host's clock `now` (ms; read first: a turn whose time
     /// ran out is not ended again): whether its turn runs again in this view (its next day: the
     /// view kept, its turns' starts given from its record); not after the turn's time ran out
-    /// (E24 M5 T8, F1, R1-1: the view is left, the next set up from it).
+    /// (E24 M5 T8, F1, R1-1: the view is left, the next set up from it); since E24 M5 T8 (F3,
+    /// R3-1) the engine's refusal (a decision of the viewer's open), which leaves all as it was.
     ///
     /// # Errors
     /// The session's.
-    fn end_turn(&mut self, now: u64) -> Result<bool, String>;
+    fn end_turn(&mut self, now: u64) -> Result<Ended, String>;
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -339,6 +341,18 @@ pub(crate) trait Session {
     }
 }
 
+/// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Ended {
+    /// The viewer's turn runs again in this view: its next day.
+    Again,
+    /// The view is left: the turn passed on, or its time ran out.
+    Left,
+    /// The engine refused it (E24 M5 T8, F3, R3-1: a decision of the viewer's open), why: the
+    /// view goes on as it was, a line in play's report.
+    Refused(String),
+}
+
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
 fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
@@ -357,13 +371,14 @@ fn asks(decision: &Decision) -> bool {
 /// second its experience (no Cancel: the original's plain OK takes the gold); the Arena's first
 /// its first skill, its second the second, its Cancel the first (MCL-Q33); a School's the same,
 /// its Cancel leaving. Since E24 M5 T4c (design §5.28) a notice's every button its closing
-/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed).
-/// Since E24 M5 T6e1 (design §5.37) a guards' question is asked: its OK accepts the fight (a
-/// mine's, a bank's, a dwelling's, a guarded pile's), its Cancel declines it. None for another
-/// decision.
-pub(crate) fn wire_answer(decision: &Decision, pick: Pick) -> Option<WireAnswer> {
-    if let Some(closing) = notice::closing(decision) {
-        return Some(closing);
+/// answer (`notice::closing`: an offer of a boat or a hire declined, a window left or closed),
+/// and since E24 M5 T8 (F3, R3-1) where the view showed its question as a notice (`notice`: a
+/// visit's, `Notice::Visit`) the engine's default for it. Since E24 M5 T6e1 (design §5.37) a
+/// guards' question is asked: its OK accepts the fight (a mine's, a bank's, a dwelling's, a
+/// guarded pile's), its Cancel declines it. None for another decision.
+pub(crate) fn wire_answer(decision: &Decision, pick: Pick, notice: bool) -> Option<WireAnswer> {
+    if notice || Notice::of(decision).is_some() {
+        return notice::closing(decision);
     }
     match decision {
         Decision::Offer { .. } => {
@@ -925,6 +940,9 @@ pub(crate) fn window(
     let mut opened: Vec<(usize, Decision)> = Vec::new();
     // A guards' battle whose rest waits for the winner's level-ups (E24 M5 T6e2).
     let mut resting: Option<u32> = None;
+    // Space's revisits the engine took in this view: the next one's key past them (E24 M5 T8,
+    // F3, R3-2: `REVISIT` plus the revisits before it, as the record's).
+    let mut revisits = 0;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
     let (setup, what) = match source {
@@ -1523,7 +1541,17 @@ pub(crate) fn window(
             && let Some(t) = replay.turns_asked()
             && t <= clock.ms(win.ticks_ns())
         {
-            if !s.end_turn(host_ms(win))? {
+            let ended = s.end_turn(host_ms(win))?;
+            // Refused by the engine (E24 M5 T8, F3, R3-1): a line in play's report, the view
+            // goes on as it was, the End Turn asked no more.
+            if let Ended::Refused(why) = ended {
+                lines.push(format!("{t} ms: End Turn refused: {why}"));
+                hosted(&mut start).ends.push(t);
+                replay.refuse_turns(t);
+                renew = true;
+                continue;
+            }
+            if ended == Ended::Left {
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
                 s.leave(facings(&replay, &ids));
@@ -1662,7 +1690,16 @@ pub(crate) fn window(
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
-            let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick));
+            // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
+            let at = start.finds.get(key.find).map(|f| f.at);
+            let noticed = |d: &Decision| {
+                let hover = start.hover.as_deref();
+                let asked = hover
+                    .zip(at)
+                    .and_then(|(h, at)| paint::asked_at(d, (h, at)));
+                matches!(asked, Some((_, Ask::Notice(_))))
+            };
+            let answer = decision.and_then(|(_, d)| wire_answer(d, key.pick, noticed(d)));
             let refused = match answer {
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
@@ -1831,7 +1868,8 @@ pub(crate) fn window(
                     None
                 }
                 None => {
-                    let key = REVISIT + start.moves.as_ref().map_or(0, Vec::len);
+                    let key = REVISIT + revisits;
+                    revisits += 1;
                     if let Some(decision) = s.decision().filter(asks) {
                         opened.push((key, decision));
                     }
@@ -1844,8 +1882,8 @@ pub(crate) fn window(
                         (start.hover.as_deref(), &opened),
                         label,
                     )?;
-                    // Its visit's find: the last of the revisits since the last walk.
-                    let found = finds.into_iter().rfind(|f| f.walk == Some(key));
+                    // Its visit's find, by its own key.
+                    let found = finds.into_iter().find(|f| f.walk == Some(key));
                     lines.push(format!(
                         "{t} ms: Space's visit taken, {}",
                         if found.is_some() {
@@ -2788,8 +2826,17 @@ mod tests {
         ];
         for (decision, answers) in cases {
             assert!(asks(&decision), "{decision:?}");
+            // A visit's notice (E24 M5 T8, F3, R3-1): every button the engine's default, the
+            // Cancel's own.
+            let default = notice::closing(&decision);
+            assert_eq!(default, Some(answers[2]), "{decision:?}");
             for (pick, answer) in [Pick::Yes, Pick::Second, Pick::No].into_iter().zip(answers) {
-                assert_eq!(wire_answer(&decision, pick), Some(answer), "{decision:?}");
+                assert_eq!(
+                    wire_answer(&decision, pick, false),
+                    Some(answer),
+                    "{decision:?}"
+                );
+                assert_eq!(wire_answer(&decision, pick, true), default, "{decision:?}");
             }
         }
         let level = Decision::LevelUp {
@@ -2801,7 +2848,8 @@ mod tests {
             },
         };
         assert!(!asks(&level));
-        assert_eq!(wire_answer(&level, Pick::Yes), None);
+        assert_eq!(wire_answer(&level, Pick::Yes, false), None);
+        assert_eq!(wire_answer(&level, Pick::Yes, true), None);
     }
 
     fn args(list: &[&str]) -> Vec<String> {

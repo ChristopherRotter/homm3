@@ -277,6 +277,13 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again
+    /// from before it: the view goes on as it was.
+    pub fn refuse_turns(&mut self, t: u32) {
+        self.each(|l| l.refuse_turns(t));
+        self.again_from(t.max(1));
+    }
+
     /// The walk asked of the host as far as the loop ran (E24 M5 T4a, [`Loop::walk_asked`]).
     #[must_use]
     pub fn walk_asked(&self) -> Option<&WalkAsked> {

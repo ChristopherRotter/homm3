@@ -2876,6 +2876,15 @@ impl Loop {
         self.turns_asked = None;
     }
 
+    /// The End Turn whose turn's change asked the host at `t` refused by the engine (E24 M5 T8,
+    /// F3, R3-1: a decision of the viewer's open): played again it asks nothing and changes
+    /// nothing; the question cleared.
+    pub fn refuse_turns(&mut self, t: u32) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).ends.push(t);
+        self.turns_asked = None;
+    }
+
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
     /// past the engine's known walks; none since [`Loop::add_walks`] or [`Loop::refuse_walk`].
     #[must_use]
@@ -3816,8 +3825,9 @@ impl Loop {
     fn turn_proceed(&mut self, t: u32) -> Result<(), Unplayable> {
         let refused = Unplayable::Command(panels::id::END_TURN);
         let Some(next) = self.turns.get(self.next_turn).cloned() else {
-            // Live, the host's session is asked (E24 M5 T3b): the change waits for its turns.
-            if self.live {
+            // Live, the host's session is asked (E24 M5 T3b): the change waits for its turns; an
+            // End Turn the engine refused changes nothing (E24 M5 T8, F3, R3-1).
+            if self.live && !self.host.as_ref().is_some_and(|h| h.ends.contains(&t)) {
                 self.turns_asked.get_or_insert(t);
             }
             return self.unbuilt(refused);

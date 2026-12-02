@@ -144,6 +144,9 @@ pub struct Hosted {
     /// The battles the host hosted and gave the result of (E24 M5 T6a, design §5.33), by the
     /// record's number of the `GameEvents` whose `BattleStarted` began each: none is asked again.
     pub battles: Vec<u32>,
+    /// The End Turns the engine refused (E24 M5 T8, F3, R3-1: a decision of the viewer's open), by
+    /// the millisecond of their turn's change: none is asked again, the view goes on.
+    pub ends: Vec<u32>,
 }
 
 impl Hosted {

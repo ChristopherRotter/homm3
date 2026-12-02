@@ -11,15 +11,17 @@
 //!   closes the decision through the host with its closing answer ([`closing`]: the offer
 //!   declined, the window left or closed), so play goes on. Since E24 M5 T6e1 (design §5.37) a
 //!   guarded object's and a dwelling's guards' fight is no notice: the view asks its question
-//!   (`crate::engine::visits::opened`), its OK the battle.
+//!   (`crate::engine::visits::opened`), its OK the battle. Since E24 M5 T8 (F3, R3-1) an offer or
+//!   a choice the view does not ask on its object (one whose object's class it does not place it
+//!   on) is a visit's notice ([`Notice::Visit`]), closed by the engine's default for it.
 //! - **A screen without a decision** ([`Notice::SCREENS`]): the hero screen (the selected hero's
 //!   portrait in the hero list, the hero clicked on the map), the town screen (the selected town's
 //!   picture, the town clicked on the map, a hero's entry into a town), the spell book (cast a
 //!   spell), the kingdom overview, the quest log and the adventure options: its OK closes it.
 
 use h3_protocol::wire::game::{
-    AltarAnswer, Answer, Consent, Decision, HillFortAnswer, HireAnswer, MarketAnswer, OfferKind,
-    TavernAnswer, UniversityAnswer,
+    AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
+    HireAnswer, MarketAnswer, OfferKind, SchoolChoice, TavernAnswer, UniversityAnswer,
 };
 
 /// A screen or window play does not build (the module's documentation), by its notice.
@@ -58,11 +60,14 @@ pub enum Notice {
     Army,
     /// A map garrison's exchange (GAM-DEC-009).
     Garrison,
+    /// A visit's offer or choice the view does not ask on its object (E24 M5 T8, F3, R3-1:
+    /// `crate::engine::visits::opened`'s last resort; never a decision's own, [`Notice::of`]).
+    Visit,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 16] = [
+pub const KEYS: [&str; 17] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -79,11 +84,12 @@ pub const KEYS: [&str; 16] = [
     "map.stub.meeting",
     "map.stub.army",
     "map.stub.garrison",
+    "map.stub.visit",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -100,6 +106,7 @@ impl Notice {
         Self::Meeting,
         Self::Army,
         Self::Garrison,
+        Self::Visit,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out
@@ -122,7 +129,8 @@ impl Notice {
     /// The notice of `decision` where the view does not ask it: a Shipyard's boat or a hire
     /// question, and every window but a level-up's; none for a question or choice the view asks
     /// (`crate::engine::visits::opened`: since E24 M5 T6e1 a guarded object's, a mine's, a bank's
-    /// and a dwelling's guards' fight too) and a level-up (its dialog's).
+    /// and a dwelling's guards' fight too; since E24 M5 T8 one it does not ask on its object is
+    /// [`Notice::Visit`], by the object's class) and a level-up (its dialog's).
     #[must_use]
     pub const fn of(decision: &Decision) -> Option<Self> {
         Some(match decision {
@@ -145,17 +153,28 @@ impl Notice {
     }
 }
 
-/// The answer that closes `decision` where the view shows its notice ([`Notice::of`]): an offer
-/// declined (its boat not built, its creatures not hired), a University, a
-/// market, an Altar and a Hill Fort left, a hire dialog and a map Tavern closed, a meeting, an army
-/// dialog and a garrison's exchange closed (`Close`: the group's rest lost, a mine's guards kept);
-/// none for a decision the view asks.
+/// The answer that closes `decision` where the view shows a notice for it (its own,
+/// [`Notice::of`], or since E24 M5 T8 a visit's, [`Notice::Visit`]): the engine's default for it,
+/// the system actor's (`h3_game::default_answer`, ADR-0017 points 2 and 6): an offer declined (its
+/// boat not built, its creatures not hired), a treasure chest's gold, the Arena's first skill, a
+/// School left, a University, a market, an Altar and a Hill Fort left, a hire dialog and a map
+/// Tavern closed, a meeting, an army dialog and a garrison's exchange closed (`Close`: the group's
+/// rest lost, a mine's guards kept); none for a level-up (its dialog's, the view's own).
 #[must_use]
 pub const fn closing(decision: &Decision) -> Option<Answer> {
-    if Notice::of(decision).is_none() {
-        return None;
-    }
     Some(match decision {
+        Decision::LevelUp { .. } => return None,
+        Decision::Choice { choice } => match choice.kind {
+            ChoiceKind::Chest { .. } => Answer::Chest {
+                choice: ChestChoice::Gold,
+            },
+            ChoiceKind::Primary { leave: false, .. } => Answer::Arena {
+                choice: ArenaChoice::Attack,
+            },
+            ChoiceKind::Primary { leave: true, .. } => Answer::School {
+                choice: SchoolChoice::Leave,
+            },
+        },
         Decision::University { .. } => Answer::University {
             answer: UniversityAnswer::Leave {},
         },
@@ -177,7 +196,7 @@ pub const fn closing(decision: &Decision) -> Option<Answer> {
         Decision::Meeting { .. } | Decision::ArmyDialog { .. } | Decision::Exchange { .. } => {
             Answer::Close {}
         }
-        _ => Answer::Offer {
+        Decision::Offer { .. } => Answer::Offer {
             consent: Consent::Decline,
         },
     })

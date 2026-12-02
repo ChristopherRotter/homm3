@@ -53,7 +53,7 @@ use h3_sdl::{Config, Window};
 use crate::files;
 use crate::hot_seat::{self, HotSeat, Left};
 use crate::paint::Seated;
-use crate::window::{self, Host, Source};
+use crate::window::{self, Ended, Host, Source};
 use h3_map_view::clock::{ChatLine, Warning};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
@@ -342,17 +342,24 @@ impl window::Session for Viewed<'_, '_> {
         self.hot.since(self.player, self.from.as_ref())
     }
 
-    fn end_turn(&mut self, now: u64) -> Result<bool, String> {
+    fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
         // The clock read first (the session's rule): a turn whose time ran out is not ended twice,
         // and its view is left even when the viewer's next turn runs (E24 M5 T8, F1, R1-1: one
         // human, or the same human next; a view shows one expiry, the next view is set up from
-        // where it was left). Else the viewer's next turn is its next day in this view.
+        // where it was left). Else the viewer's next turn is its next day in this view. One the
+        // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
         if self.shows() {
-            self.hot.end_turn()?;
+            if let Some(why) = self.hot.play(self.player, GameCommand::EndTurn {})? {
+                return Ok(Ended::Refused(format!("{why:?}")));
+            }
             self.shown = self.turns();
         }
-        Ok(self.runs(now))
+        Ok(if self.runs(now) {
+            Ended::Again
+        } else {
+            Ended::Left
+        })
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
@@ -1363,7 +1370,7 @@ pub(crate) mod tests {
         let east = WirePos { x: at.x + 1, ..at };
         let refused = view.walk(62_000, ours, vec![east]).unwrap();
         assert_eq!(refused.as_deref(), Some("the turn's time ran out"));
-        assert!(!view.end_turn(76_000).unwrap());
+        assert_eq!(view.end_turn(76_000).unwrap(), Ended::Left);
         assert_eq!((view.hot.turn(), day(view.hot)), (Some(red), 2));
         // Left where it stood before its time ran out: the next view lays out day 2's start.
         view.leave(vec![(ours, 3)]);
@@ -1379,9 +1386,49 @@ pub(crate) mod tests {
         let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
         assert!(view.tick(77_000).unwrap());
         assert_eq!(view.walk(78_000, ours, vec![east]).unwrap(), None);
-        assert!(view.end_turn(79_000).unwrap());
+        assert_eq!(view.end_turn(79_000).unwrap(), Ended::Again);
         assert_eq!(day(view.hot), 3);
         assert!(view.tick(80_000).unwrap());
+    }
+
+    #[test]
+    fn an_end_turn_the_game_rejects_is_a_refusal_and_the_view_goes_on() {
+        // E24 M5 T8 (F3, R3-1): a guarded pile's question held open after Red's step: Red's End
+        // Turn is the game's refusal (its decision open), a line in play's report, not an error;
+        // the question declined (a notice's default), the End Turn is Red's next day in place.
+        use h3_map_view::reach::Pick;
+
+        use crate::hot_seat::tests::hero;
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Objects.txt's line (the identifiers and numbers alone): a pile of gold.
+        let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+            100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+        let text = "size = 36\nterrain = \"grass\"\n\
+            heroes = [{ at = [5, 5], class = 2, map_army = [[3, 50]] }, \
+            { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\n\
+            view = [0, 0, 0]\n\
+            objects = [{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
+            guards = { army = [[0, 10]], text = \"Guards. Fight?\" } }]\n";
+        let file = MapFile::with("guarded-end", text, &[gold]);
+        let game = begin(&file.0, Some(&[0][..]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(view.walk(1_000, ours, vec![north]).unwrap(), None);
+        let decision = view.decision().unwrap();
+        let Ended::Refused(why) = view.end_turn(2_000).unwrap() else {
+            panic!("End Turn with a decision open");
+        };
+        assert!(why.contains("DecisionOpen"), "{why}");
+        assert_eq!(view.decision(), Some(decision.clone()));
+        let decline = window::wire_answer(&decision, Pick::Yes, true).unwrap();
+        assert_eq!(view.answer(3_000, decline).unwrap(), None);
+        assert_eq!(view.decision(), None);
+        assert_eq!(view.end_turn(4_000).unwrap(), Ended::Again);
     }
 
     #[test]

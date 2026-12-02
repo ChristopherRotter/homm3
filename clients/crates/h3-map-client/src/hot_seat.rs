@@ -1911,6 +1911,55 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_school_of_war_is_asked_and_left_through_the_seat() {
+        // E24 M5 T8 (F3, R3-1): the School of War's choice held open after Red's step (the
+        // pack's gift of Attack or Defense, leave = true), asked by the view as a School's (of
+        // War), whatever the class the view gives its object; its Cancel leaves it (the engine's
+        // default), and Red's End Turn, refused while it is open, ends the turn.
+        use h3_map_view::asks::Ask;
+        use h3_map_view::engine::visits;
+        use h3_map_view::reach::Pick;
+        use h3_protocol::wire::game::{Answer, ChoiceKind, SchoolChoice};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Objects.txt's line (the identifiers and numbers alone).
+        let war = "AVSwar20.def 100111110000111110011111111111111111111111111111 \
+            010000000000000000000000000000000000000000000000 111111111 011111111 107 0 0 0";
+        let object = "{ def = \"AVSwar20.def\", at = [6, 4] }";
+        let file = MapFile::with("school-of-war", &guarded(object), &[war]);
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+        let decision = hot.decision(red).unwrap();
+        assert!(
+            matches!(&decision, Decision::Choice { choice }
+                if matches!(choice.kind, ChoiceKind::Primary { leave: true, .. })),
+            "{decision:?}"
+        );
+        for class in [107, 0] {
+            let ask = visits::opened(&decision, [class, 0], None, "");
+            assert!(
+                matches!(ask, Some(Ask::School { war: true, .. })),
+                "{ask:?}"
+            );
+        }
+        assert!(hot.play(red, GameCommand::EndTurn {}).unwrap().is_some());
+        let leave = crate::window::wire_answer(&decision, Pick::No, false).unwrap();
+        assert_eq!(
+            leave,
+            Answer::School {
+                choice: SchoolChoice::Leave
+            }
+        );
+        let answer = GameCommand::Answer { answer: leave };
+        assert_eq!(hot.play(red, answer).unwrap(), None);
+        assert_eq!(hot.decision(red), None);
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
+    }
+
+    #[test]
     fn a_guards_question_is_asked_and_its_ok_fights_through_the_seat() {
         // E24 M5 T6e1 (design §5.37; `MCL-STUB-7` narrowed): a mine's, a dwelling's, a creature
         // bank's and a guarded pile's question, each the engine's offer held open after Red's
@@ -2007,7 +2056,7 @@ pub(crate) mod tests {
                 )
             ));
             // Its OK fights: the battle the host's seat follows, to its end.
-            let answer = crate::window::wire_answer(&decision, Pick::Yes).unwrap();
+            let answer = crate::window::wire_answer(&decision, Pick::Yes, false).unwrap();
             let accept = Answer::Offer {
                 consent: Consent::Accept,
             };

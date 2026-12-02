@@ -286,7 +286,8 @@ pub fn pickup(rules: &GameRuleset, object_type: u16) -> bool {
 }
 
 /// The walk key of a revisit (E24 M5 T4b, Space's `Revisit`): [`Visit::walk`] is this plus the
-/// walks taken before it, past every walk's place, so that no walk's end tells its find.
+/// revisits before it in the record (since E24 M5 T8, F3, R3-2: each its own key, two with no walk
+/// between them too), past every walk's place, so that no walk's end tells its find.
 pub const REVISIT: usize = usize::MAX / 2 + 1;
 
 /// One of the viewer's visits in a record (E24 M4 T4b1, design §5.14, *provisional*): a walk's
@@ -299,7 +300,7 @@ pub struct Visit {
     /// The walk's last tile.
     pub at: Pos,
     /// The walk's place among [`Played::moves`] (R2-1: each visit to a tile played at its own
-    /// walk's end); a revisit's [`REVISIT`] plus the walks before it (E24 M5 T4b).
+    /// walk's end); a revisit's [`REVISIT`] plus the revisits before it (E24 M5 T4b; F3, R3-2).
     pub walk: usize,
     /// The walk's hero (the record's id) and its type (none without details: R2-3, R2-4, its
     /// level-ups' dialog and Pandora's Box's boxes name it).
@@ -577,7 +578,7 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                     // Space's visit again of the entered object under the hero (E24 M5 T4b,
                     // ADV-TEL-008): a visit on its tile with no walk of its own, keyed past the
                     // walks ([`REVISIT`]: its find told by the host at Space, never at a walk's
-                    // end).
+                    // end), each by its own count (E24 M5 T8, F3, R3-2).
                     GameCommand::Adventure {
                         command: AdventureCommand::Revisit { hero },
                     } => {
@@ -589,9 +590,10 @@ pub fn played(loaded: &Loaded, art: &MapArt, rules: &GameRuleset) -> Result<Play
                             .and_then(|h| tile(h.pos.x, h.pos.y, h.pos.level));
                         visiting = at.is_some_and(|at| {
                             let (hero_type, held) = held(&observation, *hero);
+                            let before = visits.iter().filter(|v| v.walk >= REVISIT).count();
                             visits.push(Visit {
                                 at,
-                                walk: REVISIT + moves.len(),
+                                walk: REVISIT + before,
                                 hero: *hero,
                                 hero_type,
                                 held,

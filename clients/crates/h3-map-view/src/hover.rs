@@ -786,6 +786,14 @@ impl Hover {
         }
     }
 
+    /// Object `object`'s owner's colour as the view knows it now (E24 M5 T8, F3, R3-3: the live
+    /// part's, a flag raised in the view since; a mine's too, whose owner the cursor does not read
+    /// by its tile, [`Tile::owner`]); none unowned or past the map's objects.
+    #[must_use]
+    pub fn owner(&self, object: usize) -> Option<u8> {
+        self.owners.get(object).copied().flatten()
+    }
+
     /// Whether the map's heroes stand on the tiles `at` gives them, in the live part's order (E24
     /// M5 T8, R2-2: [`Hover::place`]).
     #[must_use]

@@ -28,7 +28,8 @@ fn texts() -> Catalogue {
         r#""join-price": "{{amount}} {{creature}}: {{price}} gold.", "#,
         r#""flee": "{{creature}} run.", "pass": "PASS", "maps-sea": "SEA", "#,
         r#""maps-land": "LAND", "maps-underground": "TUNNELS", "open-box": "OPEN?", "#,
-        r#""or": "or", "chest": "CHEST", "arena": "ARENA", "school": "SCHOOL" }, "#,
+        r#""or": "or", "chest": "CHEST", "arena": "ARENA", "school": "SCHOOL", "#,
+        r#""school-war": "WAR" }, "#,
         r#""find": { "reward-treasure": "{{hero}}: treasure." } }, "#,
         r#""creature": { "0_one": "Pikeman", "0_other": "Pikemen", "8_one": "Monk", "#,
         r#""8_other": "Monks", "139_one": "Peasant", "139_other": "Peasants" }, "#,
@@ -935,7 +936,8 @@ fn the_arenas_and_a_schools_choices() {
         school,
         Ask::School {
             gain: 1,
-            price: [6, 1000]
+            price: [6, 1000],
+            war: false
         }
     );
     assert_eq!(school.style(), Style::ChooseCancel);
@@ -964,6 +966,20 @@ fn the_arenas_and_a_schools_choices() {
     };
     let free = Ask::of(&seen(47, 0, 0), &red(), &odd).unwrap();
     assert_eq!(gives(&free.second().unwrap()), (0, [0, 0, 0, 1]));
+    // E24 M5 T8 (F3, R3-1): the School of War's (ADVEVENT 158), its gain to Attack or Defense.
+    let war = Ask::School {
+        gain: 1,
+        price: [6, 1000],
+        war: true,
+    };
+    let told = war.told(&texts());
+    assert_eq!(
+        (told.text.as_str(), told.pictures),
+        ("WAR", vec![(31, 1), (32, 1)])
+    );
+    let yes = war.yes(&tables().map.finds, &texts()).unwrap();
+    assert_eq!(gives(&yes), (-1000, [1, 0, 0, 0]));
+    assert_eq!(gives(&war.second().unwrap()), (-1000, [0, 1, 0, 0]));
 }
 
 #[test]

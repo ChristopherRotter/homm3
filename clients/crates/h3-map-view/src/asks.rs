@@ -29,8 +29,9 @@
 //! original's; the School's neither, unpaid and unmarked).
 //!
 //! *Not built:* every other answer (a battle, a level-up, the recruit dialog: [`Ask::yes`] none;
-//! the engine's, M4 T5 and M5), a mine of another player with guards (ADVEVENT 187: none at a new
-//! game), a guarded artifact's several stacks (", " and GENRLTXT 142 between them), a pile's and an
+//! the engine's, M4 T5 and M5), a mine of another player with guards at a recording's 0 (ADVEVENT
+//! 187: none at a new game; play's and a record's since E24 M5 T6e2, [`Ask::MineOwned`]), a
+//! guarded artifact's several stacks (", " and GENRLTXT 142 between them), a pile's and an
 //! artifact's message without guards, a dwelling of class 20 (ADVEVENT 36) and the Refugee Camp
 //! (112), a free Tree (148: its level-up at once); since part A2 a monster's message and treasure
 //! (its word's bit 31), its fight and its insult (87), a join without room (the army dialog), a
@@ -38,7 +39,8 @@
 //! a message or guards (16) or empty (15); since part B a chest's artifact (bit 10), its
 //! Learning (the experience the gold less 500 alone; the levels it reaches are T2c's, the
 //! timeline's: `crate::levels`), the Arena visited, a School visited (ADVEVENT 72) or too dear
-//! (73), the School of War (158, its code the Magic's: not recorded).
+//! (73), the School of War (158, its code the Magic's: not recorded; since E24 M5 T8 built in play
+//! and in a record, [`Ask::School`]'s `war`, not at a recording's 0).
 //!
 //! Since E24 M4 T2d1 (design §5.6, *provisional*): a dwelling of another team without guards is
 //! the visitor's first ([`Ask::flags`]), then asks its hire as the visitor's own does.
@@ -121,7 +123,7 @@ impl AskArt {
 
 /// The string catalogue's keys the questions show (`clients/text/keys.toml`); the names are the
 /// families `creature`, `artifact`, `bank`, `dwelling1` and (E24 M5 T6e1) `dwelling4`'s.
-pub const KEYS: [&str; 46] = [
+pub const KEYS: [&str; 47] = [
     "map.ask.size.0",
     "map.ask.size.1",
     "map.ask.size.2",
@@ -168,6 +170,7 @@ pub const KEYS: [&str; 46] = [
     "map.ask.chest",
     "map.ask.arena",
     "map.ask.school",
+    "map.ask.school-war",
 ];
 
 /// The classes a question is asked at (as the game holds them): an artifact, a resource pile, a
@@ -581,12 +584,15 @@ pub enum Ask {
     Arena(i8),
     /// A School of Magic's (part B; `visit_school_of_magic` 0x4A33E0: ADVEVENT 71, style 10), not
     /// visited by the hero and its price held: the gain to Spell Power or to Knowledge for the
-    /// price, or neither (the Cancel).
+    /// price, or neither (the Cancel). Since E24 M5 T8 (F3, R3-1, *provisional*: not recorded) the
+    /// School of War's the same (0x4A7A40: ADVEVENT 158), its gain to Attack or to Defense.
     School {
         /// The gain.
         gain: i8,
         /// The price, `[resource, amount]`.
         price: [i32; 2],
+        /// The School of War's.
+        war: bool,
     },
     /// Live, the notice of a decision the view does not ask (E24 M5 T4c, design §5.28,
     /// `MCL-STUB-7`; [`crate::notice`]): a box of style 1 in the client's own words, its OK the
@@ -724,6 +730,7 @@ impl Ask {
                 Self::School {
                     gain: art.school,
                     price: art.school_price,
+                    war: false,
                 }
             }
             PANDORA if seen.message.is_none() => {
@@ -985,13 +992,17 @@ impl Ask {
                 text: texts.text("map.ask.arena", &Args::new()),
                 pictures: vec![(PRIMARY, i32::from(*gain)), (PRIMARY + 1, i32::from(*gain))],
             },
-            Self::School { gain, .. } => Told {
-                text: texts.text("map.ask.school", &Args::new()),
-                pictures: vec![
-                    (PRIMARY + 2, i32::from(*gain)),
-                    (PRIMARY + 3, i32::from(*gain)),
-                ],
-            },
+            Self::School { gain, war, .. } => {
+                let (key, first) = if *war {
+                    ("map.ask.school-war", PRIMARY)
+                } else {
+                    ("map.ask.school", PRIMARY + 2)
+                };
+                Told {
+                    text: texts.text(key, &Args::new()),
+                    pictures: vec![(first, i32::from(*gain)), (first + 1, i32::from(*gain))],
+                }
+            }
             Self::Notice(notice) => plain(notice.key()),
         }
     }
@@ -1172,8 +1183,9 @@ impl Ask {
             Self::School {
                 gain: more,
                 price: [resource, amount],
+                war,
             } => {
-                gain.skills[2 + n] = more;
+                gain.skills[if war { n } else { 2 + n }] = more;
                 if let Some(paid) = usize::try_from(resource)
                     .ok()
                     .and_then(|r| gain.resources.get_mut(r))
