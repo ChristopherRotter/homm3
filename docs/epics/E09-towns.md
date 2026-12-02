@@ -78,6 +78,7 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 257. **The original's building ids folded into T66** (the user, the same round; recommended; the AI lane's offer at AI-Q46): a building's `original_id` in the part v11, harvested, the synthetic pack's by hand, so one part version and one re-hash; the AI lane's E31 T3c starts from it (its inbox told). Not chosen: left to the AI lane's T3c (the part v12, the goldens re-hashed again).
 
 258. **T67 cut in two, T67a this session** (the user at T67's start, `AskUserQuestion`; recommended): T67a the visit (the buildings visited once and the Stables in `town::buildings` at the Vortex's triggers, E08's marks, the gains and levels, the opening's listing) in one pull request; T67b (T-29's refusal and fallback, the Thieves' Guild's tie) next, in its own. Not chosen: T67a then T67b in one session; T67 whole; T67b first.
+259. **T67b whole, one pull request** (the user at T67b's start, `AskUserQuestion`; recommended): the import's refusal (map import v31), the fallback in the adventure's visitor (`AdventureState::visits_town` in `town_visitor`, `besieges`, `town_visit`) and the Thieves' Guild's tie, `cross-lane`. Not chosen: T67b1 (the tie and the refusal) now and T67b2 (the fallback) later; the fallback first.
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
@@ -88,7 +89,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. Done 2026-12-01 (decision 255; `E09-log.md`; the flag `QuirkFlag(73)`).
 - **T66** the town part v11. Done 2026-12-01 (decisions 256, 257; `E09-log.md`; TWN-HBL-001 `verified`; the part v11 with the original ids; the goldens' town hash 0x6aa94436113460aa).
 - **T67a** the visit: the buildings visited once and the Stables at the Vortex's triggers, the opening's listing. Done 2026-12-02 (decision 258; `E09-log.md`; TWN-ONC-001, TWN-STB-001 `verified`).
-- **T67b** T-29's refusal and fallback, the Thieves' Guild's tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T67b** T-29's refusal and fallback, the Thieves' Guild's tie. Done 2026-12-02 (decision 259; `E09-log.md`; `TWN-QUIRK-25` entered; map import v31).
+- **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

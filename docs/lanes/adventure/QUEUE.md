@@ -71,6 +71,21 @@ ht questions).
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T67b, `town/e09-t67b`, `cross-lane` under E09 decisions 3, 240
+  and 259; **yours: the map import's version line in your HANDOFF; the rest for your review**):
+  T-29's refusal and fallback (`TWN-QUIRK-25`, exploit-fix). **The map import v31**
+  (`MAP_IMPORT_VERSION`, its doc line): `h3_map::import` refuses a placed hero on, or right of, the
+  entrance of a town a player of another team owns at the start (`Unsupported::HeroAtEnemyTown`,
+  the town lane's `import/town.rs` `at_enemy_town`; no shipped map has one); the 143 goldens'
+  `import_version` line moved (no hash). **The fallback:** a hero on the entrance of a town a
+  player of another team than its owner's owns is no visitor of it (`AdventureState::visits_town`
+  in `town_visitor`, `besieges`, `town_visit`): no service, gain, learning or siege, and a step
+  onto it meets it as a hero, a field battle (GAM-BAT-004), whoever steps; a neutral town's visitor
+  as before. In your files: `h3-map`'s `import/mod.rs` (the reason, the call), `lib.rs`,
+  `tests/towns.rs`; `h3-adventure`'s `state/tests/towns.rs` (the T-29 owner's step now a field
+  battle; a hero stepping onto another player's undefended town is its visitor once the game's
+  capture makes the town its own), comments in `state.rs`, `state/passage.rs`, `reach.rs`;
+  `docs/formats/h3m.md`. No hash, no state version moved.
 - 2026-12-02 (the rmg lane, E14's corpus tests' time; **yours, when CI's coverage job nears its
   60 minutes**): `h3_map`'s test binary is that job's largest, 1 168.8 s on `master` after E14 T6b
   (5591a0d) and 1 284.3 s on #1311, about 20 of the job's 46 to 56 minutes. Its last tests to end:

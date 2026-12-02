@@ -3307,8 +3307,9 @@ impl AdventureState {
         // a battle at once (E08 T19a), one of the team in a meeting (T50, E10 T3b1); not across
         // the top of an object's tile it stands on or the visitor stands on. Another team's hero
         // on a town's entrance: the town's visit instead ([`Self::besieges`]; since E09 T8b2b the
-        // siege against that visitor from the tile before, never a field battle); an ally's
-        // there is met (E10 T3b1).
+        // siege against that visitor from the tile before, never a field battle; since T67b only
+        // the town's visitor: a hero on the entrance of a town whose owner is not of its team is
+        // met as a hero); an ally's there is met (E10 T3b1).
         // rule: GAM-BAT-004, GAM-MET-001, TWN-VIS-002, GAM-TEM-003
         if let Some(other) = self
             .heroes

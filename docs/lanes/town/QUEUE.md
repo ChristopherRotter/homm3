@@ -11,11 +11,17 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T67b** (queued; `cross-lane`; T67a done, decision 258): T-29's refusal and fallback
-(TWN-SET-010, TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`; design §132: `h3_map::import`'s new
-`Unsupported` reason, the map import version; `AdventureState::town_visitor` and `besieges`, the
-visitor of another team met as a hero; `siege::defending_side`) and the Thieves' Guild's tie
-(TWN-TAV-009: the first of equals in `AdventureState::hero_list`'s order).
+**E09 T67c** (queued; `cross-lane`, the adventure lane's `h3-map` `src/tests/view.rs`; found by
+T67b's CI, coverage job of run 46900192353): T67a's visit can open **two level-ups of one player
+in one command** (a build's garrison hero, then its visitor, each +1 000 experience from a
+building visited once: `TownBuilt`, `GainExperience`, `LevelUpOpened` for hero 4, then the same for
+hero 42). The engine keeps both (`decisions`, the observation shows the first: GAM-DEC-002), but
+`check_told`'s fold holds one open decision and asserts none is open at a `LevelUpOpened`
+(`views_move_as_the_events_say`, view.rs:1604; `cc 9bcf6a04135f79f23e5f8b21e9c3274cd361f4f9c985a0ddc6a950d390a76ee5`,
+reproduced on `master`'s code without T67b; not added to `proptest-regressions/tests/view.txt`).
+Teach the oracles a queue of the viewer's later level-ups (the first stays shown; its close shows
+the next, also one opened by an earlier command), check `play.rs`' oracles for the same, and add
+the seed. Random seeds meet it now and then in every lane's CI.
 
 **E09 T68** (queued; `cross-lane`): the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`),
 the Pond (TWN-PND-001, the town state v5, the view; the replays re-recorded where it draws), the
@@ -75,11 +81,8 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
   against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
 - 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
-  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read:
-  GAM-1-8 (`experiments/results/E10-batch-GAM-1e.md`, `-run2.md`): Tan the computer besieged Red's
-  town holding Blue's (an ally's) hero; the defending side Red's (human, Red played it), Blue's
-  Griffin in slot 0, the garrison merged into slots 1 and 2 (TWN-SIE-001, -002); GENRLTXT 48 (a town
-  under attack) before it. GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
+  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read
+  (GAM-1-8's row entered on TWN-SIE-001 and -002 by E09 T67b). GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
   ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
   teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
   Add them as `observation` sources and mark the rules `verified` when you next touch them.

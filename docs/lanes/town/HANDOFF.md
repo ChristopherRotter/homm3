@@ -8,13 +8,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   design notes Parts A to H). **Increment 7** (the buildings for heroes and the map with the
   town's creature upgrade) refined at T61 (`TWN-Q38`), surveyed at T62, designed at T63 (Part I
   §121 to §140), batch TWN-7 at T64, its drafts applied at T65 (`QuirkFlag(73)`), the town part
-  v11 at T66, **T67a** the visit (TWN-ONC-001, TWN-STB-001; decision 258: T67 in two). **Next
-  T67b** (T-29's refusal and fallback, the Thieves' Guild's tie; `cross-lane`), then T68 to T72
-  (`QUEUE.md`, design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  v11 at T66, T67a the visit (TWN-ONC-001, TWN-STB-001), **T67b** T-29's refusal and fallback
+  (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie (decision 259). **Next T67c** (the view
+  oracle's second level-up of one player in one command, T67a's: CI red by chance, `QUEUE.md`), then
+  T68 (the Treasury, the Pond, the Lighthouse) to T72 (design §138). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T67a's (`town/e09-t67a`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T67b's **#1317** (`town/e09-t67b`, `cross-lane`): watch it until it merges;
+  its first CI run met T67c's seed in the coverage job (every other job green).
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -23,13 +25,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Versions:** the lane's own: the town state hash (`TOWN_STATE_HASH_VERSION`, v4: T47a2) and
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
   0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash v43 since E10 T4, replay
-  format v33 since E10 T6, map import v30, adventure part v26, adventure state hash v31), the env's
+  format v33 since E10 T6, map import v31 since T67b, adventure part v26, adventure state hash v31), the env's
   action encoding (v26 by T59b2) and the protocol's (v94 since E10 T6) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans town state v5,
   adventure state v32, encoding v27 (design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 259; quirks `TWN-QUIRK-24` (its flag registered,
-  its ledger entry T68's); stubs `TWN-STUB-23`; experiment batch `TWN-8`; disputes `TD-37`; quirk
+- **Ids** (next): questions `TWN-Q42`; decisions 260; quirks `TWN-QUIRK-26` (`-24`'s flag
+  registered, its ledger entry T68's; `-25` entered by T67b); stubs `TWN-STUB-23`; experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
 - **Working agreement:** a domain lane: a user checkpoint per increment and the cut confirmed at
@@ -40,6 +42,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-02 — T67b: T-29's refusal and fallback, the Thieves' Guild's tie
+
+Baseline cc0f1f0 (#1310 merged; the setup's gates and tests passed, its coverage stopped; CI's run
+on `master`). 13 files staged from the PC at the start. Decision 259 (T67b whole). Built: the
+import's refusal (`HeroAtEnemyTown`, map import v31; the goldens' `import_version` line), the
+fallback (`AdventureState::visits_town` in `town_visitor`, `besieges`, `town_visit`: no visitor,
+a field battle), the best hero in the hero list's order. `TWN-QUIRK-25` entered. No sub-agents.
 
 ### 2026-12-02 — T67a: the town's buildings' visit
 
@@ -58,14 +68,3 @@ LODs, the two tars). Decisions 256 (T66 whole, one PR) and 257 (the AI lane's or
 ids folded in). Built: increment 7's eight roles, the Pond's parameters, `original_id`, the
 checks, part v11; the synthetic pack by hand, the three original packs harvested; the 143
 goldens' town hash line moved. TWN-HBL-001 `verified`. No sub-agents.
-
-### 2026-12-01 — T64 and T65: batch TWN-7 run and scored, the drafts applied
-
-Baseline 4db455f (#1278 merged at the start; the PC's copy 72 commits behind; the setup's full
-run stopped in `h3-sim`'s original-data example after every other step passed, CI's green
-4db455f standing for it). 57 files staged before the PC went offline. Decision 255: T64 then T65,
-T64 whole, sub-agents two at a time (eight ran). T64: the specs 7a to 7e, the harness's reads and
-the town screen's and the overview's stacks, two runs each (Wine waited an hour for Ubuntu's
-archive), every row as read (T-30 confirmed; the row TWN-7-8's slip; T-33 to the adventure
-lane). T65: the five drafts into the ADRs with the verdicts, the glossary, the security section,
-the flag at 73 after the rmg lane's 70 to 72 (`master` merged twice, re-hashed twice).

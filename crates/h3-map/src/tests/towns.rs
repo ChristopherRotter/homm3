@@ -16,7 +16,7 @@ use super::{limits, read, sample};
 use crate::import::codes;
 use crate::model::{
     Bits, Body, Buildings, CustomHero, DisposedHero, HeroBody, MainTown as MapMainTown, Player,
-    PlayerDetails, Pos, RawMap, Stack, Text, Tile, TimedEvent, TownBody, TownEvent, Version,
+    PlayerDetails, Pos, RawMap, Stack, Teams, Text, Tile, TimedEvent, TownBody, TownEvent, Version,
 };
 use crate::{ImportError, Unsupported, import};
 
@@ -599,6 +599,48 @@ fn a_hero_right_of_a_towns_entrance_moves_onto_it() {
     };
     let prisoners: Vec<HeroTypeId> = setup.prisoners.iter().map(|p| p.hero_type).collect();
     assert_eq!(prisoners, [hero_type(7)]);
+}
+
+// covers: TWN-SET-010
+#[test]
+fn a_hero_on_another_team_s_town_s_entrance_is_refused() {
+    // E09 T67b (T-29, `TWN-QUIRK-25`): blue plays; blue's hero on red's Castle's entrance (4, 4),
+    // or right of it (moved onto it), refused; a random hero too.
+    let two = || {
+        let mut m = town_map(Version::Sod);
+        m.players[1] = Player {
+            human: false,
+            computer: true,
+            details: None,
+        };
+        m
+    };
+    for (x, template, hero_type) in [(4, 2, 0), (5, 2, 0), (5, 3, 0xFF)] {
+        let mut m = two();
+        m.objects
+            .push(object(x + 1, 4, template, hero_body(1, hero_type)));
+        assert_eq!(
+            import(&m, &SOD),
+            Err(ImportError::Unsupported(Unsupported::HeroAtEnemyTown(1)))
+        );
+    }
+    // On red's team (the map's teams): an ally's visitor, supported.
+    let mut m = two();
+    m.teams = Some(Teams {
+        count: 1,
+        of_player: [0; 8],
+    });
+    m.objects.push(object(6, 4, 2, hero_body(1, 0)));
+    let setup = imported(&m);
+    assert_eq!(setup.heroes[0].pos, TilePos::new(4, 4, 0));
+    // A neutral town's entrance (the siege against it, as today) and red's own: supported.
+    let mut m = two();
+    m.objects[0].body = town_body(0xFF);
+    m.objects.push(object(6, 4, 2, hero_body(1, 0)));
+    assert_eq!(imported(&m).heroes[0].owner, PlayerId::new(1));
+    let mut m = two();
+    m.objects.push(object(5, 4, 2, hero_body(0, 0)));
+    assert_eq!(imported(&m).heroes[0].pos, TilePos::new(4, 4, 0));
 }
 
 #[test]
