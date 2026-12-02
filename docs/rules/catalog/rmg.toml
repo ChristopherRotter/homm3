@@ -1983,3 +1983,84 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "The phase oracle (E14 T5d, T5e): step 10's draws and dump equal the port's in every corpus case, its placed hooks with it (h3-pack-rmg's the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_13; RMG-TRS-001's source)"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-RDR-010"
+title    = "The road and river painter: a stroke"
+context  = "rmg"
+status   = "implemented"
+summary  = "A painter (road_painter_init 0x55F3B0, river_painter_init 0x55EE50) is made on one level of the map with a type (roads 1 to 3, rivers 1 to 4) at a point and visits it (road_river_stroke_start 0x4FA280; RMG-RDR-011). road_river_stroke_to 0x4FA2B0 walks a line from the target back toward the current point: per axis its length |target - current| and a step toward the current point; the longer axis (x on a tie) is stepped once per cell, each cell visited before the step; an error sum adds the shorter length per cell and, once at the longer length or more, steps the shorter axis, loses the longer length and visits that corner cell too (a staircase, never a diagonal move); after the loop the position reached (on the current point's line) is visited only when the shorter length plus the error sum reaches the longer length (a diagonal run, or a stroke to the current point itself); the target becomes the current point. A one-cell orthogonal step visits the target alone. The generator's callers: step 14 one painter per straight run, a new one after a diagonal step or a level change (RMG-RDR-004); step 15 one per river course, made at its end, a stroke to each previous cell (RMG-RDR-008, -009). A point off the painter's level (step 15's flood run dry, open in the quirks ledger) is a fault the step reports, nothing more painted: the original's visit reads and writes outside the cells and its line, by unsigned comparisons, runs about 2^32 cells through memory."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1c1a, T6c read whole): road_painter_init 0x55F3B0 and river_painter_init 0x55EE50 (+4 and +8 the view's size, +0xC the view, road_river_stroke_start at +0x10 under the base vtables 0x6411F0 and 0x641174, whose slots are the derived ones'); road_river_stroke_start 0x4FA280; road_river_stroke_to 0x4FA2B0 (the lengths and steps by ja at 0x4FA2D3 and 0x4FA2F4, the major axis by jb at 0x4FA30C, the loop 0x4FA328 to 0x4FA381 with the error test jb at 0x4FA349, the last visit's test at 0x4FA38D, the target stored at 0x4FA3B1); road_painter_base_destroy 0x55F460, river_painter_base_destroy 0x55EDA0 (nothing drawn); survey E14-generator.md §2.7.4 (\"The stroke\", \"The end test\"), §3.2.14"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-RDR-011"
+title    = "The road and river painter: a visit, another type cleared"
+context  = "rmg"
+status   = "implemented"
+summary  = "road_river_stroke_visit 0x4FA3C0 at a cell: nothing when its type (the view's slot 5: roads +0x24 bits 26-29, rivers +0x24 bits 14-17, 4 bits read signed) is the stroke's or its land (+0x24 bits 0-5) is water (8) or rock (9) (slot 3, road_river_painter_blocked 0x55EE00). A cell of another, non-zero type is cleared first (road_river_rect_clear 0x4FA080, a 1 x 1 rectangle): type 0, picture 0, no flips through slot 1; then the cells around it that hold a type are fitted again (RMG-RDR-012) in this order: the column left from the row above to the row below (those on the map), the column right the same but, as read, without its row below when the cell lies on the map's second-last row (its bound the height - 1; RMG-QUIRK-21's third item, off: the whole column), the cell above, the cell below. Then the type is set through slot 2 (rivers: +0x28 bit 29 = a type, no other mark), the cell fitted (RMG-RDR-012), and each of its 8 neighbours on the map that holds the type (in neighbour_offsets 0x6A80A8's order N, NE, E, SE, S, SW, W, NW) fitted again."
+quirks   = ["RMG-QUIRK-21"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1c1a, T6c read whole): road_river_stroke_visit 0x4FA3C0 (slot 5 compared with the stroke's +4 at 0x4FA3EF, slot 3 at 0x4FA400, road_river_rect_clear for a non-zero type at 0x4FA42C, slot 2 at 0x4FA43E, road_river_picture_draw at 0x4FA445, neighbours_on_map 0x5BC910 and the flags 0x4FA472 to 0x4FA4CC, the redraws 0x4FA4D5 to 0x4FA50B); road_river_rect_clear 0x4FA080 (the clearing 0x4FA09C to 0x4FA103; the left column's bound against the height at 0x4FA125, the right column's against the height - 1 at 0x4FA18C to 0x4FA18D, the rows 0x4FA1CD and 0x4FA21D); road_river_painter_blocked 0x55EE00; rmg_road_view_set_type 0x5323D0, rmg_river_view_set_type 0x532730, rmg_road_view_get_type 0x532480, rmg_river_view_get_type 0x532830; survey E14-generator.md §2.7.4, §3.2.14"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-RDR-012"
+title    = "The road and river painter: a cell's picture"
+context  = "rmg"
+status   = "implemented"
+summary  = "road_river_picture_draw 0x4F9F00 at a cell: its own type (slot 5), the flags of its 8 neighbours on the map that hold that type (neighbours_on_map 0x5BC910: the same as the bounds on a map of 2 x 2 or more), the shape and flips by RMG-RDR-013 with the layer's set (slot 0: the road set for any road type, the river set for any river type). The stored record (slot 4: roads' picture +0x28 bits 0-7 and flips +0x28 bits 19 (left-right) and 20 (top-bottom); rivers' picture +0x24 bits 18-25 and flips +0x28 bits 17 and 18) is kept when the stored picture's shape (the set's table) is that shape and its flips those flips: a cell never drawn holds picture 0, of shape 4 in both sets, unflipped, so a new cell whose shape is an unflipped 4 is not drawn. Else rand() % the shape's count + its first (0x4FA00F, one draw), written with the flips and the stored type through slot 1. The river view's slot 1 (rmg_river_view_set 0x532520) also sets +0x28 bit 29 = a type and, with a type, bit 31 on the cell's 3 x 3 and clears bit 30 on its 5 x 5's cells without a river type (+0x24 bits 14-17 zero), both clipped to the level, the cell included: a river cell gets bit 31 only from a picture written, its own or a neighbour's. A stored picture past the set (never written) is not kept (the original reads its shape outside the table)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1c1a, T6c read whole): road_river_picture_draw 0x4F9F00 (slot 5 at 0x4F9F23, the flags 0x4F9F49 to 0x4F9FB9, slot 0 at 0x4F9FC3, road_river_shape_choose at 0x4F9FD8, slot 4 at 0x4F9FEA, the shape and flips compared 0x4F9FF6 to 0x4FA00D, crt_rand at 0x4FA00F, div by the count and the first added, slot 1 at 0x4FA03C); road_river_painter_get_cell 0x55F350, road_river_painter_set_cell 0x55EDC0; rmg_road_view_get 0x532410, rmg_road_view_set 0x532360, rmg_river_view_get 0x5327C0, rmg_river_view_set 0x532520 (the 3 x 3's bit 31 0x5325B9 to 0x53265C, the 5 x 5's bit 30 0x53265E to 0x53271A); road_painter_picture_set 0x55F320, river_painter_picture_set 0x55EDB0; survey E14-generator.md §2.7.4, §3.2.14"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's dumps (E14 T6c, a script over clients/out/rmg/<case>/run1/clock/rmg1-13.cells to rmg1-15.cells, not committed): in all 25 corpus cases every road cell after step 14 and after step 15 (10 476) and every river cell after step 15 (2 080) holds a picture of the shape and flips RMG-RDR-013 gives from its neighbours of its type, no road or river bit is set before its step, and every river cell has bits 29 and 31"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-RDR-013"
+title    = "The road and river painter: a cell's shape"
+context  = "rmg"
+status   = "implemented"
+summary  = "road_river_shape_choose 0x4F9CB0 from the 8 same-type flags (N, NE, E, SE, S, SW, W, NW) and the set: N, E, S and W: 8; else N and S: 6 with E, 6 flipped left-right with W, else 2; else E and W: 7 with S, 7 flipped top-bottom with N, else 3; else the first corner of E+S, E+N, W+S, W+N (road_river_corner_flips 0x63FF1C: the flips (left-right, top-bottom) (0, 0), (0, 1), (1, 0), (1, 1); the neighbours' roles through road_river_mirror_maps 0x63FE9C by left-right x 2 + top-bottom), with its flips: 5 when the set has shape-5 pictures and the flipped NE or SW neighbour holds the type (a diagonal run), else 4; else, with shape-0 pictures in the set (roads), 1 for an E or W neighbour (flipped left-right with W), else 0 (flipped top-bottom unless S); without them (rivers) 3 for E or W, else 2, unflipped."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1c1a, T6c read whole): road_river_shape_choose 0x4F9CB0 (the set's shape-5 count +0x34 at 0x4F9DD2, the corner loop 0x4F9DE1 to 0x4F9E11 over road_river_corner_flips 0x63FF1C and road_river_mirror_maps 0x63FE9C, the shape-0 count +0xC at 0x4F9E16, the ends 0x4F9E24 to 0x4F9EAF, the rivers' 3 and 2 at 0x4F9ECF); survey E14-generator.md §2.7.4, §3.2.14"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's dumps (E14 T6c, as RMG-RDR-012's): 10 476 road and 2 080 river cells in the 25 corpus cases hold the shape and flips this rule gives, no mismatch"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-RDR-014"
+title    = "The road and river painter: the picture sets"
+context  = "rmg"
+status   = "implemented"
+summary  = "road_river_picture_set_init 0x4F9BE0 builds each set from the executable's table: the picture count, each picture's shape, and per shape 0 to 8 the first picture of its last run and the count of its pictures (one pass). Roads (road_picture_shapes 0x6411AC into road_picture_set 0x69E650): 17 pictures of shapes 4, 4, 5, 5, 5, 5, 6, 6, 7, 7, 2, 2, 3, 3, 0, 1, 8; rivers (river_picture_shapes 0x641140 into river_picture_set 0x69E5D0): 13 of shapes 4, 4, 4, 4, 8, 7, 7, 6, 6, 2, 2, 3, 3 (no ends 0 and 1, no diagonal corner 5). Code, not data. Every shape RMG-RDR-013 gives has pictures in its set (no division by zero)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1c1a, T6c read whole): road_river_picture_set_init 0x4F9BE0 (the count +0, the copied table +4, the nine ranges +8 cleared and filled in one pass 0x4F9C54 to 0x4F9C8C); road_picture_shapes 0x6411AC (17 u32), river_picture_shapes 0x641140 (13 u32); survey E14-generator.md §2.7.4 (\"The picture sets\"), §3.2.14"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The phase oracle's dumps (E14 T6c, as RMG-RDR-012's): every road and river picture stored after steps 14 and 15 in the 25 corpus cases lies in its set and has the shape the rule gives"
+  confidence = "high"

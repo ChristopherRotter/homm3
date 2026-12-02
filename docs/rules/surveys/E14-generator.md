@@ -1986,7 +1986,8 @@ n-th of its prototypes allowed on that land, n by direction from 0x6409A0 for a 
 0x6409B0 for an icy one; none: no delta) through slot 1 at the site + `rmg_river_delta_offsets`
 0x69CE28, and the river gets one cell more toward the sea. Its cells get bit 30, but a later wheel's
 lower course never ends on them: the river view gives every river cell bit 31 too (T6a); it clears
-bit 30 in the 5 × 5 around each new river cell that holds no river. A flood that reaches nothing
+bit 30 in the 5 × 5 around each new river cell that holds no river (both with a picture written,
+T6c: §2.7.4, "The river strokes"). A flood that reaches nothing
 paints nothing, unless the last neighbour it examined carries the target bit (§2.7.4, "The river
 strokes", T6a). Progress +1000 per mark and per wheel.
 
@@ -2482,7 +2483,13 @@ neighbours' order.
 ended (every cost draw of the flood comes before its painter's picture draws), through a river
 view of the end's level (`rmg_river_view_set` 0x532520 as slot 1: type, picture and mirror flags
 written, bit 29 = a type; with a type bit 31 on the clipped 3 × 3, the cell included, and bit 30
-cleared on the clipped 5 × 5's cells without a river type; the cell itself not bounds-checked). A
+cleared on the clipped 5 × 5's cells without a river type; the cell itself not bounds-checked). *(T6c.)*
+The visit sets the type through slot 2 (`rmg_river_view_set_type` 0x532730: the type and bit 29,
+no marks) and slot 1 runs only when a picture is written (the cell's, or a neighbour's when
+fitted again, or a clearing's): a river cell whose own picture is kept (an unflipped 4 on picture
+0) and whose neighbours' pictures all still fit gets neither bit 31 nor its 5 × 5's clearing (the
+port's `the_river_view_marks_its_surroundings`); every river cell of the corpus after step 15 has
+bits 29 and 31 (2 080 cells, 25 cases). A
 flood moves only orthogonally, so no new stroke is started on the way, and each `stroke_to` visits
 its one target. Per Water Wheel, in order:
 
@@ -2513,14 +2520,17 @@ Any other such cell carrying the bit was refused (water, rock, the other snownes
 course bit 31 or the delta's direction: a border cell on water or rock, a delta site, a river of the
 other snowness), so never relaxed: cost 32000, previous cell (−1, −1, −1). The chain then reads the
 cell at index (−H − 1) × W − 1 (before the cell array), the lower course ORs bit 30 into it, and
-`stroke_to((−1, −1))` paints a staircase from off the map's top-left corner to the end through the
-view, unchecked; the rest follows memory. A closed region (an
+`stroke_to((−1, −1))` runs through the view unchecked. *(T6c.)* Not a short staircase: the line's
+comparisons are unsigned (`ja`, `jb`), so from −1 each axis is about 2³² − 1 − its current
+coordinate long and is stepped away from the map, wrapping round: the original does not survive
+it (the port records a fault, `StrokeFault::OffMap`, and paints nothing more). A closed region (an
 island without a delta site, a region walled by rivers' bit-31 bands, snow edges or rock) can run dry;
 its last popped cell's last neighbour (N, else W) must carry the bit. Not seen where the corpus was
 checked (`m1-4p`'s river cells, "Checked against the oracle" below); not counted.
 
 **A cell's picture** (`road_river_picture_draw`): the same-type flags of its 8 neighbours (on the
-map), the shape and two mirror flags by `road_river_shape_choose`, then: when the cell's stored
+map; the type compared is the cell's own), the shape and two mirror flags (left-right, top-bottom:
+roads' +0x28 bits 19, 20, rivers' 17, 18; T6c) by `road_river_shape_choose`, then: when the cell's stored
 picture already has that shape (by the set's table) and the same flags, nothing; else `rand() %
 count + first` of the shape's range, written with the flags. A new cell holds picture 0 (shape 4
 in both sets) without flags, so a new cell whose shape is an unmirrored 4 is not drawn. **The
@@ -2548,7 +2558,9 @@ bound nothing (the walks stay on the map).
 of `s1-2p`, `s2-2p` and `m1-4p` after step 14 (67, 128 and 229 cells) and every river cell of
 `m1-4p` after step 15 (111) has the shape and mirror flags the choice gives (road picture +0x28
 bits 0-7, flags 19 and 20; river picture +0x24 bits 18-25, flags +0x28 bits 17 and 18), the roads
-still so after step 15; every town's entrance cell holds road (9 towns).
+still so after step 15; every town's entrance cell holds road (9 towns). *(T6c.)* The same check
+on all 25 cases: 10 476 road cells after steps 14 and 15 and 2 080 river cells after step 15, no
+mismatch; no road or river bit is set before its step.
 
 **Quirk candidates (as read; classified in `docs/rules/quirks-rmg.md`, T1c2):**
 
@@ -2982,7 +2994,7 @@ none. Limits: none; false only when a write fails (code 2).
 | RMG-TER-016 | Shape: §2.7.3's ten groups, mirrorings none, N-S, W-E, both; first match; none 0. *(QC: group 3 inverted)* | — | §2.7.3 |
 | RMG-TER-017 | Refinements 2 → 6, 8 → 12 (arm cells same), 5 → 7, 11 → 13 (two steps differ). | — | §2.7.3 |
 | RMG-TER-018 | Picture: shape ≠ 0 slot 5, 0 slot 4; written only when changed; terrain never. *(QC: missing shape divides by 0)* | TER-007/008's | §2.7.3 |
-| RMG-RDR-010 | Stroke: visit the start; stroke_to(t) walks from t back, longer axis, staircase corners. A river course: one painter at its end, stroke_to each previous cell to the start or seed (one orthogonal step each); the lower course sets bit 30 on each before its visit and at a delta site places the delta, then paints the cell toward the water first (no delta prototype: nothing more). | per visit RDR-012's, after the course's cost draws | §2.7.4 |
+| RMG-RDR-010 | Stroke: visit the start; stroke_to(t) walks from t back, longer axis, staircase corners. A river course: one painter at its end, stroke_to each previous cell to the start or seed (one orthogonal step each); the lower course sets bit 30 on each before its visit and at a delta site places the delta, then paints the cell toward the water first (no delta prototype: nothing more). *(T6c: the catalog's RDR-010 is the stroke alone; a course's calls go with step 15's RDR-008, -009.)* | per visit RDR-012's, after the course's cost draws | §2.7.4 |
 | RMG-RDR-011 | Visit: nothing on the type or water, rock; another type cleared (neighbours redrawn); set, drawn, 8 same-type neighbours redrawn N..NW. *(QC: clear's right column short)* | RDR-012's | §2.7.4 |
 | RMG-RDR-012 | Picture: shape and flags from the 8 neighbours; kept when fitting, else rand % count + first. *(QC: unmirrored 4 not drawn)* | 0x4FA00F %count | §2.7.4 |
 | RMG-RDR-013 | Shape: all four 8; N+S 6 (with E, W mirrored) else 2; E+W 7 (S, N mirrored) else 3; a corner 5 on a diagonal run, else 4; ends 1, 0 (rivers 3, 2). | — | §2.7.4 |
