@@ -49,6 +49,13 @@
 //! question and the notice with no saves (T4b2) are the original's boxes ([`Front::question`]:
 //! `press` finds their buttons); Load starts play as Begin does, a stop under play's notice; the
 //! saves Delete left are the next opening's (the original reads its folder again).
+//!
+//! Play (E27 M5 T1c1, decision 87): a game begun ([`Replay::begun`], the scenario screen's choices
+//! at its Begin) is the adapter's to play from the loading screen's black on, as the window hands
+//! it to play there: every step then stops the replay with [`Stop::Play`], not taken, and the
+//! adapter plays it and the rest in play's headless loop on the same clock. An `until` for a
+//! screen of play's (a name the shell does not know: `adventure`) during the fade steps the clock
+//! to the black first. A load's play stays the client's notice (`CLT-STUB-13`, M5 T5).
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -62,6 +69,7 @@ use h3_ui::edit::{self, Scan};
 use super::keys::{self, Command};
 use super::menu::{Did, Front, Menus};
 use super::samples::{Played, Samples};
+use super::scenario::Begun;
 use super::start::{Op, Start};
 use super::{Built, Ended, Game, Screen, Shell};
 use crate::message::{self, Open};
@@ -371,6 +379,9 @@ pub enum Stop {
     /// A box's button does not show (E27 M4 T1b: at `press` or `point`, or at the end of
     /// `until-button`'s wait): its probes' name.
     NoButton(String),
+    /// Play is due (E27 M5 T1c1): a game begun, the loading screen's fade at its black; the step
+    /// not taken, the adapter's to play in play with the rest ([`Replay::begun`]).
+    Play,
     /// None of the screens shows (at the end of the wait, for `until` and `clip-until`).
     NotShown {
         /// The screens' names.
@@ -406,6 +417,8 @@ pub struct Replay {
     /// The original's draws of the scenario screen's background, one an opening in order (E27 M3
     /// T1a: a recipe's `backgrounds`), 0 once they run out.
     backgrounds: alloc::collections::VecDeque<u8>,
+    /// The game Begin began (E27 M5 T1c1): its choices, for the adapter's play.
+    begun: Option<Begun>,
 }
 
 /// What a menu is given, in order (an input of the harness's may be several).
@@ -516,7 +529,27 @@ impl Replay {
             samples: Samples::default(),
             kept: Vec::new(),
             backgrounds: alloc::collections::VecDeque::new(),
+            begun: None,
         }
+    }
+
+    /// The game Begin began (E27 M5 T1c1): the scenario screen's choices at its Begin, kept for
+    /// the adapter's play ([`Stop::Play`]) while its loading screen shows; none otherwise (a
+    /// load's too).
+    #[must_use]
+    pub const fn begun(&self) -> Option<&Begun> {
+        self.begun.as_ref()
+    }
+
+    /// Whether the loading screen of a game begun shows (its bar, its fade, its black): the game
+    /// is kept only while it shows.
+    const fn to_play(&self) -> bool {
+        self.begun.is_some()
+    }
+
+    /// Whether play is due: a game begun at the loading screen's black ([`Stop::Play`]).
+    fn playing(&self) -> bool {
+        self.to_play() && self.noticing()
     }
 
     /// The replay with the original's draws of the scenario screen's background (E27 M3 T1a:
@@ -610,6 +643,9 @@ impl Replay {
         step: &Step,
         take: &mut dyn FnMut(&Self, Take<'_>) -> Result<(), String>,
     ) -> Result<Option<Stop>, String> {
+        if self.playing() {
+            return Ok(Some(Stop::Play));
+        }
         match step {
             Step::Until { screens, limit } => Ok(self.until(screens, *limit)),
             Step::Check(name) => Ok(self.known(core::slice::from_ref(name)).or_else(|| {
@@ -739,6 +775,12 @@ impl Replay {
     fn end(&mut self, ended: Ended) {
         let _ = self.shell.end(ended);
         let previous = self.front.take();
+        // The game Begin began (E27 M5 T1c1), for the adapter's play: kept while its loading
+        // screen shows, the next screen's end letting it go.
+        self.begun = match (ended, previous.as_ref()) {
+            (Ended::Scenario(true), Some(Front::Scenario(s))) => s.begun(),
+            _ => None,
+        };
         let screen = self.screen();
         self.front = whole(&mut self.menus, screen, previous, self.pointer);
         if let Some(front) = self.front.as_mut() {
@@ -894,10 +936,18 @@ impl Replay {
 
     /// `until`: as the harness, checked then stepped, `limit / UNTIL_STEP + 1` times.
     fn until(&mut self, screens: &[String], limit: u32) -> Option<Stop> {
-        if let Some(stop) = self.known(screens).or_else(|| self.unbuilt()) {
+        // A screen of play's (E27 M5 T1c1): a begun game's fade stepped to its black, play's.
+        let play_s = self.to_play() && self.known(screens).is_some();
+        if let Some(stop) = (!play_s)
+            .then(|| self.known(screens).or_else(|| self.unbuilt()))
+            .flatten()
+        {
             return Some(stop);
         }
         for _ in 0..=limit / UNTIL_STEP {
+            if play_s && self.playing() {
+                return Some(Stop::Play);
+            }
             if self.any_shown(screens) {
                 return None;
             }

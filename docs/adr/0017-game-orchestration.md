@@ -147,8 +147,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    map leaves the game (point 11), refused for a town's visitor and for the player's last hero on
    the map while it owns no town (the original's `hero_screen_refresh` 0x4E1A50, survey
    `E09-tavern.md` §12); a garrison hero is not on the map and is not dismissed (the town screen
-   offers no dismissal); the loss condition's "lose this hero" waits for E10's scenarios
-   (`TWN-STUB-16`). Both are their player's, in its turn, with no decision open (GAM-DEC-001), each
+   offers no dismissal), nor is the hero the scenario's loss names (E10 increment 2, design note
+   `E10-design.md` §30: the original's `hero_mission_critical` 0x5F2A40). Both are their player's, in its turn, with no decision open (GAM-DEC-001), each
    refusal typed and changing nothing.
    **The state.** **The pool** (TWN-SET-005 amended) gains a status **offered** (a tavern hero's
    type: taken by no colour, out of every draw; the original's 0x40) and, per hero type, **its
@@ -334,6 +334,28 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    end) runs every check and keeps the days but defeats nobody and gives no verdict; only
    fixtures, their benchmarks and the env's `endless()` games use it, never a hosted game or a
    shipped map's (not the original's).
+   **The scenario's conditions and the score** (E10 increment 2; E10 decisions 34 to 42; design
+   note `E10-design.md` §22 to §32): `GameSetup` carries the map's **victory** (standard, or one
+   of the eleven goals with its "standard also" and "computers too" flags) and **loss** (standard,
+   a town, a hero or the days), a town named by its `TownId`, a hero or a monster by its static
+   object's index (map import v31; a town condition naming no town refused). The build
+   **settles** them once as the original's start does (the standard flag's rewrite, the drops: a
+   goal or loss the setup cannot meet, a town or hero loss when two or more teams hold a human;
+   the victory artifact out of the random draws) and keeps them in `GameState` with two
+   **latches** (the victory and the loss met, each by a player). Each goal and loss is **tested
+   only at the original's moments** (E10 decision 36): the game marks a moment where it does the
+   original's event (a turn's end, a human's turn start, the new day, an artifact gained, a
+   battle's settle, a map event, a visit, a town's entry, a building built, a dwelling or mine
+   flagged, a capture, a monster's removal) and runs the settled condition's test for the current
+   player there, which latches and changes nothing else; the adventure's outcome reports the
+   moments it reaches (point 10). The check's **verdict** reads the latches after the
+   eliminations: a goal met ends the game for the meeting player's team (the hero goal only for a
+   team holding a human), a loss met ends it with no winner (the time for all), the conquest
+   counts only when the victory allows the standard and overrides a loss met in the same check,
+   then no human left as before. `EndReason` gains the goal, the loss and the time. A won game has
+   a **score** per winning human (`GameState::score`: the original's base and its difficulty
+   factor, exact without a float). The loss's hero may not be **dismissed** (`Dismiss` refused,
+   `TWN-STUB-16` lifted).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1230,6 +1252,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    `StepResult::result` on the terminal step, `defeated` the step's new defeats, `truncated` the
    day limit alone; `AdventureEnv::endless()` keeps the fixture maps' long games (point 1's
    switch); the action encoding v26 (E09 T59b2's) and the observation unchanged.
+   **E10's increment 2** (design note `E10-design.md` §34): the terminal step reports the new end
+   reasons; the seats' `human` marks decide which goals count (the human test, design note §27).
+   The action encoding and the observation's encoding unchanged.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
    the adventure state and ruleset-part hashes (`h3-adventure`), the import version (`h3-map`),
    the adventure replay format (`h3-sim`'s `replay.rs`), and until increment 6 the action
@@ -1361,6 +1386,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the result, `human_at_build`, the switch; E09 T59b1 took v42), adventure replay format **v32**
    (T4: `endless`) and **v33** (T6a: the word `hand-over`), protocol v89 and v91 (T3b1, T3b2), v92
    (T4) and **v94** (T6a; v93 the battle lane's).
+   **E10's increment 2** (design note `E10-design.md` §36) bumps the map import (the
+   conditions), the game state hash (the settled conditions and the latches) and `h3-protocol`'s
+   protocol at each wire task (the server lane's); the next at merge: map import v31, game state
+   hash v44. The adventure state hash, the ruleset parts, the replay format and the action
+   encoding stay.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -1577,6 +1607,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     hero relocated, the day spells set) or its charged failure with its reason; the spell points
     are the game's change (the hero's details), never the adventure's. Batch E15 saw them so
     (E15-1, E15-2; E15-7's charged door; E15-4's, E15-9a's and E15-9b's boats moved, E15-10's sunk).
+    **E10's increment 2** (design note `E10-design.md` §26, §29): the adventure's outcome also
+    names the original's moments its command reached (an artifact gained, a visit, a map event, a
+    mine or Lighthouse flagged) and the monster an action removed (beaten, fled, joined), so the
+    game tests the scenario's conditions at them; no adventure state holds them.
 11. **Battles through the game** (increment 3; ADR-0013 point 5). The game builds the
     `BattleSetup`: the armies from the adventure (a monster's stacks by its split), each hero's
     `BattleHero` and war machines from `h3-heroes`, the battlefield from the tile in the
@@ -2181,3 +2215,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   clients' `ADV-QUIRK-62`): the check's battle and own-turn cases, the verdict's games built with
   no human or one team, `GameOver` the command's last event, the fixtures' switch; the hand-over's
   refusals; the meeting's view of the ally's hero; the env's terminal; the versions.
+- 2026-12-02 (E10 T9 `shared/`; E10 decisions 34 to 42, ADV-Q66): points 1, 8, 9 and 10 for E10
+  increment 2: the conditions in the setup, their settling and latches, the tests at the
+  original's moments, the verdict's order, the score, the loss's hero kept from dismissal; the
+  env's reasons; the versions; the outcome's moments.

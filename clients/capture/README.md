@@ -1943,6 +1943,22 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   frames stay in `clients/out/shell-drawn/<id>/` (`frames/`, `steps.txt`, `verdicts.txt`). A
   change to the shell's drawing runs `drawn` and records it; `run` only when the harness's side
   changes or a recipe is added.
+- **Into play** (E27 M5 T1c1, decisions 87, 88): at a begun game's black (Begin's loading screen
+  faded out) the viewer plays the rest of the recipe in the map client's own play, in a window
+  with no display (`h3_sdl::Window::headless`) on the recipe's clock: an input's events as
+  `xdotool` gives them then 100 ms, `until`, `until-button` and clips each 10 ms, `step` its
+  time; play's screens and buttons by `screens.toml`'s probes (`drawn` gives `--probes`: the
+  `adventure` screen, `[button.ok]`), in its frames narrowed to 5-6-5, the cursor drawn in them; a
+  poke of a setting (design §4.5's addresses) taken as the shell's setting for play's dialogs.
+  It stops at a `game+` poke (the end's conditions, M5 T6), at a shot, a wait or an input but a
+  move under the client's notice in place of a dialog (`CLT-STUB-17`, M5 T2 and T4), and at
+  play's end or refusal before the recipe's (`play-ended`, `play refused`). A single game's first
+  box (the map's timed events of day 1, which play does not show yet: `MCL-STUB-8`) is passed
+  over: its OK's press finds no box before play's first input, so no input is given and the
+  clock moves on by the input's step (`drawn` prints "passed over"). Every replayed game has the
+  seed 0 (the engine's draws, not the original's: masks for what differs, M5 T1c2). A change in
+  the map client's window loop moves these shots too: `drawn --group
+  options,scenario,advanced,end` after one.
 - **Limits:** the loading bar's steps (`loadprog.def`), Restart's bar and the lost screen's 1.5 s
   wait run while the game reads no clock or by real time: a shot taken once it is idle shows the
   bar full, and a key inside the wait cannot be timed. `Game.start` writes `Sound Volume` 0 after

@@ -47,6 +47,22 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ## Inbox
 
+- 2026-12-02 (the client lane, E27 M5 T1c1, `client/e27-m5-t1c1`; **for your review; nothing
+  changes in your crates**): the shell's `h3shell.py drawn` now plays a begun game on into your
+  play (`docs/epics/E27-log.md`, "M5 T1c1"). (1) `h3-sdl` (common, additive):
+  `Window::headless(width, height, now, script)`, a window with no display whose clock moves only
+  in its waits and whose waits an `h3_sdl::Script` answers (no hardware cursor: your window draws
+  its cursor in the frame, "SDL could not make it; drawn instead" in play's report). (2) The
+  shell (`h3_client::replay_play`) runs `h3_map_client::play::play` unchanged in it, a recipe's
+  steps as the waits on the harness's clock: a change in your window's loop, its frames or its
+  cursor now moves the shell's recorded in-play shots (`clients/capture/shell/drawn.txt`: 3 so
+  far); run `h3shell.py drawn --group options,scenario,advanced,end` after such a change. (3)
+  `MCL-STUB-8` (no timed event's box in play) now matters for E27 M5: Arrogance's day-1 event
+  opens every single-game recipe's first box; the replay passes over its OK until the stub is
+  lifted (E27 decision 88, CLT-Q179 (a)): when you lift it, tell the client lane's inbox, which
+  drops the pass-over (`replay_play`, the `pass` line). Also seen: `end-v4-won` and `-lost` (a v4
+  map) refused by play: "colour 0's view: no hero selected".
+
 - 2026-12-02 (the client lane, E27 M5 T1b, `client/e27-m5-t1b`, `cross-lane` in your
   `h3-map-view` and `h3-map-client` with the user's consent, E27 decisions 79, 86; **for your
   review; nothing breaks**): the hosted dialogs' trait (`docs/epics/E27-log.md`, "M5 T1b").

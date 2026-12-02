@@ -1230,6 +1230,7 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
         ],
     );
     assert_eq!(stop, None);
+    assert_eq!(r.begun(), None);
     let begun = r.time();
     let mut r = r;
     let mut seen = Vec::new();
@@ -1250,7 +1251,66 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
     assert_eq!(shifts.first(), Some(&(100, (20, 1))));
     assert!(shifts.contains(&(150, (20, 2))));
     assert_eq!(shifts.last(), Some(&(190, (20, 2))));
-    // At 200 the notice: a shot or a wait stops the replay (the client's stub).
-    let (_, stop, _) = replay_from(r, &["step:10", "shot:map"]);
-    assert_eq!(stop, Some(Stop::Stub(Screen::Play { restart: false })));
+    // The game begun (E27 M5 T1c1): the map selected, kept for the adapter's play.
+    assert_eq!(r.begun().map(|b| b.file.as_str()), Some("arrogance.H3M"));
+    // At 200 the black: play is due, every step the adapter's (not taken, the clock kept).
+    let (_, stop, r) = replay_from(r, &["step:10"]);
+    assert_eq!(stop, None);
+    let black = r.time();
+    for step in [
+        "shot:map",
+        "step:10",
+        "move:1,2",
+        "poke:0x698764:05000000",
+        "until:main_menu",
+    ] {
+        let (seen, stop, after) = replay_from(r.clone(), &[step]);
+        assert_eq!((seen.len(), stop), (0, Some(Stop::Play)), "{step}");
+        assert_eq!(
+            (after.time(), after.pointer()),
+            (black, r.pointer()),
+            "{step}"
+        );
+    }
+}
+
+#[test]
+fn an_until_for_play_s_screen_steps_the_fade_to_its_black() {
+    let (_, stop, r) = replay(
+        false,
+        &[
+            "until:main_menu",
+            "click:643,70",
+            "click:649,65",
+            "until:scenario_list",
+            "click:497,555",
+        ],
+    );
+    assert_eq!(stop, None);
+    let begin = r.time();
+    // A name the shell does not know during a begun game's fade: the clock to the black (200 ms
+    // after Begin's release, its input's 100 ms past), then play's.
+    let (_, stop, at_black) = replay_from(r.clone(), &["until:adventure"]);
+    assert_eq!(stop, Some(Stop::Play));
+    assert_eq!(at_black.time() - begin, 100);
+    // Its wait too short: not shown; a name the shell knows waits as before.
+    let (_, stop, _) = replay_from(r.clone(), &["until:adventure:20"]);
+    assert_eq!(
+        stop,
+        Some(Stop::NotShown {
+            screens: names(&["adventure"]),
+            screen: Screen::Play { restart: false },
+        })
+    );
+    let (_, stop, _) = replay_from(r, &["until:main_menu:20"]);
+    assert_eq!(
+        stop,
+        Some(Stop::NotShown {
+            screens: names(&["main_menu"]),
+            screen: Screen::Play { restart: false },
+        })
+    );
+    // Play's screen with no game begun (the main menu's): unknown, as before.
+    let (_, stop, _) = replay(false, &["until:adventure"]);
+    assert_eq!(stop, Some(Stop::Unknown("adventure".into())));
 }

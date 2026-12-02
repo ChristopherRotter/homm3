@@ -1249,3 +1249,47 @@ The record of E14's tasks: what each read, built and decided, beyond the one lin
 - **Decision 28** (the user, one by one): the jumps' landing and straight runs join RMG-QUIRK-17;
   the river marks measured at T6d; harmless: the picture read unchecked, the first-object test; no
   road target the port's error.
+
+## The corpus tests' time (2026-12-02)
+
+The inbox's item, due before T6d: CI's coverage job took 55.8 of its 60 minutes on #1311 (T6c).
+One session, no worker; no oracle run (the corpus's digests are committed).
+
+- **Where CI's time went** (the coverage job's log, each test binary's `finished in`): `h3_map`
+  1 168.8 s on `master` after T6b (5591a0d) and 1 284.3 s on #1311, the job's largest binary
+  (its view and play property tests: `town_views_move_as_the_events_say` ends at 1 284 s; the
+  adventure lane's inbox); `h3_pack_rmg` 408.6 s and 769.0 s; `h3_cli`, `h3_sim`, `h3_protocol`,
+  `h3_battle` 85 to 255 s each. Within `h3_pack_rmg` the tests ran on four threads in name order;
+  six of them generated all 25 cases to step 14 whatever they checked (the templates' at step 0,
+  the layout's at 1, the water zones' at 2, the piles' to 10, the own bytes' to 13), each about
+  385 s under coverage on #1311.
+- **One corpus pass alone** (a per-step clock, debug, scratch): 46.2 s; step 6 15.5 s
+  (`xl2-8p-t4-islands` 10.2 s), step 13 13.3 s, step 10 7.8 s, step 3 4.7 s, step 8 1.7 s, step 11
+  1.0 s, step 14 0.7 s, the rest under 0.5 s each; by case `xl2-8p-t4-islands` 14.7 s, the four
+  islands cases 20.6 s, the 21 on land 25.6 s.
+- **The change:** `h3-rmg`'s `Trace` gets `stop_after` (none by default: play runs every step) and
+  `generate` returns `GenerateError::Stopped { step }` after that step's end (one helper,
+  `Stream::end`, after each of the 15); ADR-0029 point 8's seam otherwise as it was. In
+  `h3-pack-rmg` the test trace `Phases` stops where asked, keeps the cells and zone generators of
+  that step and records the kinds of step 2's zones it was asked for. The layout test stops after
+  step 1, the water zones' after 2, the borders test's `faithful` half after 5 (133 and 225 cells,
+  no town, as at the end), the piles' after 10. The own-bytes test runs only the 9 cases whose
+  measured bytes differ from the model's (`m2-2p`, `m2-4p`, `m2-3p-c2-islands`, `l1-4p-a`,
+  `l1-4p-b`, `l1-4p-c`, `l2-2p-c4-islands`, `xl2-4p-seed0`, `m1-2p-ready`), to step 13: the 16
+  others get the same answers to the same asks and generate as the phase oracle's test does, which
+  now checks the kinds asked against `zones.txt`'s (equal in all 25). The templates' test is gone:
+  its checks, the water test's template-zone count and the own-bytes test's prototypes-on-water
+  check join the phase oracle's test, which runs as two:
+  `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14` (the 21 on land: 6 junction zones, 5
+  two-level, 89 quest artifacts, 88 seer huts, `xl1-6p-c2` blocked) and
+  `the_islands_draw_and_dump_as_the_phase_oracle_to_step_14` (the 4 on islands: 1, 3, 32, 32,
+  `xl2-8p-t4-islands`; the sums as before). A new test stops `s1-2p` after
+  each of the 15 steps.
+- **Result** (debug, two threads, one VM): `h3-pack-rmg`'s tests 242.6 s before, 129.6 s after
+  (the piles' test 43.6 s, the land half 35.2 s, the islands' 24.4 s, own bytes 21.0 s, borders
+  12.1 s; the property test 51 to 92 s across three runs, its settings drawn anew each run). CI's
+  coverage job on #1314: `h3_pack_rmg` 377.6 s (808.2 s on `master` after T6c, cc0f1f0), its last
+  test the property test (at 377.6 s; the piles' ended at 284.4 s, the own bytes' at 311.1 s); the
+  job 49.0 minutes (`master`'s 50.7), `h3_map` 1 304.5 s (1 102.5 s on `master`: runner variance).
+- **Decision 29** (the user): T6d cut after step 15, into T6d1 (step 15 and the two measurements)
+  and T6d2 (the teams' draw, the flags and the re-hash, the increment's exit).
