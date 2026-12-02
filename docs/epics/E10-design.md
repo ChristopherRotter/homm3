@@ -536,6 +536,19 @@ town). A negative count, amount or day refused likewise. The census test in `h3-
 `original_data` (52 special victories, 19 special losses, every one resolved) as increment 1's
 teams census.
 
+*As built (T10a1, decision 43; map import **v32**, the town lane's E09 T67b having taken v31):* a hero is named by its index among the setup's heroes (its
+`HeroId` at the build; heroes are no objects of the static map, so "the object's index" is the
+monster's alone); the random monster's index holds through the build (`AdventureState`'s
+`resolve_monsters` draws its creature into the same object, the objects walked beside the
+setup's). The Grail's "any town" is the reader's column `0xFF`. The import's refusals are
+`ImportError::VictoryTown`, `VictoryAmount` (a negative count or amount) and `LossTown`, and an
+unknown resource code; the setup's check (`h3_game::conditions::check`, after the banned sets)
+refuses with `GameSetupError::Condition` an artifact, creature or resource not the ruleset's, a
+town past the setup's towns, a hero past its placed heroes or a monster that is no wandering
+monster (*agent's call*: the hero and the monster as the town). The census (`h3-map`'s
+`original_data`): 108 and 52 victories by goal as survey §2, 141 and 19 losses, every hero and
+monster found, the flags 23 and 38.
+
 ### 24. The build's settling (GAM-VIC-001, -002, -016; survey §1.2)
 
 `GameState::new`, after the heroes are placed and drawn:
@@ -787,7 +800,7 @@ task, the town lane's `town/leave.rs` (T10b2, decision 40), `h3-experiment` (T10
 | Round | Tasks | Content |
 |---|---|---|
 | 2 | **T9** | `shared/`: the draft applied, the glossary, `docs/06-security.md` |
-| 3 | **T10a** | the setup, the import, the build's settling, the state and the conditions' view (§22 to §25; map import v31, game state hash v44; GAM-VIC-001, -002, -016; `ADV-QUIRK-63`; the wire) |
+| 3 | **T10a** | the setup, the import, the build's settling, the state and the conditions' view (§22 to §25; map import v31, game state hash v44; GAM-VIC-001, -002, -016; `ADV-QUIRK-63`; the wire); cut by decision 43 into **T10a1** (§22, §23, the setup's check; map import v31) and **T10a2** (§24, §25; game state hash v44, the wire) |
 | 4 | **T10b1** | the moments (their callers pinned first), the human test, the goals of a state and the time, the verdict and its reasons on the wire (§26 to §28, §30's time, §31; `ADV-QUIRK-64`, `-65`; measured at once) |
 | 4 | **T10b2** | the goals of an event, the town and hero losses, the dismissal refused (`cross-lane`), the retreat's fact (§29, §30, §34; `ADV-QUIRK-66`) |
 | 5 | **T10c** | the score (§32; `ADV-QUIRK-67`, `ADV-STUB-23`), the writer's conditions and the experiment's spec (`cross-lane`), the replays (§35) |

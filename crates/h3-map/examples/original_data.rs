@@ -115,9 +115,9 @@ use h3_content::{
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, BuildingsSetup, DEFAULT_DIFFICULTY, FactionChoice, GameCommand, GameEvent,
-    GamePrisonerSetup, GameRuleset, GameSetup, GameSetupError, GameState, GarrisonCreature,
-    HeroDetailsSetup, HeroStatus, PlayerSetup, PlayerTavern, TimedEventSetup, TownFaction,
-    TownSetup, Viewer,
+    GamePrisonerSetup, GameRuleset, GameSetup, GameSetupError, GameState, GarrisonCreature, Goal,
+    HeroDetailsSetup, HeroStatus, Loss, PlayerSetup, PlayerTavern, TimedEventSetup, TownFaction,
+    TownSetup, Victory, Viewer,
 };
 use h3_map::model::{Artifacts, Bits, Body, Object, Player, RawMap, SeerTask, Text, Version};
 use h3_map::{ImportError, Limits, gunzip, import, import_map};
@@ -716,7 +716,7 @@ fn main() -> ExitCode {
     failures += guild_differences(&peaks.16);
     failures += increment_15_differences(&peaks.17);
     failures += trade_differences(&peaks.18);
-    for (what, census) in SURVEY_TEAMS {
+    for (what, census) in SURVEY_TEAMS.into_iter().chain(SURVEY_CONDITIONS) {
         let built = peaks.5.get(what).copied().unwrap_or(0);
         if built != census {
             println!("h3-map: {what}: {built}, the survey's census {census}");
@@ -857,6 +857,8 @@ fn check(
         prisoners: static_prisoners(rules, prisons),
         custom_types: Vec::new(),
         roe: false,
+        victory: Victory::Standard,
+        loss: Loss::Standard,
     };
     let built = GameState::new(rules, &setup, SEED)
         .map_err(|e| format!("static layer: {}", refusal(rules, &setup, e, &mut peaks.6)))?;
@@ -909,6 +911,8 @@ fn check(
     let outcome = match import(&map, rules) {
         Ok(setup) => {
             towns(&map, &setup, rules, &mut peaks.5);
+            // E10 T10a1: the conditions the import gives (increment 2's exit criterion 1).
+            imported_conditions(&setup, &mut peaks.5);
             let game = match GameState::new(rules, &setup, SEED) {
                 // E09 T7a2: a map the setup's checks of the towns and the starts refuse, by the
                 // check's name.
@@ -1221,6 +1225,93 @@ fn built_town_facts(
             "E09 built: owned towns paying a resource other than gold",
             usize::from(income.iter().any(|&(r, _)| Some(r) != gold)),
         );
+    }
+}
+
+/// The survey's census of the scenario's conditions (`E10-conditions.md` §2; E10 T10a1, increment
+/// 2's exit criterion 1): the maps by victory (108 standard, 52 special by goal) and by loss (141
+/// standard, 19 special), every hero and monster a condition names found on its tile (goal 5's
+/// five, loss 1's two, goal 7's seven), the one Grail goal in any town and the special victories'
+/// flags (23 with the standard also, 38 for computers too).
+const SURVEY_CONDITIONS: [(&str, usize); 21] = [
+    ("victory: standard", 108),
+    ("victory: 0, an artifact", 5),
+    ("victory: 1, creatures", 2),
+    ("victory: 2, a resource", 1),
+    ("victory: 3, a town's upgrade", 1),
+    ("victory: 4, the Grail", 7),
+    ("victory: 5, a hero", 5),
+    ("victory: 6, a town's capture", 14),
+    ("victory: 7, a monster", 7),
+    ("victory: 8, the dwellings", 5),
+    ("victory: 9, the mines", 4),
+    ("victory: 10, a transport", 1),
+    ("loss: standard", 141),
+    ("loss: a town", 2),
+    ("loss: a hero", 2),
+    ("loss: the time", 15),
+    (HEROES_FOUND, 7),
+    (MONSTERS_FOUND, 7),
+    (ANY_TOWN_GRAIL, 1),
+    (STANDARD_ALSO, 23),
+    (COMPUTERS_TOO, 38),
+];
+
+const HEROES_FOUND: &str = "conditions: a hero found on the condition's tile";
+const MONSTERS_FOUND: &str = "conditions: a monster found on the condition's tile";
+const ANY_TOWN_GRAIL: &str = "conditions: the Grail in any town";
+const STANDARD_ALSO: &str = "conditions: a special victory with the standard also";
+const COMPUTERS_TOO: &str = "conditions: a special victory for computers too";
+
+/// E10 T10a1 (GAM-VIC-001): counts the import's victory and loss by kind ([`SURVEY_CONDITIONS`]),
+/// each hero and monster a condition finds on its tile, the Grail goal in any town and the
+/// special victories' flags.
+fn imported_conditions(setup: &GameSetup, counts: &mut BTreeMap<&'static str, usize>) {
+    let mut add = |what| *counts.entry(what).or_default() += 1;
+    match setup.victory {
+        Victory::Standard => add("victory: standard"),
+        Victory::Special {
+            goal,
+            standard_also,
+            computers_too,
+        } => {
+            add(match goal {
+                Goal::Artifact(_) => "victory: 0, an artifact",
+                Goal::Creatures { .. } => "victory: 1, creatures",
+                Goal::Resources { .. } => "victory: 2, a resource",
+                Goal::Upgrade { .. } => "victory: 3, a town's upgrade",
+                Goal::Grail { .. } => "victory: 4, the Grail",
+                Goal::Hero(_) => "victory: 5, a hero",
+                Goal::Capture(_) => "victory: 6, a town's capture",
+                Goal::Monster(_) => "victory: 7, a monster",
+                Goal::Dwellings => "victory: 8, the dwellings",
+                Goal::Mines => "victory: 9, the mines",
+                Goal::Transport { .. } => "victory: 10, a transport",
+            });
+            match goal {
+                Goal::Hero(Some(_)) => add(HEROES_FOUND),
+                Goal::Monster(Some(_)) => add(MONSTERS_FOUND),
+                Goal::Grail { town: None } => add(ANY_TOWN_GRAIL),
+                _ => {}
+            }
+            if standard_also {
+                add(STANDARD_ALSO);
+            }
+            if computers_too {
+                add(COMPUTERS_TOO);
+            }
+        }
+    }
+    match setup.loss {
+        Loss::Standard => add("loss: standard"),
+        Loss::Town(_) => add("loss: a town"),
+        Loss::Hero(hero) => {
+            add("loss: a hero");
+            if hero.is_some() {
+                add(HEROES_FOUND);
+            }
+        }
+        Loss::Time { .. } => add("loss: the time"),
     }
 }
 

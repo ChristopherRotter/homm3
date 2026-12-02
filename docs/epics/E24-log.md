@@ -4441,3 +4441,60 @@ in full) green.
   sequence (F4 had recorded the eight `seat-defend-*` cover frames). The hand-test kit (the shell
   `h3-client.exe` from Begin, `h3-map-view.exe`, the kit's own `clients/` data and packs, `m5.cmd`,
   `m5-notes.txt`'s five parts) built for Windows (`x86_64-pc-windows-gnu`).
+
+### M5 T8's checkpoint (2026-12-02)
+
+On `map-client/e24-m5-t8-checkpoint`, `master` at cc0f1f0 (T8's #1308 merged). Original data
+staged from the user's repo folder at the start; the PC's shell dropped twice during the session.
+
+- **The kit:** the first one (attached to T8's chat) never reached the user's checkout
+  (`clients/out/` is not in git); built again from cc0f1f0 for Windows and put into the user's
+  `clients/out/win/` through the PC's shell (`m5.cmd`, `m5-notes.txt`, `m5/`: both exes, their
+  own `clients/` data and packs), the zip attached too. Its five parts written anew (the first
+  kit's sheet was not kept): a two-human hot seat from the shell's Begin on Judgement Day; the
+  same with a 1-minute turn; the battles in play; one human alone from the shell; the original
+  for comparison. Part 3 first used `e08-duel-36.h3m`, a fixture whose every object is the
+  writer's placeholder `obj.def` (play: "obj.def: in no archive"): `m5-part3.cmd` plays it on
+  Judgement Day instead, and `m5.cmd` appends to `m5.txt` (a second run had overwritten the
+  first's lines).
+- **Fixed while building it:** the shell's Begin hands play `Folders::new`, whose map folder was
+  `files::default_map()`, the build machine's `CARGO_MANIFEST_DIR` path: on the user's machine
+  play would find no tables and the shell would show its refusal. `default_map` and
+  `default_packs` are now `h3_battle_client::assets::clients_dir()`'s (a test); TRAPS says so.
+- **Reviewed** (the user's choice besides the checkpoint): the client lane's E27 M5 T1a
+  (4286094e) and T1b (8705b7f1, 9e288e13) in `h3-map-view` and `h3-map-client` as merged by T8
+  (c58aca02, 170ac30b): no bug; T1b's *provisional* choices on M5's review list; their inbox
+  notes and "Begin calls play"'s archived, what stays ours in one inbox note.
+- **The hand test** (the user's `m5-notes.txt`, parts 1, 2, 4, 5; part 3 not run): (A) a key or
+  a click during a walk ended play from the shell (the "cannot begin" box; the main menu's focus
+  fade broken after it); a walk's tiles revealed at once (MCL-Q39 (c)); random monsters drawn as
+  the editor's placeholders ("MON 3", `MCL-STUB-18`). (B) after the hand-over box's OK the map
+  stays covered until the new week's sound ends (the original: at once); the new week's sound
+  twice, and again at a hero/town switch; the step sound looping under a chest's box at a walk's
+  end; System Options stopping the music; a single scenario's start without the day's sound; the
+  music's level under it. (C) the Move Reminder with no points left; nothing at an Idol of
+  Fortune (`MCL-STUB-17`); no right-click popups; no red path past today's reach. (D, the client
+  lane's inbox) the scenario list's wheel, its arrows' sound, its bar's click. In the original
+  (part 5): a key or Space stops a walk at once, revealing only the tiles walked; the turn starts
+  at the box's OK.
+- **The walk's error found and fixed:** the user's second run gave `m5.txt`'s line "play refused
+  the game: at 8170 ms: a step onto (5, 34, 0) the record's walks do not take". Reproduced under
+  Xvfb by a click or a key 20 to 100 ms after a walk's second click (later ones had passed): the
+  walk is asked of the host and changes nothing until it answers; the loop run again from before
+  it then has the message during the engine's walk, and the view stopped the walk after its first
+  step as the original does (`carry_on`'s messages that end a walk, 0x407FA7), short of the
+  engine's whole walk, so the next step was off the record. Later messages stopped it silently
+  (the view's hero short of the engine's). Fixed: during one of the engine's walks the message
+  that would end it waits for the walk's end with those behind it (`MCL-STUB-24`'s marker there;
+  test `a_message_during_the_engine_s_walk_waits_for_its_end`); under Xvfb the four cases play on,
+  frames read back exact, the message taken after the walk.
+- **The user's answers:** the walk's stop (MCL-Q87): one command with a tick rate, the server
+  streaming each step, the client cancelling the rest (not a command a tile: latency), asked of
+  the adventure and server lanes, `MCL-STUB-24` meanwhile; the red path (MCL-Q88) asked of the
+  adventure lane; the right-click popups to M6; the cut: T9a the blockers (the error, `MCL-STUB-18`),
+  T9b the hand-over and sounds, T9c the facts left.
+- **The review list read:** the facts audit kept as built; play's frames not compared (accepted);
+  the rest accepted as *provisional* but two: `MCL-STUB-19` lifted in T9b (a defending human's own
+  level-up), and Auto Combat's fallback for a refused choice made Defend, never a retreat or a
+  surrender (the user asked what the original does: it has no such case, its computer's choice
+  being the game's own; T9b). M5's archive waits for T9 and a second hand test.

@@ -301,6 +301,13 @@ epic   = "E16"
 # reason = "The mouse-over's visited marks stay the view's start's for every find (E24 M5 T8, F3, R3-5, design section 5.40): a Temple, a Star Axis or a Mercenary Camp visited in the view still hints 'not visited' until the next view (the panels follow the engine at once since T8). Lifted with a mark set from the record's `ObjectMarked`/`OnceMarkChanged` as the find's box closes (`Hover::mark`, M)"
 # epic   = "E24"
 
+# MCL-STUB-24, a comment for the same reason; its marker `// stub: MCL-STUB-24` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-24"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::carry_on"
+# reason = "A key or a click during a hero's walk does not stop it (E24 M5 T8's checkpoint, the user's hand test): the original stops the walk after the current step and reveals only the tiles walked; the view keeps the message that would stop it, and those behind it, for after the walk (since the checkpoint: before it, a click or a key just after a walk's click stopped the view's walk short of the engine's and ended play), because the engine applied the whole walk before the view draws a step (`MoveHero`). Lifted by MCL-Q87 (b): the walk one command streamed step by step by the server, its rest cancelled by the player (the adventure and server lanes' inboxes, 2026-12-02)"
+# epic   = "E24"
+
 # MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-11"

@@ -306,11 +306,13 @@ pub enum VictoryGoal {
     },
     /// 3: upgrade a town.
     UpgradeTown {
-        /// The town (`0xFF` coordinates = any).
+        /// The town (`0xFF` coordinates = any in the editor's sense; the import refuses a tile
+        /// naming no town, E10 T10a1).
         pos: Pos,
-        /// Hall level code (0 town hall … 3 capitol).
+        /// Hall level code: 0 the Town Hall, 1 the City Hall, 2 the Capitol; the original reads a
+        /// byte and never meets a higher code (survey `E10-conditions.md` §1.1).
         hall: u8,
-        /// Castle level code (0 fort … 2 castle).
+        /// Castle level code: 0 the Fort, 1 the Citadel, 2 the Castle.
         castle: u8,
     },
     /// 4: build the grail structure.
