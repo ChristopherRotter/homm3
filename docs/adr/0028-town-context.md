@@ -515,6 +515,15 @@ same record (the day's construction, the available creatures, the guild's spells
    owner's (TD-11). An ally's visitor is taught the guild's spells at its entering, as at an own
    town. The siege of a town whose visitor is the owner's ally follows the original as E10 T3c
    reads it (ADR-0016 point 4).
+   *As built (E10 T3c1, T3c2, T7; E10 decisions 22 to 24):* the window opens at an ally's town
+   where the Artifact Merchants or the Freelancer's Guild stand (a Marketplace alone opens the
+   owner's window only); the University, the Transformer (the visitor's own army, never the
+   ally's garrison), the Blacksmith and the Shipyard's boat (the visiting player builds, owns and
+   pays it) serve the actor's visitor at its player's count and treasury; an own town's ally
+   visitor is served nothing (decision 24: fixed, no flag; the original serves the town's visitor
+   whoever owns it); building and recruiting are refused to the ally (`NotOwner`, E10 T7's test);
+   the siege of an ally's visitor merges the garrison into its army, the defending side the town
+   owner's (`town::defending_side`).
    **Increment 7** (E09 decisions 239, 248, 249; design note `E09-design.md` §121 calls 1, 4, 7,
    §123, §127, §130, §131) adds the town command's **`TownCommand::Upgrade { town, army, slot,
    target }`** (TWN-UPG-001; decision 248, a one-shot command as `BuyWarMachine`, the original's
@@ -794,3 +803,6 @@ same record (the day's construction, the available creatures, the guild's spells
   derived values; the versions; the header, the Consequences and Alternatives. Drafted in E09 T63
   (design note `E09-design.md` Part I §121 to §140), accepted at `TWN-Q41`, with batch TWN-7's
   verdicts (E09 T64).
+- 2026-12-01 (E10 T7 `shared/`, `cross-lane`; E10 decisions 22 to 24): point 6 as built for an
+  ally's town: the window's buildings, the trades at the actor's count and treasury, an own
+  town's ally visitor served nothing, building and recruiting the owner's, the siege's sides.
