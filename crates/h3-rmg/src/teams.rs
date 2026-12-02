@@ -88,13 +88,10 @@ pub(crate) fn colours(input: &TeamsInput<'_>) -> Result<Colours, PositionError> 
         let Ok(p) = usize::try_from(position) else {
             continue;
         };
-        let colour = input
-            .positions
-            .get(p)
-            .ok_or(PositionError::Outside {
-                zone: generator.zone,
-                position,
-            })?;
+        let colour = input.positions.get(p).ok_or(PositionError::Outside {
+            zone: generator.zone,
+            position,
+        })?;
         // The positions hold colours 0 to 7 (`positions`).
         let Some(c) = colour.map(usize::from) else {
             continue;

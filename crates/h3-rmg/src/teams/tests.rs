@@ -216,9 +216,8 @@ fn the_human_starts_beyond_the_players_turn_computer_from_colour_7_down() {
             human: flags(&[0, 7]),
             computer: flags(&[2, 5]),
             towns: [1, 0, 1, 0, 0, 1, 0, 1],
-            main_towns: [0, 1, 2, 3, 4, 5, 6, 7].map(|c| [0, 2, 5, 7]
-                .contains(&c)
-                .then_some([1, 1, 0])),
+            main_towns: [0, 1, 2, 3, 4, 5, 6, 7]
+                .map(|c| [0, 2, 5, 7].contains(&c).then_some([1, 1, 0])),
         })
     );
     // As many players as humans playing: none turned.
