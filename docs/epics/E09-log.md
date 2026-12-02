@@ -8006,4 +8006,15 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   shown to its owner alone and told; the stream in town order; a neutral town's week paid to
   nobody; a capture's new owner sees the week's draw, paid from the next week.
 - **The goldens:** the 143 adventure goldens (140 and the three shipped maps') re-recorded from
-  their own commands: only the checkpoints, the final hash and `game_state_hash_version` moved.
+  their own commands: only the checkpoints, the final hash and `game_state_hash_version` moved;
+  `h3-server`'s `tests/record.rs` re-pinned to `army-dialog-s1`'s new hashes (a trap's line).
+- **The bench:** the first measure failed four day-start workloads (+2.04 % to +2.68 %): `has_pond`
+  derived every town's standing set (`Roles::of`, 41 k Ir of `draw_ponds`' 38 k and the collect's).
+  Now one intersection with the part's derived Pond sets (`TownRuleset::ponds`, beside the Portals',
+  unhashed; `role_sets`), the payment out of the resources' loop. `master` in the same sandbox:
+  `month-start-builds-36` 5 920 152 (+1.90 % on its baseline, other merges), `day-start-builds-36`
+  3 168 524 (+1.06 %); the branch +0.30 % and +0.24 % on them, the same shape.
+  `month-start-builds-36` re-baselined (still +2.20 % on the old baseline); the others pass
+  (`week-start-taverns-36` +1.76 %, `day-start-towns-36` +1.37 %, on their baselines).
+- **Verify:** `verify --scope town --summary --with-original-data` every step but `check-lane` (by
+  design; `check-lane --cross-lane` ok); the server scope's coverage (`h3-protocol`'s mapping).

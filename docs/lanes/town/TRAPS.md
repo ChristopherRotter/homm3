@@ -59,6 +59,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   restores), `h3-server`'s `tests/record.rs`; their fold, query and session gates also play every
   replay. The scoped verify runs neither crate: after adding a replay run `cargo test
   --no-fail-fast -p h3-protocol -p h3-server` (CI's test run stops at the first failing binary).
+  A rehash too (E09 T68b): `h3-server`'s `tests/record.rs` pins `army-dialog-s1`'s checkpoint and
+  final hash in its broken-replay cases and its record line.
 - **The scoped verify's clippy skips `h3-sim`** (E09 T27's CI: a one-element `for` in a town-map
   test): after a change there run `cargo clippy --workspace --all-targets -- -D warnings`.
 - **A hire dialog's creatures for the env come from `GameState::hire_stock`** (E09 T27): a new
