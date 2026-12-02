@@ -32,7 +32,10 @@
 //!   its humans as its setup has them (the save's), and played on from there.
 //! - **The window lent** (800 × 600, the map's frame, at the host's scale): play sets the cursor
 //!   and the key repeats it needs and turns text input off; the host sets its own again once play
-//!   returned. **The sound lent:** the map's streams added on the host's sound and removed before
+//!   returned. Since E27 M5 T2a (decisions 89, 90) a single human's game fades its map in after
+//!   the host's black (two 50-ms steps, the map's clock from the fade's end, 100 ms after the
+//!   black: `window::fade_in`), and each view's cursor starts where the window last saw the mouse
+//!   (`h3_sdl::Window::pointer`: Begin's click), not at the harness's park. **The sound lent:** the map's streams added on the host's sound and removed before
 //!   play returns, an error's return too; none lent, play is silent.
 //!
 //! `h3-map-view play` ([`Options`], [`run`]) begins a game on a map file as the shell's Begin
@@ -241,7 +244,10 @@ pub fn play(
     folders: &Folders,
     dialogs: Option<&mut dyn Dialogs>,
 ) -> Result<End, String> {
-    let options = window::Options::for_play(game, folders, None, false);
+    let mut options = window::Options::for_play(game, folders, None, false);
+    // After the host's loading screen's black, a single game's map faded in (E27 M5 T2a, decision
+    // 89; `played`'s first view).
+    options.fade_in = true;
     let mut hot = HotSeat::start(game, rules)?;
     let host = (window, sound, dialogs);
     let (lines, _, end) = played(game, rules, &mut hot, host, &options)?;
@@ -302,6 +308,9 @@ fn played(
         options.cues = options
             .cues
             .map(|p| PathBuf::from(format!("{}.{views}", p.display())));
+        // The map faded in at the first view of a single human's game (E27 M5 T2a, decision 89:
+        // a hot seat's shows its first cover at the black, `adv-hotseat-begin`).
+        options.fade_in &= views == 0 && humans.len() <= 1;
         views += 1;
         if let Some((seconds, read)) = options.run {
             let spent = window.ticks_ns().saturating_sub(started) / 1_000_000_000;

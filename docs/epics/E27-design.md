@@ -3556,6 +3556,12 @@ step at once, the map whole at *t* + 300. `adv-begin` (*t* 1 000) and `adv-hotse
 300, the turn's dialog over the covered view) show the same two faded loading screens (the bar
 full, no cursor).
 
+Recorded at M5 T2a (scratch recipes, `E27-log.md` "M5 T2a"): the map's fade in at *t* + 200
+(shift 2), *t* + 250 (shift 1), the map whole at *t* + 300 with a single game's first box in the
+same frame; no cursor until then, then at the mouse's point (Begin's click). The fade's picture
+shows Move Hero's horseman (drawn before the start's selection sets its state; blank once
+whole). The map's redraws after the first box run every 180 ms from its close.
+
 ### 32.3 The recordings
 
 Both recipes gained `clip:bar:90` after Begin's `click-wait` (the two faded frames: 1 100 and 1

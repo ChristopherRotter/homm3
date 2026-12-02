@@ -5,7 +5,7 @@
 //! (a town condition naming no town, a negative count or amount, an unknown resource).
 
 use h3_content::ResourceId;
-use h3_contracts::TownId;
+use h3_contracts::{HeroId, TownId};
 use h3_game::{Goal, Loss, Victory};
 
 use super::import::{SOD, object, template};
@@ -160,11 +160,11 @@ fn each_goal_imports_with_its_codes_and_tiles_resolved() {
     // of War's, TWN-SET-010), none where no placed hero stands.
     assert_eq!(
         goal(VictoryGoal::DefeatHero { pos: at(2, 1) }),
-        Goal::Hero(Some(0))
+        Goal::Hero(Some(HeroId::new(0)))
     );
     assert_eq!(
         goal(VictoryGoal::DefeatHero { pos: at(4, 7) }),
-        Goal::Hero(Some(1))
+        Goal::Hero(Some(HeroId::new(1)))
     );
     assert_eq!(
         goal(VictoryGoal::DefeatHero { pos: at(5, 7) }),
@@ -223,7 +223,7 @@ fn each_loss_imports_with_its_tile_resolved() {
     );
     assert_eq!(
         loss(model::Loss::LoseHero { pos: at(2, 1) }),
-        Ok(Loss::Hero(Some(0)))
+        Ok(Loss::Hero(Some(HeroId::new(0))))
     );
     assert_eq!(
         loss(model::Loss::LoseHero { pos: at(3, 1) }),

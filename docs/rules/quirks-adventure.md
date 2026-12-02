@@ -779,3 +779,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the engine's in every profile; the clients as the original
 - Regression test: `crates/h3-game/src/tests/end.rs`, `a_player_whose_last_hero_leaves_in_its_own_turn_is_out_and_the_turn_passes_on`
 - Decided by / date: the user 2026-12-01 (E10 decision 30); recorded by E10 T5
+
+### ADV-QUIRK-63 — Goal 5's start drop compares a human's team with the hero's owner's colour
+- Class: wrong team tested, fixed (no flag; E10 decision 39; A-59)
+- Context / rules affected: game, GAM-VIC-001 (the build's settling of a special victory "defeat a hero")
+- Original behavior: at the game's start `victory_standard_set` 0x4BF780 drops goal 5 (the standard victory alone) when a human colour's **team byte** equals the hero's **owner's colour number** (0x4BF98C), never looking up the owner's own team. A map without teams gives each colour the team of its own number (`map_teams_default` 0x4C47D8), so there it reads "the hero's owner is human"; on a map with teams it tests an unrelated team: the goal is dropped or kept by whichever human sits on the team numbered like the owner's colour.
+- Intended/expected behavior: the engine drops goal 5 when the hero's owner's own team holds a human (one of its players human), as the original means and does on every map without teams.
+- Impact: none on the shipped maps (goal 5's heroes all belong to computer-only colours; Thousand Islands (allies)' Teal has no team 5); a setup with teams (an edited map, a hosted game) keeps or drops the goal by the right team.
+- Community status: not documented.
+- Sources: code reading, survey `E10-conditions.md` §1.2 and §6 (A-59); VCMI checks the owner's team.
+- Flag: none (a reading with no engine counterpart: the engine has no team byte to compare with a colour)
+- Defaults: the engine's in every profile
+- Regression test: `crates/h3-game/src/tests/conditions.rs`, `the_build_drops_the_goals_and_losses_the_original_drops` (the `crossed` seats)
+- Decided by / date: the user 2026-12-02 (E10 decision 39, ADV-Q66); recorded by E10 T10a2

@@ -226,5 +226,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// T59b1, the town lane's, `cross-lane`; GAM-DEC-006 amended): a University's decision writes its
 /// place's tag before the place's fields (0: a map object's type and anchor; 1: a town's id). v43
 /// (E10 T4, design note §8): each player's defeat and days without a town after its acting flag,
-/// the game's result after the players (GAM-END-001 to -007).
-pub const GAME_STATE_HASH_VERSION: u32 = 43;
+/// the game's result after the players (GAM-END-001 to -007). v44 (E10 T10a2, design note §24,
+/// §25): the scenario's conditions as the build settled them and their two latches after the
+/// fixtures' switch (GAM-VIC-001, -002); the build's draws leave out the victory's artifact of
+/// goals 0 and 10 (GAM-VIC-016).
+pub const GAME_STATE_HASH_VERSION: u32 = 44;
