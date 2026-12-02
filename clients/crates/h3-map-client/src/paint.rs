@@ -3588,6 +3588,15 @@ impl<'a> Painter<'a> {
             (None, Some(dissolve)) => self.dissolved(drawn, dissolve, buttons)?,
             (None, None) => self.view(drawn, buttons)?.clone(),
         };
+        self.cursor_onto(&mut screen, cursor)?;
+        Ok(screen)
+    }
+
+    /// `cursor` drawn onto `screen` where it shows (E27 M5 T1b: over a host's dialog too).
+    ///
+    /// # Errors
+    /// Its cursor's frame does not load.
+    pub fn cursor_onto(&mut self, screen: &mut Screen, cursor: Cursor) -> Result<(), String> {
         let Cursor {
             kind,
             frame,
@@ -3602,9 +3611,14 @@ impl<'a> Painter<'a> {
                 &assets.layout.cursor,
                 [kind, frame],
             )?;
-            cursor.draw(&mut screen, x, y);
+            cursor.draw(screen, x, y);
         }
-        Ok(screen)
+        Ok(())
+    }
+
+    /// `screen` widened for the window into `out` (E27 M5 T1b: a host's dialog over the map).
+    pub fn widen(&self, screen: &Screen, out: &mut Vec<u32>) {
+        self.widening.widen(screen, out);
     }
 
     /// [`Painter::screen`] composed afresh, with no frame kept (E24 M3 T2b2: the window's check

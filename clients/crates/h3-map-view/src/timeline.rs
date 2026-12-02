@@ -2103,6 +2103,9 @@ pub struct Loop {
     /// The millisecond End Turn's change found no next turn while live (E24 M5 T3b): the host's
     /// session plays the End Turn and gives the turns after it ([`Loop::add_turns`]).
     turns_asked: Option<u32>,
+    /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
+    /// T1b, decision 79: [`Hosted::dialogs`]); none since [`Loop::close_dialog`].
+    dialog_asked: Option<u32>,
     /// The message box open over the map (E24 M4 T1a), and the boxes waiting to open as it closes
     /// (E24 M4 T2a2: the days left's, then the week's).
     boxed: Option<Boxed>,
@@ -2740,6 +2743,7 @@ impl Loop {
             turns: Arc::new(start.turns.clone()),
             next_turn: 0,
             turns_asked: None,
+            dialog_asked: None,
             boxed: None,
             waiting: VecDeque::new(),
             finds: Arc::new(start.finds.clone()),
@@ -2936,6 +2940,26 @@ impl Loop {
         let host = self.host.get_or_insert_with(Arc::default);
         Arc::make_mut(host).ends.push(t);
         self.turns_asked = None;
+    }
+
+    /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
+    /// T1b, decision 79): in play, with [`Hosted::dialogs`]; the map runs on under the dialog, the
+    /// host giving it no input until the dialog closed. None since [`Loop::close_dialog`].
+    #[must_use]
+    pub fn dialog_asked(&self) -> Option<u32> {
+        self.dialog_asked
+    }
+
+    /// The dialog asked at `t` closed by the host (E27 M5 T1b): listed as closed
+    /// ([`Hosted::closed`], so that a run from before `t` does not ask it again), the question
+    /// cleared.
+    pub fn close_dialog(&mut self, t: u32) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).closed.push(t);
+        }
+        if self.dialog_asked == Some(t) {
+            self.dialog_asked = None;
+        }
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -3787,6 +3811,7 @@ impl Loop {
             panels::id::KINGDOM => self.screen(Unplayable::Command(id), Notice::Kingdom),
             panels::id::QUESTS => self.screen(Unplayable::Command(id), Notice::Quests),
             panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
+            panels::id::SYSTEM => self.system_options(t),
             id if panels::id::HEROES.contains(&id) || panels::id::TOWNS.contains(&id) => {
                 let towns = panels::id::TOWNS.contains(&id);
                 let up = id == panels::id::HEROES[0] || id == panels::id::TOWNS[0];
@@ -3795,6 +3820,20 @@ impl Loop {
             }
             id => self.unbuilt(Unplayable::Command(id)),
         }
+    }
+
+    /// The System Options button's command (`adventure_command`'s item 10, 0x409D03; E27 design
+    /// §4.1; E27 M5 T1b, decision 79): in play with a host that takes it ([`Hosted::dialogs`]) its
+    /// dialog asked of the host ([`Loop::dialog_asked`]) unless the host closed the one asked at
+    /// `t` already ([`Hosted::closed`]); else not built, as before.
+    fn system_options(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.dialogs) else {
+            return self.unbuilt(Unplayable::Command(panels::id::SYSTEM));
+        };
+        if !host.closed.contains(&t) {
+            self.dialog_asked.get_or_insert(t);
+        }
+        Ok(())
     }
 
     /// What is not built yet: refused in a recording (its frames would show what M3 does not

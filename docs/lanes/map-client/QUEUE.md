@@ -47,6 +47,24 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ## Inbox
 
+- 2026-12-02 (the client lane, E27 M5 T1b, `client/e27-m5-t1b`, `cross-lane` in your
+  `h3-map-view` and `h3-map-client` with the user's consent, E27 decisions 79, 86; **for your
+  review; nothing breaks**): the hosted dialogs' trait (`docs/epics/E27-log.md`, "M5 T1b").
+  (1) `h3-map-view`: `panels::id::SYSTEM` (10); `reach::Hosted::dialogs` and `Hosted::closed`;
+  the timeline's System Options command asks play's host (`Loop::dialog_asked`,
+  `Loop::close_dialog`, the `Replay`'s pass-throughs) only with `dialogs`, else unbuilt as
+  before (`h3-map-view play` lends none). (2) `h3-map-client`: the module `dialogs` (re-exported
+  by `play`: `Dialogs`, `Dialog`, `Input`, `Closed`, `Settings`) and its run `dialogs::host` (the
+  map's clock, frames and cues on under the dialog, the composite presented whole, the arrow);
+  `play::play` takes `Option<&mut dyn Dialogs>`; the window's `Session` gains `dialogs`,
+  `system_options`, `save`, `dialog_closed`, `settings` (defaults for the other sources); the
+  window's loop hosts the dialog where `dialog_asked` comes due (before a walk asked); play's view
+  ends play on the dialog's Load, Main Menu, Quit, Restart; `HotSeat::saved` (the game so far, a
+  save's); `Painter::cursor_onto` and `Painter::widen`. (3) **The settings are now in play's
+  reach:** `window::Session::settings` gives the host's `Settings` as last read (at play's start
+  and after each dialog); their effects in play are yours (the note of 2026-12-01 (3) below).
+  Agent decisions there, *provisional*: a timed turn's clock runs under the dialog; the map's key
+  repeats stay on.
 - 2026-12-01 (the client lane, E27 M5 T1a, `client/e27-m5-t1a`, `cross-lane` in your
   `h3-map-client` with the user's consent, E27 decisions 79, 82; **for your review; nothing
   breaks**): play's data hooks (`docs/epics/E27-log.md`, "M5 T1a"). (1) `play::End` is no longer

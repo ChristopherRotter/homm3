@@ -4143,6 +4143,14 @@ id = "shell.stub.loaded"
 [[key]]
 id = "shell.stub.load-refused"
 
+# E27 M5 T1b (CLT-STUB-17): the dialogs play hosts over the map until they are built, in the
+# viewing player's colours: the system options' (until M5 T2), Save's screen's (until T4).
+[[key]]
+id = "shell.stub.system-options"
+
+[[key]]
+id = "shell.stub.save"
+
 # E27 M4 T1a: High Scores' headings (high_scores_draw 0x4E9E50: GENRLTXT 434 to 437, 673, 76;
 # docs/epics/E27-design.md §2.8). The rows' texts are the user's tables' (CampHigh.txt's
 # defaults, read by the adapter) and numbers.

@@ -284,6 +284,19 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The millisecond the System Options button asked the host for its dialog as far as the loop
+    /// ran (E27 M5 T1b, [`Loop::dialog_asked`]).
+    #[must_use]
+    pub fn dialog_asked(&self) -> Option<u32> {
+        self.l.dialog_asked()
+    }
+
+    /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
+    /// the loop from 0 on; nothing on the map changes, so the loop is not run again.
+    pub fn close_dialog(&mut self, t: u32) {
+        self.each(|l| l.close_dialog(t));
+    }
+
     /// The walk asked of the host as far as the loop ran (E24 M5 T4a, [`Loop::walk_asked`]).
     #[must_use]
     pub fn walk_asked(&self) -> Option<&WalkAsked> {

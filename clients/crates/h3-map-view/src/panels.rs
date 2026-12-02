@@ -39,6 +39,9 @@ pub mod id {
     pub const CAST: u16 = 8;
     /// The adventure options (E24 M5 T4c: its notice in play).
     pub const ADVENTURE: u16 = 9;
+    /// The system options (E27 M5 T1b, decision 79: in play the host's dialog over the map,
+    /// [`crate::reach::Hosted::dialogs`]).
+    pub const SYSTEM: u16 = 10;
     /// Next hero.
     pub const NEXT_HERO: u16 = 11;
     /// End turn (E24 M4 T1a).

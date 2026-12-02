@@ -152,6 +152,13 @@ pub struct Hosted {
     /// T8, F5, R5-2; SRV-STUB-9: the record tells no survivors), by the battle's number: a plain
     /// cut's return shows it (a find's fight carries its own, `timeline::Fight::army`).
     pub armies: Vec<(u32, [Option<Stack>; 7])>,
+    /// The host takes the system options (E27 M5 T1b, decision 79: the shell's dialog hosted over
+    /// play's map): the System Options button and its hotkey ask it
+    /// ([`crate::timeline::Loop::dialog_asked`]); not taken, the button is not built, as before.
+    pub dialogs: bool,
+    /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
+    /// none is asked again.
+    pub closed: Vec<u32>,
 }
 
 impl Hosted {

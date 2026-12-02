@@ -480,6 +480,22 @@ impl<'r> HotSeat<'r> {
         crate::play::restarted(&game.setup, &self.drawn(game), self.rules)
     }
 
+    /// The game so far, as a save from play keeps it (E27 M5 T1b, for M5 T4's Save; decision
+    /// 82): `game` (the game this host started) with [`Game::played`] every command the session
+    /// accepted with its actor (a loaded game's re-run ones first), so that a load of it plays on
+    /// from here.
+    ///
+    /// # Errors
+    /// The session keeps no commands (a game of connections; never this host's).
+    pub fn saved(&self, game: &Game) -> Result<Game, String> {
+        let played =
+            (self.session.journal().commands.clone()).ok_or("the session keeps no commands")?;
+        Ok(Game {
+            played,
+            ..game.clone()
+        })
+    }
+
     /// `player`'s seat, if it is a player of the game.
     #[must_use]
     pub fn seat(&self, player: PlayerId) -> Option<&Seat> {
@@ -1383,6 +1399,8 @@ pub(crate) mod tests {
             played: saved.commands.clone(),
             ..game.clone()
         };
+        // E27 M5 T1b: the game so far as a save from play keeps it is that game.
+        assert_eq!(hot.saved(&game).unwrap(), loaded);
         let mut again = HotSeat::start(&loaded, &rules).unwrap();
         assert_eq!(again.state().state_hash(), hot.state().state_hash());
         assert_eq!(again.turn(), Some(blue));
@@ -1401,6 +1419,8 @@ pub(crate) mod tests {
         let whole = again.replay(&loaded).unwrap();
         assert_eq!(whole.commands, hot.replay(&game).unwrap().commands);
         assert_eq!(whole.commands[..4], saved.commands[..]);
+        // A save of the loaded game: the re-run commands first, then those played on.
+        assert_eq!(again.saved(&loaded).unwrap().played, whole.commands);
         // A command the engine rejects: Blue's End Turn in Red's first turn.
         let refused = Game {
             played: vec![(h3_game::Actor::Player(blue), h3_game::GameCommand::EndTurn)],
