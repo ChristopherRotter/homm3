@@ -135,6 +135,13 @@ pub struct Hosted {
     /// The battles the host hosted and gave the result of (E24 M5 T6a, design §5.33), by the
     /// record's number of the `GameEvents` whose `BattleStarted` began each: none is asked again.
     pub battles: Vec<u32>,
+    /// The host takes the system options (E27 M5 T1b, decision 79: the shell's dialog hosted over
+    /// play's map): the System Options button and its hotkey ask it
+    /// ([`crate::timeline::Loop::dialog_asked`]); not taken, the button is not built, as before.
+    pub dialogs: bool,
+    /// The dialogs the host hosted and closed (E27 M5 T1b), by the millisecond each was asked at:
+    /// none is asked again.
+    pub closed: Vec<u32>,
 }
 
 impl Hosted {

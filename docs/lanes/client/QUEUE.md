@@ -7,26 +7,21 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
 M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin calling play done
 2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
-CLT-Q177; T1 cut in three at its start, decision 84, T1a done): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
+86): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T1b, the hosted dialogs' trait** (decisions 79, 84; T1 cut in three by the user, T1a
-  done 2026-12-01). **Scope:** play's API (`h3_map_client::play`, `cross-lane` in `h3-map-client`
-  with the user's consent, label `cross-lane`): the shell's trait handing play its dialogs as
-  elements hosted over the running map (the system options, Save's scenario screen), the System
-  Options button and its hotkey handing them the frame and the input, their outcome back (play's
-  `End`, a save asked); the settings in and their changes out; a stub element until T2.
-  **Acceptance:** the trait tested headless and in the window under Xvfb (the stub element opened
-  and closed over the map); the map-client lane told. **Depends on:** nothing. **Status:** ready.
 - **M5 T1c, the shell's replay into play** (decision 84). **Scope:** the shell's recipes replayed
   on into play's headless loop at the recipe's clock so that `h3shell.py drawn` lists the in-play
   shots; the comparisons measured (whole frames where play's map is the original's, a recorded
   mask per shot elsewhere). **Acceptance:** `drawn` lists the `options` group's `map` and dialog
   shots, as recorded or masked with each mask recorded; the inbox's map-client notes (E24 M5 T6c,
-  T6d) read and placed; the map-client lane told. **Depends on:** T1b. **Status:** waiting (T1b).
+  T6d) read and placed; the map-client lane told. **Builds on:** T1b's run (`h3_map_client::dialogs`:
+  the window's composite, not yet a headless one; the shell's notices `CLT-STUB-17`).
+  **Depends on:** nothing. **Status:** ready.
 - **M5 T2, the system options dialog** (§4.1, §4.2, §4.5, §4.7; CLT-Q102). **Acceptance:** exact
   against `opt-first`, `opt-rows`, `opt-bars`; the settings in `settings.toml`, handed to play.
   **Depends on:** T1c. **Status:** waiting (T1c).
