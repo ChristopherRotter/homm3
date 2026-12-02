@@ -1416,10 +1416,11 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// refused before anything else ([`GameCommandError::GameOver`], GAM-END-007); after every
 /// accepted command but `EndTurn` (a player's or the system's, whose turn end checks it), and
 /// whatever the sink, the game's end is checked (GAM-END-006, `GameState::check_end`) after
-/// those tells, so that a [`GameEvent::GameOver`] is the command's last event; when the check
-/// ended the turn of the group's last acting player (its defeat in its own turn, GAM-END-003) the
-/// turn passes on at once, its changes told as an `EndTurn`'s are (the next turn's movement
-/// points).
+/// those tells; when the check ended the turn of the group's last acting player (its defeat in
+/// its own turn, GAM-END-003) the turn passes on at once, its changes told as an `EndTurn`'s are
+/// (the next turn's movement points). A command that ended the game tells
+/// [`GameEvent::GameOver`] last, after every other event and tell (E10 decision 31: an `EndTurn`
+/// whose turn start's check ended it too).
 // rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004, GAM-END-006, GAM-END-007
 ///
 /// # Errors
@@ -1454,6 +1455,10 @@ pub fn apply<S: Sink>(
                 Ok(())
             });
         }
+    }
+    // E10 decision 31: the end told last (the state was not over before the command).
+    if let Some(result) = state.result() {
+        sink.emit(GameEvent::GameOver { result });
     }
     Ok(())
 }

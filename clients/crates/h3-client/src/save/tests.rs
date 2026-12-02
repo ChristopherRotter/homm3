@@ -94,6 +94,40 @@ fn made(tag: &str) -> (Save, GameRuleset, PathBuf, Game) {
     (Save::of("Week one", &game, replay), rules, install, game)
 }
 
+/// E27 M5 T1a (decision 82): a save of a game play hosted (its host's replay) loads, and the
+/// loaded game as play takes it ([`Loaded::for_play`]: the save's setup, names, turn's duration,
+/// seed and commands) is restored by play's host to the load's state, the same human in turn.
+#[test]
+fn a_loaded_game_is_play_s_to_restore() {
+    use h3_map_client::hot_seat::HotSeat;
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let install = install("played");
+    let game = begun(&install, &rules);
+    let first = game.for_play(&install, 11);
+    let mut hot = HotSeat::start(&first, &rules).unwrap();
+    let human = hot.turn();
+    for _ in 0..3 {
+        assert_eq!(hot.end_turn().unwrap(), human);
+    }
+    let save = Save::of("Day four", &game, hot.replay(&first).unwrap());
+    let loaded = load(&save, &install, &rules).unwrap();
+    let played = loaded.for_play(&install);
+    assert_eq!(played.played, save.replay.commands);
+    assert_eq!(
+        played,
+        h3_map_client::play::Game {
+            played: save.replay.commands.clone(),
+            ..first
+        }
+    );
+    let again = HotSeat::start(&played, &rules).unwrap();
+    assert_eq!(again.turn(), human);
+    let restored = again.replay(&played).unwrap();
+    assert_eq!(restored.final_hash, loaded.state.state_hash());
+    assert_eq!((restored.final_day, restored.commands.len()), (4, 6));
+    fs::remove_dir_all(install).unwrap();
+}
+
 /// A save is written as the engine's replay file and the client's table, read back the same,
 /// and loaded into the game it was made of: the setup rebuilt with its choices, the client's
 /// table, the state after its commands; the file written whole and read again.

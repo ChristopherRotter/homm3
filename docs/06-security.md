@@ -136,8 +136,9 @@ Increment 15 (the Prison, the Market of Time and the adventure spells; ADR-0013 
 The list the town epic owns (ADR-0028; the design note `epics/E09-design.md` §12 and §17,
 survey `rules/surveys/E09-towns.md` §12: the original's map picture, hint and right-click popup;
 rules TWN-VEW-001 to -003); `h3_game::observe` (`GameObservation::towns`) and `project` implement
-it (E09 T8a2, T8b1, T8c1, T8c2), `h3-game`'s `town/tests/view.rs` checks it. Until E10's teams a
-player's team is the player alone; a neutral town is nobody's team.
+it (E09 T8a2, T8b1, T8c1, T8c2), `h3-game`'s `town/tests/view.rs` checks it. A player's team is
+the map's (E10 T3a, GAM-TEM-001; every colour its own on a map without teams); a neutral town is
+nobody's team.
 
 - **Public where the viewer has explored a tile of the town** (a tile only on its fringe gives
   no view): its object links to it (`ObjectView::town`), its owner (the flag), faction, name, fort
@@ -186,9 +187,9 @@ it with builds.
 - **The owner's:** the town's buildings (ever built, forbidden, so the standing ones) and the
   legal builds, as the town screen opens from the town list at any time. Not the owner's team,
   not Visions' top level (the popup shows no buildings).
-- **An ally's visit** (E10's teams; until then no town is an ally's): the entering step tells
-  the visiting player the town's buildings once, as the original's town screen opens at the
-  visit.
+- **An ally's visit** (E10 T3c2, TWN-VEW-004): the visiting player sees the town's buildings
+  while its hero stays, told at the entering step, at every change and at the leaving, as the
+  original's town screen opens at the visit; never its legal builds.
 - **Never public:** another player's town's buildings and legal builds; the town's boat spot
   (increment 5 places its view as a Shipyard's boat tile, the owner's team).
 - **Events:** a build and a town event's buildings (`TownBuilt`) and a town event's firing
@@ -337,7 +338,10 @@ gate checks that every change is told.
   (GAM-DEC-006's, its owner's): the place, the hero, the skills with their slot states, the price.
   The town view is unchanged; the boat at a town's spot is the map's view (fog as ever).
 - **Every town command of the trades is the town owner's** (`GameCommand::Town(..)`): the actor's
-  own town (an ally's waits for E10's teams, `TWN-STUB-21`), in its turn, with no open decision;
+  own town, or a town of its team its own hero visits (E10 T3c2, `TWN-STUB-21` lifted: the
+  window where the Artifact Merchants or the Freelancer's Guild stand, the University, the
+  Transformer, the Blacksmith and the boat, each for that hero at the actor's count and
+  treasury; an own town's ally visitor is served nothing), in its turn, with no open decision;
   `h3-towns` checks the town's part, the game the rest. No command names a price, a rate, a count
   or a stock: each is the part's, the core's or the state's at the moment it applies; each refusal
   is typed (`TownCommandError`) and changes nothing.
@@ -413,19 +417,27 @@ to -008). The build tasks E10 T3 to T6 implement it, each with its view tests; t
 checks that every change is told.
 
 - **The teams come from the setup and never change:** no command sets a team (no diplomacy in
-  play); the build refuses teams that are not dense (`GameSetupError::Team`). What a team shares is
-  its members' alone: the explored layer is the team's, a viewer sees a hero, town or garrison of
-  its team at the popups' top level. Not shared, each player's own: its treasury, the border
-  gates' keys, its turn, its decisions, its days without a town.
+  play); the build refuses teams that are not dense (`SetupError::Team`, through
+  `GameSetupError::Adventure`). What a team shares is its members' alone: the explored layer is
+  the team's, a viewer sees a hero, town or garrison of its team at the popups' top level (each
+  ally's hero's army exact, each slot a command changes told to the allies after it,
+  `HeroStackSeen`), a visit's knowledge is the team's where the original's tile bits are
+  (`ObjectKnown`, each ally told part by part). While a meeting with an ally's hero is open its
+  visitor's owner sees that hero whole with its army (`MeetingPartSeen`), as the exchange
+  screen's other hero. Not shared, each player's own: its treasury, the border gates' keys, its
+  turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
+  University's visits.
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, none of the ally's settings changed; each refusal typed, `AllyHero`, changing
   nothing); at an ally's town the trades are the visitor's (its treasury, its hero), building and
   recruiting the owner's alone; an ally's dwelling's hire dialog is read-only.
 - **The hand-over is the host's alone:** `SystemCommand::HandOver { player }` is a system command
-  (ADR-0017 point 2), never a player's; refused for a defeated player (`Defeated`) or a computer
-  (`NotHuman`), changing nothing. No player command removes a player; the server maps a resign or
-  a dropped seat to the hand-over.
+  (ADR-0017 point 2), never a player's (`SystemOnly`); refused, changing nothing, after the end
+  (`GameOver`), while another player's level-up holds the game, for a defeated player
+  (`Defeated`), a player not in the game (`UnknownPlayer`) or one that is not human (`NotHuman`).
+  No player command removes a player; the server maps a resign or a dropped seat to the
+  hand-over (its policy the server lane's).
 - **A player's days are its own:** its days without a town are in its own view only (`DaysLeft`
   and `LastTownLost` told to it alone); its team, its defeat and whether it is human are public,
   as the game's result is.
@@ -434,7 +446,9 @@ checks that every change is told.
   taverns, the Thieves' Guild, the market's recipients), so no transfer reaches it.
 - **Every command is refused after the end:** once the result is set every command and system
   command is refused (`GameOver`) with the state untouched, `legal_commands` is empty and no day
-  or turn advances; the env, the replays and the server stop at a final state.
+  or turn advances; `GameOver` is the last event of the command that ended the game (E10
+  decision 31); the env, the replays and the server stop at a final state. The fixtures' switch
+  (`GameState::endless`: nobody defeated, no end) is never a hosted game's.
 - **Events:** `PlayerDefeated`, `PlayerHandedOver` and `GameOver` to every player;
   `ObjectFreed` to the players that see the object and to its old owner; a defeated player's
   heroes' `HeroRemoved` and boats' `BoatRemoved` by the fog's rules. The fold gate covers each.

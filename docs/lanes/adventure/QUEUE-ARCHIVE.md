@@ -2887,3 +2887,18 @@ The inbox note acted upon (E10's decisions 1 and 6 now name E31):
 - **Inputs:** the design note §8 to §18; the survey `E10-teams.md` §2 to §4; the town lane's
   `TRAPS.md` for its files.
 - **Depends on:** T3 merged (#1252).
+
+## E10 T7 (moved 2026-12-01, done whole: `adventure/e10-t7` and `shared/e10-t7`, `cross-lane`, decisions 31, 32; increment 1 closed; E10 T8a and T8b queued)
+
+**E10 T7 — the audit of increment 1** (round 7; design note `E10-design.md` §20)
+
+- Against §20's ten exit criteria, each with its evidence (rules, tests, replays, batch GAM-1's rows:
+  survey `E10-teams.md` §10.1); the ADR amendments as built (ADR-0016, -0017, -0028; `shared/`, with
+  `docs/06-security.md`'s lines 139, 189, 339 to 340 and the team's and meeting's views); the design
+  note's §16, §17 as built (protocol v94, replay format v33, the env's `endless()`); increment 1
+  closed (its scope, decisions and tasks to `E10-archive.md`), the README's E10 row (`shared/`);
+  increment 2's survey (the special conditions and the score) queued.
+- **Open for the audit:** `GameOver` is the last event of every command but an End Turn whose
+  turn start ends the game (the movement changes follow it; `TRAPS.md`): keep, or move the end's
+  events last (the user's call if the wire's order changes).
+- **Depends on:** T6 merged.

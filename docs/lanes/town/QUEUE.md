@@ -37,6 +37,14 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T7, `adventure/e10-t7`, `cross-lane` under E10 decision 17;
+  **for your review; nothing to act on**): E10's increment 1 closed by its audit. One test added in
+  your `crates/h3-game/src/town/tests/market/ally.rs`:
+  `an_ally_s_visitor_neither_builds_nor_recruits_at_the_ally_s_town` (TWN-BLD-001, TWN-REC-001:
+  red's hero visiting its ally blue's town, red's build and recruitment there `NotOwner`, nothing
+  changed). ADR-0028 point 6 is written as built for an ally's town in `shared/e10-t7` (#1301);
+  no rule of yours changed. `GameOver` is now the last event of every command that ends the game
+  (E10 decision 31; no hash moved).
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
   deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot
   (`ai_market_trades` 0x42AC20 with `market_trade_factor` 0x5ECD20: f = v(wanted) / (v(given) × R)

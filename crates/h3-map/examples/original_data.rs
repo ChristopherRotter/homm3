@@ -716,6 +716,13 @@ fn main() -> ExitCode {
     failures += guild_differences(&peaks.16);
     failures += increment_15_differences(&peaks.17);
     failures += trade_differences(&peaks.18);
+    for (what, census) in SURVEY_TEAMS {
+        let built = peaks.5.get(what).copied().unwrap_or(0);
+        if built != census {
+            println!("h3-map: {what}: {built}, the survey's census {census}");
+            failures += 1;
+        }
+    }
     println!("h3-map: every static layer imports and validates; the import by outcome:");
     for (outcome, maps) in &imports {
         println!("  {outcome}: {}", maps.len());
@@ -920,6 +927,8 @@ fn check(
             built_towns(&setup, &game, rules, &mut peaks.5).map_err(|e| format!("{name}: {e}"))?;
             built_linked(&setup, &game, rules, name, &mut peaks.5)?;
             built_heroes(&setup, &game, rules, map.header.size, &mut peaks.5);
+            // E10 T7: the teams the import and the build give (increment 1's exit criterion 1).
+            built_teams(&map, &setup, &game, &mut peaks.5).map_err(|e| format!("teams: {e}"))?;
             // E08 T144b: the prisoners in the store as their bodies say (ADV-PRI-001).
             built_prisoners(&map, &setup, &game, (rules, name), &mut peaks.17);
             // E09 T50: the spell sets as the map gives them, the guilds drawn and the start's
@@ -1213,6 +1222,55 @@ fn built_town_facts(
             usize::from(income.iter().any(|&(r, _)| Some(r) != gold)),
         );
     }
+}
+
+/// The maps that define teams and those that do not, as survey `E10-teams.md` §1 counts them
+/// (E10 T7; increment 1's exit criterion 1): 51 and 109 of the 160.
+const SURVEY_TEAMS: [(&str, usize); 2] = [(MAPS_WITH_TEAMS, 51), (MAPS_WITHOUT_TEAMS, 109)];
+
+const MAPS_WITH_TEAMS: &str = "maps with teams, imported with them";
+const MAPS_WITHOUT_TEAMS: &str = "maps without teams, each colour its own";
+
+/// E10 T7 (GAM-TEM-001; increment 1's exit criterion 1): each player of the import's setup on the
+/// map's team for its colour, else on its own index's; the built game's teams those, and two
+/// players allied exactly when they share one. Counts the map by whether it defines teams
+/// ([`SURVEY_TEAMS`]).
+fn built_teams(
+    map: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    counts: &mut BTreeMap<&'static str, usize>,
+) -> Result<(), String> {
+    let what = if map.teams.is_some() {
+        MAPS_WITH_TEAMS
+    } else {
+        MAPS_WITHOUT_TEAMS
+    };
+    *counts.entry(what).or_default() += 1;
+    let players: Vec<(PlayerId, &PlayerSetup)> =
+        (0u8..).map(PlayerId::new).zip(&setup.players).collect();
+    for &(id, player) in &players {
+        let wanted = map.teams.as_ref().map_or(id.index(), |teams| {
+            usize::from(teams.of_player[usize::from(player.colour)])
+        });
+        if usize::from(player.team) != wanted || game.team(id) != Some(player.team) {
+            return Err(format!(
+                "colour {} on team {} (the game's {:?}), the map's {wanted}",
+                player.colour,
+                player.team,
+                game.team(id)
+            ));
+        }
+        for &(other, theirs) in &players {
+            if game.adventure().allied(id, other) != (player.team == theirs.team) {
+                return Err(format!(
+                    "colours {} and {}' alliance",
+                    player.colour, theirs.colour
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// E09 T7b2b: the main towns' heroes of a game that builds (TWN-SET-009), the heroes after the
