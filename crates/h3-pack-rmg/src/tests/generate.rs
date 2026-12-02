@@ -333,7 +333,7 @@ fn a_run_stops_after_the_step_its_trace_names() {
     let case = CORPUS.iter().position(|c| c.0 == "s1-2p").unwrap();
     let (id, s, seed, _) = corpus_settings(case);
     let packs = original("base:faithful");
-    for step in 0..=14 {
+    for step in 0..=15 {
         let mut t = Phases::measured(id, Some(step));
         let stopped = generate(&packs.0, &packs.1, &s, seed, &mut t).err();
         assert_eq!(stopped, Some(GenerateError::Stopped { step }));
@@ -400,7 +400,7 @@ fn under_two_players_in_all_the_run_takes_one_and_one() {
     assert_eq!(map.template.zones.len(), 3);
     assert_eq!(
         log.steps,
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     );
     // Two players: Twin Vales has one human start, so nothing is kept.
     let two = settings(&choices(MapSize::Medium, 2, 0));
@@ -615,7 +615,7 @@ fn any_choices() -> impl Strategy<Value = Choices> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 14 over the
+    /// Arbitrary choices, seeds and either profile run the frame and steps 1 to 15 over the
     /// original tables without a panic (exit criterion (d); `strict-fixed` with every flag off,
     /// the piles' RMG-QUIRK-15, -29 and -30 among them since E14 T5e); a map's
     /// template is kept, its positions' colours distinct, one per player and computer (or the
@@ -640,7 +640,7 @@ proptest! {
             colours.dedup();
             let run = map.settings;
             prop_assert_eq!(colours.len(), usize::from(run.players + run.computers));
-            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+            prop_assert_eq!(log.steps, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
             prop_assert!(map.settings.water != Water::Random);
             // Step 1: a zone generator per kept zone, on the map's levels, a land terrain on
             // level 0 and subterranean or lava on level 1, town types of the nine or none; step
@@ -1145,11 +1145,13 @@ struct Totals {
     quests: usize,
     seers: usize,
     blocked: Vec<&'static str>,
+    rivers: usize,
+    deltas: usize,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
 /// the measured bytes and checked against the phase oracle (the doc of
-/// `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14`); what they add up to.
+/// `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15`); what they add up to.
 fn phase_oracle(islands: bool) -> Totals {
     let packs = original("base:faithful");
     let kept = kept_phases();
@@ -1163,6 +1165,8 @@ fn phase_oracle(islands: bool) -> Totals {
         quests: 0,
         seers: 0,
         blocked: Vec::new(),
+        rivers: 0,
+        deltas: 0,
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1173,7 +1177,7 @@ fn phase_oracle(islands: bool) -> Totals {
         assert_eq!(map.template_name, name, "{id}");
         assert_eq!(packs.1.templates()[map.template.index].name, name, "{id}");
         assert_eq!(t.log.frame(), [(SITE_TEMPLATE, first_rand(seed))], "{id}");
-        assert_eq!(t.log.steps, (0..=14).collect::<Vec<u8>>(), "{id}");
+        assert_eq!(t.log.steps, (0..=15).collect::<Vec<u8>>(), "{id}");
         assert_eq!((map.seed, map.settings), (seed, s), "{id}");
         let kinds: Vec<MemoryZone> = memory
             .get(id)
@@ -1249,11 +1253,18 @@ fn phase_oracle(islands: bool) -> Totals {
         }
         assert_eq!(t.phases.get("12"), phases.get("12"), "{id} 12");
         assert_eq!(t.cells.get(&12), cells.get(&12), "{id} cells 12");
-        for step in [13, 14] {
+        for step in [13, 14, 15] {
             let phase = step.to_string();
             assert_eq!(t.phases.get(&phase), phases.get(&phase), "{id} {step}");
             assert_eq!(t.cells.get(&step), cells.get(&step), "{id} cells {step}");
         }
+        totals.rivers += usize::from(t.phases["15"].0 > 0);
+        totals.deltas += map
+            .objects
+            .placed()
+            .iter()
+            .filter(|o| o.class == 143)
+            .count();
     }
     totals
 }
@@ -1268,9 +1279,10 @@ fn phase_oracle(islands: bool) -> Totals {
 // covers: RMG-CON-022, RMG-TER-004, RMG-OBS-003, RMG-OBS-004, RMG-OBS-005, RMG-OBS-006
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
+// covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
-/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_step_14`: each half
+/// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_step_15`: each half
 /// takes about half the time, and the test threads run them at once), step 2's unwritten bytes
 /// as the memory record measured them (`zones.txt`, RMG-QUIRK-1, asked for by the kinds it
 /// records): each case draws the original's template (the first `rand()` after `srand(seed)`, no
@@ -1312,11 +1324,16 @@ fn phase_oracle(islands: bool) -> Totals {
 /// as read (`faithful`: the Overlap column never read). Step 14 (E14 T6c): every case's roads
 /// draw and dump as the original's (115 to 2 998 draws: the type's, then the road painter's one
 /// per picture fitted; the last flood's costs and previous cells with them), RMG-QUIRK-17 as read
-/// (`faithful`: one-way monoliths joined both ways). No prototype of the generators valued by a
+/// (`faithful`: one-way monoliths joined both ways). Step 15 (E14 T6d1): every case's rivers draw
+/// and dump as the original's (15 cases draw, 53 to 224 410 draws: the floods' step costs, one
+/// per neighbour examined, then the river painter's; the last flood's costs and previous cells
+/// with them), 15 deltas placed, RMG-QUIRK-2's bound and RMG-QUIRK-21's fourth item as read
+/// (`faithful`: the cell past the array as the oracle model gives it, rivers under objects). No
+/// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two`).
 #[test]
-fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14() {
+fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15() {
     assert_eq!(
         phase_oracle(false),
         Totals {
@@ -1325,15 +1342,17 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14() {
             quests: 89,
             seers: 88,
             blocked: vec!["xl1-6p-c2"],
+            rivers: 12,
+            deltas: 12,
         }
     );
 }
 
 /// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
 /// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
-/// huts blocked.
+/// huts blocked, 15 cases with rivers and 15 deltas.
 #[test]
-fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_14() {
+fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_15() {
     assert_eq!(
         phase_oracle(true),
         Totals {
@@ -1342,6 +1361,8 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_step_14() {
             quests: 32,
             seers: 32,
             blocked: vec!["xl2-8p-t4-islands"],
+            rivers: 3,
+            deltas: 3,
         }
     );
 }
@@ -1427,7 +1448,7 @@ fn the_oracle_models_own_bytes_give_steps_2_to_13_on_all_but_two() {
     for case in 0..CORPUS.len() {
         let (id, s, seed, _) = corpus_settings(case);
         // A case whose measured bytes are all the model's own generates as in
-        // `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_14`, which checks it.
+        // `the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_15`, which checks it.
         let measured = memory.get(id).map(Vec::as_slice).unwrap_or_default();
         if measured
             .iter()

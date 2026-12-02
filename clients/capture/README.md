@@ -1956,9 +1956,15 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   box (the map's timed events of day 1, which play does not show yet: `MCL-STUB-8`) is passed
   over: its OK's press finds no box before play's first input, so no input is given and the
   clock moves on by the input's step (`drawn` prints "passed over"). Every replayed game has the
-  seed 0 (the engine's draws, not the original's: masks for what differs, M5 T1c2). A change in
-  the map client's window loop moves these shots too: `drawn --group
-  options,scenario,advanced,end` after one.
+  seed 0, so the engine's draws are not the original's, nor are the map's animated objects (the
+  original draws each one's phase at the map's load): an in-play shot masks both (E27 M5 T1c2,
+  `opt-first`'s `map`: measured against the original's frames, `run --once` then `drawn`, and a
+  clip of the map's animation on both sides; `unmask` before shots the masks would hide, as a
+  dialog over the map). Until E27 M5 T2 play shows the map at the black where the original fades
+  it in, 100 ms (decision 89): its shots after a single game's begin are 100 ms early. The
+  original's waits on a sample (a hot seat's cover after its OK, `NewWeek.wav`) do not happen in
+  these runs (no sound driver, the effects at 0). A change in the map client's window loop moves
+  these shots too: `drawn --group options,scenario,advanced,end` after one.
 - **Limits:** the loading bar's steps (`loadprog.def`), Restart's bar and the lost screen's 1.5 s
   wait run while the game reads no clock or by real time: a shot taken once it is idle shows the
   bar full, and a key inside the wait cannot be timed. `Game.start` writes `Sound Volume` 0 after

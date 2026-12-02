@@ -11,21 +11,14 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T67c** (queued; `cross-lane`, the adventure lane's `h3-map` `src/tests/view.rs`; found by
-T67b's CI, coverage job of run 46900192353): T67a's visit can open **two level-ups of one player
-in one command** (a build's garrison hero, then its visitor, each +1 000 experience from a
-building visited once: `TownBuilt`, `GainExperience`, `LevelUpOpened` for hero 4, then the same for
-hero 42). The engine keeps both (`decisions`, the observation shows the first: GAM-DEC-002), but
-`check_told`'s fold holds one open decision and asserts none is open at a `LevelUpOpened`
-(`views_move_as_the_events_say`, view.rs:1604; `cc 9bcf6a04135f79f23e5f8b21e9c3274cd361f4f9c985a0ddc6a950d390a76ee5`,
-reproduced on `master`'s code without T67b; not added to `proptest-regressions/tests/view.txt`).
-Teach the oracles a queue of the viewer's later level-ups (the first stays shown; its close shows
-the next, also one opened by an earlier command), check `play.rs`' oracles for the same, and add
-the seed. Random seeds meet it now and then in every lane's CI.
+**E09 T68a** (queued; `cross-lane`, the adventure lane's `h3-game` `state/day.rs`; decision 260):
+the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`; design §125).
 
-**E09 T68** (queued; `cross-lane`): the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`),
-the Pond (TWN-PND-001, the town state v5, the view; the replays re-recorded where it draws), the
-Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the adventure's towns' sea points, v32).
+**E09 T68b** (queued; `cross-lane`; decision 260): the Pond (TWN-PND-001, the town state v5, the view; the
+replays re-recorded where it draws; design §126).
+
+**E09 T68c** (queued; `cross-lane`; decision 260): the Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the
+adventure's towns' sea points, the adventure state v32; design §127).
 
 **E09 T69** (queued; `cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover
 (TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection; the

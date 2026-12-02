@@ -1,6 +1,6 @@
 # E27 M1 T2: the original's shell captures of shell/options.toml (h3shell.py run --record): per shot
 # `<id> <shot> t<ms> <digest>`, per clip `<id> <clip> clip <frames>@<first>-<last> <digest>`; numbers only.
-opt-first map t700 d1820c971b7db64e
+opt-first map t700 ea525622f6c4a0db
 opt-first dialog t800 7a0bc98c2f8ebdcd
 opt-first load-press t900 2cd81fab2560ae21
 opt-first load-left t1100 7a0bc98c2f8ebdcd
