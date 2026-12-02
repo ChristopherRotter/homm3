@@ -11,9 +11,8 @@ use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use super::view::Told;
 use super::{
-    buildings,
-    Draws, boat, guild, hire, holds_capitol, market, portal, recruit, rows, smith, transform,
-    university,
+    Draws, boat, buildings, guild, hire, holds_capitol, market, portal, recruit, rows, smith,
+    transform, university,
 };
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::{GameRuleset, GameState};

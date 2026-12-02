@@ -154,7 +154,11 @@ fn start_list(state: &AdventureState) -> Vec<HeroId> {
 }
 
 /// Red's town with `garrison` and red's visitor with `army` on its entrance.
-pub(in crate::town) fn at_town(rules: &Rules, garrison: Vec<ArmyStack>, army: Vec<ArmyStack>) -> AdventureState {
+pub(in crate::town) fn at_town(
+    rules: &Rules,
+    garrison: Vec<ArmyStack>,
+    army: Vec<ArmyStack>,
+) -> AdventureState {
     started(rules, &setup(rules, Some(0), garrison, (ENTRANCE, army))).unwrap()
 }
 

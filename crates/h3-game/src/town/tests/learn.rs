@@ -13,7 +13,7 @@ use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureCommand, AdventureEventKind, Pos};
+use h3_adventure::{AdventureCommand, AdventureEventKind, AdventurePack, Pos};
 use h3_content::{ContentPack, Ruleset, SpellId, StartingStackDef};
 use h3_contracts::{
     Army, ArmyStack, BattleOutcome, BattleResult, BattleSide, HeroId, PlayerId, TownId,
@@ -25,7 +25,7 @@ use h3_towns::{
 };
 
 use super::command::{BLUE, RED, T0, T1, end_turn, run};
-use super::{faction, rules_of, towns_setup};
+use super::{faction, towns_setup};
 use crate::tests::key;
 use crate::{
     GameCommand, GameEvent, GameRuleset, GameSetup, GameState, HeroArtifactsSetup,
@@ -51,6 +51,16 @@ pub(super) fn rules() -> GameRuleset {
 /// [`rules`] with the core pack changed by `edit` after its hero types' (E09 T49b: a core without
 /// a spell book).
 pub(super) fn rules_edited(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+    rules_with(edit, |_| {}, |_| {})
+}
+
+/// [`rules_edited`] with `more` buildings after the record's five and the adventure pack changed by
+/// `adventure` before it compiles (E09 T67a: the buildings a hero visits, the part's Stables).
+pub(super) fn rules_with(
+    edit: impl FnOnce(&mut ContentPack),
+    more: impl FnOnce(&mut Vec<BuildingDef>),
+    adventure: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
     let (mut core, mut towns) = super::guild::guild_packs();
     for ty in &mut core.heroes {
         ty.spell_book = true;
@@ -86,14 +96,16 @@ pub(super) fn rules_edited(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         building("tavern", Some(TAVERN_SLOT), roles(|r| r.tavern = true)),
         building("vortex", Some(VORTEX_SLOT), roles(|r| r.mana_vortex = true)),
     ]);
+    more(&mut towns.towns[0].buildings);
     towns.towns[0].tavern = vec![(key("t:knight"), 3), (key("t:cleric"), 2)];
     towns.params.as_mut().unwrap().guild_slots = [1; 5];
     edit(&mut core);
-    rules_of(
+    super::rules_edited(
         Ruleset::compile(&[core], "t:faithful").unwrap(),
         &towns,
         false,
         4,
+        adventure,
     )
 }
 

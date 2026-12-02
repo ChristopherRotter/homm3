@@ -33,9 +33,8 @@ impl AdventureState {
     /// town's garrison. The legal listing's test of an opening.
     pub fn takes_town_stables(&self, part: &AdventureRuleset, hero: HeroId) -> bool {
         (self.hero(hero).is_some() || self.garrisoned(hero).is_some())
-            && town_stables(part).is_some_and(|(ty, _)| {
-                self.visit_marks(hero).timed().binary_search(&ty).is_err()
-            })
+            && town_stables(part)
+                .is_some_and(|(ty, _)| self.visit_marks(hero).timed().binary_search(&ty).is_err())
     }
 
     /// A town's Stables to `hero` (TWN-STB-001; the town epic's design note §124; survey

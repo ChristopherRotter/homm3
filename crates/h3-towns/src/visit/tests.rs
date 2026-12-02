@@ -101,17 +101,30 @@ fn the_listing_s_offers_tell_the_standing_visit_buildings_where_a_hero_stands() 
     let (stables, once, over) = (at(&part, "stables"), at(&part, "once"), at(&part, "over"));
     let statics = TownStatic::default();
     let hero = sage(&core, false, 0, &[]);
-    let offers = |built: &[usize], heroes| guild_offers(&town(built), &statics, &part, &core, heroes);
+    let offers =
+        |built: &[usize], heroes| guild_offers(&town(built), &statics, &part, &core, heroes);
     let shown = |offers: GuildOffers<'_>| (offers.stables, offers.once);
     for heroes in [(Some(&hero), None), (None, Some(&hero))] {
         assert_eq!(shown(offers(&[stables, once], heroes)), (true, true));
         assert_eq!(shown(offers(&[stables], heroes)), (true, false));
         assert_eq!(shown(offers(&[once], heroes)), (false, true));
-        assert_eq!(shown(offers(&[stables, once, over], heroes)), (false, false));
+        assert_eq!(
+            shown(offers(&[stables, once, over], heroes)),
+            (false, false)
+        );
     }
     // No hero there: nothing asked.
-    assert_eq!(shown(offers(&[stables, once], (None, None))), (false, false));
+    assert_eq!(
+        shown(offers(&[stables, once], (None, None))),
+        (false, false)
+    );
     // A faction without a record.
-    let wild = guild_offers(&town_of(WILD, &[]), &statics, &part, &core, (Some(&hero), None));
+    let wild = guild_offers(
+        &town_of(WILD, &[]),
+        &statics,
+        &part,
+        &core,
+        (Some(&hero), None),
+    );
     assert_eq!(shown(wild), (false, false));
 }
