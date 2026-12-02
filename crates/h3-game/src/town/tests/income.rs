@@ -4,14 +4,15 @@
 //! resource; a neutral town pays nobody; a town captured today pays its new owner the next day,
 //! its old owner no more. (E09 T68a) On a week's first day each owned town with a Treasury pays its
 //! owner a tenth of the owner's gold before the income (TWN-TRS-001), the treasury saturating
-//! (`TWN-QUIRK-27`).
+//! (`TWN-QUIRK-27`). (E09 T68b) On a week's first day every town with a Mystic Pond draws its
+//! week, neutral ones too, and each owned one pays it in that day's income (TWN-PND-001).
 
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, Holds, MAX_GAIN, ObjectSetup, Pos, TileMask};
 use h3_content::ResourceId;
-use h3_contracts::{HeroId, PlayerId};
-use h3_towns::{BuildingDef, BuildingRoles, BuildingsSetup, SlotSet, TownFaction};
+use h3_contracts::{HeroId, PlayerId, TownId};
+use h3_towns::{BuildingDef, BuildingRoles, BuildingsSetup, PondDraw, SlotSet, Town, TownFaction};
 
 use super::{CAPITOL_SLOT, GRAIL_SLOT, SILO_SLOT, faction, towns_rules, towns_setup};
 use crate::{
@@ -199,21 +200,26 @@ const TREASURY_SLOT: u8 = 22;
 /// [`towns_rules`] with a Treasury of 10 percent (the original's) on map slot 22 in `t:town`'s
 /// record.
 fn treasury_rules() -> GameRuleset {
+    rules_with("treasury", TREASURY_SLOT, |roles| roles.treasury = Some(10))
+}
+
+/// [`towns_rules`] with a building `key` of the roles `change` makes on map slot `slot` in
+/// `t:town`'s record.
+fn rules_with(key: &str, slot: u8, change: impl FnOnce(&mut BuildingRoles)) -> GameRuleset {
+    let mut roles = BuildingRoles::default();
+    change(&mut roles);
     let mut pack = super::town_pack(false);
     pack.towns[0].buildings.push(BuildingDef {
-        key: "treasury".into(),
-        name: "Treasury".into(),
-        slot: Some(TREASURY_SLOT),
+        key: key.into(),
+        name: key.into(),
+        slot: Some(slot),
         original_id: None,
         supersedes: Vec::new(),
         forbidden_with: None,
         auto_with: Vec::new(),
         requires: Vec::new(),
         cost: Vec::new(),
-        roles: BuildingRoles {
-            treasury: Some(10),
-            ..BuildingRoles::default()
-        },
+        roles,
         war_machine: None,
     });
     super::rules_of(super::towns_core(false), &pack, false, 4)
@@ -294,4 +300,101 @@ fn a_neutral_town_s_treasury_pays_nobody() {
     gains_to(&rules, &mut game, 7);
     game.set_resource(RED, GOLD, 12_345);
     assert_eq!(gains(&end_day(&rules, &mut game)), [(RED, GOLD, 500)]);
+}
+
+/// The map slot of the Mystic Pond (the Rampart's 17).
+const POND_SLOT: u8 = 17;
+
+/// [`towns_rules`] with a Mystic Pond on map slot 17 in `t:town`'s record (the fixture's Pond draws
+/// 1 to 4 of its one resource, gold).
+fn pond_rules() -> GameRuleset {
+    rules_with("mystic_pond", POND_SLOT, |roles| roles.pond = true)
+}
+
+/// Each town's Mystic Pond's week (`h3_towns::Town::pond`), in `TownId` order.
+fn ponds(game: &GameState) -> Vec<Option<PondDraw>> {
+    let towns = game.towns();
+    (0..=u16::MAX)
+        .take(towns.len())
+        .map(|town| towns.get(TownId::new(town)).and_then(Town::pond))
+        .collect()
+}
+
+/// The amount of a town's Pond's week, which must be gold.
+fn gold_of(pond: Option<PondDraw>) -> u32 {
+    let pond = pond.unwrap();
+    assert_eq!(pond.resource, GOLD);
+    assert!((1..=4).contains(&pond.amount), "{pond:?}");
+    u32::from(pond.amount)
+}
+
+// covers: TWN-PND-001
+#[test]
+fn each_pond_pays_its_owner_its_week_s_draw_on_a_week_s_first_day() {
+    let rules = pond_rules();
+    let mut setup = towns_setup(&rules);
+    for town in &mut setup.towns {
+        town.buildings = custom(&[POND_SLOT]);
+    }
+    let mut game = GameState::new(&rules, &setup, 7).unwrap();
+    // The first week is empty: no draw at the new game (the original's `town_init`).
+    assert_eq!(ponds(&game), [None, None]);
+    for day in gains_to(&rules, &mut game, 7) {
+        assert_eq!(day, [(RED, GOLD, 500), (BLUE, GOLD, 500)]);
+    }
+    assert_eq!(ponds(&game), [None, None]);
+    // Day 8: each town's week drawn and paid in the day's income, with no visit, beside the
+    // hall's gold (batch TWN-7's TWN-7-5).
+    let week = gains(&end_day(&rules, &mut game));
+    let drawn = ponds(&game);
+    let [red, blue] = [gold_of(drawn[0]), gold_of(drawn[1])];
+    assert_eq!(week, [(RED, GOLD, 500 + red), (BLUE, GOLD, 500 + blue)]);
+    // The week stays drawn and unpaid through days 9 to 14.
+    for day in gains_to(&rules, &mut game, 14) {
+        assert_eq!(day, [(RED, GOLD, 500), (BLUE, GOLD, 500)]);
+        assert_eq!(ponds(&game), drawn);
+    }
+    // Day 15: a new week drawn and paid.
+    let week = gains(&end_day(&rules, &mut game));
+    let drawn = ponds(&game);
+    let [red, blue] = [gold_of(drawn[0]), gold_of(drawn[1])];
+    assert_eq!(week, [(RED, GOLD, 500 + red), (BLUE, GOLD, 500 + blue)]);
+}
+
+// covers: TWN-PND-001
+#[test]
+fn the_ponds_draw_from_the_towns_stream_in_town_order() {
+    let rules = pond_rules();
+    let mut setup = towns_setup(&rules);
+    setup.towns[1].buildings = custom(&[POND_SLOT]);
+    // The same seed, the same weeks; a game whose first town also has a Pond draws it first, so
+    // the second town's week is the stream's next draws.
+    let weeks = |setup: &GameSetup| {
+        let mut game = GameState::new(&rules, setup, 7).unwrap();
+        gains_to(&rules, &mut game, 8);
+        ponds(&game)
+    };
+    let alone = weeks(&setup);
+    assert_eq!(alone[0], None);
+    gold_of(alone[1]);
+    assert_eq!(weeks(&setup), alone);
+    let mut both = setup.clone();
+    both.towns[0].buildings = custom(&[POND_SLOT]);
+    let both = weeks(&both);
+    assert_eq!(
+        both[0], alone[1],
+        "the first town takes the stream's first draws"
+    );
+}
+
+// covers: TWN-PND-001
+#[test]
+fn a_neutral_town_s_pond_draws_its_week_and_pays_nobody() {
+    let rules = pond_rules();
+    let mut setup = neutral_town(&rules);
+    setup.towns[1].buildings = custom(&[POND_SLOT]);
+    let mut game = GameState::new(&rules, &setup, 7).unwrap().endless();
+    gains_to(&rules, &mut game, 7);
+    assert_eq!(gains(&end_day(&rules, &mut game)), [(RED, GOLD, 500)]);
+    gold_of(ponds(&game)[1]);
 }
