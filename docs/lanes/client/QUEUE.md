@@ -7,38 +7,42 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
 M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin calling play done
 2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
-CLT-Q177): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
+CLT-Q177; T1 cut in three at its start, decision 84, T1a done): the epic's M5 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T1, play's hooks and the shell's replay into play** (decisions 79, 80, 82). **Scope:**
-  play's API (`h3_map_client::play`, `cross-lane` in `h3-map-client` with the user's consent,
-  label `cross-lane`): the shell's trait handing play its dialogs as elements hosted over the
-  running map (the system options, Save's scenario screen), the settings in and their changes
-  out, an `End` for a scenario's end with its result (after play's boxes, the map client's), the
-  Random towns as drawn (for T3's restart), an entry for a loaded game (`save::Loaded`, the
-  humans as saved); the shell's recipes replayed on into play's headless loop at the recipe's
-  clock so that `h3shell.py drawn` lists the in-play shots; the comparisons measured (whole
-  frames where play's map is the original's, a recorded mask per shot elsewhere). **Acceptance:**
-  the API tested headless; `drawn` lists the `options` group's `map` and dialog shots, as recorded
-  or masked with each mask recorded; the inboxes' entries for E27 M5 (the end facts of E10 T4,
-  the hand-over of E10 T6a, the map-client lane's T6c and T6d notes) read and placed; the map-client lane told.
-  **Depends on:** nothing. **Status:** ready (its cut offered at its start, decision 83: the API
-  first and the replay into play second, or whole).
+- **M5 T1b, the hosted dialogs' trait** (decisions 79, 84; T1 cut in three by the user, T1a
+  done 2026-12-01). **Scope:** play's API (`h3_map_client::play`, `cross-lane` in `h3-map-client`
+  with the user's consent, label `cross-lane`): the shell's trait handing play its dialogs as
+  elements hosted over the running map (the system options, Save's scenario screen), the System
+  Options button and its hotkey handing them the frame and the input, their outcome back (play's
+  `End`, a save asked); the settings in and their changes out; a stub element until T2.
+  **Acceptance:** the trait tested headless and in the window under Xvfb (the stub element opened
+  and closed over the map); the map-client lane told. **Depends on:** nothing. **Status:** ready.
+- **M5 T1c, the shell's replay into play** (decision 84). **Scope:** the shell's recipes replayed
+  on into play's headless loop at the recipe's clock so that `h3shell.py drawn` lists the in-play
+  shots; the comparisons measured (whole frames where play's map is the original's, a recorded
+  mask per shot elsewhere). **Acceptance:** `drawn` lists the `options` group's `map` and dialog
+  shots, as recorded or masked with each mask recorded; the inbox's map-client notes (E24 M5 T6c,
+  T6d) read and placed; the map-client lane told. **Depends on:** T1b. **Status:** waiting (T1b).
 - **M5 T2, the system options dialog** (§4.1, §4.2, §4.5, §4.7; CLT-Q102). **Acceptance:** exact
   against `opt-first`, `opt-rows`, `opt-bars`; the settings in `settings.toml`, handed to play.
-  **Depends on:** T1. **Status:** waiting (T1).
-- **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98). **Acceptance:**
-  exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; play's provisional
-  `End::Restart` replaced. **Depends on:** T2. **Status:** waiting (T2).
+  **Depends on:** T1c. **Status:** waiting (T1c).
+- **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
+  **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
+  dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
+  **Depends on:** T2. **Status:** waiting (T2).
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
   `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
-- **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a)). **Acceptance:**
+- **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
+  `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
   exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
-  change the humans. **Depends on:** T4 (and T1's entry). **Status:** waiting (T4).
-- **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81). **Acceptance:**
+  change the humans. **Depends on:** T4. **Status:** waiting (T4).
+- **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81; play's
+  `End::Over` with the result since T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`,
+  2026-12-01). **Acceptance:**
   exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`,
   `end-week`, `end-lost-week`, `end-lost-skip`; the score `CLT-STUB-16` until E10 increment 2.
   **Depends on:** T5. **Status:** waiting (T5).
@@ -48,16 +52,6 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
-- 2026-12-01 (the adventure lane, E10 T6a, `adventure/e10-t6`; **for E27 M5; nothing breaks in
-  the clients' workspace**): protocol v94 (v93 at first; the battle lane took it) adds the host's hand-over (GAM-END-008):
-  `GameEvent::PlayerHandedOver { player }` (public; your chat line GENRLTXT 470 with the player's
-  name, as the original's dropped seat), `GameReject::NotHuman { player }`,
-  `SystemCommand::HandOver { player }` (the host's alone); a handed-over colour is a computer's
-  from then (`Player::human` false); the last human handed over ends the game (`GameOver`,
-  `NoHumanLeft`). Your matches have wildcard arms; no line changed. One line of yours did change
-  (E10 T6b's env terminal, after #1290): `h3-client`'s `save/tests.rs` records its duel with
-  `RecordOptions { endless: true, .. }`, as the env's games were before T6 (the duel's players hold
-  no town); the loader already rebuilds a replay's game endless when it was (`Replay::new_game`).
 - 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
   `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
   chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
@@ -86,18 +80,6 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   battles (`Fight::Here`) unchanged. The question cannot come in a game's battle until
   `ADV-STUB-9` (the game's retreat facts) is lifted.
 
-- 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`; **for E27 M5, the end screens**): the
-  engine tells the end (protocol v92): `PlayerDefeated { player, why }` (public; your boxes GENRLTXT
-  96 or 6, 8 or 9: A-56, `ADV-QUIRK-60`, in practice 9 with its own name), `LastTownLost { player }`
-  (to it; GENRLTXT 7 only when it is the one acting: A-55, `ADV-QUIRK-59`), `DaysLeft { player, days }`
-  (to it at each turn start with days counting; ArrayTxt 128, 129 at 1), `GameOver { result }`
-  (public; GENRLTXT 660 to a winning human), `GameReject::{Defeated, GameOver}`, the observation's
-  `Player::{human, defeated: { day, why }}`, `days_without_town` (the viewer's), `result: { winner
-  (a team), why: Conquest | NoHumanLeft }`. Your `h3-view` record test sets the two new fields to
-  none. **In your paths (`cross-lane`):** `h3-battle-client`'s `save.rs` `replayed` builds the
-  replay's game by `Replay::new_game` (the adventure replay format v32 records the fixtures' switch,
-  `endless`, E10 decision 26: the env's games are endless until E10 T6, so the save tests' recorded
-  games are), one line; its save tests pass. CLT-STUB-9 and -10 stay E10 increment 3's.
 - 2026-12-01 (the map-client lane, E24 M5 T6c; **for your review; nothing breaks in the
   workspace**): `CLT-STUB-5` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6c`; E24
   design §5.35). In `h3-battle-client`: `GameSeat::both` and `receive_other` (one seat over both

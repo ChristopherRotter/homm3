@@ -76,8 +76,8 @@ use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::game_seat::{GameSeat, ToHost};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
-use h3_game::GameRuleset;
 use h3_game::Viewer;
+use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
 use h3_map_view::engine::{self, GameRecord, Live};
 use h3_protocol::codec;
@@ -85,11 +85,11 @@ use h3_protocol::map::game::manifest;
 use h3_protocol::map::game::observe;
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameOptions, GameOutbound, GameSession, Spectators,
+    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
     Decision, GameAnswer, GameClock, GameCommand, GameEvent, GameObservation, GameQuery,
-    GameRecordHeader, GameReject, MapIdentity,
+    GameRecordHeader, GameReject, GameResult, MapIdentity,
 };
 use h3_protocol::wire::{Command, ServerMessage, Side, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -342,11 +342,18 @@ impl std::fmt::Debug for HotSeat<'_> {
 impl<'r> HotSeat<'r> {
     /// `game` started under `rules` (`GameSession::start`: every seat the host's, the whole game
     /// one record, the turn's duration its clock), the map named by its bytes' hash, each human's
-    /// seat its colour's name; the computers' turns ended until a human's runs.
+    /// seat its colour's name; the computers' turns ended until a human's runs. A loaded game
+    /// (E27 M5 T1a, decision 82: [`Game::played`] not empty) is restored instead
+    /// (`GameSession::restore`: the game built as `start` builds it, its commands re-run through
+    /// the engine, each as its actor's, then every player told the restored game afresh, its
+    /// record beginning there), its humans the setup's (the save's). *Provisional* (T1a, an agent
+    /// decision): a timed game's turn starts its whole time again at the load (the journal's
+    /// elapsed time is not saved).
     ///
     /// # Errors
     /// The map file does not read; the turn's duration is none; the engine starts no game of the
-    /// setup; no player is human; a frame does not read or fold; a computer may not end its turn.
+    /// setup, or rejects a command played already (or the re-run differs); no player is human; a
+    /// frame does not read or fold; a computer may not end its turn.
     pub fn start(game: &Game, rules: &'r GameRuleset) -> Result<Self, String> {
         let file = &game.map;
         let failed = |e: &dyn std::fmt::Display| format!("{}: {e}", file.display());
@@ -383,15 +390,18 @@ impl<'r> HotSeat<'r> {
             seats.push(Seat::new(player, setup.colour, setup.human, name));
         }
         let mut out = Vec::new();
-        let session = GameSession::start(
-            rules,
-            &game.setup,
-            game.seed,
-            manifest(rules, identity),
-            options,
-            &mut out,
-        )
-        .map_err(|e| failed(&format_args!("the game does not start: {e}")))?;
+        let manifest = manifest(rules, identity);
+        let session = if game.played.is_empty() {
+            GameSession::start(rules, &game.setup, game.seed, manifest, options, &mut out)
+                .map_err(|e| failed(&format_args!("the game does not start: {e}")))?
+        } else {
+            let entries: Vec<GameEntry> = (game.played.iter().cloned())
+                .map(|(actor, command)| GameEntry::Command(actor, command))
+                .collect();
+            let (setup, seed) = (&game.setup, game.seed);
+            GameSession::restore(rules, setup, seed, manifest, options, &entries, &mut out)
+                .map_err(|e| failed(&format_args!("the loaded game does not restore: {e:?}")))?
+        };
         let mut hot = Self {
             session,
             rules,
@@ -411,6 +421,30 @@ impl<'r> HotSeat<'r> {
     #[must_use]
     pub fn seats(&self) -> &[Seat] {
         &self.seats
+    }
+
+    /// The game's result once it is over (E27 M5 T1a; GAM-END-007), as the engine told every
+    /// player (`GameEvent::GameOver`, folded into each seat's view); none while it runs.
+    #[must_use]
+    pub fn result(&self) -> Option<GameResult> {
+        self.seats
+            .iter()
+            .find_map(|s| s.view.as_ref().and_then(|v| v.result))
+    }
+
+    /// Each player's start as the game `game` (the game this host started) drew it (E27 M5 T1a,
+    /// [`crate::play::drawn`]): the restart's, and a save's table from play (E27 M5 T4).
+    #[must_use]
+    pub fn drawn(&self, game: &Game) -> Vec<crate::play::DrawnStart> {
+        crate::play::drawn(&game.setup, self.session.state())
+    }
+
+    /// The setup to begin `game` (the game this host started) again from (E27 M5 T1a; CLT-Q97
+    /// (a), CLT-Q178 (a)): its setup with each player's Random town and drawn starting hero fixed
+    /// as the engine drew them ([`crate::play::restarted`] over [`HotSeat::drawn`]).
+    #[must_use]
+    pub fn restarted(&self, game: &Game) -> GameSetup {
+        crate::play::restarted(&game.setup, &self.drawn(game), self.rules)
     }
 
     /// `player`'s seat, if it is a player of the game.
@@ -1021,6 +1055,8 @@ pub(crate) mod tests {
     use h3_protocol::wire::Command;
     use h3_protocol::wire::game::{AdventureCommand, Pos as WirePos};
 
+    use h3_protocol::wire::game::EndReason;
+
     use super::*;
     use crate::play::begin;
     use crate::play::tests::{MapFile, PEASANTS, TWO, peasants};
@@ -1170,6 +1206,8 @@ pub(crate) mod tests {
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let names: Vec<_> = hot.seats().iter().map(|s| s.name.as_deref()).collect();
         assert_eq!(names, [Some("Ann"), Some("Bo")]);
+        // E27 M5 T1a: no result while the game runs.
+        assert_eq!(hot.result(), None);
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
         assert_eq!(hot.turn(), Some(red));
         assert!(hot.seat(red).unwrap().legal.is_some());
@@ -1188,6 +1226,64 @@ pub(crate) mod tests {
         assert_eq!(hot.seat(PlayerId::new(2)), None);
         // No clock runs: none is told, none to read.
         assert_eq!((hot.deadline(), hot.seat(red).unwrap().clock), (None, None));
+    }
+
+    #[test]
+    fn a_loaded_game_is_restored_from_its_commands_and_played_on() {
+        // E27 M5 T1a (decision 82): a game whose commands were played already (a save's) is
+        // restored by re-running them: the same state, the same human in turn, each view the
+        // engine's, every seat's record beginning at the load; then played on, its replay the
+        // whole game's. A command the engine rejects is the restore's refusal.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("loaded", TWO);
+        let mut game = begin(&file.0, None, (6, UNLIMITED), &rules).unwrap();
+        game.names[1] = Some("Bo".into());
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        assert_eq!(
+            hot.play(walk(ours, vec![WirePos { x: at.x + 1, ..at }]))
+                .unwrap(),
+            None
+        );
+        for _ in 0..3 {
+            hot.end_turn().unwrap();
+        }
+        assert_eq!(hot.turn(), Some(blue));
+        let saved = hot.replay(&game).unwrap();
+        assert_eq!(saved.commands.len(), 4);
+        let loaded = Game {
+            played: saved.commands.clone(),
+            ..game.clone()
+        };
+        let mut again = HotSeat::start(&loaded, &rules).unwrap();
+        assert_eq!(again.state().state_hash(), hot.state().state_hash());
+        assert_eq!(again.turn(), Some(blue));
+        assert_eq!(again.seat(blue).unwrap().name.as_deref(), Some("Bo"));
+        views_are_the_engine_s(&again, &rules);
+        for seat in again.seats() {
+            // Each record begins at the load: its snapshot the restored game's, numbered from 1.
+            assert!(seat.told() < hot.seat(seat.player).unwrap().told());
+            let record = again.record(seat.player).unwrap();
+            assert!(record.contains("GameSnapshot"), "{record}");
+        }
+        // Played on: Blue's End Turn, then Red's turn on day 3 in both games.
+        assert_eq!(again.end_turn().unwrap(), Some(red));
+        assert_eq!(hot.end_turn().unwrap(), Some(red));
+        assert_eq!(again.state().state_hash(), hot.state().state_hash());
+        let whole = again.replay(&loaded).unwrap();
+        assert_eq!(whole.commands, hot.replay(&game).unwrap().commands);
+        assert_eq!(whole.commands[..4], saved.commands[..]);
+        // A command the engine rejects: Blue's End Turn in Red's first turn.
+        let refused = Game {
+            played: vec![(h3_game::Actor::Player(blue), h3_game::GameCommand::EndTurn)],
+            ..game
+        };
+        let e = HotSeat::start(&refused, &rules).unwrap_err();
+        assert!(
+            e.contains("the loaded game does not restore: Rejected { at: 0"),
+            "{e}"
+        );
     }
 
     #[test]
@@ -1665,10 +1761,26 @@ pub(crate) mod tests {
         };
         assert_eq!(shown(red), shown(blue));
         assert_eq!(shown(red).iter().filter(|&&s| s).count(), 1);
+        let red_won = shown(red)[0];
         // E10 T4 (GAM-END-001, -004): the loser, left without a hero or a town on the duel map,
         // is out at the battle's check and the winner's team has won: no turn runs on.
         assert_eq!(hot.returned(), None);
         assert_eq!((hot.fighting(), hot.battle().is_some()), (None, false));
+        // E27 M5 T1a (decision 80): the game over, its result as every view was told it; play
+        // ends with it.
+        let result = hot.result().unwrap();
+        assert_eq!(result.why, EndReason::Conquest);
+        // The winner's team the side whose hero is left (each colour its own team).
+        assert_eq!(result.winner, Some(if red_won { 0 } else { 1 }));
+        for seat in hot.seats() {
+            assert_eq!(seat.view.as_ref().unwrap().result, Some(result));
+        }
+        let (line, end) = crate::play::without_turn(&hot);
+        assert_eq!(end, crate::play::End::Over(result));
+        assert!(
+            line.starts_with("the game is over (") && line.ends_with("): play ends"),
+            "{line}"
+        );
     }
 
     /// E24 M5 T6e1's maps (design §5.37): Red's hero on (5, 5) with 150 Marksmen, a second hero of

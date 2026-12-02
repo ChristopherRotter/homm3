@@ -184,7 +184,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-13"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
-# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) has its game loaded by the engine and kept (h3-client's save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: play takes no loaded game yet (a game begun from the scenario screen is played since E27's \"Begin calls play\", 2026-12-01). Lifted when play takes a loaded game (its entry for save::Loaded, and the engine's step that sets a loaded game's humans: E27 M5's prerequisites)"
+# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) has its game loaded by the engine and kept (h3-client's save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: Load Game does not hand play the loaded game yet (a game begun from the scenario screen is played since E27's \"Begin calls play\", 2026-12-01; play's entry for a loaded game is built since E27 M5 T1a: save::Loaded::for_play, play's Game::played). Narrowed at E27 M5 T5 (the load played, its humans as saved) to a load whose names change the humans; lifted with the engine's step that sets a loaded game's humans (the adventure lane's inbox)"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
