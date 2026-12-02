@@ -30,12 +30,15 @@
 //! (`armies::run`, `armies::arrange`, CPU-ARM-006, -007). Since T3b the defence folds of the
 //! turn's start and middle (`defence`, CPU-TWN-006: a threatened town's recruits as a run, the
 //! enemies' searches shared with the threat fold) and the join without room (`armies::join`,
-//! CPU-ARM-008: an open army dialog answered as the original's plan).
+//! CPU-ARM-008: an open army dialog answered as the original's plan). Since T3c the middle's
+//! builds (`build`, CPU-TWN-007 to -011: the excluded creatures, the buildings' values and
+//! scores, the day's build paid with trades as an errand, the computer-only team's two-day mark).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
 mod armies;
 mod artifacts;
+mod build;
 mod defence;
 mod errand;
 mod fight;
@@ -69,8 +72,9 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// store commands and do not change with it. v1 (E31 T2a): the turn's frame, each hero done at
 /// once, the garrison steps, the open decisions' default answers; v2 (T2j): the heroes walk to
 /// their destinations; v3 (T3b): the defence recruits of the start and the middle, the middle's
-/// threat fold, the join without room.
-pub const POLICY_VERSION: u32 = 3;
+/// threat fold, the join without room; v4 (T3c): the middle's builds, the demand's Grail building
+/// and the original's buildable-now set, the second day of a computer-only team's mark.
+pub const POLICY_VERSION: u32 = 4;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

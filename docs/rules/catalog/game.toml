@@ -1847,7 +1847,7 @@ id       = "GAM-VIC-001"
 title    = "The scenario's victory and loss come from the map, their objects resolved"
 context  = "game"
 status   = "implemented"
-summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal, from E10 T10a2). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). The settling (the standard flag, the drops, the victory artifact out of the draws, the hero's record) is E10 T10a2's. E10 T10a1 (`h3_map::import` `conditions.rs`, map import v32; `h3_game::conditions::check`)."
+summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). A hero is named by its `HeroId` (its index among the setup's heroes: the record the build places or draws, which a defeat and a re-hire keep, the original's \"by type\"). **The build settles them** once the heroes are placed and drawn, on the towns' owners as built, and the state keeps them (`GameState::victory`, `loss`; game state hash v44): after the standard flag's rewrite (GAM-VIC-002), each drop to the standard one in the original's order: goal 5 when its tile names no placed hero or the hero's owner's team holds a human (`ADV-QUIRK-63`: the original compares a human's team with the owner's colour number; fixed); goal 7 when its tile names no monster; goal 6 when its town's owner's team holds a human; loss 1 when its tile names no placed hero, when two or more teams hold a human (D-89, the original's; VCMI keeps it per human) or when the hero's owner's team holds none; loss 0 when two or more teams hold a human, when the town is unowned or when its owner's team holds none. A team holds a human when one of its players is human. The shipped maps (every colour a human may play human): no drop fires (h3-map's original-data census). E10 T10a1 (`h3_map::import` `conditions.rs`, map import v32; `h3_game::conditions::check`), T10a2 (`Conditions::settle`)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1867,3 +1867,51 @@ numeric  = "integer"
   url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
   retrieved  = "2026-12-02"
   confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 39 (A-59 fixed, ADV-QUIRK-63; D-89 the original's); E10-design.md sections 23 and 24 (as built by T10a2: the hero by its HeroId)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-002"
+title    = "The build rewrites a special victory's standard flag for goals 0, 4, 5 and 10"
+context  = "game"
+status   = "implemented"
+summary  = "When the game is built, before the drops (GAM-VIC-001), the special victory's \"standard also\" flag is rewritten as the original's start does: goal 5 (defeat a hero) always sets it; goals 0 (an artifact), 4 (the Grail) and 10 (a transport) clear it when the game has one player and set it otherwise, whatever the map's flag; the other goals keep the map's. A goal 7 dropped for want of its monster leaves the standard victory alone. Not built: the original's branch for a campaign, which decides goals 0, 4 and 10 by the campaign's and the scenario's ids (E20). The shipped maps: goal 5's five maps gain the flag (28 special victories with it, the map's 23 before); no map plays goal 0, 4 or 10 with one player (h3-map's original-data census). E10 T10a2 (`h3_game::conditions::Conditions::settle`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.2; docs/exe/map.toml): victory_standard_set 0x4BF780, both calls: goals 0, 4 and 10 count the colours in the game (+0x1F636) and clear the standard flag (+0x1F89D) for one, else a campaign (0x69774C) decides by its ids, else set it (0x4BF862); goal 5 sets it (0x4BF86E)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "lib/mapping/MapFormatH3M.cpp readVictoryLossConditions: the standard flag as the file's for every goal, none cleared for one player (survey E10-conditions.md section 6, D-87; the original's taken)"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/mapping/MapFormatH3M.cpp"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10 decision 39 (D-87 the original's); E10-design.md section 24 (as built by T10a2: goals 0, 4 and 10 set the flag with two or more players, as the code)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-016"
+title    = "No random draw of the build gives the victory's artifact"
+context  = "game"
+status   = "implemented"
+summary  = "The artifact a special victory of goal 0 (acquire it) or 10 (carry it to a town) names joins the scenario's banned artifacts for the random draws when the game is built, whatever the setup's list (GAM-SET-003): no random artifact, chest, find, bank or Black Market of the build gives it, and the Artifact Merchants' later draws go on from those marks (ADV-OBJ-006, TWN-STK-001), so the artifact on the map is the map's own placing. The shipped maps: none of the six maps with such a goal draws its artifact (h3-map's original-data census). E10 T10a2 (`GameSetup`'s adventure setup, `h3_game::conditions::victory_artifact`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.2; docs/exe/map.toml): hero_pool_init 0x4C4E30, called by new_game_bans 0x4C24A5 after the header, marks the artifact of victory codes 0 and 10 (+0x1F8A0) in the banned table (+0x4E2B4, 0x4C4EF4); artifacts_given_init 0x4C0AA0, called later by new_game_heroes, copies the banned table into the given marks the random draws skip"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md section 24 point 3 (T8b; built by T10a2)"
+  confidence = "high"

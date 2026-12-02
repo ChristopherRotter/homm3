@@ -2294,3 +2294,85 @@ prerequisites:
 - **Checked:** `drawn --group options,scenario,advanced,end`: every recipe as recorded but the
   one line recorded again (`opt-first map`).
 - **Next:** T2, play's start first (decisions 89, 90), then the system options dialog.
+
+## M5 T2a — play's start (2026-12-02)
+
+- **The task:** M5 T2's first part, cut at its start by the user in two (decision 91): T2a play's
+  start (`cross-lane` in `h3-map-client`, decisions 89, 90), T2b the system options dialog. The
+  PC's 64 files staged first (sums checked against the PC's `sha256sum`).
+- **Measured under Wine** (scratch recipes, not committed: Begin on Arrogance, then the frames;
+  `scr-fine` by the millisecond, `scr-start` by 10 ms with the map's animation after the first
+  box, `scr-until`): Begin's release at 200; at 400 the map's first draw with each channel shifted
+  down 2 bits, at 450 by 1, at 500 the map whole and the day-1 box in one frame (`until:adventure`
+  matches at 500); no cursor in the fade, at 500 the cursor at Begin's click. The fade's picture
+  is the shifted whole but for Move Hero, whose horseman it shows (the original's first draw
+  before the start's selection sets its state; blank at 500): the same oddity as under a hot
+  seat's first cover (decision 90, the map-client lane's), told to it. **The redraws' grid** runs
+  from the first box's close, not from Begin's time: the box closed at 800, the redraws at 1 160,
+  1 340, … (980 before the clip); T1c2's 740, 920 were its close at 560. Play passes the box over
+  (`MCL-STUB-8`), so its grid runs from its own start; decision 89's reading corrected, no grid
+  built.
+- **Built** (`cross-lane` in `h3-map-client`; `h3-sdl` common, additive; `h3-client` the lane's):
+  `h3_sdl::Window::pointer` (the last point a wait gave, a move's or a button's; none before any
+  and once it left; a headless window's script's start before any, `Script::pointer`, provided
+  method); `h3_client::replay_play`'s `Steps` gives the recipe's pointer where the shell's replay
+  left it. In play's window: each view's start pointer and mouse the lent window's
+  (`host_mouse`, clamped to the frame; none known the park, as before); `window::fade_in` for
+  `Options::fade_in` (set by `play::play`, kept by `played` for the first view of a game with one
+  human: a hot seat shows its cover at the black): the timeline's first draw shown through
+  `timeline::Switch`'s map fade (shift 2, then 1, 50 ms apart, no cursor), the window's events
+  meanwhile kept for the loop's first turn (a close ends the fade), the map's clock started at its
+  end. `h3-map-view play`'s own window does not fade (no host's black). The shell's music starts
+  with the map's clock, 100 ms after the original's (*provisional*, inaudible in the comparisons:
+  no sound run plays in play). The dialog's stub notes say T2b.
+- **Compared:** `drawn` of the scratch recipes against the Wine frames: the fade's two frames the
+  original's outside `opt-first`'s masks but Move Hero (470 pixels in (681, 261) to (709, 291));
+  the whole map at 500 the original's outside the box and its cursor (the box's default arrow);
+  the animation every 100 ms over 2 s the original's outside the masks. `drawn --group
+  options,scenario,advanced,end`: 72 recipes, 449 shots exact (one more), as recorded but
+  `opt-first`'s `map` (exact at t700, recorded) and `end-score-press`'s `turn` and `message`
+  (recorded again: the cursor at Begin's click; `turn` now differs from the original only in Move
+  Hero, 494 pixels; `message` the cover's wait, decision 90's).
+- **Next:** T2b, the system options dialog.
+
+## M5 T2b1 — the system options dialog drawn (2026-12-02)
+
+- **The task:** M5 T2b, cut at its start by the user in two (decision 92): T2b1 the dialog drawn
+  against `opt-rows` and `opt-bars`, T2b2 the presses, the popups, `opt-first` and another
+  colour. The PC's 64 files staged first (sums checked against the PC's `sha256sum`).
+- **Built** (the lane's): `h3_view::shell::system` (the layout's `[system_options]`: the
+  background in the viewer's colours, the six buttons, the 20 bars, the speeds', scroll speeds'
+  and qualities' buttons, the six boxes, 13 texts; `Open`: the fill from the settings, each row's
+  chosen button disabled; the shared input's presses, releases and keys; the clicks as
+  `system_options_proc`'s, Return and Save closing, Load, Main Menu, Quit and Restart asking;
+  the no-sound box in the original's profile without the audio device; `Settings` read and
+  written: the volumes and the spell book's animation `[battle]`'s, the rest a `[system]` table,
+  Autosave among them; Blackout Computer written as Computer Walk Speed 5 says), the shell's
+  key table's `Command::System` (L, S, R, M, Q, Escape), the catalogue's `shell.system.*`
+  (GENRLTXT 569 to 578, 21, 395, 396, 151). `h3_client::in_play`: the dialog hosted over play,
+  the box over it (the no-sound box; the stub's notice for the four that ask, `CLT-STUB-18`),
+  the settings read again from the file as it opens and written at its close after a change;
+  the shell's `--settings` (else `settings.toml` here in a window). The battle window's writes
+  keep the file's other tables (`options::Settings::write_over`). The replay: the settings
+  file's, the pokes made the host's as a dialog opens, the stub's flag the host's.
+  `h3shell.py drawn` writes the recipe's registry (setup.sh's, the harness's, the recipe's; the
+  effects 0 unless a sound recipe) as the viewer's settings file.
+- **Found under Wine and built `cross-lane`** (CLT-Q182 (b), decision 93): over the dialog the
+  original shows the adventure cursor's arrow (`mouse_set_cursor(0, 1)` at 0x41AC38, frame 0 of
+  `cradvntr.def`; the design's "(0, 0)" was a slip), the default cursor's under its no-sound box
+  (the box's own, its close puts the dialog's back); play's host drew the default cursor's
+  (`dialogs::arrow`, now by `Dialog::boxed`, a provided method). At the close the original's
+  screen is drawn whole: the status bar's hint gone ("Adventure Options" from the hover before),
+  the arrow at the mouse's point at once; play kept the hint and moved the cursor 100 to 200 ms
+  later (the mouse given again at its next pass). Now play tells the timeline the close's
+  millisecond and point (`Hosted::closes`, `Loop::close_dialog(t, closing)`, `Replay` running
+  again from it) and the loop's run at it draws the lists (the hint hidden in the original's
+  profile) with the adventure arrow at the point (`Loop::dialog_gone`).
+- **Recorded again under Wine:** `opt-rows` and `opt-bars` with the masks of `opt-first`'s `map`,
+  cut at the dialog's edge while it shows (seven boxes; all twelve once it closed): both runs the
+  same, 58 lines changed (the masks).
+- **Compared:** `drawn --only opt-rows,opt-bars`: 58 of 58 exact. `drawn --group
+  options,scenario,advanced,end`: 72 recipes, 507 shots exact (449 before); `opt-first` draws on
+  past its map (74 new lines, not exact: its dialog's shots are T2b2's), `opt-questions` to its
+  first question (the stub's notice); the options group recorded in `drawn.txt`.
+- **Next:** T2b2.

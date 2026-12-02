@@ -1,11 +1,28 @@
 //! The shell's dialogs in play (E27 M5 T1b, decision 79): the shell's side of play's trait
 //! (`h3_map_client::play::Dialogs`), its dialogs hosted by play over the running map.
 //!
-//! Until M5 T2 builds the system options and T4 Save's screen, each is the client's notice in
-//! its own words (`shell.stub.system-options`, `shell.stub.save`; a box of style 1 in the viewing
-//! player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and play goes on. The
-//! settings are the shell's, handed to play as they stand and read back after it (none changes
-//! yet: T2 writes them in the client's `settings.toml`).
+//! - **The system options** (E27 M5 T2b1, decision 92; `h3_view::shell::system`): the dialog
+//!   in the viewing player's colours, its items, its keys (the shell's key table's
+//!   `Context::SystemOptions`), the no-sound box over it (GENRLTXT 151, the original's profile).
+//!   It opens with the settings file's settings when there is one (read again: a battle in play
+//!   writes the combat options' volumes there, one set of the registry's values), else the
+//!   host's. Return (its key Escape) and Save close it; the settings it changed are the host's
+//!   then (handed to play: [`Dialogs::settings`]) and written to the settings file when there is
+//!   one (`h3_view::shell::system::Settings::write`, beside the combat options'). Load, Main Menu,
+//!   Quit and Restart show the client's notice over it until M5 T3 builds their questions and
+//!   ends (`shell.stub.system-options`, `CLT-STUB-18`).
+//! - **Save's scenario screen** is the client's notice until M5 T4 (`shell.stub.save`, a box of
+//!   style 1 in the viewing player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and
+//!   play goes on.
+//!
+//! *Provisional* (the agent's, M5's review list): the press samples are not heard over play (its
+//! dialogs' trait has no sound: M5 T2b2 with the presses); the right press opens no help popup yet
+//! (T2b2); a failed write of the settings file is told on standard error and play goes on.
+
+use std::cell::Cell;
+use std::fs;
+use std::path::Path;
+use std::rc::Rc;
 
 use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings};
 use h3_render::Bugs;
@@ -15,81 +32,154 @@ use h3_ui::keys::Keys;
 use h3_view::batch::Batch;
 use h3_view::message::{self, MessageLayout, Open, Outcome, Style};
 use h3_view::shell::keys::{self as shell_keys, Command, Context};
+use h3_view::shell::system::{self, SystemLayout};
+
+/// The words of the dialogs in play: the system options' and the stub's notice over them
+/// (`CLT-STUB-18`), Save's notice (`CLT-STUB-17`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Words {
+    pub system: system::Texts,
+    pub system_stub: String,
+    pub save: String,
+}
 
 /// What the shell's dialogs in play are made from: the box's layout and fonts, the assets, the
-/// players' palette, the texts (the system options', Save's), the key table, the drawing.
+/// players' palette, the system options' layout, the words, the key table, the drawing, the
+/// audio device.
 pub(crate) struct InPlay<'d> {
     layout: &'d MessageLayout,
     batch: &'d Batch,
     players: &'d str,
-    texts: [&'d str; 2],
+    system: &'d SystemLayout,
+    words: &'d Words,
     keys: &'d Keys<Command>,
     bugs: Bugs,
+    /// The client's audio device opened (lent to play): a bar is never refused then.
+    audio: bool,
+    /// The settings file the system options read as they open and write at their close after a
+    /// change (none: the settings stay the host's: a replay's).
+    file: Option<&'d Path>,
     /// The settings as the shell holds them.
-    pub settings: Settings,
+    pub settings: system::Settings,
+    /// A stub's notice shows (`CLT-STUB-17`, `CLT-STUB-18`): the replay stops under it.
+    pub stub: Rc<Cell<bool>>,
 }
 
 impl<'d> InPlay<'d> {
     /// The dialogs drawn with `batch`'s assets in `players`' colours, the box laid out as
-    /// `layout` says, their texts `texts` (the system options', Save's), their keys `keys`'s, in
-    /// the profile `bugs`; the settings `settings`.
-    pub(crate) const fn new(
+    /// `layout` says and the system options as `system` does, their words `words`, their keys
+    /// `keys`'s, in the profile `bugs`, `audio` the audio device opened; the settings `settings`,
+    /// written to `file` when there is one.
+    pub(crate) fn new(
         (layout, batch, players): (&'d MessageLayout, &'d Batch, &'d str),
-        texts: [&'d str; 2],
-        keys: &'d Keys<Command>,
-        bugs: Bugs,
-        settings: Settings,
+        (system, words): (&'d SystemLayout, &'d Words),
+        (keys, bugs, audio): (&'d Keys<Command>, Bugs, bool),
+        settings: system::Settings,
+        file: Option<&'d Path>,
     ) -> Self {
         Self {
             layout,
             batch,
             players,
-            texts,
+            system,
+            words,
             keys,
             bugs,
+            audio,
+            file,
             settings,
+            stub: Rc::default(),
         }
     }
 
-    /// The notice of text `text` framed in `colour`'s colours.
+    /// The box of text `text` framed in `colour`'s colours.
     ///
     /// # Errors
     /// The box's fonts are not loaded.
-    fn notice(&self, text: &str, colour: u8) -> Result<Notice<'d>, String> {
-        let font = |name: &str| {
-            self.batch
-                .font(name)
-                .ok_or_else(|| format!("{name}: not loaded"))
-        };
-        let fonts = (font(&self.layout.font)?, font(&self.layout.caption_font)?);
-        // stub: CLT-STUB-17 (the system options and Save's screen in play a notice until M5 T2, T4)
-        let laid = message::layout(
-            self.layout,
-            fonts,
-            text,
-            Style::Ok,
-            None,
-            (colour, self.bugs),
-        );
-        Ok(Notice {
-            open: Open::new(laid),
-            batch: self.batch,
-            players: self.players,
-            keys: self.keys,
-            bugs: self.bugs,
-            changed: true,
-            closed: false,
-        })
+    fn message(&self, text: &str, colour: u8) -> Result<Open, String> {
+        laid(self.layout, self.batch, text, (colour, self.bugs))
+    }
+}
+
+/// The box of `text` (style 1) laid out as `layout` says with `batch`'s fonts in `colour`'s
+/// colours, in the profile `bugs`.
+///
+/// # Errors
+/// The box's fonts are not loaded.
+fn laid(
+    layout: &MessageLayout,
+    batch: &Batch,
+    text: &str,
+    (colour, bugs): (u8, Bugs),
+) -> Result<Open, String> {
+    let font = |name: &str| {
+        batch
+            .font(name)
+            .ok_or_else(|| format!("{name}: not loaded"))
+    };
+    let fonts = (font(&layout.font)?, font(&layout.caption_font)?);
+    let laid = message::layout(layout, fonts, text, Style::Ok, None, (colour, bugs));
+    Ok(Open::new(laid))
+}
+
+/// The settings play takes (`h3_map_client::play::Settings`) from the shell's (Autosave not
+/// play's).
+pub(crate) const fn for_play(s: &system::Settings) -> Settings {
+    Settings {
+        walk_speed: s.walk_speed,
+        computer_walk_speed: s.computer_walk_speed,
+        scroll_speed: s.scroll_speed,
+        music: s.music,
+        effects: s.effects,
+        show_route: s.show_route,
+        move_reminder: s.move_reminder,
+        quick_combat: s.quick_combat,
+        subtitles: s.subtitles,
+        town_outlines: s.town_outlines,
+        spell_book: s.spell_book,
+        bink_video: s.bink_video,
     }
 }
 
 impl Dialogs for InPlay<'_> {
     fn settings(&self) -> Settings {
-        self.settings
+        for_play(&self.settings)
     }
 
     fn system_options(&mut self, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        Ok(Box::new(self.notice(self.texts[0], colour)?))
+        // The box's fonts checked at the opening, as the notice's.
+        for name in [&self.layout.font, &self.layout.caption_font] {
+            self.batch
+                .font(name)
+                .ok_or_else(|| format!("{name}: not loaded"))?;
+        }
+        if let Some(text) = self.file.and_then(|path| fs::read_to_string(path).ok())
+            && let Ok((settings, _)) = system::Settings::read(Some(&text))
+        {
+            self.settings = settings;
+        }
+        let open = system::Open::new(
+            self.system,
+            &self.words.system,
+            self.settings,
+            (colour, self.audio, self.bugs),
+        );
+        Ok(Box::new(SystemOptions {
+            open,
+            over: None,
+            colour,
+            layout: self.layout,
+            batch: self.batch,
+            players: self.players,
+            words: self.words,
+            keys: self.keys,
+            bugs: self.bugs,
+            settings: &mut self.settings,
+            file: self.file,
+            stub: Rc::clone(&self.stub),
+            changed: true,
+            closed: None,
+        }))
     }
 
     fn save(
@@ -98,7 +188,195 @@ impl Dialogs for InPlay<'_> {
         colour: u8,
         _now: u64,
     ) -> Result<Box<dyn Dialog + '_>, String> {
-        Ok(Box::new(self.notice(self.texts[1], colour)?))
+        // stub: CLT-STUB-17 (Save's screen in play a notice until M5 T4)
+        let open = self.message(&self.words.save, colour)?;
+        self.stub.set(true);
+        Ok(Box::new(Notice {
+            open,
+            batch: self.batch,
+            players: self.players,
+            keys: self.keys,
+            bugs: self.bugs,
+            stub: Rc::clone(&self.stub),
+            changed: true,
+            closed: false,
+        }))
+    }
+}
+
+/// A box's input (the notice's, the box over the system options): its outcome.
+fn box_input(open: &mut Open, keys: &Keys<Command>, input: &Input) -> Outcome {
+    let Input::Event(event, scan) = input else {
+        return Outcome::Nothing;
+    };
+    match *event {
+        Event::Click {
+            down: true,
+            at: (x, y),
+        } => open.press([x, y]),
+        Event::Click { down: false, .. } => open.release(),
+        Event::Pointer(Some((x, y))) => open.moved([x, y]),
+        // The right button's release lets a held button click (CLT-Q72 (a)).
+        Event::KeyUp(Key::RightButton) if open.holds_mouse() => open.release(),
+        Event::Key(key) if key != Key::RightButton => {
+            let shift = scan.is_some_and(|s| s.shift);
+            let contexts = [Context::Question];
+            match shell_keys::command_for(keys, &contexts, shift, key.name()) {
+                Some(Command::Message(k)) => open.key(k, key.name()),
+                _ => Outcome::Nothing,
+            }
+        }
+        Event::KeyUp(key) => open.key_up(key.name()),
+        _ => Outcome::Nothing,
+    }
+}
+
+/// `open`'s draws over `screen` in `players`' colours.
+///
+/// # Errors
+/// What a draw draws from does not load.
+fn draw_box(
+    open: &Open,
+    screen: &mut Pixels,
+    (batch, players, bugs): (&Batch, &str, Bugs),
+) -> Result<(), String> {
+    let shown = &open.message;
+    for draw in shown.dialog.draws(&shown.shown, players) {
+        h3_ui::paint::draw(screen, &draw, batch, bugs)?;
+    }
+    Ok(())
+}
+
+/// The system options over the map (E27 M5 T2b1): the open dialog, the box over it (the
+/// no-sound box, or the stub's notice), how they draw; where the settings go at the close.
+struct SystemOptions<'a> {
+    open: system::Open,
+    /// The box over the dialog, and whether it is a stub's notice.
+    over: Option<(Open, bool)>,
+    colour: u8,
+    layout: &'a MessageLayout,
+    batch: &'a Batch,
+    players: &'a str,
+    words: &'a Words,
+    keys: &'a Keys<Command>,
+    bugs: Bugs,
+    settings: &'a mut system::Settings,
+    file: Option<&'a Path>,
+    stub: Rc<Cell<bool>>,
+    changed: bool,
+    closed: Option<Closed>,
+}
+
+impl SystemOptions<'_> {
+    /// The box of `text` opened over the dialog (`stub`: the stub's notice).
+    fn over(&mut self, text: &str, stub: bool) {
+        // The fonts were checked at the opening.
+        if let Ok(open) = laid(self.layout, self.batch, text, (self.colour, self.bugs)) {
+            self.over = Some((open, stub));
+            self.stub.set(stub);
+        }
+    }
+
+    /// The dialog closed as `closed`: its settings the host's when anything changed, written
+    /// to the settings file (`system_options_run`'s `settings_save`, §4.2).
+    fn close(&mut self, closed: Closed) {
+        self.closed = Some(closed);
+        if !self.open.changed {
+            return;
+        }
+        *self.settings = self.open.settings;
+        let Some(path) = self.file else {
+            return;
+        };
+        let text = fs::read_to_string(path).ok();
+        let written = self.open.settings.write(text.as_deref());
+        if let Err(e) = h3_battle_client::window::write_whole(path, &written) {
+            eprintln!("h3-client shell: settings: {}: {e}", path.display());
+        }
+    }
+}
+
+impl Dialog for SystemOptions<'_> {
+    fn input(&mut self, input: &Input, _now: u64) {
+        if self.closed.is_some() {
+            return;
+        }
+        if let Some((open, _)) = &mut self.over {
+            match box_input(open, self.keys, input) {
+                Outcome::Nothing => {}
+                Outcome::Changed => self.changed = true,
+                Outcome::Closed(_) => {
+                    self.over = None;
+                    self.stub.set(false);
+                    self.changed = true;
+                }
+            }
+            return;
+        }
+        let Input::Event(event, scan) = input else {
+            return;
+        };
+        let did = match *event {
+            Event::Click {
+                down: true,
+                at: (x, y),
+            } => self.open.press([x, y]),
+            Event::Click { down: false, .. } => self.open.release(),
+            Event::Pointer(Some((x, y))) => self.open.moved([x, y]),
+            Event::KeyUp(Key::RightButton) => self.open.right_release(),
+            Event::Key(key) if key != Key::RightButton => {
+                let shift = scan.is_some_and(|s| s.shift);
+                let contexts = [Context::SystemOptions];
+                match shell_keys::command_for(self.keys, &contexts, shift, key.name()) {
+                    Some(Command::System(id)) => self.open.key(id, key.name()),
+                    _ => system::Did::default(),
+                }
+            }
+            Event::KeyUp(key) => self.open.key_up(key.name()),
+            _ => system::Did::default(),
+        };
+        self.changed |= did.changed;
+        if did.no_sound {
+            let text = self.words.system.no_sound.clone();
+            self.over(&text, false);
+            self.changed = true;
+        }
+        if did.asked.is_some() {
+            // stub: CLT-STUB-18 (Load, Main Menu, Quit and Restart's questions and ends until M5 T3)
+            let text = self.words.system_stub.clone();
+            self.over(&text, true);
+            self.changed = true;
+        }
+        match did.closed {
+            Some(system::SAVE) => self.close(Closed::Save),
+            Some(_) => self.close(Closed::Return),
+            None => {}
+        }
+    }
+
+    fn changed(&self) -> bool {
+        self.changed
+    }
+
+    /// The no-sound box or the stub's notice over it: the default cursor's arrow.
+    fn boxed(&self) -> bool {
+        self.over.is_some()
+    }
+
+    fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
+        let shown = &self.open.window;
+        for draw in shown.dialog.draws(&shown.shown, self.players) {
+            h3_ui::paint::draw(screen, &draw, self.batch, self.bugs)?;
+        }
+        if let Some((open, _)) = &self.over {
+            draw_box(open, screen, (self.batch, self.players, self.bugs))?;
+        }
+        self.changed = false;
+        Ok(())
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.closed
     }
 }
 
@@ -110,39 +388,20 @@ pub(crate) struct Notice<'d> {
     players: &'d str,
     keys: &'d Keys<Command>,
     bugs: Bugs,
+    stub: Rc<Cell<bool>>,
     changed: bool,
     closed: bool,
 }
 
 impl Dialog for Notice<'_> {
     fn input(&mut self, input: &Input, _now: u64) {
-        let Input::Event(event, scan) = input else {
-            return;
-        };
-        let did = match *event {
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } => self.open.press([x, y]),
-            Event::Click { down: false, .. } => self.open.release(),
-            Event::Pointer(Some((x, y))) => self.open.moved([x, y]),
-            // The right button's release lets a held button click (CLT-Q72 (a)).
-            Event::KeyUp(Key::RightButton) if self.open.holds_mouse() => self.open.release(),
-            Event::Key(key) if key != Key::RightButton => {
-                let shift = scan.is_some_and(|s| s.shift);
-                let contexts = [Context::Question];
-                match shell_keys::command_for(self.keys, &contexts, shift, key.name()) {
-                    Some(Command::Message(k)) => self.open.key(k, key.name()),
-                    _ => Outcome::Nothing,
-                }
-            }
-            Event::KeyUp(key) => self.open.key_up(key.name()),
-            _ => Outcome::Nothing,
-        };
-        match did {
+        match box_input(&mut self.open, self.keys, input) {
             Outcome::Nothing => {}
             Outcome::Changed => self.changed = true,
-            Outcome::Closed(_) => (self.changed, self.closed) = (true, true),
+            Outcome::Closed(_) => {
+                (self.changed, self.closed) = (true, true);
+                self.stub.set(false);
+            }
         }
     }
 
@@ -150,11 +409,13 @@ impl Dialog for Notice<'_> {
         self.changed
     }
 
+    /// A message box: the default cursor's arrow.
+    fn boxed(&self) -> bool {
+        true
+    }
+
     fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
-        let shown = &self.open.message;
-        for draw in shown.dialog.draws(&shown.shown, self.players) {
-            h3_ui::paint::draw(screen, &draw, self.batch, self.bugs)?;
-        }
+        draw_box(&self.open, screen, (self.batch, self.players, self.bugs))?;
         self.changed = false;
         Ok(())
     }
@@ -165,122 +426,4 @@ impl Dialog for Notice<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use h3_battle_client::assets;
-    use h3_battle_client::lods::Lods;
-    use h3_view::compose::FORMAT;
-    use h3_view::shell::look;
-
-    use super::*;
-
-    /// The installation copy (`$H3_INSTALL`, else the repository's `original-data/install`).
-    fn install() -> std::path::PathBuf {
-        std::env::var_os("H3_INSTALL").map_or_else(
-            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../original-data/install"),
-            Into::into,
-        )
-    }
-
-    #[test]
-    fn the_dialogs_in_play_are_the_client_s_notices_closed_by_their_ok() {
-        // E27 M5 T1b (CLT-STUB-17): each dialog play hosts is a notice in the viewer's colours,
-        // drawn over the map's screen; Enter or a click on its OK closes it back to the map. The
-        // staged installation's archives (none: skipped).
-        let install = install();
-        if !install.join("Data/H3bitmap.lod").is_file() {
-            eprintln!("skipped: no staged installation");
-            return;
-        }
-        let text =
-            std::fs::read_to_string(assets::clients_dir().join("layouts/shell.toml")).unwrap();
-        let layout = look::parse_layout(&text).unwrap();
-        let lods = Lods::open(&install).unwrap();
-        let names = look::names(&layout);
-        let mut batch = Batch::with_bugs(Bugs::Fixed);
-        for (name, bytes) in names.iter().zip(lods.batch(&names).unwrap()) {
-            batch.add(name, &bytes).unwrap();
-        }
-        let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
-        let first = Settings::default();
-        let mut in_play = InPlay::new(
-            (&layout.message, &batch, &layout.player_palette),
-            ["{System Options}\n\nOptions.", "{Save Game}\n\nSave."],
-            &keys,
-            Bugs::Fixed,
-            first,
-        );
-        assert_eq!(in_play.settings(), first);
-        // The system options' notice: drawn over the screen once, closed by Enter.
-        let mut dialog = in_play.system_options(2, 0).unwrap();
-        assert!(dialog.changed() && dialog.closed().is_none() && !dialog.types());
-        let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
-        dialog.draw(&mut screen).unwrap();
-        assert!(!dialog.changed());
-        assert!(screen.pixels().iter().any(|&p| p != 0));
-        dialog.input(&Input::Typed('x'), 1);
-        dialog.input(&Input::Event(Event::Key(Key::Escape), None), 1);
-        assert!(!dialog.changed() && dialog.closed().is_none());
-        dialog.input(&Input::Event(Event::Key(Key::Return), None), 2);
-        assert!(dialog.changed() && dialog.closed().is_none());
-        dialog.input(&Input::Event(Event::KeyUp(Key::Return), None), 3);
-        assert_eq!(dialog.closed(), Some(Closed::Return));
-        drop(dialog);
-        // Save's: the mouse onto its OK, pressed, held off it and back, released there.
-        let rules = h3_battle_client::maps::rules().unwrap();
-        let duel =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
-        let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
-        let mut notice = in_play.notice(in_play.texts[1], 1).unwrap();
-        let dialog = &notice.open.message.dialog;
-        let ok = (0..600)
-            .flat_map(|y| (0..800).map(move |x| [x, y]))
-            .find(|&p| dialog.button_at(p) == Some(message::OK))
-            .unwrap();
-        let at = |[x, y]: [i32; 2]| (x, y);
-        notice.input(&Input::Event(Event::Pointer(Some(at(ok))), None), 0);
-        notice.input(
-            &Input::Event(
-                Event::Click {
-                    down: true,
-                    at: at(ok),
-                },
-                None,
-            ),
-            1,
-        );
-        assert!(notice.changed && notice.open.holds_mouse());
-        notice.input(&Input::Event(Event::Pointer(Some((0, 0))), None), 2);
-        notice.input(&Input::Event(Event::Pointer(Some(at(ok))), None), 3);
-        notice.input(
-            &Input::Event(
-                Event::Click {
-                    down: false,
-                    at: at(ok),
-                },
-                None,
-            ),
-            4,
-        );
-        assert_eq!(notice.closed(), Some(Closed::Return));
-        // The right button's release clicks a button the mouse holds.
-        let mut notice = in_play.notice(in_play.texts[1], 1).unwrap();
-        notice.input(
-            &Input::Event(
-                Event::Click {
-                    down: true,
-                    at: at(ok),
-                },
-                None,
-            ),
-            1,
-        );
-        notice.input(&Input::Event(Event::Key(Key::RightButton), None), 2);
-        assert!(notice.closed().is_none());
-        notice.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 3);
-        assert_eq!(notice.closed(), Some(Closed::Return));
-        // Save's through the trait.
-        assert!(in_play.save(&game, 1, 0).unwrap().closed().is_none());
-    }
-}
+mod tests;

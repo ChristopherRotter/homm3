@@ -110,6 +110,26 @@ FROZEN_AT = int(os.environ.get("H3SHELL_FROZEN", 1_000_000))
 # copies of the start's clips, as a computer that passed the first run's test plays them (design
 # §2.1; a recipe sets 0 for the Smacker copies, the system options' Low quality, CLT-Q96).
 BASE_SETTINGS = {"First Time": 0, "Bink Video": 1}
+# setup.sh's registry values (its h3.reg; keep the two alike), for the viewer's settings file
+# (`viewer_settings`: `drawn` runs without Wine). A value missing is 0, as `settings_read` reads.
+SETUP_SETTINGS = {
+    "Show Intro": 0, "Show Combat Grid": 0, "Show Combat Mouse Hex": 0, "Combat Shade Level": 0,
+    "Quick Combat": 0, "Move Reminder": 0, "Autosave": 0, "Music Volume": 0, "Sound Volume": 0,
+    "Last Music Volume": 0, "Last Sound Volume": 0, "Video Subtitles": 0, "Show Route": 1,
+    "Combat Auto Creatures": 1, "Animate SpellBook": 0, "Main Game Full Screen": 1,
+}
+# The client's settings file's tables (E27 M5 T2b1; `h3_view::options`, `h3_view::shell::system`):
+# the registry's value names in snake case each table reads.
+VIEWER_TABLES = {
+    "battle": ("Combat Speed", "Music Volume", "Sound Volume", "Last Music Volume",
+               "Last Sound Volume", "Show Combat Grid", "Combat Shade Level",
+               "Show Combat Mouse Hex", "Animate SpellBook", "Combat Auto Creatures",
+               "Combat Auto Spells", "Combat Catapult", "Combat Ballista", "Combat First Aid Tent",
+               "Combat Army Info Level"),
+    "system": ("Walk Speed", "Computer Walk Speed", "Blackout Computer", "Window Scroll Speed",
+               "Show Route", "Move Reminder", "Quick Combat", "Video Subtitles", "Town Outlines",
+               "Bink Video", "Autosave"),
+}
 # The pointer's place at a run's start (the display keeps the last run's otherwise).
 PARK = (400, 300)
 # The game waiting on the clock: IDLE_READS reads since a command and more IDLE_WINDOW seconds
@@ -270,6 +290,24 @@ MADE_GAMES = OUT / "games"
 DEFAULT_TZ = "UTC"
 # A map file's formats whose header starts as `made_map` reads it (RoE, AB, SoD: h3m.md).
 MADE_FORMATS = (0x0E, 0x15, 0x1C)
+
+
+def viewer_settings(recipe):
+    """The viewer's settings file (E27 M5 T2b1, `h3-client shell --settings`): the registry a run
+    of the recipe starts from (setup.sh's, the harness's, the recipe's), with the effects' volume
+    h3drive's `Game.start` writes after it (`sound_settings`: 5 with sound, else 0), as the
+    client's tables in TOML; a value the registry lacks left out (0 to the reader, as to
+    `settings_read`)."""
+    values = {**SETUP_SETTINGS, **BASE_SETTINGS, **recipe.get("registry", {})}
+    volume = h3drive.SOUND_VOLUME if recipe.get("sound", False) else 0
+    values.update({"Sound Volume": volume, "Last Sound Volume": volume})
+    text = ""
+    for table, names in VIEWER_TABLES.items():
+        text += f"[{table}]\n"
+        for name in names:
+            if name in values:
+                text += f"{name.lower().replace(' ', '_')} = {int(values[name])}\n"
+    return text
 
 
 def made_map(made):
@@ -1104,6 +1142,9 @@ def drawn_recipe(recipe, out):
     for made in recipe.get("made_games", []):
         client_save(made, games)
     args += ["--games", str(games)]
+    # E27 M5 T2b1: the recipe's registry as the client's settings (the system options' in play).
+    (here / "settings.toml").write_text(viewer_settings(recipe))
+    args += ["--settings", str(here / "settings.toml")]
     # E27 M4 T4a: the recipe's time zone, the original's (a save's local time on the list).
     env = dict(os.environ, TZ=recipe.get("tz", DEFAULT_TZ))
     done = subprocess.run(args, capture_output=True, text=True, env=env)

@@ -4,18 +4,17 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 43 increment 2's (T8a, T8b, T10a's cut), the next 44; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 44 increment 2's (T8a, T8b, T10a's and T10a2's cuts), the next 45; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T10a2 — the build's settling, the state and the conditions' view** (round 3; §24, §25; decision 43)
+**E10 T10a2b — the conditions' view and its wire** (round 3; §25's view, §33; decisions 43, 44)
 
-- The build's settling (GAM-VIC-001's drops, GAM-VIC-002, -016; A-59 fixed, `ADV-QUIRK-63`; D-87,
-  D-89), the hero's index to its `HeroId` (the record), the state's conditions and latches (game
-  state hash v44; every golden replay rehashed, skill `homm3-rerecord-replays`; the census of
-  T10a1 extended to the built game); `GameObservation::conditions` and its wire (`h3-protocol`,
-  `cross-lane`: the server lane's mapping; its inbox told). T10a1 (decision 43) built the setup's
-  `victory`, `loss`, the import (map import v32) and the setup's check (`E10-design.md` §23's
-  "As built").
-- **Depends on:** T10a1 merged. **Status:** next.
+- `GameObservation::conditions` (§25: the goal's kind and flags, its artifact, creature and
+  count, resource and amount, its town's `TownId`, its hero's type; the loss's town, hero type or
+  days; no monster's index and no tile; the latches never shown) and its wire (`h3-protocol`,
+  `cross-lane`: the server lane's mapping, its protocol number; its inbox told; the client and
+  map client lanes' inboxes told). T10a2a (decision 44) built the settling and the state's
+  `Conditions` (`GameState::victory`, `loss`; game state hash v44).
+- **Depends on:** T10a2a merged. **Status:** next.
 
 **E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
 
@@ -25,7 +24,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
   of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
   `homm3-bench-regression`); a replay per goal kind.
-- **Depends on:** T10a2 merged. **Status:** queued.
+- **Depends on:** T10a2b merged. **Status:** queued.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
@@ -61,6 +60,28 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane itself, E10 T10a2a; **a test to fix, not E10's**): `h3-map`'s
+  `a_viewer_learns_nothing_it_cannot_see` failed on a random case that fails the same on
+  `master` 88674e8's code: the two games (`unseen.seed` another seed) show the viewer other guild
+  slots of a town in a `check_same` (`view.rs` 802), the towns' stream's guild draws
+  (TWN-GLD-002) differing with the seed. The case is not committed (CI's random runs would turn
+  red): append `cc 26817efb2ac2e5aeb592a37bc6222fd549defadd17c97d7ffb659f3a19db1dd5` to
+  `crates/h3-map/proptest-regressions/tests/view.txt` to replay it, then end the comparison
+  where the viewer sees a drawn guild (as `unguilded` does after a build) or keep such towns
+  out of `hygienic`'s plans; the town lane's guild draws are not at fault.
+- 2026-12-02 (the rmg lane, E14 T7b, `rmg/e14-t7b`, `cross-lane` with the user's consent, E14
+  decision 32; **for your review on that pull request**): survey `docs/rules/surveys/E14-generator.md`
+  §3.3.3's gaps (1) to (6) of your writer are closed (your note of 2026-11-24 moved to
+  `QUEUE-ARCHIVE.md`). Nothing is added to `Map` or `Extras` and no pub signature changed: a new
+  `writer::Layout` (`writer/layout.rs`: the object list's order with given identifiers, the template
+  table, a Seer's Hut's reward, the banned artifacts as a set, given main towns, an unused colour's
+  allowed towns) written by `write_laid_out(map, extras, layout, format)`, whose default layout is
+  your writer's bytes (every earlier test unchanged); `Format::Ab`, `Codes::refuse` split into
+  `since_ab` and `since_sod` by the reader's version branches; towns, main towns and extra objects
+  in RoE. Two of your tests changed: `rewards.rs`' `roe_maps_hold_what_roe_can` now refuses a
+  Conflux (a Castle is RoE's); AB's new refusals (banned skills and spells, hero spells and
+  primary skills, misc 5, a town's alignment) keep the old messages. Record: `E14-log.md`'s
+  `## T7b`.
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint, MCL-Q88; **for your planning, the
   user's choice; nothing blocks**): the original shows a path to any tile a hero can reach, the
   steps past today's points in red (the destination kept for the next days). Play asks
@@ -124,7 +145,8 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   (master a39bc45's), so `master` has it (CI's runs pass on other cases). Not committed: adding
   `cc 75b6a100904c3a73408a010e56870b1b269355fb06314c0c09a9db9fbfd09ef9` to
   `crates/h3-map/proptest-regressions/tests/view.txt` replays it (a second seed, `cc 8ce877cb…`,
-  was lost with its log).
+  was lost with its log). E31 T3c's scoped verify (2026-12-02, `ai/e31-t3c`, `h3-map` unchanged
+  from master 1efb6f4) met it again: `cc a29ec25dd2bd380278984c10807183ae4ace0616708bc09a053cb996c4170a61`.
 - 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
   decision 256; **in your paths; for your merge order**): the town part v11 moves every golden
   adventure replay's `town_ruleset_hash` line, 0xc830faa47b612bfc to **0x6aa94436113460aa** (both
@@ -532,29 +554,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   A-30, and the Cover of Darkness); travel and the Grail (Town Portal, Castle Gate) are
   **increment 8**. Where your docs say "E09 increment 7" for Town Portal (`E08-design.md`), read
   8; "E09's increment 6" for the Artifact Merchants (ADV-QUIRK-48's ledger entry) stays right.
-- 2026-11-24 (the rmg lane, E14 T1c3, `rmg/e14-t1c3`, RMG-Q2; **for your planning: needed before
-  E14 increment 7**, which follows E14's increments 2 to 6; this replaces the rmg lane's T1c2 note):
-  the user decided that E14 writes the original generator's maps through `h3_map::writer` with
-  the gaps below closed (not a writer of `RawMap`), the uncompressed `.h3m` byte for byte against
-  the oracle's 21 maps, and that a game on a generated map reads and imports those bytes as any
-  map. What the writer lacks (survey `docs/rules/surveys/E14-generator.md` §3.3.3): (1) **one
-  object list in the caller's order**, both levels and every kind interleaved (today the typed
-  surface objects, then the underground's, then `Extras`); (2) **identifiers as given** for towns,
-  monsters and prisons (the generator's serial, never the written index + 1); (3) **the template
-  table as given** (its order, not first use, and two unused leading entries: the random
-  monster's and the hole's first prototypes); (4) **a Seer's Hut's reward** (experience, one
-  creature stack or gold) with its one-artifact quest, deadline −1, no texts (`Extras::quests`
-  writes no reward); (5) **the banned artifacts as a whole set** (the generator bans 127-140; the
-  writer cannot leave out the editor's 141-143); (6) the **AB layout** (0x15) and towns and
-  `Extras` in **RoE** (E14 increment 7's census adds such cases; the corpus is SoD). The rmg lane
-  turns its `GeneratedMap` into the writer's `Map` and `Extras` in `crates/h3-map/src/generated*`
-  (its paths from increment 7, with the edge `h3-map → h3-rmg`; ADR-0029 point 2). A gap still open when E14 increment 7
-  starts is closed by the rmg lane, `cross-lane` with the user's consent. **Update (E14 decision 32,
-  2026-12-02):** increment 7 has started with gaps (1) to (6) open, and the user consented: the
-  rmg lane closes them in `h3_map::writer` at E14 T7b, `cross-lane`; leave them to it (it will ask
-  for your review on that PR). For E12's order: the
-  generated maps hold 115 Seer's Huts (18 of 21 maps), 278 Obelisks (20) and 5 Sanctuaries, all
-  blockers in the import today.
 - 2026-11-23 (the map-client lane, E24 M4 T6, `map-client/e24-m4-t6`; **for your planning,
   nothing to do now**): three facts a player's record lacks that the map viewer would show, each a
   question there with the gap built plainly meanwhile: (1) **MCL-Q53**, a hero coming into sight

@@ -2987,14 +2987,36 @@ impl Loop {
 
     /// The dialog asked at `t` closed by the host (E27 M5 T1b): listed as closed
     /// ([`Hosted::closed`], so that a run from before `t` does not ask it again), the question
-    /// cleared.
-    pub fn close_dialog(&mut self, t: u32) {
+    /// cleared; `closing`, when it opened (E27 M5 T2b1, CLT-Q182 (b)): the map's millisecond it
+    /// closed at and the mouse's point then, kept ([`Hosted::closes`]) for the loop's run at that
+    /// millisecond ([`Loop::dialog_gone`]).
+    pub fn close_dialog(&mut self, t: u32, closing: Option<(u32, [i32; 2])>) {
         if let Some(host) = &mut self.host {
-            Arc::make_mut(host).closed.push(t);
+            let host = Arc::make_mut(host);
+            host.closed.push(t);
+            host.closes.extend(closing);
         }
         if self.dialog_asked == Some(t) {
             self.dialog_asked = None;
         }
+    }
+
+    /// A hosted dialog's close at `t` (E27 M5 T2b1, CLT-Q182 (b), *provisional*: recorded,
+    /// `opt-rows`' and `opt-bars`' `returned`; the redraw not read): the adventure screen drawn
+    /// whole after the dialog (every item drawn, so the status bar's hint hidden,
+    /// [`Loop::draw_lists`]), the arrow the dialog set (`system_options_open`'s
+    /// `mouse_set_cursor(0, 1)` 0x41AC38: the adventure cursor's frame 0) shown at the mouse's
+    /// point, no mouse-over until the mouse moves.
+    fn dialog_gone(&mut self, t: u32) {
+        let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
+        let Some(&(_, point)) = closes.iter().find(|&&(at, _)| at == t) else {
+            return;
+        };
+        self.pointer = point;
+        self.set_cursor(CURSOR_TYPE, 0);
+        self.cursor.shown = true;
+        self.draw_lists();
+        self.draw(t);
     }
 
     /// The walk asked of the host (E24 M5 T4a, [`Start::host`]): a path's walk or a key's step
@@ -3204,6 +3226,8 @@ impl Loop {
         self.within.clear();
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
+        // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
+        self.dialog_gone(t);
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {

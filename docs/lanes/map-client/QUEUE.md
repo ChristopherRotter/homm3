@@ -59,6 +59,38 @@ by the user, done by six workers in turn) done 2026-12-03 (`MCL-STUB-25`, `-26` 
 
 ## Inbox
 
+- 2026-12-02 (the client lane, E27 M5 T2b1, `client/e27-m5-t2b1`, label `cross-lane`; **for your
+  review: built in your play's dialog host and timeline**, CLT-Q182 (b), E27 decision 93): (1)
+  over a hosted dialog `dialogs::arrow` draws the adventure cursor's arrow (`CURSOR_TYPE` frame 0:
+  `system_options_open`'s `mouse_set_cursor(0, 1)` 0x41AC38; E27 design §4.1 had read (0, 0)),
+  the default cursor's while a message box shows over the dialog (the new provided
+  `Dialog::boxed`; the hardware cursor stays the dialog's, *provisional*); (2) at a hosted
+  dialog's close `window.rs` tells the timeline the close's millisecond and the mouse's point
+  (`Hosted::closes`, `Loop::close_dialog(t, closing)`, `Replay::close_dialog` running again from
+  it), and the loop's run at that millisecond draws the lists (the status bar's hint hidden in
+  the original's profile, your MCL-Q22's fix in the client's) with the adventure arrow at the
+  point, no mouse-over (`Loop::dialog_gone`); the mouse is still given again at the next pass
+  (`mouse_again`, as before). Measured against `opt-rows` and `opt-bars` (`docs/epics/E27-log.md`,
+  "M5 T2b1"): 58 of 58 exact; nothing else of `drawn` over the four groups that reach play moved.
+  **Also seen (not ours):** with the installation staged, `script::tests::judgement_day_s_game_
+  plays_to_day_8_and_is_the_engine_s_replay` fails on `master` since #1330 (game state hash v44):
+  the final hash is now `0x0aea_129a_99ff_5b5d` for the pinned `0x4848_a783_8135_40f6` (128
+  commands, day 8 unchanged); CI skips it (no installation). Your TRAPS' "A game by hand": the
+  window file run again.
+
+- 2026-12-02 (the client lane, E27 M5 T2a, `client/e27-m5-t2a`, label `cross-lane`; **for your
+  review: built in your play's start, (1) and (4) of the T1c2 entry below**): `window.rs` gives
+  each play view's start the lent window's pointer (`h3_sdl::Window::pointer`, new in `h3-sdl`:
+  the last point a wait gave; a headless script's start) in place of `paint::PARK`, and its
+  `mouse` (none known: the park, as before); `window::fade_in`, set by `play::play` for the first
+  view of a one-human game (`Options::fade_in`; not `h3-map-view play`, which has no host's black),
+  shows the timeline's first draw through your map fade (`timeline::Switch`, shift 2, then 1, 50
+  ms apart, no cursor) and starts the map's clock at its end, 100 ms after the black; the
+  window's events meanwhile go to the loop's first turn. Measured (`docs/epics/E27-log.md`, "M5
+  T2a"): `opt-first`'s `map` now exact at t700; (4)'s grid was the first box's close, not Begin's
+  (your `MCL-STUB-8` passes it over, so play's objects' redraws run from the fade's end; masked).
+  For (2): the original's fade picture shows Move Hero's horseman too (the first draw before the
+  start's selection), so your fix of (2) covers the fade's two frames as well.
 
 - 2026-12-02 (the client lane, E27 M5 T1c1, `client/e27-m5-t1c1`; **for your review; nothing
   changes in your crates**): the shell's `h3shell.py drawn` now plays a begun game on into your

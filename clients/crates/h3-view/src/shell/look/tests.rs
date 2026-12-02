@@ -225,6 +225,28 @@ fn the_shell_s_assets_are_named_once() {
             "HiScRes.def",
             "HiScCam.def",
             "HiScSta.def",
+            "SysOpBck.pcx",
+            "soload.def",
+            "sosave.def",
+            "sorstrt.def",
+            "somain.def",
+            "soquit.def",
+            "soretrn.def",
+            "syslb.def",
+            "sysopb1.def",
+            "sysopb2.def",
+            "sysopb3.def",
+            "sysopb4.def",
+            "sysopb5.def",
+            "sysopb6.def",
+            "sysopb7.def",
+            "sysopb8.def",
+            "sysopb9.def",
+            "sysob10.def",
+            "sysob11.def",
+            "sysob12.def",
+            "sysob13.def",
+            "sysopchk.def",
             "ScSelC.def",
             "SlideBuV.def",
             "sliderV.pcx",
@@ -275,7 +297,7 @@ fn the_shell_s_assets_are_named_once() {
     // A name given twice in another case is kept once.
     let mut twice = layout;
     twice.cursor.def = String::from("MMENUNG.DEF");
-    assert_eq!(names(&twice).len(), 135);
+    assert_eq!(names(&twice).len(), 157);
 }
 
 #[test]

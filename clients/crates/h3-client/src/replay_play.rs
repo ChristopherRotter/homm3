@@ -10,7 +10,9 @@
 //!   `until` and a clip checked or kept each [`UNTIL_STEP`], `step` its time. With no hardware
 //!   cursor, play draws its cursor into the frame (as the original's own). A wait whose timeout
 //!   is 0 has a frame due at its clock, so the steps wait for the next (the frame a wait is given
-//!   is then the one shown at its clock).
+//!   is then the one shown at its clock). The window's pointer at play's start is the recipe's
+//!   where the shell's replay left it (E27 M5 T2a: `Script::pointer`, Begin's click), which play
+//!   takes for its cursor.
 //! - **The inputs** as `xdotool` gives them to the window: a click a move, a press and a
 //!   release; `down` and `right` a move and a press; a key its down (with Shift as `shift+`
 //!   holds it) and up, a typed text a key a character (the character typed while the window takes
@@ -19,10 +21,13 @@
 //!   end look for a screen by its probes in the frame shown, `press`, `point` and `until-button`
 //!   for a button anywhere on it ([`Probes`], `h3shell.py`'s search), in the frame narrowed to
 //!   5-6-5 (the window's frames are widened from it).
+//! - **The settings** (E27 M5 T2b1): the shell's, the settings file the harness wrote from the
+//!   recipe's registry (`--settings`); a poke of a setting (`settings_names`' addresses, design
+//!   §4.5) sets the host's settings as the next dialog opens, or as play reads them
+//!   (*provisional*).
 //! - **What stops it** (a `stop` line, play then quit by the window's close): a screen or a button
 //!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
-//!   setting (`settings_names`' addresses, design §4.5: taken as the host's settings for the
-//!   dialogs, *provisional*), the client's notice in place of a dialog (`CLT-STUB-17`: a shot, a
+//!   setting, the client's notice in place of a dialog (`CLT-STUB-17`, `CLT-STUB-18`: a shot, a
 //!   clip, an `until` or an input but a move under it, as under the shell's stubs), play's end
 //!   before the recipe's (the screens after play, M5 T3 and T6).
 //! - **Passed over** (the user, decision 88): the original's first box of a single game (the
@@ -31,24 +36,23 @@
 //!   press, a `pass` line listed.
 //!
 //! *Provisional* (the agent's, M5's review list): the seed of every replayed game
-//! ([`REPLAY_SEED`]); a first run's settings at play's start (the recipe's registry is T2's); the
-//! wait for a due frame.
+//! ([`REPLAY_SEED`]); the wait for a due frame.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use h3_game::GameRuleset;
-use h3_map_client::play::{self, Closed, Dialog, Dialogs, End, Folders, Game, Input, Settings};
-use h3_render::screen::Screen as Pixels;
+use h3_map_client::play::{self, Dialog, Dialogs, End, Folders, Game, Settings};
 use h3_sdl::{Event, Key, KeyScan, Script, Waited, Window};
 use h3_ui::edit;
 use h3_view::shell::keys;
 use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
+use h3_view::shell::system;
 
-use crate::in_play::InPlay;
+use crate::in_play::{self, InPlay};
 
 /// The seed of every game a replay plays (*provisional*: the original's draws are its own, so a
 /// replayed map's random things are the engine's; T1c2 masks what differs).
@@ -206,7 +210,7 @@ pub fn narrow(xrgb: &[u32]) -> Vec<u16> {
 /// The setting a poke of the harness writes (`poke:<address>:<bytes>`, a dword little-endian),
 /// over `settings` (design §4.5, `settings_names` 0x63FF74); none for another address.
 #[must_use]
-pub fn poked(settings: Settings, step: &str) -> Option<Settings> {
+pub fn poked(settings: system::Settings, step: &str) -> Option<system::Settings> {
     let mut parts = step.strip_prefix("poke:")?.split(':');
     let address = u32::from_str_radix(parts.next()?.strip_prefix("0x")?, 16).ok()?;
     let hex = parts.next()?;
@@ -235,13 +239,14 @@ pub fn poked(settings: Settings, step: &str) -> Option<Settings> {
         0x0069_8784 => s.town_outlines = on,
         0x0069_8788 => s.spell_book = on,
         0x0069_87A8 => s.bink_video = on,
+        0x0069_8770 => s.autosave = on,
         _ => return None,
     }
     Some(s)
 }
 
 /// What the steps and the dialogs share while play runs: the listing's lines, the stop, the
-/// next step, the settings the pokes set, and whether a stub's notice shows.
+/// next step, the pokes of settings not yet the host's, and whether a stub's notice shows.
 #[derive(Debug, Default)]
 struct Run {
     lines: Vec<String>,
@@ -250,10 +255,10 @@ struct Run {
     done: bool,
     /// The next step's index among the viewer's steps.
     next: usize,
-    /// The settings as the pokes left them (none: as the host holds them).
-    settings: Option<Settings>,
-    /// The client's notice shows in place of a dialog (`CLT-STUB-17`).
-    stub: bool,
+    /// The pokes of settings given since the last dialog opened, in order.
+    pokes: Vec<String>,
+    /// The client's notice shows in place of a dialog (`CLT-STUB-17`, `CLT-STUB-18`): the host's.
+    stub: Rc<Cell<bool>>,
 }
 
 /// A wait that runs on: `until`'s checks, `until-button`'s, a clip's frames.
@@ -439,8 +444,10 @@ impl Steps {
                 return self.close(now);
             };
             self.run.borrow_mut().next = k + 1;
-            let stub = self.run.borrow().stub;
-            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17, M5 T2)");
+            let stub = self.run.borrow().stub.get();
+            let stubbed = || {
+                String::from("stub play (the client's notice: CLT-STUB-17, CLT-STUB-18; M5 T3, T4)")
+            };
             let ms = now / MS;
             match step {
                 Step::Shot(name) => {
@@ -544,11 +551,10 @@ impl Steps {
                     return self.stop(k, String::from("harness games-time"), now);
                 }
                 Step::Harness(verb) => {
-                    let host = self.run.borrow().settings.unwrap_or_default();
-                    match poked(host, &text) {
-                        Some(settings) => self.run.borrow_mut().settings = Some(settings),
-                        None => return self.stop(k, format!("harness {verb}"), now),
+                    if poked(system::Settings::FIRST_RUN, &text).is_none() {
+                        return self.stop(k, format!("harness {verb}"), now);
                     }
+                    self.run.borrow_mut().pokes.push(text);
                 }
             }
         }
@@ -678,80 +684,50 @@ impl Script for Steps {
         let frame = narrow(shown);
         self.run_steps(now, limit, &frame, text_input)
     }
+
+    /// The recipe's pointer at play's start (E27 M5 T2a, decision 90: Begin's click where the
+    /// shell's replay left it), as the shell's window shows the mouse before play.
+    fn pointer(&self) -> Option<(i32, i32)> {
+        Some((self.pointer[0], self.pointer[1]))
+    }
 }
 
 /// The host's dialogs as the replay lends them: the shell's ([`InPlay`]) with the pokes'
-/// settings, each dialog watched for the stub's notice.
+/// settings.
 struct Lent<'a, 'd> {
     dialogs: &'a mut InPlay<'d>,
     run: Rc<RefCell<Run>>,
 }
 
 impl Lent<'_, '_> {
-    /// The shell's settings as the pokes set them.
-    fn poked(&self) -> Settings {
-        self.run.borrow().settings.unwrap_or(self.dialogs.settings)
+    /// The shell's settings as the pokes since the last dialog's opening set them.
+    fn poked(&self) -> system::Settings {
+        let run = self.run.borrow();
+        run.pokes
+            .iter()
+            .fold(self.dialogs.settings, |s, poke| poked(s, poke).unwrap_or(s))
     }
-}
 
-/// `dialog` opened, watched for the stub's notice (`CLT-STUB-17`: every dialog in play a notice
-/// until M5 T2 and T4).
-fn watched<'s>(dialog: Box<dyn Dialog + 's>, run: Rc<RefCell<Run>>) -> Box<dyn Dialog + 's> {
-    run.borrow_mut().stub = true;
-    Box::new(Watched { dialog, run })
+    /// The pokes made the host's settings.
+    fn take_pokes(&mut self) {
+        self.dialogs.settings = self.poked();
+        self.run.borrow_mut().pokes.clear();
+    }
 }
 
 impl Dialogs for Lent<'_, '_> {
     fn settings(&self) -> Settings {
-        self.poked()
+        in_play::for_play(&self.poked())
     }
 
     fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        self.dialogs.settings = self.poked();
-        let run = Rc::clone(&self.run);
-        Ok(watched(self.dialogs.system_options(colour, now)?, run))
+        self.take_pokes();
+        self.dialogs.system_options(colour, now)
     }
 
     fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        self.dialogs.settings = self.poked();
-        let run = Rc::clone(&self.run);
-        Ok(watched(self.dialogs.save(game, colour, now)?, run))
-    }
-}
-
-/// A dialog whose close ends the stub's notice.
-struct Watched<'s> {
-    dialog: Box<dyn Dialog + 's>,
-    run: Rc<RefCell<Run>>,
-}
-
-impl Dialog for Watched<'_> {
-    fn input(&mut self, input: &Input, now: u64) {
-        self.dialog.input(input, now);
-    }
-
-    fn tick(&mut self, now: u64) {
-        self.dialog.tick(now);
-    }
-
-    fn changed(&self) -> bool {
-        self.dialog.changed()
-    }
-
-    fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
-        self.dialog.draw(screen)
-    }
-
-    fn types(&self) -> bool {
-        self.dialog.types()
-    }
-
-    fn closed(&self) -> Option<Closed> {
-        let closed = self.dialog.closed();
-        if closed.is_some() {
-            self.run.borrow_mut().stub = false;
-        }
-        closed
+        self.take_pokes();
+        self.dialogs.save(game, colour, now)
     }
 }
 
@@ -777,6 +753,7 @@ pub(crate) fn played(
 ) -> Vec<String> {
     let run = Rc::new(RefCell::new(Run {
         next: first,
+        stub: Rc::clone(&dialogs.stub),
         ..Run::default()
     }));
     let start = u64::from(from.time) * MS;

@@ -1681,3 +1681,290 @@ closing_align = 8
 closing_below = 435
 step = 2
 every = 100
+
+# The system options (E27 M5 T2b1; docs/epics/E27-design.md §4.1: system_options_create
+# 0x5B1790): over play's map in the viewing player's colours, a dialog at (159, 56), 481 x 487,
+# its flags 0x12 (the shadow's 0x10); its items in the constructor's order, the texts last (the
+# client's ids from 250: the executable's are -1).
+[system_options]
+# The press sample (`button_sample` 0x694DA4): the DEF buttons' own and the procedure's on a box.
+sound = "button.wav"
+
+[system_options.dialog]
+place = [159, 56]
+shadow = [481, 487]
+
+# The background (flags 0x800), in the viewing player's colours.
+[[system_options.dialog.items]]
+kind = "picture"
+id = 200
+picture = "SysOpBck.pcx"
+at = [0, 0]
+size = [481, 487]
+
+# Load, Save, Restart, Main Menu, Quit and Return (2 frames: 0 pressed, 1 up), 100 x 48; their
+# hotkeys L, S, R, M, Q and Escape (the shell's key table).
+[[system_options.dialog.items]]
+kind = "button"
+id = 102
+def = "soload.def"
+at = [246, 298]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 106
+def = "sosave.def"
+at = [357, 298]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 107
+def = "sorstrt.def"
+at = [246, 357]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 108
+def = "somain.def"
+at = [357, 357]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 105
+def = "soquit.def"
+at = [246, 415]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 30722
+def = "soretrn.def"
+at = [357, 415]
+size = [100, 48]
+frames = { normal = 1, pressed = 0, disabled = 2, selected = 3 }
+
+# The music bars 201 to 210 and the effects bars 211 to 220 (DEF pictures, flags 0x10):
+# `syslb.def` at (29 + 19 i, 359) and (29 + 19 i, 425), 18 x 36; all but the volume's hidden, the
+# shown one's frame the volume.
+[[system_options.dialog.items]]
+kind = "def"
+id = 201
+def = "syslb.def"
+at = [29, 359]
+size = [18, 36]
+repeat = { count = [10, 1], step = [19, 0] }
+
+[[system_options.dialog.items]]
+kind = "def"
+id = 211
+def = "syslb.def"
+at = [29, 425]
+size = [18, 36]
+repeat = { count = [10, 1], step = [19, 0] }
+
+# Hero Speed (Walk Speed 1 to 4: 224 to 227) and Enemy Speed (Computer Walk Speed 2 to 5: 228 to
+# 231), 46 x 32; Map Scroll Speed (Window Scroll Speed 0 to 2: 232 to 234), 62 x 32; Video
+# Quality's High (240) and Low (239), 94 x 32. DEF buttons, 3 frames: 0 up, 1 pressed, 2 the
+# chosen one's (disabled by `SendCommand` 5 with 0x1000).
+[[system_options.dialog.items]]
+kind = "button"
+id = 224
+def = "sysopb1.def"
+at = [28, 77]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 225
+def = "sysopb2.def"
+at = [76, 77]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 226
+def = "sysopb3.def"
+at = [124, 77]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 227
+def = "sysopb4.def"
+at = [172, 77]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 228
+def = "sysopb5.def"
+at = [28, 144]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 229
+def = "sysopb6.def"
+at = [76, 144]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 230
+def = "sysopb7.def"
+at = [124, 144]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 231
+def = "sysopb8.def"
+at = [172, 144]
+size = [46, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 232
+def = "sysopb9.def"
+at = [28, 210]
+size = [62, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 233
+def = "sysob10.def"
+at = [92, 210]
+size = [62, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 234
+def = "sysob11.def"
+at = [156, 210]
+size = [62, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 240
+def = "sysob12.def"
+at = [28, 276]
+size = [94, 32]
+
+[[system_options.dialog.items]]
+kind = "button"
+id = 239
+def = "sysob13.def"
+at = [124, 276]
+size = [94, 32]
+
+# The boxes (DEF pictures, flags 0x10; `sysopchk.def`: 0 the cross, 1 the tick; 32 x 24) at
+# (246, 55 + 32 k): Show Route (235), Move Reminder (236), Quick Combat (237), Video Subtitles
+# (238), Town Outlines (241), Animate SpellBook (242).
+[[system_options.dialog.items]]
+kind = "def"
+id = 235
+def = "sysopchk.def"
+at = [246, 55]
+size = [32, 24]
+repeat = { count = [1, 4], step = [0, 32] }
+
+[[system_options.dialog.items]]
+kind = "def"
+id = 241
+def = "sysopchk.def"
+at = [246, 183]
+size = [32, 24]
+repeat = { count = [1, 2], step = [0, 32] }
+
+# The texts (h3_view::shell::system's keys): the title (GENRLTXT 569, `bigfont.fnt`) and the rows'
+# names (570 to 572, 21, 395, 396; `medfont.fnt`) in colour 7, alignment 5; the boxes' names (573
+# to 578) in `medfont.fnt` colour 1, alignment 4.
+[[system_options.dialog.items]]
+kind = "label"
+id = 250
+at = [26, 19]
+size = [432, 28]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 251
+at = [26, 56]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 252
+at = [26, 122]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 253
+at = [26, 188]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 254
+at = [26, 254]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 255
+at = [26, 339]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 256
+at = [26, 406]
+size = [193, 20]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 5
+
+[[system_options.dialog.items]]
+kind = "label"
+id = 257
+at = [282, 55]
+size = [182, 24]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 4
+repeat = { count = [1, 6], step = [0, 32] }
