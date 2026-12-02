@@ -2178,3 +2178,57 @@ prerequisites:
   to the main menu. Play's report: `the host's system options hosted, 11 frames shown, closed:
   Return` and 12 for the second.
 - **Next:** T1c, the shell's replay into play.
+
+## M5 T1c1 — the headless play (2026-12-02)
+
+- **The task:** M5 T1's third part (decision 84), cut at its start by the user in two (decision
+  87): T1c1 the headless play (this entry), T1c2 the measure under Wine. The PC's 64 files staged
+  first (sums checked against the PC's `sha256sum`). Asked during it: CLT-Q179 (a), the first box
+  play does not show passed over (decision 88).
+- **Built in `h3-sdl`** (common, additive): `Window::headless(width, height, now, script)`, a
+  window with no display whose clock moves only in its waits and whose waits a `Script` answers
+  (`Waited`: the clock after it, the events with their `KeyScan`s, the typed characters); what it
+  presents kept whole (the parts over the frame before) and given to the next wait, read back at
+  scale 1; no SDL call (the hardware cursor refused, so play draws its cursor in the frame; vsync,
+  fullscreen kept; the focus never moves). `Window::is_headless`.
+- **Built in `h3-view`** (the shell's replay): `Replay::begun` (the scenario screen's choices kept
+  at its Begin, none after a load's); `Stop::Play`: at a begun game's black every step stops the
+  replay, not taken; an `until` for a name the shell does not know (play's `adventure`) during the
+  fade steps the clock to the black first. A load's play stays the notice (`CLT-STUB-13`, T5).
+- **Built in `h3-client`:** `replay_play` (`played`, `Steps`, `Probes`): at `Stop::Play` the shell's
+  `--steps` replay sets the game up as Begin does (`begun_game`), seed `REPLAY_SEED` (0,
+  *provisional*), and runs play's own code (`h3_map_client::play::play`, unchanged) in a headless
+  800 × 600 window from the replay's clock and pointer, the shell's dialogs lent (`InPlay`, a first
+  run's settings). Each wait runs the steps due at its clock as the harness's frozen clock runs
+  them: an input's events (`xdotool`'s: a click a move, a press and a release; a key its down with
+  Shift and up; a typed text a key a character, the character while the window types) then the
+  input's step; `until`, `until-button` and a clip's frames each 10 ms; `step` its time; a wait
+  whose timeout is 0 has a frame due, so the steps wait for the next (at most 8 in a row). Play's
+  screens and buttons by the harness's probes (`--probes`, `capture/screens.toml`: `adventure`,
+  `[button.ok]`) in the frame narrowed back to 5-6-5. A poke of a setting's address (design §4.5)
+  is the dialogs' setting (*provisional*); other pokes, `freeze`, `games-time` stop. Under the
+  client's notice in place of a dialog (`CLT-STUB-17`) a shot, a wait, a clip, a press or an input
+  but a move stops (the shell's stubs' rule). The first box's OK passed over before play's first
+  input (decision 88), a `pass` line. Play's end before the recipe's a `stop … play-ended` line;
+  play's refusal a `stop … play refused` line.
+- **Built in the harness:** `h3shell.py drawn` gives the viewer `--probes` (h3drive's
+  `screens.toml`) and prints a `pass` line as "passed over"; the runbook's "The shell's screens".
+- **Measured** (`drawn --group options,scenario,advanced,end --record`): every recipe as before
+  but three new in-play shots: `opt-first map t600` (the original's t700: its `until:adventure`
+  matched 100 ms later; T1c2's), `end-score-press turn t1000` and `message t1100` (a hot seat:
+  the cover's box, then the map without the timed event's box: its `press:ok` stops, the cover's
+  Return being play's first input). Every options recipe passes the first box and stops at the
+  dialog under `CLT-STUB-17` (T2); the end group's at its `game+` pokes (T6); `end-v4-won` and
+  `-lost` at play's refusal ("no hero selected"); the scenario group's saves at Save's notice (T4).
+  A second run as recorded.
+- **Agent decisions** (*provisional*, M5's review list): the seed; a first run's settings at
+  play's start (the recipe's registry for the dialog is T2's); the wait for a due frame; a pointer
+  play does not know until the recipe's first move (as a real window's); the key names (`B` and
+  the keys `h3_sdl::Key` lacks are `Key::Other`, as the window gives them).
+- **Tests:** `h3-sdl`'s `a_window_with_no_display_runs_on_its_script`; the replay's
+  `begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay` (now `Stop::Play` at the
+  black, the clock and pointer kept) and `an_until_for_play_s_screen_steps_the_fade_to_its_black`;
+  `replay_play::tests` (the probes, the narrowing, the pokes, the keys, the steps' clock and
+  stops, the inputs, the clips, the first box passed over, the stub's watch); the shell's
+  `--probes` option.
+- **Next:** T1c2, the measure under Wine.

@@ -364,8 +364,7 @@ fn what_play_cannot_take_stops_the_replay() {
         for _ in 0..waits {
             at = wait(&mut s, at, 250, &frame).0;
         }
-        let stop = run.borrow().stop.clone();
-        stop
+        run.borrow().stop.clone()
     };
     assert_eq!(
         stop_of("until", &["until:adventure:20"], 4).as_deref(),

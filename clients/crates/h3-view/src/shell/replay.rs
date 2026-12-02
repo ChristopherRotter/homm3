@@ -534,15 +534,17 @@ impl Replay {
     }
 
     /// The game Begin began (E27 M5 T1c1): the scenario screen's choices at its Begin, kept for
-    /// the adapter's play ([`Stop::Play`]); none before a Begin, or after a load's.
+    /// the adapter's play ([`Stop::Play`]) while its loading screen shows; none otherwise (a
+    /// load's too).
     #[must_use]
     pub const fn begun(&self) -> Option<&Begun> {
         self.begun.as_ref()
     }
 
-    /// Whether the loading screen of a game begun shows (its bar, its fade, its black).
-    fn to_play(&self) -> bool {
-        self.begun.is_some() && matches!(self.front, Some(Front::Play(_)))
+    /// Whether the loading screen of a game begun shows (its bar, its fade, its black): the game
+    /// is kept only while it shows.
+    const fn to_play(&self) -> bool {
+        self.begun.is_some()
     }
 
     /// Whether play is due: a game begun at the loading screen's black ([`Stop::Play`]).
@@ -773,10 +775,12 @@ impl Replay {
     fn end(&mut self, ended: Ended) {
         let _ = self.shell.end(ended);
         let previous = self.front.take();
-        // The game Begin began (E27 M5 T1c1), for the adapter's play.
-        if let (Ended::Scenario(true), Some(Front::Scenario(s))) = (ended, previous.as_ref()) {
-            self.begun = s.begun();
-        }
+        // The game Begin began (E27 M5 T1c1), for the adapter's play: kept while its loading
+        // screen shows, the next screen's end letting it go.
+        self.begun = match (ended, previous.as_ref()) {
+            (Ended::Scenario(true), Some(Front::Scenario(s))) => s.begun(),
+            _ => None,
+        };
         let screen = self.screen();
         self.front = whole(&mut self.menus, screen, previous, self.pointer);
         if let Some(front) = self.front.as_mut() {
