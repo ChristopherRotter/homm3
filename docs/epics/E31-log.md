@@ -1437,4 +1437,13 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   about 8 M Ir a turn). The release run 2.73 s for 224 turns, about 12 ms a turn; on the largest
   shipped map (Myth and Legend, eight computers, seven days) 267 ms a turn for `master`'s 105 ms.
   Re-baselined naming that cause. `reach-xl-144` unchanged by `computer_search_as` (−0.00 % both).
+- **The original-data sweep** by hand in release (`h3-sim`'s example `original_data`, on the code
+  before `master`'s E10 T10a2a merged in): 800 games of the 160 shipped maps, difficulties 0 to 4,
+  28 350 turns, 1 215 717 commands (T3c's 642 251; 23 744 battle commands), the longest turn 135,
+  no refusal, stall or turn past its bound.
+- **Verify:** the scoped verify after `master` (E10 T10a2a) merged in: every step passes (coverage
+  2 470 s, determinism, the benches: `computer-turns-towns-36` −0.00 % on the new baseline, the
+  adventure workloads within 2 %) but `check-lane`, which passes with `--cross-lane` (AI-Q48). A
+  `cargo xtask` call during the run replaced the binary its determinism step starts: the last four
+  steps were run again with `--only`.
 
