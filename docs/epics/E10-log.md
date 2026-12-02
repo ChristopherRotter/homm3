@@ -889,3 +889,31 @@ mapping, decision 42) and the client lane's `h3-view` test literal of a wire obs
   each of the seven settled heroes by its record's type. The client lane's `h3-view`
   `game_record` test builds its snapshot with the standard conditions.
 
+### Increment 2: the readings for T10b1 and T10b2 (2026-12-02, `adventure/e10-t10a2b`, docs only)
+
+The user (decision 45, at T10a2b's session, the computer about to go): T10b1 whole, and its code
+readings now while `Heroes3.exe` is staged (SHA-256 `aac39e8c…`). `scripts/exe.py callers` on
+every condition test, then the sites read in their functions.
+
+- **Goals 1 and 2** (seven and eight sites, the survey's counts): the turn's end, a remote turn
+  (network only), a human's visit (`visit_and_update`) and a computer's (`hero_visit_here`) after
+  `visit_object` (its only two callers: every object visit tests at its end, after its dialogs and
+  battles), a town visit's end (inside the visit), a map event after its rewards (not after a lost
+  guard battle), goal 1 in `adventure_battle` only after a human attacker's win that raised
+  creatures (no check there), goal 2 at a human's turn start before the timed events, and at the
+  new day with current player 8: **A-64**, its defeated byte is the day, so it never meets
+  (`next_player_turn` steps to 8 before `new_day`, 0x4C71B5). Mapped in design note §26 ("As
+  read"): `TurnEnd`, a visit's end, `Event`, `HumanTurnStart`; `Battle` and `TownVisit` folded into
+  the visit's end, `NewDay` dropped.
+- **Goal 0:** `hero_give_artifact`'s test runs on its third argument; its 48 call sites' flag
+  tabulated (a scratch script over `exe.py fn --around`): the pickups, rewards, gifts, the Grail's
+  dig and the purchases test, the battle's spoils, a meeting's swap, the start's and the cheats do
+  not (§28: the design note had named the spoils).
+- **For T10b2:** Town Portal's arrival tests goal 10 alone (0x41D905; §29); `town_visit` 0x4AB179 is
+  the stackless garrison hero leaving an undefended town (`TWN-QUIRK-11`; the engine's
+  `release_town_hero`), its loss before the town's (§30).
+- **The checkpoint** (decision 46): A-64 the original's (`ADV-QUIRK-68` planned, T10b1); the town
+  visit's tests at the entry (a recruit or a trade in the screen it opened counting at the next
+  moment, §39). Six site entries in `docs/exe/map.toml` (`scripts/exe.py check` and
+  `check-exe-map` pass); the survey's A-64; T10b1's and T10b2's queue entries need no exe reading.
+

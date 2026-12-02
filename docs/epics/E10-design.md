@@ -649,6 +649,31 @@ small set, and goal 7's object, §29): point 10's crossing, no adventure state. 
 check" (the recommendation not taken): a goal reached and lost again between two moments does not
 win (gold from a trade spent before the turn's end; batch row GAM-2-11).
 
+*As read (2026-12-02, before T10b1; decisions 45, 46; `scripts/exe.py callers`, the sites in
+`docs/exe/map.toml`):* goal 1's seven sites (`scenario_condition_test` 0x5F1B10) and goal 2's
+eight (`victory_resources_test` 0x5F1C80), each mapped:
+
+| Site | Goals | What runs there | Engine moment |
+|---|---|---|---|
+| `next_player_turn` 0x4C6FFD, 0x4C7004 | 1, 2 (with 0, 3, 4) | the outgoing turn's end, before its check | `TurnEnd` |
+| `next_player_turn` 0x4C76AD, 0x4C76B4 | 1, 2 (with 0, 3, 4) | a remote turn's tests after `network_game_send` | none: network play only (§39) |
+| `visit_and_update` 0x4AAB80, 0x4AAB9C | 1, 2 | a human's object visit (the walk's end, Space), after `visit_object` returned: after its dialogs and any battle it began; each test's check when met | `Visit` at the visit's end |
+| `hero_visit_here` 0x4ACD31, 0x4ACD4F | 1, 2 | a computer's object visit (`ai_hero_step`, `ai_hero_walk`; the network's replay), after `visit_object` | `Visit` at the visit's end |
+| `town_visit` 0x4AB3DC, 0x4AB3EC | 1, 2 | a town visit's end: after a human's town screen or `ai_town_visit`, an undefended capture's screen, a siege won or lost; not after the visitor's battle beside a garrison hero (0x4AB2B1 returns) | inside `Visit` (`town_visit` runs only inside `visit_object`, whose caller tests again); at the entry (decision 46) |
+| `event_fire` 0x4A0FD9, 0x4A0FF4 | 1, 2 | a map event's fire at the step, after its rewards; a lost guard battle returns first | `Event` after the rewards |
+| `adventure_battle` 0x4AE66D | 1 | only an attacker's win that raised creatures for a human attacker, after the raise's box; no check | none: the visit or event that began the battle tests at its end (a raise only adds) |
+| `new_day` 0x4C8227 | 2 | after the day's income, with `current_player` 8: its defeated byte is the day (+0x1F63E, 1 to 7), so it never meets (**A-64**) | none (decision 46: the original's, accepted, `ADV-QUIRK-68`) |
+| `player_turn_start` 0x4CC823 | 2 | a human's turn start, after the loss's days (0x4CC816), **before** the map's and the towns' timed events | `HumanTurnStart`, before the day's timed events |
+
+So goals 1 and 2 test at `TurnEnd`, at each visit's end and at `Event`; goal 2 also at
+`HumanTurnStart`. **A visit's end** is every object visit by any player's hero, a town's included,
+once the visit is over: in the engine the move's step when it opens nothing, else the answer that
+closes its decision or the settle of the battle it began (the original's dialogs and battles run
+inside the visit). The table's `Battle` and `TownVisit` rows fold into it for goal 1, and the
+`NewDay` row is dropped (decision 46). **The town screen** (decision 46): the original tests after
+the screen a human's visit opened closes, so a recruit or a trade in it counts at once; the engine
+tests at the entry, and such a purchase counts at the next moment (§39).
+
 ### 27. The human test (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`)
 
 Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (its
@@ -679,6 +704,17 @@ defeated.
 - **9, the mines** (GAM-VIC-013): every mine, abandoned mine and **Lighthouse** (classes 53, 220,
   42; D-85 the original's, the wiki's) owned by the current player's team. GAM-2-2 confirms.
 
+*As read (before T10b1, decision 45):* goal 0's `Artifact` moment is `hero_give_artifact`'s test
+(0x4E3384), which runs only on its third argument: set by a map artifact's pickup (plain, guarded,
+taken, fought for or paid), a spell scroll, a reward (`grant_rewards`: an event, Pandora's Box), the
+Sea Chest, the Shipwreck Survivor, the Corpse, the Treasure Chest, the Wagon, the Warrior's Tomb, a
+monster's treasure, a bank's or a Seer's reward, the Grail's dig, a purchase (the Artifact
+Merchants, the Blacksmith, the recruit dialog, the guild's Spell Book) and the computer's
+purchases and visits; **clear** for the battle's spoils (`battle_capture_artifacts` 0x46A070:
+§26's table named them wrongly; the turn's end tests them), a meeting's swap, the hero screen's
+cursor and the start's gifts (the starting bonus's artifact 0x4C03AC tests: increment 3's, never
+the goal's, GAM-VIC-016).
+
 ### 29. The goals of an event (GAM-VIC-009 to -011, -014)
 
 - **5, a hero** (GAM-VIC-009): at the settle of a battle between heroes: an attack won, the
@@ -697,6 +733,11 @@ defeated.
   the condition's town and a hero holding the artifact (by its owner) or every part of its
   combination (by the current player). Not while the hero stays (D-90; GAM-2-7).
 
+*As read (before T10b1, for T10b2):* Town Portal's arrival (`hero_relocate_spell` 0x41D905)
+tests goal 10 alone, with the chosen town's entrance and the hero, after the mana is spent, and
+runs the check when met: no town visit (no goals 1, 2). T10b2 marks the arrival if the engine's
+reports no entry.
+
 ### 30. The losses (GAM-LOS-001 to -003)
 
 - **0, a town** (GAM-LOS-001): at the capture of the condition's town, for its former owner.
@@ -709,6 +750,12 @@ defeated.
 - **2, the time** (GAM-LOS-003): at a human's turn start, the day past the days (day 85 for 84):
   for the current player. The original's extra test at a network turn's end has no engine site
   (no network game): no visible difference (§39).
+
+*As read (before T10b1, for T10b2):* `town_visit` 0x4AB179 is the undefended town (no garrison
+creature, no other visitor) whose garrison hero has no stack (`TWN-QUIRK-11`): that hero leaves
+the game as the enemy enters, before the owner changes; the loss's test for it (its owner the
+loss's colour) and the check at once, then the capture and the town's loss test (0x4AB1D0). The
+engine's site is `town::capture`'s `release_town_hero`: the hero's loss before the town's.
 
 After §24's drops the losses 0 and 1 stand only when one team holds the humans and owns the piece.
 
@@ -794,7 +841,8 @@ as §13, `GameOver` last (decision 31). The endless switch (decision 26) latches
 - **Rule ids** (survey §10): `GAM-VIC-001` to `-016`, `GAM-LOS-001` to `-003`, `GAM-SCO-001`,
   `-002`, each written by its task; GAM-END-004 amended by T10b1.
 - **Quirks:** `ADV-QUIRK-63` (A-59, fixed), `-64` (A-60, fixed), `-65` (A-61, accepted), `-66`
-  (A-62, fixed), `-67` (A-63, accepted), each written by the task that builds it; no profile flag
+  (A-62, fixed), `-67` (A-63, accepted), `-68` (A-64, accepted, decision 46; T10b1), each written
+  by the task that builds it; no profile flag
   (a fixed exploit or a reading with no engine counterpart, the viewing player).
 - **Stubs:** `ADV-STUB-23` (the score's Grail finder, E09) written by T10c; `TWN-STUB-16` lifted
   and `ADV-STUB-9`'s reason amended by T10b2.
@@ -860,9 +908,10 @@ lane's file last in round 4; the writer with the score so the batch follows the 
 
 ### 39. Risks and open points
 
-- **The moments' sites:** the callers of goals 1 and 2 are counted, not all named; T10b1 pins
-  them; a caller with no engine site (the network turn's end, a computer's own visit paths: E31)
-  is listed as a residual in its test's doc.
+- **The moments' sites:** pinned before T10b1 (§26's "As read"). Residuals: the remote turn's
+  tests (network play, no engine site); the town screen a human's visit opened (decision 46: a
+  recruit or a trade in it counts at the next moment, the original's at once); the new day's
+  dead test (A-64, the original's).
 - **A battle closed by the defender's command:** its moments are the attacker's owner's (the
   turn's player); the check waits for the battle's end as in increment 1.
 - **The original's moments miss a state reached between them** (decision 36): the intended
