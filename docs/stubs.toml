@@ -460,3 +460,15 @@ id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
 reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
 epic   = "E09"
+
+[[stub]]
+id     = "AI-STUB-28"
+where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
+reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map), where a gap that matters becomes a rule row (E31)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-29"
+where  = "crates/h3-game/src/computer/armies/run.rs::Run::put"
+reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar is compared with the human's recruit by T3e, its caller (a rule row if it matters; E31)"
+epic   = "E31"

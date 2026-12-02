@@ -42,6 +42,18 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   changed). ADR-0028 point 6 is written as built for an ally's town in `shared/e10-t7` (#1301);
   no rule of yours changed. `GameOver` is now the last event of every command that ends the game
   (E10 decision 31; no hash moved).
+- 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a faithful quirk to build, no
+  deadline; the user's answer AI-Q47**): the original's computer player trades at its own lot
+  (`ai_market_trades` 0x42AC20 with `market_trade_factor` 0x5ECD20: f = v(wanted) / (v(given) × R)
+  in f64, R the f32 resources' factor at the trader's count widened; f ≥ 1: trunc(f + 0.999) of the
+  given for one wanted, else one given for trunc(1 / f) of the wanted), never the human's
+  (`MarketParams::resource_lot`, ADV-MKT-002: f32, half up): worse for it in 98 of the base pack's
+  420 (pair, count) cells (4 crystal for a gem at 5 Marketplaces where the human gives 3). Its
+  count of Marketplaces is TWN-MKT-001's. The user: **a faithful quirk** (your ledger's id): a
+  `Trade` answer of a player whose `PlayerSetup::human` is false at the computer's lot in
+  `faithful`, the human's in `strict-fixed` (`docs/lanes/ai/QUESTIONS-ANSWERED.md` AI-Q47, survey
+  `E31-computer-player.md` §5.3 row 10). When it is built, tell the ai lane's inbox: the policy's
+  trades (`h3_game::computer::trades`, CPU-TRD-004) switch from the human's lot to the rule's.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "town": hard CT-66 to CT-78; soft CT-79 to CT-82, CT-84,
   CT-85; port CT-83; §3, **a town's dwellings are lines and steps** everywhere (O2 accepted,
