@@ -15,31 +15,31 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   rules there bind every task, above all **the engine and the server the only authority** (no
   rules table or map text read in play; the pictures from the map file until an ADR) and **the
   shell on top** (`h3-map-client` this lane's adapters library, the shell's own crate the client
-  lane's). **T1** to **T5** done 2026-11-24 to 28, each cut at its start by the user (the epic's
-  M5 task line, the log's entries). **T6** (the battles in play) **done** 2026-11-28 to 12-01 in
-  five tasks (design §5.33 to §5.37): T6a a human's attack played live, T6b and T6c the defended
-  and the two humans' battles (`h3-battle-client`, `cross-lane`), T6d Auto Combat, T6e the
-  guards' fights (three parts: the questions and an OK that fights, each object's rest after the
-  battle, the record player's battles by the switch as play's; each kind played under Xvfb with
-  `--check` exact). **T7** (a whole game) cut in two by the user at its start (2026-12-01; day 8;
-  the shell's move into its own crate the client lane's, first): **T7a done** 2026-12-01 (design
-  §5.38: `h3_map_client::script`, `play --script` and `--replay`, `Judgement Day` to day 8 in
-  `clients/map/games/`), **T7b done** 2026-12-01 (design §5.39: the game re-made with every
-  dwelling's offer declined, the user's choice; played by hand under Xvfb by `h3play.py` from
-  `judgement-day.window.txt`, its replay the script's byte for byte; `play --by-hand`).
-  **Next: T8** (M5's closure, with T7b's findings left: its queue entry). Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
-  mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q85 (none blocks; MCL-Q83 asks the
-  server's record to keep a scripted computer a computer). Stubs: `MCL-STUB-1` (a random
+  lane's). **T1** to **T7** done 2026-11-24 to 12-01, each cut at its start by the user (the
+  epic's M5 task line, the log's entries; design §5.22 to §5.39): the session, live input, the
+  boxes, the hand-over and clock, the battles in play, `Judgement Day` to day 8 by script
+  (`clients/map/games/judgement-day.txt`) and by hand under Xvfb (`h3play.py`,
+  `judgement-day.window.txt`, its replay the script's byte for byte).
+  **T8** (M5's closure, kept whole by the user; design §5.40): T7b's cover box fixed, six
+  reviewers' 50 findings fixed or stubbed by six fixers (2026-12-02). **Next: T8's checkpoint**
+  (the user: the review list, the hand test from the shell's Begin with the kit
+  `clients/out/win/m5/`; "Begin calls play" merged, #1298), then M5 archived (its queue entry). Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
+  mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q86 (none blocks; MCL-Q83 asks the
+  server's record to keep a scripted computer a computer; MCL-Q82 narrowed at T8). Stubs: `MCL-STUB-1` (a random
   artifact's picture), `-4` (no days without a town on a record, E10), `-5` (a computer's turn
   ended at once, E31's increment 2), `-7` (an M6/M7 screen or window: its notice), `-8` (no
   timed event's box in play), `-11` (the track's kept place at a battle's return, MCL-Q78),
-  `-12` (a draw against a player's side), `-13` (play's battle against a computer's side, with
-  `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards' question not
-  shown by the record player), `-16` (a hot seat's defended battle not shown by the record
-  player), `-17` (the Idol's and the Mercenary Camp's visits told nothing), `-18` (a walk's
-  revealed objects the map file's). Next ids **MCL-Q86**, **MCL-STUB-19**.
-- **Open pull requests** (2026-12-01): T7b's, PR #1293 (`map-client/e24-m5-t7b`). The review
-  branches `map-client/e24-m3-t7-review`, `-m4-t6-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
+  `-12` (a draw against a player's side; a garrison's plain cut), `-13` (a computer attacking a
+  human, with `-5`), `-14` (a map event's rewards not told), `-15` (a record's declined guards'
+  question not shown by the record player), `-16` (a hot seat's defended battle not shown by the
+  record player), `-17` (a bonus or primary-skill object's box), `-18` (a revealed random
+  object's picture), `-19` to `-21` (T8's stopgaps: a defender's level-up, a decision a battle
+  leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
+  at once: no rest), `-23` (the mouse-over's visited marks). Next ids **MCL-Q87**,
+  **MCL-STUB-24**.
+- **Open pull requests** (2026-12-02): T8's (`map-client/e24-m5-t8`; its number in the newest
+  session entry). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
+  `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
 - **From E17** (`clients/README.md`; ADR-0020, ADR-0024): the decoders, the compositor, the SDL 3 adapter, the string catalogue, the gate, the harness (the original under Wine, `h3mem.py`, `h3map.py`: the runbook `clients/capture/README.md`).
@@ -63,13 +63,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-01, E24 M5 T8** (in progress; kept whole by the user; the checkpoint waits for the
-  client lane's "Begin calls play"). Done: T7b's missing cover box fixed (a live view took the
-  record player's Enter for a new week's message, design §5.40); reviewers R1, R2, R3, R5 (their
-  findings in the branch's review notes once committed; until then the session's sandbox).
-  Next: R6, R4; fixers F1 (session) under way, then F2 (input), F3 (boxes), F5 (battles), F6, F4;
-  the review list; the window game again under Xvfb; `drawn`; the checks. Branch
-  `map-client/e24-m5-t8`.
+- **2026-12-01 to 02, E24 M5 T8** (kept whole by the user; its checkpoint after "Begin calls
+  play", merged meanwhile as #1298). T7b's cover box: the record player's Enter for a new week's
+  message closed it (a live view's input now the player's alone). Six reviewers one at a time
+  (R4, R6 on a read-only checkout), six fixers one at a time: 50 findings fixed or stubbed
+  (`MCL-STUB-19` to `-23`, MCL-Q86; review branch `map-client/e24-m5-t8-review`). The PC's shell
+  went early (the originals staged first); the session's server restarted once (F5 resumed).
+  Next: the user's checkpoint with the kit.
 
 - **2026-12-01, E24 M5 T7b** (one session; kept whole by the user). The window cannot hire (the
   recruit question an M7 notice): the user chose the game re-made with every dwelling's offer

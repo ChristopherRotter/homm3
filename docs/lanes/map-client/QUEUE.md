@@ -26,7 +26,8 @@ cut in two by the user at its start (2026-12-01; the day limit day 8; the shell'
 own crate the client lane's, first: its inbox): T7a (the game headless by a script) done
 2026-12-01 (`MCL-STUB-16` since T7a), T7b (the same game by hand in the window, kept whole by the
 user; the game re-made with every dwelling's offer declined) done 2026-12-01 (`MCL-STUB-17`, `-18`
-since T7b). Next: T8.
+since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done 2026-12-02
+(`MCL-STUB-19` to `-23` since T8); next its checkpoint.
 
 ### E24 M5 T8 — M5's closure
 
@@ -37,7 +38,12 @@ since T7b). Next: T8.
   fixed; `MCL-STUB-17` (the Idol's and the Camp's visits told nothing) and `-18` (a walk's
   revealed objects the map file's) kept or lifted as the review decides.
 - **Acceptance:** the exit (the epic's M5); the user's checkpoint.
-- **Depends on:** T7b (done). **Status:** queued.
+- **Depends on:** T7b (done). **Status:** kept whole by the user at its start (2026-12-01), its
+  checkpoint after the client lane's "Begin calls play" (merged, #1298). The box, the six
+  reviewers and their fixes **done** 2026-12-02 (the log's "M5 T8", design §5.40; T8's pull
+  request). **Next:** the user's checkpoint: the review list (the epic's "M5's", T5 to T8's items
+  added) and the hand test from the shell's Begin (the kit `clients/out/win/m5/`, its sheet
+  `m5-notes.txt`), then M5 archived with its list and the README's E24 row (a `shared/` PR).
 
 ## Inbox
 
