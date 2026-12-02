@@ -25,8 +25,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   checkpoint** 2026-12-02: the kit on the user's machine (`clients/out/win/m5.cmd`,
   `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`), the hand test's findings cut by
   the user into T9a to T9c (the queue), the review list read (the log's "M5 T8's checkpoint").
-  **Next: T9a** (the walk's error from the shell, not reproduced: the user's `m5.txt` line asked;
-  `MCL-STUB-18` lifted), then T9b, T9c, a second hand test and M5 archived. Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
+  The walk's error from the shell found and fixed there. **Next: T9a** (`MCL-STUB-18` lifted),
+  then T9b, T9c, a second hand test and M5 archived. Open questions: MCL-Q29 to MCL-Q46, MCL-Q48 (added to at T6e3: the abandoned
   mine's box), MCL-Q49, MCL-Q58 to MCL-Q74, MCL-Q76 to MCL-Q88 (none blocks; MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes; MCL-Q83 asks the
   server's record to keep a scripted computer a computer; MCL-Q82 narrowed at T8). Stubs: `MCL-STUB-1` (a random
   artifact's picture), `-4` (no days without a town on a record, E10), `-5` (a computer's turn
@@ -40,8 +40,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   leaves open, a plain cut's level-ups, each the engine's default), `-22` (a guarded pile fought
   at once: no rest), `-23` (the mouse-over's visited marks), `-24` (a walk not stopped by a key or a click, MCL-Q87).
   Next ids **MCL-Q89**, **MCL-STUB-25**.
-- **Open pull requests** (2026-12-02): #1319, the checkpoint's (`map-client/e24-m5-t8-checkpoint`: the
-  shell's map folder fixed, the review, the hand test's questions). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
+- **Open pull requests** (2026-12-02): #1320, the walk's fix (`map-client/e24-m5-t8-checkpoint`; the
+  checkpoint's #1319 merged). The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`,
   `-m5-t8-review` are not for merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
@@ -71,8 +71,8 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   anew; part 3's duel map has no pictures: `m5-part3.cmd` on Judgement Day). Fixed: the shell's
   Begin gave play the build machine's map folder. The client lane's E27 M5 T1a, T1b reviewed. The
   user's hand test: about twenty findings, cut into T9a to T9c; the walk's stop and the red path
-  asked of the engine lanes (MCL-Q87, MCL-Q88); the walk's error not reproduced under Xvfb. The
-  review list read (two changes for T9b). The PC's shell dropped twice; the VM restarted twice.
+  asked of the engine lanes (MCL-Q87, MCL-Q88); the walk's error fixed. The review list read (two
+  changes for T9b). The PC's shell dropped twice, the VM restarted twice.
 
 - **2026-12-01 to 02, E24 M5 T8** (kept whole by the user; its checkpoint after "Begin calls
   play", merged meanwhile as #1298). T7b's cover box: the record player's Enter for a new week's

@@ -48,17 +48,15 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
 
 ### E24 M5 T9a — the hand test's blockers (the user's group A)
 
-- **Scope:** (1) a key or a click during a walk ended play from the shell on Windows (the shell's
-  `shell.stub.play-refused` over the main menu; not reproduced under Xvfb in `h3-map-view play` or
-  the shell with a click, a double click, Space or an arrow during a walk: the user asked for
-  `m5.txt`'s `h3-client shell: play refused the game:` line); (2) `MCL-STUB-18` lifted: a random
-  monster revealed mid-view drawn as what it became (the user saw "MON 3" placeholders on every
-  monster walked toward): the painter's monster shapes and an overlay of the reveal's
-  `became` laid over the map's objects (the draw, the mouse-over's class), as `Owners` is.
+- **Scope:** `MCL-STUB-18` lifted: a random monster revealed mid-view drawn as what it became (the
+  user saw "MON 3" placeholders on every monster walked toward): the painter's monster shapes and
+  an overlay of the reveal's `became` laid over the map's objects (the draw, the mouse-over's
+  class), as `Owners` is. Its other blocker, the walk's error from the shell (a key or a click
+  just after a walk's click), was found and fixed at T8's checkpoint (the log).
 - **Not here:** the walk's stop and the step-by-step reveal (MCL-Q87, MCL-Q39: the adventure and
   server lanes'; `MCL-STUB-24` meanwhile).
-- **Acceptance:** (1) found and fixed with a test, or stubbed with the user; (2) a walk toward a
-  random monster on Judgement Day shows its creature under Xvfb; `check.sh`; a kit for the user.
+- **Acceptance:** a walk toward a random monster on Judgement Day shows its creature under Xvfb;
+  `check.sh`; a kit for the user.
 - **Depends on:** T8's checkpoint. **Status:** queued.
 
 ### E24 M5 T9b — the hand-over, the sounds and the review's changes (the user's group B)
