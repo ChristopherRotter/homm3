@@ -190,6 +190,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   at the first SIGTERM and stops at the second; kill it by its pid (`pidof`), never `pgrep -f`.
   Started on another data directory it makes a new key, which the windows' pins refuse: copy
   `server.key` along (its journals restore its games at the next start: a restart's test).
+- A seat over both humans' sides (`GameSeat::both`, E24 M5 T6c, the map-client lane's
+  `cross-lane` change; design §5.35 there): it relies on the session's order, the acceptance
+  first, each player's events with its snapshot, then the turns; a host that reorders them, or a
+  new message between them, breaks the other human's record (`receive_other`). `ToHost::Command`
+  and `Query` name their `side`, `Auto` and `Answer` a host's seat's Auto Combat (T6d): a host
+  matching on `ToHost` takes every arm.
 - A record that opens mid-battle (E17 M5 T6b2, design §11.3): the snapshot's dead lie among the
   corpses (`anim::lies`), so a stage's looks take their creatures; whether a stack lives is its
   timeline pose's (`scene::living`), never the snapshot's `alive`; the records count every
