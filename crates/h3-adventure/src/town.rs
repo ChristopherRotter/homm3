@@ -138,8 +138,7 @@ impl AdventureState {
     // rule: TWN-VIS-002
     pub fn town_visitor(&self, town: TownId) -> Option<HeroId> {
         let map = self.map();
-        let index = map.town_object(town)?;
-        let entrance = map.town_entrance(town)?;
+        let (index, entrance) = map.town_object(town).zip(map.town_entrance(town))?;
         self.heroes()
             .iter()
             .find(|hero| hero.pos == entrance)
