@@ -46,8 +46,9 @@ use super::walk::Walk;
 /// kept plans after the turn; v6 (T2j): the selection with its danger map, the points overlay and
 /// the walk after the record; v7 (T3a): the errand after the walk; v8 (T3b): the passes of the
 /// start and the middle, the reach fold after the errand, the errands' join, group and close; v9
-/// (T3c): the errands' builds, the kept marks after the reach fold.
-pub const MEMORY_ENCODING_VERSION: u32 = 9;
+/// (T3c): the errands' builds, the kept marks after the reach fold; v10 (T3d): the passes of the
+/// middle's hire and gifts, the errands' hire and gifts, the steps' hire and transfer.
+pub const MEMORY_ENCODING_VERSION: u32 = 10;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -201,6 +202,11 @@ pub(super) enum Pass {
     First,
     /// The middle (step 6): its defence fold, then its threat fold (CPU-TWN-006, CPU-STA-004).
     Middle,
+    /// The middle's hire (step 6, after the builds' errand; CPU-TWN-012).
+    Hire,
+    /// The middle's weights and its gifts to its allies (step 6, after the hire's errand;
+    /// CPU-TWN-015).
+    Shares,
     /// The second pass, after the middle (step 7).
     Second,
     /// The end (step 8): the turn ends.
@@ -216,6 +222,8 @@ impl Pass {
             Self::Middle => 2,
             Self::Second => 3,
             Self::Over => 4,
+            Self::Hire => 5,
+            Self::Shares => 6,
         }
     }
 
@@ -227,6 +235,8 @@ impl Pass {
             2 => Some(Self::Middle),
             3 => Some(Self::Second),
             4 => Some(Self::Over),
+            5 => Some(Self::Hire),
+            6 => Some(Self::Shares),
             _ => None,
         }
     }
@@ -317,9 +327,9 @@ impl Memory {
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v9, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// The canonical encoding (v10, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
     /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the start, 1 the
-    /// first, 2 the middle, 3 the second, 4 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
+    /// first, 2 the middle, 3 the second, 4 the end, 5 the middle's hire, 6 its gifts), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
     /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
     /// then the start's record: the Eye value (i32), the number of resources (u32) and per
     /// resource the reserve, then the means, then the demand (i32 each), the rate's row (u8, 1 to

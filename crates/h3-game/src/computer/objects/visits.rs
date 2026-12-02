@@ -341,12 +341,12 @@ fn university(asked: Asked<'_, '_>, index: usize) -> i32 {
     let offered = adventure
         .object(index)
         .map_or(&[][..], |object| object.resolved.skills());
+    let treasury = asked.treasury();
     skills::university_value(
-        asked.state(),
         asked.hero.rules,
         asked.fighter(),
         &reads(asked),
-        (offered, true),
+        (offered, Some(&treasury)),
     )
 }
 

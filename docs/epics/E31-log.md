@@ -1358,3 +1358,92 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   sweep by hand in release (`h3-sim`'s example `original_data`): 800 games of the 160 shipped maps,
   difficulties 0 to 4, 28 350 turns, 642 251 commands (T3b's 618 441), the longest turn 122, no
   refusal, stall or turn past its bound.
+
+## T3d — the hires, the gifts to the allies, the middle whole (2026-12-02, increment 3)
+
+- **Whole, one session** (AI-Q48): the main session proposed a split at the hires (T3d1) and the
+  shares with the middle (T3d2); the user took it whole, then approved two small public reads
+  `cross-lane`. A cloud clone; the PC's engine set staged at the start (the executable, the four
+  LODs, `maps.tar`, `extracted.tar`; no Wine set). T3c had merged (#1326) before the session. The
+  setup's full baseline was stopped in its coverage step (11 GB of disk left); CI's run on
+  `master` is the record. The main session read and built it.
+- **The readings** (main session, `scripts/exe.py`): `ai_hero_hire_choice` 0x431360 whole (the
+  tests over the player's +0x1, +0xB4, the game's +0x1F6D8 and the living computers' +0x1F636;
+  each offer's 64 backpack entries from +0x1D4, then its 19 positions from +0x12D, each
+  `ai_artifact_value_to_hero` with the subtype −1, at least 10; the comparison 0x43174B to
+  0x4317B8; slip #25 at 0x431745 re-read), `ai_hero_hire` 0x431800 whole (the worth: the worn
+  ones through `ai_artifact_value_to_player` 0x433AA0, which gives 0 for −1; the army's cost at
+  the player's +0x128 copy of the weights, (cost × weight) × count + V, truncated per resource; the
+  bar with +0x158; the towns' loop and the purchase), `ai_town_hero_prospects` 0x431BD0 whole
+  (the saves and restores, the plan's calls, `ai_hero_candidates` with (0x7FFF, 1, 0, 0), the
+  tally with the guards' node keys and reached flags, the heroes' loop by the player's list), the
+  10 000 cost at 0x42F129, the search's none at the start (0x56B8CA: column, row and level all
+  ones), `town_visitor_to_garrison` 0x4B9FC0 (a garrison hero leaves the player's list),
+  `ai_ally_resource_share` 0x429110's shares and transfers (to 0x429380; the messages not read
+  again) and `ai_turn_middle` 0x428DD0's tail (the hire, the weights, the Marketplace's bit, the
+  two allies' loops, the debug box).
+- **Found:** the prospects' guard test (0x431F11, again at 0x4320F5) shifts the guard's column into
+  a word's top ten bits and takes 0x3FC0 or more (a column of 255 to 511) as none, so the
+  search's none (column 0x3FF) passes as the tile (−1, −1, −1): a candidate whose key is below 0
+  without a guard (a guarded teleporter's exit, a Castle Gate) reads and clears a reached flag and
+  raises a key before the pathfinder's nodes. §5.5 #83, an exploit-fix: AI-QUIRK-5 (such a
+  candidate counts whole, such a hero adds no guard's key).
+- **Built** (`crates/h3-game/src/computer/`): `hire.rs` (CPU-TWN-012: `choice`, the limits and
+  the offers' worth, slip #25 ported as read; CPU-TWN-013: `hire_of`, the worth, the bar and the
+  towns' scores with the Tavern's weighted cost, the errand `Hire`, its Tavern's build and its
+  hire after the gold's test; CPU-TWN-014: `prospects` on the policy's copies, `tally`),
+  `shares.rs` (CPU-TWN-015: `given`, the shares and a computer ally's need from its fresh weights;
+  `Shares`, the allies computers first, one market window at the first town with a Marketplace,
+  the transfers, the leave), `turn.rs` (`Pass::Hire` after the builds' errand, `Pass::Shares`: the
+  weights, the flag again, the second pass, the gifts; `begin` starts an errand), `errand.rs`
+  (routines 5 and 6, steps 11 the hire and 12 the transfer), `memory.rs` (passes 5 and 6;
+  encoding v10), `armies.rs` (`Plan::prospect`: the exchange, the formation, the run on copies;
+  `Army::to_stacks`), `towns.rs` (`recruits`, shared with the own town's value; `Asked::treasury`
+  reads the prospects' overlay), `artifacts.rs` (`Valued::paying`), `skills.rs`
+  (`university_value` takes the treasury its gold test reads), `plan.rs` and `plan/reach.rs` (the
+  planner's `fixed_cost`, `placed_search`), `trades.rs` (`market_town`). `POLICY_VERSION` 5.
+  `h3_sim::computer::turn_bound` adds the hire (the Tavern, the hire and a hired hero's walk at
+  4 000 points and 1 000 spell points) and the gifts.
+- **`cross-lane`** (AI-Q48): `GameState::away_hero` in the town lane's `town/pool.rs` (a tavern
+  hero's army, formation, tactics, points and day's maximum); `AdventureState::computer_search_as`
+  in `h3-adventure`'s `search.rs` (the search of a hero the caller gives; `computer_search`
+  delegates to it; `search/tests.rs`' three `prepare` calls follow). Both lanes told in their
+  inboxes.
+- **Agent's decisions** (change freely): the prospects' recruits are not overlaid (the hire's town
+  is the hero's own tile, never a candidate), the treasury is (the values read it through
+  `Asked::treasury`, the University's gold test too); the offer's points are its away record's
+  (TWN-TAV-005, set at its owner's turn start); the formation in the prospects keeps whole counts
+  (AI-QUIRK-3's fix); a computer ally's record is not written (its need is computed fresh; the
+  original writes it, and the ally's next turn start computes it anew); the gifts share one
+  market window (the original moves the resources without one).
+- **Stubs:** AI-STUB-3 lifted.
+- **Tests** (`hire/tests.rs`, 9; `shares/tests.rs`, 3): the limits by difficulty and the living
+  computers' heroes; the offers by worth (a carried and a worn artifact) and primary sum, the
+  missing offers; the bar, the towns' scores (a visitor, a missing Tavern, a kept mark, two
+  towns); the errand's Tavern and hire and the gold's test after the Tavern; the tally on
+  synthetic nodes (every guard case, AI-QUIRK-5's); the prospects against the planner's own
+  candidates and the treasury's overlay; the prospect army (the forced swap, one creature left in
+  the shown army, the purchase); the middle's hire after its builds in a turn; the gifts' shares
+  (the keeps, the least, five times the ally's stock, a computer ally's need), their order and one
+  window applied; the memory's hire and gifts and their refusals. The existing memory tests'
+  version and tag refusals moved; the University's tests call `university_tested`. Coverage 100 %
+  of `hire.rs`, `shares.rs`, `turn.rs` and the touched computer files by `cargo llvm-cov`
+  (`plan/reach.rs`' remaining regions are `number_of`'s instantiations, unchanged).
+- **Bench** (`computer-turns-towns-36`, lane-only): `master` 17 940 241 024 Ir (−0.17 % on its
+  baseline), the branch 33 811 595 119 (+88.5 %), same shape: the middle's hires change the games
+  (12 390 commands for 7 250, 1 375 battle commands for 301, the longest turn 109 for 81), so more
+  heroes plan (`Planner::destination` 16.2 G to 27.9 G, 82 % of the count); the hire's own code
+  1.82 G (`hire::choice` 5.4 %: a whole-map search from each town with a Tavern on a hire's day,
+  about 8 M Ir a turn). The release run 2.73 s for 224 turns, about 12 ms a turn; on the largest
+  shipped map (Myth and Legend, eight computers, seven days) 267 ms a turn for `master`'s 105 ms.
+  Re-baselined naming that cause. `reach-xl-144` unchanged by `computer_search_as` (−0.00 % both).
+- **The original-data sweep** by hand in release (`h3-sim`'s example `original_data`, on the code
+  before `master`'s E10 T10a2a merged in): 800 games of the 160 shipped maps, difficulties 0 to 4,
+  28 350 turns, 1 215 717 commands (T3c's 642 251; 23 744 battle commands), the longest turn 135,
+  no refusal, stall or turn past its bound.
+- **Verify:** the scoped verify after `master` (E10 T10a2a) merged in: every step passes (coverage
+  2 470 s, determinism, the benches: `computer-turns-towns-36` −0.00 % on the new baseline, the
+  adventure workloads within 2 %) but `check-lane`, which passes with `--cross-lane` (AI-Q48). A
+  `cargo xtask` call during the run replaced the binary its determinism step starts: the last four
+  steps were run again with `--only`.
+

@@ -486,6 +486,10 @@ impl HeroPool {
     }
 }
 
+/// What a hero off the map takes onto it when hired ([`GameState::away_hero`]): its army by slot,
+/// its formation, its tactics flag, and its movement points left today with the day's maximum.
+pub type AwayHero<'a> = (&'a [ArmyStack], Formation, bool, (u32, u32));
+
 /// The pool read from outside the game (E09 T40a, decision 158): the gates' oracles (`h3-map`'s
 /// plans, its census of the shipped maps) check the pool's statuses, slots and records against
 /// the map, the garrisons and the store of heroes. Read-only; what a player sees of its tavern
@@ -511,6 +515,18 @@ impl GameState {
     #[must_use]
     pub fn hero_record(&self, hero_type: HeroTypeId) -> Option<HeroId> {
         self.pool().record(hero_type)
+    }
+
+    /// What `hero_type` takes onto the map when hired, while it is off it (its away record,
+    /// TWN-TAV-003, TWN-TAV-005; the cross-lane read of E31 T3d, AI-Q48, for the computer player's
+    /// hire, CPU-TWN-014): its army by slot, its formation, its tactics flag, and its movement
+    /// points left today with the day's maximum; `None` for a type without an away record.
+    #[must_use]
+    pub fn away_hero(&self, hero_type: HeroTypeId) -> Option<AwayHero<'_>> {
+        self.pool().away(hero_type).map(|away| {
+            let points = (away.movement, away.max_movement);
+            (&away.army[..], away.formation, away.tactics, points)
+        })
     }
 }
 
