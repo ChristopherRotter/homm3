@@ -275,3 +275,8 @@ increment 5's (T5a to T5e): `E14-archive.md`.
   step 14**, at the first run; every road and river picture of the oracle's dumps as the shape rule
   gives (10 476 and 2 080 cells); RMG-QUIRK-21's third item both ways, RMG-QUIRK-17 as read and
   widened (decision 28); log `## T6c`.
+- The corpus tests' time (2026-12-02, T6c's inbox, before T6d): `Trace::stop_after` and
+  `GenerateError::Stopped`; each corpus test stops after the last step it checks, the own-bytes
+  test runs only the 9 cases whose measured bytes differ, the templates' checks join the phase
+  oracle's test, split into its land and islands cases; no draw or cell changes; `h3-pack-rmg`'s
+  debug tests 242.6 s to 129.6 s on two threads; log `## The corpus tests' time`.
