@@ -1345,3 +1345,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   phases and refusals, the Grail's cost, the middle's builds in a turn and the kept marks. The
   existing memory tests' offsets moved by the marks' eight bytes; h3-sim's garrison test reads the
   hero moves only (the middle builds now). Coverage 100 % of the touched computer files.
+- **Bench** (`computer-turns-towns-36`, lane-only): `master` 12 999 859 566 Ir (−0.01 % on its
+  baseline), the branch 17 970 048 388 (+38.2 %), same shape: the middle's builds change the
+  games (7 250 commands for 5 364, the longest turn 81 for 74), so the heroes plan more
+  (`Planner::destination` 11.6 G to 16.2 G, 90 % of the count in both); the builds' own code
+  about 0.32 G, 1.4 M Ir a turn (`town_offer` 0.5 %, the rest below 0.2 % each). The release run
+  1.42 s for 224 turns, about 6.3 ms a turn. Re-baselined naming that cause.
