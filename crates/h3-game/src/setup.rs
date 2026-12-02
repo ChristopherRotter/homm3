@@ -21,7 +21,7 @@ use h3_kernel::Rng;
 use h3_towns::{Town, TownSetup, TownStatic};
 
 use crate::town::{self, HeroPool, PlayerStart};
-use crate::{GameRuleset, GameState};
+use crate::{GameRuleset, GameState, Loss, Victory, conditions};
 
 /// A player of the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -221,6 +221,14 @@ pub struct GameSetup {
     /// `E09-design.md` §42): a creature's week then names only the town records' creatures that
     /// RoE has (TWN-GRO-002, [`h3_towns::TownRecord::roe`]). Read by nothing else.
     pub roe: bool,
+    /// The scenario's victory condition (GAM-VIC-001, E10 T10a1; increment 2's design note
+    /// `E10-design.md` §22): a map's import gives the map's (map import v32), a hand-built setup
+    /// [`Victory::Standard`]. Checked when the game is built ([`GameSetupError::Condition`]);
+    /// settled and kept by the state from E10 T10a2, tested from T10b1.
+    pub victory: Victory,
+    /// The scenario's loss condition (GAM-VIC-001, E10 T10a1): as [`Self::victory`], a hand-built
+    /// setup [`Loss::Standard`].
+    pub loss: Loss,
 }
 
 /// A timed event as the map gives it (GAM-CAL-004, E08 T83a; survey `E08-economy.md` §11): on its
@@ -388,6 +396,11 @@ pub enum GameSetupError {
     /// have, a placed hero's or an earlier prisoner's (E08 T141a: each type has one hero; none
     /// of the shipped maps has such a prisoner, survey `E08-spells.md` §1.1).
     PrisonerType(usize),
+    /// The scenario's victory or loss names what the game does not have (GAM-VIC-001, E10
+    /// T10a1): an artifact, a creature or a resource not the ruleset's, a town past the setup's
+    /// towns, a hero past its placed heroes or a monster that is no wandering monster of its static
+    /// map (increment 2's design note §24).
+    Condition,
     /// The adventure context rejects its part.
     Adventure(SetupError),
 }
@@ -467,6 +480,12 @@ impl fmt::Display for GameSetupError {
                 "customised hero type {} is unknown or named twice",
                 hero_type.raw()
             ),
+            Self::Condition => {
+                write!(
+                    f,
+                    "the scenario's conditions name what the game does not have"
+                )
+            }
             Self::PrisonerType(index) => {
                 write!(f, "prisoner {index}'s hero type is unknown or taken")
             }
@@ -480,7 +499,7 @@ impl core::error::Error for GameSetupError {}
 impl GameSetup {
     /// Checks the setup: the game's part (a difficulty the ruleset has, players in colour order
     /// within the ruleset's players, banned skills, then spells and artifacts of the ruleset (E08
-    /// T29, T61b), the customised types (E09 T37b), the timed events (E08 T83a), the towns and the players' starts (E09 T7a2: since
+    /// T29, T61b), since E10 T10a1 the scenario's conditions, the customised types (E09 T37b), the timed events (E08 T83a), the towns and the players' starts (E09 T7a2: since
     /// E09 T8a1 one town record per town of the static map, then a fixed town's faction with a
     /// town record, a random town's alignment to a player's colour, each player's faction choice,
     /// main town (since E09 T8a1 one it owns; since E09 T7b2b with an entrance on the map when it
@@ -579,6 +598,8 @@ impl GameSetup {
         {
             return Err(GameSetupError::BannedArtifact(artifact));
         }
+        // E10 T10a1: the scenario's conditions name what the game has (GAM-VIC-001).
+        conditions::check(self, rules)?;
         // rule: TWN-SET-012
         // E09 T47a2: each town's required and banned spells a hero spell of the ruleset's.
         if let Some(refused) = town::town_spell_refused(self, rules) {

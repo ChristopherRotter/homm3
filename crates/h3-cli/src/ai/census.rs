@@ -398,6 +398,8 @@ impl Accumulator {
             prisoners: Vec::new(),
             custom_types: Vec::new(),
             roe: false,
+            victory: h3_game::Victory::Standard,
+            loss: h3_game::Loss::Standard,
         };
         // The seed draws the static layer's random contents, which no number here reads.
         let state = GameState::new(rules, &setup, 0).map_err(|e| format!("setup: {e}"))?;

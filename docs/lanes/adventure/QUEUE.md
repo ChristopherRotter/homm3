@@ -4,25 +4,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 42 increment 2's (T8a, T8b), the next 43; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 43 increment 2's (T8a, T8b, T10a's cut), the next 44; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T9 — `shared/`: increment 2's draft applied** (round 2; design note `E10-design.md` §38)
+**E10 T10a2 — the build's settling, the state and the conditions' view** (round 3; §24, §25; decision 43)
 
-- The draft `docs/lanes/adventure/adr-drafts/0017-e10-increment-2.md` applied to ADR-0017 (points
-  1, 8, 9, 10; the revision history's line dated) and deleted; `docs/03-domain.md`'s terms (a
-  victory condition, a loss condition, the standard victory, a goal met, the score);
-  `docs/06-security.md`'s lines (the conditions public with their ids, never a monster's index or
-  a tile; a met goal untold until the check; the score the viewer's own).
-- **Depends on:** T8b merged. **Status:** next.
-
-**E10 T10a — the conditions in the setup, the import and the state** (round 3; §22 to §25)
-
-- `GameSetup::victory`, `loss` (the game's types); `h3_map::import` resolves the tiles (map import
-  v31; a town condition naming no town refused; the census in `original_data`); the build's
-  settling (GAM-VIC-001, -002, -016; A-59 fixed, `ADV-QUIRK-63`; D-87, D-89), the hero's record,
-  the random monster's index checked; the state's conditions and latches (game state hash v44);
-  `GameObservation::conditions` and its wire (`h3-protocol`, `cross-lane`).
-- **Depends on:** T9 merged. **Status:** queued.
+- The build's settling (GAM-VIC-001's drops, GAM-VIC-002, -016; A-59 fixed, `ADV-QUIRK-63`; D-87,
+  D-89), the hero's index to its `HeroId` (the record), the state's conditions and latches (game
+  state hash v44; every golden replay rehashed, skill `homm3-rerecord-replays`; the census of
+  T10a1 extended to the built game); `GameObservation::conditions` and its wire (`h3-protocol`,
+  `cross-lane`: the server lane's mapping; its inbox told). T10a1 (decision 43) built the setup's
+  `victory`, `loss`, the import (map import v32) and the setup's check (`E10-design.md` §23's
+  "As built").
+- **Depends on:** T10a1 merged. **Status:** next.
 
 **E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
 
@@ -32,7 +25,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
   of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
   `homm3-bench-regression`); a replay per goal kind.
-- **Depends on:** T10a merged. **Status:** queued.
+- **Depends on:** T10a2 merged. **Status:** queued.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
@@ -65,9 +58,6 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   `E10-archive.md`; the README's E10 row, `shared/`); increment 3's survey (the starting bonus and
   the handicap) queued.
 - **Depends on:** T11 scored. **Status:** queued.
-
-ht questions).
-- **Depends on:** T8a (done). **Status:** next.
 
 ## Inbox
 
