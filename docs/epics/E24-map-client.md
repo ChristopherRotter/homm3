@@ -443,7 +443,8 @@ here.
   laid over the map's (one the engine shows unowned keeps the file's owner: `Owners` has no
   "none"); every offer and choice asked or noticed (a School of War's question built from
   ADVEVENT 158, not recorded; a monster's offer placed on its anchor, its creature the file's
-  subclass's for a random monster, `MCL-STUB-18`; the visit notice's words, `map.stub.visit`); a
+  subclass's for a random monster, `MCL-STUB-18`, lifted at T9a; the visit notice's words,
+  `map.stub.visit`); a
   rejected End Turn a refusal line; revisits keyed by their own count; a mine's owner from the
   object; the window's clock keys (Pause, Frame, Restart, the playback keys) doing nothing in play;
   a timed event with a text alone given its box (recordings), one with neither none; the sound

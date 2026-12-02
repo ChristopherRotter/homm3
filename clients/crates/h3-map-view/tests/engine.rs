@@ -4146,9 +4146,11 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
 fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     // E24 M5 T9a (`MCL-STUB-18` lifted): the random resource's and the random monster's tiles
     // unexplored at the view's start (both drawn as the file has them, under the fog); the walk's
-    // reveal shows them: each becomes what a start with both in sight makes of it (the pile of
-    // its resource, the picture of its creature), and the monster gives the mouse-over the
-    // start's word.
+    // reveal explores the resource's and leaves the monster's on the fringe, where the engine shows
+    // it (ADV-FOG-005: Judgement Day's Royal Griffins on Blue's day 3); both shown: each becomes
+    // what a start with both in sight makes of it (the pile of its resource, the picture of its
+    // creature), and the monster gives the mouse-over the start's word. An object the file does
+    // not hold there gives nothing.
     use h3_protocol::wire::game::{
         AdventureCommand, AdventureReveal, GameCommand, GameReveal, Pos, RevealedArea,
         RevealedView, Tile,
@@ -4191,6 +4193,8 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
             hole: false,
         },
     };
+    let mut stray = shown[0].clone();
+    stray.anchor.x = 30;
     let area = |&(x, y): &(u16, u16)| RevealedArea {
         corner: Pos { x, y, level: 0 },
         width: 1,
@@ -4202,9 +4206,9 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
             adventure: AdventureReveal {
                 viewer: 0,
                 palette: vec![seen],
-                areas: hidden.iter().map(area).collect(),
+                areas: vec![area(&hidden[0])],
                 heroes: Vec::new(),
-                objects: shown.clone(),
+                objects: [&shown[..], &[stray]].concat(),
                 boats: Vec::new(),
                 towns: Vec::new(),
             },

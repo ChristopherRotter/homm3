@@ -853,7 +853,8 @@ pub fn played(
                 // open walk's, else the next walk's (as its boats).
                 let objects = (&loaded.raw, &loaded.setup.map.objects[..], &kept[..]);
                 let numbers = (rules, &loaded.creatures, templates);
-                let mut sighted = super::sighted(objects, art, numbers, &observation, &before);
+                let seen = (&observation, &reveal.adventure.objects[..]);
+                let mut sighted = super::sighted(objects, art, numbers, seen, &before);
                 if let Some((tiles, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                     tiles.extend(explored_since(&observation, art, &before));
                     shown.add(core::mem::take(&mut sighted));
