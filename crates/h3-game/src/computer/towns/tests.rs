@@ -87,6 +87,7 @@ pub(in crate::computer) fn rules_edited(
         key: k.into(),
         name: "Building".into(),
         slot: Some(slot),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

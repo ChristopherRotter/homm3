@@ -65,6 +65,7 @@ pub(super) fn rules_edited(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         key: k.to_string(),
         name: "Building".into(),
         slot,
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

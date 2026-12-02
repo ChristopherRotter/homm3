@@ -39,6 +39,17 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-01 (the town lane, E09 T66, `town/e09-t66`, `cross-lane` with the user's consent, E09
+  decisions 256 and 257; **yours: E31 T3c's first step is done**): the user folded AI-Q46's
+  building ids into T66. `h3_towns::BuildingDef`/`Building::original_id: Option<u8>` (the
+  executable's id, 0 to 43, unique in its record, hashed after the slot) and
+  `TownRecord::building_by_original_id`; `h3-pack-towns`' `original_id`; `h3-harvest` writes it
+  for every building of the three original packs (each record's ids unique, the dwellings 30 to
+  43 by level: `h3-pack-towns`' `the_original_hero_buildings`), the synthetic pack's 23 by hand.
+  The town part v11 (also increment 7's eight roles), the goldens' town hash 0x6aa94436113460aa.
+  Your `computer/` tests' `BuildingDef` literals got `original_id: None`. AI-STUB-26 can lift
+  when T3c keys the demand on it (your survey's correction, the Grail's building 26).
+
 - 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
   consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
   the env's terminal (`h3_sim::adventure::env`). `AdventureEnv::new` builds its games **by the

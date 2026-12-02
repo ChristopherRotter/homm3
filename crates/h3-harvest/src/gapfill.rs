@@ -79,6 +79,22 @@ pub struct Towns {
     pub mage_guild: TownMageGuild,
     /// The trades' parameters and war machines (E09 T56, design §102).
     pub trades: TownTrades,
+    /// The Mystic Pond's parameters (E09 T66, design §122).
+    pub pond: TownPond,
+}
+
+/// The Mystic Pond's draw (E09 T66, design §122; survey `E09-hero-buildings.md` §4.2): the
+/// resources of the table 0x63E668 in its order, by `RESTYPES.TXT` name, and the amount's bounds
+/// (`new_day` 0x4C818D, 0x4C81A6).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownPond {
+    /// Source ids.
+    pub sources: Vec<String>,
+    /// The resources in draw order, by `RESTYPES.TXT` name.
+    pub resources: Vec<String>,
+    /// The amount's least and most.
+    pub amount: [u8; 2],
 }
 
 /// The trades' facts (E09 T56, design §102; survey `E09-trades.md` §3.1, §4, §5.3, §6.3, §6.4,
@@ -1183,6 +1199,7 @@ impl GapFill {
                         .chain(&t.guild.sources)
                         .chain(&t.mage_guild.sources)
                         .chain(&t.trades.sources)
+                        .chain(&t.pond.sources)
                         .chain(t.role.iter().flat_map(|r| &r.sources))
                 }));
         for r in refs {

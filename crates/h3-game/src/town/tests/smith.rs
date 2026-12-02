@@ -58,6 +58,7 @@ fn rules_in(profile: &str) -> GameRuleset {
         key: k.to_string(),
         name: "Building".into(),
         slot: Some(slot),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

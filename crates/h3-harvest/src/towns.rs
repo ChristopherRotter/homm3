@@ -100,7 +100,7 @@ const LEVELS: u8 = 7;
 /// `Dwelling.txt`'s rows a faction.
 pub const DWELLING_ROWS: usize = 2 * LEVELS as usize;
 /// The role fields, in the order a building's record writes them (`h3-pack-towns`' table).
-const ROLES: [&str; 24] = [
+const ROLES: [&str; 32] = [
     "hall",
     "fort",
     "tavern",
@@ -125,6 +125,14 @@ const ROLES: [&str; 24] = [
     "freelancers",
     "university",
     "transformer",
+    "visit_primary",
+    "visit_experience",
+    "stables",
+    "lighthouse",
+    "treasury",
+    "pond",
+    "cover",
+    "necromancy",
 ];
 /// The packs' files, in load order, with their header's line.
 const PACKS: [(&str, &str); 3] = [
@@ -397,6 +405,7 @@ pub fn harvest_towns(
     let base = texts.entry("base").or_default();
     base.push_str(&params(&ctx)?);
     base.push_str(&trade_params(&ctx, &targets)?);
+    base.push_str(&pond_params(&ctx)?);
     for (pack, text) in visions(&ctx)? {
         texts.entry(pack).or_default().push_str(&text);
     }
@@ -431,7 +440,8 @@ fn header(line: &str) -> String {
          # Gameplay data and names only (OPEN-QUESTIONS Q13); sources: docs/formats/installation.md\n\
          # 7.61, docs/rules/surveys/E09-towns.md 16, E09-construction.md 5 and 6, E09-guild.md 2\n\
          # (the guild weights, docs/epics/E09-design.md 83), E09-trades.md 4 and 7.5 (the war\n\
-         # machines and the Transformer, design 102); format: crates/h3-pack-towns.\n"
+         # machines and the Transformer, design 102), E09-hero-buildings.md 2 to 7 (the buildings\n\
+         # for heroes and the map, design 122); format: crates/h3-pack-towns.\n"
     )
 }
 
@@ -578,6 +588,32 @@ fn trade_params(ctx: &Ctx<'_>, targets: &str) -> Result<String, String> {
         skills.join(", "),
         toml_key(&gold),
         t.university_price,
+    ))
+}
+
+/// The Mystic Pond's `[town_params]` (E09 T66, design §122), after the trades': its resources in
+/// the gap-fill's (the table's) order, each a harvested resource, and its amount's bounds.
+fn pond_params(ctx: &Ctx<'_>) -> Result<String, String> {
+    let p = &ctx.spec.pond;
+    let resources = p
+        .resources
+        .iter()
+        .map(|name| {
+            let key = key_of(name);
+            if ctx.resources.contains(&key) {
+                Ok(quote(&key))
+            } else {
+                Err(format!(
+                    "gapfill: towns: the Mystic Pond's resource `{name}` is unknown"
+                ))
+            }
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(format!(
+        "pond_resources = [{}]\npond_amount = [{}, {}]\n",
+        resources.join(", "),
+        p.amount[0],
+        p.amount[1]
     ))
 }
 
@@ -1019,6 +1055,8 @@ fn record(ctx: &Ctx<'_>, f: usize, t: &FactionTowns, pack: &str) -> Result<Strin
         if let Some(slot) = b.slot {
             let _ = writeln!(out, "  slot = {slot}");
         }
+        // The original's id (AI-Q46, E09 T66): the executable's, every harvested building's.
+        let _ = writeln!(out, "  original_id = {id}");
         if !b.supersedes.is_empty() {
             let list: Vec<String> = b.supersedes.iter().map(key).collect();
             let _ = writeln!(out, "  supersedes = [{}]", list.join(", "));

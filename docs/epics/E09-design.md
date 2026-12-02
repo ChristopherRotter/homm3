@@ -4345,6 +4345,21 @@ amount range (1 to 4). The Lookout's reveal (20) is increment 1's `reveal` and s
 roles are read in the every-built set (the Pond and the Necromancy) or the built set (the
 Lighthouse, the Cover, the visit roles), as the original (§4.2, §5, §6, §7).
 
+*As built* (T66, decisions 256 and 257; `E09-log.md`): the roles as the table, `visit_primary` a
+`VisitPrimary { skill, amount }` (`h3_heroes::PrimarySkill`, re-exported; the pack's inline table
+`{ skill = "knowledge", amount = 1 }`, the words `attack`, `defense`, `power`, `knowledge`: the
+adventure pack's spelling), `treasury` and `cover` a `u8`, `necromancy` a `u16`, each an option;
+`BuildingRoles::visited_once`. The checks: a building's values (two visit roles, a visit of 0, a
+Treasury outside 1 to 100, a Cover of 0, a Necromancy outside 1 to `MAX_NECROMANCY_BASIS_POINTS`
+10 000: `InvalidBuilding`); a record's at most one building visited once, Stables, Lighthouse,
+Treasury, Pond and Cover (`InvalidTown`; the visit roles per record, not only per building: one
+mark a town); the Necromancy's any number. The parameters `pond_resources` (draw order kept, not
+the core's) and `pond_amount`. **The original ids** folded in (decision 257, AI-Q46):
+`BuildingDef`/`Building::original_id` (an option, the record's only one: `InvalidBuilding`),
+`TownRecord::building_by_original_id`, hashed after the slot; harvested for every building (the
+executable's id), the synthetic pack's 23 that mirror the original's by hand. The harvest: the
+gap-fill's twelve role entries (source `exe-hero-buildings`) and `[towns.pond]`.
+
 ### 123. The buildings visited once (TWN-ONC-001; decisions 239, 245 (1), (2), 246)
 
 - **The visit** (§121 call 1), for each hero in the order given: a building of the town with a
