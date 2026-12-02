@@ -4,35 +4,16 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`, the next 33; increment 1's design note `E10-design.md`). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T8a — increment 2's survey: the special victory and loss conditions and the score** (E10
-decisions 4, 5; the epic's increment 2 sketch)
-
-- **The cut** confirmed with the user at its start (what the survey reads first, its size measured
-  as T1a's, decision 8); then the survey `docs/rules/surveys/E10-conditions.md` (*agent's call* for
-  the name): the code reading of `Heroes3.exe` (the eleven victory goals and their "standard also"
-  and "computer too" flags, the three losses, where each is checked; `victory_standard_set`
-  0x4BF780's rewrite of the flag; `scenario_victory_test` 0x4F15E0's "defeat a hero" counted for
-  the viewing team; the won scenario's score and the end messages' values), the wiki and VCMI
-  1.7.5, a census of the 160 shipped maps' conditions (`h3_map`'s `Victory`, `Loss`; the import
-  carries none yet); how the conditions name their towns, heroes, monsters and artifacts and how
-  those ids survive a capture, a removal or a replacement; `TWN-STUB-16` (the loss's hero kept from
-  dismissal) and `ADV-STUB-9`'s condition fact (decision 6); the disputes and quirk candidates; the
-  batch's plan on the capture harness; the interfaces' sketch and the checkpoint's questions for
-  T8b.
-- **Inputs:** the epic's "Inputs" (the client lane's notes: E27 M1 T1b3b's end flag
-  `scenario_ended` 0x6972B8, E27 M1 T3's defeat-a-hero reading and the score, E27 M3 T2a's flag
-  rewrite; E27 design §5.2, §5.5, CLT-Q105); increment 1's check and verdict (`state/end.rs`,
-  GAM-END-004 to -006: the conditions join the verdict); ADR-0017 point 1.
-- **Depends on:** T7's pull requests merged. **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decision 33 T8a's cut, the next 34; increment 1's design note `E10-design.md`). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T8b — increment 2's design note, drafts and cut** (E10 decision 5)
 
 - The checkpoint's questions to the user (`ADV-Q66` on), the design note's increment 2 part in
   `E10-design.md`, the ADR amendment drafts in `docs/lanes/adventure/adr-drafts/`, the cut into
   rounds with the exit criteria; the user's acceptance before the build.
-- **Depends on:** T8a.
+- **Inputs:** survey `docs/rules/surveys/E10-conditions.md` (T8a, 2026-12-02): its §9 (the
+  interfaces' sketch), §10 (the rule ids) and §11 (the eight questions).
+- **Depends on:** T8a (done). **Status:** next.
 
 ## Inbox
 
