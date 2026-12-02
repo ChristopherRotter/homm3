@@ -268,10 +268,9 @@ class HotSeat(unittest.TestCase):
         self.assertEqual(h3map.chat_added([a, b], [a, b]), [])
 
     def test_the_hot_seat_sequences_pass_their_checks(self):
-        # Waiting in `to-record.toml` until the viewer plays them (part three moves them).
-        files = [CLIENTS / "map/sequences.toml", CLIENTS / "map/to-record.toml"]
-        entries = [e for f in files if f.exists()
-                   for e in tomllib.loads(f.read_text())["sequence"] if "hot_seat" in e]
+        # Every one in `sequences.toml` since E24 M5 T6c (`to-record.toml` removed).
+        kept = tomllib.loads((CLIENTS / "map/sequences.toml").read_text())["sequence"]
+        entries = [e for e in kept if "hot_seat" in e]
         self.assertTrue(entries)
         for e in entries:
             h3map.sequence_inputs(e)

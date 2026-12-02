@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 use core::iter;
 
 use crate::clock::ChatLine;
-use crate::live::Buttons;
+use crate::live::{Buttons, Stack};
 use crate::reach::{
     AnswerAsked, BattleAsked, Fought, LevelAsked, Reach, RevisitAsked, Stand, WalkAsked,
 };
@@ -277,6 +277,26 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again
+    /// from before it: the view goes on as it was.
+    pub fn refuse_turns(&mut self, t: u32) {
+        self.each(|l| l.refuse_turns(t));
+        self.again_from(t.max(1));
+    }
+
+    /// The millisecond the System Options button asked the host for its dialog as far as the loop
+    /// ran (E27 M5 T1b, [`Loop::dialog_asked`]).
+    #[must_use]
+    pub fn dialog_asked(&self) -> Option<u32> {
+        self.l.dialog_asked()
+    }
+
+    /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
+    /// the loop from 0 on; nothing on the map changes, so the loop is not run again.
+    pub fn close_dialog(&mut self, t: u32) {
+        self.each(|l| l.close_dialog(t));
+    }
+
     /// The walk asked of the host as far as the loop ran (E24 M5 T4a, [`Loop::walk_asked`]).
     #[must_use]
     pub fn walk_asked(&self) -> Option<&WalkAsked> {
@@ -359,11 +379,17 @@ impl Replay {
         self.l.battle_asked()
     }
 
-    /// The result of the battle `asked` given by the host (E24 M5 T6a, [`Loop::add_battle`]), the
-    /// loop run again from before its hand-over (a switch's then closed by the host's
+    /// The result of the battle `asked` given by the host (E24 M5 T6a, [`Loop::add_battle`]; since
+    /// E24 M5 T8, F5, R5-2, with the walked hero's `army`), the loop run again from before its
+    /// hand-over (a switch's then closed by the host's
     /// [`crate::timeline::Action::BattleClosed`] at that millisecond, given apart).
-    pub fn add_battle(&mut self, asked: BattleAsked, fought: Option<&Fought>) {
-        self.each(|l| l.add_battle(asked.battle, fought));
+    pub fn add_battle(
+        &mut self,
+        asked: BattleAsked,
+        fought: Option<&Fought>,
+        army: Option<[Option<Stack>; 7]>,
+    ) {
+        self.each(|l| l.add_battle(asked.battle, fought, army));
         self.again_from(asked.at.max(1));
     }
 

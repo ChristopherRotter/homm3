@@ -1,6 +1,6 @@
 # E10 — Game orchestration: teams, the scenario's conditions and its end
 
-Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7; its scope, decisions 8–32 and tasks in `E10-archive.md`, its design note in `E10-design.md`); **next:** increment 2's survey **T8a** (the special victory and loss conditions and the score), `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
+Status: **in progress** (refined 2026-11-21, the user, ADV-Q62). E10 opened in the adventure lane once E08 closed with increment 15 (E08 decisions 394, 396; E08 T145, 2026-11-27). **Increment 1** (the teams and the game's end) closed on 2026-12-01 (T7; its scope, decisions 8–32 and tasks in `E10-archive.md`, its design note in `E10-design.md`); increment 2's survey **T8a** done (2026-12-02, `docs/rules/surveys/E10-conditions.md`); **next:** **T8b** (the design note, the drafts, the cut; the checkpoint), `docs/lanes/adventure/QUEUE.md`. E08 built E10's players, turns, battle integration and projections in `h3-game` (ADR-0017); what is left is listed here. Done tasks get one line in their increment's list; their records are in `E10-log.md`.
 
 ## Goal
 
@@ -20,6 +20,8 @@ A game played to its end as the original plays it: the map's alliances, the play
 
 Decisions 8 to 32 were increment 1's: `E10-archive.md` (cited as "E10 decision N"). The decisions from 33 on go here.
 
+33. **T8a's cut: whole** (the user, 2026-12-02, at T8a's start after the reading was measured: about 5.4 KB of unread code in ten functions, the census of the 160 maps, VCMI and the wiki). Not chosen: two parts, the original first and our side next (recommended); two parts, the score first.
+
 ## Closed increments
 
 Their scope, decisions and task lists are in `E10-archive.md` (cited as "E10 decision N"; `git grep -n 'decision 22' docs/epics/E10-archive.md`); increment 1's design note stays in `E10-design.md` (§1 to §21), the record of every task in `E10-log.md`. Decisions 1–7 above and those from 33 stay here.
@@ -30,7 +32,8 @@ Their scope, decisions and task lists are in `E10-archive.md` (cited as "E10 dec
 
 ## Increment 2: tasks
 
-- **Next:** **T8a** (the survey of the special victory and loss conditions and the score; its cut at its start), then **T8b** (the design note, the ADR drafts and the cut; the checkpoint), `docs/lanes/adventure/QUEUE.md`.
+- **T8a done** (2026-12-02): the survey `docs/rules/surveys/E10-conditions.md` (the record and its read, the start's settling, each goal's and loss's test, the census, the score's float step, the objects' ids, `TWN-STUB-16` and `ADV-STUB-9`, VCMI and the wiki, D-85 to D-90, A-59 to A-63, batch GAM-2's plan, the interfaces' sketch, T8b's eight questions); record in `E10-log.md`.
+- **Next:** **T8b** (the design note, the ADR drafts and the cut; the checkpoint), `docs/lanes/adventure/QUEUE.md`.
 
 ## Increments (sketch; the cut of each decided at its refinement, as E08 decision 48)
 

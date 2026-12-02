@@ -39,7 +39,7 @@ use crate::lists::SLOTS;
 use crate::live::{Buttons, Explored, Kingdom, Live, Selected, TownName};
 use crate::objects::{self, DrawLists, Entry};
 use crate::panels::{self, id};
-use crate::record::Records;
+use crate::record::{Record, Records};
 use crate::status::{hero_key, town_key};
 pub use contents::{BankMark, Content, Guards, Quest, SEVERAL, Teach};
 
@@ -631,6 +631,9 @@ pub struct Hover {
     size: usize,
     levels: usize,
     tiles: Vec<Tile>,
+    /// Each tile that records an object as it records without that object (E24 M5 T8, R2-2: the
+    /// object taken off the map, [`Hover::take`]), by the tile's place among `tiles`.
+    under: Arc<BTreeMap<usize, Tile>>,
     entrances: BTreeMap<usize, (i32, i32)>,
     facts: Facts,
     heroes: Vec<MapHero>,
@@ -638,6 +641,8 @@ pub struct Hover {
     explored: Explored,
     viewer: u8,
     owners: Vec<Option<u8>>,
+    /// The objects taken off the map since the view's start (E24 M5 T8, [`Hover::take`]).
+    gone: Vec<usize>,
 }
 
 /// The objects classes the cursor finds the owner of by the entrance tile: a garrison (33), a
@@ -657,6 +662,7 @@ impl Hover {
         let facts = live.hover.clone()?;
         let size = art.size;
         let mut tiles = Vec::with_capacity(size.saturating_mul(size).saturating_mul(art.levels));
+        let mut under = BTreeMap::new();
         let side = size.max(1);
         for (i, tile) in art.tiles.iter().enumerate() {
             let (x, y) = (to_i32(i % side), to_i32(i / side % side));
@@ -664,17 +670,8 @@ impl Hover {
                 .get(i / side / side)
                 .map(|l| l.at(x, y))
                 .unwrap_or_default();
-            let record = records.record(art, live, tile, entries);
             let ground = ground(records, art, live, entries);
-            let word = record
-                .object
-                .and_then(|o| facts.words.get(o).copied().flatten());
-            let owner = record
-                .object
-                .filter(|_| OWNED_BY_ENTRANCE.contains(&record.class))
-                .and_then(|o| live.objects.get(o))
-                .and_then(|o| o.owner);
-            tiles.push(Tile {
+            let made = |record: Record| Tile {
                 class: record.class,
                 subclass: record.subclass,
                 object: record.object,
@@ -682,10 +679,26 @@ impl Hover {
                 blocked: record.blocked,
                 water: tile.terrain.code == WATER,
                 ground,
-                word,
-                owner,
+                word: record
+                    .object
+                    .and_then(|o| facts.words.get(o).copied().flatten()),
+                owner: record
+                    .object
+                    .filter(|_| OWNED_BY_ENTRANCE.contains(&record.class))
+                    .and_then(|o| live.objects.get(o))
+                    .and_then(|o| o.owner),
                 hero: None,
-            });
+            };
+            let record = records.record(art, live, tile, entries);
+            if let Some(object) = record.object {
+                let rest: Vec<Entry> = entries
+                    .iter()
+                    .filter(|e| e.object != object)
+                    .copied()
+                    .collect();
+                under.insert(i, made(records.record(art, live, tile, &rest)));
+            }
+            tiles.push(made(record));
         }
         let heroes = live
             .heroes
@@ -704,12 +717,14 @@ impl Hover {
             size,
             levels: art.levels,
             tiles,
+            under: Arc::new(under),
             entrances: entrances(art),
             heroes,
             boats: live.boats.iter().map(|b| b.at).collect(),
             explored: live.explored.clone(),
             viewer: live.viewer,
             owners: live.objects.iter().map(|o| o.owner).collect(),
+            gone: Vec::new(),
             facts,
         }))
     }
@@ -718,6 +733,80 @@ impl Hover {
     #[must_use]
     pub fn facts(&self) -> &Facts {
         &self.facts
+    }
+
+    /// The tiles `tiles` explored now (E24 M5 T8, R2-2: a walk's reveal, an answer's), the
+    /// viewer's explored tiles read once at the view's start before.
+    pub fn explore(&mut self, tiles: &[Pos]) {
+        for p in tiles {
+            self.explored.set(i32::from(p.x), i32::from(p.y), p.z, true);
+        }
+    }
+
+    /// The objects `taken` off the map (E24 M5 T8, R2-2: taken or beaten in the view, gone in a
+    /// reveal; `remove_map_object` 0x4AABB0 leaves each of their tiles as the objects left there
+    /// make it): each tile that records one of them records what lies under it, as the view's
+    /// start found it; under it another object taken too, *provisional*: none (the land's class,
+    /// not the coast's).
+    pub fn take(&mut self, taken: &[usize]) {
+        let under = Arc::clone(&self.under);
+        for (&i, below) in under.iter() {
+            // A tile's place among them, as `new` made them.
+            let tile = &mut self.tiles[i];
+            if !tile.object.is_some_and(|o| taken.contains(&o)) {
+                continue;
+            }
+            *tile = match below.object {
+                Some(o) if taken.contains(&o) || self.gone.contains(&o) => Tile {
+                    class: crate::record::NO_CLASS,
+                    subclass: 0,
+                    object: None,
+                    entrance: false,
+                    blocked: false,
+                    word: None,
+                    owner: None,
+                    ..*below
+                },
+                _ => *below,
+            };
+        }
+        self.gone.extend(taken);
+    }
+
+    /// Object `object`'s owner now the player of `colour` (E24 M5 T8, R2-2: a flag raised in the
+    /// view, an owner a reveal names), its tiles' owner where the cursor reads it there.
+    pub fn own(&mut self, object: usize, colour: u8) {
+        if let Some(owner) = self.owners.get_mut(object) {
+            *owner = Some(colour);
+        }
+        for tile in &mut self.tiles {
+            if tile.object == Some(object) && OWNED_BY_ENTRANCE.contains(&tile.class) {
+                tile.owner = Some(colour);
+            }
+        }
+    }
+
+    /// Object `object`'s owner's colour as the view knows it now (E24 M5 T8, F3, R3-3: the live
+    /// part's, a flag raised in the view since; a mine's too, whose owner the cursor does not read
+    /// by its tile, [`Tile::owner`]); none unowned or past the map's objects.
+    #[must_use]
+    pub fn owner(&self, object: usize) -> Option<u8> {
+        self.owners.get(object).copied().flatten()
+    }
+
+    /// Whether the map's heroes stand on the tiles `at` gives them, in the live part's order (E24
+    /// M5 T8, R2-2: [`Hover::place`]).
+    #[must_use]
+    pub fn placed(&self, at: impl IntoIterator<Item = Pos>) -> bool {
+        self.heroes.iter().zip(at).all(|(h, at)| h.at == at)
+    }
+
+    /// The map's heroes on the tiles `at` gives them, in the live part's order (E24 M5 T8, R2-2:
+    /// a hero of the viewer's that walked and was chosen apart).
+    pub fn place(&mut self, at: impl IntoIterator<Item = Pos>) {
+        for (hero, at) in self.heroes.iter_mut().zip(at) {
+            hero.at = at;
+        }
     }
 
     /// The tile at `at` with no hero or boat on it; none off the map.
@@ -990,6 +1079,7 @@ impl Hover {
 
     /// The hint of an entrance of a class of [`VISITS`] (design §4.11): its name, the bonus the
     /// viewer knows and the mark ([`Facts::visits`] of its object); its name alone with neither.
+    // stub: MCL-STUB-23 (the marks the view's start's: a find visited since not marked)
     fn visits(&self, class: u32, tile: &Tile) -> Hint {
         let visit = tile
             .object

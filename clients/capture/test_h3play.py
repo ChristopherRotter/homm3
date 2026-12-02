@@ -1,6 +1,9 @@
 """Checks of h3play.py's command files that need no game and no display (E24 M5 T7b). From
 clients/capture/: `python3 -m unittest test_h3play`."""
 
+import argparse
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -20,6 +23,15 @@ class CommandFiles(unittest.TestCase):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)
 
+    def test_an_await_reads_its_point_colour_and_timeout(self):
+        # E24 M5 T8 (F6, R6-8): the kept file's waits for a pixel.
+        self.assertEqual(h3play.parse("await 179 578 FFF7DE 120  # Auto Combat enabled"),
+                         ("await", ["179", "578", "FFF7DE", "120"]))
+        for bad in ("await 179 578 fff7de", "await 800 578 fff7de 5", "await 1 2 #fff7d 5",
+                    "await 1 2 fff7dg 5", "await 1 2 fff7de 0", "await 1 2 fff7de x"):
+            with self.assertRaises(ValueError, msg=bad):
+                h3play.parse(bad)
+
     def test_the_kept_games_read(self):
         # Every kept command file reads whole and ends in quit (play's end, its replay written).
         files = sorted(GAMES.glob("*.window.txt"))
@@ -29,6 +41,28 @@ class CommandFiles(unittest.TestCase):
             verbs = [l[0] for l in lines if l]
             self.assertEqual(verbs[-1], "quit", path.name)
             self.assertEqual(verbs.count("quit"), 1, path.name)
+
+
+class Runs(unittest.TestCase):
+    def test_play_s_paths_are_the_caller_s(self):
+        # E24 M5 T8 (F6, R6-3): play runs in clients/, so a relative --out, --map or --install is
+        # resolved from the caller's folder first; the records and the replay go with the report.
+        opts = argparse.Namespace(map="m.h3m", install="install", out="out", seconds=60)
+        args, out = h3play.play_args(Path("/bin/play"), opts)
+        here = Path.cwd()
+        self.assertEqual(out, here / "out")
+        self.assertEqual(args[:3], ["/bin/play", "play", str(here / "m.h3m")])
+        self.assertEqual(args[args.index("--install") + 1], str(here / "install"))
+        self.assertEqual(args[args.index("--records") + 1], str(here / "out"))
+        self.assertEqual(args[args.index("--replay") + 1], str(here / "out/game.toml"))
+
+    def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
+        # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).
+        quick = subprocess.Popen([sys.executable, "-c", "raise SystemExit(3)"])
+        self.assertEqual(h3play.ended(quick, 30), 3)
+        hung = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        self.assertEqual(h3play.ended(hung, 0.2), 1)
+        self.assertIsNotNone(hung.returncode)
 
 
 if __name__ == "__main__":

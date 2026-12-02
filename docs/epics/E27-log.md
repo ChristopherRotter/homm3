@@ -2121,3 +2121,60 @@ prerequisites:
   client's, decision 80): both moved to `QUEUE-ARCHIVE.md`. The map-client lane's T6c and T6d notes
   stay for T1c. The map-client lane's inbox told of the API change.
 - **Next:** T1b, the hosted dialogs' trait.
+
+## M5 T1b — the hosted dialogs' trait (2026-12-02)
+
+- **The task:** M5 T1's second part (decision 84). The PC's 64 files staged first (sums checked
+  against the PC's `sha256sum`) before it went offline. Asked at its start (decision 86): the
+  System Options button's hook in the map-client lane's `h3-map-view` too (`cross-lane`, the
+  user's consent), T1b whole in one pull request.
+- **Built in `h3-map-view`** (`cross-lane`): `panels::id::SYSTEM` (10); `Hosted::dialogs` (the host
+  takes the system options) and `Hosted::closed` (the closes by the millisecond asked: none asked
+  again); the timeline's command 10 (`Loop::system_options`): in play with `dialogs` the dialog
+  asked (`Loop::dialog_asked`, the first ask kept until the close), else unbuilt as before;
+  `Loop::close_dialog`, `Replay::dialog_asked`, `Replay::close_dialog` (every kept loop told, no
+  run again: nothing on the map changes).
+- **Built in `h3-map-client`** (`cross-lane`): the module `dialogs`, its types re-exported by
+  `play`: `Dialogs` (the host's: `settings`, `system_options(colour, now)`, `save(game, colour,
+  now)`), `Dialog` (`input`, `tick`, `changed`, `draw` over the map's 565 screen, `types`,
+  `closed`), `Input` (an event with its Shift, or a typed character), `Closed` (Return, Save,
+  Load, Main Menu, Restart, Quit: design §4.3's ids), `Settings` (§4.5's twelve, a first run's
+  by default); the run `dialogs::host`: the map's clock on under the dialog (its changes and
+  cues as they come: `adventure_tick`, §4.2), the composite (the map's screen without its cursor,
+  the dialog, the default cursor's arrow, `mouse_set_cursor(0, 0)` §4.1) presented whole when the
+  map's change, the dialog or the drawn arrow changed, the inputs on the frame to the dialog, the
+  window's close play's Quit. `play::play` takes `Option<&mut dyn Dialogs>` (none: the button
+  unbuilt, `h3-map-view play`'s); the window's `Session` gains `dialogs`, `system_options`,
+  `save`, `dialog_closed`, `settings`; play's view opens Save's screen after the options' Save
+  (§4.3's order) with `HotSeat::saved` (the game with `played` the journal's commands: a load
+  of it plays on), ends play on Load, Main Menu, Quit and Restart (`End::Restart` with
+  `HotSeat::restarted`'s setup), reads the host's settings at its start and after each dialog
+  (kept in `Kept`; their effects the map client's). `Painter::cursor_onto`, `Painter::widen`.
+- **Built in `h3-client`:** `in_play::InPlay` (the shell's `Dialogs`): each dialog a notice in the
+  client's words (`shell.stub.system-options`, `shell.stub.save`, the catalogue's new keys) laid
+  out in the viewer's colours, its OK (a click, Enter, the right button's release over a held
+  OK) closing it with Return: `CLT-STUB-17` (`docs/stubs.toml`, commented as the lane's others)
+  until T2 and T4. The window's settings (a first run's until T2's `settings.toml`) handed to
+  play and read back.
+- **Agent decisions** (*provisional*, M5's review list): the names; the stub's id 17 (16 stays
+  the score's, decision 81); a timed turn's clock runs under the dialog, its expiry seen once it
+  closed; the map's key repeats left on under the dialog; the composite drawn and uploaded whole
+  (the map's partial uploads after it start whole again); the arrow drawn at the mouse, or the
+  hardware cursor set to it; the inputs after a close dropped; Save's screen a second element
+  hosted the same way (its game `Game` with `played`, the shape a load gives back).
+- **Tests:** the timeline's (`timeline::tests::dialogs`: O's down presses, its up asks; a second
+  ask keeps the first; the close lists it and a run from before it does not ask again; no host,
+  a host without dialogs, a recording's refusal; the replay's pass-throughs), play's
+  (`dialogs::tests`: the inputs' order with the typed characters, the points on the frame, the
+  window's close and redraw, nothing after the close, the arrow, the first run's settings;
+  `play::tests::a_view_opens_the_host_s_dialogs_and_ends_play_as_they_close`; `saved` in T1a's
+  load test), the shell's (`in_play::tests`, the staged archives: drawn, Enter and the mouse on
+  its OK close it).
+- **By hand under Xvfb** (the acceptance): the release `h3-client shell --window --no-intro
+  --scale 1` (`SDL_RENDER_DRIVER=software`, `SDL_AUDIODRIVER=dummy`), Arrogance begun at
+  `adv-begin`'s points; O (down, up) opened the notice over the map (the flags animating under
+  it), Enter closed it; a click on the System Options button (727, 308) opened it again, a click
+  on its OK (400, 349) closed it, the status bar's hint the mouse's again; Escape held 0.3 s back
+  to the main menu. Play's report: `the host's system options hosted, 11 frames shown, closed:
+  Return` and 12 for the second.
+- **Next:** T1c, the shell's replay into play.

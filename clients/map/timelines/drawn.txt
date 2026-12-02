@@ -2372,9 +2372,9 @@ seat-defend-garrison t11960 71cfe485e364f3ea
 seat-defend-garrison t12010 702f209deb58dac7
 seat-defend-garrison t12510 1fd53c84356a4830
 seat-defend-garrison t12560 c7d3c694bcce0c60
-seat-defend-garrison t12610 4ef9c8667285f27c
-seat-defend-garrison t12800 ea80e77b3bcd223d
-seat-defend-garrison t12860 49619e781b0ff564
+seat-defend-garrison t12610 f75cca7d25e29f2e
+seat-defend-garrison t12800 296481a7cd14e4a2
+seat-defend-garrison t12860 1ed5045efb2d068b
 seat-defend-garrison t16860 537b3a532fe49ab9
 seat-defend-garrison t17040 036559bdef6286cd
 seat-defend-hero t00000 a75428ba6663c147
@@ -2413,7 +2413,7 @@ seat-defend-hero t12010 1b3535e265c5240a
 seat-defend-hero t12510 54c575c7f20a6e62
 seat-defend-hero t12560 4d2cc5095af0fd36
 seat-defend-hero t12610 95d1e81a82b75008
-seat-defend-hero t13130 4ef9c8667285f27c
+seat-defend-hero t13130 f75cca7d25e29f2e
 seat-defend-level t00000 fbf8235ddeb9c93e
 seat-defend-level t00100 7cb2cedd02972e06
 seat-defend-level t00160 ea9433c7203fc802
@@ -2453,7 +2453,7 @@ seat-defend-level t12610 929d30aa6512e832
 seat-defend-level t12800 3f3a2ac41839b53c
 seat-defend-level t13000 6a1e2c375e4183c2
 seat-defend-level t13060 4c42d3a6292f09ce
-seat-defend-level t13580 4ef9c8667285f27c
+seat-defend-level t13580 f75cca7d25e29f2e
 seat-defend-town t00000 743ddb84705c6426
 seat-defend-town t00100 044fbe039f571be4
 seat-defend-town t00160 ea9433c7203fc802
@@ -2489,9 +2489,9 @@ seat-defend-town t11960 096bc926683e732a
 seat-defend-town t12010 8752088a53d05e5c
 seat-defend-town t12510 6f589a69d6dad384
 seat-defend-town t12560 3557ad7c7068578d
-seat-defend-town t12610 4ef9c8667285f27c
-seat-defend-town t12800 ea80e77b3bcd223d
-seat-defend-town t12860 49619e781b0ff564
+seat-defend-town t12610 f75cca7d25e29f2e
+seat-defend-town t12800 296481a7cd14e4a2
+seat-defend-town t12860 1ed5045efb2d068b
 seat-defend-town t16860 95f613f3ce1478cf
 seat-defend-town t17040 6106ab971981bd7e
 seat-hand-over t00000 567812b433e73b8e

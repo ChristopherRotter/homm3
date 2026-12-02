@@ -5,19 +5,28 @@
 //! ([`End`]: the main menu, the load menu, the scenario again or the program's end, as E27 M5's
 //! system menu will give them).
 //!
-//! - **What play shows until T3b** (*provisional*; the user at T2b and T3a): the game hosted
-//!   in-process with a seat per player (`crate::hot_seat`, E24 M5 T3a: `GameSession::start`, the
-//!   turn's duration its clock, the computers' turns ended at once), the record so far of the human
-//!   whose turn runs set up as the record player sets up a record's file, the map standing at that
-//!   start with M2's input (the window's, `crate::window`): every fact the engine's (the user at
-//!   M5 T0: no rules table or map text read in play), the pictures the map file's. T3b gives the
-//!   window End Turn through the session and the hand-over between the humans' views.
+//! - **What play shows** (*provisional*; the user at T2b and T3a): the game hosted in-process
+//!   with a seat per player (`crate::hot_seat`, E24 M5 T3a: `GameSession::start`, the turn's
+//!   duration its clock, the computers' turns ended at once), each human's view in turn set up from
+//!   its record since it was last left as the record player sets up a record's file (T3b, the
+//!   hand-over between the humans' views T5's), its input played through the session (T4a, T4b:
+//!   the walks, the answers, End Turn; the battles hosted live, T6) in the window
+//!   (`crate::window`): every fact the engine's (the user at M5 T0: no rules table or map text
+//!   read in play), the pictures the map file's.
 //! - **Its ends:** the window's quit key (and an unattended run's end) [`End::MainMenu`], the
 //!   window closed [`End::Quit`], the game over [`End::Over`] with its result (E27 M5 T1a,
 //!   decision 80: the boxes at a scenario's end the map client's, the screens after it the
-//!   host's); [`End::Load`] and [`End::Restart`] wait for E27 M5's system menu (T1b, T3), the
-//!   restart's setup made by [`HotSeat::restarted`]: the first game's with each player's Random
-//!   town and drawn starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
+//!   host's); since E27 M5 T1b the host's system options' ends (below), the restart's setup made
+//!   by [`HotSeat::restarted`]: the first game's with each player's Random town and drawn
+//!   starting hero fixed ([`restarted`], CLT-Q97 (a), CLT-Q178 (a)).
+//! - **The host's dialogs** (E27 M5 T1b, decision 79): a host that lends its [`Dialogs`] has the
+//!   System Options button and its hotkey open its system options over the running map
+//!   (`crate::dialogs`: the map runs on under it, the dialog takes the input), then Save's
+//!   screen when it closed with [`Closed::Save`] (the game so far handed over, [`HotSeat::saved`]);
+//!   its Load, Main Menu, Restart and Quit end play ([`End::Load`], [`End::MainMenu`],
+//!   [`End::Restart`] with [`HotSeat::restarted`]'s setup, [`End::Quit`]). The host's
+//!   [`Settings`] read at play's start and after each dialog (their effects in play the map
+//!   client's). None lent (`h3-map-view play`): the button is not built, as before.
 //! - **A loaded game** (E27 M5 T1a, decision 82): a [`Game`] whose [`Game::played`] holds a
 //!   save's commands is restored by re-running them (`HotSeat::start`: `GameSession::restore`),
 //!   its humans as its setup has them (the save's), and played on from there.
@@ -34,8 +43,10 @@
 //! script's lines played in turn (E24 M5 T7a, `crate::script`). `--by-hand` (E24 M5 T7b) lets an
 //! unattended run's battles take the window's mouse and keys (a game played by hand under
 //! `--check`), not the unattended presses. `--records` writes each human's
-//! record at the end, as `h3-server record` names them, for the record player (`h3-map-view
-//! record`); `--replay` the game's adventure replay ([`HotSeat::replay`]).
+//! record at the end (`<map's stem>.player-<k>.jsonl`, as `h3-server record` names a game's on its
+//! replay's stem, every player's there), for the record player (`h3-map-view record`); `--replay`
+//! the game's adventure replay ([`HotSeat::replay`]); both also when play stops with an error
+//! (E24 M5 T8, F1, R1-4: the game so far).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -60,12 +71,15 @@ use h3_sdl::{Config, Window};
 use crate::files;
 use crate::hot_seat::{self, HotSeat, Left};
 use crate::paint::Seated;
-use crate::window::{self, Host, Source};
+use crate::window::{self, Ended, Host, Source};
 use h3_map_view::clock::{ChatLine, Warning};
 
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult};
+
+/// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Input, Settings};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -211,8 +225,10 @@ pub fn restarted(setup: &GameSetup, drawn: &[DrawnStart], rules: &GameRuleset) -
 
 /// Plays `game` (its setup validated under `rules`) in the host's `window` (opened at the map's
 /// frame, 800 × 600) with the host's `sound` lent (taken and given back before the return, the
-/// map's streams removed; none: silent), its files from `folders`; how play ended. What play
-/// writes on its way (the window's report) goes to standard error.
+/// map's streams removed; none: silent), its files from `folders`, the host's `dialogs` lent
+/// (E27 M5 T1b: the system options and Save's screen over the map; none: the System Options
+/// button not built); how play ended. What play writes on its way (the window's report) goes to
+/// standard error.
 ///
 /// # Errors
 /// The game does not start, or its map or the client's files do not load: nothing shown then, the
@@ -223,10 +239,12 @@ pub fn play(
     window: &mut Window,
     sound: &mut Option<HostSound>,
     folders: &Folders,
+    dialogs: Option<&mut dyn Dialogs>,
 ) -> Result<End, String> {
     let options = window::Options::for_play(game, folders, None, false);
     let mut hot = HotSeat::start(game, rules)?;
-    let (lines, _, end) = played(game, rules, &mut hot, (window, sound), &options)?;
+    let host = (window, sound, dialogs);
+    let (lines, _, end) = played(game, rules, &mut hot, host, &options)?;
     for line in lines {
         eprintln!("h3-map-client play: {line}");
     }
@@ -234,14 +252,15 @@ pub fn play(
 }
 
 /// `game` played as [`play`] plays it, hosted by `hot`, in the host's window and on its sound
-/// with the window's `options` (E24 M5 T3b): each human's view in turn, set up from its record
-/// since it was last left, until play ends in one of them; the views' reports (each headed by its
-/// colour), whether every view's check held, and how play ended.
+/// with the window's `options` (E24 M5 T3b), the host's dialogs lent (E27 M5 T1b): each human's
+/// view in turn, set up from its record since it was last left, until play ends in one of them;
+/// the views' reports (each headed by its colour), whether every view's check held, and how play
+/// ended.
 fn played(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
-    (window, sound): (&mut Window, &mut Option<HostSound>),
+    (window, sound, mut dialogs): Lent<'_, '_>,
     options: &window::Options,
 ) -> Result<(Vec<String>, bool, End), String> {
     let (mut lines, mut ok) = (Vec::new(), true);
@@ -259,12 +278,15 @@ fn played(
     // An unattended run's seconds count for the whole of play, not for each view.
     let started = window.ticks_ns();
     // A timed game's clock across the views (E24 M5 T5 part five, design §5.32): the turn's
-    // limit; a hot seat's held from the game's start until the first cover's start.
-    let limit = hot_seat::TURN_MINUTES
-        .get(usize::from(game.duration))
-        .filter(|&&m| m > 0)
-        .map(|&m| u32::from(m) * 60_000);
-    let mut kept = Kept::default();
+    // limit, the session's (E24 M5 T8, F1, R1-9); a hot seat's held from the game's start until
+    // the first cover's start.
+    let limit = hot_seat::clock(game.duration)?
+        .turn_ms
+        .map(|ms| u32::try_from(ms).unwrap_or(u32::MAX));
+    let mut kept = Kept {
+        settings: dialogs.as_deref().map(Dialogs::settings),
+        ..Kept::default()
+    };
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
@@ -294,14 +316,18 @@ fn played(
         let seated = (humans.len() > 1).then(|| Seated {
             names: humans.clone(),
             sample: None,
-            timed: game.duration != hot_seat::UNLIMITED,
+            timed: limit.is_some(),
             computers: computers_between(hot.seats(), last, player),
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
         let mut viewed = Viewed {
             from: left.remove(&player.index()),
+            shown: hot.seat(player).map_or(0, hot_seat::Seat::turns),
+            ran_out: None,
             hot: &mut *hot,
+            game,
+            dialogs: lent(&mut dialogs),
             map: &game.map,
             rules,
             player,
@@ -311,6 +337,7 @@ fn played(
             seated,
             limit,
             kept: &mut kept,
+            notes: Vec::new(),
         };
         let host = Host::Lent {
             window: &mut *window,
@@ -319,6 +346,7 @@ fn played(
         let (view, view_ok, end) = window::window(&options, Source::Session(&mut viewed), host)?;
         lines.push(format!("colour {colour}'s view:"));
         lines.extend(view.into_iter().map(|line| format!("  {line}")));
+        lines.extend(viewed.notes.drain(..).map(|line| format!("  {line}")));
         ok &= view_ok;
         match viewed.left.take() {
             Some(at) => {
@@ -326,6 +354,21 @@ fn played(
             }
             None => return Ok((lines, ok, end)),
         }
+    }
+}
+
+/// What a host lends play: its window, its sound, its dialogs (E27 M5 T1b).
+type Lent<'h, 'd> = (
+    &'h mut Window,
+    &'h mut Option<HostSound>,
+    Option<&'h mut (dyn Dialogs + 'd)>,
+);
+
+/// The host's dialogs lent again to a view (E27 M5 T1b).
+fn lent<'d>(dialogs: &'d mut Option<&mut (dyn Dialogs + '_)>) -> Option<&'d mut dyn Dialogs> {
+    match dialogs {
+        Some(d) => Some(&mut **d),
+        None => None,
     }
 }
 
@@ -347,12 +390,23 @@ pub(crate) fn without_turn(hot: &HotSeat<'_>) -> (String, End) {
 /// its whole record) and, once the turn passed from it, where it was left.
 struct Viewed<'h, 'r> {
     hot: &'h mut HotSeat<'r>,
+    /// The game played (E27 M5 T1b: a save's and a restart's).
+    game: &'h Game,
+    /// The host's dialogs (E27 M5 T1b); none lent, the System Options button not built.
+    dialogs: Option<&'h mut dyn Dialogs>,
     map: &'h Path,
     rules: &'h GameRuleset,
     player: PlayerId,
     colour: u8,
     from: Option<Left>,
     left: Option<Left>,
+    /// The turn the view shows, as its seat counts its turns' starts (E24 M5 T8, F1, R1-1,
+    /// `hot_seat::Seat::turns`): set at the view's start and at each next day in place.
+    shown: u32,
+    /// Where the view stood just before the clock's reading that ended its turn with the
+    /// viewer's next running (E24 M5 T8, F1, R1-1): where it is left, so that the next view
+    /// lays out that turn's start.
+    ran_out: Option<Left>,
     /// Whether the view read the clock yet.
     read: bool,
     /// The hot seat's hand-over (E24 M5 T5): none with one human.
@@ -361,11 +415,15 @@ struct Viewed<'h, 'r> {
     limit: Option<u32>,
     /// What play keeps across the views (the host's clock held, the chat).
     kept: &'h mut Kept,
+    /// What the host did for the view that the view does not show (E24 M5 T8, F1, R1-2: another
+    /// human's level-up answered with the engine's default), for play's report.
+    notes: Vec<String>,
 }
 
 /// What play keeps from one human's view for the next (E24 M5 T5 part five, design §5.32,
 /// *provisional*): the host's clock held while no human's turn runs on the screen (from the turn's
-/// passing, by End Turn or by its time, to the next view's start of its timer after its cover:
+/// passing, by End Turn or by its time, to the next start of a turn's timer after its cover, the
+/// next view's or, since E24 M5 T8 (F4, R4-1), a lone human's next day's in place:
 /// the original starts the turn's timer there, `turn_timer_start` 0x4C78F0, while the session's
 /// starts at the turn's passing: MCL-Q76) and while a human's battle runs (E24 M5 T6a, design
 /// §5.33, MCL-Q75 (b): from its hand-over, `window::Session::battle`, to its return; the
@@ -380,6 +438,12 @@ struct Kept {
     held: u64,
     /// The chat's lines, oldest first.
     chat: Vec<(Warning, Option<u64>)>,
+    /// The cover's sound's and the warning's lengths once read (E24 M5 T8, F4, R4-7:
+    /// [`window::Session::samples`]).
+    samples: Option<[Option<u32>; 2]>,
+    /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
+    /// none without the host's dialogs.
+    settings: Option<Settings>,
 }
 
 impl Kept {
@@ -404,7 +468,8 @@ impl Kept {
 
 /// Whether a computer's seat plays between the human `last` (none: the game's start) and
 /// `player` in the seats' order (E24 M5 T5, design §5.31: its turn, ended at once by the host,
-/// `MCL-STUB-5`, leaves the cover's four buttons disabled).
+/// `MCL-STUB-5`, leaves the cover's four buttons disabled); one defeated as `player`'s view has it
+/// plays no turn (E24 M5 T8, F1, R1-9).
 fn computers_between(seats: &[hot_seat::Seat], last: Option<PlayerId>, player: PlayerId) -> bool {
     let to = player.index();
     let between = |i: usize| match last.map(PlayerId::index) {
@@ -412,10 +477,15 @@ fn computers_between(seats: &[hot_seat::Seat], last: Option<PlayerId>, player: P
         Some(from) if from < to => from < i && i < to,
         Some(from) => i > from || i < to,
     };
+    let view = seats.get(to).and_then(|s| s.view.as_ref());
+    let out = |i: usize| {
+        view.and_then(|v| v.players.get(i))
+            .is_some_and(|p| p.defeated.is_some())
+    };
     seats
         .iter()
         .enumerate()
-        .any(|(i, s)| !s.human && between(i))
+        .any(|(i, s)| !s.human && between(i) && !out(i))
 }
 
 impl window::Session for Viewed<'_, '_> {
@@ -435,26 +505,45 @@ impl window::Session for Viewed<'_, '_> {
         self.hot.since(self.player, self.from.as_ref())
     }
 
-    fn end_turn(&mut self, now: u64) -> Result<bool, String> {
-        // The clock read first (the session's rule): a turn whose time ran out is not ended twice.
-        self.hot.elapse(self.kept.clock(now))?;
-        if self.hot.turn() == Some(self.player) {
-            self.hot.end_turn()?;
+    fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
+        // The clock read first (the session's rule): a turn whose time ran out is not ended twice,
+        // and its view is left even when the viewer's next turn runs (E24 M5 T8, F1, R1-1: one
+        // human, or the same human next; a view shows one expiry, the next view is set up from
+        // where it was left). Else the viewer's next turn is its next day in this view. One the
+        // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
+        self.elapse(self.kept.clock(now))?;
+        if self.shows() {
+            if let Some(why) = self.hot.play(self.player, GameCommand::EndTurn {})? {
+                return Ok(Ended::Refused(format!("{why:?}")));
+            }
+            self.shown = self.turns();
         }
-        Ok(self.runs(now))
+        if !self.runs(now) {
+            return Ok(Ended::Left);
+        }
+        // A hot seat down to one human (MCL-Q73): its next day in place is covered too, the
+        // session's clock held from the turn's passing to its timer's start after the cover
+        // (MCL-Q76; E24 M5 T8, F4, R4-1).
+        if self.seated.is_some() {
+            self.kept.hold(now);
+        }
+        Ok(Ended::Again)
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
         let at = self.kept.clock(now);
         if !self.read || self.hot.deadline().is_some_and(|d| d <= at) {
             self.read = true;
-            self.hot.elapse(at)?;
+            self.elapse(at)?;
         }
         Ok(self.runs(now))
     }
 
     fn leave(&mut self, facings: Vec<(u16, u8)>) {
-        self.left = self.hot.leave(self.player, facings);
+        self.left = match self.ran_out.take() {
+            Some(at) => Some(Left { facings, ..at }),
+            None => self.hot.leave(self.player, facings),
+        };
     }
 
     fn moves(&self, hero: u16) -> Option<Moves> {
@@ -464,25 +553,22 @@ impl window::Session for Viewed<'_, '_> {
         }
     }
 
-    fn walk(&mut self, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
+    fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
         let command = AdventureCommand::MoveHero { hero, path };
-        let refused = self.hot.play(GameCommand::Adventure { command })?;
-        Ok(refused.map(|why| format!("{why:?}")))
+        self.command(now, GameCommand::Adventure { command })
     }
 
     fn decision(&self) -> Option<Decision> {
         self.hot.decision(self.player)
     }
 
-    fn answer(&mut self, answer: Answer) -> Result<Option<String>, String> {
-        let refused = self.hot.play(GameCommand::Answer { answer })?;
-        Ok(refused.map(|why| format!("{why:?}")))
+    fn answer(&mut self, now: u64, answer: Answer) -> Result<Option<String>, String> {
+        self.command(now, GameCommand::Answer { answer })
     }
 
-    fn revisit(&mut self, hero: u16) -> Result<Option<String>, String> {
+    fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String> {
         let command = AdventureCommand::Revisit { hero };
-        let refused = self.hot.play(GameCommand::Adventure { command })?;
-        Ok(refused.map(|why| format!("{why:?}")))
+        self.command(now, GameCommand::Adventure { command })
     }
 
     fn seated(&self) -> Option<&Seated> {
@@ -497,6 +583,10 @@ impl window::Session for Viewed<'_, '_> {
             .and_then(|c| c.turn)
             .map(|timer| timer.left_ms);
         self.limit.map(|limit| (limit, left))
+    }
+
+    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        *self.kept.samples.get_or_insert_with(read)
     }
 
     fn chat(&mut self, now: u64) -> Vec<ChatLine> {
@@ -552,23 +642,131 @@ impl window::Session for Viewed<'_, '_> {
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
+    fn answer_default(&mut self) -> Result<bool, String> {
+        self.hot.answer_default(self.player)
+    }
+
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
         self.hot.returned();
+        // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two
+        // humans' battle's defender that won, GAM-BAT-008), which the original asks over the
+        // attacker's view: no view asks it yet, the engine's default answers it, each level's.
+        // stub: MCL-STUB-19 (that level-up's dialog in the view)
+        while let Some(other) = self.hot.held().filter(|&p| p != self.player) {
+            if !self.hot.answer_default(other)? {
+                break;
+            }
+            let colour = self.hot.seat(other).map_or(other.raw(), |s| s.colour);
+            self.notes.push(format!(
+                "colour {colour}'s level-up in colour {}'s turn: the engine's default answer \
+                 given (no view asks it yet)",
+                self.colour
+            ));
+        }
         Ok(self.runs(now))
+    }
+
+    fn dialogs(&self) -> bool {
+        self.dialogs.is_some()
+    }
+
+    fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        let colour = self.colour;
+        self.dialogs
+            .as_deref_mut()
+            .ok_or("no dialogs are lent")?
+            .system_options(colour, now)
+    }
+
+    fn save(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        let game = self.hot.saved(self.game)?;
+        let colour = self.colour;
+        self.dialogs
+            .as_deref_mut()
+            .ok_or("no dialogs are lent")?
+            .save(&game, colour, now)
+    }
+
+    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+        if let Some(dialogs) = self.dialogs.as_deref() {
+            self.kept.settings = Some(dialogs.settings());
+        }
+        ended(closed, || self.hot.restarted(self.game))
+    }
+
+    fn settings(&self) -> Option<Settings> {
+        self.kept.settings
+    }
+}
+
+/// Play's end after a hosted dialog closed as `closed` (E27 M5 T1b; E27 design §4.3): none to go
+/// on (Return; Save, whose screen follows), else Load Game's menu, the main menu, the scenario
+/// begun again from `restarted`'s setup, or the program's end.
+fn ended(closed: Closed, restarted: impl FnOnce() -> GameSetup) -> Option<End> {
+    match closed {
+        Closed::Return | Closed::Save => None,
+        Closed::Load => Some(End::Load),
+        Closed::MainMenu => Some(End::MainMenu),
+        Closed::Restart => Some(End::Restart(Box::new(restarted()))),
+        Closed::Quit => Some(End::Quit),
     }
 }
 
 impl Viewed<'_, '_> {
-    /// Whether the viewer's turn still runs at the host's `now`; once it passed to another human
-    /// of a hot seat (End Turn or its time), the session's clock held until that human's view
-    /// starts its timer (E24 M5 T5 part five).
+    /// Whether the turn the view shows still runs at the host's `now` ([`Viewed::shows`]); once it
+    /// passed (End Turn or its time, to another human of a hot seat or to the viewer's next turn),
+    /// a hot seat's session clock held until the next view starts its timer (E24 M5 T5 part five).
     fn runs(&mut self, now: u64) -> bool {
-        let runs = self.hot.turn() == Some(self.player);
+        let runs = self.shows();
         if !runs && self.seated.is_some() {
             self.kept.hold(now);
         }
         runs
+    }
+
+    /// Whether the turn the view shows is the one running: the viewer the human in turn, its
+    /// seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
+    fn shows(&self) -> bool {
+        self.hot.turn() == Some(self.player) && self.turns() == self.shown
+    }
+
+    /// The viewer's seat's count of its turns' starts.
+    fn turns(&self) -> u32 {
+        self.hot.seat(self.player).map_or(0, hot_seat::Seat::turns)
+    }
+
+    /// The session's clock read at `at` (its ms); where the view stood kept when the reading
+    /// ended the turn it shows with the viewer's next running (E24 M5 T8, F1, R1-1).
+    ///
+    /// # Errors
+    /// The session's.
+    fn elapse(&mut self, at: u64) -> Result<(), String> {
+        let due = self.hot.deadline().is_some_and(|d| d <= at) && self.shows();
+        let before = due
+            .then(|| self.hot.leave(self.player, Vec::new()))
+            .flatten();
+        self.hot.elapse(at)?;
+        if !self.shows() && self.hot.turn() == Some(self.player) {
+            self.ran_out = self.ran_out.take().or(before);
+        }
+        Ok(())
+    }
+
+    /// The viewer's `command` at the host's `now` (E24 M5 T8, F1, R2-6): the session's clock read
+    /// first, as End Turn's; played as the viewer's while the turn the view shows runs, else
+    /// refused here (its time ran out: the view shows the expiry's box at its next tick). Why it
+    /// was refused, none when the game took it.
+    ///
+    /// # Errors
+    /// The session's.
+    fn command(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
+        self.elapse(self.kept.clock(now))?;
+        if !self.shows() {
+            return Ok(Some("the turn's time ran out".into()));
+        }
+        let refused = self.hot.play(self.player, command)?;
+        Ok(refused.map(|why| format!("{why:?}")))
     }
 }
 
@@ -778,7 +976,8 @@ pub fn run(options: &Options) -> ExitCode {
 
 /// The command: the game begun and hosted; played headless (`--turns`, `--script`) or in a window
 /// and on a sound of its own lent to play as the shell lends its own; each human's record written
-/// where `--records` says, the game's replay where `--replay` does.
+/// where `--records` says, the game's replay where `--replay` does, also when play stopped with an
+/// error (E24 M5 T8, F1, R1-4: the game so far; their lines then follow the error's).
 fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
     let rules = h3_battle_client::maps::rules()?;
     let game = begin(
@@ -788,24 +987,43 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         &rules,
     )?;
     let mut hot = HotSeat::start(&game, &rules)?;
-    let (mut lines, ok, end) = match (options.turns, &options.script) {
-        (Some(turns), _) => (headless(&mut hot, turns)?, true, End::MainMenu),
-        (None, Some(file)) => {
-            let text = fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let lines =
-                crate::script::parse(&text).map_err(|e| format!("{}: {e}", file.display()))?;
-            let played = crate::script::play(&mut hot, &lines)?;
-            (played.lines, true, End::MainMenu)
-        }
-        (None, None) => in_window(options, &game, &rules, &mut hot)?,
+    let played = match (options.turns, &options.script) {
+        (Some(turns), _) => headless(&mut hot, turns).map(|lines| (lines, true, End::MainMenu)),
+        (None, Some(file)) => fs::read_to_string(file)
+            .map_err(|e| format!("{}: {e}", file.display()))
+            .and_then(|text| {
+                crate::script::parse(&text).map_err(|e| format!("{}: {e}", file.display()))
+            })
+            .and_then(|lines| crate::script::play(&mut hot, &lines))
+            .map(|played| (played.lines, true, End::MainMenu)),
+        (None, None) => in_window(options, &game, &rules, &mut hot),
     };
+    let mut written = Vec::new();
+    let mut failed = Vec::new();
     if let Some(dir) = &options.records {
-        lines.extend(write_records(&hot, &options.map, dir)?);
+        match write_records(&hot, &options.map, dir) {
+            Ok(lines) => written.extend(lines),
+            Err(e) => failed.push(e),
+        }
     }
     if let Some(file) = &options.replay {
-        lines.push(write_replay(&hot, &game, file)?);
+        match write_replay(&hot, &game, file) {
+            Ok(line) => written.push(line),
+            Err(e) => failed.push(e),
+        }
     }
-    Ok((lines, ok, end))
+    match played {
+        Ok((mut lines, ok, end)) if failed.is_empty() => {
+            lines.extend(written);
+            Ok((lines, ok, end))
+        }
+        Ok(_) => Err(failed.join("; ")),
+        Err(e) => Err(core::iter::once(e)
+            .chain(written)
+            .chain(failed)
+            .collect::<Vec<_>>()
+            .join("\n")),
+    }
 }
 
 /// `game`, hosted by `hot`, played in a window and on a sound of the command's own.
@@ -835,7 +1053,8 @@ fn in_window(
         window::Options::for_play(game, &options.folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
     window_options.by_hand = options.by_hand;
-    let (mut lines, ok, end) = played(game, rules, hot, (&mut win, &mut sound), &window_options)?;
+    let host = (&mut win, &mut sound, None);
+    let (mut lines, ok, end) = played(game, rules, hot, host, &window_options)?;
     // The sound handed back (the shell's to use again), as play promises.
     lines.push(format!(
         "the sound handed back: {}",
@@ -845,16 +1064,20 @@ fn in_window(
 }
 
 /// `turns` End Turns of the humans in turn through `hot`, headless (E24 M5 T3a): a line for the
-/// start and one for each.
+/// start and one for each; stopped once no human's turn runs (E24 M5 T8, F1, R1-9: the game over).
 ///
 /// # Errors
 /// [`HotSeat::end_turn`]'s.
 pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String> {
     let mut lines = vec![format!("start: {}", in_turn(hot))];
     for k in 1..=turns {
-        let colour = hot.turn().and_then(|p| hot.seat(p)).map(|s| s.colour);
+        let Some(colour) = hot.turn().and_then(|p| hot.seat(p)).map(|s| s.colour) else {
+            lines.push(format!(
+                "End Turn {k}: no human's turn runs: the turns stop"
+            ));
+            break;
+        };
         hot.end_turn()?;
-        let colour = colour.map_or_else(|| "none".into(), |c| c.to_string());
         lines.push(format!(
             "End Turn {k}: colour {colour} ended its turn; {}",
             in_turn(hot)
@@ -863,7 +1086,8 @@ pub fn headless(hot: &mut HotSeat<'_>, turns: u32) -> Result<Vec<String>, String
     Ok(lines)
 }
 
-/// Whose turn runs in `hot`, and its day, as its seat's view has it.
+/// Whose turn runs in `hot`, and its day, as its seat's view has it; a level-up that holds the
+/// game named as its (E24 M5 T8, F6, R6-2: a battle's defender that won, in the attacker's turn).
 pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
     let Some(seat) = hot.turn().and_then(|p| hot.seat(p)) else {
         return "no human's turn runs".into();
@@ -873,7 +1097,12 @@ pub(crate) fn in_turn(hot: &HotSeat<'_>) -> String {
         .name
         .as_deref()
         .map_or_else(String::new, |n| format!(" ({n})"));
-    format!("colour {}{name}'s turn, day {day}", seat.colour)
+    let what = if hot.held() == Some(seat.player) {
+        "level-up"
+    } else {
+        "turn"
+    };
+    format!("colour {}{name}'s {what}, day {day}", seat.colour)
 }
 
 /// The game `hot` hosts so far written to `file` as an adventure replay (E24 M5 T7a,
@@ -895,8 +1124,10 @@ pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<Strin
     ))
 }
 
-/// Each human's record so far in `hot` written into `dir` as `h3-server record` names a game's on
-/// the map file `map` (`<stem>.player-<k>.jsonl`): a line for each.
+/// Each human's record so far in `hot` written into `dir` as `<stem>.player-<k>.jsonl`, the stem
+/// the map file `map`'s (`h3-server record` names a game's so on its replay's stem and writes every
+/// player's; a timed game's records hold its `GameClock` frames, which `h3-server record`'s
+/// unlimited turns never tell: E24 M5 T8, F1, R1-6): a line for each.
 ///
 /// # Errors
 /// The folder or a file cannot be written.
@@ -972,6 +1203,13 @@ pub(crate) mod tests {
     /// Red's hero and Blue's on a small map.
     pub(crate) const TWO: &str = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [3, 3] }, { at = [30, 30], owner = 1 }]\nview = [0, 0, 0]\n";
+
+    /// Red's hero with a thousand Peasants beside Blue's with twenty Archangels, each with a
+    /// second hero far off (the loser keeps one; E24 M5 T8, F1).
+    pub(crate) const AMBUSH: &str = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [3, 3], map_army = [[139, 1000]] }, { at = [30, 5] }, \
+        { at = [4, 3], owner = 1, map_army = [[13, 20]] }, { at = [32, 32], owner = 1 }]\n\
+        view = [0, 0, 0]\n";
 
     /// A wandering Peasants' template (class 54, creature 139): its anchor's tile blocked and
     /// visited, as `Objects.txt`'s monsters (`h3_map`'s tests' Gnolls).
@@ -1189,10 +1427,27 @@ pub(crate) mod tests {
                 .unwrap_err()
                 .contains("line 1 `0 fly`")
         );
+        // E24 M5 T8 (F1, R1-4): a script that stops still writes the game so far, its lines
+        // after the error's.
+        fs::remove_dir_all(&dir).unwrap();
+        fs::remove_file(&replay).unwrap();
         fs::write(&script, "1 end-turn\n").unwrap();
-        assert!(play_command(&options).unwrap_err().contains("not its turn"));
+        let e = play_command(&options).unwrap_err();
+        assert!(e.starts_with("line 1 (colour 1): not its turn"), "{e}");
+        assert!(
+            e.contains("\nreplay: ") && e.contains("(0 commands, day 1"),
+            "{e}"
+        );
+        assert!(dir.join("command-script.player-0.jsonl").exists());
         options.script = Some(file.0.with_extension("none"));
         assert!(play_command(&options).is_err());
+        // A replay that does not write is the command's error, after a game played too.
+        options.script = Some(script.clone());
+        fs::write(&script, "0 end-turn\n").unwrap();
+        options.replay = Some(dir.clone());
+        let e = play_command(&options).unwrap_err();
+        assert!(e.starts_with(&dir.display().to_string()), "{e}");
+        options.replay = Some(replay.clone());
         fs::remove_dir_all(&dir).unwrap();
         for path in [script, replay] {
             fs::remove_file(path).unwrap();
@@ -1214,6 +1469,158 @@ pub(crate) mod tests {
         assert!(computers_between(&first, None, p(1)));
         // A lone human's next turn after the computer's.
         assert!(computers_between(&first, Some(p(1)), p(1)));
+        // A computer defeated as the next human's view has it plays no turn between (E24 M5 T8,
+        // F1, R1-9).
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("between", TWO);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let mut view = hot.seat(p(0)).unwrap().view.clone().unwrap();
+        let mut out = view.players[1];
+        out.defeated = Some(h3_protocol::wire::game::Defeat {
+            day: 3,
+            why: h3_protocol::wire::game::DefeatReason::DaysOut,
+        });
+        view.players.push(out);
+        let mut seats = seats;
+        seats[0].view = Some(view);
+        assert!(!computers_between(&seats, Some(p(1)), p(0)));
+    }
+
+    /// A host's dialogs for the tests (E27 M5 T1b): what each opening was given, the settings
+    /// it holds (a dialog's close sets them anew).
+    struct Host {
+        opened: Vec<(&'static str, u8, u64, usize)>,
+        settings: Settings,
+    }
+
+    /// A dialog closed at once.
+    struct Shut(Closed);
+
+    impl Dialog for Shut {
+        fn input(&mut self, _input: &Input, _now: u64) {}
+        fn changed(&self) -> bool {
+            false
+        }
+        fn draw(&mut self, _screen: &mut h3_render::screen::Screen) -> Result<(), String> {
+            Ok(())
+        }
+        fn closed(&self) -> Option<Closed> {
+            Some(self.0)
+        }
+    }
+
+    impl Dialogs for Host {
+        fn settings(&self) -> Settings {
+            self.settings
+        }
+        fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+            self.opened.push(("system options", colour, now, 0));
+            self.settings.walk_speed = 4;
+            Ok(Box::new(Shut(Closed::Save)))
+        }
+        fn save(
+            &mut self,
+            game: &Game,
+            colour: u8,
+            now: u64,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
+            self.opened.push(("save", colour, now, game.played.len()));
+            Ok(Box::new(Shut(Closed::Return)))
+        }
+    }
+
+    #[test]
+    fn a_view_opens_the_host_s_dialogs_and_ends_play_as_they_close() {
+        // E27 M5 T1b (decision 79): a view with the host's dialogs opens its system options for
+        // the viewer's colour and its Save screen with the game so far; each close reads the
+        // settings again; Return and Save go on, Load, Main Menu and Quit end play, Restart with
+        // the restart's setup. Without them, nothing opens.
+        use crate::hot_seat::tests::{hero, walk};
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("dialogs", TWO);
+        let game = begin(&file.0, None, (5, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        assert_eq!(
+            hot.play(red, walk(ours, vec![WirePos { x: at.x + 1, ..at }]))
+                .unwrap(),
+            None
+        );
+        let mut host = Host {
+            opened: Vec::new(),
+            settings: Settings::default(),
+        };
+        let restarted = hot.restarted(&game);
+        let mut kept = Kept {
+            settings: Some(host.settings),
+            ..Kept::default()
+        };
+        let mut viewed = Viewed {
+            hot: &mut hot,
+            game: &game,
+            dialogs: Some(&mut host),
+            map: &game.map,
+            rules: &rules,
+            player: red,
+            colour: 3,
+            from: None,
+            left: None,
+            shown: 0,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+            notes: Vec::new(),
+        };
+        assert!(viewed.dialogs());
+        assert_eq!(viewed.settings(), Some(Settings::default()));
+        let closed = viewed.system_options(1_000).unwrap().closed().unwrap();
+        assert_eq!(closed, Closed::Save);
+        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        let closed = viewed.save(2_000).unwrap().closed().unwrap();
+        assert_eq!(viewed.dialog_closed(closed), None);
+        for (closed, end) in [
+            (Closed::Load, End::Load),
+            (Closed::MainMenu, End::MainMenu),
+            (Closed::Quit, End::Quit),
+            (Closed::Restart, End::Restart(Box::new(restarted))),
+        ] {
+            assert_eq!(viewed.dialog_closed(closed), Some(end));
+        }
+        drop(viewed);
+        assert_eq!(
+            host.opened,
+            [("system options", 3, 1_000, 0), ("save", 3, 2_000, 1)]
+        );
+        // Without the host's dialogs: none to open, the settings none.
+        let mut kept = Kept::default();
+        let mut bare = Viewed {
+            hot: &mut hot,
+            game: &game,
+            dialogs: None,
+            map: &game.map,
+            rules: &rules,
+            player: red,
+            colour: 0,
+            from: None,
+            left: None,
+            shown: 0,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit: None,
+            kept: &mut kept,
+            notes: Vec::new(),
+        };
+        assert!(!bare.dialogs());
+        assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
+        assert_eq!(bare.dialog_closed(Closed::Return), None);
+        assert_eq!(bare.settings(), None);
     }
 
     #[test]
@@ -1232,7 +1639,11 @@ pub(crate) mod tests {
         let (ours, at) = hero(&hot, red);
         let mut kept = Kept::default();
         let mut viewed = Viewed {
+            shown: hot.seat(red).unwrap().turns(),
+            ran_out: None,
             hot: &mut hot,
+            game: &game,
+            dialogs: None,
             map: &game.map,
             rules: &rules,
             player: red,
@@ -1243,11 +1654,12 @@ pub(crate) mod tests {
             seated: None,
             limit: Some(60_000),
             kept: &mut kept,
+            notes: Vec::new(),
         };
         assert!(viewed.tick(1_000).unwrap());
         assert!(viewed.battle(5_000).is_none());
         let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(viewed.walk(ours, vec![north]).unwrap(), None);
+        assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
         let mut seat = viewed.battle(10_000).unwrap();
         let mut now = 10_000;
         fight(
@@ -1271,6 +1683,240 @@ pub(crate) mod tests {
         // Without a battle held, there is none to serve or to hand over.
         assert!(viewed.battle(101_000).is_none());
         assert!(viewed.serve(&mut seat).is_err());
+    }
+
+    /// `hot`'s view of `player` as play sets it up (E24 M5 T3b): no hand-over cover, a timed
+    /// game's `limit`.
+    fn viewed<'h, 'r>(
+        hot: &'h mut HotSeat<'r>,
+        (game, rules): (&'h Game, &'h GameRuleset),
+        player: PlayerId,
+        limit: Option<u32>,
+        kept: &'h mut Kept,
+    ) -> Viewed<'h, 'r> {
+        Viewed {
+            shown: hot.seat(player).unwrap().turns(),
+            ran_out: None,
+            colour: hot.seat(player).unwrap().colour,
+            hot,
+            game,
+            dialogs: None,
+            map: &game.map,
+            rules,
+            player,
+            from: None,
+            left: None,
+            read: false,
+            seated: None,
+            limit,
+            kept,
+            notes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn() {
+        // E24 M5 T8 (F1, R1-1): one human (Red) and a computer, one-minute turns. The session ends
+        // Red's day 1 at its time and the computer's at once: Red's day 2 runs, which the view
+        // (still day 1's) sees as its turn passed; a walk then is refused by the host, and the
+        // expiry box's End Turn leaves the view without ending day 2. The view set up again plays
+        // day 2, whose End Turn is the next day in place.
+        use crate::hot_seat::tests::hero;
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("lone-clock", TWO);
+        let game = begin(&file.0, Some(&[0][..]), (4, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let day = |hot: &HotSeat<'_>| hot.seat(red).unwrap().view.as_ref().unwrap().day;
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        assert!(view.tick(1_000).unwrap());
+        assert!(view.tick(60_990).unwrap());
+        assert!(!view.tick(61_000).unwrap());
+        assert_eq!((view.hot.turn(), day(view.hot)), (Some(red), 2));
+        let east = WirePos { x: at.x + 1, ..at };
+        let refused = view.walk(62_000, ours, vec![east]).unwrap();
+        assert_eq!(refused.as_deref(), Some("the turn's time ran out"));
+        assert_eq!(view.end_turn(76_000).unwrap(), Ended::Left);
+        assert_eq!((view.hot.turn(), day(view.hot)), (Some(red), 2));
+        // Left where it stood before its time ran out: the next view lays out day 2's start.
+        view.leave(vec![(ours, 3)]);
+        let left = view.left.take().unwrap();
+        assert_eq!((left.view.day, &left.facings[..]), (1, &[(ours, 3)][..]));
+        let (since, live) = view.hot.since(red, Some(&left)).unwrap();
+        let bytes = fs::read(&file.0).unwrap();
+        let loaded = h3_map_view::engine::live(since, &bytes, &rules, live).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&loaded.raw).unwrap();
+        let played = h3_map_view::engine::played(&loaded, &art, &rules).unwrap();
+        assert_eq!(played.turns.len(), 1);
+        // The next view: day 2's, its End Turn the next day in place.
+        let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        assert!(view.tick(77_000).unwrap());
+        assert_eq!(view.walk(78_000, ours, vec![east]).unwrap(), None);
+        assert_eq!(view.end_turn(79_000).unwrap(), Ended::Again);
+        assert_eq!(day(view.hot), 3);
+        assert!(view.tick(80_000).unwrap());
+    }
+
+    #[test]
+    fn a_lone_human_s_cover_in_place_holds_the_session_s_clock() {
+        // E24 M5 T8 (F4, R4-1; MCL-Q73, MCL-Q76): a hot seat's view down to one human (Red, its
+        // computer Blue), one-minute turns: Red's End Turn at 10 s is its next day in place,
+        // covered; the session's clock held from it to the timer's start after the cover (10 s
+        // on), so the day runs out a minute after that start, not after the End Turn. The sound
+        // samples' lengths read once a play, kept for the next view (R4-7).
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("lone-cover", TWO);
+        let game = begin(&file.0, Some(&[0][..]), (4, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let day = |hot: &HotSeat<'_>| hot.seat(red).unwrap().view.as_ref().unwrap().day;
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        view.seated = Some(Seated::default());
+        assert!(view.tick(1_000).unwrap());
+        assert_eq!(view.end_turn(10_000).unwrap(), Ended::Again);
+        assert_eq!(day(view.hot), 2);
+        view.started(20_000);
+        assert!(view.tick(79_000).unwrap());
+        assert!(!view.tick(80_000).unwrap());
+        assert_eq!(day(view.hot), 3);
+        let mut reads = 0;
+        {
+            let mut read = || {
+                reads += 1;
+                [Some(5_759), None]
+            };
+            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
+            assert_eq!(view.samples(&mut read), [Some(5_759), None]);
+        }
+        assert_eq!(reads, 1);
+    }
+
+    #[test]
+    fn an_end_turn_the_game_rejects_is_a_refusal_and_the_view_goes_on() {
+        // E24 M5 T8 (F3, R3-1): a guarded pile's question held open after Red's step: Red's End
+        // Turn is the game's refusal (its decision open), a line in play's report, not an error;
+        // the question declined (a notice's default), the End Turn is Red's next day in place.
+        use h3_map_view::reach::Pick;
+
+        use crate::hot_seat::tests::hero;
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // Objects.txt's line (the identifiers and numbers alone): a pile of gold.
+        let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+            100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+        let text = "size = 36\nterrain = \"grass\"\n\
+            heroes = [{ at = [5, 5], class = 2, map_army = [[3, 50]] }, \
+            { at = [30, 5], class = 5 }, { at = [32, 32], owner = 1 }]\n\
+            view = [0, 0, 0]\n\
+            objects = [{ def = \"AVTgold0.def\", at = [5, 4], amount = 5, \
+            guards = { army = [[0, 10]], text = \"Guards. Fight?\" } }]\n";
+        let file = MapFile::with("guarded-end", text, &[gold]);
+        let game = begin(&file.0, Some(&[0][..]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(view.walk(1_000, ours, vec![north]).unwrap(), None);
+        let decision = view.decision().unwrap();
+        let Ended::Refused(why) = view.end_turn(2_000).unwrap() else {
+            panic!("End Turn with a decision open");
+        };
+        assert!(why.contains("DecisionOpen"), "{why}");
+        assert_eq!(view.decision(), Some(decision.clone()));
+        let decline = window::wire_answer(&decision, Pick::Yes, true).unwrap();
+        assert_eq!(view.answer(3_000, decline).unwrap(), None);
+        assert_eq!(view.decision(), None);
+        assert_eq!(view.end_turn(4_000).unwrap(), Ended::Again);
+    }
+
+    #[test]
+    fn a_defender_s_level_up_in_the_attacker_s_view_is_answered_by_default() {
+        // E24 M5 T8 (F1, R1-2): Red's hero attacks Blue's, both humans'; Blue's wins and levels up
+        // in Red's turn. No view asks it yet: the battle's return answers it with the engine's
+        // default, play's report says so, and Red's turn runs on in its view.
+        use crate::hot_seat::tests::{fight, hero, strike};
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("ambush-view", AMBUSH);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        assert!(view.tick(1_000).unwrap());
+        let east = WirePos { x: at.x + 1, ..at };
+        assert_eq!(view.walk(2_000, ours, vec![east]).unwrap(), None);
+        let mut seat = view.battle(3_000).unwrap();
+        let serve = |s: &mut GameSeat| {
+            let refused = view.serve(s).unwrap();
+            assert!(refused.is_empty(), "{refused:?}");
+            Vec::new()
+        };
+        fight(&mut seat, serve, strike);
+        assert_eq!(view.hot.held(), Some(blue));
+        assert!(view.returned(4_000).unwrap());
+        assert_eq!((view.hot.held(), view.hot.turn()), (None, Some(red)));
+        assert_eq!(
+            view.notes,
+            [
+                "colour 1's level-up in colour 0's turn: the engine's default answer given \
+                 (no view asks it yet)"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default() {
+        // E24 M5 T8 (F6, F5's leftover): Red's twenty Archangels beat a thousand Peasants and the
+        // hero levels up. Where no find tells the battle (a plain cut: another player's garrison),
+        // the view lays out no level box: its return answers each level with the engine's
+        // default, a line in play's report each, and Red's walks and End Turn are taken again.
+        // Nothing is answered while no level-up is open.
+        use crate::hot_seat::tests::{fight, hero, strike};
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("level-view", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
+        let game = begin(&file.0, Some(&[0]), (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let mut kept = Kept::default();
+        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
+        let mut lines = Vec::new();
+        window::close_levels(&mut view, 500, &mut lines).unwrap();
+        assert!(lines.is_empty());
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(view.walk(1_000, ours, vec![north]).unwrap(), None);
+        let mut seat = view.battle(2_000).unwrap();
+        let serve = |s: &mut GameSeat| {
+            let refused = view.serve(s).unwrap();
+            assert!(refused.is_empty(), "{refused:?}");
+            Vec::new()
+        };
+        fight(&mut seat, serve, strike);
+        assert!(view.returned(3_000).unwrap());
+        assert!(matches!(view.decision(), Some(Decision::LevelUp { .. })));
+        let Ended::Refused(_) = view.end_turn(3_500).unwrap() else {
+            panic!("End Turn with a level-up open");
+        };
+        window::close_levels(&mut view, 4_000, &mut lines).unwrap();
+        assert_eq!(view.decision(), None);
+        assert!(!lines.is_empty());
+        assert!(
+            lines.iter().all(|l| l
+                == "4000 ms: the viewer's level-up after a battle no find tells: the engine's \
+                    default answer given (no box of the view asks it)"),
+            "{lines:?}"
+        );
+        assert_eq!(view.end_turn(5_000).unwrap(), Ended::Again);
     }
 
     /// The committed towns map (`fixtures/maps/e09-towns-36.h3m`): Red's main Castle generates its

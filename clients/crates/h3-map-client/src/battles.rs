@@ -9,10 +9,11 @@
 //!   the record's packs folder, the archives from the installation). A walk's battle is the first
 //!   whose snapshot comes after the `GameEvents` whose `BattleStarted` the walk began
 //!   ([`Battles::began`]).
-//! - **The battle** is hosted where the map hands it over: a walk's at its end (a plain cut), a
-//!   visit's or a guards' answer's where the map's switch shows it whole (E24 M4 T5b2: the fades
-//!   are the map's, from the battle's first frame, [`first_frame`], and to its last,
-//!   [`Shown::last`]). Its frames are presented in the window as they fall due, its cursor the
+//! - **The battle** is hosted where the map hands it over: a walk's battle no find tells at the
+//!   walk's end (a plain cut); one a find tells (a monster attacked or, since E24 M5 T6e3, design
+//!   §5.37, whose zone is entered, an event's guards, another player's side) or an answer's where
+//!   the map's switch shows it whole (E24 M4 T5b2: the fades are the map's, from the battle's
+//!   first frame, [`first_frame`], and to its last, [`Shown::last`]). Its frames are presented in the window as they fall due, its cursor the
 //!   window's (drawn or the hardware's, as the map's), its sound on the host's
 //!   ([`crate::audio::Player::lend`]), until the result window's OK closes its screen. An
 //!   unattended run presses that OK itself (the battle's `Presses::close_result`).
@@ -507,7 +508,8 @@ pub fn first_game_frame(
 }
 
 /// The first frame of the battle `ground` holds (its `name` in `lines`), as its element draws it
-/// at its start: unattended, no sound, a stopped clock, the settings read at the window's start;
+/// at its start: unattended, no sound, a stopped clock, the settings as last read (at the
+/// window's start, or again before the last battle hosted: [`Battles::settings_now`]);
 /// since E24 M5 T6c a battle against a player's side before its first turn (`battle_start`'s fade
 /// in comes before the first activation: `Hosted::before_first_turn`).
 fn start_frame(
