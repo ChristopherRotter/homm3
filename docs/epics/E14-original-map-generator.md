@@ -263,7 +263,7 @@ about one session; the oracle's set staged from the PC where a task runs or comp
 | Task | What | Out |
 |---|---|---|
 | T7a (done) | Exit (e) and the writer read first (code reading, docs only): WRT-007's object settings +0xC (which types are written first), the file's last fields not read; `rmg_write_map` and its bodies compared field by field with `h3_map::writer`: the final gap list (survey §3.3.3's seven, the obstacles and deltas anchored off the map, anything new); RMG-QUIRK-16, -21's description and -23's player block re-read; E18's counts-audit rows (CT-86 to CT-98) placed | the survey (§2.5, §3.3.3), WRT-001 to -010 rewritten where it moves them, `map.toml`; candidates for the user |
-| T7b | The writer's gaps closed in `h3_map::writer` and the town lane's `writer/town.rs` (`cross-lane`, decision 32): one object list in the caller's order, identifiers as given, the template table as given, a Seer's Hut's reward, the banned artifacts as a set, the AB and RoE layouts, the main town's type byte and owner, and T7a's additions (survey §3.3.3's final list: 8 the decorations past the edges in the list, 9 an unused colour's allowed towns); the adventure and town lanes' inbox notes closed | the writer's tests; nothing generated yet |
+| T7b (done) | The writer's gaps closed in `h3_map::writer` and the town lane's `writer/town.rs` (`cross-lane`, decision 32): one object list in the caller's order, identifiers as given, the template table as given, a Seer's Hut's reward, the banned artifacts as a set, the AB and RoE layouts, the main town's type byte and owner, and T7a's additions (survey §3.3.3's final list: 8 the decorations past the edges in the list, 9 an unused colour's allowed towns); the adventure and town lanes' inbox notes closed | the writer's tests; nothing generated yet |
 | T7c | `h3_map::generated` (the rmg lane's `crates/h3-map/src/generated*`, the edge `h3-map → h3-rmg`, `shared/`): `GeneratedMap` to the writer's `Map` and `Extras` (RMG-WRT-001 to -003, -005 to -010; the colours and teams of RMG-WRT-004; the header's main towns and allowed towns per colour, past position 7 refused (decision 33); the decoration flag +0xC as the packs' data, T7a); RMG-QUIRK-16 and -21's description | the uncompressed `.h3m` equal to the oracle's on 25 of 25 (`kept.txt`'s `bytes`, `h3m`) |
 | T7d | A game on a generated map: the bytes read and imported (`h3_map::read`, the import) for the 25, a `GameSetup` on a generated map through the CLI; RMG-QUIRK-23 (the neutral main town, the town lane's answer) | the 25 games set up; the CLI's command; a test of each |
 | T7e | The census: RoE and AB oracle cases (the format's layouts against the original's files), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
@@ -291,9 +291,9 @@ HotA's at HT-62).
   confirmed by T3a's memory record: 0x027F at the generator's start and at every step.
 - **Time limits or retries** in the generation would make the output depend on the machine;
   T1a2 looks for them.
-- **The writer's coverage:** seven gaps (survey §3.3.3) the adventure and town lanes close
-  from their inboxes before increment 7 (RMG-Q2); one still open then is the rmg lane's,
-  `cross-lane` with the user's consent.
+- **The writer's coverage:** survey §3.3.3's nine gaps, closed by T7b (`cross-lane`, decision 32)
+  through `writer::Layout` and `write_laid_out`; what is left shows at T7c's byte comparison
+  (SoD) and T7e's RoE and AB cases (the extra objects' AB bodies are the SoD editor's defaults).
 - **The oracle model** (RMG-QUIRK-1): measured by T3a (ORACLE.md, "The memory record and the
   fixed environment"): the temporary zone's stack bytes are stable, the water zones' heap bytes
   follow the game's environment block's size (fixed for the oracle since); the model's form left open at
@@ -317,3 +317,10 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   list (survey §3.3.3: the seven made precise, 8 the decorations past the edges, 9 an unused
   colour's allowed towns; the decoration flag the port's data); E18's rows placed; two candidates
   classified (decision 33); log `## T7a`.
+- T7b (2026-12-02, `cross-lane`, decision 32): survey §3.3.3's nine gaps closed in
+  `h3_map::writer`: `Layout` and `write_laid_out` (one object list in the given order with the
+  given identifiers, the template table as given, a Seer's Hut's reward, the banned artifacts as a
+  set, a colour's main town whatever its owner, an unused colour's allowed towns; no field added to
+  `Map` or `Extras`, the default layout byte for byte the old writer), `Format::Ab` and the RoE and
+  AB layouts (header and bodies by version; towns, main towns and extra objects in RoE; AB's
+  editor defaults measured on the 55 shipped AB maps); two workers; log `## T7b`.
