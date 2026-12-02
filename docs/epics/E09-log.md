@@ -7909,3 +7909,9 @@ two executables, the five DLLs, the two tars). **T67b whole** (decision 259).
   the owner, no siege, no merge) replacing the placed visitor's own-side siege; the market ally
   test's enemy visitor none; the Thieves' Guild's best hero after an Enter and a Leave reorder the
   list.
+- **Verify:** the scoped verify with the original data passed every step but `check-lane` (by
+  design; `check-lane --cross-lane` ok) and coverage, whose one region (`town_visitor`'s second `?`,
+  a town object always has its entrance) the lookups folded into one `zip` closed (the step re-run:
+  ok). `bench-check` within its gate (the largest, `fork-bonuses-xl-144` +1.56 %, a fork workload
+  without a town step); `original-data` ok (no shipped map refused). Run apart: `h3-protocol`'s and
+  `h3-server`'s lib tests, `h3-sim`'s tests, clippy on `h3-sim`, `h3-cli`, `h3-files`.
