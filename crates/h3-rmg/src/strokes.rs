@@ -118,10 +118,6 @@ pub(crate) enum Layer {
     /// Rivers (step 15; `rmg_river_view_*` 0x5324E0 to 0x532860): the type in +0x24 bits 14-17,
     /// the picture in +0x24 bits 18-25, the flips in +0x28 bits 17 (left-right) and 18; bit 29
     /// with a type, and slot 1 marks the river's surroundings ([`Layer::write`]).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "step 15 paints rivers (E14 T6d)")
-    )]
     River,
 }
 
