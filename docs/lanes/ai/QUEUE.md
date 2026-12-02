@@ -38,6 +38,14 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
+  consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
+  `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
+  `crates/h3-cli/src/ai/census.rs`'s literal gained `victory: Victory::Standard, loss:
+  Loss::Standard` (no number it reports moves). Map import v31: a setup imported from a shipped
+  map carries its scenario's victory and loss; the build checks them now and settles and keeps
+  them from E10 T10a2 (game state hash v44), and from T10b1 a special goal or loss can end an
+  env's game (new `EndReason`s, ADR-0017 point 8).
 - 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`; **for your information; the env's games
   move**): a town's buildings a hero visits now give their gains (TWN-ONC-001: the Wall of
   Knowledge, the Order of Fire, Valhalla, the Cage, +1 of a primary skill; the Academy 1 000

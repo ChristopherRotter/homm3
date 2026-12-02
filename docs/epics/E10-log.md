@@ -765,3 +765,34 @@ file retitled for both increments):
 accepted as written, with `h3-experiment`'s map spec `cross-lane` in T10c. The town lane's inbox
 told (goal 4's `Built(26)` moment, `ADV-STUB-23`, `TWN-STUB-16` lifted by T10b2). Queued: T9, T10a,
 T10b1, T10b2, T10c, T11, T12.
+
+### Increment 2, rounds 2 and 3: T9, the draft applied, and T10a1, the conditions in the setup and the import (2026-12-02, `shared/e10-t9`, `adventure/e10-t10a1`, `cross-lane`)
+
+**Baseline:** `master` 58f4362 (T8b's #1313 merged; CI green on cc0f1f0, the last code). The
+user's computer was connected at the start: staged `Heroes3.exe`, `h3maped.exe`, the four LODs,
+`maps.tar`, `extracted.tar` and `Objects.txt` (SHA-256 equal to the PC's). The setup's full
+baseline died with a VM restart at its test step; CI's green run on `master` stands for it. **The
+cut** (decision 43): T9, then T10a cut at the import and the build, T10a1 in this session;
+`cross-lane` in T10a1 for the AI lane's `h3-cli/src/ai/census.rs` (the user's consent).
+
+- **T9** (#1316, docs only): the draft applied to ADR-0017 points 1, 8, 9 and 10 (one wording
+  change: the dismissal's sentence "nor is the hero the scenario's loss names", grammatical after
+  its semicolon), the revision line, the ADR index; `docs/03-domain.md`'s victory and loss
+  conditions, the standard victory, a goal met (moments, latch), the score; `docs/06-security.md`'s
+  increment 2 section; the draft deleted (`cross-lane`, decision 42).
+- **T10a1:** `h3_game::Victory`, `Goal`, `Loss` (`conditions.rs`) in `GameSetup::victory`, `loss`
+  (the standard ones for a hand-built setup); the setup's check after the banned sets
+  (`GameSetupError::Condition`: an artifact, creature or resource not the ruleset's, a town past
+  the setup's towns, a hero past its placed heroes, a monster no wandering monster; *agent's call*
+  for the hero and the monster). `h3_map::import` (`import/conditions.rs`, map import v31): a town
+  by its entrance, a hero by the placed hero on the tile after TWN-SET-010's move (**its index
+  among the setup's heroes**: heroes are no static objects, design note §23's "As built"), a
+  monster by the first wandering monster anchored on the tile (its static index, which the
+  build's `resolve_monsters` keeps: §39's point closed), `None` for either when the tile names
+  none; the Grail's any town by the column `0xFF`; refused: a town condition naming no town
+  (`VictoryTown`, `LossTown`), a negative count or amount (`VictoryAmount`), an unknown resource
+  code. `h3_map`'s `UpgradeTown::hall` doc fixed (0 Town Hall to 2 Capitol; survey §1.1). GAM-VIC-001
+  `implemented`. The census (`h3-map`'s `original_data`, `imported_conditions`): the 160 maps'
+  conditions by kind as survey §2, every hero and monster found, the flags. The 143 golden
+  adventure replays' `import_version` lines 30 → 31 alone (the build ignores the conditions until
+  T10a2). The AI lane's inbox told.

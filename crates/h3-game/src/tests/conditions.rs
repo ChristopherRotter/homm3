@@ -28,9 +28,9 @@ fn with_monster(rules: &GameRuleset) -> GameSetup {
         amount: None,
         drawn: TileMask::default(),
         monster: Some(MonsterSetup {
-            creature: None,
-            count: 0,
-            disposition: 0,
+            creature: Some(GOG),
+            count: 5,
+            disposition: 5,
             never_flees: false,
             no_growth: false,
             treasure: Vec::new(),

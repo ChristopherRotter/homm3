@@ -98,13 +98,12 @@ pub(super) fn victory(
             resource: code,
             amount: value,
         } => {
-            let key = codes::RESOURCES
-                .get(usize::from(code))
-                .copied()
-                .ok_or(ImportError::UnknownCode {
+            let key = codes::RESOURCES.get(usize::from(code)).copied().ok_or(
+                ImportError::UnknownCode {
                     what: "resource",
                     code: code.into(),
-                })?;
+                },
+            )?;
             Goal::Resources {
                 resource: resource(rules, key)?,
                 amount: amount(value)?,
@@ -152,9 +151,7 @@ pub(super) fn victory(
 pub(super) fn loss(map: &RawMap, places: &Places<'_>) -> Result<Loss, ImportError> {
     Ok(match map.loss {
         model::Loss::Standard => Loss::Standard,
-        model::Loss::LoseTown { pos } => {
-            Loss::Town(places.town(pos).ok_or(ImportError::LossTown)?)
-        }
+        model::Loss::LoseTown { pos } => Loss::Town(places.town(pos).ok_or(ImportError::LossTown)?),
         model::Loss::LoseHero { pos } => Loss::Hero(places.hero(pos)),
         model::Loss::TimeExpires { days } => Loss::Time { days },
     })

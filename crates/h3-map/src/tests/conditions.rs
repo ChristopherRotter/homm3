@@ -76,7 +76,10 @@ fn loss(loss: model::Loss) -> Result<Loss, ImportError> {
 #[test]
 fn the_standard_conditions_import_as_such() {
     let setup = import(&conditions_map(), &SOD).unwrap();
-    assert_eq!((setup.victory, setup.loss), (Victory::Standard, Loss::Standard));
+    assert_eq!(
+        (setup.victory, setup.loss),
+        (Victory::Standard, Loss::Standard)
+    );
     // The map as the tests below build it: the monster is the static map's object 2, the heroes
     // on (2, 1) and (4, 7).
     assert!(setup.map.objects[2].monster.is_some());
@@ -155,9 +158,18 @@ fn each_goal_imports_with_its_codes_and_tiles_resolved() {
     );
     // A hero by the tile it stands on, the random hero by the entrance it was moved onto (Wings
     // of War's, TWN-SET-010), none where no placed hero stands.
-    assert_eq!(goal(VictoryGoal::DefeatHero { pos: at(2, 1) }), Goal::Hero(Some(0)));
-    assert_eq!(goal(VictoryGoal::DefeatHero { pos: at(4, 7) }), Goal::Hero(Some(1)));
-    assert_eq!(goal(VictoryGoal::DefeatHero { pos: at(5, 7) }), Goal::Hero(None));
+    assert_eq!(
+        goal(VictoryGoal::DefeatHero { pos: at(2, 1) }),
+        Goal::Hero(Some(0))
+    );
+    assert_eq!(
+        goal(VictoryGoal::DefeatHero { pos: at(4, 7) }),
+        Goal::Hero(Some(1))
+    );
+    assert_eq!(
+        goal(VictoryGoal::DefeatHero { pos: at(5, 7) }),
+        Goal::Hero(None)
+    );
     assert_eq!(
         goal(VictoryGoal::CaptureTown { pos: at(4, 4) }),
         Goal::Capture(first)
@@ -167,7 +179,10 @@ fn each_goal_imports_with_its_codes_and_tiles_resolved() {
         goal(VictoryGoal::DefeatMonster { pos: at(1, 6) }),
         Goal::Monster(Some(2))
     );
-    assert_eq!(goal(VictoryGoal::DefeatMonster { pos: at(6, 4) }), Goal::Monster(None));
+    assert_eq!(
+        goal(VictoryGoal::DefeatMonster { pos: at(6, 4) }),
+        Goal::Monster(None)
+    );
     assert_eq!(goal(VictoryGoal::FlagDwellings), Goal::Dwellings);
     assert_eq!(goal(VictoryGoal::FlagMines), Goal::Mines);
     assert_eq!(

@@ -120,9 +120,7 @@ pub enum Loss {
 pub(crate) fn check(setup: &GameSetup, rules: &GameRuleset) -> Result<(), GameSetupError> {
     let core = rules.core();
     let town = |town: TownId| town.index() < setup.towns.len();
-    let hero = |hero: Option<u32>| {
-        hero.is_none_or(|index| index_of(index) < setup.heroes.len())
-    };
+    let hero = |hero: Option<u32>| hero.is_none_or(|index| index_of(index) < setup.heroes.len());
     let artifact = |artifact| core.artifact(artifact).is_some();
     let victory = match setup.victory {
         Victory::Standard => true,

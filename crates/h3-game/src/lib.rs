@@ -65,14 +65,14 @@ mod treasury;
 #[cfg(test)]
 mod tests;
 
-/// The scenario's conditions as the setup gives them (E10 T10a1; GAM-VIC-001): what a
-/// [`GameSetup`]'s `victory` and `loss` hold.
-pub use conditions::{Goal, Loss, Victory};
 pub use command::{
     Actor, AltarAnswer, Answer, ArenaChoice, ChestChoice, Consent, GameCommand, GameCommandError,
     GameEvent, HillFortAnswer, HireAnswer, MapCastError, MarketAnswer, NoopSink, SchoolChoice,
     Sink, SkillOffer, TavernAnswer, UniversityAnswer, apply,
 };
+/// The scenario's conditions as the setup gives them (E10 T10a1; GAM-VIC-001): what a
+/// [`GameSetup`]'s `victory` and `loss` hold.
+pub use conditions::{Goal, Loss, Victory};
 pub use end::{Defeat, DefeatReason, EndReason, GameResult};
 pub use garrisons::MapGarrisonView;
 /// A map Tavern's visit (E09 T39a; `h3_adventure`'s type): what [`GameState::tavern`] gives.
