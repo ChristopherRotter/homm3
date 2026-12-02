@@ -50,6 +50,7 @@ fn rules_in(profile: &str) -> GameRuleset {
         key: "university".into(),
         name: "University".into(),
         slot: Some(UNIVERSITY_SLOT),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

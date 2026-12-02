@@ -1195,3 +1195,54 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   computer` builds its games `.endless()` as `h3-sim`'s example does (E10 decisions 26, 27): 224
   turns and 6 080 commands as at T2j, 20 187 064 388 Ir (+1.18 % on T2j's baseline, the drift of
   the merges since; not re-baselined). `TRAPS.md` says so.
+
+## T3a — the trades, the run's real purchases, the formation, the errands (2026-12-01, increment 3)
+
+- **Whole** (the user chose it over a split into the trades and the purchases, `AskUserQuestion` at
+  the start). The main session staged the PC's engine set (`Heroes3.exe`, the four LODs, the
+  tables, the maps; no Wine set), read the deciding sites and wrote a fixed brief; one worker
+  built it (its report lost to a server restart after its last commit; the main session finished
+  from its commits and progress note).
+- **The readings.** `market_trade_factor` 0x5ECD20 read whole (main session): f = v(t) / (v(s) ×
+  R) in f64, trunc(f + 0.999) for f ≥ 1, else 1 / trunc(1 / f). `ai_market_trades` 0x42AC20,
+  `ai_army_plan_run` 0x42D690 and the purchase step's trades (0x42D4AB to 0x42D4CF: every candidate
+  not free pays for its whole count before its affordable count) read again by the main session;
+  the worker read `ai_trade_balance`, `ai_pay_with_trades`, `ai_trade_affordable_count`,
+  `ai_buy_marketplaces`, `ai_army_arrange` and the library's `int_vector_insertion_sort` 0x4353F0.
+  Corrections in `docs/exe/map.toml`: the balance's resource below 0 without a cost takes the
+  surplus path; the affordable count interpolates only when the next breakpoint is more than one
+  above (0x42AAB2); the Marketplaces' wood test reads the balance the affordable count changed.
+- **The comparison** (the task's first step): the computer's lot is the human's
+  (`MarketParams::resource_lot`) or worse, worse in 98 of the base pack's 420 (pair, count) cells;
+  the count of Marketplaces is TWN-MKT-001's. Survey §5.3 row 10; the user (AI-Q47): a faithful
+  quirk, the town lane's (its inbox). Meanwhile the policy trades as a human: the original's
+  structure at the engine's lot, the lots for the shortage rounded up and those the surplus pays
+  truncated, the fewer (exact in integers: the original's 0.99999 never bites on k/T).
+- **Built** (`crates/h3-game/src/computer/`): `errand.rs` (CPU-TRN-006: an `Errand`, the turn's
+  memory beside the walk, a short batch of `Step`s (ten kinds) computed from one state plus its
+  routine's continuation; `choose` resumes it after the other players' level-up test and before an
+  open decision, since its own market and hire dialogs are decisions; an army step is asked of
+  `legal_management`/`legal_town_management` before it is given, one the engine would refuse ends
+  the errand, AI-STUB-28); `trades.rs` (CPU-TRD-001 balance, -002 the affordable count, -003 the
+  Marketplaces as `TownCommand::Build` of the town's `marketplace` building, -004 the trades as
+  `TownCommand::Market` at the player's first town with one, `MarketAnswer::Trade`s and `Leave`,
+  -005 the payment, the turn record's weights recomputed by `start::weights` on the state after
+  its trades); `armies/run.rs` (CPU-ARM-006: the plan's two town shapes, the upper bar alone or a
+  visitor with the upper bar as spare; the merges and the shed as moves; each purchase the town's
+  `Recruit`, the dialog's `Buy` and `Close` when it sells several, with the moves, splits and
+  dismissals that realise `Plan::put`; the plan's costs-weighed and trades flags, +0x28);
+  `armies/arrange.rs` (CPU-ARM-007: the target order computed at the start, one move a call).
+  Memory encoding **v7** (the errand after the walk). No caller before T3b (the defence recruits),
+  so `POLICY_VERSION` stays 2 and `computer-turns-towns-36` moved +0.11 %.
+- **Findings:** §5.5 #81 (a later offer's trades sell the surplus the chosen offer was counted
+  from; the original's treasury goes below 0) and #82 (the formation's 16-bit counts wrap above
+  32 767), both exploit-fixes, fixed in every profile; AI-STUB-29: a purchase into a visitor whose
+  upper bar has no room, or one left unpaid (#81), is dropped and the run ends (T3e compares the
+  first with the human's recruit).
+- **Verify** (`--scope ai --with-original-data`): every step but coverage and bench-check passed.
+  Coverage's run failed on `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` (a random case
+  failing on `master` too, reproduced from its seed on the unchanged crate: the adventure lane's
+  inbox); the worker's targeted run of `h3-game` had no miss, CI's full coverage is the record.
+  bench-check: `batch-random-encounters-v1` +2.10 % (lane-only; it counts inside
+  `BattleBatch::step`, which T3a does not reach): the battle lane's merges since its baseline
+  (#1288's fixes, POLICY_VERSION 21), re-baselined naming that cause.

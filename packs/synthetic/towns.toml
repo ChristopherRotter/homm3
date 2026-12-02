@@ -8,7 +8,10 @@
 # since E09 T36 the hire's price and the record's tavern weights (its two classes); since E09 T46
 # the guild's parameters, the record's guild weights, two Mage Guild levels, a Library, a Mana
 # Vortex and the Grail's Aurora; since E09 T56 the trades' parameters, a building of each trade
-# role and two selling the war machine `bolt_thrower_kit`.
+# role and two selling the war machine `bolt_thrower_kit`; since E09 T66 the Mystic Pond's
+# parameters, a building of each of increment 7's roles but `visit_experience` (one visit role a
+# record), the Grail's Necromancy beside the Amplifier's, and the original ids of the buildings
+# that mirror the original's (the common ones, and the Tower's 17, 21, 22 and 23).
 
 [town_params]
 gold = "coin"
@@ -40,6 +43,8 @@ university_skills = ["warding", "stormcraft", "parley"] # the original's four ma
 university_price = { coin = 1500, shard = 1 } # the original's 2 000 gold
 transformer_into = "shade"         # the original's Skeleton
 transformer_dragons_into = "wisp"  # the original's Bone Dragon
+pond_resources = ["shard", "coin"] # TWN-HBL-001 (E09 T66); the original's four rare resources
+pond_amount = [2, 3]               # the original's 1 to 4
 
 [town_transformer]                 # TWN-TRD-001 (E09 T56): the original's dragons and hydras
 dragons = ["drake", "brute"]
@@ -65,12 +70,14 @@ creatures = [["spearman"], ["synthetic:brute"]]
   key = "village_hall"
   name = "Village Hall"
   slot = 10
+  original_id = 10
   hall = 1
 
   [[town.building]]
   key = "town_hall"
   name = "Town Hall"
   slot = 11
+  original_id = 11
   supersedes = ["village_hall"]
   requires = ["tavern"]
   cost = { coin = 2500 }
@@ -79,6 +86,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "city_hall"
   name = "City Hall"
+  original_id = 12
   supersedes = ["town_hall"]
   requires = ["town_hall"]
   cost = { coin = 5000, shard = 5 }
@@ -87,6 +95,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "capitol"
   name = "Capitol"
+  original_id = 13
   supersedes = ["city_hall"]
   requires = ["city_hall", "castle"]
   cost = { coin = 10000, shard = 10 }
@@ -95,12 +104,14 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "fort"
   name = "Fort"
+  original_id = 7
   cost = { coin = 5000, shard = 20 }
   fort = 1
 
   [[town.building]]
   key = "citadel"
   name = "Citadel"
+  original_id = 8
   supersedes = ["fort"]
   requires = ["fort"]
   cost = { coin = 2500, shard = 5 }
@@ -109,6 +120,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "castle"
   name = "Castle"
+  original_id = 9
   supersedes = ["citadel"]
   requires = ["citadel"]
   cost = { coin = 5000, shard = 20 }
@@ -117,6 +129,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "tavern"
   name = "Tavern"
+  original_id = 5
   cost = { coin = 500, shard = 5 }
   tavern = true
   morale = 1
@@ -124,6 +137,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "silo"
   name = "Resource Silo"
+  original_id = 15
   requires = ["tavern"]
   cost = { coin = 5000, shard = 5 }
   silo = true
@@ -131,8 +145,10 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "grail"
   name = "Grail"
+  original_id = 26
   grail = true
   aurora = true                    # E09 T46: as the Conflux's Aurora Borealis
+  necromancy = 500                 # E09 T66: as the Necropolis's Soul Prison (2 000)
   luck = 2
   escape_tunnel = true
   defender = { attack = 2, mana = 150 }
@@ -142,6 +158,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "dwelling_1"
   name = "Dwelling 1"
+  original_id = 30
   requires = ["fort"]
   cost = { coin = 300 }
   dwelling = [1, false]
@@ -149,6 +166,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "dwelling_2"
   name = "Dwelling 2"
+  original_id = 31
   requires = ["dwelling_1"]
   cost = { coin = 500, shard = 5 }
   dwelling = [2, false]
@@ -156,6 +174,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "lookout"
   name = "Lookout"
+  original_id = 21
   requires = ["fort"]
   cost = { coin = 1000, shard = 5 }
   reveal = 20
@@ -167,6 +186,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "horde"
   name = "Horde"
+  original_id = 18
   supersedes = ["dwelling_2"]
   requires = ["dwelling_2"]
   cost = { coin = 1000 }
@@ -175,6 +195,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "horde_up"
   name = "Horde Upgraded"
+  original_id = 19
   supersedes = ["horde"]
   forbidden_with = "horde"
   auto_with = ["horde", "dwelling_2"]
@@ -185,6 +206,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "shipyard"
   name = "Shipyard"
+  original_id = 6
   requires = ["tavern"]
   cost = { coin = 2000, shard = 20 }
   shipyard = true
@@ -193,12 +215,14 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "mage_guild_1"
   name = "Mage Guild Level 1"
+  original_id = 0
   cost = { coin = 2000, shard = 5 }
   guild = 1
 
   [[town.building]]
   key = "mage_guild_2"
   name = "Mage Guild Level 2"
+  original_id = 1
   supersedes = ["mage_guild_1"]
   requires = ["mage_guild_1"]
   cost = { coin = 1000, shard = 4 }
@@ -207,6 +231,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "library"
   name = "Library"
+  original_id = 22
   requires = ["mage_guild_1"]
   cost = { coin = 1500 }
   library = true
@@ -223,12 +248,14 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "marketplace"
   name = "Marketplace"
+  original_id = 14
   cost = { coin = 500, shard = 5 }
   marketplace = true
 
   [[town.building]]
   key = "merchants"
   name = "Artifact Merchants"
+  original_id = 17
   requires = ["marketplace"]
   cost = { coin = 10000 }
   artifact_merchants = true
@@ -243,6 +270,7 @@ creatures = [["spearman"], ["synthetic:brute"]]
   [[town.building]]
   key = "blacksmith"
   name = "Blacksmith"
+  original_id = 16
   cost = { coin = 1000, shard = 5 }
   war_machine = "bolt_thrower_kit"
 
@@ -259,3 +287,54 @@ creatures = [["spearman"], ["synthetic:brute"]]
   cost = { coin = 1000 }
   transformer = true
   war_machine = "bolt_thrower_kit"
+
+  # Increment 7's buildings for heroes and the map (E09 T66; TWN-HBL-001): one of each role but
+  # `visit_experience` (a record has one building visited once).
+  [[town.building]]
+  key = "wall_of_lore"
+  name = "Wall of Lore"
+  original_id = 23
+  requires = ["mage_guild_1"]
+  cost = { coin = 1000 }
+  visit_primary = { skill = "power", amount = 2 } # the original's +1 of a skill
+
+  [[town.building]]
+  key = "stables"
+  name = "Stables"
+  requires = ["tavern"]
+  cost = { coin = 2000, shard = 10 }
+  stables = true
+
+  [[town.building]]
+  key = "lighthouse"
+  name = "Lighthouse"
+  requires = ["shipyard"]
+  cost = { coin = 2000, shard = 10 }
+  lighthouse = true
+
+  [[town.building]]
+  key = "treasury"
+  name = "Treasury"
+  requires = ["marketplace"]
+  cost = { coin = 5000, shard = 5 }
+  treasury = 20                    # the original's 10 percent
+
+  [[town.building]]
+  key = "pond"
+  name = "Pond"
+  cost = { coin = 2000, shard = 2 }
+  pond = true
+
+  [[town.building]]
+  key = "cover"
+  name = "Cover"
+  requires = ["fort"]
+  cost = { coin = 1000, shard = 5 }
+  cover = 12                       # the original's 20
+
+  [[town.building]]
+  key = "amplifier"
+  name = "Amplifier"
+  requires = ["mage_guild_1"]
+  cost = { coin = 1000 }
+  necromancy = 1500                # the original's 1 000

@@ -24,11 +24,16 @@
 //! field, the score and the choice, up to five runs of the search), its kept plans in the memory;
 //! since T2j the walk (`walk`: the path, the stretches as moves, the casts, the Door, the boats,
 //! the replans, the reveal), on the selection's kept danger map and the turn's points overlay.
+//! Since T3a (increment 3) the frame's errands (`errand`, CPU-TRN-006: a routine the original runs
+//! inside one call as the human's commands spanning calls, resumed first): the payment with trades
+//! (`trades`, CPU-TRD-001 to -005), the army plan's run with real purchases and the formation
+//! (`armies::run`, `armies::arrange`, CPU-ARM-006, -007); no turn starts one before T3b.
 //!
 //! [`GameCommand`]: crate::GameCommand
 
 mod armies;
 mod artifacts;
+mod errand;
 mod fight;
 mod memory;
 mod objects;
@@ -39,6 +44,7 @@ mod spells;
 mod start;
 mod towns;
 mod trace;
+mod trades;
 mod turn;
 mod vision;
 mod walk;
@@ -65,8 +71,9 @@ pub const POLICY_VERSION: u32 = 2;
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
 /// `rng` (point 8): `None` while another player's level-up holds the game (GAM-DEC-002) and for a
 /// battle, whose side the host's battle seat plays (point 7: `h3_battle_ai::choose`, or
-/// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); an open decision's
-/// answer, in its turn or not ([`default_answer`] until increment 4, `AI-STUB-6`); in its turn the
+/// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the next command of
+/// the errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open
+/// decision's answer, in its turn or not ([`default_answer`] until increment 4, `AI-STUB-6`); in its turn the
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
 /// `None` outside its turn. One call, one command: the host applies it as the player's and calls
 /// again. Every command is one `apply` accepts (point 3; the property tests assert it); the same
@@ -83,6 +90,9 @@ pub fn choose(
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
+    }
+    if let Some(command) = turn::errand(state, rules, player, memory) {
+        return Some(command);
     }
     if state.has_decision(player) {
         // stub: AI-STUB-6

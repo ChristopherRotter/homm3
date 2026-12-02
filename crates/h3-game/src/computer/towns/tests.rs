@@ -12,14 +12,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, TileMask, Visit,
+    AdventurePack, DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef,
+    TileMask, Visit,
 };
-use h3_content::{ArtifactClass, ArtifactDef, HeroEffectDef, ResourceDef, ResourceId};
+use h3_content::{ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId};
 use h3_heroes::HeroDetails;
 use h3_kernel::arith::{DOUBLE_BITS, X87};
 use h3_towns::{
     BuildingDef, BuildingsSetup, GarrisonCreature, GarrisonStack, GuildSlots, SlotSet, TownCommand,
-    TownHeroChange,
+    TownHeroChange, TownPack,
 };
 
 use super::*;
@@ -41,6 +42,16 @@ pub(in crate::computer) fn rules_with(gog: u32) -> GameRuleset {
 
 /// [`rules_with`] for maps of `side` tiles at most (E31 T2i: the planning's unexplored tiles).
 pub(in crate::computer) fn rules_sized(gog: u32, side: u16) -> GameRuleset {
+    rules_edited((gog, side), |_, _| {}, |_| {})
+}
+
+/// [`rules_sized`] with `edit` made to the core and the town packs and `part` to the adventure
+/// pack (E31 T3a: the trades' Marketplace and market, a shooter).
+pub(in crate::computer) fn rules_edited(
+    (gog, side): (u32, u16),
+    edit: impl FnOnce(&mut ContentPack, &mut TownPack),
+    part: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
     let mut core = towns_core_pack(false);
     for (creature, ai) in core.creatures.iter_mut().zip([10, gog]) {
         creature.info.ai_value = ai;
@@ -76,6 +87,7 @@ pub(in crate::computer) fn rules_sized(gog: u32, side: u16) -> GameRuleset {
         key: k.into(),
         name: "Building".into(),
         slot: Some(slot),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],
@@ -100,6 +112,8 @@ pub(in crate::computer) fn rules_sized(gog: u32, side: u16) -> GameRuleset {
     record
         .buildings
         .push(building("university", 22, university));
+    edit(&mut core, &mut towns);
+    let adventure = part;
     rules_with_adventure(core, &towns, |part| {
         let params = part.params.as_mut().unwrap();
         params.max_map_size = core::num::NonZeroU16::new(side).unwrap();
@@ -138,6 +152,7 @@ pub(in crate::computer) fn rules_sized(gog: u32, side: u16) -> GameRuleset {
             guard_factor: core::num::NonZeroU16::new(3).unwrap(),
             free_level: 1,
         });
+        adventure(part);
     })
 }
 
@@ -147,7 +162,7 @@ fn rules() -> GameRuleset {
 }
 
 /// Buildings by their slots.
-fn built(slots: &[u8]) -> BuildingsSetup {
+pub(in crate::computer) fn built(slots: &[u8]) -> BuildingsSetup {
     BuildingsSetup::Custom {
         built: slots.iter().fold(SlotSet::EMPTY, |set, &s| set.with(s)),
         forbidden: SlotSet::EMPTY,

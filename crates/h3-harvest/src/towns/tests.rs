@@ -45,7 +45,16 @@ role = [
   { faction = "Alpha", building = 21, roles = { artifact_merchants = true, transformer = true }, sources = ["s"] },
   { faction = "Beta", building = 21, roles = { freelancers = true }, sources = ["s"] },
   { faction = "Gamma", building = 21, roles = { university = true }, sources = ["s"] },
+  { faction = "Alpha", building = 26, roles = { visit_primary = { skill = "attack", amount = 1 }, stables = true, lighthouse = true }, sources = ["s"] },
+  { faction = "Beta", building = 21, roles = { treasury = 10, pond = true }, sources = ["s"] },
+  { faction = "Gamma", building = 21, roles = { cover = 20, necromancy = 1000 }, sources = ["s"] },
+  { faction = "Gamma", building = 26, roles = { visit_experience = 1000, necromancy = 2000 }, sources = ["s"] },
 ]
+
+[towns.pond]
+sources = ["s"]
+resources = ["Gems", "Mercury"]
+amount = [1, 4]
 
 [towns.trades]
 sources = ["s"]
@@ -393,7 +402,8 @@ fn harvests_the_town_files_that_compile() {
          merchants_stock = [\"treasure\", \"major\"]\nboat_price = { wood = 10, gold = 1000 }\n\
          boat_type = 1\nuniversity_skills = [\"skill_14\", \"skill_2\"]\n\
          university_price = { gold = 2000 }\ntransformer_into = \"unit_101\"\n\
-         transformer_dragons_into = \"unit_113\"\n\n"
+         transformer_dragons_into = \"unit_113\"\n\
+         pond_resources = [\"gems\", \"mercury\"]\npond_amount = [1, 4]\n\n"
     ));
     // The Transformer's dragons (E09 T56), each in its own pack's file, after the Visions.
     assert!(base.contains(
@@ -407,11 +417,24 @@ fn harvests_the_town_files_that_compile() {
     assert!(base.contains("  portal = true\n  freelancers = true\n"));
     assert!(ab.contains("  mana_vortex = true\n  university = true\n"));
     assert!(base.contains(
-        "key = \"blacksmith\"\n  name = \"Blacksmith\"\n  slot = 7\n  \
+        "key = \"blacksmith\"\n  name = \"Blacksmith\"\n  slot = 7\n  original_id = 16\n  \
          cost = { wood = 16, gold = 1016 }\n  war_machine = \"kit\"\n"
     ));
     assert_eq!(base.matches("  war_machine = \"kit\"\n").count(), 3);
     assert_eq!(ab.matches("  war_machine = \"base:kit\"\n").count(), 1);
+    // Increment 7's roles (E09 T66), in the format's order after the earlier ones; every
+    // building's original id.
+    assert!(base.contains(
+        "  grail = true\n  visit_primary = { amount = 1, skill = \"attack\" }\n  stables = true\n  \
+         lighthouse = true\n"
+    ));
+    assert!(base.contains("  freelancers = true\n  treasury = 10\n  pond = true\n"));
+    assert!(ab.contains("  university = true\n  cover = 20\n  necromancy = 1000\n"));
+    assert!(ab.contains("  visit_experience = 1000\n  necromancy = 2000\n"));
+    assert_eq!(
+        base.matches("  original_id = ").count(),
+        base.matches("[[town.building]]").count()
+    );
     // The guild weights (E09 T46): each record's column of the hero spells in `SPTRAITS.TXT`'s
     // order, a 0 left out (Zap's in Beta's, Bolt's, SoD's own, in every one), Gamma's by prefix.
     assert!(base.contains("\n  [town.guild]\n  look = 16\n  zap = 16\n  mine = 16\n\n"));
@@ -429,7 +452,9 @@ fn harvests_the_town_files_that_compile() {
         ),
         (2, 1)
     );
-    assert!(base.contains("key = \"guild_2\"\n  name = \"Guild 2\"\n  slot = 12\n"));
+    assert!(
+        base.contains("key = \"guild_2\"\n  name = \"Guild 2\"\n  slot = 12\n  original_id = 1\n")
+    );
     assert_eq!(
         (
             base.matches("  library = true\n").count(),
@@ -478,46 +503,46 @@ fn harvests_the_town_files_that_compile() {
     // The Village Hall, the slots (none for a building the faction lacks), the names and keys.
     // The costs (E09 T16b): the Village Hall's 1 gold kept, the zero columns dropped.
     assert!(base.contains(
-        "key = \"village_hall\"\n  name = \"Village Hall\"\n  cost = { gold = 1 }\n  hall = 1\n"
+        "key = \"village_hall\"\n  name = \"Village Hall\"\n  original_id = 10\n  cost = { gold = 1 }\n  hall = 1\n"
     ));
     // The requirements as listed (direct), after the supersedes.
     assert!(base.contains(
-        "key = \"guild_2\"\n  name = \"Guild 2\"\n  slot = 12\n  supersedes = [\"guild_1\"]\n  \
+        "key = \"guild_2\"\n  name = \"Guild 2\"\n  slot = 12\n  original_id = 1\n  supersedes = [\"guild_1\"]\n  \
          requires = [\"guild_1\"]\n  cost = { wood = 1, gold = 1001 }\n"
     ));
     assert!(base.contains(
-        "key = \"city_hall\"\n  name = \"City Hall\"\n  slot = 1\n  supersedes = [\"town_hall\"]\n  \
+        "key = \"city_hall\"\n  name = \"City Hall\"\n  slot = 1\n  original_id = 12\n  supersedes = [\"town_hall\"]\n  \
          requires = [\"town_hall\", \"blacksmith\"]\n  cost = { wood = 12, gold = 1012 }\n  hall = 3\n"
     ));
     assert!(!base.contains("guild_3"));
-    assert!(base.contains("key = \"upg_alpha_den_2\"\n  name = \"Upg. Alpha Den 2\"\n  slot = 30\n  supersedes = [\"alpha_den_2\"]\n  cost = { gold = 3008 }\n  dwelling = [2, true]\n"));
+    assert!(base.contains("key = \"upg_alpha_den_2\"\n  name = \"Upg. Alpha Den 2\"\n  slot = 30\n  original_id = 38\n  supersedes = [\"alpha_den_2\"]\n  cost = { gold = 3008 }\n  dwelling = [2, true]\n"));
     // Each faction's rows: Beta's special and Gamma's dwelling, Gamma's in ab with base's
     // resources by their prefix.
     assert!(base.contains(
-        "key = \"beta_special_21\"\n  name = \"Beta Special 21\"\n  slot = 18\n  cost = { ore = 2, gold = 2104 }\n"
+        "key = \"beta_special_21\"\n  name = \"Beta Special 21\"\n  slot = 18\n  original_id = 21\n  cost = { ore = 2, gold = 2104 }\n"
     ));
     assert!(ab.contains(
-        "key = \"gamma_den_1\"\n  name = \"Gamma Den 1\"\n  slot = 22\n  cost = { \"base:gold\" = 3200 }\n"
+        "key = \"gamma_den_1\"\n  name = \"Gamma Den 1\"\n  slot = 22\n  original_id = 30\n  cost = { \"base:gold\" = 3200 }\n"
     ));
     assert!(ab.contains(
-        "key = \"town_hall\"\n  name = \"Town Hall\"\n  slot = 0\n  supersedes = [\"village_hall\"]\n  \
+        "key = \"town_hall\"\n  name = \"Town Hall\"\n  slot = 0\n  original_id = 11\n  supersedes = [\"village_hall\"]\n  \
          cost = { \"base:wood\" = 11, \"base:gold\" = 1011 }\n  hall = 2\n"
     ));
     // The Grail has no cost row; the Shipyard, Alpha's alone, has the role `shipyard`.
     assert!(base.contains(
-        "key = \"alpha_grail\"\n  name = \"Alpha Grail\"\n  slot = 17\n  grail = true\n"
+        "key = \"alpha_grail\"\n  name = \"Alpha Grail\"\n  slot = 17\n  original_id = 26\n  grail = true\n"
     ));
     assert!(base.contains(
-        "key = \"shipyard\"\n  name = \"Shipyard\"\n  requires = [\"tavern\"]\n  \
+        "key = \"shipyard\"\n  name = \"Shipyard\"\n  original_id = 6\n  requires = [\"tavern\"]\n  \
          cost = { wood = 6, gold = 1006 }\n  shipyard = true\n"
     ));
     assert_eq!(base.matches("shipyard = true").count(), 1);
     assert!(!ab.contains("shipyard"));
     // The horde supersedes its level's dwelling; its upgrade is forbidden with it and built with
     // it and the level's upgraded dwelling.
-    assert!(base.contains("key = \"alpha_horde\"\n  name = \"Alpha Horde\"\n  slot = 21\n  supersedes = [\"alpha_den_2\"]\n"));
+    assert!(base.contains("key = \"alpha_horde\"\n  name = \"Alpha Horde\"\n  slot = 21\n  original_id = 18\n  supersedes = [\"alpha_den_2\"]\n"));
     assert!(base.contains(
-        "key = \"upg_alpha_horde\"\n  name = \"Alpha Horde\"\n  supersedes = [\"alpha_horde\", \"upg_alpha_den_2\"]\n  \
+        "key = \"upg_alpha_horde\"\n  name = \"Alpha Horde\"\n  original_id = 19\n  supersedes = [\"alpha_horde\", \"upg_alpha_den_2\"]\n  \
          forbidden_with = \"alpha_horde\"\n  auto_with = [\"alpha_horde\", \"upg_alpha_den_2\"]\n  \
          requires = [\"upg_alpha_den_2\"]\n  cost = { ore = 1, gold = 2002 }\n"
     ));
@@ -538,11 +563,11 @@ fn harvests_the_town_files_that_compile() {
     assert!(!base.contains("roe = "));
     // The roles, merged and in the format's order.
     assert!(base.contains(
-        "key = \"tavern\"\n  name = \"Tavern\"\n  slot = 6\n  cost = { wood = 5, gold = 1005 }\n  \
+        "key = \"tavern\"\n  name = \"Tavern\"\n  slot = 6\n  original_id = 5\n  cost = { wood = 5, gold = 1005 }\n  \
          tavern = true\n  morale = 1\n"
     ));
     assert!(base.contains(
-        "key = \"alpha_special_21\"\n  name = \"Alpha Special 21\"\n  slot = 18\n  \
+        "key = \"alpha_special_21\"\n  name = \"Alpha Special 21\"\n  slot = 18\n  original_id = 21\n  \
          cost = { ore = 1, gold = 2004 }\n  luck = 2\n"
     ));
     assert!(
@@ -805,6 +830,19 @@ fn gapfill_town_errors() {
     );
     assert!(e.contains("the University's skill 99 is unknown"), "{e}");
     let e = bad("[\"treasure\", \"major\"]", "[\"special\"]");
+    assert!(e.contains("do not compile"), "{e}");
+    // E09 T66: the Pond's resources by name, and the roles' values checked by the compile.
+    let e = bad(
+        "resources = [\"Gems\", \"Mercury\"]",
+        "resources = [\"Gems\", \"Mithril\"]",
+    );
+    assert!(
+        e.contains("the Mystic Pond's resource `Mithril` is unknown"),
+        "{e}"
+    );
+    let e = bad("amount = [1, 4]", "amount = [0, 4]");
+    assert!(e.contains("do not compile"), "{e}");
+    let e = bad("treasury = 10", "treasury = 0");
     assert!(e.contains("do not compile"), "{e}");
 }
 

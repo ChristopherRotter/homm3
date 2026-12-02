@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23; increments 1 to 5 **closed** (2026-11-24, RMG-Q2;
 2026-11-25, decision 10; 2026-11-27, decision 11; 2026-11-30, decision 19; 2026-12-01, decision 24;
-`E14-archive.md`); increments 6 and 7 cut; next: increment 6 refined with the user · Lane: **rmg** (opened
+`E14-archive.md`); increment 6 refined (decision 25: T6a to T6d); increment 7 cut · Lane: **rmg** (opened
 at this refinement) · Prerequisite of E30 (the custom generator) · Consumers: the client lane (the shell's Begin, CLT-STUB-12), the server lane (a game offered on a
 random map), the adventure lane (the import of a generated map, the writer)
 
@@ -154,6 +154,25 @@ objects' values and the guards' strengths read from the original rather than gue
    **RMG-QUIRK-1's form final**: the model's own bytes (23 of 25 to step 10, the two cases its
    limit); RMG-QUIRK-15's fixed side the pile not placed; increment 6 refined with the user in a
    later session.
+25. **Increment 6 refined** (the user, 2026-12-01): cut into four tasks, T6a to T6d (below), each
+   ending at a step the phase oracle dumps, as proposed. RMG-QUIRK-2's and -17's flags are
+   registered at T6d in increment 6's one re-hash (as decision 21): T6c and T6d port `faithful`'s
+   behaviour first. E18's counts-audit rows (the inbox, Q60 decision 4): a row whose file
+   increment 6 touches is fixed in passing; the rest, CT-88 and CT-89 (`guards.rs`) among them, at
+   increment 7. T6a and T6b in this session, with worker sub-agents one at a time.
+26. **T6a's quirk candidates, one by one** (the user, 2026-12-01): the obstacle score's Overlap
+   never read (0x536D34) is **RMG-QUIRK-21's sixth item** (cosmetic, its one flag, position 59:
+   `strict-fixed` reads the Overlap values); bit 27 lost on water beside a wall, which step 13's
+   score reads, is measured in T6b, then classified; a dry river flood painting from a refused end
+   (memory before the cells read and written) is measured at T6d, then classified; harmless, no
+   flag: the beside marks clipped at row and column 0, a delta site without a delta prototype, a
+   lower course's unused bit 30, and the gates' one prototype for both ends (the wog lane's check:
+   the port does as SoD; a flag only when ERA's data reach the generator).
+27. **The bit-27 sea ring, measured** (the user, 2026-12-01): **RMG-QUIRK-31**, fix-optional, its own
+   flag (`quirk.rmg.walled_sea_unkept`) registered at T6d with RMG-QUIRK-2's and -17's in the one
+   re-hash; `strict-fixed` leaves bit 27 on water of no zone beside a wall. T6b measured rocks and
+   reefs on that ring splitting a sea in 3 of 25 corpus maps and 7 of 98 port-only runs (one sea of
+   2 002 cells into 1 002, 967 and 15).
 
 **Agent decisions** (change freely):
 
@@ -194,6 +213,16 @@ the survey; (f) the checkpoint with the user.
 | 6 | **Rock, shores, obstacles, roads, rivers:** steps 11 to 15, the road and river painter (§2.7.4), the teams' draw | TER-004, OBS-003 to -007, RDR-001 to -014, WRT-004 (21) | -2; -17; -21 (the roads' and rivers') | OBS-006's depth grid, RDR-010's river strokes | the cells after steps 11 to 15 and the whole stream (`draws=`, `log=`) equal |
 | 7 | **The file and the game:** the writer (`h3_map::generated`), the census, `strict-fixed`, a game on a generated map | WRT-001 to -003, WRT-005 to -010 (9) | -16; -21 (the description); -23 (the player block) | WRT-007's settings +0xC types | the uncompressed `.h3m` equal on 21 of 21 (`kept.txt`) through `h3_map::writer` (survey §3.3.3's seven gaps closed), the game from the bytes read and imported; a census over more seeds and choices (RoE and AB formats among them); `strict-fixed` over the census without a failure; a game set up on a generated map (CLI, `GameSetup`); the benchmark; the client's and server's inboxes; the closure |
 
+**Increment 6's tasks** (refined 2026-12-01, decision 25; in this order, each
+about one session, the oracle's set staged from the PC for each):
+
+| Task | What | Out |
+|---|---|---|
+| T6a (done) | Exit (e), the items not read, into the survey (code reading only): `rmg_prototype_depth_grid` 0x532E40's values (OBS-006; §2.4), the river walks' calls into the road and river painter (RDR-010; §2.7.4); the deferred candidate (decision 19: water of no zone beside a wall losing bit 27, whether steps 11 to 13 read it there); the wog lane's inbox check (the Subterranean Gate between terrains: which land's gate prototype each end takes, against ERA 2.150's fix) | the survey, OBS-006 and RDR-010 rewritten where it moves them, `map.toml`; candidates for the user |
+| T6b (done) | Steps 11 to 13 (RMG-TER-004, RMG-OBS-003 to -007): the rock underground through the terrain painter's level view, the shores' bit 21, the obstacles (the fill stack, the 45 types over `rand_trn.txt`'s rows, the score with the depth grid, the weight draw, the final freeing) | the cells after steps 11 to 13 and the draws to them equal on the corpus |
+| T6c | The road and river painter (RMG-RDR-010 to -014: the strokes, the visit, the picture and shape, the sets) and step 14, the roads (RMG-RDR-001 to -004: the type draw, the cost flood with the teleports, the trace, the re-floods); RMG-QUIRK-17's and -21's third item as read (`faithful`) | the cells after step 14 and the draws to it equal on the corpus |
+| T6d | Step 15, the rivers (RMG-RDR-005 to -009: sources, ends and delta sites, the two courses per Water Wheel, the delta placed), RMG-QUIRK-2's past-the-end byte (the oracle model) and -21's fourth item; the teams' draw (RMG-WRT-004, the `write` phase's draws); RMG-QUIRK-2's, -17's and -31's flags (decision 27) and increment 6's one re-hash; the increment's exit (a) to (e) | the cells after step 15 and the whole stream (`draws=`, `log=`) equal on the corpus (25 of 25 with the measured zone bytes, the model's own on 23, RMG-QUIRK-1) |
+
 ## Risks
 
 - **Size:** about 160 KB of code to read and port draw for draw; a missed draw shifts every
@@ -224,4 +253,13 @@ increment 5's (T5a to T5e): `E14-archive.md`.
 
 - Increment 5's checkpoint (2026-12-01, decision 24): increment 5 closed; RMG-QUIRK-1's form final;
   increment 6 to be refined with the user; log `## Increment 5's checkpoint`.
-
+- Increment 6's refinement (2026-12-01, decision 25): cut into T6a to T6d; the flags at T6d;
+  E18's audit rows in passing, the rest at increment 7; log `## Increment 6's refinement`.
+- T6a (2026-12-01): the depth grid, the obstacle score whole and the river strokes read into survey
+  §2.4, §2.5, §2.7.4 (three corrections: the Overlap column never read, a dry flood painting from
+  a refused end, a lower course never ending on an earlier river); the bit-27 sea ring read by
+  step 13; the gates as SoD; candidates classified (decision 26); log `## T6a`.
+- T6b (2026-12-01): steps 11 to 13 (`rock.rs`, `obstacles.rs`; RMG-TER-004, RMG-OBS-003 to -007):
+  **draws and cells equal the phase oracle on 25 of 25 to step 13**, each at its first run;
+  RMG-QUIRK-21's sixth item both ways; the bit-27 sea ring measured, RMG-QUIRK-31 (decision 27);
+  log `## T6b`.

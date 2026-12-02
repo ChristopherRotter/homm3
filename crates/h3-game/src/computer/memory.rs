@@ -16,7 +16,9 @@
 //! points the policy took from its heroes beyond the state's (CPU-WLK-011) and the walk in
 //! progress (`super::walk::Walk`, CPU-WLK-001), which may span several calls. Since T2k the
 //! opt-in record of the turn's events (`super::trace`, [`Memory::record`]), beside the kept plans,
-//! which no encoding, hash or comparison reads.
+//! which no encoding, hash or comparison reads. Since T3a the errand in progress
+//! (`super::errand::Errand`, CPU-TRN-006): a payment with trades, a run's purchases or a
+//! formation, spanning calls as the walk does.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -25,6 +27,7 @@ use h3_adventure::{HeroOnMap, Pos};
 use h3_contracts::{HeroId, TownId};
 use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
+use super::errand::Errand;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
@@ -36,8 +39,8 @@ use super::walk::Walk;
 /// turn's frame; v2 (T2d): its start's records; v3 (T2e): the heroes' spell gains beside their
 /// experience weights; v4 (T2f): the artifacts' mean after the mean weight; v5 (T2i): the heroes'
 /// kept plans after the turn; v6 (T2j): the selection with its danger map, the points overlay and
-/// the walk after the record.
-pub const MEMORY_ENCODING_VERSION: u32 = 6;
+/// the walk after the record; v7 (T3a): the errand after the walk.
+pub const MEMORY_ENCODING_VERSION: u32 = 7;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -110,8 +113,9 @@ pub enum MemoryError {
     /// not in ascending order, a threat or a town's count of 0, a danger map past 2^20 tiles or its tiles not in
     /// ascending order, past its size or of 0, the overlay's heroes not in ascending order or a
     /// point count of 0, a walk's index past its path or its move's end before the index or past
-    /// the path, a walk's phase or outcome code, the plans' heroes not in ascending order, a
-    /// must-go not 0 or 1) or go on after the memory.
+    /// the path, a walk's phase or outcome code, an errand's routine, step, bar, shape, slot or
+    /// phase tag, a building past a record's most, a run's best past its offers or the slots, the
+    /// plans' heroes not in ascending order, a must-go not 0 or 1) or go on after the memory.
     Malformed,
 }
 
@@ -142,6 +146,8 @@ pub(super) struct Turn {
     pub(super) spent: Vec<(HeroId, u32)>,
     /// The walk in progress (`ai_hero_walk` 0x42FEE0; CPU-WLK-001).
     pub(super) walk: Option<Walk>,
+    /// The errand in progress (CPU-TRN-006), resumed first.
+    pub(super) errand: Option<Errand>,
 }
 
 /// The most tiles a danger map the decoding accepts has (2^20, 4 MiB: a map of 724 × 724 on two
@@ -258,6 +264,11 @@ impl Memory {
         self.turn.as_ref().is_some_and(|turn| turn.day == day)
     }
 
+    /// The frame of the turn of `day`, if the memory holds it (no turn started).
+    pub(super) fn today(&mut self, day: u32) -> Option<&mut Turn> {
+        self.turn.as_mut().filter(|turn| turn.day == day)
+    }
+
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`
     /// when the memory holds another day's or none (the computer's turn start, survey §1.5: every
     /// done mark and must-go cleared, the plans of the heroes `owns` refuses dropped).
@@ -277,7 +288,7 @@ impl Memory {
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v6, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// The canonical encoding (v7, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
     /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the first, 1 the
     /// second, 2 the end), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
     /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
@@ -291,8 +302,9 @@ impl Memory {
     /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
     /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
-    /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0) and the walk
-    /// (u8 0 none, else 1 and the walk, `Walk::encode`); last the kept plans, their number (u32)
+    /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
+    /// (u8 0 none, else 1 and the walk, `Walk::encode`) and the errand (u8 0 none, else 1 and the
+    /// errand, `Errand::encode`); last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
@@ -448,6 +460,11 @@ impl Reader<'_> {
         } else {
             None
         };
+        let errand = if self.flag()? {
+            Some(Errand::decode(self)?)
+        } else {
+            None
+        };
         Some(Turn {
             day,
             pass,
@@ -458,6 +475,7 @@ impl Reader<'_> {
             selected,
             spent,
             walk,
+            errand,
         })
     }
 
@@ -628,7 +646,7 @@ pub(super) fn write_maybe_pos(out: &mut Vec<u8>, pos: Option<Pos>) {
     pos.into_iter().for_each(|pos| write_pos(out, pos));
 }
 
-/// The turn's selection, overlay and walk as [`Memory::encode`] writes them.
+/// The turn's selection, overlay, walk and errand as [`Memory::encode`] writes them.
 fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     out.push(u8::from(turn.selected.is_some()));
     turn.selected.iter().for_each(|(hero, danger)| {
@@ -654,4 +672,6 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     }
     out.push(u8::from(turn.walk.is_some()));
     turn.walk.iter().for_each(|walk| walk.encode(out));
+    out.push(u8::from(turn.errand.is_some()));
+    turn.errand.iter().for_each(|errand| errand.encode(out));
 }

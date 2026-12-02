@@ -18,6 +18,7 @@ use h3_content::{
     Ruleset, SkillId, SpellId,
 };
 use h3_contracts::Moat;
+use h3_heroes::PrimarySkill;
 use h3_kernel::hash::hash_of;
 use h3_kernel::{CanonicalHash, StateHasher};
 
@@ -36,6 +37,10 @@ pub const BUILDING_SLOTS: u8 = 41;
 /// The most entries of the Artifact Merchants' stock ([`TownParams::merchants_stock`];
 /// TWN-TRD-001): the adventure's `MAX_STOCK`, a bit each in the sold marks (E09 design §102).
 pub const MAX_MERCHANTS_STOCK: usize = 8;
+
+/// The most basis points a building's [`BuildingRoles::necromancy`] adds (TWN-HBL-001): the
+/// share's cap, 10 000 (TWN-NEC-001; E09 design §130).
+pub const MAX_NECROMANCY_BASIS_POINTS: u16 = 10_000;
 
 /// One pack's town definitions (its `towns.toml`), with the manifest of its core pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +165,13 @@ pub struct TownParamsDef {
     pub transformer_into: ContentKey,
     /// The creature it makes of the packs' dragons (the Bone Dragon), a core creature.
     pub transformer_dragons_into: ContentKey,
+    /// The resources a building of role `pond` draws from, in draw order: resources of the core,
+    /// at least one, each once (TWN-HBL-001, TWN-PND-001; E09 design §122, §126: the original's
+    /// mercury, sulfur, crystal and gems, table 0x63E668, `new_day` 0x4C818D).
+    pub pond_resources: Vec<ContentKey>,
+    /// The least and the most of the Pond's amount, `1 <= least <= most` (the original's 1 to 4,
+    /// `new_day` 0x4C81A6).
+    pub pond_amount: [u8; 2],
 }
 
 /// The week's parameters (E09 design §38, §42): the chance of a creature's week and the bonus
@@ -248,6 +260,10 @@ pub struct BuildingDef {
     pub name: String,
     /// The map editor's building slot, below [`BUILDING_SLOTS`], if it has one.
     pub slot: Option<u8>,
+    /// Its id in the original's tables (0 to 43 for the base game's: the executable's building
+    /// ids, which the computer player's port keys on; AI-Q46), the record's only one, if it has
+    /// one.
+    pub original_id: Option<u8>,
     /// The buildings of the record it replaces when built (direct; the compiler closes them).
     pub supersedes: Vec<String>,
     /// The building forbidden whenever this one's key is (a horde's upgrade with its horde; E09
@@ -272,7 +288,8 @@ pub struct BuildingDef {
 }
 
 /// What the rules read of a building, each optional (increment 1's roles, E09 increment 1's
-/// design note §2; increment 2's `shipyard`, design §24; increment 6's trades, design §102). Each
+/// design note §2; increment 2's `shipyard`, design §24; increment 6's trades, design §102;
+/// increment 7's buildings for heroes and the map, design §122). Each
 /// is read over one of a town's two sets, the buildings standing (built
 /// and not superseded) or the buildings ever built, as `h3-pack-towns`' format doc lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -338,6 +355,49 @@ pub struct BuildingRoles {
     /// The Skeleton Transformer (the Necropolis's 22): the part's transformation; at most one
     /// building of a record, read standing (TWN-TRD-001).
     pub transformer: bool,
+    /// A primary skill a hero gains once at the town (the Wall of Knowledge, the Order of Fire,
+    /// the Hall of Valhalla, the Cage of Warlords; TWN-HBL-001, TWN-ONC-001): a visit role, read
+    /// standing.
+    pub visit_primary: Option<VisitPrimary>,
+    /// The experience a hero gains once at the town (the Academy of Battle Scholars' 1 000; the
+    /// Learning Stone's rule, TWN-ONC-001): a visit role, at least 1, read standing.
+    pub visit_experience: Option<u32>,
+    /// The Stables (the Castle's 21): the adventure part's Stables' points once a week
+    /// (TWN-STB-001); read standing.
+    pub stables: bool,
+    /// The Lighthouse (the Castle's 17): the adventure part's Lighthouse's sea points by the
+    /// profile's reach (TWN-LHT-001, `TWN-QUIRK-24`); read standing.
+    pub lighthouse: bool,
+    /// The Treasury (the Rampart's 22): this percent, 1 to 100, of its owner's gold on a week's
+    /// first day (the original's 10; TWN-TRS-001); read ever built.
+    pub treasury: Option<u8>,
+    /// The Mystic Pond (the Rampart's 17): the parameters' resource and amount drawn each week
+    /// (TWN-PND-001); read ever built.
+    pub pond: bool,
+    /// The Cover of Darkness (the Necropolis's 17): the tiles within this radius, at least 1,
+    /// hidden from the other teams each day (the original's 20; TWN-COV-001); read standing.
+    pub cover: Option<u8>,
+    /// The basis points, 1 to [`MAX_NECROMANCY_BASIS_POINTS`], its owner's Necromancers raise
+    /// more (the Necromancy Amplifier's 1 000, the Soul Prison's 2 000; TWN-NEC-001): the only
+    /// role of this increment several buildings of a record may have, summed; read ever built.
+    pub necromancy: Option<u16>,
+}
+
+/// A building's primary skill gained once a hero ([`BuildingRoles::visit_primary`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VisitPrimary {
+    /// The skill.
+    pub skill: PrimarySkill,
+    /// How much, at least 1 (the original's 1).
+    pub amount: u8,
+}
+
+impl BuildingRoles {
+    /// Whether it has a visit role (`visit_primary`, `visit_experience`): the buildings a hero
+    /// visits once, at most one a record (TWN-HBL-001: one mark a town, E09 decision 246).
+    pub fn visited_once(&self) -> bool {
+        self.visit_primary.is_some() || self.visit_experience.is_some()
+    }
 }
 
 /// A dwelling's level and whether it is the upgraded one.
@@ -575,6 +635,10 @@ pub struct TownParams {
     pub transformer_dragons_into: CreatureTypeId,
     /// Every enabled pack's [`TownPack::transformer_dragons`], in handle order (TWN-TRD-001).
     pub transformer_dragons: Vec<CreatureTypeId>,
+    /// The resources a Mystic Pond draws from, in draw order, distinct (TWN-HBL-001).
+    pub pond_resources: Vec<ResourceId>,
+    /// The least and the most of its amount, `1 <= least <= most` (TWN-HBL-001).
+    pub pond_amount: [u8; 2],
 }
 
 /// A faction's compiled town record.
@@ -625,6 +689,14 @@ impl TownRecord {
             .position(|b| b.key == key)
             .and_then(BuildingId::from_index)
     }
+
+    /// The building of an original id ([`Building::original_id`]), if the record has one.
+    pub fn building_by_original_id(&self, original_id: u8) -> Option<BuildingId> {
+        self.buildings
+            .iter()
+            .position(|b| b.original_id == Some(original_id))
+            .and_then(BuildingId::from_index)
+    }
 }
 
 /// A level's compiled creatures.
@@ -645,6 +717,9 @@ pub struct Building {
     pub name: String,
     /// Its map editor slot, if any.
     pub slot: Option<u8>,
+    /// Its id in the original's tables, if any ([`BuildingDef::original_id`]; unique in the
+    /// record).
+    pub original_id: Option<u8>,
     /// Every building it replaces, directly or through another (the closure; never itself).
     pub supersedes: BuildingSet,
     /// The building forbidden whenever this one is, if any (never itself, no cycle).
@@ -1053,7 +1128,9 @@ fn hash_option<T>(h: &mut StateHasher, value: Option<T>, write: impl FnOnce(&mut
 }
 
 impl CanonicalHash for TownRuleset {
-    /// Encoding v10 (E09 T56; v9, T46's, without the trades' parameters, the roles
+    /// Encoding v11 (E09 T66; v10, T56's, without the Mystic Pond's parameters, a building's
+    /// original id and the roles `visit_primary`, `visit_experience`, `stables`, `lighthouse`,
+    /// `treasury`, `pond`, `cover` and `necromancy`; v9, T46's, without the trades' parameters, the roles
     /// `marketplace`, `artifact_merchants`, `freelancers`, `university` and `transformer` and a
     /// building's war machine; v8, T39b1's, without the mage guild's slots, the spell book's price,
     /// the Vortex's factor, the records' guild weights and the roles `guild`, `library`, `aurora`
@@ -1073,12 +1150,13 @@ impl CanonicalHash for TownRuleset {
     /// stock (length, each class's place in [`ArtifactClass::ALL`]), the boat's price (length,
     /// each resource handle and amount), the boat's type, the University's skills (length, each
     /// handle), its price (length, each resource handle and amount), the Transformer's two
-    /// targets' handles and its dragons (length, each handle)); the records
+    /// targets' handles and its dragons (length, each handle), the Pond's resources (length, each
+    /// handle) and its amount's least and most); the records
     /// in faction order as
     /// their number and each one's faction handle, moat (0 absent, 1 harmless, 2 damaging),
     /// natural obstacles, the silo (length, each resource handle and amount), the creatures
     /// (length, each base handle and the upgrade as an option), the buildings (length, each key,
-    /// name, slot as an option, the superseded set's bits, the forbidden-with building as an
+    /// name, slot as an option, the original id as an option, the superseded set's bits, the forbidden-with building as an
     /// option, the automatic set's bits (`auto_with`), the required set's bits (the closure), the
     /// cost (length, each resource handle and amount), then the roles: hall and fort as options,
     /// tavern, silo, grail, shipyard, the horde as an option of its level and upgrade flag,
@@ -1086,7 +1164,10 @@ impl CanonicalHash for TownRuleset {
     /// morale, luck, the escape tunnel, the defender's attack, defense, power and mana, the reveal
     /// as 0 none, 1 and the radius, 2 all, the guild level as an option, the library, the aurora,
     /// the Mana Vortex, the Marketplace, the Artifact Merchants, the Freelancer's Guild, the
-    /// University, the Transformer), the war machine as an option of its handle), `roe`, the demoted Capitol's building, the tavern weights (length, each
+    /// University, the Transformer, the visit's primary skill as an option of its index and
+    /// amount, the visit's experience as an option, the Stables, the Lighthouse, the Treasury's
+    /// percent as an option, the Pond, the Cover's radius as an option, the Necromancy's basis
+    /// points as an option), the war machine as an option of its handle), `roe`, the demoted Capitol's building, the tavern weights (length, each
     /// weight by class index) and the guild weights (length, each weight by spell index). The
     /// core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
@@ -1151,6 +1232,9 @@ impl CanonicalHash for TownRuleset {
             p.transformer_dragons_into.hash_into(h);
             h.write_len(p.transformer_dragons.len());
             p.transformer_dragons.iter().for_each(|c| c.hash_into(h));
+            h.write_len(p.pond_resources.len());
+            p.pond_resources.iter().for_each(|r| r.hash_into(h));
+            p.pond_amount.iter().for_each(|&n| h.write_u8(n));
         });
         h.write_len(self.towns.len());
         for t in &self.towns {
@@ -1172,6 +1256,7 @@ impl CanonicalHash for TownRuleset {
                 b.key.as_str().hash_into(h);
                 b.name.as_str().hash_into(h);
                 hash_option(h, b.slot, StateHasher::write_u8);
+                hash_option(h, b.original_id, StateHasher::write_u8);
                 h.write_u64(b.supersedes.bits());
                 hash_option(h, b.forbidden_with, |h, w| h.write_u8(w.raw()));
                 h.write_u64(b.auto_with.bits());
@@ -1236,6 +1321,17 @@ fn hash_roles(h: &mut StateHasher, r: &BuildingRoles) {
     h.write_bool(r.freelancers);
     h.write_bool(r.university);
     h.write_bool(r.transformer);
+    hash_option(h, r.visit_primary, |h, v| {
+        h.write_u8(v.skill as u8);
+        h.write_u8(v.amount);
+    });
+    hash_option(h, r.visit_experience, StateHasher::write_u32);
+    h.write_bool(r.stables);
+    h.write_bool(r.lighthouse);
+    hash_option(h, r.treasury, StateHasher::write_u8);
+    h.write_bool(r.pond);
+    hash_option(h, r.cover, StateHasher::write_u8);
+    hash_option(h, r.necromancy, StateHasher::write_u16);
 }
 
 #[cfg(test)]

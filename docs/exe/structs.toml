@@ -1650,7 +1650,7 @@ fields = [
   { offset = 0x0, name = "def", type = "i32", summary = "H3API's defNumber", confidence = "guess" },
   { offset = 0x4, name = "passable", type = "u8[8]", summary = "the line's passability mask OR NOT the .msk's colour mask (+0x3C): a cell without body pixels is passable; a footprint cell outside it and not an entrance gets bit 25 of +0x28 cleared (rmg_map_place_object)", confidence = "read", refs = ["rules/surveys/E14-generator.md §2.1"] },
   { offset = 0xC, name = "enterable", type = "u8[8]", summary = "the entrances: the line's actions mask AND NOT +0x4, the visitable cells that are not passable (object_template_entrances_set); a footprint cell in it gets bit 22 and the entrance bits of +0x28, its bit 25 kept (rmg_map_place_object)", confidence = "read", refs = ["rules/surveys/E14-generator.md §2.1"] },
-  { offset = 0x14, name = "land", type = "u32", summary = "the line's first terrain mark (its third column; character 0 bit 8, water); H3API's terrain bits; written as the template's first u16 terrain mask (rmg_write_template), read by no test of the generator", confidence = "read" },
+  { offset = 0x14, name = "land", type = "u32", summary = "the line's first terrain mark (its third column; character 0 bit 8, water); H3API's terrain bits; written as the template's first u16 terrain mask (rmg_write_template); rmg_obstacle_score's land test reads it (E14 T6a)", confidence = "read" },
   { offset = 0x18, name = "land_page", type = "u32", summary = "the line's second terrain mark (its fourth column; VCMI's allowed terrains): a terrain bitset 0..9: rmg_map_footprint_blocked's water test, rmg_mine_place's ground, rmg_rand_trn_read takes its first terrain, rmg_prototype_draw tests the zone's, rmg_river_to_mouth the mouth's land; written as the second u16 terrain mask (rmg_write_template)", confidence = "read" },
   { offset = 0x1C, name = "type", type = "i32", summary = "the object type (rmg_objects_read filters by it)", confidence = "read" },
   { offset = 0x20, name = "subtype", type = "i32", summary = "its subtype (the monsters' sort key)", confidence = "read" },
@@ -1678,7 +1678,7 @@ fields = [
   { offset = 0xC, name = "index", type = "i32", summary = "its index among the written templates (from 2)", confidence = "read" },
   { offset = 0x10, name = "obstacle", type = "rmg_obstacle*", summary = "the last rand_trn.txt row of its type group, terrain and subtype, else null (rmg_rand_trn_read)", confidence = "read" },
   { offset = 0x14, name = "outline", type = "vector<i32[2]>", summary = "the outline: (dx, dy) pairs relative to the position, the ring around the footprint's blocked cells (rmg_prototype_outline, once; read by rmg_map_outline_clear through rmg_map_can_place); freed with the prototype (rmg_generator_base_destroy)", confidence = "read", refs = ["rules/surveys/E14-generator.md §2.2"] },
-  { offset = 0x24, name = "depth", type = "i32[8][6]", summary = "per footprint column six rows of a depth value for the visible-mask cells (rmg_prototype_depth_grid); rmg_obstacle_score compares two obstacles' values on a shared cell to tell which is in front", confidence = "inferred" },
+  { offset = 0x24, name = "depth", type = "i32[8][6]", summary = "per footprint column (leftward from the anchor) six rows (upward) of a depth value, stored for the visible-mask cells (rmg_prototype_depth_grid, read whole E14 T6a: survey §2.4, \"The depth grid\"); rmg_obstacle_score compares the candidate's and another object's values where a visible passable cell of the candidate lies on that object's blocked cell", confidence = "read" },
   { offset = 0xE4, name = "depth_done", type = "u8", summary = "0 at creation; set once rmg_prototype_depth_grid has filled +0x24", confidence = "read" },
 ]
 
@@ -1711,9 +1711,9 @@ fields = [
   { offset = 0x8, name = "position", type = "i32[3]", summary = "x, y, z", confidence = "read" },
   { offset = 0x14, name = "depth_not_above", type = "u8", summary = "0 at creation; rmg_obstacle_score's scratch: set when this object's depth (its prototype's +0x24) on a visible cell shared with the obstacle scored is at most the obstacle's; the five bytes +0x14..+0x18 cleared after each score (H3API unknown)", confidence = "read" },
   { offset = 0x15, name = "depth_above", type = "u8", summary = "rmg_obstacle_score: set when it is greater; both set (the two interleave) gives -5000", confidence = "read" },
-  { offset = 0x16, name = "adjacent", type = "u8", summary = "rmg_obstacle_score: this object is beside the obstacle scored (its Adjacent value counts)", confidence = "read" },
+  { offset = 0x16, name = "adjacent", type = "u8", summary = "rmg_obstacle_score: this object is under or beside the obstacle scored (its Adjacent value counts; the Overlap test overwrites +0x18 first, 0x536D34, so Adjacent counts for both: E14 T6a)", confidence = "read" },
   { offset = 0x17, name = "overlapped_visible", type = "u8", summary = "rmg_obstacle_score: a visible cell of the obstacle scored lies on this object", confidence = "read" },
-  { offset = 0x18, name = "overlapped", type = "u8", summary = "rmg_obstacle_score: a blocking cell of the obstacle scored lies on this object (its Overlap value counts)", confidence = "read" },
+  { offset = 0x18, name = "overlapped", type = "u8", summary = "meant for the Overlap value (a blocking cell of the obstacle scored on this object), but never set: rmg_obstacle_score's write at 0x536D34 lands elsewhere and its Overlap branch never runs (E14 T6a); cleared with +0x14..+0x17", confidence = "read" },
 ]
 
 [[struct]]

@@ -70,6 +70,7 @@ fn rules_with(edit: impl FnOnce(&mut TownPack)) -> GameRuleset {
         key: "trading_post".into(),
         name: "Marketplace".into(),
         slot: None,
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],

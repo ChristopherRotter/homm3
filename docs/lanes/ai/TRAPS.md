@@ -94,6 +94,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   else the object is worth 0. In `objects/tests.rs` a visit marks a free object (pin the value
   before it), a hero starts at full mana (the Magic Well refuses it) and the Black Market's stock
   is drawn at the setup (set the drawn artifacts' costs).
+- **The errands** (E31 T3a, `computer/errand.rs`, CPU-TRN-006): `choose` resumes an errand
+  before an open decision, since its own market and hire dialogs are decisions: an errand that
+  opens one answers and closes it itself. Its army steps (`Move`, `Split`, `Dismiss`) are asked
+  of `legal_management`/`legal_town_management` before they are given; one the engine would
+  refuse ends the errand (AI-STUB-28), never a command `apply` refuses. A caller starts one as
+  `Errand::of(routine)` in `Turn::errand` and gives its first `resume`'s command (the
+  constructors are `expect(dead_code)` until then; T3b's defence recruits are the first).
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
@@ -118,6 +125,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   episodes is lost). The all-seeing seat's choice reads the whole state: a teacher's labels for
   trusted tooling, never an agent's input.
 - `batch-system-neutral-v1` moves with `h3_battle_ai` (lane-only): re-baseline it at a `POLICY_VERSION` bump, or a change of `h3-battle`'s `world.rs` or `observe_as`'s list (its defender is the fair system actor since E25 T14).
+- `batch-random-encounters-v1` (lane-only) counts the battle engine inside `BattleBatch::step`: the battle lane's merges move it unseen by CI (+2.10 % found at E31 T3a after #1288's fixes); a branch that does not touch `h3-battle` or `h3-sim` re-baselines it naming the merges.
 - **Two system actors** (E25 T14, AI-Q14, C ABI v36): `system` (`Policy::System`, seat 4) is the fair one (`h3_battle_ai::choose_fair`), the neutral kinds' defender, and may train; `system-all-seeing` (`Policy::SystemAllSeeing`, seat 5) is `choose`, E25's target, never in training. A record's or a bots' table's `system` before C ABI v36 (bots' table schema 2) is the all-seeing one.
 - The batch workloads count inside `*BattleBatch>::step` (v0 symbol names; `BattleBatch::step` is `#[inline(never)]`) with `--threads 0`: callgrind toggles per thread, and a pattern ending in `*` also matches the closures nested in `step` and turns the count off inside them.
 - The census counts through `h3_map::import_map`, a `GameState` and `battle_ground`: a change to

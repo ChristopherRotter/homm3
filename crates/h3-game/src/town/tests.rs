@@ -235,6 +235,7 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
             ]
             .into_iter()
             .find_map(|(building, slot)| (building == i).then_some(slot)),
+            original_id: None,
             supersedes: vec![],
             forbidden_with: None,
             auto_with: vec![],
@@ -316,6 +317,8 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
             university_price: vec![(key("t:gold"), 2000)],
             transformer_into: key("t:imp"),
             transformer_dragons_into: key("t:gog"),
+            pond_resources: vec![key("t:gold")],
+            pond_amount: [1, 4],
         }),
         towns,
         ..TownPack::new(manifest())

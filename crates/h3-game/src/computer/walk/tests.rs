@@ -82,6 +82,7 @@ fn turn() -> Turn {
         selected: None,
         spent: Vec::new(),
         walk: None,
+        errand: None,
     }
 }
 
@@ -1604,18 +1605,19 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end: the plans' count (4), the phase (5), the marks (14), the reveal's tag (25),
-    // the score (4), the must-go (30), near (31), the cost and value (8), the destination's
-    // tag (40), the budget (4), the first step's flag (45); a move's last (6) and ending (5).
+    // From the end: the plans' count (4), the errand's tag (5), the phase (6), the marks (15),
+    // the reveal's tag (26), the score (4), the must-go (31), near (32), the cost and value (8),
+    // the destination's tag (41), the budget (4), the first step's flag (46); a move's last (7)
+    // and ending (6).
     let edits: [(&[u8], usize, u8); 8] = [
-        (&node, 5, 6),
-        (&moved, 5, 3),
-        (&moved, 6, 2),
-        (&node, 25, 2),
-        (&node, 30, 2),
+        (&node, 6, 6),
+        (&moved, 6, 3),
+        (&moved, 7, 2),
+        (&node, 26, 2),
         (&node, 31, 2),
-        (&node, 40, 2),
-        (&node, 45, 2),
+        (&node, 32, 2),
+        (&node, 41, 2),
+        (&node, 46, 2),
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();

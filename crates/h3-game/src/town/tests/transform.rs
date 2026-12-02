@@ -37,6 +37,7 @@ fn rules() -> GameRuleset {
         key: "transformer".into(),
         name: "Skeleton Transformer".into(),
         slot: Some(TRANSFORMER_SLOT),
+        original_id: None,
         supersedes: vec![],
         forbidden_with: None,
         auto_with: vec![],
