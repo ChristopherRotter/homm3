@@ -18,6 +18,8 @@
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79; a notice
 //!   each until M5 T2 and T4, `CLT-STUB-17`).
+//! - `replay_play`: a capture recipe's replay on into play (E27 M5 T1c1, decision 87): play in a
+//!   window with no display, its waits the recipe's steps on the harness's clock.
 //!
 //! An adapter, not pure: it reads files and the archives, measures time, prints, runs threads and
 //! drives the window and the audio device through `h3-sdl`. Left out of the coverage gate as the
@@ -27,6 +29,7 @@
 
 pub mod begin;
 mod in_play;
+mod replay_play;
 pub mod save;
 pub mod saves;
 pub mod shell;

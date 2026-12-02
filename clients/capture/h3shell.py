@@ -1057,8 +1057,9 @@ def originals(line):
 
 
 def drawn_recipe(recipe, out):
-    """One recipe through the viewer: its kept-form lines by name, the stop's line (or None), or
-    the viewer's failure as a string."""
+    """One recipe through the viewer: its kept-form lines by name, the stop's line (or None), the
+    viewer's failure as a string (or None), and the steps it passed over (E27 M5 T1c1: the first
+    box play does not show yet, MCL-STUB-8)."""
     ident = recipe["id"]
     here = out / ident
     shutil.rmtree(here, ignore_errors=True)
@@ -1068,6 +1069,9 @@ def drawn_recipe(recipe, out):
     index = [k for k, s in enumerate(recipe["steps"]) if s.split(":")[0] not in ("mask", "unmask")]
     (here / "steps.txt").write_text("".join(recipe["steps"][k] + "\n" for k in index))
     args = [str(H3CLIENT), "shell", "--steps", str(here / "steps.txt"), "--frames", str(frames)]
+    # E27 M5 T1c1: play's screens and buttons (`adventure`, `[button.ok]`) by h3drive's probes,
+    # for the recipe's steps the viewer plays on into play.
+    args += ["--probes", str(h3drive.SCREENS)]
     if int(recipe.get("registry", {}).get("Show Intro", 0)) == 0:
         args.append("--no-intro")
     # E27 M2 T5a: Bink Video 0 (Video Quality Low) plays the start's Smacker copies.
@@ -1104,9 +1108,9 @@ def drawn_recipe(recipe, out):
     env = dict(os.environ, TZ=recipe.get("tz", DEFAULT_TZ))
     done = subprocess.run(args, capture_output=True, text=True, env=env)
     if done.returncode != 0:
-        return None, None, ((done.stdout + done.stderr).strip().splitlines() or ["no output"])[-1]
+        return None, None, ((done.stdout + done.stderr).strip().splitlines() or ["no output"])[-1], []
     masks = shot_masks(recipe["steps"])
-    lines, clips, stop, voices, samples = {}, {}, None, [], []
+    lines, clips, stop, voices, samples, passed = {}, {}, None, [], [], []
     for line in (frames / "replay.txt").read_text().splitlines():
         kind, name, rest = line.split(" ", 2)
         if kind == "sample":
@@ -1139,6 +1143,10 @@ def drawn_recipe(recipe, out):
             # `stop <k> <why>`: k counts the viewer's steps, the masks left out.
             k = index[int(name)]
             stop = f"step {k + 1} `{recipe['steps'][k]}`: {rest}"
+        elif kind == "pass":
+            # E27 M5 T1c1: `pass <k> <step> (<why>)`, a step the viewer passed over in play.
+            k = index[int(name)]
+            passed.append(f"step {k + 1} `{recipe['steps'][k]}` {rest.split(' ', 1)[1]}")
     for name, frames_of in clips.items():
         lines[name] = kept_line(ident, (name, "clip", frames_of[0][0], clip_entry(frames_of)))
     order = list(masks)
@@ -1149,7 +1157,7 @@ def drawn_recipe(recipe, out):
         order.append(f"voice{k}")
         lines[f"voice{k}"] = kept_line(ident, (f"voice{k}", "voice", v["start"],
                                                (v["codec"], v["end"], v["volume"])))
-    return dict(sorted(lines.items(), key=lambda kv: order.index(kv[0]))), stop, None
+    return dict(sorted(lines.items(), key=lambda kv: order.index(kv[0]))), stop, None, passed
 
 
 def compared(ident, name, ours, original):
@@ -1207,7 +1215,7 @@ def drawn_command(rest):
     got, failed, shots, drawn, exact = {}, 0, 0, 0, 0
     for recipe in recipes:
         ident = recipe["id"]
-        lines, stop, broken = drawn_recipe(recipe, out)
+        lines, stop, broken, passed = drawn_recipe(recipe, out)
         if broken is not None:
             print(f"{ident}: the viewer failed ({broken})", flush=True)
             failed += 1
@@ -1229,6 +1237,7 @@ def drawn_command(rest):
         (out / ident / "verdicts.txt").write_text("".join(v + "\n" for v in verdicts))
         n_exact = sum(v.endswith(": exact") for v in verdicts)
         summary = (f"{ident}: {len(lines)} of {len(verdicts)} drawn, {n_exact} exact"
+                   + "".join(f"; passed over {p}" for p in passed)
                    + (f"; stopped at {stop}" if stop else ""))
         if not changed:
             state = "as recorded"
