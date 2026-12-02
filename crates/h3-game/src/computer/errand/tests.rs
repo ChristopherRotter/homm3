@@ -239,7 +239,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
-    refused(&bytes, at + 4, 4);
+    refused(&bytes, at + 4, 5);
     refused(&bytes, at + 5, 2);
     refused(&bytes, bytes.len() - TAIL - 2, 2);
     // The army (7 + 6), the offers' count, then the first's creature and count.
