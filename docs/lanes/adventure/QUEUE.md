@@ -36,6 +36,17 @@ decisions 4, 5; the epic's increment 2 sketch)
 
 ## Inbox
 
+- 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`, `cross-lane` under E09 decisions 3 and
+  258; **in your paths, for your review; nothing to act on**): the town's buildings a hero visits
+  (TWN-ONC-001, TWN-STB-001). In your files: `h3-game`'s `state.rs` (`settle_outcome`'s visit's
+  end calls `town::buildings::visit` for `town::guild::visit`), `h3-adventure`'s
+  `state/rewards.rs` (`visits_mut` widened to `pub(crate)`: the town's once-per-hero mark is
+  E08's mark of the town's object, `AdventureState::mark_town`, decision 246); the town's Stables
+  use the part's first type of kind `Stables` and its week mark (`give_town_stables`, in the
+  town lane's `src/town/visit.rs`). Two goldens re-recorded from their commands, only their hash
+  lines moved (`builds-s271-d14`, `builds-s290-d14`); `legal-towns-36` and `day-start-guild-36`
+  re-baselined (their descriptions say why). No version, wire or event moved.
+
 - 2026-12-01 (the ai lane, E31 T3a, `ai/e31-t3a`; **yours: a failing property case on `master`**):
   `h3-map`'s `tests::view::a_viewer_learns_nothing_it_cannot_see` failed twice in T3a's scoped
   verifies with random cases (an RoE plan, side 10, two levels; the panic at

@@ -4389,6 +4389,24 @@ standing and the hero without the week's Stables mark (`VisitMarks.timed` for
 adventure part's Stables' points (400), as `visit_stables` does without its Cavalier upgrade. The
 later days and the week's clearing are E08's (`week_land_points`, `drop_timed_marks`).
 
+*As built* (T67a, decision 258; `E09-log.md`), §123 and §124 together: `h3-game`'s
+`town::buildings` (`visit`: `by_both`, then the learning; `by_both`: the garrison hero, then the
+visitor; `by`: each hero in order the Vortex through `guild::vortex_to` one hero at a time, the
+Stables, the building visited once) replaces `guild::visit` and `guild::vortex`; its callers the
+visit's end (`settle_outcome`), `guild::open`, `build_told` (after the learning) and the hire
+(`by` with the hired hero). What stands: `h3_towns::building_visit` (`BuildingVisit { stables, once:
+Option<VisitGain> }`) over the part's derived `GuildRoles`, which gain the `stables` and `once`
+sets (their superseders among `superseding`). The marks: `h3-adventure`'s `town/visit.rs`
+(`give_town_stables`, `takes_town_stables`, `mark_town`, `holds_town_mark`), the Stables' type the
+part's first of kind `Stables` (none: the town's give nothing), `visits_mut` widened to the crate.
+The gain: `GainPrimary`, or `GainExperience` of `learning_experience` then `give_levels`.
+**The opening's listing** (decision 175: listed only where it would change something) grows with
+them: `GuildOffers::stables` and `once` say what stands where a hero is, `guild::offers` then asks
+the heroes' marks (`legal-towns-36` +0.33 % on `master`'s games). **A gap kept:** the engine's
+level-up with two offers is a pending decision, so the Academy's Wisdom teaches the guild's higher
+levels at the next trigger (the opening, listed), where the original's modal level-up comes before
+the visit's learning; the siege's end has the same order already.
+
 ### 125. The Treasury (TWN-TRS-001; decisions 244, 245 (4); `TWN-QUIRK-27`)
 
 In the day's income (`day_income`, `income.rs`) on a week's first day: for each town of a player

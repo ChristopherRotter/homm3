@@ -87,7 +87,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T64** batch TWN-7 (nine rows). Done 2026-12-01 (decision 255; `E09-log.md`; survey `E09-hero-buildings.md` §14.1: every row as read, T-30 confirmed).
 - **T65** `shared/`: the drafts applied, `TWN-QUIRK-24`'s flag. Done 2026-12-01 (decision 255; `E09-log.md`; the flag `QuirkFlag(73)`).
 - **T66** the town part v11. Done 2026-12-01 (decisions 256, 257; `E09-log.md`; TWN-HBL-001 `verified`; the part v11 with the original ids; the goldens' town hash 0x6aa94436113460aa).
-- **T67** the visit: the buildings visited once, the Stables, T-29, the tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T67a** the visit: the buildings visited once and the Stables at the Vortex's triggers, the opening's listing. Done 2026-12-02 (decision 258; `E09-log.md`; TWN-ONC-001, TWN-STB-001 `verified`).
+- **T67b** T-29's refusal and fallback, the Thieves' Guild's tie. **T68** the Treasury, the Pond, the Lighthouse. **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 
