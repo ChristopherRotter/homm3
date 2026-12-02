@@ -203,22 +203,44 @@ fn the_ally_s_hero_keeps_its_gains_as_its_owner_s_or_leaves_for_the_capture() {
     assert!(garrison(&game).is_empty());
 }
 
-/// [`allied`] with green on a team of its own: its hero on blue's town's entrance only a map's
-/// placement gives (TWN-SET-010).
-fn placed(rules: &GameRuleset, red: Vec<ArmyStack>) -> GameSetup {
+/// [`allied`] with green on a team of its own: its hero on blue's town's entrance, which only a
+/// state the import refuses gives (TWN-SET-010 amended by E09 T67b: a map's placement); with
+/// `red_s` blue on red's team (green's the second), else red on its own (green's the third).
+fn placed(rules: &GameRuleset, red: Vec<ArmyStack>, red_s: bool) -> GameSetup {
     let mut setup = allied(rules, red);
-    setup.players[2].team = 2;
+    let teams = if red_s { [0, 0, 1] } else { [0, 1, 2] };
+    for (player, team) in setup.players.iter_mut().zip(teams) {
+        player.team = team;
+    }
     setup
 }
 
-// covers: TWN-SIE-001, TWN-VIS-002
+// covers: TWN-VIS-002, TWN-SIE-001, GAM-BAT-004
 #[test]
-fn a_placed_visitor_of_another_team_than_the_town_s_defends_on_its_own_side() {
+fn twn_quirk_25_a_hero_of_another_team_than_the_town_s_on_its_entrance_is_met_as_a_hero() {
+    // E09 T67b (T-29, `TWN-QUIRK-25`, exploit-fix; decision 240): green's hero on blue's town's
+    // entrance, green of another team than blue's, is no visitor of the town (no service, gain,
+    // learning or siege); red's step onto it, whether red is of blue's team (the original's
+    // screen without a battle, survey `E09-hero-buildings.md` §10) or of none of theirs (the
+    // engine's siege before), is a field battle at the gate against green's hero alone: no
+    // siege, no merge, the battle green's.
     let rules = merge_rules();
     let imp = rules.core().creature_by_key("t:imp").unwrap();
-    let mut game = game(&rules, &placed(&rules, vec![stack(1, imp, 9)]));
-    step_onto_gate(&rules, &mut game);
-    let battle_at = game.battle(RED).unwrap();
-    assert_eq!(battle_at.owners(), [Some(RED), Some(GREEN)]);
-    assert_eq!(battle_at.heroes(), [Some(HERO), Some(BLUE_HERO)]);
+    for red_s in [true, false] {
+        let game = game(&rules, &placed(&rules, vec![stack(1, imp, 9)], red_s));
+        let adventure = game.adventure();
+        assert_eq!(adventure.town_visitor(T1), None);
+        let army = adventure.hero(BLUE_HERO).unwrap().army.clone();
+        let mut after = game.clone();
+        let events = step_onto_gate(&rules, &mut after);
+        assert!(stacks_changed(&events).is_empty(), "{events:?}");
+        let battle_at = after.battle(RED).unwrap();
+        assert_eq!(battle_at.owners(), [Some(RED), Some(GREEN)]);
+        assert_eq!(battle_at.heroes(), [Some(HERO), Some(BLUE_HERO)]);
+        assert!(h3_battle::computer::siege(battle_at.state()).is_none());
+        let adventure = after.adventure();
+        assert_eq!(adventure.hero(BLUE_HERO).unwrap().army, army);
+        assert_eq!(garrison(&after), garrison(&game));
+        assert_eq!(adventure.hero(HERO).unwrap().pos, OUTSIDE);
+    }
 }

@@ -287,7 +287,7 @@ impl Reach {
 
     /// Unmarks in `occupied` the tile of each hero of another team than `hero`'s that stands on a
     /// town's entrance (E09 T8a2; TWN-VIS-002; [`AdventureState::besieges`]: the tile's object a
-    /// town, the one `visit_at` reads): the walking search meets the town there, which that
+    /// town, the one `visit_at` reads, whose visitor it is since E09 T67b): the walking search meets the town there, which that
     /// visitor defends (`visit_at`: since E09 T8b2b visited from the tile before, the siege
     /// against the visitor, a destination as a monster's), as `MoveHero`'s step visits it, so
     /// that the search's loop tests nothing more (its occupied branch would meet a field battle);

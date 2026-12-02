@@ -11,12 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T67b** (queued; `cross-lane`; T67a done, decision 258): T-29's refusal and fallback
-(TWN-SET-010, TWN-VIS-002, TWN-SIE-001, `TWN-QUIRK-25`; design §132: `h3_map::import`'s new
-`Unsupported` reason, the map import version; `AdventureState::town_visitor` and `besieges`, the
-visitor of another team met as a hero; `siege::defending_side`) and the Thieves' Guild's tie
-(TWN-TAV-009: the first of equals in `AdventureState::hero_list`'s order).
-
 **E09 T68** (queued; `cross-lane`): the Treasury (TWN-TRS-001, `TWN-QUIRK-27`, `TWN-STUB-24`),
 the Pond (TWN-PND-001, the town state v5, the view; the replays re-recorded where it draws), the
 Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the adventure's towns' sea points, v32).
@@ -73,11 +67,8 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
   against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
 - 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
-  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read:
-  GAM-1-8 (`experiments/results/E10-batch-GAM-1e.md`, `-run2.md`): Tan the computer besieged Red's
-  town holding Blue's (an ally's) hero; the defending side Red's (human, Red played it), Blue's
-  Griffin in slot 0, the garrison merged into slots 1 and 2 (TWN-SIE-001, -002); GENRLTXT 48 (a town
-  under attack) before it. GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
+  build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read
+  (GAM-1-8's row entered on TWN-SIE-001 and -002 by E09 T67b). GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
   ally's) town: the screen, the guild's spells learned, Build greyed (TWN-VEW-004, the guild's
   teaching of an ally); Red's Town Portal at Expert listed one town, Blue's (for E09 increment 8).
   Add them as `observation` sources and mark the rules `verified` when you next touch them.

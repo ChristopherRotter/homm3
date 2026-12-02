@@ -11,7 +11,8 @@
 //! a boat built at its Shipyard on its spot (TWN-SHY-001, `boat`); since E09 T59b2 a stack of the
 //! town's armies transformed at its Skeleton Transformer (TWN-TRF-001, `transform`); since E09
 //! T67a the town's Stables and its once-per-hero mark at the visit of its buildings (TWN-STB-001,
-//! TWN-ONC-001, `visit`).
+//! TWN-ONC-001, `visit`). Since E09 T67b a hero of another team on the entrance of a town a player
+//! owns is not its visitor (T-29, `TWN-QUIRK-25`; [`AdventureState::visits_town`]).
 
 use alloc::vec::Vec;
 
@@ -131,23 +132,45 @@ impl AdventureState {
 
     /// The town's visitor (TWN-VIS-002; the town epic's design note §9, survey `E09-towns.md` §7.3:
     /// the original's town +0x10, which `hero_show` and `hero_hide` keep): the hero standing on
-    /// its entrance, if one does; never stored (ADR-0016's amendment point 2). None for a
-    /// `TownId` the map does not have.
+    /// its entrance, if one does and it visits the town (`Self::visits_town`: since E09 T67b not a
+    /// hero of another team than its owner's); never stored (ADR-0016's amendment point 2). None
+    /// for a `TownId` the map does not have.
     // rule: TWN-VIS-002
     pub fn town_visitor(&self, town: TownId) -> Option<HeroId> {
-        self.map()
-            .town_entrance(town)
-            .and_then(|entrance| self.heroes().iter().find(|hero| hero.pos == entrance))
+        let map = self.map();
+        let index = map.town_object(town)?;
+        let entrance = map.town_entrance(town)?;
+        self.heroes()
+            .iter()
+            .find(|hero| hero.pos == entrance)
+            .filter(|hero| self.visits_town(index, hero.owner))
             .map(|hero| hero.id)
+    }
+
+    /// Whether a hero of `owner` standing on the entrance of the town at object index `index` is
+    /// that town's visitor (TWN-VIS-002 amended by E09 T67b, the town epic's design note §132,
+    /// decision 240): unless a player of another team owns the town. Such a hero, which only a
+    /// state the import refuses gives (TWN-SET-010: a map's placement; a crafted save), is no
+    /// visitor: no service, gain, learning or siege; a step onto it meets it as a hero, a field
+    /// battle (GAM-BAT-004; [`Self::besieges`]). T-29, `TWN-QUIRK-25` (exploit-fix): the original
+    /// makes it the visitor of any town, which its owner then cannot attack and serves from the
+    /// town screen (survey `E09-hero-buildings.md` §10); VCMI's fix. A neutral town's or one of
+    /// the hero's team's is visited as before.
+    // rule: TWN-VIS-002
+    pub(crate) fn visits_town(&self, index: usize, owner: PlayerId) -> bool {
+        self.owner(index)
+            .is_none_or(|town| self.allied(town, owner))
     }
 
     /// Whether a step of `player`'s hero onto `other`, another hero, is the siege of the town it
     /// visits (TWN-VIS-002; survey `E09-towns.md` §7.1, the original's `visit_hero` 0x4A2800
     /// sending such a hero to the town's visit): `other` is of another team and stands on a
     /// town's entrance, the town the tile's object ([`Self::tile_index`], the object
-    /// [`Self::visit_at`] reads, so that the step and the reachable tiles meet the same one). The
-    /// step then visits the town instead of the hero (E09 T8b2b: from the tile before, the siege
-    /// against that visitor, [`Self::town_visit`]), never a field battle.
+    /// [`Self::visit_at`] reads, so that the step and the reachable tiles meet the same one),
+    /// whose visitor it is ([`Self::visits_town`], E09 T67b: not on the entrance of a town a player of
+    /// another team than its owner's owns, `TWN-QUIRK-25`). The step then visits the town instead
+    /// of the hero (E09 T8b2b: from the tile before, the siege against that visitor,
+    /// [`Self::town_visit`]), never a field battle; a hero that is no visitor is met as a hero.
     // rule: TWN-VIS-002
     #[inline(never)]
     pub(crate) fn besieges(&self, player: PlayerId, other: &HeroOnMap) -> bool {
@@ -156,6 +179,7 @@ impl AdventureState {
             && self.tile_index(other.pos).is_some_and(|index| {
                 map.town_id(index).is_some()
                     && map.objects()[index].entrance(map) == Some(other.pos)
+                    && self.visits_town(index, other.owner)
             })
     }
 
@@ -167,22 +191,24 @@ impl AdventureState {
     /// stands in its garrison, the siege against the garrison ([`Self::visit_town`],
     /// TWN-SIE-001); from the tile before too, whoever owns it, when a visitor of another team
     /// stands on its entrance (TWN-VIS-002, E09 T8b2b), the siege against that visitor (the
-    /// survey's §7.2 step 3: a visiting hero defends; an own town's included, which only a map
-    /// placing another player's hero on its entrance gives, TWN-SET-010). The step meets such a
-    /// visitor first ([`Self::besieges`]) and visits the town here; the walking search, which
-    /// leaves its tile unmarked, meets it here too. Since E09 T28b2 a town of another team whose
-    /// garrison hero holds a stack is defended as one with a garrison (survey §9.1's third row);
-    /// one whose garrison hero's army is empty is not (`TWN-QUIRK-11`, T-5, faithful: the
-    /// original's `town_visit` 0x4AB0EE, survey §8.1 step 1): the step enters it and captures it,
-    /// its garrison hero back to the pool ([`Self::release_town_hero`]).
+    /// survey's §7.2 step 3: a visiting hero defends; since E09 T67b never at a town of the
+    /// player's team, whose entrance holds no visitor of another team, [`Self::visits_town`]). The
+    /// step meets such a visitor first ([`Self::besieges`]) and visits the town here; the walking
+    /// search, which leaves its tile unmarked, meets it here too. Since E09 T28b2 a town of
+    /// another team whose garrison hero holds a stack is defended as one with a garrison (survey
+    /// §9.1's third row); one whose garrison hero's army is empty is not (`TWN-QUIRK-11`, T-5,
+    /// faithful: the original's `town_visit` 0x4AB0EE, survey §8.1 step 1): the step enters it
+    /// and captures it, its garrison hero back to the pool ([`Self::release_town_hero`]).
     // rule: TWN-VIS-001, TWN-VIS-002
     #[inline(never)]
     pub(crate) fn town_visit(&self, index: usize, player: PlayerId) -> Visit {
         let map = self.map();
         let visitor = map.objects()[index].entrance(map).is_some_and(|entrance| {
-            self.heroes()
-                .iter()
-                .any(|hero| hero.pos == entrance && !self.allied(hero.owner, player))
+            self.heroes().iter().any(|hero| {
+                hero.pos == entrance
+                    && !self.allied(hero.owner, player)
+                    && self.visits_town(index, hero.owner)
+            })
         });
         let own = self
             .owner(index)
