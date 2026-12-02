@@ -27,7 +27,8 @@ own crate the client lane's, first: its inbox): T7a (the game headless by a scri
 2026-12-01 (`MCL-STUB-16` since T7a), T7b (the same game by hand in the window, kept whole by the
 user; the game re-made with every dwelling's offer declined) done 2026-12-01 (`MCL-STUB-17`, `-18`
 since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done 2026-12-02
-(`MCL-STUB-19` to `-23` since T8); next its checkpoint.
+(`MCL-STUB-19` to `-23` since T8); its checkpoint 2026-12-02 cut T9 into T9a to T9c; T9a (kept
+whole by the user, a monster's word folded in) done 2026-12-02.
 
 ### E24 M5 T8 — M5's closure
 
@@ -43,21 +44,9 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
   reviewers and their fixes **done** 2026-12-02 (the log's "M5 T8", design §5.40; #1308). **The
   checkpoint** 2026-12-02 (the log's "M5 T8's checkpoint"): the kit in the user's
   `clients/out/win/` (`m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` with the user's notes, `m5/`); the
-  hand test's findings cut into T9a to T9c by the user; the review list read (the log). **Next:**
-  T9a; M5 archived after T9 and a second hand test of its fixes.
-
-### E24 M5 T9a — the hand test's blockers (the user's group A)
-
-- **Scope:** `MCL-STUB-18` lifted: a random monster revealed mid-view drawn as what it became (the
-  user saw "MON 3" placeholders on every monster walked toward): the painter's monster shapes and
-  an overlay of the reveal's `became` laid over the map's objects (the draw, the mouse-over's
-  class), as `Owners` is. Its other blocker, the walk's error from the shell (a key or a click
-  just after a walk's click), was found and fixed at T8's checkpoint (the log).
-- **Not here:** the walk's stop and the step-by-step reveal (MCL-Q87, MCL-Q39: the adventure and
-  server lanes'; `MCL-STUB-24` meanwhile).
-- **Acceptance:** a walk toward a random monster on Judgement Day shows its creature under Xvfb;
-  `check.sh`; a kit for the user.
-- **Depends on:** T8's checkpoint. **Status:** queued.
+  hand test's findings cut into T9a to T9c by the user; the review list read (the log). T9a
+  **done** 2026-12-02 (the log's "M5 T9a", design §5.41: `MCL-STUB-18` lifted). **Next:** T9b,
+  T9c; M5 archived after T9 and a second hand test of its fixes (one kit after T9c, the user).
 
 ### E24 M5 T9b — the hand-over, the sounds and the review's changes (the user's group B)
 
@@ -72,7 +61,7 @@ since T7b). T8 kept whole by the user (2026-12-01): its reviewers and fixes done
   `movable`). From the review list (the user, 2026-12-02): `MCL-STUB-19` lifted (a defending
   human's level-up after a two humans' battle asked of that human); Auto Combat's fallback for a
   refused choice Defend, never a retreat or a surrender (the original has no such case).
-- **Depends on:** T9a. **Status:** queued.
+- **Depends on:** T9a (done 2026-12-02). **Status:** queued.
 
 ### E24 M5 T9c — the map's facts left (the user's group C)
 

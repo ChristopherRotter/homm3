@@ -6528,3 +6528,42 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   human), once through with a shot after each battle command (about 1 s more each): 16 views, 48 of
   48 checks exact, the replay and both records byte for byte the headless script's
   (0x4848a783813540f6). The day-8 battle's commands wait 17 s now (the runbook).
+
+### 5.41 A reveal's random objects (M5 T9a)
+
+Kept whole by the user at its start (2026-12-02), a monster's word for the mouse-over folded in;
+the kit waits for T9c (one kit for the second hand test). *Provisional* below unless the user
+decided it.
+
+- **What the view lacked:** a reveal mid-view (a walk's, an answer's) laid only the gone objects
+  and other players' flags over the map's (T8, §5.40). A random object it showed kept the map
+  file's placeholder ("MON 3") and its class for the mouse-over until the view's next start, and
+  a monster it showed no word (the hint without its count word): `MCL-STUB-18`, now lifted.
+- **The reveal's pictures:** `engine::sighted` makes of each object a reveal newly shows what a
+  start makes (§2.7, `became`: a random monster the last template of class 54 with its creature
+  by the original's number, a random resource its pile; a random artifact or dwelling still its
+  random template, `MCL-STUB-1`), `Sighted::pictures`, and of a monster its word
+  (`Sighted::words`: the first count of the view's size word, as the start's `[hover]` words).
+  `engine::played` takes the game's templates for it (`Objects.txt`, as `start` does).
+- **What a reveal newly shows is its own objects** (`GameReveal`'s: the objects the viewer newly
+  sees, `GameObservation::reveal`), not those on the tiles it explored: the engine shows the
+  fringe's objects too (ADV-FOG-005 under ADV-QUIRK-1, the faithful profile), as the original
+  draws them at the shroud's edge. Found under Xvfb: Blue's day-3 walk to the Ogre Fort shows
+  Judgement Day's Royal Griffins at (21, 21) on the fringe (their tile unexplored, (22, 21) and
+  (21, 22) explored); the first build, which took only the objects whose tiles the reveal
+  explored, left the file's red placeholder at the shroud's edge, and the next view's start drew
+  the creature. Each object is paired with the file's as a start pairs them (`find`); one it does
+  not pair gives nothing. The owners come from the reveal's objects too (a fringe object's flag);
+  the gone ones stay the newly explored objects the view does not show (on the fringe the
+  strict-fixed profile shows a monster only, so an object missing there tells nothing).
+- **Laid over the map's** from the reveal's draw (the walk's first step, the answer's), as the
+  gone ones: the timeline's `Draw::pictures` (`Pictures`, kept as `Owners` is: each object's index
+  with what it became), the mouse-over's tiles' class and subclass (`Hover::became`; the classes
+  it becomes, 54 and 79, the game loads as they are) and word (`Hover::word`, `Facts::words` too).
+  The painter (`Painter::became`) puts each picture in its live object (`Drawn`), loads a new
+  DEF's shape (`files::load_shape`) and decodes it into the batch, and builds each level's index
+  again (TRAPS: "A level's index holds for the objects it was built for"); a draw with fewer
+  pictures (a dissolve's draw before) puts the others back to the live part's at 0.
+- **Not here:** the walk's reveal step by step and its stop (MCL-Q87, MCL-Q39, `MCL-STUB-24`); a
+  random artifact's or dwelling's picture (`MCL-STUB-1`); a fringe object's other facts for the
+  mouse-over (its armies and visits, as a start's).
