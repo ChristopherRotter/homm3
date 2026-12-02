@@ -5108,8 +5108,8 @@ their answers are M4's (§5.4, §5.5, §5.14), the engine's rules the engine's.
   selected hero on an object's entrance (M3's `Unplayable::Visit`) asks the host, which plays the
   engine's `Revisit` (ADV-TEL-008) and gives the find its visit tells, or none where the engine
   refused it or it tells nothing (nothing happens). The record reader takes a `Revisit` as a
-  visit on the hero's tile keyed past the walks (`engine::REVISIT` plus the walks before it), so
-  no walk's end tells its find (a visit from beside right after it ends on the same tile); a
+  visit on the hero's tile keyed past the walks (`engine::REVISIT` plus the walks before it; since
+  T8, §5.40, F3, the revisits before it), so no walk's end tells its find (a visit from beside right after it ends on the same tile); a
   stand counts the revisits taken, so the next Space asks again. A visited Learning Stone's
   revisit tells nothing: the engine emits no event for it, as for a walk's (`SRV-STUB-4`,
   MCL-Q59).
@@ -6280,7 +6280,8 @@ unless the user decided it.
     before its choice opens, and play took the object only from the answer's events. **Fixed:**
     the visit's own events too (`paint::as_recorded`).
   - The Idols of Fortune and the Mercenary Camp tell nothing (no box; the Camp's Attack on the
-    panel only at the next view; the hint "not visited"): **`MCL-STUB-17`**.
+    panel only at the next view; the hint "not visited"): **`MCL-STUB-17`** (narrowed at T8 to the
+    boxes, §5.40: the panels follow the engine at once).
   - Tiles a walk reveals show the map file's objects until the next view: a random monster as
     its placeholder ("MON 3"), the Griffins Blue beat on day 4 still in Red's day-6 view; the
     engine's reveal names the objects: **`MCL-STUB-18`** (narrowed at T8 to the random objects'
@@ -6381,3 +6382,40 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   `a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s`,
   `the_mouse_over_finds_the_map_s_heroes_where_the_loop_has_them`,
   `a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s`.
+- **F3, R3-1:** a decision the view placed on no question stalled the game (the walk and End
+  Turn refused, End Turn's refusal ending play): `visits::opened` matched each offer and choice
+  on its object's class, and a School of War (107, the pack's gift of Attack or Defense) or a
+  monster's offer on a tile whose class the view keeps from the file asked nothing. It chooses by
+  the decision's kind first where that names the question whatever the class (a primary skill's
+  choice the Arena's without leaving, else a School's, of War where Attack comes first: ADVEVENT
+  158, its pictures Attack and Defense, `Ask::School`'s `war`; a monster's offers a monster's,
+  placed on the monster's own tile before the walk's last tile's entrance), and every offer or
+  choice left is a visit's notice (`Notice::Visit`, `map.stub.visit`) whose OK is the engine's
+  default (`notice::closing`: `h3_game::default_answer`'s); the window answers a question shown
+  as a notice so (`paint::asked_at`). A rejected End Turn is a line in play's report, the view
+  going on (`Ended::Refused`, `Hosted::ends`: not asked again). The record player tells a School
+  of War's answer as a School of Magic's. Tests
+  `every_offer_and_choice_is_asked_or_noticed_on_any_object`,
+  `a_school_of_war_is_asked_and_left_through_the_seat`,
+  `an_end_turn_the_game_rejects_is_a_refusal_and_the_view_goes_on`,
+  `a_live_end_turn_the_engine_refuses_changes_nothing`,
+  `a_visit_placed_on_its_monster_or_its_entrance`. Left (a stub proposed): an event's reward
+  after its guards' battle that opens an army dialog (creatures with no room) is asked nowhere,
+  the decision open (the End Turn now refused, not fatal).
+- **F3, R3-2:** two Space revisits with no walk between shared one key (`REVISIT` plus the walks
+  before it), so the second's answer was laid out from the first's visit (its reply, gain and
+  level-ups). Each revisit is keyed by the revisits before it, in the record and in the window.
+  Test `a_record_s_revisit_is_a_visit_past_the_walks` (two revisits, the second answered).
+- **F3, R3-3, R3-7:** another player's guarded mine asked the neutral one's question (ADVEVENT 84
+  for 187): the owner came from the cursor's tile, which names none for a mine. It is the
+  object's (`Hover::owner`), in play and in the record player. Tests
+  `the_mouse_over_follows_the_view_s_changes`, `a_question_asked_on_its_object_and_its_owner`.
+- **F3, R3-5 (`MCL-STUB-17` narrowed):** live, a visit whose box is not built (a Mercenary Camp's,
+  an Idol of Fortune's) gives the panels what its events give at once (`Told::Levels` with no
+  level), no longer at the next view; the boxes stay `MCL-STUB-17`'s. The mouse-over's visited
+  marks stay the view's start's for every find (not this stub's). Test
+  `a_live_visit_asks_the_question_of_the_decision_held_open`.
+- **F3, R3-6, R3-8:** play's live answer helpers take the mouse-over's tiles as a function
+  (`asked_on`, `placed`, `as_recorded`, `taken_by`), each pinned by a unit test (T7b's chest
+  taken by the walk's own removal among them: `an_answer_s_facts_are_the_record_s`); a monster's
+  price for gold is its gold's alone, saturating.
