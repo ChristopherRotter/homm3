@@ -28,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   saves to be reworked later to be independent of the engine's version); the shell's recipes
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open
-  pull request: M5 T1b's **#PRNUM** (`client/e27-m5-t1b`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  pull request: M5 T1b's **#1307** (`client/e27-m5-t1b`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -64,7 +64,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-02, E27 M5 T1b (done; `client/e27-m5-t1b`, #PRNUM, `cross-lane`).** The PC's 64 files
+- **2026-12-02, E27 M5 T1b (done; `client/e27-m5-t1b`, #1307, `cross-lane`).** The PC's 64 files
   staged first (sums checked) before it went offline. Decision 86 (the user: `h3-map-view` too,
   T1b whole). Built the timeline's hook (`Hosted::dialogs`, `Loop::dialog_asked`), play's trait
   and run (`h3_map_client::dialogs`, `play::play`'s `dialogs`, `HotSeat::saved`), the shell's
