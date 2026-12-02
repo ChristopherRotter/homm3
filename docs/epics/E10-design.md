@@ -598,9 +598,11 @@ reads its owner. Every placed hero has an owner, so the loss's "unowned hero kep
   from the build (*agent's call*; T10a compares E27's scenario information, §21).
 - The latches are not shown: the original shows nothing until its check.
 
-*As built (T10a2a, decision 44):* the state's `conditions: Conditions` (the settled `victory`,
-`loss`, and the latches `victory_met`, `loss_met`, unset until T10b1), hashed after the fixtures'
-switch (game state hash **v44**: the victory's tag, goal code and fields, its two flags; the
+*As built (T10a2a, decision 44):* the state's `Conditions` (the settled `victory`, `loss`, and
+the latches `victory_met`, `loss_met`, unset until T10b1) in the state's `Calendar` block (`None`
+on a map without events and with the standard victory and loss; a latch's write copies the block:
+a field of their own cost the XL fork workloads 19 to 22 Ir a fork, over the gate), hashed after
+the fixtures' switch (game state hash **v44**: the victory's tag, goal code and fields, its two flags; the
 loss's tag and code; each latch as an option); `GameState::victory`, `loss` public. The view and
 its wire are T10a2b's (decision 44).
 

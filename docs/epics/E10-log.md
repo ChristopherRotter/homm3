@@ -845,6 +845,13 @@ the server lane's `h3-server/src/tests/record.rs` literals (the user's consent).
   `game_state_hash_version` moved; `h3-server`'s `tests/record.rs` literals (`cross-lane`).
   `h3-server`'s record tests, `h3-protocol`'s fold and session tests and `h3-cli`'s adventure
   replays pass. The server lane's inbox told.
+- **The speed gate:** the first scoped verify failed bench-check on the five XL fork workloads
+  (+2.02 % to +2.27 %; `master` itself +1.70 %, T10a1's and earlier creep). Against a `master`
+  worktree on `fork-xl-144` (callgrind per function): the conditions inline cost 22 Ir a fork (the
+  env's `fork` +10, `memcpy` +12: a bigger state), as an `Option<Arc>` of their own 19 (`fork`
+  +16, the drop +3); inside the existing `Calendar` block (static facts, `None` on a map without
+  events, E09 T18c's precedent) 0: `fork-xl-144` equal to `master`'s 389 600 024. Kept there, no
+  baseline re-set; the hash encoding unchanged (the replays as rehashed). The trap in `TRAPS.md`.
 - **Found, not this task's:** `h3-map`'s `a_viewer_learns_nothing_it_cannot_see` failed on a random
   case (other guild slots under another seed) that fails the same on `master`'s code: the case
   left uncommitted, the lane's inbox has it.
