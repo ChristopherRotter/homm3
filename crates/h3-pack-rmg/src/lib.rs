@@ -23,7 +23,7 @@ use h3_rmg::{
     GeneratorTables, GuardTables, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
     ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
     ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
-    RockPicture, Strength, Template, Zone, ZoneKind,
+    RockPicture, Strength, Template, WriterTexts, Zone, ZoneKind,
 };
 use serde::Deserialize;
 
@@ -217,6 +217,7 @@ struct GeneratorDto {
     object_not_entered: String,
     object_from_above: String,
     object_removable: String,
+    object_decoration: String,
     object_class_groups: Vec<(u8, u8)>,
     guard_threshold_low: [i32; GUARD_STRENGTHS],
     guard_threshold_high: [i32; GUARD_STRENGTHS],
@@ -230,6 +231,15 @@ struct GeneratorDto {
     dwelling_subtypes: [i32; 2],
     prison_heroes: [i32; 2],
     dwelling_creatures: Vec<i32>,
+    map_name: String,
+    description: String,
+    description_versions: [String; 3],
+    description_separator: String,
+    description_human: String,
+    description_town_choice: String,
+    colour_names: Vec<String>,
+    town_names: Vec<String>,
+    water_names: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -335,9 +345,9 @@ fn pictures(g: &GeneratorDto) -> Result<(Vec<PictureSet>, Vec<RockPicture>), Rmg
     Ok((sets, expand(&runs, "generator.rock_pictures")?))
 }
 
-/// The object settings by class (E14 T4b): three strings of one mark per class, [`OBJECT_TYPES`]
-/// each, and the classes whose group is not their own as pairs of class and group, in order (a
-/// class given twice keeps its last).
+/// The object settings by class (E14 T4b): four strings of one mark per class (the decoration
+/// flag's since E14 T7c1), [`OBJECT_TYPES`] each, and the classes whose group is not their own as
+/// pairs of class and group, in order (a class given twice keeps its last).
 fn object_settings(g: &GeneratorDto) -> Result<Vec<ObjectSettings>, RmgPackError> {
     let per_class = |text: &str, what: &str| {
         let marks = flags(text, what)?;
@@ -353,14 +363,24 @@ fn object_settings(g: &GeneratorDto) -> Result<Vec<ObjectSettings>, RmgPackError
     let not_entered = per_class(&g.object_not_entered, "generator.object_not_entered")?;
     let from_above = per_class(&g.object_from_above, "generator.object_from_above")?;
     let removable = per_class(&g.object_removable, "generator.object_removable")?;
+    let decoration = per_class(&g.object_decoration, "generator.object_decoration")?;
     let mut out: Vec<ObjectSettings> = (0..=u8::MAX)
-        .zip(not_entered.iter().zip(&from_above).zip(&removable))
+        .zip(
+            not_entered
+                .iter()
+                .zip(&from_above)
+                .zip(&removable)
+                .zip(&decoration),
+        )
         .map(
-            |(class_group, ((&not_entered, &from_above), &removable))| ObjectSettings {
-                not_entered,
-                from_above,
-                removable,
-                class_group,
+            |(class_group, (((&not_entered, &from_above), &removable), &decoration))| {
+                ObjectSettings {
+                    not_entered,
+                    from_above,
+                    removable,
+                    decoration,
+                    class_group,
+                }
             },
         )
         .collect();
@@ -663,6 +683,17 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
                     dwelling_subtypes: g.dwelling_subtypes,
                     prison_heroes: g.prison_heroes,
                     dwelling_creatures: g.dwelling_creatures,
+                },
+                texts: WriterTexts {
+                    map_name: g.map_name,
+                    description: g.description,
+                    versions: g.description_versions,
+                    separator: g.description_separator,
+                    human: g.description_human,
+                    town_choice: g.description_town_choice,
+                    colours: g.colour_names,
+                    towns: g.town_names,
+                    waters: g.water_names,
                 },
             })
         })

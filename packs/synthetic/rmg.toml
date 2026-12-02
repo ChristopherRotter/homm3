@@ -101,11 +101,12 @@ picture_sets = [
 ]
 rock_pictures = [[0, 0, 0, 2], [8, 0, 0, 1], [8, 0, 1, 1], [8, 1, 0, 1], [8, 1, 1, 1], [9, 0, 0, 1], [9, 0, 1, 1], [9, 1, 0, 1], [9, 1, 1, 1], [10, 0, 0, 1], [10, 0, 1, 1], [10, 1, 0, 1], [10, 1, 1, 1], [11, 0, 0, 1], [11, 0, 1, 1], [11, 1, 0, 1], [11, 1, 1, 1], [12, 0, 0, 1], [12, 0, 1, 1], [12, 1, 0, 1], [12, 1, 1, 1], [13, 0, 0, 1], [13, 0, 1, 1], [13, 1, 0, 1], [13, 1, 1, 1]]
 # The object settings by class (invented; the original's in packs/sod/rmg.toml, E14 T4b): the
-# mines' class 53 not entered and entered from above, class 5 removable, class 136's templates
-# filed among class 135.
+# mines' class 53 not entered and entered from above, class 5 removable, the original's
+# decorations 114 to 161 and 165 to 211 (E14 T7c1), class 136's templates filed among class 135.
 object_not_entered = "0000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 object_from_above = "0000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 object_removable = "0000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+object_decoration = "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111111100000000000000000000"
 object_class_groups = [[136, 135]]
 # The connections' guard value tables by monster strength 0 to 5 (the original's, as in
 # packs/sod/rmg.toml; E14 T4d2).
@@ -133,3 +134,13 @@ reward_creatures = [3, 4]
 dwelling_subtypes = [1, 2]
 prison_heroes = [3, 4]
 dwelling_creatures = [0, 2]
+# The writer's texts (invented; the original's in packs/sod/rmg.toml, E14 T7c1).
+map_name = "Synthetic Map"
+description = "Made by the synthetic generator: %s, seed %i, side %i, levels %i, players %i, computers %i, water %s, monsters %i"
+description_versions = [" (base)", " (first)", " (second)"]
+description_separator = "; "
+description_human = " plays"
+description_town_choice = " picks "
+colour_names = ["one", "two", "three", "four", "five", "six", "seven", "eight"]
+town_names = ["keep", "grove", "spire", "pit", "crypt", "warren", "camp", "mire", "nexus"]
+water_names = ["dry", "wet", "isles"]
