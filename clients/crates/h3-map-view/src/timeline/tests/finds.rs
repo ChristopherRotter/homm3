@@ -9,7 +9,7 @@ use h3_ui::message::{OK, Style, TEXT};
 use super::turns::{laid, started};
 
 /// E24 M4 T2a2's finds: their situations, timelines and kept live parts.
-const FINDING: [(&str, &str, &str, &str); 7] = [
+const FINDING: [(&str, &str, &str, &str); 9] = [
     (
         "find-windmill",
         include_str!("../../../../../map/situations/seq-find-windmill.toml"),
@@ -33,6 +33,20 @@ const FINDING: [(&str, &str, &str, &str); 7] = [
         include_str!("../../../../../map/situations/seq-find-temple.toml"),
         include_str!("../../../../../map/timelines/find-temple.txt"),
         include_str!("../../../../../map/timelines/find-temple-live.toml"),
+    ),
+    // E24 M5 T9c2: the visit's end's slot and buttons, the points the recording's at the box's
+    // close (the Oasis' 2 400; the Swan Pond's 0: Move Hero and Next Hero off).
+    (
+        "find-swan-pond",
+        include_str!("../../../../../map/situations/seq-find-swan-pond.toml"),
+        include_str!("../../../../../map/timelines/find-swan-pond.txt"),
+        include_str!("../../../../../map/timelines/find-swan-pond-live.toml"),
+    ),
+    (
+        "find-oasis",
+        include_str!("../../../../../map/situations/seq-find-oasis.toml"),
+        include_str!("../../../../../map/timelines/find-oasis.txt"),
+        include_str!("../../../../../map/timelines/find-oasis-live.toml"),
     ),
     (
         "find-witch-hut",

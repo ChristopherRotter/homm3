@@ -11,9 +11,11 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T69** (queued; `cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover
-(TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection; the
-bench), the Necromancy's towns part (TWN-NEC-001).
+**E09 T69b** (queued; `cross-lane`; T69a done, decision 264): the Cover of Darkness
+(TWN-COV-001, design §129: the fog's hide, `TilesHidden`, the re-reveal with the heroes' scouting
+radius, the protocol's fold and the server's projection of a lost tile, the bench of the daily
+hide). Large: confirm its cut with the user at the start (a seam: the engine's hide and re-reveal
+with the event mapped, then the server's projection, if the fold gate allows it).
 
 **E09 T70** (queued; `cross-lane`): `TownCommand::Upgrade` (TWN-UPG-001, `TWN-QUIRK-26`,
 `TWN-STUB-23`): the command, the listing, the env's 14 entries (v27), the wire, the word.

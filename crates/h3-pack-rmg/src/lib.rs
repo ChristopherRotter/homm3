@@ -717,6 +717,19 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
 /// [`RmgPackError::Core`] if a core pack does not parse or the core does not compile, the parse
 /// errors of [`parse_rmg`], [`RmgPackError::Compile`] if the rmg packs do not compile.
 pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<RmgRuleset, RmgPackError> {
+    compile_with_core(packs, profile).map(|(_, part)| part)
+}
+
+/// [`compile`] with the core ruleset the part is compiled on: the generator's and the writer's
+/// core (`h3_rmg::generate`, `h3_map::generated::write`; E14 T7d2, `h3 rmg generate`).
+///
+/// # Errors
+///
+/// As [`compile`].
+pub fn compile_with_core(
+    packs: &[(&str, &str)],
+    profile: &str,
+) -> Result<(Ruleset, RmgRuleset), RmgPackError> {
     let core_packs = packs
         .iter()
         .map(|(core, _)| h3_pack::parse_pack(core))
@@ -727,7 +740,8 @@ pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<RmgRuleset, RmgP
         .map(|(core, (_, text))| parse_rmg(&core.manifest, text))
         .collect::<Result<Vec<_>, _>>()?;
     let core = Ruleset::compile(&core_packs, profile).map_err(PackError::from)?;
-    Ok(RmgRuleset::compile(&core, &rmg)?)
+    let part = RmgRuleset::compile(&core, &rmg)?;
+    Ok((core, part))
 }
 
 #[cfg(test)]

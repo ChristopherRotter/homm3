@@ -53,6 +53,21 @@ resumes (the epic file); its tasks are cut then.
   goal 5 names, which `h3-battle-ai`'s retreat reads (ADV-STUB-9's other facts stay yours, E31).
   `h3-sim` and `h3-ffi` build as they were.
 
+- 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
+  E09 decisions 264, 265; **in your paths, for your review; a re-baseline to know of**): (1)
+  `h3_heroes::necromancy` takes the towns' part (TWN-NEC-001: each Necromancy Amplifier's 1 000
+  and Soul Prison's 2 000 bp ever built in the hero's owner's towns, town by town in `TownId`
+  order, added one by one in single precision after the artifacts, only with the skill); your
+  `computer/fight.rs` (the fight's raising) and `computer/artifacts.rs` (`room`, the artifacts'
+  Necromancy room: the original's `hero_necromancy_power` adds the towns for every caller, the
+  user's decision 265) pass `crate::town::necromancy::points(state, rules, Some(owner))`. (2)
+  The Lookout Tower's build now reveals its 20 for the owner (TWN-SGT-001, told as the capture's
+  `TilesRevealed`): on `e09-towns-36.h3m` the computer's games change (9 125 commands for 7 588,
+  1 406 answers for 914; without the build's reveal they are `master`'s), so
+  `computer-turns-towns-36` is re-baselined at 25 361 379 803 Ir (+19.0 % on `master`'s
+  21 307 277 448, same shape: `Planner::destination` 18.12 G to 21.89 G; the new code 1.7 M Ir;
+  the release run about 2.2 s). Nothing to do unless your next trace or census reads these games.
+
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
   **informational, nothing to build**): the game now ends by the scenario's conditions
   (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a

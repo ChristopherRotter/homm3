@@ -275,6 +275,7 @@ paths = [
     "crates/h3-rmg/",
     "crates/h3-pack-rmg/",
     "crates/h3-map/src/generated*",
+    "crates/h3-cli/src/rmg/",
     "packs/ab/rmg.toml",
     "packs/sod/rmg.toml",
     "packs/synthetic/rmg.toml",

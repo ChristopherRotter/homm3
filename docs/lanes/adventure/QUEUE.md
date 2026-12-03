@@ -31,6 +31,22 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
+  E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
+  gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy
+  building's basis points of the hero's owner's towns, TWN-NEC-001), added after the artifacts and
+  before the cap, one by one under Q-0005, only when a secondary skill gives the hero a share
+  (`raises_by_skill`); HER-NEC-001's summary amended; `state/battle.rs`' battle's end passes the
+  winner's owner's (`town::necromancy::points`). (2) `AdventureState::reveal_town` (the town lane's
+  `h3-adventure` `town/reveal.rs`): the capture's reveal and its `TilesRevealed` shared with
+  `capture_town` (`reveal_around`), and called by `build_told` after a build of a building with a
+  `reveal` role (TWN-SGT-001, the Lookout Tower); a test beside the capture's in
+  `state/tests/towns.rs`. (3) The goldens `builds-s262-d14`, `builds-s271-d14` and
+  `builds-s290-d14` re-recorded (their checkpoints and final hashes only; no version moved). (4)
+  `h3-map`'s `check_timed` (`tests/play.rs`) leaves a town event's build's `TilesRevealed` out of
+  its exact list and checks it told to the builder alone (`the_plans_use_the_towns_services` met
+  an event's Lookout).
+
 - 2026-12-03 (the map client lane, E24 M5 T9c1, `map-client/e24-m5-t9c1`; **MCL-Q42 widened, for
   your planning**): the client now shows the Mercenary Camp's, the Marletto Tower's, the Garden of
   Revelation's and the Library of Enlightenment's boxes from their gains; their visited boxes

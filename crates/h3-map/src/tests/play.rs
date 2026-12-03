@@ -8565,8 +8565,9 @@ fn town_id(place: usize) -> TownId {
 /// of the town as the turn starts (with the Shipyard's water, TWN-SET-011) and that does not
 /// stand by its turn (an earlier building or event brought it), a `TownBuilt` with the event's
 /// place, in index order; its creatures no event (TWN-EVT-004). The views a build tells after its
-/// `TownBuilt` are the told-views property's (`view.rs`), left out of the comparison. Since E09
-/// T48a each build is followed by the town's heroes learning its guild's spells (TWN-GLD-005):
+/// `TownBuilt` are the told-views property's (`view.rs`), left out of the comparison, and so
+/// (E09 T69a) is a `reveal` building's `TilesRevealed`, checked as told to the builder alone. Since
+/// E09 T48a each build is followed by the town's heroes learning its guild's spells (TWN-GLD-005):
 /// its visitor's, then its garrison hero's `HeroChanged`s, as `h3_towns::teaches` gives them of
 /// the town as built so far and the hero's spells as learned so far in the command.
 fn check_timed(
@@ -8773,6 +8774,23 @@ fn check_timed(
     // `master`'s met by the service towns, whose custom sets stand no Tavern); the turn's
     // points restored, told last (SRV-Q26 (b)), and since E08 T115a the bonuses' and marks':
     // `check_told` reads them all.
+    // E09 T69a: a town event's build of a `reveal` building reveals for the town's owner
+    // (TWN-SGT-001, the Lookout Tower), told right after its `TownBuilt` to that player alone; the
+    // tiles are the explored grids' (the views' oracles), left out of the comparison.
+    let mut builder = None;
+    for e in &events[turn..] {
+        match *e {
+            GameEvent::TownBuilt { player, .. } => builder = Some(player),
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::TilesRevealed { .. },
+                seen_by,
+            }) => prop_assert!(
+                builder.is_some_and(|p| seen_by == Viewers::NONE.with(p)),
+                "{e:?}"
+            ),
+            _ => {}
+        }
+    }
     let mut built = false;
     let told: Vec<GameEvent> = events[turn..]
         .iter()
@@ -8781,6 +8799,14 @@ fn check_timed(
                 e,
                 GameEvent::TownBuilt { .. } | GameEvent::TownEventFired { .. }
             );
+            let revealed = built
+                && matches!(
+                    e,
+                    GameEvent::Adventure(AdventureEvent {
+                        kind: AdventureEventKind::TilesRevealed { .. },
+                        ..
+                    })
+                );
             let moved = matches!(
                 e,
                 GameEvent::Adventure(AdventureEvent {
@@ -8807,6 +8833,7 @@ fn check_timed(
             !moved
                 && !days
                 && !levels
+                && !revealed
                 && !(built
                     && matches!(
                         e,

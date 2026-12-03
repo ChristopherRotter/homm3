@@ -222,6 +222,11 @@ pub struct VisitSpec {
     /// ten gems; T2b1), which the load draws; none as drawn.
     #[serde(default)]
     pub price: Option<u8>,
+    /// A Fountain of Fortune's luck (class 30: its word's bits 13 to 16, signed; E24 M5 T9c2,
+    /// design §5.44), which the load draws (`setup_fountain_of_fortune` 0x4C1479: −1 to 3, never
+    /// 0) and each week again; none as drawn.
+    #[serde(default)]
+    pub fortune: Option<i8>,
 }
 
 /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b, design §4.12), the writer's mission
@@ -1411,11 +1416,12 @@ impl Situation {
             let fits = v.aggression.is_none_or(|a| (-16..=15).contains(&a))
                 && v.gold
                     .is_none_or(|g| g % 500 == 0 && (500..=7_500).contains(&g))
-                && v.price.is_none_or(|p| p <= 2);
+                && v.price.is_none_or(|p| p <= 2)
+                && v.fortune.is_none_or(|f| (-8..=7).contains(&f));
             if !fits {
                 return Err(format!(
-                    "the visits at {:?}: an aggression, a chest's gold or a Tree's price \
-                     its word cannot hold",
+                    "the visits at {:?}: an aggression, a chest's gold, a Tree's price or a \
+                     Fountain's luck its word cannot hold",
                     v.at
                 ));
             }

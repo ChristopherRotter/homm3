@@ -11,10 +11,10 @@ use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use super::view::Told;
 use super::{
-    Draws, boat, buildings, guild, hire, holds_capitol, lighthouse, market, portal, recruit, rows,
-    smith, transform, university,
+    Draws, boat, build, buildings, guild, hire, holds_capitol, lighthouse, market, portal, recruit,
+    rows, smith, transform, university,
 };
-use crate::command::{GameCommandError, GameEvent, Sink};
+use crate::command::{AdventureSink, GameCommandError, GameEvent, Sink};
 use crate::state::Moment;
 use crate::{GameRuleset, GameState};
 
@@ -115,7 +115,9 @@ pub(crate) fn command<S: Sink>(
 /// counted anew before it (TWN-LHT-001, E09 T68c, [`lighthouse::changed`]: a hero at sea takes
 /// them at its next maximum); then [`GameEvent::TownBuilt`] to `player`, then the scenario's town
 /// goals tested for `player` (E10 T10b1b, `cross-lane`: `town_build_effects` 0x5BF0C9 tests goal 3
-/// after every build, the Grail's build goal 4: [`Moment::Built`]), then each view the build
+/// after every build, the Grail's build goal 4: [`Moment::Built`]), then a building with a
+/// `reveal` role reveals around the town for `player`, told as the capture's reveal (TWN-SGT-001,
+/// E09 T69a: the Lookout Tower, 0x5BF0E3; [`build::build_reveal`]), then each view the build
 /// changed told to its viewer
 /// ([`Told`]: the town's by every player that sees it; for a town without a standing Tavern
 /// before, the owner's of every town, whose garrison levels a new Tavern raises, TWN-VEW-002);
@@ -128,7 +130,7 @@ pub(crate) fn command<S: Sink>(
 /// the store's town and its record's building; the treasury holds nothing a view shows, so a
 /// price paid before changes no view.
 // rule: TWN-BLD-005, TWN-VEW-004, TWN-GRO-007, TWN-GLD-005, TWN-GLD-009, TWN-STB-001
-// rule: TWN-ONC-001, TWN-LHT-001
+// rule: TWN-ONC-001, TWN-LHT-001, TWN-SGT-001
 pub(crate) fn build_told<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -165,6 +167,14 @@ pub(crate) fn build_told<S: Sink>(
     });
     // rule: GAM-VIC-007, GAM-VIC-008
     state.moment(rules, Moment::Built { town, building }, player);
+    // rule: TWN-SGT-001
+    let (adventure, towns) = state.adventure_and_towns();
+    let reveal = towns
+        .get(town)
+        .and_then(|t| build::build_reveal(t, building, rules));
+    if let Some(reveal) = reveal {
+        adventure.reveal_town(town, player, reveal, &mut AdventureSink(&mut *sink));
+    }
     told.tell(state, rules, sink);
     // rule: TWN-GLD-005
     guild::learn(state, rules, town, sink);

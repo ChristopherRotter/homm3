@@ -34,6 +34,9 @@ h3-pack-adventure.workspace = true
 h3-pack-towns.workspace = true
 # The files the tool reads and writes (packs, scenarios, maps, replays), moved there 2026-11-09.
 h3-files.workspace = true
+# The map generator's commands (rmg-owned src/rmg/, E14 T7d2).
+h3-rmg.workspace = true
+h3-pack-rmg.workspace = true
 serde.workspace = true
 toml.workspace = true
 

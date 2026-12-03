@@ -305,7 +305,7 @@ pub(super) fn captures(
 /// experience points (no hero's 500) grown by the hero's Learning (`gained_experience`, HER-EXP-001)
 /// times their value ([`experience_value`] of the hero's surviving army, truncated), with its
 /// Necromancy's creatures added to the survivors ([`necromancy_raises`], from the enemy's whole
-/// army), [`settle`]d against the value lost; with an enemy hero or a town, plus the enemy
+/// army; its share with its owner's towns' part since E09 T69a, TWN-NEC-001), [`settle`]d against the value lost; with an enemy hero or a town, plus the enemy
 /// army's value times [`blend`] of its owner (the town's, else the hero's; truncated). The
 /// 5 000 000 for the victory condition's or the loss condition's hero waits for the conditions
 /// (`AI-STUB-9`).
@@ -373,7 +373,9 @@ pub(super) fn fight(
     let next = next_level_experience(hero.details, rules.core());
     let gained = experience_value(value_of(rules, &survivors), next)
         .map_or(i32::MIN, |v| v.times(grown).ftol());
-    let raising = necromancy(hero.details, rules.core());
+    // rule: TWN-NEC-001
+    let towns = crate::town::necromancy::points(state, rules, Some(hero.on_map.owner));
+    let raising = necromancy(hero.details, rules.core(), towns);
     raise_into(rules, &mut survivors, raising, opponent.army);
     let value = settle(gained, value_of(rules, army), value_of(rules, &survivors));
     if opponent.hero.is_none() && opponent.town.is_none() {

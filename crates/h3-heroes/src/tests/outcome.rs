@@ -111,9 +111,9 @@ fn creature_id(r: &Ruleset, k: &str) -> CreatureTypeId {
 fn the_necromancy_share_adds_the_skill_and_the_artifacts() {
     let r = outcome_ruleset();
     let mut d = bare(&r);
-    let share = |d: &HeroDetails, r: &Ruleset| necromancy(d, r).map(|n| n.share.bp);
+    let share = |d: &HeroDetails, r: &Ruleset| necromancy(d, r, []).map(|n| n.share.bp);
     // Nothing without a source.
-    assert_eq!(necromancy(&d, &r), None);
+    assert_eq!(necromancy(&d, &r, []), None);
     // The skill's share by level.
     let skill_id = skill(&r, "t:first_aid");
     for (level, bp) in [(1, 1000), (2, 2000), (3, 3000)] {
@@ -130,7 +130,7 @@ fn the_necromancy_share_adds_the_skill_and_the_artifacts() {
     d.skills.clear();
     assert_eq!(share(&d, &r), Some(3000));
     d.worn = wearing(&r, &[art(&r, "t:band"), art(&r, "t:helm")]);
-    assert_eq!(necromancy(&d, &r), None);
+    assert_eq!(necromancy(&d, &r, []), None);
     // A specialist's skill share grows by 5 % of itself per level; the share is at most 100 %.
     let mut p = outcome_pack();
     p.heroes[0].specialty = vec![HeroEffectDef::SkillSpecialty {
@@ -154,7 +154,7 @@ fn with_quirk_q0005_the_share_is_the_originals_single_precision_sum() {
     d.skills = vec![(skill(&r, "t:first_aid"), 3)];
     d.worn = wearing(&r, &[art(&r, "t:circle")]);
     // 0.3 + 0.05 + 0.10 + 0.15 in single precision, each sum stored: f32(0.6) again.
-    let n = necromancy(&d, &r).unwrap();
+    let n = necromancy(&d, &r, []).unwrap();
     assert_eq!(n.share.bp, 6000);
     let bits = n.share.single.map_or_else(
         || X87::ratio(6000, 10_000, SINGLE_BITS).unwrap().to_f32_bits(),
@@ -163,7 +163,50 @@ fn with_quirk_q0005_the_share_is_the_originals_single_precision_sum() {
     assert_eq!(bits, 0x3f19_999a);
     // Without the quirk the share carries no single-precision value of its own.
     let r = outcome_ruleset();
-    assert_eq!(necromancy(&d, &r).unwrap().share, Rate::bp(6000));
+    assert_eq!(necromancy(&d, &r, []).unwrap().share, Rate::bp(6000));
+}
+
+// covers: TWN-NEC-001
+#[test]
+fn the_towns_part_adds_with_the_skill_only_before_the_cap() {
+    let r = outcome_ruleset();
+    let mut d = bare(&r);
+    let share = |d: &HeroDetails, towns: &[u16]| {
+        necromancy(d, &r, towns.iter().copied()).map(|n| n.share.bp)
+    };
+    let necro = skill(&r, "t:first_aid");
+    // With the skill each building's points add, town by town, after the artifacts.
+    d.skills = vec![(necro, 1)];
+    assert_eq!(share(&d, &[1000, 1000, 2000]), Some(5000));
+    d.worn = wearing(&r, &[art(&r, "t:band")]);
+    assert_eq!(share(&d, &[1000]), Some(2500));
+    // The cap holds over them.
+    d.skills = vec![(necro, 3)];
+    assert_eq!(share(&d, &[2000, 2000, 2000, 2000]), Some(10_000));
+    // Without the skill (another skill does not count) the towns add nothing: the combination's
+    // own 30 % alone (TD-36), nothing at all without it.
+    d.skills = vec![(skill(&r, "t:wisdom"), 3)];
+    d.worn = wearing(&r, &[art(&r, "t:circle")]);
+    assert_eq!(share(&d, &[1000, 2000]), Some(3000));
+    d.worn.fill(None);
+    assert_eq!(share(&d, &[1000, 2000]), None);
+}
+
+// covers: TWN-NEC-001
+#[test]
+fn with_quirk_q0005_the_towns_part_adds_in_their_order() {
+    let r = Ruleset::compile(&[outcome_pack()], "t:original").unwrap();
+    let mut d = bare(&r);
+    d.skills = vec![(skill(&r, "t:first_aid"), 3)];
+    let single = |towns: [u16; 3]| necromancy(&d, &r, towns).unwrap().share;
+    // 0.3 + 0.1 + 0.1 + 0.2 in single precision is f32(0.7); 0.3 + 0.1 + 0.2 + 0.1 a step above.
+    assert_eq!(single([1000, 1000, 2000]), Rate::bp(7000));
+    let above = single([1000, 2000, 1000]);
+    assert_eq!(above.bp, 7000);
+    assert_eq!(
+        above.single.map(core::num::NonZeroU32::get),
+        Some(0x3f33_3334)
+    );
 }
 
 // covers: HER-NEC-002
@@ -171,7 +214,7 @@ fn with_quirk_q0005_the_share_is_the_originals_single_precision_sum() {
 fn the_creature_raised_is_the_highest_priority_by_level() {
     let r = outcome_ruleset();
     let mut d = bare(&r);
-    let raised = |d: &HeroDetails, r: &Ruleset| necromancy(d, r).map(|n| n.creature);
+    let raised = |d: &HeroDetails, r: &Ruleset| necromancy(d, r, []).map(|n| n.creature);
     let necro = skill(&r, "t:first_aid");
     d.skills = vec![(necro, 1)];
     assert_eq!(raised(&d, &r), Some(creature_id(&r, "t:bones")));
@@ -195,7 +238,7 @@ fn the_creature_raised_is_the_highest_priority_by_level() {
     let r = compile(p).unwrap();
     d.worn.fill(None);
     d.skills = vec![(necro, 1)];
-    assert_eq!(necromancy(&d, &r), None);
+    assert_eq!(necromancy(&d, &r, []), None);
 }
 
 // covers: HER-NEC-002
@@ -231,13 +274,13 @@ fn equal_priorities_pick_the_lowest_artifact_then_the_lowest_creature() {
     d.worn = wearing(&r, &[art(&r, "t:hook"), art(&r, "t:eye")]);
     // Only artifacts at the top: the lowest artifact id, whatever the creatures' ids.
     assert_eq!(
-        necromancy(&d, &r).map(|n| n.creature),
+        necromancy(&d, &r, []).map(|n| n.creature),
         Some(creature_id(&r, "t:wraith"))
     );
     // With the skill among them: the lowest creature id.
     let r = pack_with(true);
     assert_eq!(
-        necromancy(&d, &r).map(|n| n.creature),
+        necromancy(&d, &r, []).map(|n| n.creature),
         Some(creature_id(&r, "t:ghoul"))
     );
 }

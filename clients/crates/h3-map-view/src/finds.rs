@@ -136,8 +136,9 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// T2d1) `mine-event`'s, a mine's box (MINEEVNT's records); since E24 M4 T5b2 a mine's guards
 /// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99); since E24 M5 T6e2
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
-/// quest's count are `crate::hover::contents`' keys).
-pub const KEYS: [&str; 62] = [
+/// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
+/// movement objects' ([`BONUSES`], the Fountain of Fortune's).
+pub const KEYS: [&str; 80] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -160,6 +161,24 @@ pub const KEYS: [&str; 62] = [
     "map.find.library-refused",
     "map.find.idol",
     "map.find.idol-visited",
+    "map.find.buoy",
+    "map.find.buoy-visited",
+    "map.find.swan-pond",
+    "map.find.swan-pond-visited",
+    "map.find.faerie-ring",
+    "map.find.faerie-ring-visited",
+    "map.find.fortune",
+    "map.find.fortune-visited",
+    "map.find.youth",
+    "map.find.youth-visited",
+    "map.find.mermaids",
+    "map.find.mermaids-visited",
+    "map.find.oasis",
+    "map.find.oasis-visited",
+    "map.find.rally-flag",
+    "map.find.rally-flag-visited",
+    "map.find.watering-hole",
+    "map.find.watering-hole-visited",
     "map.find.temple",
     "map.find.temple-visited",
     "map.find.witch-hut",
@@ -220,7 +239,9 @@ const SPELL_POINTS: u32 = 35;
 const GOLD: u32 = 36;
 /// Good luck, the Idol of Fortune's (type 11).
 const GOOD_LUCK: u32 = 11;
-/// Good morale, the Temple's (type 14).
+/// Bad luck, a Fountain of Fortune's at a value below 1 (type 13, E24 M5 T9c2).
+const BAD_LUCK: u32 = 13;
+/// Good morale, the Temple's (type 14; twice on the week's seventh day, E24 M5 T9c2).
 const GOOD_MORALE: u32 = 14;
 /// Attack, the first primary skill's picture (type 31; Defense 32, Spell Power 33, Knowledge 34).
 const ATTACK: u32 = 31;
@@ -422,10 +443,34 @@ pub enum Find {
         /// It gives morale.
         morale: bool,
     },
-    /// A Temple (96), visited by the hero or not.
+    /// A Temple (96), visited by the hero or not; on the week's seventh day ([`Find::on_day`]: its
+    /// morale +2, two morale pictures, `visit_temple` 0x4A626A; E24 M5 T9c2) or another.
     Temple {
         /// Visited.
         visited: bool,
+        /// The week's seventh day.
+        seventh: bool,
+    },
+    /// A luck, morale or movement object of `class` ([`BONUSES`]: the Buoy, the Swan Pond, the
+    /// Faerie Ring, the Fountain of Youth, the Mermaids, the Oasis, the Rally Flag, the Watering
+    /// Hole; E24 M5 T9c2, design §5.44: `visit_object`'s cases 11, 14, 28 and 52 inline,
+    /// `visit_fountain_of_youth` 0x4A25F0, `visit_oasis` 0x4A3CA0, `visit_rally_flag` 0x4A44C0,
+    /// `visit_watering_hole` 0x4A7EA0), visited (its mark held) or not.
+    Bonus {
+        /// The class.
+        class: u32,
+        /// Visited.
+        visited: bool,
+    },
+    /// A Fountain of Fortune (30, E24 M5 T9c2: `visit_fountain_of_fortune` 0x4A2480): visited (one
+    /// of its four marks held), else the luck it gives (its entrance word's bits 13 to 16, signed:
+    /// the load's draw and each week's), its picture the good luck's above 0, else the bad
+    /// luck's (0x4A24CF).
+    Fortune {
+        /// Visited.
+        visited: bool,
+        /// The luck.
+        luck: i8,
     },
     /// A Witch Hut (113): its skill (`visit_witch_hut` 0x4A8080: the word's bits 13 to 19,
     /// signed; none for −1), whether the hero has it (ADVEVENT 172, 0x4A814F) and whether it has
@@ -544,10 +589,69 @@ pub struct Told {
 /// The classes a find told is (an artifact, a Magic Well, a Star Axis, a resource pile, a
 /// Shrine's three, a sign, the Temple, the Learning Stone, a Windmill, a Witch Hut; since E24 M5
 /// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
-/// Enlightenment and the Mercenary Camp).
-pub const CLASSES: [u32; 17] = [
-    5, 23, 32, 38, 41, 49, 51, 61, 79, 88, 89, 90, 91, 96, 100, 112, 113,
+/// Enlightenment and the Mercenary Camp; since T9c2 the luck, morale and movement objects,
+/// [`BONUSES`] and the Fountain of Fortune).
+pub const CLASSES: [u32; 26] = [
+    5, 11, 14, 23, 28, 30, 31, 32, 38, 41, 49, 51, 52, 56, 61, 64, 79, 88, 89, 90, 91, 96, 100,
+    110, 112, 113,
 ];
+
+/// A luck, morale or movement object's box ([`Find::Bonus`], E24 M5 T9c2, design §5.44): its
+/// class, its box's key and its visited box's (ADVEVENT's), and the morale and luck its visit
+/// gives (the handlers' adds: the panels' [`Gain`]; its points the timeline's). The box shows
+/// the morale's picture (14) when it gives morale, then the luck's (11) when it gives luck (the
+/// Rally Flag's two: 0x4A452C), each subtype 0; the visited box none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BonusObject {
+    /// The class.
+    pub class: u32,
+    /// The box's key.
+    pub key: &'static str,
+    /// The visited box's key.
+    pub visited: &'static str,
+    /// The morale it gives.
+    pub morale: i8,
+    /// The luck it gives.
+    pub luck: i8,
+}
+
+/// The luck, morale and movement objects ([`Find::Bonus`], E24 M5 T9c2), by class: the Buoy
+/// (ADVEVENT 21, 22), the Swan Pond (29, 30: luck +2, the points left 0), the Faerie Ring (49,
+/// 50), the Fountain of Youth (57, 58: +400 points), the Mermaids (83, 82), the Oasis (95, 94:
+/// +800 points), the Rally Flag (111, 110: +400 points), the Watering Hole (166, 167: +400
+/// points), each `(class, box, visited box, morale, luck)` ([`BonusObject`]). The Fountain of
+/// Fortune is [`Find::Fortune`]; the Temple and the Idol their own.
+pub const BONUSES: [(u32, &str, &str, i8, i8); 8] = [
+    (11, "map.find.buoy", "map.find.buoy-visited", 1, 0),
+    (14, "map.find.swan-pond", "map.find.swan-pond-visited", 0, 2),
+    (
+        28,
+        "map.find.faerie-ring",
+        "map.find.faerie-ring-visited",
+        0,
+        1,
+    ),
+    (31, "map.find.youth", "map.find.youth-visited", 1, 0),
+    (52, "map.find.mermaids", "map.find.mermaids-visited", 0, 1),
+    (56, "map.find.oasis", "map.find.oasis-visited", 1, 0),
+    (
+        64,
+        "map.find.rally-flag",
+        "map.find.rally-flag-visited",
+        1,
+        1,
+    ),
+    (
+        110,
+        "map.find.watering-hole",
+        "map.find.watering-hole-visited",
+        1,
+        0,
+    ),
+];
+
+/// The Fountain of Fortune's class (30, E24 M5 T9c2).
+const FORTUNE: u32 = 30;
 
 /// The primary-skill objects' classes by their skill (E24 M5 T9c1, [`Find::Primary`]): the
 /// Mercenary Camp (51), the Marletto Tower (23), the Star Axis (61), the Garden of Revelation
@@ -607,7 +711,8 @@ impl Find {
     /// another class, or a word the find needs and the facts do not give. A Well's hero is below
     /// its maximum ([`Find::full`] says otherwise); since E24 M5 T9c1 an Idol of Fortune's day the
     /// week's first ([`Find::on_day`] says otherwise) and the Library's hero admitted
-    /// ([`Find::standing`] says otherwise).
+    /// ([`Find::standing`] says otherwise); since E24 M5 T9c2 a Temple's day too, a Fountain of
+    /// Fortune's luck its word's.
     #[must_use]
     pub fn of(
         [class, subclass]: [u32; 2],
@@ -620,6 +725,9 @@ impl Find {
         if let Some(skill) = Self::primary(class) {
             return Some(Self::Primary { skill, visited });
         }
+        if Self::bonus(class).is_some() {
+            return Some(Self::Bonus { class, visited });
+        }
         Some(match class {
             112 => {
                 let word = word?;
@@ -629,7 +737,14 @@ impl Find {
                 }
             }
             100 => Self::Stone { visited },
-            96 => Self::Temple { visited },
+            96 => Self::Temple {
+                visited,
+                seventh: false,
+            },
+            FORTUNE => Self::Fortune {
+                visited,
+                luck: i8::try_from(signed(word?, 13, 4)).unwrap_or(0),
+            },
             LIBRARY => Self::Library {
                 visited,
                 refused: false,
@@ -736,9 +851,25 @@ impl Find {
             .and_then(|skill| u8::try_from(skill).ok())
     }
 
+    /// The luck, morale or movement object of `class` (E24 M5 T9c2, [`BONUSES`]); none for
+    /// another class.
+    #[must_use]
+    pub fn bonus(class: u32) -> Option<BonusObject> {
+        BONUSES
+            .iter()
+            .find(|b| b.0 == class)
+            .map(|&(class, key, visited, morale, luck)| BonusObject {
+                class,
+                key,
+                visited,
+                morale,
+                luck,
+            })
+    }
+
     /// An Idol of Fortune's find on the week's `day` (1 to 7, the game's +0x1F63E; E24 M5 T9c1):
     /// its luck on odd days, its morale on even ones, both on the seventh (0x4A131C, 0x4A1382);
-    /// any other find as it is.
+    /// since E24 M5 T9c2 a Temple's on the seventh day or another; any other find as it is.
     #[must_use]
     pub fn on_day(self, day: u16) -> Self {
         match self {
@@ -746,6 +877,10 @@ impl Find {
                 visited,
                 luck: day == 7 || day % 2 == 1,
                 morale: day == 7 || day.is_multiple_of(2),
+            },
+            Self::Temple { visited, .. } => Self::Temple {
+                visited,
+                seventh: day == 7,
             },
             other => other,
         }
@@ -800,7 +935,18 @@ impl Find {
                 luck: *luck,
                 morale: *morale,
             },
-            Self::Temple { .. } => Self::Temple { visited: true },
+            Self::Temple { seventh, .. } => Self::Temple {
+                visited: true,
+                seventh: *seventh,
+            },
+            Self::Bonus { class, .. } => Self::Bonus {
+                class: *class,
+                visited: true,
+            },
+            Self::Fortune { luck, .. } => Self::Fortune {
+                visited: true,
+                luck: *luck,
+            },
             Self::WitchHut { skill, full, .. } => Self::WitchHut {
                 skill: *skill,
                 known: skill.is_some(),
@@ -843,7 +989,8 @@ impl Find {
 
     /// What the visit gives that the panels show ([`Gain`]): a Windmill's resource, a
     /// primary-skill object's skill (since E24 M5 T9c1 the Library's four, an Idol's luck or
-    /// morale), a Temple's morale, a pile's resource, an artifact's primary skills
+    /// morale; since T9c2 a luck, morale or movement object's, a Fountain of Fortune's luck), a
+    /// Temple's morale, a pile's resource, an artifact's primary skills
     /// (`art`'s); since E24 M4 T2c the Learning Stone's experience (`art`'s, its levels after its
     /// box: `visit_learning_stone` 0x4A6330); nothing visited, nothing else (*provisional*: the
     /// Well's spell points not shown, the viewer knowing no maximum).
@@ -889,8 +1036,23 @@ impl Find {
                 luck: i8::from(*luck),
                 ..Gain::default()
             },
-            Self::Temple { visited: false } => Gain {
+            Self::Temple { visited: false, .. } => Gain {
                 morale: [1, 2],
+                ..Gain::default()
+            },
+            Self::Bonus {
+                class,
+                visited: false,
+            } => Self::bonus(*class).map_or_else(Gain::default, |b| Gain {
+                morale: [b.morale; 2],
+                luck: b.luck,
+                ..Gain::default()
+            }),
+            Self::Fortune {
+                visited: false,
+                luck,
+            } => Gain {
+                luck: *luck,
                 ..Gain::default()
             },
             Self::Artifact { artifact } => Gain {
@@ -972,8 +1134,34 @@ impl Find {
                     .filter_map(|(given, picture)| given.then_some(picture))
                     .collect(),
             },
-            Self::Temple { visited: true } => alone("map.find.temple-visited"),
-            Self::Temple { visited: false } => with("map.find.temple", (GOOD_MORALE, 1)),
+            Self::Temple { visited: true, .. } => alone("map.find.temple-visited"),
+            // The morale's picture, twice on the seventh day (0x4A6292's pushes; E24 M5 T9c2).
+            Self::Temple { seventh, .. } => Told {
+                text: plain("map.find.temple"),
+                pictures: vec![(GOOD_MORALE, 0); if *seventh { 2 } else { 1 }],
+            },
+            // E24 M5 T9c2: the morale's picture, then the luck's; visited alone.
+            Self::Bonus { class, visited } => {
+                let b = Self::bonus(*class)?;
+                if *visited {
+                    alone(b.visited)
+                } else {
+                    Told {
+                        text: plain(b.key),
+                        pictures: [(b.morale, GOOD_MORALE), (b.luck, GOOD_LUCK)]
+                            .into_iter()
+                            .filter(|&(given, _)| given > 0)
+                            .map(|(_, kind)| (kind, 0))
+                            .collect(),
+                    }
+                }
+            }
+            Self::Fortune { visited: true, .. } => alone("map.find.fortune-visited"),
+            // The good luck's picture above 0, else the bad luck's (0x4A24CF's `jle`).
+            Self::Fortune { luck, .. } => with(
+                "map.find.fortune",
+                (if *luck > 0 { GOOD_LUCK } else { BAD_LUCK }, 0),
+            ),
             Self::WitchHut { skill: None, .. } => alone("map.find.witch-hut-empty"),
             Self::WitchHut {
                 skill: Some(skill),

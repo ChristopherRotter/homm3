@@ -12,6 +12,7 @@ pub use h3_files::{FileError as CliError, *};
 
 pub mod adventure;
 pub mod ai;
+pub mod rmg;
 
 /// Options for [`run_random`].
 #[derive(Debug, Clone)]
