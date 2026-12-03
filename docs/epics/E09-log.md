@@ -8090,3 +8090,7 @@ from the PC at the start (the executable, the four LODs, the text tables, the ma
   `guildless`: the five levels forbidden in every town, a standard set as its custom equal, no
   event's guild); the four seeds of the inbox's notes and CI's added to
   `proptest-regressions/tests/view.txt`; the inbox's two notes archived.
+- **`master` again:** E14 T7c3's flag (#1347: the ruleset hash; the three goal goldens' header line),
+  E31 T3f (#1348), E24 M5 T9c1 (#1349: the adventure lane's inbox, both notes kept). The map client
+  lane told that its Judgement Day test (original data only, skipped on CI) pins a final hash the
+  adventure state hash v32 moves.
