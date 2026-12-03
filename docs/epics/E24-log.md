@@ -4688,7 +4688,8 @@ the session); the setup's baseline stopped (`master`'s green Clients run stood f
 - **Built:** `finds::Find::Bonus` (`BONUSES`, `Find::bonus`), `Find::Fortune`, the Temple's
   `seventh`; eighteen catalogue keys (`clients/text/keys.toml`, ADVEVENT only);
   `engine::visits::shown` tells each by its once-mark's gain, visited by `NothingGained`; the
-  timeline's visit end (`found_end`) with `visit_and_update`'s redraws and the step's end's test;
+  timeline's visit end (`found_end`): the hero's slot with memory's points and the step's end's
+  test (a first try drew both lists and the status window: `level-up-right`'s hint changed);
   the painter's beside visits by `hover::NOT_ENTERED`; a situation's `fortune` word
   (`VisitSpec::fortune`, `h3mem.WORD_FIELDS`). *Agent decisions (change freely):* eight classes
   in one variant by a table; the Fountain its own (its value, its two pictures).
@@ -4702,6 +4703,9 @@ the session); the setup's baseline stopped (`master`'s green Clients run stood f
   Pond's two. Staging: the Fountain's hero below it (a hero left of an object is anchored on its
   tile), the boats' heroes boarding with their points written and the lists drawn again
   (TRAPS); the "Adventure Options" hint's timeout three times, each fine the next run.
-- **Checks:** (DRAWN), tests: `the_luck_morale_and_movement_objects`,
-  `what_a_record_s_visits_tell` (the new classes), the situations' word check; `check.sh` and the
-  scoped verify (CHECKS).
+- **Checks:** `drawn` (the engine's binaries built: the scripted games too) all the same but the
+  eleven new (each recorded by `drawn --only <id> --record`); tests:
+  `the_luck_morale_and_movement_objects`, `what_a_record_s_visits_tell` (the new classes),
+  `replays_the_recorded_finds` (with `find-swan-pond` and `find-oasis`: the visit end's slot and
+  buttons), the situations' word check; `check.sh` (all gates, coverage 100 %) and the scoped
+  verify green.

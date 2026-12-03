@@ -85,9 +85,11 @@
 //! (`visit_and_update` 0x4AAAA0) with the object's new colour ([`Minimap::owners`]), the view's
 //! next draw its flag ([`Draw::owners`]: the idle step's at the box's close); since E24 M5 T8
 //! (R2-2) the mouse-over's owner too (a hint or a cursor over the object after its visit). Since
-//! E24 M5 T9c2 (design §5.44) the rest of `visit_and_update`'s redraws after a find's visit too
-//! (the lists, the status window, the resource bar, Move Hero and Next Hero: a movement object's
-//! points). On a record (E24 M4 T4b2) the flag is the record's (`ObjectFlagged`, in its colour).
+//! E24 M5 T9c2 (design §5.44) the hero's slot after a find's visit too, and Move Hero and Next
+//! Hero by the step's end's test (a movement object's points). *Not built:* the rest of
+//! `visit_and_update`'s redraws (the lists' other items, the status window, the resource bar:
+//! nothing they show changes in the recordings). On a record (E24 M4 T4b2) the flag is the
+//! record's (`ObjectFlagged`, in its colour).
 //!
 //! The mouse-over through the view (E24 M5 T8, the reviewer's R2-2, *provisional*): the view's
 //! start's ([`Start::hover`]) kept current as the view changes it: a step's or an answer's
@@ -5000,11 +5002,13 @@ impl Loop {
     /// Find `i`'s first visit's end after its gain (and since E24 M4 T2c its level-ups): an
     /// event's hero's slot drawn and the scenario's test (its warning a box of its own), else
     /// `visit_and_update` 0x4AAAA0's redraws after the visit (E24 M4 T2d1 the minimap: a flag
-    /// raised shows there, `flag-mine`'s at 1060; since E24 M5 T9c2, design §5.44, both lists
-    /// with memory's points, a movement object's added after its box, `find-oasis`' 2400 at
-    /// 1060, and the status window built again), then the step's end's test (a key's 0x40913E,
-    /// the path's 0x408193): a hero that cannot move on turns Move Hero off and Next Hero by the
-    /// kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the idle step.
+    /// raised shows there, `flag-mine`'s at 1060; since E24 M5 T9c2, design §5.44, the hero's
+    /// slot with memory's points, a movement object's added after its box, `find-oasis`' 2400 at
+    /// 1060; *provisional*: the rest of its lists' redraw left out, the hint it would empty shown
+    /// again as the recordings have it, `level-up-right`'s at 2000), then the step's end's test
+    /// (a key's 0x40913E, the path's 0x408193): a hero that cannot move on turns Move Hero off and
+    /// Next Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the
+    /// idle step.
     fn found_end(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
         let event = self.finds.get(i).is_some_and(|f| f.event);
         if event {
@@ -5012,8 +5016,7 @@ impl Loop {
         } else {
             self.spend(t);
             self.draw_minimap();
-            self.draw_lists();
-            self.choose(t, true);
+            self.draw_slot();
             // A recording's points left decide it (*provisional*: none left, unable; the
             // engine's walks keep the engine's `movable`).
             if self.moves.is_none()

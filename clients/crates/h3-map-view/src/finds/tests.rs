@@ -979,7 +979,7 @@ fn the_luck_morale_and_movement_objects() {
     }
     assert_eq!(Find::bonus(30), None);
     assert!(CLASSES.windows(2).all(|w| w[0] < w[1]));
-    assert!(BONUSES.iter().all(|b| CLASSES.contains(&b.class)));
+    assert!(BONUSES.iter().all(|b| CLASSES.contains(&b.0)));
     // A class not among them tells nothing.
     let stray = Find::Bonus {
         class: 30,

@@ -619,48 +619,36 @@ pub struct BonusObject {
 /// (ADVEVENT 21, 22), the Swan Pond (29, 30: luck +2, the points left 0), the Faerie Ring (49,
 /// 50), the Fountain of Youth (57, 58: +400 points), the Mermaids (83, 82), the Oasis (95, 94:
 /// +800 points), the Rally Flag (111, 110: +400 points), the Watering Hole (166, 167: +400
-/// points). The Fountain of Fortune is [`Find::Fortune`]; the Temple and the Idol their own.
-pub const BONUSES: [BonusObject; 8] = [
-    bonus(11, ["map.find.buoy", "map.find.buoy-visited"], 1, 0),
-    bonus(
-        14,
-        ["map.find.swan-pond", "map.find.swan-pond-visited"],
-        0,
-        2,
-    ),
-    bonus(
+/// points), each `(class, box, visited box, morale, luck)` ([`BonusObject`]). The Fountain of
+/// Fortune is [`Find::Fortune`]; the Temple and the Idol their own.
+pub const BONUSES: [(u32, &str, &str, i8, i8); 8] = [
+    (11, "map.find.buoy", "map.find.buoy-visited", 1, 0),
+    (14, "map.find.swan-pond", "map.find.swan-pond-visited", 0, 2),
+    (
         28,
-        ["map.find.faerie-ring", "map.find.faerie-ring-visited"],
+        "map.find.faerie-ring",
+        "map.find.faerie-ring-visited",
         0,
         1,
     ),
-    bonus(31, ["map.find.youth", "map.find.youth-visited"], 1, 0),
-    bonus(52, ["map.find.mermaids", "map.find.mermaids-visited"], 0, 1),
-    bonus(56, ["map.find.oasis", "map.find.oasis-visited"], 1, 0),
-    bonus(
+    (31, "map.find.youth", "map.find.youth-visited", 1, 0),
+    (52, "map.find.mermaids", "map.find.mermaids-visited", 0, 1),
+    (56, "map.find.oasis", "map.find.oasis-visited", 1, 0),
+    (
         64,
-        ["map.find.rally-flag", "map.find.rally-flag-visited"],
+        "map.find.rally-flag",
+        "map.find.rally-flag-visited",
         1,
         1,
     ),
-    bonus(
+    (
         110,
-        ["map.find.watering-hole", "map.find.watering-hole-visited"],
+        "map.find.watering-hole",
+        "map.find.watering-hole-visited",
         1,
         0,
     ),
 ];
-
-/// [`BONUSES`]' entry of `class`, its keys `[box, visited]`.
-const fn bonus(class: u32, [key, visited]: [&'static str; 2], morale: i8, luck: i8) -> BonusObject {
-    BonusObject {
-        class,
-        key,
-        visited,
-        morale,
-        luck,
-    }
-}
 
 /// The Fountain of Fortune's class (30, E24 M5 T9c2).
 const FORTUNE: u32 = 30;
@@ -867,7 +855,16 @@ impl Find {
     /// another class.
     #[must_use]
     pub fn bonus(class: u32) -> Option<BonusObject> {
-        BONUSES.iter().find(|b| b.class == class).copied()
+        BONUSES
+            .iter()
+            .find(|b| b.0 == class)
+            .map(|&(class, key, visited, morale, luck)| BonusObject {
+                class,
+                key,
+                visited,
+                morale,
+                luck,
+            })
     }
 
     /// An Idol of Fortune's find on the week's `day` (1 to 7, the game's +0x1F63E; E24 M5 T9c1):

@@ -6873,10 +6873,13 @@ The user's hand test (`m5-notes.txt` part 1: "Visiting Idol of Fortune did nothi
   by its once-mark's morale or luck gained, the Fountain's by its luck (−1 included: the bad
   luck's picture), the Temple's seventh day by its morale 2; each visited by a `NothingGained {
   Visited }`, which the engine gives (ADV-BON-002 to -008). The timeline (`Loop::found_end`): the
-  visit's end takes memory's points (the recording's at the box's close), draws both lists, builds
-  the status window again and tests the step's end (a recording's hero with no points left
-  cannot move on). The painter: a Part A find of a class the game never enters
-  (`hover::NOT_ENTERED`: the Buoy, the Mermaids) is visited from beside, as a pile.
+  visit's end takes memory's points (the recording's at the box's close), draws the hero's slot
+  and tests the step's end (a recording's hero with no points left cannot move on);
+  *provisional*: the lists' other items and the status window not drawn again (the whole
+  dialog's redraw, `Loop::draw_lists`, empties the hint, which the recordings show back:
+  `level-up-right`'s status bar at 2000 lost its change with it). The painter: a Part A find of
+  a class the game never enters (`hover::NOT_ENTERED`: the Buoy, the Mermaids) is visited from
+  beside, as a pile.
 - **The harness:** a situation's visit gives a Fountain of Fortune's luck (`fortune`,
   `h3mem.WORD_FIELDS`, as a Tree's price), which the load draws (−1 to 3). A hero on the tile
   left of an object is anchored on the object's tile (one column right): the word written there

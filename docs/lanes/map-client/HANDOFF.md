@@ -19,16 +19,19 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   asked; `MCL-STUB-19` lifted). T9c cut in three by the user (2026-12-03): **T9c1 done**
   2026-12-03 (design §5.43: the Idol of Fortune's, the Mercenary Camp's, the Marletto Tower's,
   the Garden of Revelation's and the Library's boxes; `MCL-STUB-17` narrowed, MCL-Q42 widened).
-  **Next: T9c2** (the luck, morale and movement objects), T9c3, then one kit and a second hand
-  test (MCL-Q89 and MCL-Q91 ask the user to look again), M5 archived and the README's E24 row (a
-  `shared/` PR).
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q91 (none blocks; MCL-Q87 the
+  **T9c2 done** 2026-12-03 (design §5.44: the luck, morale and movement objects' boxes, the
+  Temple's seventh day, the visit's end's lists and buttons, the Buoy and the Mermaids from
+  beside; `MCL-STUB-17` narrowed, MCL-Q92). **Next: T9c3** (the Magic Spring, the Sirens, the
+  Stables), then one kit and a second hand test (MCL-Q89 and MCL-Q91 ask the user to look again),
+  M5 archived and the README's E24 row (a `shared/` PR).
+- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q92 (none blocks; MCL-Q87 the
   walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused visit's
   event (widened at T9c1: the Library's refusal), MCL-Q83 a scripted computer,
-  MCL-Q89 the cover's wait and MCL-Q91 the music under System Options for the next hand test).
+  MCL-Q89 the cover's wait and MCL-Q91 the music under System Options for the next hand test,
+  MCL-Q92 the Swan Pond's stale bar).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-17`, `-20` to
-  `-26`. Next ids **MCL-Q92**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T9c1's #1349 (`map-client/e24-m5-t9c1`). The review branches
+  `-26`. Next ids **MCL-Q93**, **MCL-STUB-27**.
+- **Open pull requests** (2026-12-03): T9c2's #PRNUM (`map-client/e24-m5-t9c2`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -54,6 +57,14 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-03, E24 M5 T9c2** (the user's "one bigger task" for the session). The PC's originals,
+  MP3s, shell videos and hand-test notes staged first (its shell left mid-session); the setup's
+  baseline stopped (`master`'s CI stood for it). Read the nine handlers' boxes and
+  `visit_and_update` past the visit; built `Find::Bonus`, `Find::Fortune`, the Temple's seventh
+  day, the visit end's redraws and test, the beside visits by `NOT_ENTERED`; eleven sequences
+  recorded, every frame exact but the Swan Pond's two (MCL-Q92). Staging traps noted (TRAPS).
+  Checks: `drawn` all the same but the eleven new, `check.sh` and the verify green.
+
 - **2026-12-03, E24 M5 T9c1** (T9c cut in three by the user at its start; the kit after all
   three). The PC's originals and MP3s staged first; the setup's baseline stopped (`master`'s CI
   stood for it). Read the five handlers' boxes; built `Find::Primary` (the Star Axis' find by
@@ -74,10 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   Day pinned again). Checks: `drawn` all the same, the window game exact, `end-score-press`
   closer to the original (the client lane told), `check.sh` and the verify green. The VM
   restarted once (worker 7 resumed).
-
-- **2026-12-02, E24 M5 T9a** (kept whole by the user, a monster's word folded in, the kit after
-  T9c). A reveal's random objects drawn as what they became (`Sighted::pictures`, `words`; the
-  painter loads the picture on demand). Under Xvfb the Royal Griffins on Blue's day 3 stayed the
-  placeholder: the engine shows the fringe's objects (ADV-FOG-005), so a reveal's own objects now
-  carry the pictures, owners and words. The window game whole: 16 views exact, the hash kept. The
-  VM restarted during the baseline (`master`'s CI stood for it).
