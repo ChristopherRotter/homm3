@@ -1614,7 +1614,9 @@ pub struct AdventureState {
     /// (ADV-OBJ-006), then the stock the game draws on them at the new game and each month's
     /// first day (`h3_game`'s town lane), one stock for every town and player. One block the
     /// forks share, which a draw replaces (a purchase will copy it, E09 T58). Never shown but in
-    /// its window (ADR-0016 point 6).
+    /// its window (ADR-0016 point 6). Since E09 T68c (`cross-lane`) also each player's towns' sea
+    /// points (TWN-LHT-001; `town`'s `sea.rs`: [`Self::town_sea_points`]), which the game sets and
+    /// [`Self::lighthouse_points`] reads, kept in this block so that a fork pays nothing more.
     merchants: Arc<Merchants>,
 }
 
@@ -3699,8 +3701,9 @@ impl CanonicalHash for AdventureState {
     /// v25 the towns' garrison heroes after the heroes (`town.rs`' `hash_town_heroes`); since v28
     /// each hero on the map's key in its owner's list after its fields
     /// ([`HeroOnMap::listed`]; a garrison hero's is not hashed); since v29 the heroes' day spells;
-    /// since v30 the Artifact Merchants' stock and the random artifacts' marks, last (`town`'s
-    /// `merchants.rs`' `hash_merchants`).
+    /// since v30 the Artifact Merchants' stock and the random artifacts' marks (`town`'s
+    /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's, last
+    /// (`town`'s `sea.rs`' `hash_town_sea`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);
         h.write_u64(self.map.content_hash());
@@ -3774,6 +3777,8 @@ impl CanonicalHash for AdventureState {
         self.hash_day_spells(h);
         // v30 (E09 T57, the town lane's, `cross-lane`): the merchants' stock and the marks.
         self.hash_merchants(h);
+        // v32 (E09 T68c, the town lane's, `cross-lane`): the towns' sea points.
+        self.hash_town_sea(h);
     }
 }
 

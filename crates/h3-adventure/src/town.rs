@@ -12,7 +12,8 @@
 //! town's armies transformed at its Skeleton Transformer (TWN-TRF-001, `transform`); since E09
 //! T67a the town's Stables and its once-per-hero mark at the visit of its buildings (TWN-STB-001,
 //! TWN-ONC-001, `visit`). Since E09 T67b a hero of another team on the entrance of a town a player
-//! owns is not its visitor (T-29, `TWN-QUIRK-25`; [`AdventureState::visits_town`]).
+//! owns is not its visitor (T-29, `TWN-QUIRK-25`; [`AdventureState::visits_town`]). Since E09 T68c the
+//! towns' sea points the game sets, read with the map's Lighthouses (TWN-LHT-001, `sea`).
 
 use alloc::vec::Vec;
 
@@ -20,12 +21,14 @@ mod boat;
 mod hire;
 mod merchants;
 mod rows;
+mod sea;
 mod transform;
 mod visit;
 
 pub use hire::TavernVisit;
 pub(crate) use merchants::Merchants;
 pub(crate) use rows::TownHeroes;
+pub(crate) use sea::TownSea;
 pub use rows::{TownHeroError, TownHeroMove};
 
 use h3_content::{Formation, Ruleset};

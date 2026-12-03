@@ -440,8 +440,9 @@ impl GameState {
     /// Summoning that the setup built, in `TownId` order (TWN-GRO-007, E09 T26b), then the
     /// Artifact Merchants' stock (TWN-STK-001, E09 T57: the setup stream's last draws), the
     /// adventure's start of the game
-    /// after them (the heroes' day's points and reveals from their details, E08 T40; each owned
-    /// town's reveal by its own radius, TWN-CAP-001), then (E09 T48a) the heroes of each main town
+    /// after them (the towns' sea points first, TWN-LHT-001, E09 T68c; the heroes' day's points
+    /// and reveals from their details, E08 T40; each owned town's reveal by its own radius,
+    /// TWN-CAP-001), then (E09 T48a) the heroes of each main town
     /// that generates its hero learning its guild's spells (TWN-GLD-005, TD-10), (E10 T10a2) the
     /// scenario's conditions settled on the built map (GAM-VIC-001, -002: [`Self::victory`],
     /// [`Self::loss`]; the victory's artifact kept out of the draws above, GAM-VIC-016), a stream
@@ -506,6 +507,9 @@ impl GameState {
         // load, then day 1's start-of-day step (ADV-MOV-002, ADV-FOG-003). Since E09 T8a1 each
         // town's radius by `TownId` (ADV-OWN-002), since E09 T7b2a its own (TWN-CAP-001), since
         // E09 T8a2 every tile of every level for a reveal of all.
+        // rule: TWN-LHT-001
+        // E09 T68c: the towns' sea points before the start, whose heroes in boats take them.
+        town::lighthouse::set_sea_points(&mut adventure, &towns, rules);
         adventure.start_game(rules.core(), rules.adventure(), &heroes, &reveals);
         adventure.start_day(rules.core(), rules.adventure(), &heroes);
         let players: Vec<PlayerState> = setup
@@ -1926,6 +1930,12 @@ impl GameState {
     /// The adventure state to change, with the store of heroes it reads (E08 T20a2b).
     pub(crate) fn adventure_with_heroes(&mut self) -> (&mut AdventureState, &[Arc<HeroDetails>]) {
         (&mut self.adventure, &self.heroes)
+    }
+
+    /// The adventure state to change with the store of towns (E09 T68c: the towns' sea points
+    /// the town lane counts, [`town::lighthouse::changed`]).
+    pub(crate) fn adventure_and_towns(&mut self) -> (&mut AdventureState, &Towns) {
+        (&mut self.adventure, &self.towns)
     }
 
     /// The adventure state to change for a command or a rest of `player`'s, with the store of

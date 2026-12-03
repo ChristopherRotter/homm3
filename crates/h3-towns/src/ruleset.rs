@@ -754,6 +754,10 @@ pub struct TownRuleset {
     /// Each record's buildings of role `pond`, where it has some, in faction order (E09 T68b,
     /// [`crate::has_pond`]: the week's draw tests every town; derived, not hashed).
     ponds: Vec<(FactionId, BuildingSet)>,
+    /// Each record's buildings of role `lighthouse`, where it has some, in faction order (E09
+    /// T68c, [`crate::has_lighthouse`]: the game counts every town's at a build and a capture;
+    /// derived, not hashed).
+    lighthouses: Vec<(FactionId, BuildingSet)>,
     /// Each record's buildings the town screen's opening reads, in faction order beside `towns`
     /// (E09 T49a2, [`crate::opening_gives`]; derived, not hashed).
     guilds: Vec<GuildRoles>,
@@ -1040,6 +1044,7 @@ impl TownRuleset {
             week: WeekDraw::of(&towns),
             portals: role_sets(&towns, |r| r.portal),
             ponds: role_sets(&towns, |r| r.pond),
+            lighthouses: role_sets(&towns, |r| r.lighthouse),
             guilds: towns.iter().map(GuildRoles::of).collect(),
             markets: towns.iter().map(MarketRoles::of).collect(),
             services: towns.iter().map(ServiceRoles::of).collect(),
@@ -1087,6 +1092,12 @@ impl TownRuleset {
     /// one or a faction without a record.
     pub(crate) fn ponds(&self, faction: FactionId) -> BuildingSet {
         set_of(&self.ponds, faction)
+    }
+
+    /// The buildings of role `lighthouse` of `faction`'s record (E09 T68c); none for a record
+    /// without one or a faction without a record.
+    pub(crate) fn lighthouses(&self, faction: FactionId) -> BuildingSet {
+        set_of(&self.lighthouses, faction)
     }
 
     /// The town record of `faction` with its buildings' roles an opening reads (E09 T49a2), if

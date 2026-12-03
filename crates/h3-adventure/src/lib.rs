@@ -158,8 +158,10 @@ pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 /// epic's design note §108): the Artifact Merchants' stock and the random artifacts' marks kept
 /// from the build ([`AdventureState::merchants_stock`]), last. v31 (E10 T3a, E10 design note §2,
 /// §3): each player's team after the number of players ([`StaticMap::team`]), and one explored
-/// layer a team instead of a player ([`AdventureState::explored`]).
-pub const ADVENTURE_STATE_HASH_VERSION: u32 = 31;
+/// layer a team instead of a player ([`AdventureState::explored`]). v32 (E09 T68c, the town lane's,
+/// `cross-lane`; the town epic's design note §127): each player's towns' sea points, last
+/// ([`AdventureState::town_sea_points`], TWN-LHT-001).
+pub const ADVENTURE_STATE_HASH_VERSION: u32 = 32;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
 /// adventure lane). v2 (E08 T5a): the setup bounds and the army slots. v3 (E08 T6b): the starting
