@@ -565,7 +565,9 @@ fn kit_json(state: &GameState, hero: HeroId) -> String {
 /// `player`'s two tavern offers by slot: each the offered hero's type, experience, level, primary
 /// skills, spell points, skills, spells and army (its away record's), or null.
 fn offers_json(state: &GameState, player: PlayerId) -> String {
-    let slots = state.player_tavern(player).map_or([None, None], |t| t.slots);
+    let slots = state
+        .player_tavern(player)
+        .map_or([None, None], |t| t.slots);
     let offers: Vec<String> = slots
         .iter()
         .map(|slot| {
@@ -613,7 +615,9 @@ fn offers_json(state: &GameState, player: PlayerId) -> String {
 /// A computer's command other than a move or its turn's end, for reading (not compared): its
 /// debug text.
 fn command_json(command: &GameCommand, state: &GameState, player: PlayerId) -> String {
-    let text = format!("{command:?}").replace('\\', "\\\\").replace('"', "\\\"");
+    let text = format!("{command:?}")
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
     format!(
         "{{\"event\":\"command\",\"text\":\"{text}\",\"resources\":{}}}",
         list_json(state.treasury(player).unwrap_or(&[]))

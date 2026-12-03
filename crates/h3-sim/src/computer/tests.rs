@@ -233,11 +233,7 @@ fn gift() -> impl Strategy<Value = [i32; 7]> {
         [-30_i32..40, -15..20, -30..40, -15..20, -15..20, -15..20],
         -20_000_i32..30_000,
     )
-        .prop_map(|(some, gold)| {
-            [
-                some[0], some[1], some[2], some[3], some[4], some[5], gold,
-            ]
-        })
+        .prop_map(|(some, gold)| [some[0], some[1], some[2], some[3], some[4], some[5], gold])
 }
 
 proptest! {
@@ -285,7 +281,6 @@ proptest! {
         prop_assert_eq!(played.map(|played| played.day), Ok(days + 1));
     }
 }
-
 
 // covers: CPU-TRN-006
 #[test]
