@@ -1,6 +1,7 @@
-//! The shell's dialogs in play (E27 M5 T1b, T2b1, T3a): the system options over the map, the boxes
-//! over them (the questions among them), Save's notice, the settings handed back and written. Over the staged installation's
-//! archives (none: skipped).
+//! The shell's dialogs in play (E27 M5 T1b, T2b1, T3a, T4a, T4b): the system options over the
+//! map, the boxes over them (the questions among them), the settings handed back and written;
+//! Save's screen, the game written and its box, the replay's times. Over the staged
+//! installation's archives (none: skipped), the saves over a committed map of the repository's.
 
 use std::path::{Path, PathBuf};
 
@@ -9,6 +10,7 @@ use h3_battle_client::lods::Lods;
 use h3_sdl::KeyScan;
 use h3_view::compose::FORMAT;
 use h3_view::shell::look::{self, ShellLayout};
+use h3_view::shell::scenario::Bonus;
 
 use super::*;
 
@@ -46,7 +48,7 @@ fn words() -> Words {
     };
     Words {
         system: system::Texts::new(&catalogue),
-        save: String::from("{Save Game}\n\nSave."),
+        saved: format!("{NAME} saved."),
     }
 }
 
@@ -190,12 +192,11 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
         silent,
         None,
     );
-    let stub = Rc::clone(&in_play.stub);
     let mut dialog = in_play.system_options(1, 0).unwrap();
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     assert!(!dialog.boxed());
     click(dialog.as_mut(), (455, 378));
-    assert!(!stub.get() && dialog.changed() && dialog.boxed());
+    assert!(dialog.changed() && dialog.boxed());
     assert_eq!(dialog.sounds().len(), 1);
     dialog.draw(&mut screen).unwrap();
     // Escape is the question's Cancel: the box gone, the dialog open; its key down sounds.
@@ -205,7 +206,7 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
     assert!(!dialog.boxed() && dialog.changed() && dialog.closed().is_none());
     // The music bar 3 at volume 0: the no-sound box, the volume kept.
     click(dialog.as_mut(), (254, 433));
-    assert!(dialog.boxed() && !stub.get());
+    assert!(dialog.boxed());
     dialog.draw(&mut screen).unwrap();
     // Its OK by Enter: the box closed, nothing else; Escape (an OK box's none) before it nothing.
     tap(dialog.as_mut(), Key::Escape);
@@ -403,10 +404,33 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
     assert!(!in_play.settings.move_reminder && !in_play.settings.bink_video);
 }
 
+/// An installation of the test's own (`tag` names it): its `Maps` holding the committed duel map,
+/// and its saves' folder (`games`, not made yet).
+fn saves_install(tag: &str) -> (PathBuf, PathBuf) {
+    let dir = std::env::temp_dir().join(format!("h3-client-in-play-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let maps = dir.join(h3_battle_client::maps::MAPS);
+    fs::create_dir_all(&maps).unwrap();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
+    fs::copy(fixture.join(DUEL), maps.join(DUEL)).unwrap();
+    let games = dir.join("games");
+    (dir, games)
+}
+
+/// The committed map the saves are made on.
+const DUEL: &str = "e08-duel-36.h3m";
+
+/// The saves the client cannot read, as listed.
+fn broken() -> crate::saves::Broken {
+    crate::saves::Broken {
+        name: String::from("Broken"),
+        description: String::from("Unreadable."),
+    }
+}
+
 #[test]
-fn save_s_notice_is_a_stub_closed_by_its_ok() {
-    // E27 M5 T1b (CLT-STUB-17): Save's screen is the client's notice in the viewer's colours;
-    // Enter or a click on its OK closes it back to the map, the stub over with it.
+fn save_without_its_screen_is_refused() {
+    // E27 M5 T4b (CLT-STUB-17 lifted): no notice in place of the save any more.
     let Some((layout, batch)) = staged() else {
         return;
     };
@@ -419,42 +443,38 @@ fn save_s_notice_is_a_stub_closed_by_its_ok() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let stub = Rc::clone(&in_play.stub);
     let rules = h3_battle_client::maps::rules().unwrap();
     let duel = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
     let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
-    let mut notice = in_play.save(&game, 1, 0).unwrap();
-    assert!(stub.get() && notice.changed() && notice.boxed() && notice.closed().is_none());
-    let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
-    notice.draw(&mut screen).unwrap();
-    assert!(!notice.changed());
-    notice.input(&Input::Typed('x'), 0);
-    notice.input(&key(Key::Return), 1);
-    assert!(notice.changed() && notice.closed().is_none());
-    notice.input(&event(Event::KeyUp(Key::Return)), 2);
-    assert_eq!(notice.closed(), Some(Closed::Return));
-    assert!(!stub.get());
+    assert!(in_play.save(&game, 1, 0).is_err());
+    assert_eq!(in_play.kept(), None);
+    assert!(in_play.times().is_none());
 }
 
 #[test]
-fn save_s_screen_shows_over_the_map_and_ends_at_back_or_at_the_notice() {
-    // E27 M5 T4a: the scenario screen's save mode over the map; Back closes it back to the map,
-    // Save's name confirmed shows the client's notice (CLT-STUB-17 narrowed to the write, M5
-    // T4b), its OK back to the map.
+fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
+    // E27 M5 T4a, T4b: the scenario screen's save mode over the map; Back closes it back to the
+    // map; Save's name confirmed writes `<name>.GM<n>` into the saves' folder (made where it is
+    // missing) and shows GENRLTXT 351 over the map, its OK back to the map; the save kept for the
+    // next opening, which lists it (its overwrite question then); the save loads as the game
+    // stood.
     let Some((layout, batch)) = staged() else {
         return;
     };
     let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
     let words = words();
     let rules = h3_battle_client::maps::rules().unwrap();
-    let duel = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
-    let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
     let scenario = &layout.scenario;
+    let broken = broken();
     for (bugs, k) in [
         (Bugs::Original, Key::Escape),
-        (Bugs::Fixed, Key::Escape),
+        (Bugs::Original, Key::Return),
         (Bugs::Fixed, Key::Return),
     ] {
+        let (install, games) = saves_install(&format!("{bugs:?}-{k:?}"));
+        let duel = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+        let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
+        let humans = game.setup.players.iter().filter(|p| p.human).count();
         // The shell's new game's screen, in the profile the shell runs (the drawer's).
         let prototype = h3_view::shell::scenario::Scenario::new(
             scenario.dialog.clone(),
@@ -463,6 +483,9 @@ fn save_s_screen_shows_over_the_map_and_ends_at_back_or_at_the_notice() {
             Vec::new(),
             bugs,
         );
+        let mut table = ([Bonus::Random; 8], [0; 8]);
+        table.0[0] = Bonus::Gold;
+        table.1[0] = 2;
         let mut in_play = InPlay::new(
             (&layout.message, &batch, &layout.player_palette),
             (&layout.system_options, &words),
@@ -473,11 +496,18 @@ fn save_s_screen_shows_over_the_map_and_ends_at_back_or_at_the_notice() {
         .with_saves(Saves {
             layout: &layout,
             screen: &prototype,
-            list: Listing::Listed(Vec::new()),
+            folder: Folder {
+                games: &games,
+                install: &install,
+                rules: &rules,
+                broken: &broken,
+            },
+            times: None,
             backgrounds: Some(std::collections::VecDeque::from([1])),
             offset: 0,
+            table,
+            kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
         });
-        let stub = Rc::clone(&in_play.stub);
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         assert!(dialog.changed() && !dialog.boxed() && !dialog.hides_cursor());
         assert_eq!(dialog.types(), bugs == Bugs::Fixed);
@@ -491,17 +521,191 @@ fn save_s_screen_shows_over_the_map_and_ends_at_back_or_at_the_notice() {
         tap(dialog.as_mut(), k);
         if k == Key::Escape {
             assert_eq!(dialog.closed(), Some(Closed::Return));
-            assert!(!stub.get());
+            drop(dialog);
+            assert!(!games.exists());
+            assert_eq!(in_play.kept(), Some(h3_view::shell::scenario::KEPT_SAVE));
             continue;
         }
-        // Save's name (`NEWGAME`, no such save): the notice, Save's press sample.
-        assert!(stub.get() && dialog.boxed() && !dialog.types() && dialog.closed().is_none());
+        // Save's name (`NEWGAME`, no such save): the game written, its box over the map.
+        assert!(dialog.boxed() && !dialog.types() && dialog.closed().is_none());
         assert_eq!(dialog.sounds(), ["button.wav"]);
         dialog.draw(&mut screen).unwrap();
+        // The box takes the inputs alone: a typed character nothing; its OK by Enter.
+        dialog.input(&Input::Typed('x'), 4);
         tap(dialog.as_mut(), Key::Return);
         assert_eq!(dialog.closed(), Some(Closed::Return));
-        assert!(!stub.get());
         // Closed, it takes no more input.
         tap(dialog.as_mut(), Key::Return);
+        drop(dialog);
+        let file = format!("NEWGAME.GM{humans}");
+        assert_eq!(in_play.kept(), Some(file.as_str()));
+        let save = crate::save::read_file(&games.join(&file)).unwrap();
+        assert_eq!(save.name, "NEWGAME");
+        assert_eq!((save.bonuses[0], save.handicaps[0]), (Bonus::Gold, 2));
+        assert_eq!(save.replay.map.path, DUEL);
+        let loaded = crate::save::load(&save, &install, &rules).unwrap();
+        assert_eq!(loaded.seed, game.seed);
+        assert_eq!(loaded.game.setup, game.setup);
+        // The next opening lists it, the kept save in the edit and selected: Save writes it again
+        // (no overwrite question in these texts), its box closed by Enter.
+        let mut dialog = in_play.save(&game, 1, 0).unwrap();
+        tap(dialog.as_mut(), Key::Return);
+        assert!(dialog.boxed() && dialog.closed().is_none());
+        tap(dialog.as_mut(), Key::Return);
+        assert_eq!(dialog.closed(), Some(Closed::Return));
+        drop(dialog);
+        let _ = fs::remove_dir_all(&install);
     }
+}
+
+#[test]
+fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
+    // E27 M5 T4b (*provisional*): the original's failed save shows nothing; the client tells why
+    // on standard error. A game whose map is not the installation's records nothing; a saves'
+    // folder that cannot be made takes nothing.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let scenario = &layout.scenario;
+    let broken = broken();
+    let (install, games) = saves_install("unwritten");
+    let prototype = h3_view::shell::scenario::Scenario::new(
+        scenario.dialog.clone(),
+        (scenario.list.clone(), scenario.description.clone()),
+        h3_view::shell::scenario::Texts::default(),
+        Vec::new(),
+        Bugs::Original,
+    );
+    let outside =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+    let inside = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+    // The folder a file: it cannot be made.
+    fs::write(&games, "a file").unwrap();
+    for map in [outside, inside] {
+        let game = h3_map_client::play::begin(&map, None, (1, 10), &rules).unwrap();
+        let mut in_play = InPlay::new(
+            (&layout.message, &batch, &layout.player_palette),
+            (&layout.system_options, &words),
+            (&keys, Bugs::Original, true),
+            system::Settings::FIRST_RUN,
+            None,
+        )
+        .with_saves(Saves {
+            layout: &layout,
+            screen: &prototype,
+            folder: Folder {
+                games: &games,
+                install: &install,
+                rules: &rules,
+                broken: &broken,
+            },
+            times: None,
+            backgrounds: None,
+            offset: 0,
+            table: ([Bonus::Random; 8], [0; 8]),
+            kept: String::from("x.GM1"),
+        });
+        let mut dialog = in_play.save(&game, 1, 0).unwrap();
+        tap(dialog.as_mut(), Key::Return);
+        assert_eq!(dialog.closed(), Some(Closed::Return));
+        assert!(!dialog.boxed());
+        drop(dialog);
+        // Save's confirmed name kept all the same (0x5774DE runs before the save).
+        assert_eq!(in_play.kept().map(|k| k.starts_with("x.GM")), Some(true));
+    }
+    // A name that would leave the saves' folder: refused, nothing written there.
+    fs::remove_file(&games).unwrap();
+    let escape = std::env::temp_dir().join(format!("h3-client-escape-{}", std::process::id()));
+    let inside = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+    let game = h3_map_client::play::begin(&inside, None, (1, 10), &rules).unwrap();
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Original, true),
+        system::Settings::FIRST_RUN,
+        None,
+    )
+    .with_saves(Saves {
+        layout: &layout,
+        screen: &prototype,
+        folder: Folder {
+            games: &games,
+            install: &install,
+            rules: &rules,
+            broken: &broken,
+        },
+        times: None,
+        backgrounds: None,
+        offset: 0,
+        table: ([Bonus::Random; 8], [0; 8]),
+        kept: format!("{}.GM1", escape.display()),
+    });
+    let mut dialog = in_play.save(&game, 1, 0).unwrap();
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(dialog.closed(), Some(Closed::Return));
+    drop(dialog);
+    assert!(!escape.with_extension("GM1").exists() && !escape.with_extension("GM2").exists());
+    let _ = fs::remove_dir_all(&install);
+}
+
+#[test]
+fn the_replay_s_times_are_its_load_mode_s_then_each_games_time() {
+    // E27 M5 T4b: `games-time` in play, every save's or one file's, over the files' own.
+    use h3_view::shell::scenario::{Entry, Heroes, Saved};
+    let map = |file: &str| Entry {
+        file: String::from(file),
+        format: None,
+        name: String::new(),
+        description: String::new(),
+        size: 36,
+        difficulty: 1,
+        victory: None,
+        standard: true,
+        loss: None,
+        seats: Default::default(),
+        teams: [0; 8],
+        heroes: Heroes::default(),
+        saved: None,
+    };
+    let entry = |file: &str, time: i64| Entry {
+        saved: Some(Saved {
+            difficulty: 1,
+            time,
+            offset: Some(3600),
+            humans: [false; 8],
+            records: [h3_view::shell::scenario::Record {
+                colour: None,
+                town: None,
+                hero: None,
+                bonus: Bonus::Random,
+                handicap: 0,
+            }; 8],
+            duration: 10,
+        }),
+        ..map(file)
+    };
+    let mut times = Times::of(&[entry("a.GM1", 5), entry("b.GM1", 6)]);
+    let mut listed = vec![entry("A.gm1", 1), entry("b.GM1", 2), entry("c.GM1", 3)];
+    times.apply(&mut listed);
+    let shown = |l: &[Entry]| -> Vec<(i64, Option<i32>)> {
+        l.iter()
+            .map(|e| e.saved.map(|s| (s.time, s.offset)).unwrap())
+            .collect()
+    };
+    assert_eq!(shown(&listed), [(5, None), (6, None), (3, Some(3600))]);
+    times.set(Some("C.GM1"), 9);
+    times.set(Some("c.gm1"), 8);
+    times.apply(&mut listed);
+    assert_eq!(shown(&listed), [(5, None), (6, None), (8, None)]);
+    times.set(None, 7);
+    let mut listed = vec![entry("a.GM1", 1), entry("new.GM1", 2)];
+    times.apply(&mut listed);
+    assert_eq!(shown(&listed), [(7, None), (7, None)]);
+    // A map's entry has no save's time.
+    let mut maps = vec![map("m.h3m")];
+    times.apply(&mut maps);
+    assert_eq!(maps[0].saved, None);
 }

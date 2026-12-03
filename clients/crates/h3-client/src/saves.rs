@@ -113,8 +113,7 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
 /// # Errors
 /// The name is not a listed file's, or the file does not delete.
 pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
-    let plain = Path::new(name).file_name().is_some_and(|n| n == name);
-    if !plain || !listed(name) {
+    if !plain(name) {
         return Err(format!("{name}: not a save of {}", dir.display()));
     }
     let path = dir.join(name);
@@ -122,6 +121,13 @@ pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
         return Err(format!("{}: not a file", path.display()));
     }
     fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Whether `name` is a save's plain file name in the folder (E27 M5 T4b: Save's write, Delete's):
+/// one component of the path, no folder above or below it, the list's pattern ([`listed`]).
+#[must_use]
+pub fn plain(name: &str) -> bool {
+    Path::new(name).file_name().is_some_and(|n| n == name) && listed(name)
 }
 
 /// Whether a file of the name `name` is listed (`*.gm?`, any case: the original's pattern of a
@@ -445,8 +451,14 @@ pub fn made_with(
         commands.push((actor, GameCommand::EndTurn));
     }
     let map_ref = crate::save::map(install, map)?;
-    let replay = Replay::record_commands(rules, (&game.setup, map_ref), MADE_SEED, commands, 10)
-        .map_err(|e| format!("{map}: {e:?}"))?;
+    let replay = Replay::record_commands(
+        rules,
+        (&game.setup, map_ref),
+        MADE_SEED,
+        commands,
+        crate::save::CHECKPOINT_EVERY,
+    )
+    .map_err(|e| format!("{map}: {e:?}"))?;
     // The game's draws at the save (E27 M4 T6): the hot seat's load shows them.
     let drawn = crate::save::drawn(&game.setup, &state);
     Ok(crate::save::Save::of(name, &game, replay).with_drawn(drawn))

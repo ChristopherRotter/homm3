@@ -9,8 +9,7 @@
       "play": "{Begin}\n\nThe game is set up, but playing it is not available yet.",
       "play-refused": "{Begin}\n\nThe game cannot begin with these choices.",
       "loaded": "{Load Game}\n\nThe saved game is loaded, but playing it is not available yet.",
-      "load-refused": "{Load Game}\n\nThe saved game cannot be loaded.",
-      "save": "{Save Game}\n\nWriting the saved game is not available yet."
+      "load-refused": "{Load Game}\n\nThe saved game cannot be loaded."
     }
   }
 }

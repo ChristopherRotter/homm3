@@ -65,11 +65,13 @@
 //! menu's rows its redraw does not show as last shown (CLT-Q118: `h3_view::shell::menu::Stale`,
 //! the original's profile).
 
+use std::cell::RefCell;
 use std::fs;
 use std::io::{self, BufRead};
 use std::mem;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
 
@@ -1015,6 +1017,8 @@ fn menus(
                 &Args::new().text("file", scenario::FILE),
             ),
         }),
+        // E27 M5 T4b: the save's box with no room (GENRLTXT 709).
+        no_room: Some(laid("shell.scenario.no-room", Style::Ok)),
     };
     // High Scores (E27 M4 T1a), the scores file's error box at a failed write named after the
     // window's file (T6, the review's item 7: `file_error_box`, GENRLTXT 11, style 1; the
@@ -1084,7 +1088,10 @@ fn menus(
         // each opens.
         in_play: crate::in_play::Words {
             system: h3_view::shell::system::Texts::new(&catalogue),
-            save: catalogue.text("shell.stub.save", &Args::new()),
+            saved: catalogue.text(
+                "shell.scenario.saved",
+                &Args::new().text("name", crate::in_play::NAME),
+            ),
         },
     };
     let menus = Menus {
@@ -1144,7 +1151,7 @@ struct PlayNotices {
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
     /// The words of the dialogs play hosts (E27 M5 T1b, T2b1, T3a): the system options' (their
-    /// questions among them), Save's notice (`shell.stub.save`, `CLT-STUB-17`, until T4b: the save's write).
+    /// questions among them), Save's box once the game is saved (GENRLTXT 351, E27 M5 T4b).
     in_play: crate::in_play::Words,
 }
 
@@ -1564,6 +1571,10 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             Some(Stop::Play) => {
                 let played = replayed_play(options, drawer, &r, (&parsed, k), restart.take())?;
                 listing.extend(played.lines);
+                // The kept save Save left (E27 M5 T4b), the load mode's again.
+                if let Some(kept) = &played.kept {
+                    r.keep_save(kept);
+                }
                 let Some(resume) = played.resume else {
                     break;
                 };
@@ -1655,21 +1666,23 @@ fn replayed_play(
         lines: vec![line],
         resume: None,
         seed,
+        kept: None,
     };
     let Some(begun) = r.begun() else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
     let at = (options.install.as_path(), &drawer.rules);
-    let game = match begun_game(begun, at, &mut || {}) {
+    let shell_game = match begun_game(begun, at, &mut || {}) {
         // A restart's (E27 M5 T3b): the setup play handed back, the next seed.
         Ok(mut game) => {
             if let Some((setup, _)) = restart {
                 game.setup = *setup;
             }
-            game.for_play(&options.install, seed)
+            game
         }
         Err(e) => return Ok(stop(format!("stop {first} play the setup refused: {e}"))),
     };
+    let game = shell_game.for_play(&options.install, seed);
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
@@ -1688,30 +1701,42 @@ fn replayed_play(
         settings,
         None,
     )
-    // Save's screen (E27 M5 T4a): the saves as the replay's load mode lists them (the recipe's
-    // `games-time` given), the recipe's next background draws.
+    // Save's screen (E27 M5 T4a): the saves' folder (the run's `--games`) read again at each
+    // opening, at the times the recipe's `games-time` gave (the replay's load mode's at play's
+    // start, then those in play: T4b), the recipe's next background draws, the replay's kept save;
+    // the begin's bonuses and handicaps with each save.
     .with_saves(crate::in_play::Saves {
         layout: &drawer.layout,
         screen: &drawer.menus.scenario,
-        list: crate::in_play::Listing::Listed(r.saves().to_vec()),
+        folder: crate::in_play::Folder {
+            games: &drawer.games,
+            install: &options.install,
+            rules: &drawer.rules,
+            broken: &drawer.broken,
+        },
+        times: Some(Rc::new(RefCell::new(crate::in_play::Times::of(r.saves())))),
         backgrounds: Some(r.backgrounds().into()),
         offset: h3_sdl::local_offset().unwrap_or(0),
+        table: (shell_game.bonuses, shell_game.handicaps),
+        kept: String::from(r.kept_save()),
     });
     let start = crate::replay_play::Start {
         time: r.time(),
         pointer: r.pointer(),
         input_step: *input_step,
     };
+    let played = crate::replay_play::played(
+        (&game, &drawer.rules, &folders),
+        &mut dialogs,
+        (steps, first),
+        start,
+        probes,
+        frames,
+    );
     Ok(crate::replay_play::Played {
         seed,
-        ..crate::replay_play::played(
-            (&game, &drawer.rules, &folders),
-            &mut dialogs,
-            (steps, first),
-            start,
-            probes,
-            frames,
-        )
+        kept: dialogs.kept().map(String::from),
+        ..played
     })
 }
 
@@ -2221,13 +2246,18 @@ fn in_window(
         if matches!(&front, Some(Front::Play(p)) if p.noticing())
             && let Some(mut begun) = game.take()
         {
-            match hosted(
+            // The kept save (`scenario_last_save`, E27 M5 T4b): the load mode's into play's Save,
+            // what Save left back to the load mode.
+            let mut kept = String::from(menus.load.kept());
+            let hosted = hosted(
                 &begun,
                 (drawer, &keys),
                 options,
                 (&mut win, &mut host),
-                (&mut settings, settings_file.as_deref()),
-            ) {
+                (&mut settings, settings_file.as_deref(), &mut kept),
+            );
+            menus.load.keep_save(&kept);
+            match hosted {
                 Ok(end) => {
                     // A restart begins the game again from the setup play handed back: each
                     // Random town and drawn starting hero as the engine drew them, a new seed
@@ -2330,7 +2360,11 @@ fn hosted(
     (drawer, keys): (&Drawer, &Keys<Command>),
     options: &Options,
     (win, host): (&mut Window, &mut Option<HostSound>),
-    (settings, file): (&mut h3_view::shell::system::Settings, Option<&Path>),
+    (settings, file, kept): (
+        &mut h3_view::shell::system::Settings,
+        Option<&Path>,
+        &mut String,
+    ),
 ) -> Result<h3_map_client::play::End, String> {
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
@@ -2352,19 +2386,23 @@ fn hosted(
         *settings,
         file,
     )
-    // Save's screen (E27 M5 T4a): the saves' folder read again at each opening, the background
-    // drawn at random, the zone's present offset.
+    // Save's screen (E27 M5 T4a): the saves' folder read again at each opening (written by
+    // Save: T4b), the background drawn at random, the zone's present offset, the kept save; the
+    // begin's bonuses and handicaps with each save.
     .with_saves(crate::in_play::Saves {
         layout: &drawer.layout,
         screen: &drawer.menus.scenario,
-        list: crate::in_play::Listing::Folder {
+        folder: crate::in_play::Folder {
             games: &drawer.games,
             install: &options.install,
             rules: &drawer.rules,
             broken: &drawer.broken,
         },
+        times: None,
         backgrounds: None,
         offset: h3_sdl::local_offset().unwrap_or(0),
+        table: (begun.bonuses, begun.handicaps),
+        kept: kept.clone(),
     });
     let end = h3_map_client::play::play(
         &game,
@@ -2375,6 +2413,9 @@ fn hosted(
         Some(&mut dialogs),
     );
     *settings = dialogs.settings;
+    if let Some(left) = dialogs.kept() {
+        left.clone_into(kept);
+    }
     end
 }
 

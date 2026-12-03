@@ -574,6 +574,18 @@ impl Replay {
         self.menus.load.entries()
     }
 
+    /// The load mode's kept save's file (E27 M5 T4b: `scenario_last_save`, which Save's screen in
+    /// play shares).
+    #[must_use]
+    pub fn kept_save(&self) -> &str {
+        self.menus.load.kept()
+    }
+
+    /// The load mode's kept save set to `file` (E27 M5 T4b: what Save's screens in play left).
+    pub fn keep_save(&mut self, file: &str) {
+        self.menus.load.keep_save(file);
+    }
+
     /// The original's draws of the scenario screen's background not taken yet, in order (E27 M5
     /// T4a: Save's screen in play takes the next).
     #[must_use]

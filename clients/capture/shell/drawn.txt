@@ -848,6 +848,13 @@ scn-save delete t2650 2d6e7d1ec81fd90e
 scn-save overwrite t2750 8690a57642b75005
 scn-save overwrite-cancelled t2850 6ebb9f353b607f72
 scn-save overwrite-2 t2950 1834dc7e23faf7ce
+scn-save saved t3550 4619c13194f6df6d
+scn-save map t3650 f2e0be3ced588432
+scn-save screen-2 t4350 ccbff2c9f35906dd
+scn-save name-cleared t4850 80bd5924a2a75aa4
+scn-save name-typed t4950 46c12ccd977c085a
+scn-save saved-new t5550 139c9b039909c1c1
+scn-save map-2 t5650 f2e0be3ced588432
 scn-save-none screen t1650 8288859f8b64f2e4
 scn-save-none back-hover t1750 3d9656dcb1e24db4
 scn-save-none back t1950 c5a3bb13d0f78e54

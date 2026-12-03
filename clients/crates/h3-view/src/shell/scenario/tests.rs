@@ -120,6 +120,14 @@ pub(crate) fn texts(bugs: Bugs) -> Texts {
             fonts: [medium.clone(), small.clone()],
             text: format!("{FILE} exists. Overwrite?"),
         }),
+        no_room: Some(message::layout(
+            &layout.message,
+            (&medium, &small),
+            "No room to save",
+            Style::Ok,
+            None,
+            (BOX_PLAYER, bugs),
+        )),
     }
 }
 

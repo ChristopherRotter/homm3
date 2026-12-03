@@ -2546,3 +2546,41 @@ prerequisites:
   223 exact of 231, the 8 others `scn-sort`'s ties; advanced 238 of 238; options 168 of 169,
   `opt-restart`'s `map` as at T3b); `drawn.txt` recorded.
 - **Next:** T4b (the save written).
+
+## M5 T4b — the save written (2026-12-03)
+
+- **The task:** taken whole by the user at its start (decision 103; the cut recommended: the first
+  save and its box, then the second visit). The PC's 64 files staged first (58 against the sums of
+  2026-11-25, the six others against the PC's `sha256sum`). The VM restarted during the setup's
+  baseline: CI's green Clients run on `master` stood in.
+- **Read** (design §46.1): `game_save_dialog`'s end (the full update, the save, GENRLTXT 351 style
+  1), `save_name_confirm`'s end (`scenario_last_save` the name with the extension),
+  `scenario_select` in the save mode (the kept file cut; a select of none leaves it), the save
+  name's own key `sub_57D0B0` (the edit's text against the kept save, a row let go).
+- **Built** (the lane's; no `cross-lane`): `h3_client::save::recorded` (play's game at Save
+  recorded by the engine and replayed: `Replay::record_commands`, the load's checks),
+  `Recorded::save` (the begin's bonuses and handicaps, the draws), `humans_playing` (the
+  original's `.GM<n>`), `write_save` and `Unwritten` (a want of room told apart);
+  `h3_client::in_play::save`: `Saves` lists the saves' folder at each opening (`Folder`; the
+  replay's `Times`), records the game at the opening, keeps the kept save; `SaveScreen` writes
+  `<name>.GM<n>` at Save, then GENRLTXT 351 over the map (`shell.scenario.saved`), no room
+  GENRLTXT 709 over the screen (`shell.scenario.no-room`, `Scenario::refuse_save`), another
+  failure on standard error (decision 104). `h3_view::shell::scenario`: the kept save passed to
+  the save mode and kept at Save with the extension, `kept`, `keep_save` (the load mode's), the
+  load mode's prototype `NEWGAME` until a visit, `save_edited` (a save let go), `bugs`,
+  `save_extension`; the replay's `kept_save`, `keep_save`. `replay_play` takes `games-time` in
+  play (the dialogs' `Times`), the stub's stops gone; the window and the replay hand Save the
+  begin's table and the kept save, and the load mode takes it back after play. The catalogue's
+  `shell.stub.save` removed; `CLT-STUB-17` lifted (`docs/stubs.toml`).
+- **Found at the first measure:** `screen-2` over `gamselb1.pcx` (the recipe's `backgrounds`
+  `[0, 0, 1]`, TRAPS); `name-cleared` with no row selected (the save name's own key, read then:
+  §46.1); the original's typing in play (`type:T2 name`) needed nothing (`Key::Digit2`, `Space`).
+- **Recorded under Wine:** `scn-save` (its makers first), the four map shots masked
+  (`scn-save-none`'s `back` masks clipped round GENRLTXT 351's box frame, its shadow, the status
+  bar `10,555,598,574`; measured: no pixel differs outside them), two runs alike; the four
+  digests moved, the 13 others as kept.
+- **Compared:** `scn-save` 17 of 17 exact, `scn-save-none` 3 of 3; the groups the change touches
+  (scenario, options, advanced, end: 74 recipes, 637 exact of 647 drawn) as recorded but
+  `scn-save` (recorded): `scn-sort`'s 8 ties, `opt-restart`'s `map`, `end-score-press`'s stop as
+  before. The status bar's two differences (decision 104) in the map-client lane's inbox.
+- **Next:** T5 (a loaded game played).

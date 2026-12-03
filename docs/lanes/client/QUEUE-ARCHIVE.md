@@ -4,6 +4,24 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-03 (E27 M5 T4b, `client/e27-m5-t4b`: the queue's E27 header, moved verbatim to keep the
+  queue in its size aim):
+  **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
+  M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin calling play done
+  2026-12-01. **M5 (in play) refined 2026-12-01** (M5 T0, decisions 79 to 83, CLT-Q174 to
+  CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
+  86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
+  decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
+  T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95; T3 cut in two,
+  decisions 96, 97, T3a done 2026-12-03, T3b done 2026-12-03 whole, decisions 98 to 100; T4 cut in
+  two, decisions 101, 102, T4a done 2026-12-03, T4b done 2026-12-03 whole, decisions 103, 104): the
+  epic's M5
+  section has each task's full scope and recipes; the tasks in order. The
+  original files: stage them from the user's `original-data/` (one large file per staging call; the
+  user's computer must be online; the HANDOFF's list); never from the installation. The client's
+  gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
+  from `clients/`; the harness's runbook: `clients/capture/README.md`.
+
 - 2026-12-03 (E27 M5 T3b, `client/e27-m5-t3b`: an inbox entry done and moved verbatim; `drawn --group options,scenario,advanced,end --record` after the merge of `master`: `end-score-press`'s `turn` exact, its `message` recorded):
   - 2026-12-03 (the map-client lane, E24 M5 T9b, `map-client/e24-m5-t9b`; **your E27 M5 T1c2
     note's (2) and (3) built; one shell recipe moved, yours to record**): play now starts a hot

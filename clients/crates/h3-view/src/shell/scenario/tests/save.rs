@@ -55,7 +55,12 @@ fn saves() -> Vec<Entry> {
 /// The save mode's screen over `saves` while [`playing`] is played.
 fn saving_over(saves: Vec<Entry>, bugs: Bugs) -> Scenario {
     let layout = parse_layout(LAYOUT).unwrap();
-    scenario(bugs).saving_over(saves, (&layout.scenario.save_begin, 0, 1), playing())
+    scenario(bugs).saving_over(
+        saves,
+        (&layout.scenario.save_begin, 0, 1),
+        playing(),
+        KEPT_SAVE,
+    )
 }
 
 /// The save mode's screen over [`saves`].
@@ -203,6 +208,43 @@ fn the_original_s_edit_takes_every_key_but_enter_escape_and_tab() {
     let back = key(&mut s, Some(0x01), Some(Command::Dialog(BACK)), "Escape");
     assert_eq!(back.ended, Some(Ended::Scenario(false)));
     assert_eq!(s.save_name(), None);
+}
+
+#[test]
+fn an_edit_that_no_longer_names_the_selected_save_lets_it_go() {
+    // E27 M5 T4b (the save name's own key, `sub_57D0B0`; recorded, `scn-save` name-cleared): the
+    // first Backspace over `AUTOSAVE` lets the row go, the panel the game's, the kept save as it
+    // was; keys that leave the name as it is keep the row (Delete at its end, Home).
+    let mut s = saving(Bugs::Original);
+    click(&mut s, [216, 160]);
+    assert_eq!((s.rows(), s.kept()), ((Some(1), 0), "AUTOSAVE.GM1"));
+    key(&mut s, Some(0x53), Some(Command::Delete), "Delete");
+    key(&mut s, Some(0x47), None, "Home");
+    assert_eq!(s.rows(), (Some(1), 0));
+    key(&mut s, Some(0x4F), None, "End");
+    assert!(key(&mut s, Some(0x0E), None, "BackSpace").changed);
+    assert_eq!(s.save_text(), Some("AUTOSAV"));
+    assert_eq!((s.rows(), s.kept()), ((None, 0), "AUTOSAVE.GM1"));
+    let draws = s.draws("");
+    assert_eq!(label(&draws, NAME).as_deref(), Some("Arrogance"));
+    assert_eq!(label(&draws, DATE).as_deref(), Some(""));
+    // Typed back, nothing selects it again; Save asks about the file all the same.
+    let scan = |c: u8| h3_ui::edit::scan_of(c).map(|s| s.code);
+    key(&mut s, scan(b'e'), None, "E");
+    assert_eq!((s.save_text(), s.rows()), (Some("AUTOSAVe"), (None, 0)));
+    // The client's profile: a typed character lets it go too.
+    let mut s = saving(Bugs::Fixed);
+    click(&mut s, [216, 160]);
+    assert!(s.typed('x').changed);
+    assert_eq!(s.rows(), (None, 0));
+    // Outside the save mode nothing is let go; a refusal before any Save keeps the kept save, a
+    // Save's end outside the save mode keeps nothing.
+    let mut new_game = scenario(Bugs::Fixed);
+    assert!(!new_game.save_edited());
+    assert_eq!(new_game.saved().ended, Some(Ended::Scenario(true)));
+    let mut s = saving(Bugs::Fixed);
+    s.refuse_save();
+    assert_eq!(s.kept(), KEPT_SAVE);
 }
 
 #[test]
@@ -356,8 +398,90 @@ fn with_no_saves_the_panel_is_the_game_s_in_both_profiles() {
         Vec::new(),
         (&layout.scenario.save_begin, 0, 0),
         headless,
+        KEPT_SAVE,
     );
     assert_eq!(label(&s.draws(""), NAME).as_deref(), Some(""));
+}
+
+#[test]
+fn save_keeps_its_name_and_extension_for_the_next_opening() {
+    // E27 M5 T4b (0x5774DE; `scn-save` screen-2): Save's OK keeps the name with the game's
+    // extension; the next opening has it in the edit and its save selected, in both profiles.
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut s = saving(bugs);
+        assert_eq!(s.kept(), KEPT_SAVE);
+        assert_eq!((s.bugs(), s.save_extension()), (bugs, Some(".GM1")));
+        // A row's select keeps its file (`scenario_select` 0x5856A6), Back keeps it so.
+        click(&mut s, [216, 135]);
+        assert_eq!(s.kept(), "Week_one.GM1");
+        click(&mut s, [216, 160]);
+        assert_eq!(s.kept(), "AUTOSAVE.GM1");
+        let scan = (bugs == Bugs::Original).then_some(0x1C);
+        key(&mut s, scan, Some(Command::Dialog(BEGIN)), "Return");
+        answer(&mut s, message::Key::Ok, "Return");
+        assert_eq!(s.save_name(), Some("AUTOSAVE"));
+        assert_eq!(s.kept(), "AUTOSAVE.GM1");
+        let layout = parse_layout(LAYOUT).unwrap();
+        let next = scenario(bugs).saving_over(
+            saves(),
+            (&layout.scenario.save_begin, 0, 1),
+            playing(),
+            s.kept(),
+        );
+        assert_eq!(next.save_text(), Some("AUTOSAVE"));
+        assert_eq!(next.rows(), (Some(1), 0));
+        assert_eq!(next.save_name(), None);
+    }
+    // A new name: its file kept though no save is listed by it yet.
+    let mut s = saving(Bugs::Fixed);
+    s.typed('x');
+    click(&mut s, [497, 555]);
+    assert_eq!(s.kept(), "NEWGAMEx.GM1");
+}
+
+#[test]
+fn a_save_with_no_room_stays_on_the_screen_under_its_box() {
+    // E27 M5 T4b (*provisional*: the write's want of room stands for the free space's check,
+    // GENRLTXT 709): the screen as before Save, the name not taken, the kept file as it was.
+    let mut s = saving(Bugs::Fixed);
+    let did = click(&mut s, [497, 555]);
+    assert_eq!(did.ended, Some(Ended::Scenario(true)));
+    assert_eq!(s.kept(), "NEWGAME.GM1");
+    let did = s.refuse_save();
+    assert!(did.changed);
+    assert_eq!(did.ended, None);
+    assert_eq!(s.save_name(), None);
+    assert_eq!(s.kept(), KEPT_SAVE);
+    assert_eq!(s.asked, Asked::Told);
+    assert_eq!(box_text(&s), "No room to save");
+    // Its OK: back to the screen, Save again ends it.
+    let did = answer(&mut s, message::Key::Ok, "Return");
+    assert_eq!(did.ended, None);
+    assert_eq!(s.over, Over::Nothing);
+    assert_eq!(click(&mut s, [497, 555]).ended, Some(Ended::Scenario(true)));
+    // Without the box's text: the screen alone; outside the save mode nothing.
+    s.texts.no_room = None;
+    assert_eq!(s.refuse_save().ended, None);
+    assert_eq!(s.over, Over::Nothing);
+    let mut new_game = scenario(Bugs::Fixed);
+    assert_eq!(new_game.refuse_save(), Did::default());
+    assert_eq!(new_game.save_extension(), None);
+}
+
+#[test]
+fn the_load_mode_keeps_the_save_mode_s_save_and_a_new_game_s_screen_its_map() {
+    // E27 M5 T4b: one static, `scenario_last_save`.
+    let layout = parse_layout(LAYOUT).unwrap();
+    let mut load = scenario(Bugs::Fixed).loading(&layout.scenario.load_begin, 0);
+    load.keep_save("small.GM1");
+    assert_eq!(load.kept(), "small.GM1");
+    // Made, the load mode keeps `NEWGAME` (a visit's select keeps a save, not the making's).
+    let made = scenario(Bugs::Fixed).loading(&layout.scenario.load_begin, 0);
+    assert_eq!(made.kept(), KEPT_SAVE);
+    let mut new_game = scenario(Bugs::Fixed);
+    let map = String::from(new_game.kept());
+    new_game.keep_save("small.GM1");
+    assert_eq!(new_game.kept(), map);
 }
 
 #[test]

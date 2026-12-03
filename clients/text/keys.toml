@@ -3460,6 +3460,18 @@ id = "shell.scenario.overwrite"
 args = { file = "text" }
 original = [{ at = "GENRLTXT:494", printf = ["file"] }]
 
+# E27 M5 T4b: the box over the map once the game is saved (game_save_dialog 0x41835A: GENRLTXT 351
+# with the name, style 1) and the save mode's box with no room (save_name_confirm 0x57737B:
+# GENRLTXT 709, style 1).
+[[key]]
+id = "shell.scenario.saved"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:351", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.no-room"
+original = [{ at = "GENRLTXT:709" }]
+
 [[key]]
 id = "shell.scenario.broken"
 original = [{ at = "GENRLTXT:505" }]
@@ -4322,11 +4334,6 @@ id = "shell.stub.loaded"
 
 [[key]]
 id = "shell.stub.load-refused"
-
-# E27 M5 T1b (CLT-STUB-17): Save's screen in play until it is built (M5 T4), in the viewing
-# player's colours; since M5 T4a the notice after Save's name, until the save is written (T4b). (The system options' notice, CLT-STUB-18's, left at M5 T3a: their questions.)
-[[key]]
-id = "shell.stub.save"
 
 # E27 M5 T2b1: the system options' texts (system_options_create 0x5B1790; docs/epics/E27-design.md
 # §4.1): the title, the rows' names, the boxes' names; the no-sound box of a bar at volume 0
