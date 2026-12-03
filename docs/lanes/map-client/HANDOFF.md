@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-04): the third kit and T10c's coverage gap (`map-client/e24-m5-kit3`, `cross-lane`; the number in the newest session entry). The review branches
+- **Open pull requests** (2026-12-04): #1380, the third kit and T10c's coverage gap (`map-client/e24-m5-kit3`, `cross-lane`; watch it until it merges). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -63,7 +63,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   zipped and attached to the chat. `master`'s Clients run was red: T10c's `seen.rs` one region
   short, an artifact of a generic's instantiations (TRAPS); `seen` made a wrapper over a `&dyn`
   body, `seen.rs` 0 missed under `cargo llvm-cov -p h3-view`; fmt, clippy (`h3-view`), the
-  callers type-checked. **In progress:** the pull request's CI; then the user's hand test.
+  callers type-checked. PR #1380; then the user's hand test.
 
 - **2026-12-03, E24 M5 T10c and T10a** (the user's cut: T10c, then T10a, two pull requests; T10c's
   fix `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
