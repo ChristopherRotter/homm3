@@ -1961,12 +1961,12 @@ summary  = "The artifact goal is met by the current player when one of its heroe
 id       = "GAM-VIC-005"
 title    = "Goal 1: the creatures over the current player's armies, each army once"
 context  = "game"
-status   = "implemented"
-summary  = "The creatures goal is met by the current player when the count of the creature (its upgrade not counted) over its heroes on the map (a visitor's too) and its towns' upper bars (a garrison hero's army where one stands, else the town's garrison) reaches the goal's count: each army once (A-60 fixed, `ADV-QUIRK-64`, E10 decision 37: the original counts a garrison hero's army twice; D-86 as VCMI). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, since T10b1b, at an object visit's end and a map event's, once whatever they opened is over (a rest held below the visit's, GAM-DEC-007). Batch GAM-2's row 1 confirms the reading. E10 T10b1a, T10b1b."
+status   = "verified"
+summary  = "The creatures goal is met by the current player when the count of the creature (its upgrade not counted) over its heroes on the map (a visitor's too) and its towns' upper bars (a garrison hero's army where one stands, else the town's garrison) reaches the goal's count: each army once (as the original: a hero moved into a garrison leaves its player's hero list, so its army counts once, in its town's bar; batch GAM-2's row 1 refuted A-60, `ADV-QUIRK-64` withdrawn by E10 T11; D-86 as VCMI). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, since T10b1b, at an object visit's end and a map event's, once whatever they opened is over (a rest held below the visit's, GAM-DEC-007). E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): scenario_condition_test 0x5F1B10 (read whole, E10 T8a): army_count_of_type over every hero of the current player (hero +0x91) plus each of its towns' shown army (town_garrison_army 0x5C1460: a garrison hero's army in its place, so that army counts twice)"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): scenario_condition_test 0x5F1B10 (read whole, E10 T8a): army_count_of_type over every hero of the current player (hero +0x91) plus each of its towns' shown army (town_garrison_army 0x5C1460: a garrison hero's army in its place; that army would count twice were the hero in the list, which batch GAM-2's row 1 found it is not)"
   confidence = "high"
 
   [[rule.source]]
@@ -1981,11 +1981,17 @@ summary  = "The creatures goal is met by the current player when the count of th
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2a.md and -run2.md, GAM-2-1 (stamp 44c6909a, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): Red's hero with 10 Pikemen moved into its town's garrison row (the garrison empty; the goal 15 Pikemen) left Red's hero list (heroes 0): no win at the visit, the move, the screen's close or the turn's end (10, not 20); five Pikemen hired into the garrison hero's army on day 2: won at Red's day-2 End Turn (GENRLTXT 277)"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "GAM-VIC-006"
 title    = "Goal 2: the current player's stock of the resource"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The resources goal is met by the current player when its treasury holds at least the goal's amount of the resource. With the human test (GAM-VIC-003). Tested at the turn's end and at a human's turn start before its check and the day's timed events (T10b1a: the turn start finds the day's income), and, since T10b1b, at an object visit's end and a map event's, once whatever they opened is over (a rest held below the visit's, GAM-DEC-007: a market's trades count at its window's close; a town's screen's at the next moment, E10 decision 46). The original's new-day test never meets (A-64 accepted, `ADV-QUIRK-68`, E10 decision 46: no engine moment). E10 T10b1a, T10b1b."
 
   [[rule.source]]
@@ -1996,6 +2002,12 @@ summary  = "The resources goal is met by the current player when its treasury ho
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2e.md and -run2.md, GAM-2-11 (stamp 10b91047, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): the goal 31 wood, the town opened from the town list (no visit): one wood bought at its Marketplace (31), then the Tavern built (26): no win in the window, at the screen's close, at either End Turn or Red's day-2 start; five wood bought on day 2 (31) and kept: won at Red's day-2 End Turn (GENRLTXT 279)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2077,7 +2089,7 @@ summary  = "The capture goal is met when the condition's town is captured, by th
 id       = "GAM-VIC-011"
 title    = "Goal 7: the monster gone by a hero of the current player"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The monster goal is met when the condition's wandering monster (its object index) leaves the map by a hero of the current player: its battle won, after its treasure; its flight let go (a declined pursuit, not after a fight); its join, free or for gold, with or without room. A draw's or a lost battle's removal meets nothing. By the hero's owner, the current player; no human test. The adventure's outcome names the object (`Moments::monster`). E10 T10b2."
 
   [[rule.source]]
@@ -2088,6 +2100,12 @@ summary  = "The monster goal is met when the condition's wandering monster (its 
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2c.md and -run2.md, GAM-2-6 (stamp 05dd967e, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): ten friendly Peasants, a hero with Expert Diplomacy: their offer to join for gold (ADVEVENT 89+90) accepted, 100 gold paid: GENRLTXT 287, won; in a second game declined and the offer to let them flee (ADVEVENT 91) declined: GENRLTXT 287, won"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2111,8 +2129,8 @@ summary  = "The dwellings goal is met by the current player when every dwelling 
 id       = "GAM-VIC-013"
 title    = "Goal 9: every mine and Lighthouse owned by the current player's team"
 context  = "game"
-status   = "implemented"
-summary  = "The mines goal is met by the current player when every mine, abandoned mine and Lighthouse of the map (the original's mines vector: classes 53, 220, 42; D-85 the original's, the wiki's) is owned by its team; an unowned one fails it. With the human test (GAM-VIC-003). Tested only at a mine's, an abandoned mine's or a Lighthouse's flag (the adventure's `flagged_mine`: a visit's, a mine's after its guards were beaten; `Moment::MineOwner`). Batch GAM-2's row 2 confirms the Lighthouses. E10 T10b1b."
+status   = "verified"
+summary  = "The mines goal is met by the current player when every mine, abandoned mine and Lighthouse of the map (the original's mines vector: classes 53, 220, 42; D-85 the original's, the wiki's) is owned by its team; an unowned one fails it. With the human test (GAM-VIC-003). Tested only at a mine's, an abandoned mine's or a Lighthouse's flag (the adventure's `flagged_mine`: a visit's, a mine's after its guards were beaten; `Moment::MineOwner`). Batch GAM-2's row 2 confirmed the Lighthouses (E10 T11). E10 T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -2131,11 +2149,17 @@ summary  = "The mines goal is met by the current player when every mine, abandon
   ref        = "E10-design.md sections 26 and 28 (T8b; built by T10b1b, decision 47)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2b.md and -run2.md, GAM-2-2 (stamp c88f68b6, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): a sawmill (MINEEVNT 0) and an ore pit (MINEEVNT 2) flagged: no win; the Lighthouse flagged: ADVEVENT 69, then GENRLTXT 291, won"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "GAM-VIC-014"
 title    = "Goal 10: the artifact carried into the current player's own town"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The transport goal is met when a hero of the current player enters the condition's town while the town is the player's own (a visit of its own town, an undefended capture's entry; not an ally's town, not a siege's capture, whose winner stays outside) and the hero holds the artifact or every part of its combination, with the human test (GAM-VIC-003); not while the hero stays (D-90). Town Portal's arrival tests it too once E09's increment 7 builds the spell (`ADV-STUB-20`; the town lane's inbox). E10 T10b2 (`Moment::Entered` at the outcome's `town_entered`)."
 
   [[rule.source]]
@@ -2146,6 +2170,12 @@ summary  = "The transport goal is met when a hero of the current player enters t
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2d.md and -run2.md, GAM-2-7 (stamp 29748dfb, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): the hero starting on its town's entrance with the victory's artifact: no win on day 1, at either End Turn or Red's day-2 start, nor at its step out; at its step back in GENRLTXT 293 (no town screen), won (D-90 the original's)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]

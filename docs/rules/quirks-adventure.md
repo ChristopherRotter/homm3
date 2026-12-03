@@ -793,18 +793,8 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game/src/tests/conditions.rs`, `the_build_drops_the_goals_and_losses_the_original_drops` (the `crossed` seats)
 - Decided by / date: the user 2026-12-02 (E10 decision 39, ADV-Q66); recorded by E10 T10a2
 
-### ADV-QUIRK-64 — The creatures goal counts a garrison hero's army twice
-- Class: exploit, fixed (no flag; E10 decision 37; A-60)
-- Context / rules affected: game, GAM-VIC-005 (the special victory "accumulate creatures")
-- Original behavior: `scenario_condition_test` 0x5F1B10 counts the creature over every hero of the current player, a garrison hero included, and again over each of its towns' shown armies (`town_garrison_army` 0x5C1460), which is the garrison hero's army where one stands: moving a hero into a town's garrison row doubles its creatures toward the goal.
-- Intended/expected behavior: the engine counts each army once: the player's heroes on the map and its towns' upper bars (a garrison hero's army in its town's).
-- Impact: a hero moved into a garrison reaches the goal with half the creatures in the original; with the fix it needs them all. The shipped maps' creature goals are reached the same way otherwise.
-- Community status: not documented; VCMI counts each army once (D-86).
-- Sources: code reading, survey `E10-conditions.md` §1.3 and §6 (A-60, D-86); batch GAM-2's row 1 confirms the reading (T11).
-- Flag: none (an exploit, always fixed)
-- Defaults: the engine's in every profile
-- Regression test: `crates/h3-game/src/tests/goals.rs`, `the_creatures_goal_counts_each_army_once_a_garrison_hero_s_in_its_town`
-- Decided by / date: the user 2026-12-02 (E10 decision 37, ADV-Q66); recorded by E10 T10b1a
+### ADV-QUIRK-64 — Withdrawn (was: the creatures goal counts a garrison hero's army twice)
+- **Withdrawn** (E10 T11, 2026-12-03: batch GAM-2's row 1, the condition the survey's A-60 named; classed fixed by E10 decision 37, ADV-Q66). The code reading (survey `E10-conditions.md` §1.3: `scenario_condition_test` 0x5F1B10 counts the creature over the current player's hero list, then over each of its towns' shown armies, `town_garrison_army` 0x5C1460, a garrison hero's army where one stands) counted a garrison hero twice only if the hero stayed in its player's hero list. It does not: a hero moved into a town's garrison row leaves the list (the player record's heroes 0), so its army counts once, in its town's bar (`experiments/results/E10-batch-GAM-2a.md` and `-run2.md`: ten Pikemen in the garrison did not meet a goal of 15; fifteen met it at the turn's end). The original counts each army once, which is no quirk: GAM-VIC-005 counts so (`crates/h3-game/src/tests/goals.rs`, `the_creatures_goal_counts_each_army_once_a_garrison_hero_s_in_its_town`). The id is not reused.
 
 ### ADV-QUIRK-65 — Goals 3, 4, 5 and 7 ignore the computers-too flag
 - Class: harmless, accepted (no flag; E10 decision 37; A-61)
