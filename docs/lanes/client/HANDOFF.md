@@ -67,6 +67,11 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-03, E27 M5 T3a (in progress; `client/e27-m5-t3a`, `cross-lane`).** The PC's 64
+  files staged first (sums checked). T3 cut in two by the user (decision 96): T3a the questions
+  and the three ends, the hardware cursor in play's host (`cross-lane`, the user's consent),
+  Restart's OK T1a's restart at once; T3b Restart's loading screen. Done: the seam in the epic
+  and the queue. Next: the questions in `h3_client::in_play`.
 - **2026-12-03, E27 M5 T2b2 (done; `client/e27-m5-t2b2`, #1336, `cross-lane`).** The PC's 64 files
   staged first. Taken whole (decision 94). The help popups, the press samples over play; found
   under Wine the hidden cursor under a popup and the even-x arrow, built in play's host with the
@@ -80,6 +85,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   (CLT-Q182 (b), decision 93: built in play, the map-client lane's inbox told). `opt-rows` and
   `opt-bars` masked and recorded again: 58 of 58 exact; the four groups 507 exact (449 before),
   the options group recorded in `drawn.txt`. Next: T2b2. Record: `E27-log.md`, "M5 T2b1".
-- **2026-12-02, E27 M5 T2a (done; #1325, `cross-lane`).** T2 cut in two (decision 91). Built
-  play's start: the map's fade in after the black, the window's pointer (`h3_sdl::Window::pointer`);
-  `opt-first map` exact at t700. Record: `E27-log.md`, "M5 T2a".

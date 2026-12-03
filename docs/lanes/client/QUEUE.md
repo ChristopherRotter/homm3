@@ -10,22 +10,30 @@ M1 to M4 closed (2026-11-13, -17, -19, -21); the shell's own crate and Begin cal
 CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-02, decision
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
-T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95): the epic's M5
+T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95; T3 cut in two,
+decision 96): the epic's M5
 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T3, the dialog's ends and Restart** (§4.2, §4.3, §4.6; CLT-Q97, CLT-Q98, CLT-Q178).
-  **Acceptance:** exact against `opt-questions`, `opt-load`, `opt-restart`, `opt-quit`; the
-  dialog's Restart ending play with `End::Restart` (its setup `HotSeat::restarted`'s, T1a).
-  `CLT-STUB-18` lifted (the four's stub's notice); the hardware cursor under a box over the
-  dialog and hidden under a help popup (decisions 93, 95: the drawn arrow follows
-  `Dialog::boxed` and `Dialog::hides_cursor`, the hardware one not yet). T2b2's popups, samples
-  and `opt-blue` stand. **Depends on:** nothing. **Status:** ready.
+- **M5 T3a, the dialog's questions and ends** (decision 96; §4.2, §4.3; CLT-Q98). **Scope:**
+  GENRLTXT 579 for Load, Main Menu and Quit (buttons, hotkeys, OK, Cancel, Escape), Restart's 68
+  inside the dialog (the original's order for the comparisons: the dialog gone, Cancel back to
+  the map), their ends (Load Game's menu, the main menu, the program's end; Restart's OK T1a's
+  restart at once); `cross-lane` in play's host (the user's consent): the hardware cursor under a
+  box over the dialog and hidden under a help popup (decisions 93, 95). **Acceptance:** exact
+  against `opt-questions`, `opt-load`, `opt-quit`; `CLT-STUB-18` narrowed to Restart's loading
+  screen and fade. **Depends on:** nothing. **Status:** in progress (2026-12-03,
+  `client/e27-m5-t3a`).
+- **M5 T3b, Restart** (decision 96; §4.3, §4.6; CLT-Q97, CLT-Q178). **Acceptance:** exact
+  against `opt-restart` (a hot-seat restart recorded, §6.4); the loading screen and its fade,
+  each Random town as drawn, a new seed (play's provisional `End::Restart` replaced, its setup
+  `HotSeat::restarted`'s, T1a); `CLT-STUB-18` lifted. **Depends on:** T3a. **Status:** waiting
+  (T3a).
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
-  `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3. **Status:** waiting (T3).
+  `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3b. **Status:** waiting (T3b).
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
   `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
   exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
