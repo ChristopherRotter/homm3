@@ -2414,3 +2414,41 @@ prerequisites:
   options,scenario,advanced,end`: 73 recipes, 588 shots exact (507 before), nothing else moved;
   the options group recorded in `drawn.txt`.
 - **Next:** T3 (the dialog's ends and Restart; the hardware cursor under a box and a popup).
+
+## M5 T3a — the system options' questions and ends (2026-12-03)
+
+- **The task:** M5 T3, cut at its start by the user in two (decision 96): T3a the questions and
+  the three ends, T3b Restart. The PC's 64 files staged first (sums checked against the PC's
+  `sha256sum`); the baseline `check.sh` green to its coverage step, CI green on `master`. At the
+  first measure the user moved play's end fade and the three shots after play to T3b (decision
+  97).
+- **Built** (the lane's): `h3_view::shell::system::Texts::question` (the catalogue's
+  `shell.system.question`, GENRLTXT 579, and `shell.system.restart-question`, 68); in
+  `h3_client::in_play` the stub's notice replaced by the questions (style 2 in the viewer's
+  colours, over the dialog; the box's OK and Enter, Cancel and Escape, each going down sounding):
+  the OK closes the dialog with play's end by the button (`Closed::Load`, `MainMenu`, `Quit`,
+  `Restart`), Cancel leaves the dialog; Restart in the original's profile closes the dialog first
+  (its window no longer drawn, the box over the map) and its Cancel is back to the map (CLT-Q98's
+  order for the comparisons), in the client's it asks inside the dialog. Restart's OK is T1a's
+  restart at once (`CLT-STUB-18` narrowed to its loading screen and fade, marked at the shell's
+  restart). The shell's replay goes on after play's end by a request (`Replay::play_ended`;
+  `replay_play::Played::resume`: the clock the last input left, its pointer, the next step), so
+  the shots after play are drawn (the stop `play-ended` is now a restart's or a game over's
+  alone). The stub's key `shell.stub.system-options` left the catalogue.
+- **Built `cross-lane`** (decision 96, the user's consent; the map-client lane's inbox told):
+  play's dialog host sets the hardware cursor every pass as the drawn arrow (the default cursor's
+  under a box, hidden under a popup; `window::hardware` shared, `Map::hardware` the loop's `hw`).
+- **Found under Wine** (design §4.10): Restart's question over the whole map with the hint kept;
+  every end of play fades the screen out first (`opt-quit`'s `ending` the fade's second step); the
+  main menu after play 110 ms later than at once; another arrow on Load Game's menu after play.
+- **Recorded under Wine:** `opt-questions` and `opt-load` with the in-play masks of `opt-rows`
+  (Restart's two question shots: the twelve boxes cut around the box and its shadow, but an
+  animated object's under the shadow's lower edge); `opt-questions`' kept runs agreed (two
+  earlier recordings had a run 10 ms late, the same pixels).
+- **Compared:** `opt-questions` 21 of 21 in-play shots exact, `main-menu` the original's pixels
+  110 ms early (the fade, T3b); `opt-load`'s `question` exact, its `menu` 38 pixels off in the
+  arrow (T3b).
+- **Not ours, seen:** with the installation staged `h3-map-client`'s
+  `judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay` still fails on `master`'s
+  pinned hash (the map-client lane's inbox since T2b1).
+- **Next:** T3b (play's end fade, Restart).

@@ -3276,6 +3276,19 @@ colour (the colour loop, §2.5) beyond the teams' draw's bools (`Colours`). **Bo
 (`object_decoration`, `Colours::towns` and `main_towns`), with the description's texts harvested
 (decision 34); the header and the cells equal the oracle's on 25 of 25 (`kept.txt`'s `head=`).
 
+**T7c2** (2026-12-03): the template table (RMG-WRT-006), the order with the serials (RMG-WRT-007),
+every body (RMG-WRT-008) and the end (RMG-WRT-009) through `h3_map::generated`: each object's kind
+by the steps' records (towns, the three steps' guards, mines, step 10's treasures and seer huts;
+step 6's shipyards and step 8's resources by their class, the rest the header alone); typed
+objects where the body is not the map editor's default (towns, guards, prisons, Pandora's Boxes,
+scrolls, Witch Huts), extra objects otherwise (their default body checked against the kind). **The
+whole uncompressed map equal on 25 of 25** at the first run (`kept.txt`'s `bytes=`, `h3m=`). Over
+the property test's arbitrary choices every map writes and reads back but one kind: **an RoE map
+with a Conflux** (placed in RoE too, §2.2: rough's town row, a human's choice). The original
+writes RoE's allowed towns as the mask's low byte (ported: the Conflux left out) and the Conflux
+town as it is (class 98, subclass 8); the writer's RoE layout (eight factions, the town lane's
+`writer/town.rs`) refuses that town. A candidate for T7e's RoE census, with the user.
+
 Not gaps (field by field): the header's has-players byte (1), name, description (Latin-1, a
 template name's line break), difficulty, the teams' bytes, victory and loss, the allowed heroes
 (the base bans and the placed prisons' heroes, 323 of 323 runs as `without_prisoners` derives

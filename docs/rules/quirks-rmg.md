@@ -198,7 +198,7 @@ Known differences between the original's random map generator (GOG Complete's `H
 - Sources: code reading (survey §2.5; re-read at E14 T7a: the constant at 0x534141, written as a u32 from AB on, nothing in RoE); observation (`Untitled.h3m`, Complete's `random_maps`)
 - Flag: `quirk.rmg.witch_hut_mask`
 - Defaults: faithful = on, fixed = off
-- Regression test: when the writer is ported (increment 7, E14 T7c)
+- Regression test: the `faithful` side since E14 T7c2 (`h3_map::generated` writes 0xEFDF from AB on: `h3-pack-rmg`'s corpus tests, the whole map equal on 25 of 25, the corpus's generated Witch Huts among them); the flag and its fixed side at E14 T7c3
 - Decided by / date: the user, 2026-11-24 (T1c2); unconfirmed
 
 ### RMG-QUIRK-17 — The road flood's monolith jumps: one-way both ways, anchor to anchor

@@ -25,7 +25,9 @@
 //!   cursor: `h3_map_view::timeline::Rules::drawn_at`), none while the dialog hides it (a help
 //!   popup: `popup_run_held` 0x602A40, [`Dialog::hides_cursor`]); the samples a pass's inputs
 //!   started ([`Dialog::sounds`]) played once each as play's own buttons' press
-//!   (`h3_map_view::sound::Cue::Effect`).
+//!   (`h3_map_view::sound::Cue::Effect`). The hardware cursor follows the drawn one (E27 M5 T3a,
+//!   the user's consent): the default cursor's arrow under a box ([`Dialog::boxed`]: the system
+//!   options' questions and no-sound box), hidden under a help popup.
 //! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
 //!   and its expiry is seen once the dialog closed (the original's not read); the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
@@ -154,15 +156,15 @@ pub trait Dialog {
     }
 
     /// Whether a message box shows over it (E27 M5 T2b1: the system options' no-sound box, a
-    /// question): the drawn arrow the default cursor's then ([`arrow`]; *provisional*: the
-    /// hardware cursor stays the dialog's). None by default.
+    /// question): the arrow the default cursor's then ([`arrow`]; the hardware cursor too since
+    /// E27 M5 T3a). None by default.
     fn boxed(&self) -> bool {
         false
     }
 
     /// Whether the cursor hides while it shows (E27 M5 T2b2: an item's help popup over the
-    /// system options, `popup_run_held` 0x602A40 hides it; *provisional*: the hardware cursor
-    /// stays). Shown by default.
+    /// system options, `popup_run_held` 0x602A40 hides it; the hardware cursor too since E27 M5
+    /// T3a). Shown by default.
     fn hides_cursor(&self) -> bool {
         false
     }
@@ -345,14 +347,14 @@ pub(crate) fn compose(
 pub(crate) type Serve<'a> = dyn FnMut(&mut Replay, u32, Vec<Cue>) -> Result<(), String> + 'a;
 
 /// What the run reads of the map: its painter, its replay (run on to the clock), its clock, the
-/// frame's size, whether the hardware cursor shows the arrow (else it is drawn) and the profile
-/// (where the drawn arrow is drawn).
+/// frame's size, the hardware cursor as set when it shows the arrow (`crate::window::hardware`'s;
+/// none: the arrow drawn) and the profile (where the drawn arrow is drawn).
 pub(crate) struct Map<'m, 'p> {
     pub painter: &'m mut Painter<'p>,
     pub replay: &'m mut Replay,
     pub clock: &'m Clock,
     pub frame: [u32; 2],
-    pub hardware: bool,
+    pub hardware: Option<&'m mut Option<([u32; 2], bool)>>,
     pub bugs: Bugs,
 }
 
@@ -378,7 +380,7 @@ pub(crate) fn host(
         replay,
         clock,
         frame,
-        hardware,
+        mut hardware,
         bugs,
     } = map;
     let unplayable = |(t, why)| format!("at {t} ms: {why}");
@@ -400,9 +402,19 @@ pub(crate) fn host(
         let ms = clock.ms(now);
         let change = replay.at(ms).map_err(unplayable)?;
         sound(replay, ms, Vec::new())?;
+        // The hardware cursor as the drawn arrow (E27 M5 T3a): the dialog's, the default cursor's
+        // under a box, hidden under a popup; set again only when it changed.
+        if let Some(set) = hardware.as_deref_mut() {
+            let want = Cursor {
+                shown: !dialog.hides_cursor(),
+                ..arrow([0, 0], dialog.boxed())
+            };
+            crate::window::hardware(win, painter, set, Some(want))?;
+        }
+        let hardware_on = hardware.is_some();
         if again || shown != Some(change.t) || dialog.changed() {
             let cursor = mouse
-                .filter(|_| !hardware && !dialog.hides_cursor())
+                .filter(|_| !hardware_on && !dialog.hides_cursor())
                 .map(|at| arrow(drawn_at(at, bugs), dialog.boxed()));
             compose(painter, &change, dialog, cursor, &mut xrgb)?;
             win.present_part(&xrgb, None)?;
@@ -435,7 +447,7 @@ pub(crate) fn host(
             run.quit = true;
             break;
         }
-        again |= taken.redraw || (taken.moved && !hardware);
+        again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);

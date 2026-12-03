@@ -561,7 +561,6 @@ mod tests {
                 "shell.stub.random-map",
                 "shell.stub.save",
                 "shell.stub.scenario",
-                "shell.stub.system-options",
                 "shell.stub.tutorial",
             ]
         );

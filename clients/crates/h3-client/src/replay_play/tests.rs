@@ -239,7 +239,7 @@ fn the_steps_play_on_the_recipe_s_clock_and_stop_under_the_stub() {
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert_eq!(
         run.borrow().stop.as_deref(),
-        Some("stop 6 stub play (the client's notice: CLT-STUB-17, CLT-STUB-18; M5 T3, T4)")
+        Some("stop 6 stub play (the client's notice: CLT-STUB-17; M5 T4)")
     );
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert!(!run.borrow().done);
