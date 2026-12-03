@@ -2103,7 +2103,8 @@ class Mem:
         monster guards (the vision words' bit 8, rows per level); `reach`, the selected hero's
         costs of the tiles the pointer looked at ({(x, y): cost}: the pathfinder stops once its
         destination is reached, so each tile's cost is the run's for it, `h3map.look_over_view`),
-        and its day points (+0x49). `hotraits` and `town_names`:
+        and its day points (+0x49), since E24 M5 T9c1 its `standing` (the Library's test: its
+        level plus twice its Diplomacy's; left out without a hero). `hotraits` and `town_names`:
         the hero types' names and TownName.txt's, in order (the harness keeps the records'
         numbers, never the text)."""
         game = self.game()
@@ -2187,6 +2188,12 @@ class Mem:
                    for lv in range(levels) for y in range(side)]
         selected = struct.unpack_from("<i", player, 0x4)[0]
         day_points = self.i32(hero_record(selected) + 0x49) if selected >= 0 else 0
+        # The Library of Enlightenment's test (E24 M5 T9c1, `visit_library_of_enlightenment`
+        # 0x4A32D7): the selected hero's level (u16 +0x55) plus twice its Diplomacy's (+0xCD).
+        standing = ({"standing": struct.unpack("<H", self.read(hero_record(selected) + HERO_LEVEL,
+                                                              2))[0]
+                     + 2 * self.read(hero_record(selected) + DIPLOMACY, 1)[0]}
+                    if selected >= 0 else {})
         reach = [[x, y, cost] for (x, y), cost in sorted((reach or {}).items())]
         state = self.visit_state(colour)
         visits = [self.visit(*marks[i], state) if i in marks else [0, -1]
@@ -2199,7 +2206,7 @@ class Mem:
         return {"words": words, "armed": armed, "towns": towns, "hero_ids": hero_ids,
                 "hero_list": hero_list, "town_list": town_list, "teams": teams,
                 "guarded": guarded, "reach": reach, "day_points": day_points, "visits": visits,
-                **self.contents(marks, state, own_name)}
+                **standing, **self.contents(marks, state, own_name)}
 
     def visit_state(self, colour):
         """What the visit marks read for the viewing player `colour` (E24 M3 T6a2a; design

@@ -387,7 +387,12 @@ Visited }`, the adventure lane), and the fold keeps the hero's marks; (b) the cl
 visit with no event as visited (an inference from silence); (c) no box (the difference listed
 where a comparison meets it). **Recommended (a)**; a note in the adventure lane's inbox
 (2026-11-20). Meanwhile (c) (`engine::visits` tells the visited box once the event comes; no
-scripted game visits one twice yet). Blocks nothing.
+scripted game visits one twice yet). Blocks nothing. **Widened by E24 M5 T9c1** (2026-12-03,
+design §5.43): the Mercenary Camp, the Marletto Tower, the Garden of Revelation and the Library
+of Enlightenment are such objects too (their visited boxes ADVEVENT 81, 40, 60, 67 wait for the
+event), and the Library's refusal of a hero below level 10 (its level plus twice its
+Diplomacy's, `h3_heroes::library_admits`; ADVEVENT 68) gives no event either: (a) would need a
+reason of its own (say `NothingWhy::Refused`); the adventure lane's inbox told.
 
 #### MCL-Q43 — A record does not tell another player's heroes' points: kind 5's hourglass (E24 M4 T4c, a record)
 
