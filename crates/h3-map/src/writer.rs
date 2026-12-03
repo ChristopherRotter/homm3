@@ -1034,6 +1034,35 @@ pub fn write_laid_out(
     layout: &Layout,
     format: Format,
 ) -> Result<Vec<u8>, WriteError> {
+    write_with_conditions(map, extras, layout, format, Conditions::default())
+}
+
+/// The scenario's conditions a map's header holds (E10 T10b1a, decision 47 pulled them from
+/// T10c; increment 2's design note §35): the victory and the loss as the reader reads them
+/// (`docs/formats/h3m.md`), the standard ones by default. Their tiles are written as given: the
+/// import refuses one that names no town, hero or monster (GAM-VIC-001). Apart from [`Extras`]
+/// and [`Layout`], which other lanes build field by field.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Conditions {
+    /// The victory.
+    pub victory: Victory,
+    /// The loss beside the standard one.
+    pub loss: Loss,
+}
+
+/// [`write_laid_out`] with the scenario's `conditions` in the header (E10 T10b1a): with the
+/// standard ones, its bytes.
+///
+/// # Errors
+/// As [`write_laid_out`]; also a victory naming an artifact or creature code past the format's,
+/// a transported artifact past it, a resource past the seven, or a negative count or amount.
+pub fn write_with_conditions(
+    map: &Map,
+    extras: &Extras,
+    layout: &Layout,
+    format: Format,
+    conditions: Conditions,
+) -> Result<Vec<u8>, WriteError> {
     let codes = Codes::of(format);
     validate(map, &codes)?;
     extras::validate(map, extras, &codes)?;
@@ -1058,8 +1087,8 @@ pub fn write_laid_out(
         };
         write_colour(&mut out, map, colour, player.as_ref(), given)?;
     }
-    write_victory(&mut out, &codes, extras.victory)?;
-    write_loss(&mut out, extras.loss);
+    write_victory(&mut out, &codes, conditions.victory)?;
+    write_loss(&mut out, conditions.loss);
     match &map.teams {
         None => out.u8(0),
         Some(teams) => {
@@ -2185,8 +2214,10 @@ mod tests {
     fn the_conditions_round_trip_in_every_format() {
         let mut map = smoke_like_map();
         map.objects.clear();
-        let standard = write_with(&map, &Extras::default()).unwrap();
-        assert_eq!(standard, write(&map).unwrap());
+        let layout = Layout::default();
+        let standard = Conditions::default();
+        let bytes = write_with_conditions(&map, &Extras::default(), &layout, Format::Sod, standard);
+        assert_eq!(bytes.unwrap(), write(&map).unwrap());
         let pos = Pos { x: 9, y: 4, z: 0 };
         let any = Pos {
             x: 0xff,
@@ -2224,20 +2255,20 @@ mod tests {
         ];
         for format in [Format::RoE, Format::Ab, Format::Sod] {
             for (i, goal) in goals.into_iter().enumerate() {
-                let extras = Extras {
+                let conditions = Conditions {
                     victory: Victory::Special {
                         allow_standard: i % 2 == 0,
                         applies_to_ai: i % 3 == 0,
                         goal,
                     },
                     loss: losses[i % losses.len()],
-                    ..Extras::default()
                 };
-                let bytes = write_laid_out(&map, &extras, &Layout::default(), format).unwrap();
-                let raw = parse(&bytes, &Limits::default()).unwrap();
+                let extras = Extras::default();
+                let bytes = write_with_conditions(&map, &extras, &layout, format, conditions);
+                let raw = parse(&bytes.unwrap(), &Limits::default()).unwrap();
                 assert_eq!(
                     (raw.victory, raw.loss),
-                    (extras.victory, extras.loss),
+                    (conditions.victory, conditions.loss),
                     "{goal:?}"
                 );
             }
@@ -2252,15 +2283,17 @@ mod tests {
         map.objects.clear();
         let pos = Pos { x: 1, y: 1, z: 0 };
         let refused = |goal, format| {
-            let extras = Extras {
+            let conditions = Conditions {
                 victory: Victory::Special {
                     allow_standard: true,
                     applies_to_ai: false,
                     goal,
                 },
-                ..Extras::default()
+                loss: Loss::Standard,
             };
-            let error = write_laid_out(&map, &extras, &Layout::default(), format).unwrap_err();
+            let (extras, layout) = (Extras::default(), Layout::default());
+            let written = write_with_conditions(&map, &extras, &layout, format, conditions);
+            let error = written.unwrap_err();
             let WriteError::OutOfRange { what, .. } = error else {
                 panic!("{error:?}");
             };

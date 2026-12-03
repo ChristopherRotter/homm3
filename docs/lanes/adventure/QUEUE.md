@@ -17,7 +17,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   GAM-VIC-013: a new outcome flag); the outcome's `moments` (point 10's crossing, no adventure
   state); goals 8 and 9's tests; measured at its first build on the hot sites (skill
   `homm3-bench-regression`); a replay per goal kind met inside play (8, 9 and one visit's), the
-  goal maps' writer as T10b1a's (`goals_map.rs`, `Extras::victory`).
+  goal maps' writer as T10b1a's (`goals_map.rs`, `writer::write_with_conditions`).
 - **Depends on:** T10b1a merged. **Status:** next.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)

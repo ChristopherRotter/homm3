@@ -1,5 +1,6 @@
 //! The goal maps committed under `fixtures/maps/` (E10 T10b1a; increment 2's design note
-//! `E10-design.md` §35): one map, written by [`crate::writer`] with a special condition each, for
+//! `E10-design.md` §35): one map, written by [`crate::writer`] with a special condition each
+//! (`write_with_conditions`), for
 //! a golden replay ended by its goal at the turn's moments (GAM-VIC-004 to -008) or by the time
 //! (GAM-LOS-003). Red (human, Castle) holds a town and Orrin, Blue (the computer's, Rampart) a
 //! town and a hero, each on its own team. The test checks that each committed file reads to the
@@ -231,12 +232,13 @@ fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
         let name = fixture.name;
         let mut map = map();
         (fixture.edit)(&mut map);
-        let extras = w::Extras {
+        let conditions = w::Conditions {
             victory: fixture.victory,
             loss: fixture.loss,
-            ..w::Extras::default()
         };
-        let bytes = w::write_with(&map, &extras).unwrap();
+        let (extras, layout) = (w::Extras::default(), w::Layout::default());
+        let written = w::write_with_conditions(&map, &extras, &layout, w::Format::Sod, conditions);
+        let bytes = written.unwrap();
         let path = dir.join(name);
         if std::env::var_os("H3_WRITE_FIXTURES").is_some() {
             std::fs::write(&path, w::gzip(&bytes)).unwrap();
@@ -250,7 +252,7 @@ fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
         );
         assert_eq!(
             (committed.victory, committed.loss),
-            (extras.victory, extras.loss)
+            (conditions.victory, conditions.loss)
         );
         let setup = import(&committed, &FAITHFUL).unwrap();
         setup.validate(&FAITHFUL).unwrap();

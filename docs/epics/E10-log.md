@@ -960,11 +960,15 @@ and `h3-server`'s count.
 - **The wire** (protocol **v96**): `wire::game::EndReason`'s three variants, `GoalKind`, `LossKind`;
   `map::game::game_result`, `goal_kind`; the tests' `end_reason_back` (shared with
   `game_event.rs`), every kind round-trips, the JSON's form.
-- **The writer** (decision 47): `Extras::victory`, `loss` (`h3_map::model`'s types, the standard by
-  default: every fixture's bytes unchanged), `write_victory`, `write_loss` as the reader reads
-  them; refused: an artifact or creature code past the format's, a resource past seven, a
-  negative count or amount. Tests: every goal and loss round-trips in RoE, AB and SoD; the
-  refusals.
+- **The writer** (decision 47): `writer::Conditions { victory, loss }` (`h3_map::model`'s types,
+  the standard by default) and `write_with_conditions`; `write_laid_out` (and so `write`,
+  `write_with`, `write_in`) writes the standard ones, so every fixture's bytes stay. `write_victory`,
+  `write_loss` as the reader reads them; refused: an artifact or creature code past the format's,
+  a resource past seven, a negative count or amount. Tests: every goal and loss round-trips in RoE,
+  AB and SoD; the refusals. *Found by CI's Clients workflow:* the first cut put the conditions
+  into `Extras`, which the map client lane's `h3-map-view` builds field by field (six literals),
+  and `Layout` the generator lane's `h3-rmg` the same: a function of their own breaks no other
+  lane.
 - **The goal maps and replays** (`h3-map`'s `goals_map.rs`): one map, a condition each, six files
   `e10-goal-{artifact,creatures,resources,upgrade,grail}-36.h3m`, `e10-loss-time-36.h3m`, and six
   golden replays ended by them (`goal-resources-s1` at the human's day-2 turn start, after its

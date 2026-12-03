@@ -858,8 +858,10 @@ one team, plays on past its first End Turn; no other game ends there (h3-map's c
 - **Benchmarks:** the moments sit on hot sites (each visit, battle, artifact); T10b1 measures the
   fixture workloads against `master` at its first build (skill `homm3-bench-regression`).
 
-*As built (T10b1a, decision 47):* the writer's record from `Extras::victory` and `loss`
-(`h3_map::model`'s raw types, the standard by default, so every fixture's bytes stay); six maps
+*As built (T10b1a, decision 47):* the writer's record from `writer::Conditions` (`victory`,
+`loss`: `h3_map::model`'s raw types, the standard by default) through `write_with_conditions`;
+`write_laid_out` and the others write the standard ones, so every fixture's bytes stay (not
+`Extras` or `Layout`, which the map client and generator lanes build field by field); six maps
 (`goals_map.rs`: one map, a condition each) and six golden replays, `goal-artifact-s1`,
 `-creatures-s1`, `-resources-s1` (met at the human's day-2 turn start), `-upgrade-s1` (a Town
 Hall built, then End Turn), `-grail-s1` and `loss-time-s1`; the server lane's golden counts 146.
