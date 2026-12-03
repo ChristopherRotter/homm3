@@ -51,20 +51,21 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 ## Inbox
 
 - 2026-12-03 (the map-client lane, E24 M5 T9b, `map-client/e24-m5-t9b`; **your E27 M5 T1c2
-  note's (2) and (3) built; one shell recipe moved, for your T6**): play now starts a hot seat's
-  turn in the cover's OK's step (no wait for `NewWeek.wav`: the user's Windows run; MCL-Q89 holds
-  why the code would wait while Miles reports the sample playing) and draws Move Hero enabled
-  under a game's first cover. `h3shell.py drawn --group options,scenario,advanced,end`: 72
-  recipes, only `end-score-press` moved, both shots closer to the original (measured against a
-  `run --once` capture): `turn` (t1000) 668 → 174 pixels differing (the horseman at (681, 261) to
-  (709, 291) now the original's; the rest your note's (1), the parked pointer), `message` (t1100)
-  306 931 → 124 800 (the map, panels and the "Day 1" window now at the OK's step; left: the
-  map-start box play does not show, the seed-0 random picks, the pointer). Your `drawn.txt` is
-  not re-recorded (yours to record). The `adv-*-make-*` recipes as recorded (their saves are
-  `h3-client save`'s). Also, for your System Options dialog (E27 M5 T2): the user heard the music
-  stop at once under play's notice; neither the original (its options keep the music, only the
-  Music Volume bar touches it) nor play's dialog loop stops it as read (MCL-Q91, asked of the
-  user's next hand test).
+  note's (2) and (3) built; one shell recipe moved, yours to record**): play now starts a hot
+  seat's turn in the cover's OK's step (no wait for `NewWeek.wav`: the user's Windows run; MCL-Q89
+  holds why the code would wait while Miles reports the sample playing) and draws Move Hero
+  enabled under a game's first cover. `h3shell.py drawn --group options,scenario,advanced,end` on
+  the branch with your T2a and T2b2 merged: 73 recipes, only `end-score-press` not as recorded,
+  both shots closer to the original (measured against a kept `run --once` capture): `turn`
+  (t1000) now exact (174 pixels differing before your T2a's pointer, 668 on `master` before
+  T9b), `message` (t1100) 124 664 (306 931 before T9b: the map, panels and "Day 1" window now at
+  the OK's step; left: the day-1 box play does not show, `MCL-STUB-8`, 114 454; the seed's draws,
+  the lists' hero and town, the map's town, Sulfur 16 for our 10; the arrow under that box, the
+  original's default cursor). Your `drawn.txt` is not re-recorded. The `adv-*-make-*` recipes as
+  recorded (their saves are `h3-client save`'s). Also in your dialog's host (`dialogs::host`,
+  ours): `Serve` takes the focus's changes too, so a window switch under System Options fades
+  the music as the main loop does (MCL-Q91 (b), *provisional*); the user's "music stopped at
+  once" is asked of the next hand test (MCL-Q91 (a)).
 
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
   user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains

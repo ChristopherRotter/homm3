@@ -4636,4 +4636,10 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   (t1100) 124 664 pixels (124 800 before): the original's day-1 box (`MCL-STUB-8`, 114 454 in its
   box), the seed's draws (the lists' hero and town 8 586, the map's town about 5 759, Sulfur's
   16 for 10), the arrow (38: the box's default cursor's in the original). `check.sh` every gate
-  (coverage 0 missed); the scoped verify `--with-original-data` exit 2, no failing step.
+  (coverage 0 missed); the scoped verify `--with-original-data` exit 2, no failing step. **After
+  the third merge** (E27 M5 T3a in the dialog host: its hardware cursor beside the focus's
+  changes; #1338's game state hash v45): both crates' tests and clippy pass; the pinned hash
+  moved again, 0x5e3fb5c968350b0d (128 commands, day 8); the window file under Xvfb: 16 views,
+  2426 of 2426 frames read back exact, 2762 made afresh the same, 2466 changes the headless
+  loop's, its replay and both records byte for byte the headless script's, `h3 adventure verify`
+  ok; the test and both files' headers say so.

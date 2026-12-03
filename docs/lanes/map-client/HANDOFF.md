@@ -56,9 +56,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   sample playing, so the user's Windows run is unexplained), Move Hero under the first cover, the
   cover's sound cut, eight effect streams, the first day's `newday.wav`, the visit sounds
   (`visit_sound` 0x4AB410), the Move Reminder by `hero_can_move`, Defend as the fallback,
-  `MCL-STUB-19` lifted. Checks: `drawn` all the same, the window game exact (hash kept),
-  `end-score-press` closer to the original (the client lane told), `check.sh` and the verify
-  green.
+  `MCL-STUB-19` lifted, the focus followed under a hosted dialog (MCL-Q91 (b)). `master` merged
+  three times (the client lane's T2a, T2b2, T3a in our play; the engine's hash moves: Judgement
+  Day pinned again). Checks: `drawn` all the same, the window game exact, `end-score-press`
+  closer to the original (the client lane told), `check.sh` and the verify green. The VM
+  restarted once (worker 7 resumed).
 
 - **2026-12-02, E24 M5 T9a** (kept whole by the user, a monster's word folded in, the kit after
   T9c). A reveal's random objects drawn as what they became (`Sighted::pictures`, `words`; the

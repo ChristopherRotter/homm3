@@ -2,7 +2,7 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash 0x0aea129a99ff5b5d); every view's frames read back exact.
+# (128 commands, day 8, final hash 0x5e3fb5c968350b0d); every view's frames read back exact.
 #
 # The points are the window's at scale 1. Play centres the view on the selected hero: its tile at
 # (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy) (the layout's view origin
