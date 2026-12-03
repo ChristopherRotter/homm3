@@ -377,9 +377,9 @@ pub enum GameSetupError {
     /// takes its faction (TWN-SET-002).
     Choice(PlayerId),
     /// The player's main town is not one of the setup's towns (TWN-SET-001, E09 T7a2), or since
-    /// E09 T8a1 a town the player does not own at the start (another player's or neutral), or
-    /// since E09 T7b2b it generates a hero and no tile of the map visits it (TWN-SET-009: the
-    /// hero has no entrance to stand on).
+    /// E09 T8a1 another player's town at the start (a neutral one is the player's main town since
+    /// E14 T7d1, RMG-QUIRK-23), or since E09 T7b2b it generates a hero and no tile of the map
+    /// visits it (TWN-SET-009: the hero has no entrance to stand on).
     MainTown(PlayerId),
     /// The player's pick is not in its offer ([`GameSetup::offer`]; TWN-SET-006, E09 T7a2).
     Pick(PlayerId),

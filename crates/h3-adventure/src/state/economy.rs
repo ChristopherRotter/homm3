@@ -241,12 +241,15 @@ impl AdventureState {
     /// (ADV-OWN-005, HER-ADV-009's input; E08 T84b1, increment 9's design note §7; survey
     /// `E08-economy.md` §4, the original's `hero_max_land_movement` 0x4E4A18: the count of the
     /// records the hero's owner holds times 500): the sum of the kind's `sea_points` over the
-    /// Lighthouses it owns, saturating; an ally's do not count. 0 on a map without ownable
-    /// objects.
-    // rule: ADV-OWN-005
+    /// Lighthouses it owns, saturating; an ally's do not count; none on a map without ownable
+    /// objects. Since E09 T68c (the town lane's, `cross-lane`; TWN-LHT-001, the town epic's design
+    /// note §127) the towns' sea points after them ([`Self::town_sea_points`], 0x4E4A81: the
+    /// towns' loop after the map's), saturating.
+    // rule: ADV-OWN-005, TWN-LHT-001
     pub fn lighthouse_points(&self, part: &AdventureRuleset, player: PlayerId) -> u32 {
+        let towns = self.town_sea_points(player);
         let Some(owners) = self.owners.as_deref() else {
-            return 0;
+            return towns;
         };
         self.map
             .ownables()
@@ -258,6 +261,7 @@ impl AdventureState {
                 _ => None,
             })
             .fold(0, u32::saturating_add)
+            .saturating_add(towns)
     }
 
     /// The contents and marks of the weekly object at object index `index` (E08 T83b1), if it is
