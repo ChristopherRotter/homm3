@@ -401,6 +401,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `game.toml` the script's replay) and write the new hash in the test and both files' headers.
   A box play newly shows on the game's path needs its Enter in the window file (T9c1's Idols and
   Camp went unnoticed until T9c2's run): run the window file after a find's box is built too.
+- **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
+  hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
+  98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and
+  the `GameReveal` lines dropped reads, and `h3-view play <record> --battle 1` replays its battle
+  headless; never commit such a record as a fixture (it breaks at every protocol change).
+- **The clients' coverage gate counts regions** (M5 T10c, #1374): every line covered still fails
+  when an `if let` or a `match` arm's implicit path is never taken (CI's summary: one region
+  missed in `remote/seen.rs`). Before a pull request that adds a branch to a covered crate
+  (`h3-view`, `h3-map-view`, the foundation): `cargo llvm-cov -p <crate> --lib --text` in a target
+  directory of its own, the file's `^0` marks.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a
