@@ -2501,3 +2501,48 @@ prerequisites:
   OK (the client's profile: its question inside the dialog), the fade, the loading screen and
   its fade, play again, Quit's OK, the fade and the program's end.
 - **Next:** T4 (Save from play).
+
+## M5 T4a — Save's screen over play (2026-12-03)
+
+- **The task:** M5 T4, cut in two by the user at its start (decision 101, as recommended): T4a
+  the save mode drawn and pressed over play, T4b the save written. The PC's 64 files staged
+  first (sums checked against the PC's `sha256sum`); the setup's baseline green (the clients'
+  gates whole, coverage 100%).
+- **Read** (design §45.1): the constructor's strip, edit and bar in the save mode; the
+  procedure's base procedure first (the focused edit's keys), Up and Down skipped, Enter's
+  `save_name_confirm`.
+- **Built** (the lane's): `h3_view::shell::scenario::save` (`Scenario::saving`, `saving_over`,
+  `is_save`, `save_name`, `save_text`; `Playing`: the game's header, difficulty and extension):
+  16 rows over the strip (388) and the edit (160, room 61), the bar 428 high, Save's DEF on
+  Begin, no panel buttons or flags, the difficulty's buttons disabled with one selected; the
+  kept name (`NEWGAME`) in the edit, its file's save selected else none; with none the game's
+  panel (the original's description the first save's, the client's the game's own: CLT-Q108
+  (b)); a row's file's name cut at its first full stop into the edit, no double press; the edit's
+  keys (the original's every key but Escape, Tab and Enter by scan code; the client's own keys,
+  the typed text, the page keys the list's), Up and Down nothing; Save and Enter:
+  `save_name_confirm` (empty nothing, an existing file of the name and extension, any case,
+  GENRLTXT 494 with the name, its OK the end, its Cancel back), Back the end with no name. The
+  overwrite question's answer through the load mode's `Asked` (`Overwrite`). The layout's
+  `save_begin`, items 388 and 160 (hidden but in the save mode); the catalogue's
+  `shell.scenario.save-title` (ArrayTxt 231) and `shell.scenario.overwrite` (GENRLTXT 494).
+  `h3_view::shell::look::scenario_look` (the screen's look alone); the replay's `saves` and
+  `backgrounds`. `h3_client::in_play::save`: `Saves` (the new game's screen, the saves listed at
+  each opening: the window's folder, the replay's load mode's list with its `games-time`; the
+  background's draws; the zone's offset) and `SaveScreen` (play's `Dialog`: the inputs as the
+  shell's window gives a screen, the original's scan codes by `keys::scan`, drawn by
+  `shell::paint`, the box's default arrow, the help popup's hidden cursor, the press samples);
+  Save's name confirmed shows `shell.stub.save` over the map (`CLT-STUB-17` narrowed to the
+  write). `.GM<n>` counts the humans at the begin in both profiles (*provisional*; the original's
+  counts those still playing: T4b). No `cross-lane` change: play's `Dialog::types` was there.
+- **Recorded under Wine:** `scn-save` over the load's three made saves (decision 102; the user's
+  own two saves of a random map no client's save can name), then both save recipes again parked
+  at (700, 300) on the map (found at the first measure: play scrolls at (790, 300), the original
+  does not; TRAPS); two runs alike each. `scn-save-none`'s `back` masked as `opt-first`'s `map`,
+  widened to this run's draws (all 30 713 differing pixels inside: the original's taller town,
+  its hero, the town list's portrait frame, the hero's movement bar, 500 gold of its starting
+  bonus).
+- **Compared:** `scn-save` 10 of 10 drawn exact (it stops at the client's notice before `saved`,
+  `CLT-STUB-17`), `scn-save-none` 3 of 3; the groups the change touches as recorded (scenario
+  223 exact of 231, the 8 others `scn-sort`'s ties; advanced 238 of 238; options 168 of 169,
+  `opt-restart`'s `map` as at T3b); `drawn.txt` recorded.
+- **Next:** T4b (the save written).

@@ -838,6 +838,19 @@ scn-load-none screen t1000 98f56d55079b32d4
 scn-load-none load-pressed t1100 e888b097164e461f
 scn-load-none enter t1200 e888b097164e461f
 scn-load-none again t2000 07ca7792aa11fd6a
+scn-save screen t1650 a11096b46411f35e
+scn-save down t1750 a11096b46411f35e
+scn-save row-0 t1950 522663e42b054d6b
+scn-save row-1 t2150 2d6e7d1ec81fd90e
+scn-save save-hover t2250 82dd01bb0f9c4c6d
+scn-save save-popup t2350 5a5b9d246227ca67
+scn-save delete t2650 2d6e7d1ec81fd90e
+scn-save overwrite t2750 8690a57642b75005
+scn-save overwrite-cancelled t2850 6ebb9f353b607f72
+scn-save overwrite-2 t2950 1834dc7e23faf7ce
+scn-save-none screen t1650 8288859f8b64f2e4
+scn-save-none back-hover t1750 3d9656dcb1e24db4
+scn-save-none back t1950 c5a3bb13d0f78e54
 scores-tabs scenarios t100 52db78a38d3b7316
 scores-tabs scenarios-anim clip 15@100-2940 56073cb8a9c837fb
 scores-tabs standard-hover t3200 877d00e2fd0a378d

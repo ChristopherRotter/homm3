@@ -776,16 +776,18 @@ fn the_towns_stand_on_the_map_with_their_owners_and_empty_garrisons() {
 
 // covers: TWN-SET-001
 #[test]
-fn a_main_town_is_its_players_own() {
-    // E09 T8a1 (design note §8, §13): blue's town, or a neutral one, is no main town of red's.
+fn a_main_town_is_its_players_own_or_neutral() {
+    // E09 T8a1 (design note §8, §13): blue's town is no main town of red's. A neutral one is,
+    // since E14 T7d1 (RMG-QUIRK-23: the original's `main_town_heroes` takes it by its entrance).
     let rules = towns_rules();
     let text = "player 0's main town is not a town of its own";
     let error = refused(&rules, text, |s| {
         s.players[0].start.main_town.as_mut().unwrap().town = TownId::new(1);
     });
     assert_eq!(error, GameSetupError::MainTown(PlayerId::new(0)));
-    let error = refused(&rules, text, |s| s.map.objects[0].owner = None);
-    assert_eq!(error, GameSetupError::MainTown(PlayerId::new(0)));
+    let mut setup = towns_setup(&rules);
+    setup.map.objects[0].owner = None;
+    assert_eq!(setup.validate(&rules), Ok(()));
     // Blue's main town is its own.
     let mut setup = towns_setup(&rules);
     setup.players[1].start.main_town = Some(MainTown {

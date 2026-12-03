@@ -435,3 +435,73 @@ fn save_s_notice_is_a_stub_closed_by_its_ok() {
     assert_eq!(notice.closed(), Some(Closed::Return));
     assert!(!stub.get());
 }
+
+#[test]
+fn save_s_screen_shows_over_the_map_and_ends_at_back_or_at_the_notice() {
+    // E27 M5 T4a: the scenario screen's save mode over the map; Back closes it back to the map,
+    // Save's name confirmed shows the client's notice (CLT-STUB-17 narrowed to the write, M5
+    // T4b), its OK back to the map.
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let duel = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
+    let game = h3_map_client::play::begin(&duel, None, (1, 10), &rules).unwrap();
+    let scenario = &layout.scenario;
+    for (bugs, k) in [
+        (Bugs::Original, Key::Escape),
+        (Bugs::Fixed, Key::Escape),
+        (Bugs::Fixed, Key::Return),
+    ] {
+        // The shell's new game's screen, in the profile the shell runs (the drawer's).
+        let prototype = h3_view::shell::scenario::Scenario::new(
+            scenario.dialog.clone(),
+            (scenario.list.clone(), scenario.description.clone()),
+            h3_view::shell::scenario::Texts::default(),
+            Vec::new(),
+            bugs,
+        );
+        let mut in_play = InPlay::new(
+            (&layout.message, &batch, &layout.player_palette),
+            (&layout.system_options, &words),
+            (&keys, bugs, true),
+            system::Settings::FIRST_RUN,
+            None,
+        )
+        .with_saves(Saves {
+            layout: &layout,
+            screen: &prototype,
+            list: Listing::Listed(Vec::new()),
+            backgrounds: Some(std::collections::VecDeque::from([1])),
+            offset: 0,
+        });
+        let stub = Rc::clone(&in_play.stub);
+        let mut dialog = in_play.save(&game, 1, 0).unwrap();
+        assert!(dialog.changed() && !dialog.boxed() && !dialog.hides_cursor());
+        assert_eq!(dialog.types(), bugs == Bugs::Fixed);
+        let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
+        dialog.draw(&mut screen).unwrap();
+        assert!(!dialog.changed());
+        // The mouse over the list, a right press on Save (its help: none in these texts).
+        dialog.input(&event(Event::Pointer(Some((216, 135)))), 1);
+        dialog.input(&key(Key::RightButton), 2);
+        dialog.input(&event(Event::KeyUp(Key::RightButton)), 3);
+        tap(dialog.as_mut(), k);
+        if k == Key::Escape {
+            assert_eq!(dialog.closed(), Some(Closed::Return));
+            assert!(!stub.get());
+            continue;
+        }
+        // Save's name (`NEWGAME`, no such save): the notice, Save's press sample.
+        assert!(stub.get() && dialog.boxed() && !dialog.types() && dialog.closed().is_none());
+        assert_eq!(dialog.sounds(), ["button.wav"]);
+        dialog.draw(&mut screen).unwrap();
+        tap(dialog.as_mut(), Key::Return);
+        assert_eq!(dialog.closed(), Some(Closed::Return));
+        assert!(!stub.get());
+        // Closed, it takes no more input.
+        tap(dialog.as_mut(), Key::Return);
+    }
+}

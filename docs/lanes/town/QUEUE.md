@@ -241,6 +241,13 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   through `writer::Layout::main_towns` (`GivenMainTown`: the generate-hero flag and type byte as
   given, the referenced town's entrance whatever its owner); your writer's own main towns
   unchanged. The question above stays yours, for T7d.
+  **Update (E14 T7d1, 2026-12-03, `shared/e14-t7d1`, `cross-lane`; closed, archive it):** the
+  user chose the original's start: `check_starts` (TWN-SET-001) accepts a neutral main town,
+  another player's still refused; nothing else in the start changed (the hero on the entrance is
+  the neutral town's visitor, `at_start` teaches it the guild). Your tests: the neutral case of
+  `a_main_town_is_its_players_own_or_neutral` (renamed) and
+  `a_neutral_main_towns_hero_stands_on_its_entrance_as_its_visitor`; TWN-SET-001's summary and an
+  observation source in the catalog.
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 

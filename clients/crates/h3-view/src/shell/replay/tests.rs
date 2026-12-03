@@ -1126,6 +1126,30 @@ fn begin_with_a_random_map_chosen_stops_the_replay_under_the_client_s_stub() {
 }
 
 #[test]
+fn save_s_screen_in_play_takes_the_saves_as_listed_and_the_draws_left() {
+    // E27 M5 T4a: the replay hands play's Save its saves as the load mode lists them (the
+    // recipe's `games-time` given) and the scenario screen's background draws not taken yet.
+    let menus = menus(Bugs::Original);
+    let r = Replay::new(Shell::new(false), [400, 300], INPUT_STEP, None, &menus)
+        .with_backgrounds(&[1, 0]);
+    assert_eq!(r.backgrounds(), [1, 0]);
+    let steps = [
+        "until:main_menu",
+        "games-time:7:small.GM1",
+        "click:643,70",
+        "click:649,65",
+        "move:790,300",
+        "until:scenario_list",
+    ];
+    let (_, stop, r) = replay_from(r, &steps);
+    assert_eq!(stop, None);
+    assert_eq!(r.backgrounds(), [0]);
+    let small = r.saves().iter().find(|e| e.file == "small.GM1");
+    assert_eq!(small.and_then(|e| e.saved).map(|s| s.time), Some(7));
+    assert_eq!(r.saves().len(), menus.load.entries().len());
+}
+
+#[test]
 fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads() {
     // E27 M4 T4b1: `scn-load`'s steps: the saves' times before the opening, Load Game's Single,
     // a key held short (one press) and long (to the list's end).

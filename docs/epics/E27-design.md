@@ -4445,3 +4445,38 @@ again before the list is read anew (`Scenario::delete`); the original's for the 
 
 `drawn` with the fixed viewer, by group: every recipe as recorded (the scenario group's 8 not
 exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play shots M5's).
+
+## 45. The save mode over play (E27 M5 T4a, 2026-12-03)
+
+### 45.1 Read
+
+- **The constructor's save mode** (`scenario_dialog_create` 0x579960, +0x65 set): the name's strip
+  388 (`gsstrip.pcx`, 0x57A9A9) at (3, 0x208 less the dialog's y = 520, 399, 65) after the rows;
+  `scenario_last_save` cut at its first full stop by `strtok` (0x57A9F1, in place: the static
+  stays cut); the name's edit 160 (`edit_create` 0x57AA41) at (35, 542, 342, 21), room 61 (0x3D)
+  with the terminator, `smalfont.fnt` colour 4 align 4, the kept name, its own vtable 0x641C60
+  (+0x380); the list's bar 428 high in the save mode (0x57AE33; 480 else), its page the rows (16).
+- **The procedure** (`scenario_dialog_proc` 0x587D00): the save mode goes through
+  `dialog_proc_base` 0x41B1C0 first (`dialog_proc_default`, then a timed turn's expiry and the
+  network's messages, each closing the dialog: not built, a single game's has neither), so the
+  focused edit takes its keys there; what it leaves reaches the key switch: Up and Down skip in
+  the save mode (0x587EAD, 0x587F3B), Enter calls `save_name_confirm` with the edit's text
+  (0x58815F).
+
+### 45.2 Recorded (`scn-save` over the load's made saves, `scn-save-none`)
+
+- **The opening:** no row selected (no save is named `NEWGAME`), the edit `NEWGAME` with its
+  caret after it; the panel the game's (Arrogance: its name, size mark, victory, loss and map
+  difficulty), no date, the game's difficulty selected among the disabled buttons and its rating
+  (100%). The description is the first save's by the version (Middletown's, `Week_one.GM1`): the
+  list's build gives its first row to the game before the select of none, which keeps the
+  description (the client's shows the game's own, CLT-Q108 (b)); with no saves the game's own.
+- **A row:** its save selected, its file's name to the full stop in the edit, the caret at its
+  end, the save's date, difficulty and rating as the load mode's. **Down:** nothing. **Save's
+  popup:** Begin's (`Help.txt` 103). **Delete** with the caret at the end: nothing, no question.
+- **Save** (Enter, or a click) over `AUTOSAVE`: GENRLTXT 494 with the name, not its file
+  (`AUTOSAVE exists.` / `Overwrite?`), style 2 in the shell's box colours; Cancel back to the
+  screen as it was; OK closes the screen (the save itself: T4b).
+- **The map at (790, 300):** under the harness the original's view never scrolls there (its
+  shots before and after the save screen), play's does (its edge zone 16 pixels, MCL-Q6): the
+  recipes park at (700, 300) on the map (decision 102).

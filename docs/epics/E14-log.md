@@ -1639,3 +1639,41 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   `ruleset_hash` line alone, the 7 `strict-fixed` ones unchanged; `h3-server`'s `record.rs` pin;
   both bot reports regenerated (their `core` line alone); the adventure, ai and server inboxes'
   T6d2 notes replaced. `RMG_RULESET_HASH_VERSION` stays 8 (the part's tables unchanged).
+
+## T7d1 — a game on each generated map (2026-12-03)
+
+- **Sandbox:** a new chat; #1347 (T7c3) merged before it began; GitHub's taken. Staged the
+  oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run
+  needed). The setup's baseline passed every gate through `test`, stopped in coverage. The user cut
+  T7d in two (decision 35: T7d1 the 25 games, T7d2 the CLI) and chose RMG-QUIRK-23's game side as
+  the original, if the change stayed small. One branch `shared/e14-t7d1` (`cross-lane`: `arch.toml`
+  and the town lane's check).
+- **The 25 games:** `h3-pack-rmg`'s two phase-oracle tests gzip each written map
+  (`h3_map::writer::gzip`), read and import it as a map file (`h3_map::read`, `h3_map::import`,
+  the untrusted input's checks; ADR-0029 point 2) with the original packs' `faithful` rules
+  (`tests/game.rs`: the adventure, battle and town parts on one core) and build the game with the
+  case's seed (`GameState::new`). `arch.toml` gives the crate's tests `h3-game` and the three
+  parts' adapters. A first scratch run: 24 of 25 built at once, `l2-2p-c4-islands` refused
+  (`GameSetupError::MainTown(5)`, TWN-SET-001's owner half) and nothing else.
+- **RMG-QUIRK-23's game side:** `check_starts` refuses a main town that is none of the setup's or
+  another player's; a neutral one passes (`is_none_or` over the owner). Nothing else in the start
+  needed a change: `main_town_heroes` puts the player's hero on the entrance (the town's visitor,
+  TWN-VIS-002: a neutral town's visitor is any hero there), `at_start` teaches it the town's guild
+  (the original's 0x4CA1A2 has no owner test either), the town keeps no owner, GAM-END-002 counts
+  the player's days without a town. `h3-game`'s tests: the neutral case of
+  `a_main_town_is_its_players_own_or_neutral` now passes, and
+  `a_neutral_main_towns_hero_stands_on_its_entrance_as_its_visitor` (blue's town still refused).
+- **Measured:** 25 games, **96 main towns** (75 on land, 21 on the islands), each generating its
+  player's hero on its entrance as its visitor, 95 the player's own and one neutral
+  (`l2-2p-c4-islands`' purple, its hero at (9, 39, 0) as the original's, survey §3.3.4); the
+  `Totals` record them (`games`, `main_towns`, `neutral_main_towns`). The two tests in a debug
+  build: 42.6 s before, 44.8 to 48.4 s with the games (about 4 s for the 25 imports and builds);
+  5.5 s in release.
+- **Scratch play:** the written maps of `l2-2p-c4-islands`, `s1-2p` and `xl2-8p-t4-islands` played
+  eight days with `h3 adventure run --map … --days 8 --seed 1` (random agents, release): 349, 401
+  and 3 834 commands, no failure.
+- **For T7d2:** the command in a new `crates/h3-cli/src/rmg/` (the lane's path, `lanes.toml`), one
+  dispatch line in `main.rs` (the battle lane's, as `ai`'s), `h3-cli`'s deps `h3-rmg` and
+  `h3-pack-rmg` (`arch.toml`); the rmg part from `<packs>/<id>/rmg.toml` beside `h3-files`' core
+  (the core's profile the game's); the provenance printed (generator version, part hash, profile,
+  settings, seed: ADR-0029 point 7); the file gzipped; `h3 adventure run --map` plays it.
