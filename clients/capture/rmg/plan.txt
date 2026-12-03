@@ -26,3 +26,10 @@ s1-3p-2sm2i2 lanes=158:0a901eb976c1 draws=158 digest=0a901eb976c1 next=54146B
 s1-2p-2sm0k lanes=121:762ec70ea3c6 draws=129 digest=70825fa2bb8a next=54146B
 s1-1p-c1-2sm0k lanes=115:e33fa8634314 draws=115 digest=e33fa8634314 next=54146B
 m1-2p-ready lanes=850:d6f91adeae68 draws=902 digest=b14380fc8bb2 next=54146B
+s1-2p-roe lanes=176:42e95a3453a0 draws=176 digest=42e95a3453a0 next=54146B
+m2-4p-roe-dry lanes=2005:5787e593afbd draws=2005 digest=5787e593afbd next=5421BC
+l1-3p-c2-roe-islands lanes=2526:49fa7ab9ea13 draws=7828 digest=80006e4642d4 next=541B78
+s2-2p-ab-islands lanes=379:8427eec458d7 draws=379 digest=8427eec458d7 next=54146B
+m1-4p-t2-ab lanes=1072:f3a9cfd2db3a draws=1072 digest=f3a9cfd2db3a next=54146B
+xl1-4p-c2-ab-dry lanes=4226:8aa3cac7df3d draws=4226 digest=8aa3cac7df3d next=541B78
+m1-2p-roe-conflux lanes=1052:fc39670de6b3 draws=1052 digest=fc39670de6b3 next=54146B

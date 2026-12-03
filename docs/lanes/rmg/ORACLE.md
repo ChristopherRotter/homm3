@@ -41,7 +41,7 @@ python3 h3rmg.py templates   # each case's template predicted from either rmg.tx
 Setup: the client lane's staging set (`clients/capture/README.md`, "Before the first run"), then
 `env -u TMPDIR clients/capture/setup.sh`. The tab's points are `adv-random`'s (E27 design §3.16).
 
-## The corpus (25 cases)
+## The corpus (32 cases)
 
 `rmg/corpus.toml`: every size (S, M, L, XL), one and two levels (size indices 1 to 32), 2 to 8
 players with and without teams, computer-only players with and without their teams, eight players
@@ -251,6 +251,46 @@ XL); every one the port's with `zones.txt`'s bytes (`h3-pack-rmg`'s
 `phases.txt`'s digests on all 24 (`the_corpus_draws_and_dumps_as_the_phase_oracle_to_step_2`). The
 dumps after step 2 are `rmg1-2.cells` in each case's clock folder (`h3rmg.read_cells`).
 
+## The versions and the town choices (T7e, 2026-12-03)
+
+**How it runs.** The generator's version is the scenario dialog's +0x1898 (`random_map_generate`
+0x5860E0: 0 RoE, 1 AB, 2 SoD), the slots' edition: always SoD in single play, RoE or AB only beside
+such a network guest. `xdd.dll` (`xdd.c` section 10) sets it past the screen: with
+`H3RMGVERSION` (`0`, `1`, `2`) or `H3RMGTOWN` (`<colour>:<town>`, comma-separated; colour 0 red to
+7, town -1 Random to 8 Conflux), with or without `H3RMG`, `random_map_generate`'s call of `rmg_run`
+(0x586422) goes through `rmg_thunk_jmp`, which writes the version into `rmg_parameters` +0x4C and
+each named colour's town into +0x8 + 4 × colour (the caller's frame, above the call) before
+`rmg_run` reads them. Only the generator sees them: the dialog, the game's `map_kind` and its
+chosen towns stay the screen's (SoD, Random). The ack's eighteenth field counts the hook (22 + 1
+with `H3RMG`). A case's `version = "roe" | "ab" | "sod"` and `towns = "<c>:<t>,..."`
+(`corpus.toml`'s header; `one --version --towns`) set them; `facts` checks the map's format
+(0x0E, 0x15, 0x1C) against the version. **The cases:** `s1-2p-roe` (2SM2a), `m2-4p-roe-dry`
+(4SM4e), `l1-3p-c2-roe-islands` (5SB0a), `s2-2p-ab-islands` (2SM2h), `m1-4p-t2-ab` (4SM3i),
+`xl1-4p-c2-ab-dry` (6LM10), `m1-2p-roe-conflux` (8MM0e, red's choice Conflux); recorded with
+`corpus --only … --phases --record` and `plan --only … --record` (which since T7e keeps the
+other cases' lines), the 25 SoD cases' lines unchanged.
+
+**What it showed:**
+
+- **The port equals the original on all seven** (`h3-pack-rmg`'s phase oracle tests): the
+  template, every phase's draws and every step's dump, the whole log, the zone generators after
+  steps 1 and 2 (18 water zones on the two islands cases), `head=`, `bytes=` and `h3m=` (RoE
+  0x0E: 22 573 to 118 918 bytes; AB 0x15: 27 278 to 259 819), and a game set up on each. The
+  RoE and AB layouts as T7a read them and T7b wrote them (the extra objects' AB bodies as the
+  SoD editor's defaults) needed no change. `h3rmg.py read`: the seven read, imported and valid.
+- **`m1-2p-roe-conflux`:** red's main town is class 98 subclass 8 (`avchforx.def`) at (55, 50,
+  0), red's allowed towns the byte 0 (Conflux's bit 8 does not fit RoE's u8), as the port's
+  `faithful` writes them (RMG-QUIRK-32). The original's game starts on it (a scratch run to the
+  adventure map, `h3mem`): `map_kind` SoD, town 0 red's with faction 8, red's chosen faction
+  (game +0x1F6B0) **0, Castle**, its hero Christian (6, a Knight) on the town's entrance; the same
+  seed and choice in SoD gives chosen faction 8 and Fiur (134). With the slot's choice Random
+  (the hook sets only the generator's) the game takes the header's draw
+  (`map_header_town_draw` 0x51362A: no bit set, no draw, index 0); a slot's own Conflux choice
+  (network play, the panel hidden) would go into the chosen factions as given
+  (`scenario_dialog_begin` 0x58863E), not observed. The port's import (`h3_map`'s
+  `import/town.rs`) gives such a player Conflux, `Fixed`: the original's slot-choice path, not
+  its header path.
+
 ## Not yet
 
 - The memory-dependent draws are classified (T1c2, `docs/rules/quirks-rmg.md`): step 2's
@@ -275,5 +315,5 @@ dumps after step 2 are `rmg1-2.cells` in each case's clock folder (`h3rmg.read_c
   21, 20 import and validate; `l2-2p-c4-islands` is refused because Dragons' zone 32 makes a
   neutral town purple's main town (RMG-QUIRK-23; the original starts it), not by the entrance
   convention, which is the editor's own.
-- The oracle covers the choices without Random, one human, the default towns; a human's town
-  choice and more humans (the advanced options' seats) are not in the corpus yet.
+- The oracle covers the choices without Random and one human; a town choice only through the
+  parameters' hook (T7e: red's Conflux in RoE), more humans (the advanced options' seats) not yet.

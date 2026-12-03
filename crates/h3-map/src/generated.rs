@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use h3_content::{RMG_COSMETIC, RMG_WITCH_HUT_MASK, Ruleset};
+use h3_content::{RMG_COSMETIC, RMG_FORMAT_CONTENT, RMG_WITCH_HUT_MASK, Ruleset};
 use h3_rmg::{
     Cell, Cells, Content, GeneratedMap, GeneratorKind, GeneratorTables, MapFormat,
     Monster as Guard, OBJECT_TYPES, ObjectTemplate as RmgTemplate, Reward, RmgRuleset, Shape, Town,
@@ -159,7 +159,8 @@ pub fn to_writer(
     };
     let colours = &generated.colours;
     // RoE's header holds a colour's allowed towns in one byte: the original writes the mask's low
-    // byte, so a Conflux (placed in RoE too, survey §2.2) is not among them.
+    // byte, so a Conflux (placed in RoE from a colour's town choice, RMG-QUIRK-32) is not among
+    // them.
     let towns = |c: usize| {
         let mask = colours.towns[c];
         if format == Format::RoE {
@@ -244,6 +245,9 @@ pub fn to_writer(
             banned_artifacts: (format != Format::RoE).then(|| banned_artifacts(core, format)),
             main_towns,
             unused_towns,
+            // RMG-QUIRK-32: the original writes a Conflux town in an RoE map as it is; with the
+            // flag off the generation placed none, and the writer's RoE layout refuses one.
+            roe_conflux: quirks.is_enabled(RMG_FORMAT_CONTENT),
         },
         map,
         format,

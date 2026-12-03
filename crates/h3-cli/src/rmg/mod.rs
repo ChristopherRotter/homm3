@@ -8,6 +8,7 @@
 //!                 [--teams N|random] [--computers N|random] [--computer-teams N|random]
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
+//! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
 //! `generate` compiles the packs' core and rmg parts with the profile (`<packs-dir>/<id>/core.toml`
@@ -21,16 +22,25 @@
 //! (0 red to 7 pink), `--towns` each colour's town type in colour order (0 Castle to 8 Conflux, or
 //! `random`; fewer than eight leave the rest random). The defaults: size `m`, one level, red human,
 //! every town random, the players and computers random, no teams, normal water and monsters, SoD.
+//!
+//! `bench` (E14 T7e, the lane's bench workload `benches/rmg/`) compiles the packs once and
+//! generates `--maps` maps (1 by default) of the same choices, the k-th (from 0) with the seed
+//! plus k and its Random choices from the choices seed plus k, writing nothing; it prints each
+//! map's seed, template and time and the generations' total ([`bench::generation`] is the
+//! workload's counted function).
 // The CLI is an adapter: it reads and writes files.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
 use std::path::PathBuf;
 
+use h3_content::Ruleset;
 use h3_rmg::{
     Choices, CrtRand, MapFormat, MapSize, Monsters, NoTrace, RMG_GENERATOR_VERSION,
-    RMG_RULESET_HASH_VERSION, Settings, Water, generate as generate_map, resolve_random,
+    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water, generate as generate_map,
+    resolve_random,
 };
 
+pub mod bench;
 #[cfg(test)]
 mod tests;
 
@@ -41,7 +51,8 @@ pub const USAGE: &str = "usage:
                   [--levels 1|2] [--humans C,…|none] [--towns T|random,…] [--players N|random]
                   [--teams N|random] [--computers N|random] [--computer-teams N|random]
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
-                  [--format roe|ab|sod]";
+                  [--format roe|ab|sod]
+  h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes.
 const OPTIONS: [&str; 17] = [
@@ -173,6 +184,14 @@ pub fn main(raw: &[String]) -> Result<(), String> {
             print!("map:        {}\n{}", out.display(), generated.provenance);
             Ok(())
         }
+        "bench" => {
+            let args = Args::parse(rest)?;
+            let known: Vec<&str> = OPTIONS[1..].iter().copied().chain(["maps"]).collect();
+            args.check(&known)?;
+            let maps = args.number("maps", 1)?;
+            print!("{}", bench::run(&options(&args)?, maps)?);
+            Ok(())
+        }
         _ => Err(format!("unknown rmg command `{command}`\n{USAGE}")),
     }
 }
@@ -181,8 +200,13 @@ pub fn main(raw: &[String]) -> Result<(), String> {
 fn generate_options(args: &Args) -> Result<(PathBuf, GenerateOptions), String> {
     args.check(&OPTIONS)?;
     let out = PathBuf::from(args.get("out").ok_or("--out is required")?);
+    Ok((out, options(args)?))
+}
+
+/// `generate`'s options but `--out` (`bench` takes them too).
+fn options(args: &Args) -> Result<GenerateOptions, String> {
     let seed = args.number("seed", 0)?;
-    let options = GenerateOptions {
+    Ok(GenerateOptions {
         packs_dir: PathBuf::from(args.get("packs-dir").unwrap_or("packs")),
         packs: args
             .get("packs")
@@ -194,8 +218,7 @@ fn generate_options(args: &Args) -> Result<(PathBuf, GenerateOptions), String> {
         seed,
         choices_seed: args.number("choices-seed", seed)?,
         choices: choices(args)?,
-    };
-    Ok((out, options))
+    })
 }
 
 /// The tab's choices of the arguments (the defaults in the module's docs).
@@ -292,27 +315,7 @@ fn choices(args: &Args) -> Result<Choices, String> {
 /// An unreadable pack file, the packs' compile error, the choices' or settings' refusal
 /// ([`h3_rmg::SettingsError`]), the generation's or the writer's error.
 pub fn generate(options: &GenerateOptions) -> Result<Generated, String> {
-    let mut texts = Vec::new();
-    for id in &options.packs {
-        h3_content::ContentKey::new(id, "pack").map_err(|_| format!("invalid pack id `{id}`"))?;
-        let dir = options.packs_dir.join(id);
-        let read = |name: &str| {
-            let path = dir.join(name);
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
-        };
-        let rmg = if dir.join("rmg.toml").is_file() {
-            read("rmg.toml")?
-        } else {
-            String::new()
-        };
-        texts.push((read("core.toml")?, rmg));
-    }
-    let packs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
-        .collect();
-    let (core, part) = h3_pack_rmg::compile_with_core(&packs, &options.profile)
-        .map_err(|e| format!("{}: {e}", options.packs_dir.display()))?;
+    let (core, part) = compile(options)?;
     let settings = resolve_random(&options.choices, &mut CrtRand::new(options.choices_seed))
         .map_err(|e| format!("the choices: {e}"))?;
     let map = generate_map(&core, &part, &settings, options.seed, &mut NoTrace)
@@ -343,6 +346,36 @@ pub fn generate(options: &GenerateOptions) -> Result<Generated, String> {
         file: h3_map::writer::gzip(&bytes),
         provenance,
     })
+}
+
+/// The core and rmg parts of `options`' packs (`<packs-dir>/<id>/core.toml` and, where it exists,
+/// `<id>/rmg.toml`) with its profile.
+///
+/// # Errors
+///
+/// An invalid pack id, an unreadable pack file, the packs' compile error.
+fn compile(options: &GenerateOptions) -> Result<(Ruleset, RmgRuleset), String> {
+    let mut texts = Vec::new();
+    for id in &options.packs {
+        h3_content::ContentKey::new(id, "pack").map_err(|_| format!("invalid pack id `{id}`"))?;
+        let dir = options.packs_dir.join(id);
+        let read = |name: &str| {
+            let path = dir.join(name);
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+        };
+        let rmg = if dir.join("rmg.toml").is_file() {
+            read("rmg.toml")?
+        } else {
+            String::new()
+        };
+        texts.push((read("core.toml")?, rmg));
+    }
+    let packs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
+        .collect();
+    h3_pack_rmg::compile_with_core(&packs, &options.profile)
+        .map_err(|e| format!("{}: {e}", options.packs_dir.display()))
 }
 
 /// `settings` as `generate`'s options: with the same seed they give the same map.

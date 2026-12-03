@@ -15,7 +15,11 @@
 //! The values are kept as read (`c_atoi`'s numbers, a mark's set-ness as a bit); the generator
 //! applies the original's narrowing where it does. The part refers to no core content: the
 //! tables index the game's town types, terrains and object classes by position, as the
-//! original's code does (ADR-0029 point 5: the algorithm and those positions stay code).
+//! original's code does (ADR-0029 point 5: the algorithm and those positions stay code). They
+//! are SoD's, so the compile refuses what they have no row for (ADR-0031 O1; E18's counts audit,
+//! CT-86 to CT-96): a core of more factions than [`TOWN_TYPES`] or more terrains than
+//! [`MAX_TERRAINS`], an `objects.txt` line of a class past [`OBJECT_TYPES`] or a monster past the
+//! creatures the guards read, a template of more than [`MAX_ZONES`] zones.
 
 use alloc::collections::BTreeSet;
 use alloc::string::String;
@@ -28,6 +32,7 @@ use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::RMG_RULESET_HASH_VERSION;
 use crate::guards::GUARD_CREATURES;
+use crate::objects::MONSTERS;
 use crate::settings::{COLOURS, MapFormat, TOWN_TYPES};
 
 /// A zone's kind: the last of `rmg.txt`'s columns 4 to 7 set, a treasure zone when none is
@@ -258,6 +263,15 @@ pub const LAYOUT_POINTS: usize = 32;
 
 /// The terrains the generator's tables cover (dirt to lava, then water).
 pub const TERRAINS: usize = 9;
+
+/// The most terrains a core the part compiles on has: the [`TERRAINS`] the tables cover and rock
+/// (9), SoD's ten. The zones' terrain marks, the tables and the painter's numbers are SoD's (E18's
+/// CT-91, CT-92): a core of more is refused, not resized.
+pub const MAX_TERRAINS: usize = TERRAINS + 1;
+
+/// The most zones a template has: a cell keeps its zone's index in a signed byte (+0x20 bits 16
+/// to 23, -1 none; E18's CT-95).
+pub const MAX_ZONES: usize = 127;
 
 /// The town types of a terrain's row in `rmg_terrain_towns` 0x682450 (four entries a terrain).
 pub const TERRAIN_TOWNS: usize = 4;
@@ -574,7 +588,7 @@ impl GeneratorTables {
     }
 
     /// The object settings of `class`; `None` past [`OBJECT_TYPES`] (the generator files no
-    /// template of such a class, `rmg_objects_read` 0x536200).
+    /// template of such a class, `rmg_objects_read` 0x536200; the compiler refuses one).
     pub fn object_settings_of(&self, class: u32) -> Option<&ObjectSettings> {
         self.object_settings.get(class as usize)
     }
@@ -694,6 +708,38 @@ pub enum RmgCompileError {
     /// object type is past [`OBJECT_TYPES`], an object generators' walk is past what it indexes,
     /// or another of its tables is not of its shape.
     GeneratorTables(String),
+    /// The core has more factions (this many) than the generator's town types ([`TOWN_TYPES`]:
+    /// the zones' town marks, the draws `% 9` and the tables are SoD's; E18's CT-86, CT-87).
+    Factions(usize),
+    /// The core has more terrains (this many) than [`MAX_TERRAINS`] (E18's CT-91, CT-92).
+    Terrains(usize),
+    /// An `objects.txt` line of a class past [`OBJECT_TYPES`] (the limits, the settings and the
+    /// counts are by class; E18's CT-96).
+    ObjectClass {
+        /// The pack that gave the line.
+        pack: String,
+        /// The line's picture.
+        picture: String,
+        /// Its class.
+        class: u32,
+    },
+    /// An `objects.txt` line the generator files among the monsters (class group 54) of a
+    /// subclass past the creatures the guards read ([`GUARD_CREATURES`]; E18's CT-89).
+    Monster {
+        /// The pack that gave the line.
+        pack: String,
+        /// The line's picture.
+        picture: String,
+        /// Its subclass.
+        subclass: u32,
+    },
+    /// A template of more than [`MAX_ZONES`] zones (E18's CT-95).
+    Zones {
+        /// The pack.
+        pack: String,
+        /// The template's name.
+        template: String,
+    },
 }
 
 impl fmt::Display for RmgCompileError {
@@ -748,6 +794,36 @@ impl fmt::Display for RmgCompileError {
                  {OBJECT_TYPES} and its object generators' types below {OBJECT_TYPES} and walks \
                  within the creatures, dwellings and heroes they index"
             ),
+            Self::Factions(n) => write!(
+                f,
+                "the core has {n} factions, the generator's tables {TOWN_TYPES} town types"
+            ),
+            Self::Terrains(n) => write!(
+                f,
+                "the core has {n} terrains, the generator's tables at most {MAX_TERRAINS}"
+            ),
+            Self::ObjectClass {
+                pack,
+                picture,
+                class,
+            } => write!(
+                f,
+                "pack `{pack}`: object template `{picture}`'s class {class} is past the \
+                 generator's {OBJECT_TYPES}"
+            ),
+            Self::Monster {
+                pack,
+                picture,
+                subclass,
+            } => write!(
+                f,
+                "pack `{pack}`: monster `{picture}`'s subclass {subclass} is past the \
+                 {GUARD_CREATURES} creatures the guards read"
+            ),
+            Self::Zones { pack, template } => write!(
+                f,
+                "pack `{pack}`: template `{template}` has more than {MAX_ZONES} zones"
+            ),
         }
     }
 }
@@ -775,8 +851,17 @@ impl RmgRuleset {
     ///
     /// # Errors
     ///
-    /// An [`RmgCompileError`] for the first check that fails.
+    /// An [`RmgCompileError`] for the first check that fails: the core's factions and terrains
+    /// within SoD's rows first, then the packs in order, then the object lines' classes.
     pub fn compile(core: &Ruleset, packs: &[RmgPack]) -> Result<Self, RmgCompileError> {
+        let factions = core.factions().len();
+        if factions > usize::from(TOWN_TYPES) {
+            return Err(RmgCompileError::Factions(factions));
+        }
+        let terrains = core.terrains().len();
+        if terrains > MAX_TERRAINS {
+            return Err(RmgCompileError::Terrains(terrains));
+        }
         let order = load_order(core, packs)?;
         let mut tables = Tables::default();
         for (rank, (pack, closure)) in order.iter().enumerate() {
@@ -786,6 +871,12 @@ impl RmgRuleset {
                 closure,
             };
             tables.objects(&scope, pack)?;
+            if let Some(t) = pack.templates.iter().find(|t| t.zones.len() > MAX_ZONES) {
+                return Err(RmgCompileError::Zones {
+                    pack: String::from(scope.id),
+                    template: t.name.clone(),
+                });
+            }
             tables
                 .templates
                 .extend(pack.templates.iter().map(|t| (rank, t.clone())));
@@ -797,6 +888,7 @@ impl RmgRuleset {
                 tables.generator(&scope, generator)?;
             }
         }
+        tables.classes(&order)?;
         Ok(Self::new(core, tables))
     }
 
@@ -1198,6 +1290,40 @@ impl Tables {
             return Err(RmgCompileError::GeneratorTables(String::from(scope.id)));
         }
         self.generator = Some(generator.clone());
+        Ok(())
+    }
+
+    /// The object lines within SoD's rows (E18's CT-96, CT-89): each line's class below
+    /// [`OBJECT_TYPES`] (the original files no line past it, `rmg_objects_read` 0x536200: the port
+    /// refuses it instead), and a line the generator files among the monsters (its class's group,
+    /// 54) of a creature the guards read (`rmg_guard_monster_create` faults on one past them). The
+    /// error names the pack that gave the line.
+    fn classes(&self, order: &[(&RmgPack, BTreeSet<usize>)]) -> Result<(), RmgCompileError> {
+        let settings = self
+            .generator
+            .as_ref()
+            .map_or(&[][..], |g| g.object_settings.as_slice());
+        for (rank, o) in &self.objects {
+            let pack = || order.get(*rank).map_or("", |(p, _)| &p.manifest.id).into();
+            let class = o.class as usize;
+            if class >= OBJECT_TYPES {
+                return Err(RmgCompileError::ObjectClass {
+                    pack: pack(),
+                    picture: o.picture.clone(),
+                    class: o.class,
+                });
+            }
+            let group = settings
+                .get(class)
+                .map_or(class, |s| usize::from(s.class_group));
+            if group == MONSTERS && o.subclass as usize >= GUARD_CREATURES {
+                return Err(RmgCompileError::Monster {
+                    pack: pack(),
+                    picture: o.picture.clone(),
+                    subclass: o.subclass,
+                });
+            }
+        }
         Ok(())
     }
 }

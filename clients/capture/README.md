@@ -2008,10 +2008,13 @@ the log's `end` line after the map, keeps the log's and the dumps' digests in `r
 `phases` sets the logs against survey §2.6's sites per step. The memory record `rmg<g>.memory`
 (E14 T3a, T3c) adds the x87 control word, step 2's zone bytes (`rmg/zones.txt`) and the zone
 generators after each step (`rmg/layout.txt` keeps step 1's); `h3-pack-rmg`'s tests compare the
-port with `phases.txt` and `layout.txt`.
+port with `phases.txt` and `layout.txt`. Past the screen (E14 T7e, with or without `H3RMG`):
+`H3RMGVERSION` (0 RoE, 1 AB, 2 SoD) and `H3RMGTOWN` (`<colour>:<town>`, comma-separated) put
+`random_map_generate`'s call of `rmg_run` through a thunk that writes them into the parameters
+(the ack's eighteenth field one more); a case's `version` and `towns`, `one --version --towns`.
 
 ```
-python3 h3rmg.py one --seed <s> [--size M] [--levels 2] [--players 2] [--teams 0] [--computers 0] [--computer-teams 0] [--water normal] [--monsters normal] [--again] [--before "<step>;..."] [--phases]
+python3 h3rmg.py one --seed <s> [--size M] [--levels 2] [--players 2] [--teams 0] [--computers 0] [--computer-teams 0] [--water normal] [--monsters normal] [--version roe|ab|sod] [--towns <c>:<t>,...] [--again] [--before "<step>;..."] [--phases]
 python3 h3rmg.py corpus [--only <id>,...] [--twice] [--again] [--phases] [--record]   # rmg/corpus.toml against rmg/kept.txt (and rmg/phases.txt)
 python3 h3rmg.py phases [--only <id>,...] [--runs]                                     # the logs per step against survey §2.6
 python3 h3rmg.py read                                                                  # h3_map's reader over the corpus's maps

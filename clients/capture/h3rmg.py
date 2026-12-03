@@ -12,10 +12,13 @@ only its digests and the choices that made it are kept (rmg/kept.txt).
 
   h3rmg.py one --seed <s> [--size S|M|L|XL] [--levels 1|2] [--players <n>] [--teams <t>]
                [--computers <c>] [--computer-teams <t>] [--water none|normal|islands]
-               [--monsters weak|normal|strong] [--before "<step>;..."] [--again] [--phases]
-               [--sandbox-env]
-               [--out <dir>]
+               [--monsters weak|normal|strong] [--version roe|ab|sod] [--towns <c>:<t>,...]
+               [--before "<step>;..."] [--again] [--phases] [--sandbox-env] [--out <dir>]
       One case: the map's digests, its seed and template as its description names them.
+      --version and --towns (E14 T7e) set the generator's version (the screen's is SoD's) and
+      colours' town choices (colour 0 red to 7, town -1 Random to 8 Conflux) past the screen
+      (xdd.dll's H3RMGVERSION and H3RMGTOWN, xdd.c's 10.), as a case's `version` and `towns`;
+      the map's format is checked against the version.
       --before plays h3shell steps on the main menu first (another history before the
       generation, for the memory-dependent draws; survey §2.6); --again generates a second map
       in the same game (the system options' Main Menu, then the same choices again);
@@ -124,6 +127,31 @@ CHOICES = ("size", "levels", "players", "teams", "computers", "computer_teams", 
            "monsters")
 DEFAULTS = {"size": "M", "levels": 1, "players": 2, "teams": 0, "computers": 0,
             "computer_teams": 0, "water": "normal", "monsters": "normal"}
+
+
+# The generator's version and the colours' town choices set past the scenario screen (E14 T7e;
+# xdd.c's 10., ORACLE.md "The versions and the town choices"): a case's `version` (the screen's
+# is SoD's) as H3RMGVERSION and the format the map must have; its `towns` ("<colour>:<town>",
+# comma-separated; colour 0 red to 7, town -1 Random to 8 Conflux) as H3RMGTOWN.
+VERSIONS = {"roe": (0, 0x0E), "ab": (1, 0x15), "sod": (2, 0x1C)}
+TOWN_CHOICES = re.compile(r"[0-7]:(-1|[0-8])(,[0-7]:(-1|[0-8]))*")
+
+
+def parameters(case):
+    """The case's parameters set past the scenario screen: the environment's variables for
+    xdd.dll (none for a case without `version` and `towns`)."""
+    env = {}
+    version = case.get("version")
+    if version is not None:
+        if version not in VERSIONS:
+            raise ValueError(f"version {version}")
+        env["H3RMGVERSION"] = str(VERSIONS[version][0])
+    towns = case.get("towns")
+    if towns is not None:
+        if not isinstance(towns, str) or not TOWN_CHOICES.fullmatch(towns):
+            raise ValueError(f"towns {towns!r}")
+        env["H3RMGTOWN"] = towns
+    return env
 
 
 def validate(case):
@@ -250,11 +278,12 @@ class Generation(h3shell.Run):
     """A run whose steps end on the tab set; then Begin, the generator's file awaited and kept
     (and with `again` a second generation in the same game)."""
 
-    def __init__(self, recipe, out, choices, again=False, phases=False):
+    def __init__(self, recipe, out, choices, again=False, phases=False, params=False):
         super().__init__(recipe, out)
         self.choices = choices
         self.again = again
         self.phases = phases
+        self.params = params  # the parameters' hook expected (H3RMGVERSION, H3RMGTOWN)
         self.maps = []
 
     def made(self):
@@ -279,9 +308,10 @@ class Generation(h3shell.Run):
         if hooked != 2:
             raise RuntimeError(f"xdd.dll hooked {hooked} of the 2 date imports (H3TIME, xdd.c's "
                                "9.)")
-        if self.phases and g.ack(need=True)[17] != PHASE_HOOKS:
-            raise RuntimeError(f"xdd.dll placed {g.ack(need=True)[17]} of the {PHASE_HOOKS} "
-                               "generator hooks (H3RMG, xdd.c's 10.)")
+        hooks = (PHASE_HOOKS if self.phases else 0) + (1 if self.params else 0)
+        if hooks and g.ack(need=True)[17] != hooks:
+            raise RuntimeError(f"xdd.dll placed {g.ack(need=True)[17]} of the {hooks} "
+                               "generator hooks (H3RMG, H3RMGVERSION, H3RMGTOWN; xdd.c's 10.)")
         before = {p.name for p in folder.iterdir()}
         g.click(*BEGIN, settle=0.1)
         start = time.monotonic()
@@ -328,6 +358,7 @@ def generate(ident, case, out, again=False, phases=False):
     """One case generated: a list of (path, facts) per map (with `again` two); with `phases` the
     facts hold the phase oracle's too (`phase_facts`)."""
     choices = validate(case)
+    params = parameters(case)
     seed = int(case["seed"])
     folder = h3drive.GAME_DIR / "random_maps"
     if folder.exists():
@@ -336,32 +367,35 @@ def generate(ident, case, out, again=False, phases=False):
     os.environ["H3TIME"] = str(seed)
     if phases:
         os.environ["H3RMG"] = "1"
+    os.environ.update(params)
     if not SANDBOX_ENV:
         fault = fixed_env_fault()
         if fault:
             raise RuntimeError(fault)
         os.environ["H3_FIXED_ENV"] = "1"  # the game's environment fixed (h3drive.FIXED_ENV)
     run = Generation(recipe_for(ident, choices, case.get("before", [])), out, choices, again,
-                     phases)
+                     phases, bool(params))
     try:
         run.play()
     finally:
-        os.environ.pop("H3TIME", None)
-        os.environ.pop("H3RMG", None)
-        os.environ.pop("H3_FIXED_ENV", None)
+        for name in ("H3TIME", "H3RMG", "H3_FIXED_ENV", "H3RMGVERSION", "H3RMGTOWN"):
+            os.environ.pop(name, None)
     made = []
     for g, path in enumerate(run.maps, 1):
-        f = facts(path, seed, choices)
+        f = facts(path, seed, choices, case.get("version", "sod"))
         if phases:
             f["phases"] = phase_facts(run.game.clock_dir, g)
         made.append((path, f))
     return made
 
 
-def facts(path, seed, choices):
+def facts(path, seed, choices, version="sod"):
     gz = path.read_bytes()
     raw = gzip.decompress(gz)
     fmt, size, levels, _name, description = header(raw)
+    if fmt != VERSIONS[version][1]:
+        raise RuntimeError(f"{path}: the format is 0x{fmt:X}, not {version}'s "
+                           f"0x{VERSIONS[version][1]:X} (xdd.dll's H3RMGVERSION)")
     template, said = described(description)
     if said != seed:
         raise RuntimeError(f"{path}: the description's seed is {said}, not {seed} (the date "
@@ -580,7 +614,8 @@ def plan_command(args):
     cases = [c["id"] for c in tomllib.loads(CORPUS.read_text())["case"]]
     kept = dict(line.split(" ", 1) for line in PLAN.read_text().splitlines()
                 if line and not line.startswith("#")) if PLAN.exists() else {}
-    lines, differ = [], 0
+    # The kept lines of the cases not run stay (--only; E14 T7e).
+    lines, differ = {i: f"{i} {rest}" for i, rest in kept.items()}, 0
     for ident in cases:
         if only and ident not in only:
             continue
@@ -593,7 +628,8 @@ def plan_command(args):
         verdict = "ok" if kept.get(ident) == rest else ("CHANGED" if ident in kept else "new")
         differ += verdict != "ok"
         print(f"{line}: {verdict}")
-        lines.append(line)
+        lines[ident] = line
+    lines = [lines[i] for i in cases if i in lines]
     if args.record:
         PLAN.write_text("# Step 6's obstacle plan by case (h3rmg.py plan --record, E14 T4c): the "
                         "lanes' draws (h3rmg.LANE_SITES) and\n# the draws of step 6 before its first "
@@ -848,6 +884,10 @@ def read_kept():
 def one_command(args):
     case = {k: getattr(args, k) for k in CHOICES if getattr(args, k) is not None}
     case["seed"] = args.seed
+    if args.version:
+        case["version"] = args.version
+    if args.towns:
+        case["towns"] = args.towns
     if args.before:
         case["before"] = args.before.split(";")
     out = Path(args.out or OUT / "one")
@@ -1195,6 +1235,8 @@ def main(argv):
     one.add_argument("--computer-teams", dest="computer_teams", type=int)
     one.add_argument("--water")
     one.add_argument("--monsters")
+    one.add_argument("--version", choices=sorted(VERSIONS))
+    one.add_argument("--towns")
     one.add_argument("--before")
     one.add_argument("--again", action="store_true")
     one.add_argument("--phases", action="store_true")

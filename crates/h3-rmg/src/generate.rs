@@ -16,13 +16,14 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_FILL_START_ON_BORDER,
-    RMG_KEYMASTER_COLOUR_UNSET, RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED,
-    RMG_NEUTRAL_TOWN_VALUE, RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED,
-    RMG_PILE_WAY_IN_OTHER_ZONE, RMG_ROADS_ONE_WAY_MONOLITHS, RMG_ROE_GUARD_WALK,
-    RMG_ROE_MONSTER_TOWN_BYTE, RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT,
-    RMG_TOWN_COUNT_BY_ZONE, RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH,
-    RMG_WALLED_SEA_UNKEPT, RMG_ZONE_MEMORY_MODEL, Ruleset,
+    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_EDGE_WALK_CHORD,
+    RMG_FILL_START_ON_BORDER, RMG_FORMAT_CONTENT, RMG_KEYMASTER_COLOUR_UNSET,
+    RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED, RMG_NEUTRAL_TOWN_VALUE,
+    RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED, RMG_PILE_WAY_IN_OTHER_ZONE,
+    RMG_ROADS_ONE_WAY_MONOLITHS, RMG_ROE_GUARD_WALK, RMG_ROE_MONSTER_TOWN_BYTE,
+    RMG_SHIPYARD_SITES_REPEATED, RMG_TERRAIN_TOWNS_COUNT, RMG_TOWN_COUNT_BY_ZONE,
+    RMG_UNDERGROUND_WIDE_WALLED, RMG_UNOWNED_START_SEVENTH, RMG_WALLED_SEA_UNKEPT,
+    RMG_ZONE_MEMORY_MODEL, Ruleset,
 };
 use h3_kernel::rng::CrtRand;
 
@@ -53,8 +54,10 @@ use crate::towns::{Placed, TownCounts, TownInput, counted, towns};
 use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
 
 /// The generator's version (ADR-0029 point 7): bumped whenever the same rmg part, profile,
-/// settings and seed can give another map.
-pub const RMG_GENERATOR_VERSION: u32 = 1;
+/// settings and seed can give another map (2: E14 T7e, `strict-fixed`'s maps: an RoE map's
+/// Conflux choice Random, RMG-QUIRK-32; a monolith's Border Guard marks no cell holding an object,
+/// RMG-QUIRK-27; the templates kept by their owned starts, RMG-QUIRK-24).
+pub const RMG_GENERATOR_VERSION: u32 = 2;
 
 /// The call site of water's Random draw (`rmg_generator_create`, `rmg_water_draw`).
 pub const SITE_WATER: u32 = 0x0053_7C89;
@@ -402,6 +405,7 @@ pub fn generate<T: Trace>(
     let tables = part.generator().ok_or(GenerateError::NoGenerator)?;
     let quirks = core.quirks();
     let mut run = *settings;
+    run.towns = run.towns_in_format(quirks.is_enabled(RMG_FORMAT_CONTENT));
     if run.players + run.computers < 2 {
         run.players = 1;
         run.computers = 1;
@@ -417,13 +421,16 @@ pub fn generate<T: Trace>(
             _ => Water::Islands,
         };
     }
-    let fit = Fit::new(
-        run.size.side(),
-        1 + i32::from(run.two_levels),
-        run.water,
-        i32::from(run.players),
-        i32::from(run.computers),
-    );
+    let fit = Fit {
+        unowned_starts: quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
+        ..Fit::new(
+            run.size.side(),
+            1 + i32::from(run.two_levels),
+            run.water,
+            i32::from(run.players),
+            i32::from(run.computers),
+        )
+    };
     let kept = kept_templates(part.templates(), fit);
     if kept.is_empty() {
         return Err(GenerateError::NoTemplate);
@@ -494,6 +501,7 @@ pub fn generate<T: Trace>(
             memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
             partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
             fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
+            edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
         },
         &mut template.zones,
         &mut template.connections,

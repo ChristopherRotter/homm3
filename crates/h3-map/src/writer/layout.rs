@@ -60,6 +60,12 @@ pub struct Layout {
     /// factions) where the writer writes 0; 0 for a colour that plays (its towns are
     /// [`Player::towns`](super::Player::towns)).
     pub unused_towns: [u16; PLAYERS],
+    /// Whether an RoE map holds a Conflux town (class 98, subclass 8) as the original random map
+    /// generator writes one (E14 T7e, RMG-QUIRK-32: a colour's Conflux choice taken as given):
+    /// its subclass as given, RoE's town body (no required spells or alignment); the header's
+    /// allowed towns stay eight factions. `false`, the writer's: refused, as
+    /// [`write_in`](super::write_in) refuses it. AB and SoD hold it either way.
+    pub roe_conflux: bool,
 }
 
 /// One object of [`Layout::order`] (E14 T7b, survey items 1 and 2).
@@ -2146,6 +2152,44 @@ mod tests {
                 .as_ref()
                 .and_then(|d| d.main_town);
             assert_eq!(main.map(|town| town.generate_hero), Some(false));
+        }
+
+        /// E14 T7e (RMG-QUIRK-32): with [`Layout::roe_conflux`] an RoE map holds a Conflux town as
+        /// the original random map generator writes one, its subclass 8 with RoE's body (the
+        /// Castle's bytes but the template's subclass); what else RoE cannot hold in a town stays
+        /// refused, and so do the header's allowed towns past eight factions.
+        #[test]
+        fn an_roe_map_holds_a_conflux_town_as_the_generator_writes_it() {
+            let roe = |f: Change<'_>| with(Format::RoE, f);
+            let conflux = |m: &mut Map, l: &mut Layout| {
+                castle(m).template.subclass = 8;
+                l.roe_conflux = true;
+            };
+            let plain = read(roe(&|_, _, _| {}));
+            let m = read(roe(&|m, _, l| conflux(m, l)));
+            let town = &m.objects[2];
+            assert_eq!(m.templates[town.template as usize].subclass, 8);
+            assert_eq!(town.body, plain.objects[2].body);
+            assert_eq!(m.players, plain.players);
+            let refused: [(Change<'_>, _); 2] = [
+                (
+                    &|m, _, l| {
+                        conflux(m, l);
+                        castle(m).spells.required = vec![1];
+                    },
+                    error("town in an RoE map", 8),
+                ),
+                (
+                    &|m, _, l| {
+                        conflux(m, l);
+                        m.players[0].as_mut().unwrap().towns = 0x100;
+                    },
+                    error("allowed towns in an RoE map (eight factions)", 0x100),
+                ),
+            ];
+            for (k, (f, refusal)) in refused.into_iter().enumerate() {
+                assert_eq!(roe(f), refusal, "{k}");
+            }
         }
 
         /// RoE's Seer's Hut asks for one artifact: another mission is refused, and a quest's or a

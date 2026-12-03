@@ -9,6 +9,10 @@
 # computers only); water none, normal, islands; monsters weak, normal, strong. Unset choices:
 # h3rmg.DEFAULTS (M, 1 level, 2 players, no teams, no computers, normal water and monsters).
 # The size index the templates' ranges are in: width x height x levels / 1296 (survey §1.4).
+# Since E14 T7e a case may set what the screen cannot in single play (xdd.c's 10., H3RMGVERSION and
+# H3RMGTOWN): version "roe", "ab" or "sod" (unset: the screen's, SoD; the map's format 0x0E, 0x15,
+# 0x1C); towns "<colour>:<town>", comma-separated (colour 0 red to 7, town -1 Random to 8 Conflux;
+# unset: the screen's, Random).
 
 [[case]]
 id = "s1-2p"
@@ -204,3 +208,69 @@ id = "m1-2p-ready"
 why = "Border Guards (E14 T4d): Ready or Not, whose connections 4-5, 6-5 and 7-5 carry the flag (their tents find no room: no guard placed)"
 seed = 2120000037
 size = "M"
+
+[[case]]
+id = "s1-2p-roe"
+why = "RoE (E14 T7e): the format 0x0E's layouts, S, one level"
+seed = 1010000002
+size = "S"
+version = "roe"
+
+[[case]]
+id = "m2-4p-roe-dry"
+why = "RoE with the underground, no water, weak monsters"
+seed = 1020000002
+size = "M"
+levels = 2
+players = 4
+water = "none"
+monsters = "weak"
+version = "roe"
+
+[[case]]
+id = "l1-3p-c2-roe-islands"
+why = "RoE on islands with computer-only players in a team; strong monsters"
+seed = 1030000001
+size = "L"
+players = 3
+computers = 2
+computer_teams = 1
+water = "islands"
+monsters = "strong"
+version = "roe"
+
+[[case]]
+id = "s2-2p-ab-islands"
+why = "AB (E14 T7e): the format 0x15's layouts, S with the underground, islands"
+seed = 1040000001
+size = "S"
+levels = 2
+water = "islands"
+version = "ab"
+
+[[case]]
+id = "m1-4p-t2-ab"
+why = "AB, four players in two teams"
+seed = 1050000002
+size = "M"
+players = 4
+teams = 2
+version = "ab"
+
+[[case]]
+id = "xl1-4p-c2-ab-dry"
+why = "AB on XL, computer-only players, no water"
+seed = 1060000002
+size = "XL"
+players = 4
+computers = 2
+water = "none"
+version = "ab"
+
+[[case]]
+id = "m1-2p-roe-conflux"
+why = "RoE with red's town choice Conflux (E14 T7e, RMG-QUIRK-32: the original writes class 98 subclass 8)"
+seed = 1070000000
+size = "M"
+version = "roe"
+towns = "0:8"

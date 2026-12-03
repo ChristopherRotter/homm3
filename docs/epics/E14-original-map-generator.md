@@ -226,8 +226,36 @@ objects' values and the guards' strengths read from the original rather than gue
    `GameSetup::validate` accepts a neutral main town (TWN-SET-001, the town lane's check,
    `cross-lane`; another player's still refused), the player's hero generated on its entrance as
    its visitor, the town neutral, the player without a town.
+36. **T7e whole, and the extensions' content in an older format** (the user, 2026-12-03): T7e not
+   cut, done in one session by worker sub-agents one at a time. A new flag,
+   `quirk.rmg.format_content` (position 78, RMG-QUIRK-32), whose scope is every case where an
+   extension's content is generated for a map format that cannot hold it: on (`faithful`) the
+   generator's output written as the original's (the census found exactly one such content, a
+   Conflux town in an RoE map from a colour's Conflux choice), off (`strict-fixed`) none (an RoE
+   map's Conflux choice is Random, the scenario dialog's own rule, 0x58E700).
+37. **The census's quirk candidates** (the user, 2026-12-03, one by one): the borders' edge walk's
+   straight chord between points on different edges of the map (survey §2.2's T3b candidate) a
+   fix-optional flag, `quirk.rmg.edge_walk_chord` (position 79, RMG-QUIRK-33); a junction zone's
+   reset taking a cell of a neighbouring zone's shipyard row (the inbox's failing property-test
+   case) not a quirk, harmless.
+38. **The pockets** (the user, 2026-12-03): step 9's closed pockets of free cells, and the objects
+   later steps place there that no hero reaches, harmless-accepted with no flag (RMG-QUIRK-34;
+   survey §2.3's T4c candidate).
 
 **Agent decisions** (change freely):
+
+- E14 T7e's census is an example of `h3-pack-rmg` (`examples/census.rs`, release): port-only cases
+  drawn from their index, each taken through generation, the writer, the reader, the import and a
+  game's setup in all three formats and both profiles; its findings go into the log, never into a
+  gate (the property test is the gate).
+- The census's two `strict-fixed` failures repaired inside their flags' off sides (E14 T7e):
+  RMG-QUIRK-27's (the Border Guards exist): a two-way monolith's guard marks no cell that holds an
+  object, as the gates' and the land ring's marks already do (a second Border Guard on the first's
+  cell made the import refuse the map); RMG-QUIRK-24's (no phantom start 7): the template filter
+  counts owned start zones only (a kept template could not seat the humans: `Exhausted`).
+- An RoE map's player whose main town is a Conflux town gets Conflux in its factions (TWN-SET-001's
+  import, E14 T7e; the town lane's inbox to review). `RMG_GENERATOR_VERSION` 2: `strict-fixed`'s
+  maps changed for some seeds (E14 T7e).
 
 - `h3 rmg generate` (E14 T7d2): the tab's Random choices are drawn from `--choices-seed`, the
   generator's seed by default (RMG-SET-001: the original's stream is the game's state); the
@@ -300,7 +328,7 @@ about one session; the oracle's set staged from the PC where a task runs or comp
 | T7c3 (done) | The fixed sides: RMG-QUIRK-16 (`quirk.rmg.witch_hut_mask`: a registry position, the re-hash, the replays), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted) | both sides tested |
 | T7d1 (done) | A game on each of the 25: the bytes read and imported (`h3_map::read`, the import), the game built; RMG-QUIRK-23 (the neutral main town, decision 35) | the 25 games set up, tested |
 | T7d2 (done) | The CLI's command: a map generated with its provenance printed (ADR-0029 point 7) and its `.h3m` written, a game on it through `h3 adventure run` (decision 35) | the command; a test of it |
-| T7e | The census: RoE and AB oracle cases (the format's layouts against the original's files; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, survey §3.3.3's T7c2 note), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
+| T7e (done) | The census: RoE and AB oracle cases (the format's layouts against the original's files; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, survey §3.3.3's T7c2 note), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
 | T7f | The closure: the client lane's (the shell's Begin, CLT-STUB-12) and the server lane's (a game offered on a random map) inboxes, README and BACKLOG, increment 7's checkpoint and E14's | E14 done with the user |
 
 **E18's counts-audit rows** (`docs/rules/surveys/E18-extensions.md` §2 "rmg"; placed at T7a; O1:
@@ -333,8 +361,8 @@ HotA's at HT-62).
   follow the game's environment block's size (fixed for the oracle since); the model's form left open at
   increment 3's checkpoint (decision 11), and at increment 4's until step 10 (decision 19).
 - **The registry's flags** (`h3_content::MAX_QUIRKS`): widened from 64 to 128 by T2c (decision 9);
-  77 positions are taken since T6d2 (the rmg lane's 52, 53, 56 to 72 and 74 to 76); the ledger's
-  other flags come with their steps (ADR-0029 point 6).
+  80 positions are taken since T7e (the rmg lane's 52, 53, 56 to 72 and 74 to 79); the ledger
+  has no open candidate since T7e (ADR-0029 point 6).
 
 ## Tasks done
 
@@ -383,3 +411,10 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   generated and written gzipped, its provenance printed (the settings as the command's options);
   `s1-2p`'s options give the oracle's template and length, the settings line gives the same map
   again, `h3 adventure run` plays the file; log `## T7d2`.
+- T7e (2026-12-03, `cross-lane`, decisions 36 to 38): the census (`examples/census.rs`: 3 079
+  port-only maps through generation, writer, reader, import and a game's setup in three formats and
+  both profiles, no panic); `quirk.rmg.format_content` (78, RMG-QUIRK-32) and
+  `quirk.rmg.edge_walk_chord` (79, RMG-QUIRK-33), RMG-QUIRK-34 harmless; the ledger's open
+  candidates closed; two `strict-fixed` repairs; `faithful`'s core hash `0x6b2b44bcc8ee8b09` (145
+  replays); seven RoE and AB oracle cases equal byte for byte; E18's audit rows; the bench
+  workload; log `## T7e`.
