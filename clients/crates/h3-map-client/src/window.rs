@@ -1920,7 +1920,12 @@ pub(crate) fn window(
                     texture.held = None;
                     texture.show(&mut *win, &painter, &f, false)?;
                 }
-                lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
+                // A restart's setup is the whole map's: named, not printed (E27 M5 T3b).
+                let named = match &e {
+                    End::Restart(_) => "Restart".to_owned(),
+                    other => format!("{other:?}"),
+                };
+                lines.push(format!("{t} ms: the host's dialog ends play: {named}"));
                 end = e;
                 break 'run;
             }

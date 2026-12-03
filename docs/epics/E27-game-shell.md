@@ -217,6 +217,18 @@ The user, 2026-12-03 (M5 T3's start):
     question; the fade and the three shots after play (`opt-questions`' `main-menu`, `opt-load`'s
     `menu`, `opt-quit`'s `ending`) are T3b's. Not chosen: the fade in T3a.
 
+The user, 2026-12-03 (M5 T3b's start):
+
+98. **T3b taken whole** (the user, not the recommended cut into T3b1, the end fade and the three
+    shots after play, and T3b2, Restart's loading screen with the hot-seat restart recorded).
+99. **Play shows the close's redraw before an ending close, `cross-lane`** (as recommended;
+    decision 93's class): the original fades out the map as the close of the dialog that ended
+    play draws it whole (the hint hidden, its arrow over it unfaded), which play's timeline
+    already draws (`close_dialog`) but play returned without showing it; play now shows it once
+    before it returns (`h3_map_client::window`), and the shell fades the window's last frame
+    (`h3_sdl::Window::shown`, additive). The map-client lane's inbox told. Not chosen: the shell
+    keeping the map under the dialog itself (the hint and the map's draws its own).
+
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
 bugs fixed, reproduced for the comparisons only (`h3_render::Bugs`); every text through the
