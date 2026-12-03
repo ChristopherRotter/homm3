@@ -14,7 +14,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
   tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
   the wire (`cross-lane`); a replay per event goal and loss.
-- **Depends on:** T10b1b merged (#?). **Status:** next.
+- **Depends on:** T10b1b merged (#1344). **Status:** next.
 
 **E10 T10c — the score, the experiment's spec, the replays** (round 5; §32, §35)
 
