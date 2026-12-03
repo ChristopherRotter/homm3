@@ -26,7 +26,7 @@ use serde::Deserialize;
 use super::credits::CreditsLook;
 use super::menu::{Arrow, Front, Kind, Stale, TITLE};
 use super::play::LoadingLook;
-use super::scenario::{DescriptionLook, ListLook, TeamsLook};
+use super::scenario::{DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
 use super::{Game, Screen};
@@ -90,6 +90,8 @@ pub struct ScenarioLayout {
     pub advanced: super::scenario::AdvancedLook,
     /// Load's DEF on Begin in the load mode (E27 M4 T4b1: `scnrlod.def`).
     pub load_begin: String,
+    /// Save's DEF on Begin in the save mode (E27 M5 T4a: `scnrsav.def`).
+    pub save_begin: String,
 }
 
 /// A cursor's DEF and frame.
@@ -196,28 +198,8 @@ pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Opti
         Front::Menu(menu) => (menu.as_ref(), None),
         Front::Multiplayer(dialog) => (dialog.under()?, Some(dialog)),
         Front::Scenario(scenario) => {
-            let backgrounds = &layout.scenario.backgrounds;
-            let background = backgrounds
-                .get(usize::from(scenario.background()))
-                .or_else(|| backgrounds.first())?;
-            // The flags' strip the original's partial redraw leaves (CLT-Q138); the bar's piece the
-            // original's opening of the name's edit pastes (CLT-Q143, E27 M3 T3c1).
-            let stale = [scenario.stale_draws(players), scenario.piece_draws(players)]
-                .into_iter()
-                .flatten()
-                .map(|(rect, draws)| Stale {
-                    rects: alloc::vec![rect],
-                    draws,
-                });
-            return matches!(screen, Screen::Scenario(..)).then(|| Look {
-                background: background.clone(),
-                draws: scenario.draws(players),
-                stale: stale.collect(),
-                over: scenario.box_draws(players),
-                cursor: scenario.cursor(),
-                arrow,
-                shift: 0,
-            });
+            return scenario_look(layout, scenario)
+                .filter(|_| matches!(screen, Screen::Scenario(..)));
         }
         // High Scores (E27 M4 T1a): the tab's picture, its headings, rows and the dialog over
         // them; Reset's question (T1b) or the scores file's error box (T6) over all.
@@ -294,6 +276,35 @@ pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Opti
     })
 }
 
+/// What the scenario screen `scenario` shows (the shell's, and Save's over play: E27 M5 T4a):
+/// its background, its draws, the stale pieces the original's redraws leave (the flags' strip,
+/// CLT-Q138; the bar's piece under the name's edit, CLT-Q143), the box over it, its cursor and
+/// arrow; none when the layout has no background.
+#[must_use]
+pub fn scenario_look(layout: &ShellLayout, scenario: &Scenario) -> Option<Look> {
+    let players = &layout.player_palette;
+    let backgrounds = &layout.scenario.backgrounds;
+    let background = backgrounds
+        .get(usize::from(scenario.background()))
+        .or_else(|| backgrounds.first())?;
+    let stale = [scenario.stale_draws(players), scenario.piece_draws(players)]
+        .into_iter()
+        .flatten()
+        .map(|(rect, draws)| Stale {
+            rects: alloc::vec![rect],
+            draws,
+        });
+    Some(Look {
+        background: background.clone(),
+        draws: scenario.draws(players),
+        stale: stale.collect(),
+        over: scenario.box_draws(players),
+        cursor: scenario.cursor(),
+        arrow: scenario.hovers().arrow,
+        shift: 0,
+    })
+}
+
 /// Every asset the built screens, their boxes and the cursor name, each once, in a fixed order
 /// (the adapter's batch at the shell's start; a game type menu's titles both): the boxes' are the message layout's that a text
 /// box draws (its background, frame, buttons' back, OK and Cancel, its font and the fonts'
@@ -313,6 +324,7 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     }
     names.extend(layout.scenario.backgrounds.iter().cloned());
     names.push(layout.scenario.load_begin.clone());
+    names.push(layout.scenario.save_begin.clone());
     names.extend([
         layout.loading.background.clone(),
         layout.loading.bar.clone(),

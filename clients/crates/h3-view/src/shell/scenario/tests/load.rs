@@ -139,7 +139,7 @@ fn the_panel_buttons_hotkeys_do_nothing_in_the_load_mode() {
 }
 
 /// The box over the screen's text, its lines joined.
-fn box_text(s: &Scenario) -> String {
+pub(super) fn box_text(s: &Scenario) -> String {
     let Over::Notice(open) = &s.over else {
         return String::new();
     };
@@ -156,7 +156,7 @@ fn box_text(s: &Scenario) -> String {
 }
 
 /// The box's button `id` pressed and released by the key `by` (Return OK, Escape Cancel).
-fn answer(s: &mut Scenario, key: message::Key, by: &str) -> Did {
+pub(super) fn answer(s: &mut Scenario, key: message::Key, by: &str) -> Did {
     let did = s.key(None, Some(Command::Message(key)), by);
     did.with(s.key_up(by))
 }

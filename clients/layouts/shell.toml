@@ -379,6 +379,8 @@ align = 1
 backgrounds = ["gamselb0.pcx", "gamselb1.pcx"]
 # Load on Begin's place in the load mode (E27 M4 T4b1; design §3.2).
 load_begin = "scnrlod.def"
+# Save on Begin's place in the save mode (E27 M5 T4a; design §3.2: 0x57C277).
+save_begin = "scnrsav.def"
 
 [scenario.dialog]
 place = [0, 0]
@@ -575,6 +577,25 @@ font_palette = "game.pal"
 colour = 4
 align = 5
 repeat = { count = [1, 18], step = [0, 25] }
+
+# The save mode's name strip (388, `gsstrip.pcx` at y 520 = 0x208 less the dialog's y, 0x57A9A9)
+# and the name's edit (160: `edit_create` 0x57AA41, 61 with the terminator, `smalfont.fnt`, colour
+# 4, align 4), hidden but in the save mode (E27 M5 T4a; design §3.2).
+[[scenario.dialog.items]]
+kind = "picture"
+id = 388
+picture = "gsstrip.pcx"
+at = [3, 520]
+
+[[scenario.dialog.items]]
+kind = "label"
+id = 160
+at = [35, 542]
+size = [342, 21]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 4
 
 [[scenario.dialog.items]]
 kind = "button"

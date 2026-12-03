@@ -332,10 +332,20 @@ steps = [
 [[recipe]]
 id = "scn-save"
 what = "§3.1, §3.4, §3.6, §4.4: the save from play (the system options' Save): the list with the name's strip, rows to the name, keys, Delete (the edit's: no question), the overwrite question both ways, a new name, the message"
-games = ["AUTOSAVE.GM1", "save1.GM1"]
+# E27 M5 T4a: the load's three made saves (scn-load's makers) in place of the user's own
+# (`AUTOSAVE.GM1`, `save1.GM1` of a random map, which no client's save can name), so the viewer
+# lists saves of the same maps: by the version Week_one (RoE), AUTOSAVE (AB), small (SoD); row 1
+# names the autosave, whose file the save then overwrites. On the adventure map the pointer parks
+# at (700, 300), as the options' recipes' (the runbook's table): at (790, 300) play's edge scroll
+# (16 pixels) scrolls the view, the original's under the harness never (`scn-save-none` too).
+made_games = [
+  { by = "scn-load-make-auto", file = "AUTOSAVE.GM1" },
+  { by = "scn-load-make-small", file = "small.GM1" },
+  { by = "scn-load-make-large", file = "Week_one.GM1" },
+]
 steps = [
   "move:400,300", "until:main_menu", "games-time:1000000000", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "click-wait:497,555:3000", "move:790,300", "until:adventure", "press:ok", "move:790,300",
+  "move:790,300", "until:scenario_list", "click-wait:497,555:3000", "move:700,300", "until:adventure", "press:ok", "move:700,300",
   "key:o", "key:s", "step:500", "shot:screen",
   "key:Down", "shot:down",
   "click:216,135", "move:790,300", "shot:row-0", "click:216,160", "move:790,300", "shot:row-1",
@@ -348,13 +358,22 @@ steps = [
   "type:T2 name", "shot:name-typed", "key:Return", "step:500", "shot:saved-new", "press:ok", "shot:map-2",
 ]
 
+# E27 M5 T4a: `back` is the map after the screen closed: `opt-first`'s `map` masks (options.toml:
+# the engine's draws and the animated objects over Arrogance's first view), widened where this
+# run's original drew otherwise (its town taller, its hero, the town list's portrait with its frame,
+# the hero's movement bar) and the gold of its starting bonus (500; `opt-first`'s was sulfur).
 [[recipe]]
 id = "scn-save-none"
 what = "§3.1, §3.5: the save with no saved games: no selection, the current game's header; Back"
 games = []
 steps = [
   "move:400,300", "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
-  "move:790,300", "until:scenario_list", "click-wait:497,555:3000", "move:790,300", "until:adventure", "press:ok", "move:790,300",
+  "move:790,300", "until:scenario_list", "click-wait:497,555:3000", "move:700,300", "until:adventure", "press:ok", "move:700,300",
   "key:o", "key:s", "step:500", "shot:screen",
-  "move:667,555", "shot:back-hover", "click:667,555", "move:790,300", "shot:back",
+  "move:667,555", "shot:back-hover", "click:667,555", "move:700,300",
+  "mask:225,114,384,296", "mask:422,147,436,159", "mask:115,178,191,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,342,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,213,672,243", "mask:747,212,795,244", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:520,579,580,593",
+  "shot:back",
 ]
