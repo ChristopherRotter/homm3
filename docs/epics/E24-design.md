@@ -6713,7 +6713,14 @@ later"). Read: the original keeps the music under its dialog (`system_options_op
 most 250 ms apart, as the main loop; `Cue::Fade` is the cover's alone; the host's settings are only
 read back; the shell's notice touches no sound. Not found by reading and not heard here (no sound
 device): MCL-Q91, with a gap found on the way (a focus change during a hosted dialog dropped:
-`Window::wait` empties them each pass, `dialogs::host` never reads them). Nothing built.
+`Window::wait` empties them each pass, `dialogs::host` never reads them). Nothing built then.
+After `master`'s E27 M5 T2b1 and T2b2 (the client's real System Options dialog, its press samples
+through the host's sound callback `dialogs::Serve`): the music still fed at every pass, the dialog
+touching none of it; the gap closed (*provisional*, MCL-Q91 (b)): `host` gives the callback the
+focus's changes of the wait before, play's `serve` follows them as the main loop does
+(`dialogs::follow_focus`: lost, the effects held and the music faded; regained, resumed), and the
+main loop's focus follows `Window::focused` after the run (the last wait's change), as after a
+battle. A headless window never moves the focus: no recorded item can move.
 
 **The Move Reminder with no points left** (the user: "One or more heroes may still move" asked at
 End Turn with no movement points left).

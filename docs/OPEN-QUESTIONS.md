@@ -900,7 +900,13 @@ notice's draw, after a second) and whether the window kept the focus, play's rep
 host's system options hosted, … frames shown` with it; then fixed where it is; (b) besides, the
 focus changes during a hosted dialog given to the map's sound (play's: `dialogs::host` reporting
 them, the main loop's focus kept). **Built nothing.** **Recommended (a) and (b)** (b's a small
-change of play's, with T9c or the kit's fixes). Blocks nothing.
+change of play's, with T9c or the kit's fixes). Blocks nothing. **Since (T9b, after `master`'s
+E27 M5 T2b1 and T2b2):** the merged host with the client's real dialog still feeds the music at
+every pass (the replay's cues, `player.service`; the dialog's press samples through the same
+callback) and the dialog touches no music; (b) built, *provisional*: `dialogs::host` gives the
+focus's changes to play's sound (`Serve`, `dialogs::follow_focus`: faded and held as in the main
+loop), the main loop's focus following `Window::focused` after it. The question asks only (a),
+the user's observation.
 
 ### RMG lane (`RMG-Q<n>`)
 

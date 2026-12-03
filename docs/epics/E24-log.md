@@ -4622,4 +4622,18 @@ M5 T1c2, items (2) and (3)). Design §5.42.
   play's). Not re-recorded here (the client lane's `shell/drawn.txt`). `clients/scripts/check.sh`:
   every gate (coverage 0 missed lines, regions and functions). The map-client scope's verify
   `--with-original-data`: `check-exe-map` failed on part 2's 0x45B95F (no entry): a site entry
-  added (`load_music_fade`); then exit 2, no failing step.
+  added (`load_music_fade`); then exit 2, no failing step. **After the merges of `master`**
+  (E27 M5 T2a, T2b1, T2b2 in play's start and dialog host; #1330's game state hash v44; E10
+  T10b1a's protocol v96): the dialog host's conflict resolved (T2b2's `Serve` with the first cues
+  takes the focus's changes too, MCL-Q91 (b) built). Tests of both crates and clippy pass. The
+  pinned game's hash moved with v44 (v96 left it): 0x0aea129a99ff5b5d (was 0x4848a783813540f6;
+  128 commands, day 8); the window file under Xvfb again: 16 views, 2418 of 2418 frames read back
+  exact, 2755 made afresh the same, 2463 changes the headless loop's, its replay and both records
+  byte for byte the headless script's, `h3 adventure verify` ok; the test and both files' headers
+  say so. `h3map.py drawn`: 56 situations and 130 sequences the same. The shell's in-play shots
+  (73 recipes): only `end-score-press` not as recorded (the client lane's digests, not
+  re-recorded): `turn` (t1000) now exact (174 before: T2a gives play Begin's pointer), `message`
+  (t1100) 124 664 pixels (124 800 before): the original's day-1 box (`MCL-STUB-8`, 114 454 in its
+  box), the seed's draws (the lists' hero and town 8 586, the map's town about 5 759, Sulfur's
+  16 for 10), the arrow (38: the box's default cursor's in the original). `check.sh` every gate
+  (coverage 0 missed); the scoped verify `--with-original-data` exit 2, no failing step.
