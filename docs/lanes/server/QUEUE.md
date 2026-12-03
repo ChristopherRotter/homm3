@@ -12,6 +12,30 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
+  game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
+  engine generates the original's random maps (ADR-0029), the same map per template table, choices
+  and seed. A whole game's map is a `[[map]]` offer today, a file pinned by its content hash
+  (`whole::MapOffer::load`: `h3_files::adventure::read_map`, `h3_map::read`, `h3_map::import`).
+  **The engine's path** for a generated one, as `h3-cli`'s `rmg::generate` runs it
+  (`crates/h3-cli/src/rmg/mod.rs`): `h3_pack_rmg::compile_with_core` (the core and rmg parts of the
+  offer's packs and profile), `h3_rmg::resolve_random` (the Random choices from a seed),
+  `h3_rmg::generate` (the map from the settings and a seed), `h3_map::generated::write` (the bytes),
+  then the read and the import as for any map. **To settle with the user** (E14 decision 39 leaves
+  the form to you): (1) how a replay names a generated map, which has no file (`MapRef` is a path
+  and a content hash): (a) the server keeps the bytes as a map file in its data folder and names
+  them as any map, or (b) the replay records the provenance (the packs, the profile, the resolved
+  settings, the seed, `RMG_GENERATOR_VERSION`, the rmg part's hash) and regenerates the map (the
+  same bytes while the version and the hash hold); (2) who chooses the settings: the offer's
+  configuration, or the creating client within bounds (a protocol change: `CreateMapGame` names a
+  fixed offer today); (3) **the seed is a secret** like the game's own (`docs/06-security.md`,
+  "Secrets stay on the server"): with it and the settings a client regenerates the whole map through
+  its fog, and the map's description names it (RMG-WRT-010, the original's text), so neither reaches
+  a client before the game ends; (4) the cost: the generation is pure and deterministic but takes
+  about 0.3 to 0.7 s for an extra-large two-level map in release (`benches/rmg/generate-xl.toml`),
+  so it runs off the connection's task and is bounded as any costly request. Refusals are typed
+  (`h3_rmg::SettingsError`, `GenerateError`). Questions to the rmg lane's inbox.
+
 - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
   consent, E10 decision 50; **in your paths, mapped; for your review**): **protocol v100**
   (`lib.rs`' line, after the town lane's v99): `wire::game::Score { base, total }` (GAM-SCO-001, -002), `GameObservation::
@@ -395,9 +419,6 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   `DaySpellsChanged`, `PrisonerFreed`, `PrisonFull`, `PrisonEmptied`, the own hero view's day
   spells (design note `docs/epics/E08-design.md` §16). None holds a `Vec`.
 
-- 2026-11-21 (the rmg lane, E14's refinement, RMG-Q1; **for later, nothing to do now**): E14 ports
-  the original's random map generator; at its increment 6 a game can be set up on a generated map,
-  and offering one on the server comes to this inbox then.
 - 2026-11-21 (the town lane, E09 T47b, `town/e09-t47b`, `cross-lane` with the user's consent;
   **in your paths, nothing to do**): **protocol v78** is taken: `wire::game::TownBuildings` gains
   `guild: [Vec<u16>; 5]` (the spells the owner's guild shows, by level in slot order), `aurora` and
