@@ -255,8 +255,9 @@ clock and the battles as the original's.
   buttons, the Buoy and the Mermaids from beside; eleven sequences, every frame exact but the
   Swan Pond's two, MCL-Q92; `MCL-STUB-17` narrowed); T9c3 **done** 2026-12-03 (the log's "M5
   T9c3", design §5.45: the Magic Spring's, the Sirens' and the Stables' boxes, a record's slots
-  against the army held; seven sequences, every frame exact; MCL-Q93; `MCL-STUB-17` lifted); then
-  a second hand test (one kit after all of T9c) and M5 archived.
+  against the army held; seven sequences, every frame exact; MCL-Q93; `MCL-STUB-17` lifted); the
+  second kit built 2026-12-03 (the log's "M5 T9's kit": `m5b`, on the user's machine); then the
+  second hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by
