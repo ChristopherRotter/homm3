@@ -1272,6 +1272,26 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
             "{step}"
         );
     }
+    // E27 M5 T3a: play's end by a request is the replay's again, at the adapter's clock and
+    // pointer (never before the replay's clock): the main menu, Load Game's menu, the end; the
+    // game let go, the steps taken on the screen it opened.
+    for (request, screen) in [
+        (Request::MainMenu, Screen::MainMenu),
+        (Request::LoadGame, Screen::GameType(Game::Load)),
+        (Request::Quit, Screen::End),
+    ] {
+        let mut ended = r.clone();
+        ended.play_ended(request, black + 900, [455, 378]);
+        assert_eq!(ended.screen(), screen, "{request:?}");
+        assert_eq!((ended.time(), ended.pointer()), (black + 900, [455, 378]));
+        assert_eq!(ended.begun(), None);
+        let (_, stop, _) = replay_from(ended, &["step:10"]);
+        assert_eq!(stop, None, "{request:?}");
+    }
+    let mut early = r;
+    early.play_ended(Request::MainMenu, 0, [1, 2]);
+    assert_eq!(early.time(), black);
+    assert!(early.menu().is_some());
 }
 
 #[test]

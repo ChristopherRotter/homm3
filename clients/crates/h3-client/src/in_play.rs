@@ -9,8 +9,13 @@
 //!   host's. Return (its key Escape) and Save close it; the settings it changed are the host's
 //!   then (handed to play: [`Dialogs::settings`]) and written to the settings file when there is
 //!   one (`h3_view::shell::system::Settings::write`, beside the combat options'). Load, Main Menu,
-//!   Quit and Restart show the client's notice over it until M5 T3 builds their questions and
-//!   ends (`shell.stub.system-options`, `CLT-STUB-18`).
+//!   Quit and Restart ask their questions over it (E27 M5 T3a; design §4.2, §4.3): GENRLTXT 579
+//!   for the first three, 68 for Restart (style 2, the box's OK and Enter, Cancel and Escape); the
+//!   OK closes the dialog with the button (play ends: Load Game's menu, the main menu, the
+//!   program's end, the scenario begun again), Cancel leaves the dialog as it was. Restart asks
+//!   inside the dialog in the client's profile (CLT-Q98); in the original's it closes the dialog
+//!   first, the question over the map, and Cancel is back to the map (`system_options_open`
+//!   after the run, 0x41AC8D), for the comparisons.
 //! - **Save's scenario screen** is the client's notice until M5 T4 (`shell.stub.save`, a box of
 //!   style 1 in the viewing player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and
 //!   play goes on.
@@ -38,12 +43,11 @@ use h3_view::message::{self, MessageLayout, Open, Outcome, Style};
 use h3_view::shell::keys::{self as shell_keys, Command, Context};
 use h3_view::shell::system::{self, SystemLayout};
 
-/// The words of the dialogs in play: the system options' and the stub's notice over them
-/// (`CLT-STUB-18`), Save's notice (`CLT-STUB-17`).
+/// The words of the dialogs in play: the system options' (their questions among them), Save's
+/// notice (`CLT-STUB-17`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Words {
     pub system: system::Texts,
-    pub system_stub: String,
     pub save: String,
 }
 
@@ -65,7 +69,7 @@ pub(crate) struct InPlay<'d> {
     file: Option<&'d Path>,
     /// The settings as the shell holds them.
     pub settings: system::Settings,
-    /// A stub's notice shows (`CLT-STUB-17`, `CLT-STUB-18`): the replay stops under it.
+    /// A stub's notice shows (`CLT-STUB-17`): the replay stops under it.
     pub stub: Rc<Cell<bool>>,
 }
 
@@ -184,6 +188,7 @@ impl Dialogs for InPlay<'_> {
         Ok(Box::new(SystemOptions {
             open,
             over: None,
+            gone: false,
             help: None,
             pointer: None,
             sound: &self.system.sound,
@@ -197,7 +202,6 @@ impl Dialogs for InPlay<'_> {
             bugs: self.bugs,
             settings: &mut self.settings,
             file: self.file,
-            stub: Rc::clone(&self.stub),
             changed: true,
             closed: None,
         }))
@@ -284,13 +288,35 @@ fn draw_box(
     Ok(())
 }
 
+/// What a box over the system options is: the no-sound box, or the question of the button with
+/// the id (E27 M5 T3a).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Over {
+    NoSound,
+    Asked(u16),
+}
+
+/// How the dialog closes when the OK of button `id`'s question closed it (`system_options_open`'s
+/// switch 0x41AC8D, §4.3): play's end by the button.
+const fn ends(id: u16) -> Closed {
+    match id {
+        system::LOAD => Closed::Load,
+        system::MAIN_MENU => Closed::MainMenu,
+        system::RESTART => Closed::Restart,
+        _ => Closed::Quit,
+    }
+}
+
 /// The system options over the map (E27 M5 T2b1): the open dialog, the box over it (the
-/// no-sound box, or the stub's notice), an item's help popup (T2b2), how they draw; where the
+/// no-sound box, a button's question: T3a), an item's help popup (T2b2), how they draw; where the
 /// settings go at the close.
 struct SystemOptions<'a> {
     open: system::Open,
-    /// The box over the dialog, and whether it is a stub's notice.
-    over: Option<(Open, bool)>,
+    /// The box over the dialog, and what it is.
+    over: Option<(Open, Over)>,
+    /// The dialog gone, its box over the map alone (Restart's question in the original's
+    /// profile, CLT-Q98: the dialog closed before it asks, §4.3).
+    gone: bool,
     /// An item's help popup (style 4), while the right button is held (`popup_run_held`
     /// 0x602A40).
     help: Option<Open>,
@@ -309,18 +335,41 @@ struct SystemOptions<'a> {
     bugs: Bugs,
     settings: &'a mut system::Settings,
     file: Option<&'a Path>,
-    stub: Rc<Cell<bool>>,
     changed: bool,
     closed: Option<Closed>,
 }
 
 impl SystemOptions<'_> {
-    /// The box of `text` opened over the dialog (`stub`: the stub's notice).
-    fn over(&mut self, text: &str, stub: bool) {
+    /// The box of `text` in `style` opened over the dialog as `over`.
+    fn over(&mut self, text: &str, style: Style, over: Over) {
         // The fonts were checked at the opening.
-        if let Ok(open) = laid(self.layout, self.batch, text, (self.colour, self.bugs)) {
-            self.over = Some((open, stub));
-            self.stub.set(stub);
+        if let Ok(open) = laid_as(self.layout, self.batch, text, (style, self.colour, self.bugs)) {
+            self.over = Some((open, over));
+            self.changed = true;
+        }
+    }
+
+    /// Button `id` asks its question (GENRLTXT 579 or 68, style 2; E27 M5 T3a): over the dialog,
+    /// or, Restart's in the original's profile, with the dialog gone (CLT-Q98).
+    fn ask(&mut self, id: u16) {
+        let Some(text) = self.words.system.question(id).map(str::to_owned) else {
+            return;
+        };
+        self.gone = id == system::RESTART && self.bugs == Bugs::Original;
+        self.over(&text, Style::OkCancel, Over::Asked(id));
+    }
+
+    /// The box over the dialog closed by its button `button` ([`message::YES`] the question's OK):
+    /// a question's OK closes the dialog with its button's end; its Cancel leaves the dialog as it
+    /// was, or, the dialog gone, closes it back to the map; the no-sound box's OK leaves the
+    /// dialog.
+    fn box_closed(&mut self, over: Over, button: u16) {
+        self.over = None;
+        self.changed = true;
+        match over {
+            Over::Asked(id) if button == message::YES => self.close(ends(id)),
+            Over::Asked(_) if self.gone => self.close(Closed::Return),
+            Over::Asked(_) | Over::NoSound => {}
         }
     }
 
@@ -382,7 +431,8 @@ impl Dialog for SystemOptions<'_> {
         if self.closed.is_some() {
             return;
         }
-        if let Some((open, _)) = &mut self.over {
+        if let Some((open, over)) = &mut self.over {
+            let over = *over;
             let (outcome, down) = box_input_sounding(open, self.keys, input);
             if down {
                 self.sounds.push(self.sound.to_owned());
@@ -390,11 +440,7 @@ impl Dialog for SystemOptions<'_> {
             match outcome {
                 Outcome::Nothing => {}
                 Outcome::Changed => self.changed = true,
-                Outcome::Closed(_) => {
-                    self.over = None;
-                    self.stub.set(false);
-                    self.changed = true;
-                }
+                Outcome::Closed(button) => self.box_closed(over, button),
             }
             return;
         }
@@ -442,14 +488,10 @@ impl Dialog for SystemOptions<'_> {
         }
         if did.no_sound {
             let text = self.words.system.no_sound.clone();
-            self.over(&text, false);
-            self.changed = true;
+            self.over(&text, Style::Ok, Over::NoSound);
         }
-        if did.asked.is_some() {
-            // stub: CLT-STUB-18 (Load, Main Menu, Quit and Restart's questions and ends until M5 T3)
-            let text = self.words.system_stub.clone();
-            self.over(&text, true);
-            self.changed = true;
+        if let Some(id) = did.asked {
+            self.ask(id);
         }
         match did.closed {
             Some(system::SAVE) => self.close(Closed::Save),
@@ -462,7 +504,7 @@ impl Dialog for SystemOptions<'_> {
         self.changed
     }
 
-    /// The no-sound box or the stub's notice over it: the default cursor's arrow.
+    /// The no-sound box or a question over it: the default cursor's arrow.
     fn boxed(&self) -> bool {
         self.over.is_some()
     }
@@ -478,8 +520,10 @@ impl Dialog for SystemOptions<'_> {
 
     fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
         let shown = &self.open.window;
-        for draw in shown.dialog.draws(&shown.shown, self.players) {
-            h3_ui::paint::draw(screen, &draw, self.batch, self.bugs)?;
+        if !self.gone {
+            for draw in shown.dialog.draws(&shown.shown, self.players) {
+                h3_ui::paint::draw(screen, &draw, self.batch, self.bugs)?;
+            }
         }
         if let Some((open, _)) = &self.over {
             draw_box(open, screen, (self.batch, self.players, self.bugs))?;

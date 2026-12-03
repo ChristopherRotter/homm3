@@ -1,5 +1,5 @@
-//! The shell's dialogs in play (E27 M5 T1b, T2b1): the system options over the map, the boxes
-//! over them, Save's notice, the settings handed back and written. Over the staged installation's
+//! The shell's dialogs in play (E27 M5 T1b, T2b1, T3a): the system options over the map, the boxes
+//! over them (the questions among them), Save's notice, the settings handed back and written. Over the staged installation's
 //! archives (none: skipped).
 
 use std::path::{Path, PathBuf};
@@ -39,11 +39,20 @@ fn staged() -> Option<(ShellLayout, Batch)> {
 }
 
 fn words() -> Words {
+    let pack = r#"{ "shell": { "system": { "question": "Sure?", "restart-question": "Again?" } } }"#;
+    let catalogue = h3_ui::text::Catalogue {
+        packs: vec![h3_ui::text::pack::Pack::from_json("en", pack).unwrap()],
+    };
     Words {
-        system: system::Texts::default(),
-        system_stub: String::from("{System Options}\n\nNot yet."),
+        system: system::Texts::new(&catalogue),
         save: String::from("{Save Game}\n\nSave."),
     }
+}
+
+/// A key's press and release.
+fn tap(dialog: &mut dyn Dialog, k: Key) {
+    dialog.input(&key(k), 0);
+    dialog.input(&event(Event::KeyUp(k)), 0);
 }
 
 fn event(event: Event) -> Input {
@@ -157,9 +166,10 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
 
 #[test]
 fn the_boxes_over_the_system_options_take_every_input_until_closed() {
-    // Load's click shows the stub's notice (CLT-STUB-18), a stub for the replay until its OK;
-    // at volume 0 without the audio device a bar's click the no-sound box (the original's
-    // profile), not a stub. The right button's release clicks a button the mouse holds.
+    // E27 M5 T3a (`opt-questions`): Load's click asks GENRLTXT 579 over the dialog, no stub; its
+    // Cancel (Escape) leaves the dialog as it was. At volume 0 without the audio device a bar's
+    // click the no-sound box (the original's profile), its OK the box closed alone. The right
+    // button's release clicks a button the mouse holds.
     let Some((layout, batch)) = staged() else {
         return;
     };
@@ -181,23 +191,22 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     assert!(!dialog.boxed());
     click(dialog.as_mut(), (455, 378));
-    assert!(stub.get() && dialog.changed() && dialog.boxed());
+    assert!(!stub.get() && dialog.changed() && dialog.boxed());
     dialog.draw(&mut screen).unwrap();
-    // Escape is the box's Cancel: an OK box ignores it; Enter clicks its OK at its release.
+    // Escape is the question's Cancel: the box gone, the dialog open; its key down sounds.
     dialog.input(&key(Key::Escape), 0);
+    assert_eq!(dialog.sounds().len(), 1);
     dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
-    assert!(stub.get() && dialog.closed().is_none());
-    dialog.input(&key(Key::Return), 0);
-    assert!(dialog.changed());
-    dialog.input(&event(Event::KeyUp(Key::Return)), 0);
-    assert!(!stub.get() && dialog.closed().is_none());
+    assert!(!dialog.boxed() && dialog.changed() && dialog.closed().is_none());
     // The music bar 3 at volume 0: the no-sound box, the volume kept.
     click(dialog.as_mut(), (254, 433));
-    assert!(!stub.get());
+    assert!(dialog.boxed() && !stub.get());
     dialog.draw(&mut screen).unwrap();
-    // Its OK by Enter: the box closed, nothing else.
-    dialog.input(&key(Key::Return), 0);
-    dialog.input(&event(Event::KeyUp(Key::Return)), 0);
+    // Its OK by Enter: the box closed, nothing else; Escape (an OK box's none) before it nothing.
+    tap(dialog.as_mut(), Key::Escape);
+    assert!(dialog.boxed());
+    tap(dialog.as_mut(), Key::Return);
+    assert!(!dialog.boxed() && dialog.closed().is_none());
     // The box closed: the right button's release over Hero Speed 1 held clicks it.
     dialog.input(
         &event(Event::Click {
@@ -207,12 +216,71 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
         0,
     );
     dialog.input(&event(Event::KeyUp(Key::RightButton)), 0);
-    dialog.input(&key(Key::Escape), 0);
-    dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
+    tap(dialog.as_mut(), Key::Escape);
     assert_eq!(dialog.closed(), Some(Closed::Return));
     drop(dialog);
     assert_eq!(in_play.settings.music, 0);
     assert_eq!(in_play.settings.walk_speed, 1);
+}
+
+#[test]
+fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says() {
+    // E27 M5 T3a (§4.2, §4.3; `opt-questions`, `opt-load`, `opt-quit`): Load, Main Menu and Quit
+    // by click or key ask GENRLTXT 579 over the dialog, Restart 68; the OK (Enter) closes the
+    // dialog with the button's end. In the original's profile Restart's question shows with the
+    // dialog gone and its Cancel is back to the map; in the client's it asks inside the dialog
+    // and Cancel keeps it (CLT-Q98).
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut in_play = InPlay::new(
+            (&layout.message, &batch, &layout.player_palette),
+            (&layout.system_options, &words),
+            (&keys, bugs, true),
+            system::Settings::FIRST_RUN,
+            None,
+        );
+        // By click (Load, Main Menu, Quit), by key (L, M, Q, R), and Restart's click.
+        let asked: [(&dyn Fn(&mut dyn Dialog), Closed); 8] = [
+            (&|d: &mut dyn Dialog| click(d, (455, 378)), Closed::Load),
+            (&|d: &mut dyn Dialog| click(d, (566, 437)), Closed::MainMenu),
+            (&|d: &mut dyn Dialog| click(d, (455, 495)), Closed::Quit),
+            (&|d: &mut dyn Dialog| tap(d, Key::L), Closed::Load),
+            (&|d: &mut dyn Dialog| tap(d, Key::M), Closed::MainMenu),
+            (&|d: &mut dyn Dialog| tap(d, Key::Q), Closed::Quit),
+            (&|d: &mut dyn Dialog| tap(d, Key::R), Closed::Restart),
+            (&|d: &mut dyn Dialog| click(d, (455, 437)), Closed::Restart),
+        ];
+        for (ask, end) in asked {
+            let mut dialog = in_play.system_options(2, 0).unwrap();
+            ask(dialog.as_mut());
+            assert!(dialog.boxed() && dialog.closed().is_none(), "{end:?}");
+            // Cancel: the dialog open (the original's Restart: closed, back to the map).
+            tap(dialog.as_mut(), Key::Escape);
+            let gone = end == Closed::Restart && bugs == Bugs::Original;
+            if gone {
+                assert_eq!(dialog.closed(), Some(Closed::Return));
+                drop(dialog);
+                dialog = in_play.system_options(2, 0).unwrap();
+            } else {
+                assert!(!dialog.boxed() && dialog.closed().is_none(), "{end:?}");
+            }
+            ask(dialog.as_mut());
+            // The original's Restart: the dialog not drawn, its top left as it was (the box over
+            // the middle of the screen).
+            screen.pixels_mut().fill(0);
+            dialog.draw(&mut screen).unwrap();
+            let top = (60..70).flat_map(|y| (170..300).map(move |x| y * 800 + x));
+            let drawn = top.into_iter().any(|i| screen.pixels()[i] != 0);
+            assert_eq!(drawn, !gone, "{end:?} {bugs:?}");
+            tap(dialog.as_mut(), Key::Return);
+            assert_eq!(dialog.closed(), Some(end), "{bugs:?}");
+        }
+    }
 }
 
 #[test]

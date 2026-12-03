@@ -27,9 +27,12 @@
 //!   (*provisional*).
 //! - **What stops it** (a `stop` line, play then quit by the window's close): a screen or a button
 //!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
-//!   setting, the client's notice in place of a dialog (`CLT-STUB-17`, `CLT-STUB-18`: a shot, a
+//!   setting, the client's notice in place of a dialog (`CLT-STUB-17`: a shot, a
 //!   clip, an `until` or an input but a move under it, as under the shell's stubs), play's end
-//!   before the recipe's (the screens after play, M5 T3 and T6).
+//!   before the recipe's by a restart or the game over (the screens after play, M5 T3b and T6).
+//! - **What goes on in the shell** (E27 M5 T3a): play's end before the recipe's by a request (the
+//!   system options' Load, Main Menu, Quit) is the shell's replay's again ([`Played::resume`]): at
+//!   the clock its last input left (the input's step after it) with the pointer there.
 //! - **Passed over** (the user, decision 88): the original's first box of a single game (the
 //!   map's timed events of day 1, which play does not show yet: `MCL-STUB-8`), its OK's press
 //!   finding no box before play's first input: no input given, the clock moved on as by the
@@ -50,7 +53,7 @@ use h3_sdl::{Event, Key, KeyScan, Script, Waited, Window};
 use h3_ui::edit;
 use h3_view::shell::keys;
 use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
-use h3_view::shell::system;
+use h3_view::shell::{Request, system};
 
 use crate::in_play::{self, InPlay};
 
@@ -257,8 +260,11 @@ struct Run {
     next: usize,
     /// The pokes of settings given since the last dialog opened, in order.
     pokes: Vec<String>,
-    /// The client's notice shows in place of a dialog (`CLT-STUB-17`, `CLT-STUB-18`): the host's.
+    /// The client's notice shows in place of a dialog (`CLT-STUB-17`): the host's.
     stub: Rc<Cell<bool>>,
+    /// The last input's next step: its clock (ns) and the pointer there (E27 M5 T3a: where the
+    /// shell's replay goes on after play's end).
+    after: Option<(u64, [i32; 2])>,
 }
 
 /// A wait that runs on: `until`'s checks, `until-button`'s, a clip's frames.
@@ -446,7 +452,7 @@ impl Steps {
             self.run.borrow_mut().next = k + 1;
             let stub = self.run.borrow().stub.get();
             let stubbed = || {
-                String::from("stub play (the client's notice: CLT-STUB-17, CLT-STUB-18; M5 T3, T4)")
+                String::from("stub play (the client's notice: CLT-STUB-17; M5 T4)")
             };
             let ms = now / MS;
             match step {
@@ -641,6 +647,7 @@ impl Steps {
             }
         }
         self.due = now + u64::from(self.input_step) * MS;
+        self.run.borrow_mut().after = Some((self.due, self.pointer));
         w
     }
 }
@@ -739,10 +746,28 @@ pub struct Start {
     pub input_step: u32,
 }
 
+/// Where the shell's replay goes on after play ended by a request (E27 M5 T3a): the request, the
+/// recipe's clock (ms) and the pointer, the next step's index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Resume {
+    pub request: Request,
+    pub time: u32,
+    pub pointer: [i32; 2],
+    pub next: usize,
+}
+
+/// What the replay's play gave: the listing's lines, and where the shell's replay goes on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Played {
+    pub lines: Vec<String>,
+    pub resume: Option<Resume>,
+}
+
 /// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
 /// (`rules`, `folders`), the shell's `dialogs` lent, from `from`; `probes` the harness's, each
 /// shot and clip's frame written into `frames`. The listing's lines: the shots and clips, then a
-/// `stop` line unless the steps ran out.
+/// `stop` line unless the steps ran out or play ended by a request with steps left (the shell's
+/// replay goes on: [`Played::resume`]).
 pub(crate) fn played(
     (game, rules, folders): (&Game, &GameRuleset, &Folders),
     dialogs: &mut InPlay<'_>,
@@ -750,7 +775,7 @@ pub(crate) fn played(
     from: Start,
     probes: Option<Probes>,
     frames: &Path,
-) -> Vec<String> {
+) -> Played {
     let run = Rc::new(RefCell::new(Run {
         next: first,
         stub: Rc::clone(&dialogs.stub),
@@ -779,16 +804,40 @@ pub(crate) fn played(
     let mut run = run.borrow_mut();
     let mut lines = std::mem::take(&mut run.lines);
     let next = run.next;
+    let mut resume = None;
     match (end, run.stop.take()) {
         (_, Some(stop)) => lines.push(stop),
         (Ok(_), None) if run.done => {}
-        (Ok(end), None) => lines.push(format!(
-            "stop {next} play-ended {} (the screens after play: M5 T3, T6)",
-            ended(&end)
-        )),
+        (Ok(end), None) => match requested(&end) {
+            Some(request) => {
+                let (ns, pointer) = run.after.unwrap_or((win.ticks_ns(), from.pointer));
+                let time = u32::try_from(ns.max(win.ticks_ns()) / MS).unwrap_or(u32::MAX);
+                resume = Some(Resume {
+                    request,
+                    time,
+                    pointer,
+                    next,
+                });
+            }
+            None => lines.push(format!(
+                "stop {next} play-ended {} (the screens after play: M5 T3b, T6)",
+                ended(&end)
+            )),
+        },
         (Err(e), None) => lines.push(format!("stop {next} play refused: {e}")),
     }
-    lines
+    Played { lines, resume }
+}
+
+/// The request of play's `end` the shell's replay goes on with (E27 M5 T3a: Load Game's menu,
+/// the main menu, the end); none for a restart or the game over (M5 T3b, T6).
+const fn requested(end: &End) -> Option<Request> {
+    match end {
+        End::Load => Some(Request::LoadGame),
+        End::MainMenu => Some(Request::MainMenu),
+        End::Quit => Some(Request::Quit),
+        End::Restart(_) | End::Over(_) => None,
+    }
 }
 
 /// How play ended, in a word.

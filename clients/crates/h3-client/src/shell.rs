@@ -1046,11 +1046,10 @@ fn menus(
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
         load_refused: laid("shell.stub.load-refused", Style::Ok),
-        // The dialogs play hosts (E27 M5 T1b, T2b1): laid out in the viewer's colours as each
-        // opens.
+        // The dialogs play hosts (E27 M5 T1b, T2b1, T3a): laid out in the viewer's colours as
+        // each opens.
         in_play: crate::in_play::Words {
             system: h3_view::shell::system::Texts::new(&catalogue),
-            system_stub: catalogue.text("shell.stub.system-options", &Args::new()),
             save: catalogue.text("shell.stub.save", &Args::new()),
         },
     };
@@ -1110,9 +1109,8 @@ struct PlayNotices {
     loaded: MessageBox,
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
-    /// The words of the dialogs play hosts (E27 M5 T1b, T2b1): the system options', the notice
-    /// over them (`shell.stub.system-options`, `CLT-STUB-18`, until M5 T3), Save's notice
-    /// (`shell.stub.save`, `CLT-STUB-17`, until T4).
+    /// The words of the dialogs play hosts (E27 M5 T1b, T2b1, T3a): the system options' (their
+    /// questions among them), Save's notice (`shell.stub.save`, `CLT-STUB-17`, until T4).
     in_play: crate::in_play::Words,
 }
 
@@ -1498,7 +1496,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
     if sound && let Some(ms) = drawer.button_ms() {
         r = r.with_sound(ms);
     }
-    for (k, (step, _)) in parsed.iter().enumerate() {
+    let mut k = 0;
+    while let Some((step, _)) = parsed.get(k) {
         let mut take = |r: &Replay, t: Take<'_>| -> Result<(), String> {
             catch_up(&mut picture, r.ops(), &mut applied)?;
             let pixels = if r.screen() == Screen::Start {
@@ -1524,10 +1523,17 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             Ok(())
         };
         match r.play(step, &mut take)? {
-            // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop.
+            // Play (E27 M5 T1c1): the game begun played on from here in play's headless loop;
+            // its end by a request the shell's again (E27 M5 T3a), the steps after it here.
             Some(Stop::Play) => {
-                listing.extend(replayed_play(options, drawer, &r, (&parsed, k))?);
-                break;
+                let played = replayed_play(options, drawer, &r, (&parsed, k))?;
+                listing.extend(played.lines);
+                let Some(resume) = played.resume else {
+                    break;
+                };
+                r.play_ended(resume.request, resume.time, resume.pointer);
+                k = resume.next;
+                continue;
             }
             Some(stop) => {
                 listing.push(stopped(k, &stop));
@@ -1535,6 +1541,7 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
             }
             None => {}
         }
+        k += 1;
     }
     // The clips' sound (E27 M2 T5b1): when each started, at what volume (T5b2: 0 to 127, the
     // index of `SMACKW32.DLL`'s table or Miles' volume), and when it stopped: a skip (`quiet`) or
@@ -1570,8 +1577,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
 /// as Begin sets it up and played with [`crate::replay_play::REPLAY_SEED`] in play's headless
 /// loop from the step `first` of `steps` on, at `r`'s clock and pointer, the shell's dialogs lent
 /// (their settings the settings file's, a recipe's registry: E27 M5 T2b1; no audio device), the
-/// shots and clips written into the replay's frames. The listing's lines; the setup's refusal a
-/// `stop` line.
+/// shots and clips written into the replay's frames. The listing's lines (the setup's refusal a
+/// `stop` line) and where the shell's replay goes on after play's end by a request (E27 M5 T3a).
 ///
 /// # Errors
 /// The probes file or the settings file does not read.
@@ -1580,7 +1587,7 @@ fn replayed_play(
     drawer: &Drawer,
     r: &Replay,
     (steps, first): (&[(replay::Step, String)], usize),
-) -> Result<Vec<String>, String> {
+) -> Result<crate::replay_play::Played, String> {
     let Mode::Replay {
         frames,
         input_step,
@@ -1594,13 +1601,17 @@ fn replayed_play(
         .as_deref()
         .map(crate::replay_play::Probes::read)
         .transpose()?;
+    let stop = |line: String| crate::replay_play::Played {
+        lines: vec![line],
+        resume: None,
+    };
     let Some(begun) = r.begun() else {
-        return Ok(vec![stopped(first, &Stop::Play)]);
+        return Ok(stop(stopped(first, &Stop::Play)));
     };
     let at = (options.install.as_path(), &drawer.rules);
     let game = match begun_game(begun, at, &mut || {}) {
         Ok(game) => game.for_play(&options.install, crate::replay_play::REPLAY_SEED),
-        Err(e) => return Ok(vec![format!("stop {first} play the setup refused: {e}")]),
+        Err(e) => return Ok(stop(format!("stop {first} play the setup refused: {e}"))),
     };
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
@@ -2127,6 +2138,8 @@ fn in_window(
                         // A restart begins the game again from the setup play handed back: each
                         // Random town and drawn starting hero as the engine drew them, a new seed
                         // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
+                        // stub: CLT-STUB-18 (the original's restart, its loading screen and fade,
+                        // design §4.6, until M5 T3b)
                         if let h3_map_client::play::End::Restart(setup) = &end {
                             begun.setup = (**setup).clone();
                             game = Some(begun);

@@ -14,8 +14,8 @@ use h3_ui::ui::Item;
 
 use super::{
     BACKGROUND, BOXES, Did, EFFECTS, ENEMY_SPEEDS, HERO_SPEEDS, HIGH, LOAD, LOW, MAIN_MENU, MUSIC,
-    NO_SOUND, Open, QUIT, RESTART, RETURN, SAVE, SCROLL_SPEEDS, Settings, SystemLayout, TEXTS,
-    Texts, help_key,
+    NO_SOUND, Open, QUESTION, QUIT, RESTART, RESTART_QUESTION, RETURN, SAVE, SCROLL_SPEEDS,
+    Settings, SystemLayout, TEXTS, Texts, help_key,
 };
 use crate::options;
 use crate::shell::look::parse_layout;
@@ -24,6 +24,7 @@ const LAYOUT: &str = include_str!("../../../../../layouts/shell.toml");
 
 const PACK: &str = r#"{
     "shell": { "system": { "title": "Options", "spell-book": "Pages", "no-sound": "Mute",
+        "question": "Sure?", "restart-question": "Again?",
         "help": { "return": "Back", "music-0": "Silence", "low": "Slow" } } }
 }"#;
 
@@ -298,6 +299,14 @@ fn return_and_save_close_and_the_others_ask() {
         );
     }
     assert_eq!(o.settings, Settings::FIRST_RUN);
+    // E27 M5 T3a: the questions they ask (GENRLTXT 579 for the first three, 68 for Restart);
+    // none for another item.
+    let texts = Texts::new(&catalogue());
+    assert_eq!((QUESTION, RESTART_QUESTION), ("shell.system.question", "shell.system.restart-question"));
+    for (id, question) in [(LOAD, "Sure?"), (MAIN_MENU, "Sure?"), (QUIT, "Sure?"), (RESTART, "Again?")] {
+        assert_eq!(texts.question(id), Some(question));
+    }
+    assert_eq!(texts.question(RETURN), None);
     // A click on the picture or a text: nothing (neither takes the mouse; nor does the switch).
     assert_eq!(click(&mut o, TEXTS), (Did::default(), Did::default()));
     assert_eq!(o.click(BACKGROUND), Did::default());
