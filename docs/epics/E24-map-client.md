@@ -256,8 +256,13 @@ clock and the battles as the original's.
   Swan Pond's two, MCL-Q92; `MCL-STUB-17` narrowed); T9c3 **done** 2026-12-03 (the log's "M5
   T9c3", design §5.45: the Magic Spring's, the Sirens' and the Stables' boxes, a record's slots
   against the army held; seven sequences, every frame exact; MCL-Q93; `MCL-STUB-17` lifted); the
-  second kit built 2026-12-03 (the log's "M5 T9's kit": `m5b`, on the user's machine); then the
-  second hand test and M5 archived.
+  second kit built 2026-12-03 (the log's "M5 T9's kit": `m5b`, on the user's machine); the second
+  hand test 2026-12-03 (the log's "M5's second hand test": MCL-Q89 and Q91 kept as built, MCL-Q90
+  answered: a sound slip, fixed), its findings cut by the user into T10a to T10d (the queue has
+  each): T10b **done** 2026-12-03 (the log's "M5 T10b", design §5.46: a battle's hidden cursor no
+  longer taken for a lost one), T10d **done** 2026-12-03 (the log's "M5 T10d", design §5.46: a
+  visit's marks the mouse-over's; `MCL-STUB-23` narrowed); then T10a (play's sounds), T10c (a dead
+  stack drawn alive), a short third hand test and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

@@ -1253,6 +1253,19 @@ dropped); below 0 the value is added to the node's value (+0x10) and the tile ke
 | Join for free (`monster_join_free`) | accepted (E08) | — |
 | A joining group, a reward's or a bank's creatures, with no free slot (a human `army_full_dialog`) | `ai_join_without_room` 0x52BC60 | the plan with the group free and no spare army: the group goes over the slot of best marginal value above 0, that stack lost; none above 0: the group lost |
 
+**The game's own branches for a computer** (read at E31 T4a): `visit_object` 0x4A84F0 runs with
+the human flag clear, so where no `ai_*` call answers, the branch is the answer: the Cartographer
+returns at once (0x4A8A19: nothing bought), a border guard with the key is passed without its
+question (0x4A8757), a map Shipyard only takes its owner (`visit_shipyard` 0x49E2E0), the Warrior's
+Tomb is searched unless its team visited it or the backpack is full (`visit_warriors_tomb`
+0x4A7C30), the Arena takes the lower of Attack and Defense (each base byte read signed, held to 0
+to 99; Attack on a tie, 0x49E884), the School of War weighs its 1 000 gold against a level's
+experience (`ai_gold_or_experience` 0x527FE0 at 0x4A7BA6) and takes the lower skill or leaves,
+the Tree of Knowledge weighs its price the same way (0x4A687E, 0x4A693B), a chest its gold
+(0x4A64E9). The visited tile is the one `ai_hero_step` 0x42FC50 hands `hero_visit_here` 0x4ACCA0
+(0x42FE6D): the visit's switch and the fight answer read the same tile, so a hero on an entrance
+values the object under it.
+
 **Prices.** Every purchase pays what a human pays at the same object: the creatures' costs, the
 Hill Fort's `upgrade_cost` with its gold factors, the war machines' creature costs, 1 000 gold at
 the School, and a boat's 1 000 gold and 10 wood. The last is only planned here:

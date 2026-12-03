@@ -439,7 +439,10 @@ fn pass(
                 redraw = true;
             }
         }
-        if !drawn_cursor && !win.hardware_cursor() {
+        // A hardware cursor SDL could not make again (a new scale) is drawn instead; one the
+        // battle hides (a ray, a stats popup: `set_cursor(None)`) is not lost (E24 M5 T10b: taken
+        // for lost, the battle went on with a drawn cursor and left the map's hidden).
+        if !drawn_cursor && win.cursor_lost() {
             lines.push("battle: hardware cursor lost; drawn instead".to_owned());
             win.set_cursor(None)?;
             drawn_cursor = true;

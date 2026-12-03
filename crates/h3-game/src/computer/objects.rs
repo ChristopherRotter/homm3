@@ -31,7 +31,7 @@ pub(super) mod tests;
 use h3_adventure::{
     Find, Gives, HeroOnMap, MarketScreen, MonolithWay, ObjectKind, ObjectTypeId, Pos, Turn,
 };
-use h3_content::{CreatureFlag, ResourceId};
+use h3_content::{CreatureFlag, CreatureTypeId, ResourceId};
 use h3_heroes::PrimarySkill;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 
@@ -380,7 +380,13 @@ pub(super) struct Asking<'v, 'a> {
 // rule: CPU-OBJ-001
 pub(super) fn value(asking: Asking<'_, '_>, pos: Pos, cost: &mut i32) -> i32 {
     let asked = asking.asked;
-    match at(asked.state(), asked.hero.rules, pos) {
+    value_of(asking, at(asked.state(), asked.hero.rules, pos), pos, cost)
+}
+
+/// [`value`] of what stands at `pos`, `at`.
+fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32) -> i32 {
+    let asked = asking.asked;
+    match at {
         None | Some(At::Boat) => 0,
         Some(At::Hero(other)) => fights::hero(asked, other, (pos, *cost)),
         Some(At::Object {
@@ -416,6 +422,60 @@ pub(super) fn fight_answer(asking: Asking<'_, '_>, pos: Pos) -> i32 {
     let mut cost = 0;
     value(asking, pos, &mut cost)
 }
+
+/// [`fight_answer`] at a visit (CPU-ANS-001; `hero_visit_here` 0x4ACCA0, the tile the step
+/// returned): the visit's switch reads the object's class from the same tile as the value, so
+/// the value reads the object a hero visits from the tile it stands on ([`beneath`]), and what
+/// stands at a tile it visits from beside ([`at`]: a pickup, a monster).
+// rule: CPU-ANS-001
+pub(super) fn visit_answer(asking: Asking<'_, '_>, pos: Pos) -> i32 {
+    let asked = asking.asked;
+    let (state, rules) = (asked.state(), asked.hero.rules);
+    let stands = asked.fighter().on_map.pos == pos;
+    let found = if stands {
+        beneath(state, rules, pos)
+    } else {
+        at(state, rules, pos)
+    };
+    let mut cost = 0;
+    value_of(asking, found, pos, &mut cost)
+}
+
+/// Whether `gold` of `resource` is worth more to the player than `experience` to the hero
+/// (`ai_gold_or_experience` 0x527FE0; CPU-ANS-003): the amount as a double times the player's
+/// weight of the resource (+0x128, f64), truncated, above the experience as an f32 times the
+/// hero's experience weight (+0x109, f32), truncated.
+// rule: CPU-ANS-003
+pub(super) fn gold_or_experience(
+    asked: Asked<'_, '_>,
+    (resource, gold): (ResourceId, i32),
+    experience: i32,
+) -> bool {
+    let experience = single(experience.into()).times(weight(asked)).ftol();
+    let gold = resource_weight(asked, resource)
+        .times(SignedX87::int(gold.into()))
+        .ftol();
+    gold > experience
+}
+
+/// Whether the hero takes a wandering monster's offer to join for `price` gold
+/// (`ai_gold_offer_answer` 0x527F60; CPU-ANS-002): `count` of `creature` over the seven slots
+/// (`army_fill_split` 0x44AAA0, the count's word read signed: a group past 32 767 is held
+/// there), its value (`army_value` 0x44AC80) less the price times the player's gold weight
+/// (+0x158), in double precision, truncated, above the fight against it on `pos`
+/// (`ai_army_fight_sim` 0x427330: no hero, no town).
+// rule: CPU-ANS-002
+pub(super) fn gold_offer(
+    asked: Asked<'_, '_>,
+    (creature, count): (CreatureTypeId, u32),
+    price: i32,
+    pos: Pos,
+) -> bool {
+    fights::gold_offer(asked, (creature, count.min(GROUP_MAX)), price, pos)
+}
+
+/// The largest group the join's word holds as a positive count (`movsx`, 0x527F66).
+const GROUP_MAX: u32 = 0x7FFF;
 
 /// `n` as `fild` then a store to `f32` loads it.
 fn single(n: i64) -> SignedX87 {

@@ -548,6 +548,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
     }];
     start.kingdom.selected = Selected::Hero(0);
     start.finds = vec![Found {
+        marked: None,
         at: at(21, 17),
         first: Vec::new(),
         again: None,
@@ -650,6 +651,7 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
     }];
     start.kingdom.selected = Selected::Hero(0);
     start.finds = vec![Found {
+        marked: None,
         at: at(21, 17),
         first: Vec::new(),
         again: None,
@@ -720,6 +722,7 @@ fn space_on_an_entrance_asks_the_host_its_revisit() {
     assert!(l.boxed.is_none());
     // Given a find with a box: told at once.
     let found = Found {
+        marked: None,
         at: at(5, 4),
         first: vec![(laid("AGAIN.", Style::Ok), Gain::default())],
         again: None,

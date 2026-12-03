@@ -12,7 +12,7 @@ id       = "CPU-TRN-001"
 title    = "The computer player's command"
 context  = "computer"
 status   = "implemented"
-summary  = "The policy of a player the original's computer plays on the adventure map (ADR-0030; h3_game::computer::choose): one command a call, for the player whatever its human flag says, from the whole state, its memory (CPU-TRN-005) and the caller's stream, never the game's; the same state, memory and stream give the same command and memory. None while another player's level-up holds the game (GAM-DEC-002) and for a battle, whose side the host's battle seat plays (h3_battle_ai's choose, or choose_fair in the fair variant, as the player's Battle command; ADR-0030 point 7). An open decision of the player's, in its turn or not, is answered by default_answer (AI-STUB-6, until increment 4); a level-up first, before an errand in progress goes on (CPU-TRN-006, since E31 T3g). In its turn without a decision, the next command of the turn's frame (CPU-TRN-002), its last EndTurn; outside its turn none. Every command is one the game accepts (the property tests on the generated maps and on five shipped maps at every difficulty; since E31 T3g also on the town maps with random buildings, garrisons and treasuries)."
+summary  = "The policy of a player the original's computer plays on the adventure map (ADR-0030; h3_game::computer::choose): one command a call, for the player whatever its human flag says, from the whole state, its memory (CPU-TRN-005) and the caller's stream, never the game's; the same state, memory and stream give the same command and memory. None while another player's level-up holds the game (GAM-DEC-002) and for a battle, whose side the host's battle seat plays (h3_battle_ai's choose, or choose_fair in the fair variant, as the player's Battle command; ADR-0030 point 7). An open offer or choice of the player's is answered by the computer's answers (CPU-ANS-001 to -005, since E31 T4a); another open decision, in its turn or not, by default_answer (AI-STUB-6, until increment 4's T4b); a level-up first, before an errand in progress goes on (CPU-TRN-006, since E31 T3g). In its turn without a decision, the next command of the turn's frame (CPU-TRN-002), its last EndTurn; outside its turn none. Every command is one the game accepts (the property tests on the generated maps and on five shipped maps at every difficulty; since E31 T3g also on the town maps with random buildings, garrisons and treasuries)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1809,4 +1809,69 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E31 T2j's brief (target/t2j, the main session's readings of 2026-11-30) and ADR-0030 points 2, 3, 5: one command a call, the walk in the memory, every command one the game accepts"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-001"
+title    = "The fight answer at a guarded visit"
+context  = "computer"
+status   = "implemented"
+summary  = "Where a visit asks a human yes or no about a fight or a guarded find (the guarded pile, artifact and scroll, Pandora's Box, an attack kind of creature bank and a search kind's (Derelict Ship, Crypt, Shipwreck), the Pyramid, a dwelling's and a mine's guards, a monster's offer to flee), the computer goes ahead when ai_fight_answer, the object value (CPU-OBJ-001) of the visited tile for the hero with a scratch cost of 0, is above 0, and declines at 0 or below; nothing else is tested (the value weighs the fight, the reward and the price). The visited tile is the one the step handed hero_visit_here: the hero's own when it stands on the object's entrance, whose value is the object's under it (the visit's switch reads the same tile's class), else the tile beside it the object is visited from (a pickup, a monster). The engine asks the computer the human's offer; the policy answers it with the human's Accept or Decline."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.4; E31 T1a3d1, read again at T4a): ai_fight_answer 0x52BD10 and its fourteen visit callers (0x49F4FD, 0x4A0CFE, 0x4A17A9, 0x4A1AC4, 0x4A2202, 0x4A3A95, 0x4A42A5, 0x4A485D, 0x4A5C47, 0x4A6EA3, 0x4AC4E8, the pickup conditions 0x49EB75 and 0x49EE70), ai_hero_step 0x42FC50 at 0x42FE6D (hero_visit_here 0x4ACCA0 with the step's tile), visit_object 0x4A84F0's switch on the tile's class (0x4A8518)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-002"
+title    = "The joins: free and for gold"
+context  = "computer"
+status   = "implemented"
+summary  = "A wandering monster's offer to join for free is taken. Its offer to join for gold is taken when the group's value is worth more than fighting it: the group (its count read as a signed word) over the seven slots (army_fill_split), its army value less the price times the player's gold weight, in double precision, truncated, above the simulated fight against it on the monster's tile (CPU-SIM-012: no hero, no town). The engine makes the gold offer only when the player can pay (ADV-MON-008); the policy answers with the human's Accept or Decline."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.4; E31 T1a3d1, read again at T4a): ai_gold_offer_answer 0x527F60 (army_fill_split 0x44AAA0, army_value 0x44AC80, the gold weight hero_owner_record +0x158, fsubr then crt_ftol, ai_army_fight_sim 0x427330), its caller monster_join_for_gold 0x4A7250 at 0x4A72C8 (the creature, the count, its gold cost times the count); monster_join_free accepted (E08)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-003"
+title    = "Gold or experience: the chest and the Tree of Knowledge"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_gold_or_experience weighs an amount of a resource against experience: the amount as a double times the player's weight of the resource, truncated, against the experience as an f32 times the hero's experience weight, truncated; true when the resource is worth more. A treasure chest's choice: its gold when true, else its experience. The Tree of Knowledge's price (10 gems or 2 000 gold) against the experience to the hero's next level: paid unless true. The School of War asks it too (CPU-ANS-004)."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4a; survey E08-rewards.md section 2.2): ai_gold_or_experience 0x527FE0, its callers chest_gold_or_experience 0x4A6440 at 0x4A64E9 (the gold, its experience, resource 6), visit_tree_of_knowledge 0x4A6710 at 0x4A687E (10, resource 5) and 0x4A693B (2 000, resource 6) with experience_to_next_level 0x4DA420 of the hero's level (0x4A67B9)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-004"
+title    = "The Arena's and the Schools' picks"
+context  = "computer"
+status   = "implemented"
+summary  = "The Arena: of its two skills the lower of the hero's (each base byte read signed and held to 0 to 99), the first on a tie. The School of War: left when its 1 000 gold is worth more than the experience to the next level (CPU-ANS-003), else the lower skill as at the Arena. The School of Magic: left unless its object value (CPU-ANS-001) is above 0; then Knowledge when the hero's Spell Power gain is below its Knowledge gain, else Spell Power. Each as the human's answer of the choice (GAM-DEC-005)."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4a; survey section 3.4): visit_arena 0x49E7D0 (the computer's branch 0x49E884 to 0x49E8DC, hero +0x476 and +0x477), visit_school_of_war 0x4A7A40 (0x4A7B90 to 0x4A7BCB: experience_to_next_level, ai_gold_or_experience with 1 000 and resource 6, the lower skill), visit_school_of_magic 0x4A33E0 (ai_fight_answer at 0x4A3541, ai_magic_school_choice 0x527CD0: hero +0x47E against +0x486)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ANS-005"
+title    = "The dialogs whose computer branch asks nothing"
+context  = "computer"
+status   = "implemented"
+summary  = "Where visit_object's branch for a player that is not human asks no question, the policy answers the human's dialog the engine opens as that branch acts: a Cartographer's reveal declined (the computer's branch returns at once); a map Shipyard's boat declined (the visit sets the owner only; the walk buys its boats from afar, survey section 3.6 row 3); a border guard whose key the player holds passed; a Warrior's Tomb searched unless the player's team knows it or the backpack holds 64 artifacts. A map Tavern, a Trading Post, a Freelancer's Guild and the Altar of Sacrifice are left by the default answer, as the computer's branches do nothing there."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T4a): visit_object 0x4A84F0's cases 13 (the Cartographer, 0x4A8A14: human flag clear returns at 0x4A8A19), 9 (the border guard, 0x4A8734: with the key a computer skips the question at 0x4A8757), 87 (visit_shipyard 0x49E2E0), 108 (visit_warriors_tomb 0x4A7C30), 2 (the Altar, 0x4A8541), 95, 99 and 213 (the map Tavern, the Trading Post, the Freelancer's Guild; E08 T127a1)"
   confidence = "high"
