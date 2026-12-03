@@ -950,7 +950,10 @@ proptest! {
             }
             // Step 6: each guard monster an object of class 54 after the towns, its serial the
             // next, of a count of 1 or more; each passage end of its zone generator's zone, on
-            // its level, or kept free (bit 27: the row below a shipyard, of any zone).
+            // its level, or kept free (bit 27: the row below a shipyard, of any zone), or a
+            // junction zone's cell: step 7's reset (`rmg_junction_zone_paths` 0x5446A0) makes
+            // every empty land cell of a junction zone an obstacle, a neighbouring shipyard's kept
+            // row cell (step 6, 0x541E15) too (the user, 2026-12-03: harmless, not a quirk).
             for (k, m) in guards.iter().enumerate() {
                 prop_assert_eq!(map.objects.placed()[m.object].class, 54);
                 prop_assert_eq!(m.serial, (placed.towns.len() + k) as i32 + 1);
@@ -960,9 +963,15 @@ proptest! {
             for (g, ends) in map.zones.iter().zip(&map.connected.passages) {
                 for &[x, y] in ends {
                     let cell = map.cells.get(x, y, g.position[2]).unwrap();
+                    let junction = map
+                        .template
+                        .zones
+                        .get(usize::from(cell.zone_byte()))
+                        .is_some_and(|z| z.kind == ZoneKind::Junction);
                     prop_assert!(
                         i32::from(cell.zone_byte() as i8) == map.template.zones[g.zone].id
                             || cell.tile_data & 1 << 27 != 0
+                            || junction
                     );
                 }
             }
