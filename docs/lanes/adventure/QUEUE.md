@@ -50,6 +50,19 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   own (say `NothingWhy::Refused`, a protocol change). `engine::visits` shows the visited boxes
   once the event comes; the refusal needs its variant first.
 
+- 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, `cross-lane` with the user's consent, E09
+  decision 262; **for your review; nothing to act on**): the Castle's Lighthouse building takes
+  **adventure state hash v32** (each player's towns' sea points, last in the hash; kept in the
+  town lane's `Merchants` block, not a new field: a field of its own cost the fork workloads 9 to
+  21 Ir a fork); the goldens re-recorded (hash lines and `adventure_state_hash_version` only). In
+  your files: `state.rs` (the merchants field's doc, the hash's last line), `state/economy.rs` (`lighthouse_points` adds
+  `town_sea_points` after the map's: ADV-OWN-005's summary amended), `lib.rs` (the version's
+  line), `h3-game`'s `state.rs` (`town::lighthouse::set_sea_points` before `start_game`,
+  `adventure_and_towns`). The counts and the reads are the town lane's (`h3-adventure`'s
+  `town/sea.rs`, `h3-game`'s `town/lighthouse.rs`, TWN-LHT-001, `TWN-QUIRK-24`). Also (decision 263)
+  `h3-map`'s `tests/view.rs`: the hygiene test's map has no Mage Guild (`guildless`), so the guild
+  flake no longer meets CI; four seeds added to `proptest-regressions/tests/view.txt`.
+
 - 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
   decision 261; **for your review; nothing to act on**): the Mystic Pond's week in the town record
   (town state hash v5) takes **game state hash v45**, merged after your E10 T10a2a's v44; the 143

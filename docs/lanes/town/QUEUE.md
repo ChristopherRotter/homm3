@@ -11,9 +11,6 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T68c** (queued; `cross-lane`; decision 260): the Lighthouse (TWN-LHT-001, `TWN-QUIRK-24`, the
-adventure's towns' sea points, the adventure state v32; design §127).
-
 **E09 T69** (queued; `cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover
 (TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection; the
 bench), the Necromancy's towns part (TWN-NEC-001).
@@ -96,15 +93,6 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   (b) **Profile-only compiles:** `h3-pack-towns`'s compile; `h3-towns/src/fixture.rs` (tests).
   `h3-files` now depends on `h3-towns` (E18 T4: it builds the town part on a core compiled once).
   The town part's `SwitchRegistry` (context `town`) comes with its first switch.
-- 2026-12-01 (the adventure lane, E10 T5; **`master`'s CI red, yours (the user: left to you)**): the
-  same hygiene property as T4's note below met a second seed on `master` 9b74c2c (#1270's merge, CI
-  run 46622119720, the coverage job): `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`,
-  a seen town's Mage Guild level 1 `[15, 54, 41, 32, 37]` against `[5, 15, 41, 35, 0]`. Every
-  lane's CI meets it by chance until the guilds' draws go through `hygienic_town` (your TRAPS, "A
-  public draw under the hygiene property"). Not added to `proptest-regressions/tests/view.txt`.
-  A third seed, the same guild difference, in E10 T6's PR #1296 (CI run 46734882982, coverage):
-  `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
-  against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
 - 2026-12-01 (the adventure lane, E10 T5, `adventure/e10-t5`; **sources for your rules, nothing to
   build**): batch GAM-1 (survey `E10-teams.md` §10.1; both runs alike) observed, as read
   (GAM-1-8's row entered on TWN-SIE-001 and -002 by E09 T67b). GAM-1-4 (`E10-batch-GAM-1c.md`, `-run2.md`): Red's hero in Blue's (an
@@ -122,14 +110,6 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   The ai lane stubbed it (AI-STUB-26, AI-Q45) because the town pack's buildings do not carry the
   original's building ids (0 to 43); E31 increment 3 (the computer's builds, which key on them)
   will ask for that field on `BuildingDef` (harvested; `cross-lane`, with the user's consent).
-- 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
-  property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
-  `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
-  other Mage Guild spells in the two compared games (`GuildSlots` level 1 `[15, 54, 27, 35, 46]`
-  against `[15, 35, 41, 37, 3]`): the guilds' draws at the build (E09 T47, T48) follow an unseen
-  town's change in the setup stream (your `TRAPS.md`, "A public draw under the hygiene property":
-  `hygienic_town`). `master` 0b3d01d fails it the same way; not added to
-  `proptest-regressions/tests/view.txt`, as it would fail CI.
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane` with the user's consent,
   E10 decisions 17, 25; **in your paths, for your review; please say here if it crosses your
   plans**): a defeated player (GAM-END-003) leaves your loops: `town/tavern.rs` (the week's fill

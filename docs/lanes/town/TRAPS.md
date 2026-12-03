@@ -26,6 +26,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   T18b1): `h3-map`'s property tests (`play.rs`' `as_move`, `view.rs`' told views), `h3-sim`'s
   action entries, `h3-files`' replay words; the scoped verify builds `h3-map`'s tests only in its
   clippy and coverage steps. Run `cargo check --workspace --all-targets` right after adding one.
+- **A new field of `AdventureState` costs every fork** (E09 T68c): even an empty
+  `Option<Arc<…>>` cost `fork-dwellings-xl-144` +0.54 % (21 Ir a fork: the larger state's
+  `memcpy`, its drop and the env's fork), over the +2 % gate with `master` already at +1.64 %
+  (the fork workloads stood at +1.5 to +1.9 % on `master`, 2026-12-03). Keep new per-game
+  adventure state in the town lane's always-present block (`town/merchants.rs`' `Merchants`, as
+  the towns' sea points) or measure every `fork-*` workload against `master` first.
 - **New code in `h3-adventure`'s `state::draws` slows the reach loops** (E09 T57, as E08
   T124b1's banks; the adventure lane's `TRAPS.md`, the codegen units): the pool's marks and
   restart there cost `Reach::search` +10 % on the same games (`reach-xl-144` +6.6 %, every
@@ -207,7 +213,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   dwelling's type, since E09 T18b2a an owned town's buildings: a standard set with a Fort draws
   its level-2 dwelling) must have one outcome in its plans; and the towns' draws come first in the
   setup stream (design §14), so an unseen town's change (owner, garrison, removal) moves every
-  later draw. A new plan field that draws at the build goes through `hygienic_town`. The told
+  later draw. A new plan field that draws at the build goes through `hygienic_town`. The guilds'
+  draws (the towns' stream, at the build) show wherever a guild stands: since E09 T68c the hygiene
+  test's map has none (`guildless`: the five levels forbidden, a standard set as its custom
+  equal, no event's guild); a new seeded draw a viewer sees after a build goes the same way. The told
   views (`views_move_as_the_events_say`) vary nothing and play the plans' towns as drawn.
 - **What the build picks from an object's surroundings shows later** (E09 T9b2b, a gap of
   `master`'s): `vary` keeps the inputs of such a pick, a Shipyard's boat tile (ADV-SHY-001: its
