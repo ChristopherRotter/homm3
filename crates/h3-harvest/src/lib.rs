@@ -1095,9 +1095,10 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.walled_sea_unkept\" = true, \
          \"quirk.rmg.witch_hut_mask\" = true, \
          \"quirk.rmg.format_content\" = true, \
+         \"quirk.rmg.edge_walk_chord\" = true, \
          \"quirk.town.visitor_only_trades\" = true, \
          \"quirk.town.university_ignores_map_bans\" = true, \
-         \"quirk.town.lighthouse_every_owner\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-32\n",
+         \"quirk.town.lighthouse_every_owner\" = true }    # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33\n",
     );
     base.push_str(
         "\n[[profile]]\nid = \"strict-fixed\"    # all quirks fixed\n\
@@ -1173,9 +1174,10 @@ pub fn harvest(inputs: &Inputs, gap: &GapFill) -> Result<Harvest, String> {
          \"quirk.rmg.walled_sea_unkept\" = false, \
          \"quirk.rmg.witch_hut_mask\" = false, \
          \"quirk.rmg.format_content\" = false, \
+         \"quirk.rmg.edge_walk_chord\" = false, \
          \"quirk.town.visitor_only_trades\" = false, \
          \"quirk.town.university_ignores_map_bans\" = false, \
-         \"quirk.town.lighthouse_every_owner\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-32\n",
+         \"quirk.town.lighthouse_every_owner\" = false }   # Q-0003, Q-0005, Q-0004, Q-0006, Q-0007, Q-0008, Q-0009, Q-0010, Q-0011, Q-0012, BAT-QUIRK-3 to BAT-QUIRK-5, BAT-QUIRK-7, BAT-QUIRK-13, BAT-QUIRK-19, BAT-QUIRK-23, BAT-QUIRK-24, BAT-QUIRK-25, BAT-QUIRK-27 to BAT-QUIRK-30, ADV-QUIRK-1 to ADV-QUIRK-6, ADV-QUIRK-9, ADV-QUIRK-10, ADV-QUIRK-15, ADV-QUIRK-17, ADV-QUIRK-18, ADV-QUIRK-21, ADV-QUIRK-22, ADV-QUIRK-46, ADV-QUIRK-51 to ADV-QUIRK-55, TWN-QUIRK-9, TWN-QUIRK-10, TWN-QUIRK-12 to TWN-QUIRK-16, TWN-QUIRK-24, RMG-QUIRK-1, RMG-QUIRK-2, RMG-QUIRK-7, RMG-QUIRK-9 to RMG-QUIRK-19, RMG-QUIRK-21, RMG-QUIRK-22, RMG-QUIRK-24 to RMG-QUIRK-33\n",
     );
 
     // ab
