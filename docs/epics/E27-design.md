@@ -4540,7 +4540,9 @@ exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play sh
   dependency for it): a write that fails for room (`StorageFull`, `QuotaExceeded`) gives
   GENRLTXT 709 over the screen, which stays (`Scenario::refuse_save`), after the overwrite
   question where there was one; any other failure is told on standard error, the screen closed
-  and play going on (the original's failed save shows nothing). The busy cursor during the save
+  and play going on (the original's failed save shows nothing), so is a name that would leave the
+  saves' folder (a separator or a drive in it: `saves::plain`; the original opens it in `games` as
+  it is, reaching another folder). The busy cursor during the save
   is not shown (the write takes no visible time). The status bar under the box and after it is
   play's (§46.2; masked, the map-client lane's inbox).
 - **The replay:** Save's screen lists the run's `--games` folder at each opening, at the times of

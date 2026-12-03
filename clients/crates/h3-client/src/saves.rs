@@ -113,8 +113,7 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
 /// # Errors
 /// The name is not a listed file's, or the file does not delete.
 pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
-    let plain = Path::new(name).file_name().is_some_and(|n| n == name);
-    if !plain || !listed(name) {
+    if !plain(name) {
         return Err(format!("{name}: not a save of {}", dir.display()));
     }
     let path = dir.join(name);
@@ -122,6 +121,13 @@ pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
         return Err(format!("{}: not a file", path.display()));
     }
     fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Whether `name` is a save's plain file name in the folder (E27 M5 T4b: Save's write, Delete's):
+/// one component of the path, no folder above or below it, the list's pattern ([`listed`]).
+#[must_use]
+pub fn plain(name: &str) -> bool {
+    Path::new(name).file_name().is_some_and(|n| n == name) && listed(name)
 }
 
 /// Whether a file of the name `name` is listed (`*.gm?`, any case: the original's pattern of a

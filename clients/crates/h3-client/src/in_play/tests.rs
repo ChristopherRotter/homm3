@@ -616,6 +616,38 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
         // Save's confirmed name kept all the same (0x5774DE runs before the save).
         assert_eq!(in_play.kept().map(|k| k.starts_with("x.GM")), Some(true));
     }
+    // A name that would leave the saves' folder: refused, nothing written there.
+    fs::remove_file(&games).unwrap();
+    let escape = std::env::temp_dir().join(format!("h3-client-escape-{}", std::process::id()));
+    let inside = install.join(h3_battle_client::maps::MAPS).join(DUEL);
+    let game = h3_map_client::play::begin(&inside, None, (1, 10), &rules).unwrap();
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Original, true),
+        system::Settings::FIRST_RUN,
+        None,
+    )
+    .with_saves(Saves {
+        layout: &layout,
+        screen: &prototype,
+        folder: Folder {
+            games: &games,
+            install: &install,
+            rules: &rules,
+            broken: &broken,
+        },
+        times: None,
+        backgrounds: None,
+        offset: 0,
+        table: ([Bonus::Random; 8], [0; 8]),
+        kept: format!("{}.GM1", escape.display()),
+    });
+    let mut dialog = in_play.save(&game, 1, 0).unwrap();
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(dialog.closed(), Some(Closed::Return));
+    drop(dialog);
+    assert!(!escape.with_extension("GM1").exists() && !escape.with_extension("GM2").exists());
     let _ = fs::remove_dir_all(&install);
 }
 

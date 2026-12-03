@@ -29,7 +29,8 @@
 //!   0x41835A: style 1, the viewing player's colours), its OK back to play. A drive with no room
 //!   gives GENRLTXT 709 over the screen, which stays (`Scenario::refuse_save`; *provisional*, M5's
 //!   review list: the original asks the free space first). Any other failure is told on standard
-//!   error and play goes on, as the original's failed save shows nothing (*provisional*).
+//!   error and play goes on, as the original's failed save shows nothing (*provisional*); so is
+//!   a name that would leave the saves' folder (a separator, a drive: `crate::saves::plain`).
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -276,7 +277,14 @@ impl SaveScreen<'_, '_> {
         let games = self.saves.folder.games;
         fs::create_dir_all(games)
             .map_err(|e| Refused::Failed(format!("{}: {e}", games.display())))?;
-        let path = games.join(format!("{name}{extension}"));
+        // Never a file out of the saves' folder (the original opens the name in `games` as it
+        // is: a separator or a drive in it reaches another folder; *provisional*, M5's review
+        // list: refused as a failed save).
+        let file = format!("{name}{extension}");
+        if !crate::saves::plain(&file) {
+            return Err(Refused::Failed(format!("{file}: not a save's file name")));
+        }
+        let path = games.join(file);
         crate::save::write_save(&path, &save).map_err(|e| {
             if e.no_room {
                 Refused::NoRoom
