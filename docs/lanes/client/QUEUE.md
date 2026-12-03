@@ -11,20 +11,27 @@ CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
 T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95; T3 cut in two,
-decisions 96, 97, T3a done 2026-12-03, T3b done 2026-12-03 whole, decisions 98 to 100): the epic's M5
+decisions 96, 97, T3a done 2026-12-03, T3b done 2026-12-03 whole, decisions 98 to 100; T4 cut in
+two, decisions 101, 102, T4a done 2026-12-03): the epic's M5
 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
-  `scn-save`, `scn-save-none`; the save loads. **Depends on:** nothing (T3b done). **Status:**
-  ready.
+- **M5 T4b, the save written** (decision 101; §3.6, §4.4, §45; CLT-Q169 (b)): T4a's
+  `SaveScreen` writes the game (`save::Save::of` of play's `Game`, `<name>.GM<n>` in the saves'
+  folder: the humans at the begin, the original's profile the humans still playing), the free
+  space's check (GENRLTXT 709), GENRLTXT 351 over the map, the name kept for the next visit
+  (`scenario_last_save`: `Scenario::keep`, shared with the load mode), `games-time` taken in play
+  (`replay_play` stops at it), the original's typing in play (a digit has no `h3_sdl::Key`: the
+  replay's `type:T2 name`). **Acceptance:** exact against `scn-save`'s last seven shots (its
+  map shots masked as `scn-save-none`'s `back`, measured first), the save loads; `CLT-STUB-17`
+  lifted. **Depends on:** T4a (#PR). **Status:** ready.
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
   `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
   exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
-  change the humans. **Depends on:** T4. **Status:** waiting (T4).
+  change the humans. **Depends on:** T4b. **Status:** waiting (T4b).
 - **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81; play's
   `End::Over` with the result since T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`,
   2026-12-01). **Acceptance:**
