@@ -1808,6 +1808,14 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the plan's copy freed by merging the hero's stacks of one creature, which the unmerged army does
   not have (`HireError::NoRoom`); the dialog's purchase is now checked against the engine's hire
   range (`AI-STUB-38`), tested, and the map and its shard played again.
+- **The workload** `computer-turns-towns-36`: 25 505 994 524 Ir (+0.57 % on the baseline; the
+  level-ups and meetings of its games the policy's now), not re-baselined; the other scoped
+  workloads within their gates.
+- **Verify** (scoped, without the original-data step: `h3-sim`'s example is the sweep above, run
+  by hand in release): every step passed but `check-lane` (`cross-lane` by design: `check-lane
+  --cross-lane` and `cargo check --workspace --all-targets` passed); the coverage gate's first run
+  named the errands' new encodings and a garrison's whole-stack move, then tested (the touched
+  files at 100 % from `h3-game`'s tests); the bench step ended in a VM restart and was run alone.
 - **Tests** (coverage of the touched files from `h3-game`'s own tests): `shop/tests.rs` (eight:
   a dwelling, a camp and a two-creature dwelling with its free level; the factory with, without a
   gem and on Easy; the Hill Fort's slot order and a stack beyond the treasury; the Black Market's
