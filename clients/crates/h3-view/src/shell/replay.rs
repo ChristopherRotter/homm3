@@ -156,6 +156,17 @@ pub enum Step {
     },
     /// A step only the harness takes (its verb).
     Harness(String),
+    /// `over:lost:<x>,<y>` (E27 M5 T6a): the recipe's end facts, a step the harness passes over
+    /// and the viewer's play takes: the game over as the original's poked state made it (which
+    /// the engine's game cannot take), lost by the screen's player, the pointer where the last
+    /// box's OK left it (play does not show the end's boxes: the map client's). Play's steps from
+    /// its first poke of the original's state to here are passed over.
+    Over {
+        /// How play ended for the screen's player.
+        end: PlayEnd,
+        /// The pointer at play's end.
+        pointer: [i32; 2],
+    },
 }
 
 /// When a clip ends.
@@ -323,6 +334,14 @@ pub fn parse(step: &str) -> Result<Step, String> {
             file: (!at(1).is_empty()).then(|| at(1).to_string()),
         },
         "freeze" | "poke" => Step::Harness(verb.to_string()),
+        // E27 M5 T6a: the end facts (the won screen's with its score at T6b).
+        "over" => Step::Over {
+            end: match at(0) {
+                "lost" => PlayEnd::Lost,
+                _ => return Err(bad()),
+            },
+            pointer: point(at(1))?,
+        },
         _ => return Err(format!("the step `{step}`: an unknown verb")),
     })
 }
@@ -703,22 +722,23 @@ impl Replay {
         self.shell.screen()
     }
 
-    /// Play's end taken (E27 M5 T3a, T3b): the adapter's play ended with `request` (the system
-    /// options' Load, Main Menu, Quit or Restart, design §4.3) at its clock `at` (ms), its last
-    /// frame `picture`; the replay's clock is `time` (ms; never before the replay's), the pointer
-    /// at `pointer`. The screen fades out from `at` ([`Ending`]: the arrow play left in `bugs`'
-    /// original profile), then the replay goes on on the screen the shell's menu loop takes the
-    /// request to at the black (Load Game's menu, the main menu, the end, the restart's loading
-    /// screen with the game begun kept).
+    /// Play's end taken (E27 M5 T3a, T3b, T6a): the adapter's play ended with `end` (a request
+    /// of the system options, Load, Main Menu, Quit or Restart, design §4.3; or the game lost by
+    /// the screen's player, §5.3) at its clock `at` (ms), its last frame `picture`; the replay's
+    /// clock is `time` (ms; never before the replay's), the pointer at `pointer`. The screen fades
+    /// out from `at` ([`Ending`]: the arrow play left in `bugs`' original profile), then the replay
+    /// goes on on the screen the shell's menu loop takes the end to at the black (Load Game's
+    /// menu, the main menu, the end, the restart's loading screen with the game begun kept, the
+    /// lost screen).
     pub fn play_ended(
         &mut self,
-        request: Request,
+        end: PlayEnd,
         (picture, bugs): (Pixels, Bugs),
         [at, time]: [u32; 2],
         pointer: [i32; 2],
     ) {
         let hovers = self.front.as_ref().map(Front::hovers).unwrap_or_default();
-        let ended = Ended::Play(PlayEnd::Request(request));
+        let ended = Ended::Play(end);
         let mut ending = Ending::new(picture, ended, at.max(self.time), hovers, bugs);
         self.crossing = false;
         self.time = self.time.max(time);
@@ -826,6 +846,8 @@ impl Replay {
                 Ok(None)
             }
             Step::Harness(verb) => Ok(Some(Stop::Harness(verb.clone()))),
+            // Play's own (E27 M5 T6a): out of play the harness's alone.
+            Step::Over { .. } => Ok(Some(Stop::Harness(String::from("over")))),
         }
     }
 
@@ -844,6 +866,10 @@ impl Replay {
         // The credits end by the clock (E27 M4 T2).
         if let Some(ended) = self.front.as_mut().and_then(|f| f.clock(self.time).ended) {
             self.end(ended);
+            // The lost screen opens at the reading of the end fade's black (E27 M5 T6a).
+            if let Some(Front::Lost(lost)) = self.front.as_mut() {
+                let _ = lost.clock(self.time);
+            }
         }
         if let Some(start) = self.start.as_mut() {
             start.read(self.time, &mut self.ops);

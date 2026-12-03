@@ -1,6 +1,7 @@
 //! Step 2's parts on small maps (RMG-ZON-010 to -013): the clip, the two line drawers, the
-//! fits test's units (RMG-QUIRK-14), the memory model's choice (RMG-QUIRK-1), the whole frame and
-//! the faults. The corpus's step 2 against the phase oracle is `h3-pack-rmg`'s.
+//! fits test's units (RMG-QUIRK-14), the memory model's choice (RMG-QUIRK-1), the whole frame, the
+//! edge walk's shortcut (RMG-QUIRK-33) and the faults. The corpus's step 2 against the phase oracle
+//! is `h3-pack-rmg`'s.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -110,6 +111,7 @@ fn input(tables: &GeneratorTables, water: Water, flags: bool) -> PartitionInput<
         memory_model: flags,
         partition_units: flags,
         fill_start_on_border: flags,
+        edge_walk_chord: flags,
     }
 }
 
@@ -355,5 +357,145 @@ fn a_fill_whose_start_lies_on_borders_starts_from_a_free_cell_by_the_flag() {
         // The later zone's region below stays free.
         assert_eq!(marked(level.cells, 2, 8).0, 0xFF);
         assert_eq!(level.fault, None);
+    }
+}
+
+/// Two zones of one y on a map of `side` with their borders drawn (`jagged` with seed 2) and,
+/// when `fill`, filled: each cell's one side on the map runs from top to bottom at x = side / 2.
+fn two_zones_of_one_y(chord: bool, side: i32, jagged: bool, fill: bool) -> (World, usize) {
+    let t = tables();
+    let i = PartitionInput {
+        edge_walk_chord: chord,
+        ..input(&t, Water::Normal, true)
+    };
+    let mut log = Log::default();
+    let mut stream = Stream::new(2, &mut log);
+    let mut w = World::new(side);
+    let points = [[side * 3 / 10, side / 2], [side * 7 / 10, side / 2]];
+    let zones = points.map(|p| w.zone(5, 8, p));
+    let mut level = level!(w, stream, i);
+    for (g, [x, y]) in zones.into_iter().zip(points) {
+        assert!(level.tri.insert(Vertex {
+            x,
+            y,
+            data: Some(g)
+        }));
+    }
+    level.tri.finish();
+    for (g, p) in zones.into_iter().zip(points) {
+        let r = level.tri.find(p);
+        level.borders(r, g, jagged);
+    }
+    for (g, p) in zones.into_iter().zip(points).filter(|_| fill) {
+        let r = level.tri.find(p);
+        level.fill(g, r, &[]);
+    }
+    assert_eq!(level.fault, None);
+    drop(level);
+    (w, log.draws.len())
+}
+
+// covers: RMG-ZON-012
+/// RMG-QUIRK-33: a cell that leaves the map on one edge and re-enters on the opposite one at the
+/// same x. With `quirk.rmg.edge_walk_chord` the walk draws straight across the map at once (over
+/// the cell's own side); without it the walk goes round the map's corners.
+#[test]
+fn the_edge_walk_crosses_the_map_at_a_shared_x_by_the_flag() {
+    // Straight sides: zone 0's cell, the map's left half, leaves at (5, 9) and re-enters at
+    // (5, 0).
+    let (on, _) = two_zones_of_one_y(true, 10, false, false);
+    let (off, _) = two_zones_of_one_y(false, 10, false, false);
+    assert_eq!(on.out.polygons[0], [[5, 0], [5, 9]]);
+    assert_eq!(off.out.polygons[0], [[5, 0], [5, 9], [0, 9], [0, 0]]);
+    assert_eq!(on.out.polygons[1], [[5, 9], [5, 0]]);
+    assert_eq!(off.out.polygons[1], [[5, 9], [5, 0], [9, 0], [9, 9]]);
+    // The map's left edge: no border with the chord; zone 0's walk without it.
+    for y in 0..10 {
+        assert_eq!(marked(&on.cells, 0, y).0, 0xFF);
+        assert_eq!(marked(&off.cells, 0, y).0, 0);
+    }
+    assert_eq!(marked(&off.cells, 4, 0).0, 0);
+    assert_eq!(marked(&off.cells, 4, 9).0, 0);
+    // Jagged sides, both zones filled: with the chord each zone's straight line (zone 1's last)
+    // lies beside zone 0's jagged side, and the cells between them are reached by no fill.
+    let unfilled = |w: &World| {
+        (0..20)
+            .flat_map(|y| (0..20).map(move |x| (x, y)))
+            .filter(|&(x, y)| marked(&w.cells, x, y).0 == 0xFF)
+            .count()
+    };
+    let (on, on_draws) = two_zones_of_one_y(true, 20, true, true);
+    let (off, off_draws) = two_zones_of_one_y(false, 20, true, true);
+    assert_eq!(on_draws, off_draws);
+    assert!((1..20).all(|y| marked(&on.cells, 10, y).0 == 1));
+    assert_eq!(unfilled(&on), 23);
+    assert_eq!(unfilled(&off), 0);
+}
+
+// covers: RMG-ZON-012
+/// RMG-QUIRK-33's kept shortcut: a cell that leaves the map and re-enters it on the same edge goes
+/// straight along that edge with the flag and without it, on each of the four edges.
+#[test]
+fn the_edge_walk_goes_straight_along_one_edge_either_way() {
+    let t = tables();
+    // The zones' points, zone 0's polygon, and where its cell leaves the map and re-enters it.
+    for (points, polygon, [b, c]) in [
+        (
+            [[1, 5], [4, 2], [4, 8]],
+            [[0, 1], [4, 5], [0, 9]],
+            [[0, 9], [0, 1]],
+        ),
+        (
+            [[8, 5], [5, 2], [5, 8]],
+            [[5, 5], [9, 1], [9, 9]],
+            [[9, 1], [9, 9]],
+        ),
+        (
+            [[5, 1], [2, 4], [8, 4]],
+            [[5, 4], [1, 0], [9, 0]],
+            [[1, 0], [9, 0]],
+        ),
+        (
+            [[5, 8], [2, 5], [8, 5]],
+            [[5, 5], [9, 9], [1, 9]],
+            [[9, 9], [1, 9]],
+        ),
+    ] {
+        let cells = [true, false].map(|chord| {
+            let i = PartitionInput {
+                edge_walk_chord: chord,
+                ..input(&t, Water::Normal, true)
+            };
+            let mut log = Log::default();
+            let mut stream = Stream::new(1, &mut log);
+            let mut w = World::new(10);
+            let zones = points.map(|p| w.zone(5, 5, p));
+            let mut level = level!(w, stream, i);
+            for (g, [x, y]) in zones.into_iter().zip(points) {
+                assert!(level.tri.insert(Vertex {
+                    x,
+                    y,
+                    data: Some(g)
+                }));
+            }
+            level.tri.finish();
+            let r = level.tri.find(points[0]);
+            level.borders(r, zones[0], false);
+            assert_eq!(level.fault, None);
+            assert_eq!(level.out.polygons[0], polygon, "{points:?} {chord}");
+            // The edge between the exit and the re-entry is drawn, nothing beyond it.
+            let along = (0..10).map(|k| if b[0] == c[0] { [b[0], k] } else { [k, b[1]] });
+            for [x, y] in along {
+                let between = (b[0].min(c[0])..=b[0].max(c[0])).contains(&x)
+                    && (b[1].min(c[1])..=b[1].max(c[1])).contains(&y);
+                assert_eq!(
+                    marked(level.cells, x, y).0 == 0,
+                    between,
+                    "{points:?} {x} {y}"
+                );
+            }
+            level.cells.clone()
+        });
+        assert!(cells[0] == cells[1]);
     }
 }

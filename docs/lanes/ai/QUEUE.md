@@ -23,10 +23,9 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
 - **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
   increment 4, the record `E31-log.md` T4), in order, about one session each:
-  - **T4a** — the yes or no and the picks (the fight answer, the joins, the gold or experience,
-    the Schools, the Arena; the game's computer branches of the other dialogs), and the inbox's
-    visit-here loop below (likely the declined dialogs: check it here). **Next.**
-  - **T4b** — the visits' purchases, the exchanges, the level-up; ADV-STUB-8 `cross-lane`.
+  - **T4b** — the visits' purchases, the exchanges, the level-up; ADV-STUB-8 `cross-lane`; the
+    inbox's visit-here loop below with the meeting (`ai_meeting`). **Next.** (T4a done
+    2026-12-03: the yes or no and the picks, `E31-log.md` T4a.)
   - **T4c** — the fights: ADV-STUB-9 `cross-lane` (the retreat facts, the leave question), the
     attacker's split.
   - **T4d1** — AI-QUIRK-1 registered (a `shared/` pull request for the registry and the
@@ -88,6 +87,12 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
   path starts with a visit of the object the hero stands on. Not seen before T3e only because the
   visits change the games' course. Check the object at the tile and whether the original loops
   as well.
+  **Found at E31 T4a:** (55, 7) is a Subterranean Gate whose exit holds blue's other hero: each
+  `Revisit` opens a meeting of the two, which the default answer closes with no exchange, so the
+  own hero's meeting value stays and the planning picks it again (one point a visit). The
+  original's `ai_meeting` 0x525DC0 exchanges there (T4b): check the loop ends with it, also on
+  `Dead and Buried.h3m` at difficulty 4, seed 5 (day 18, red's heroes 11 and 4 on the two ends of
+  a gate: 3 052 commands in the turn since T4a's answers changed that game's course).
 - 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
@@ -195,7 +200,7 @@ reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
   `python/records/bots-report-v1.json` and `bots-neutral-v1.json` were regenerated in that pull
   request; your bench `benches/ai/batch-system-neutral-v1.toml` (its defender the fair actor) is
   yours to re-baseline, and a later ceiling or ladder run meets the new version.
-- 2026-12-03 (the rmg lane, E14 T7c3, `shared/e14-t7c3`, `cross-lane` with the user's consent, E14 decision 34; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x9a8d4332e8ea5ca9` to `0x69e0e2d235178fc9` (`quirk.rmg.witch_hut_mask` registered, position 77; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T6d2). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
+- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14 decisions 36 and 37; **in your paths, for your review; no rule of yours changed**): `faithful`'s core hash moved from `0x69e0e2d235178fc9` to `0x6b2b44bcc8ee8b09` (`quirk.rmg.format_content` and `quirk.rmg.edge_walk_chord` registered, positions 78 and 79; `strict-fixed`'s `0x0bd901a144728cc7` unchanged; supersedes the note of E14 T7c3). The two bot reports were regenerated: only their `core` line moved. A branch of yours regenerating them before this merges needs the new hash.
 - 2026-11-27 (the adventure lane, E10 T1b, `adventure/e10-t1b`; **for your planning; the env's
   change comes `cross-lane` at E10 T6**): E10 increment 1 (the teams and the game's end) is
   designed (`docs/epics/E10-design.md` §12, §14, §16). The env's step will report the game's

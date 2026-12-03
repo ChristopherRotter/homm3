@@ -32,17 +32,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** `ai/e31-t4` (T4, the refinement; docs only); see the newest session.
-  Merged in increment 3: #1358 (T3g), #1352, #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326 (T3c),
-  #1312 (T3b), #1305 (T3a), #1287 (T3), #1283; the earlier ones in `E31-log.md`.
+- **Open pull requests:** #1369 `ai/e31-t4a` (T4a); see the newest session. Merged in increment 4:
+  #1361 (T4); in increment 3: #1358 (T3g), #1352, #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326
+  (T3c), #1312 (T3b), #1305 (T3a), #1287 (T3), #1283; the earlier ones in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v24 (E09 T59a), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 8 (E31 T3g: a
-  level-up inside an errand) and memory encoding v12 (`MEMORY_ENCODING_VERSION`, E31 T3f)
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 9 (E31 T4a: the
+  visits' answers) and memory encoding v12 (`MEMORY_ENCODING_VERSION`, E31 T3f)
   (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q53, AI-QUIRK-6 (AI-QUIRK-1 reserved for
   the slips), AI-STUB-38 (-27 the battle lane's #1292);
   CPU-SIM-013, CPU-STA-009, CPU-SPL-008, CPU-SKL-004, CPU-ART-014, CPU-ARM-010, CPU-TWN-024,
-  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006; the survey's
+  CPU-OBJ-013, CPU-PTH-008, CPU-PLN-009, CPU-WLK-012, CPU-TRN-007, CPU-TRD-006, CPU-ANS-006; the survey's
   §5.5 #86.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
@@ -68,7 +68,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   equipped value and the Artifact Merchants; trace T-C equal on days 1 to 7, T-A again with the
   Grail's slip ported; the property tests over the towns; AI-Q49 not reproduced. **Increment 4
   refined 2026-12-03** (AI-Q52; the answers and the fights, every slip of AI-QUIRK-1, trace T-A to
-  day 7: T4a to T4e in the epic file and `QUEUE.md`). **Next: T4a.**
+  day 7: T4a to T4e in the epic file and `QUEUE.md`). T4a done (the yes or no and the picks).
+  **Next: T4b.**
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -78,12 +79,14 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
-### 2026-12-03 — E31 T4: increment 4's refinement
+### 2026-12-03 — E31 T4 and T4a: increment 4's refinement, the yes or no and the picks
 
 - A cloud clone; the PC's Wine set staged at the start (58 files, all equal) for the tasks after
-  it. Measured about 2.5 KB of code (920 instructions); the engine's dialogs all answered by
-  `default_answer` today. The user (AI-Q52): five tasks, every slip in this increment (three slip
-  tasks by area), ADV-STUB-8 and -9 the ai lane's `cross-lane`, the trace's guards one-sided.
+  it; the setup's apt hung on llvm-20 and was stopped (the toolchain's llvm-tools serve), no
+  baseline (CI green on `master`). T4: about 2.5 KB of code; the user (AI-Q52): five tasks,
+  every slip in this increment, ADV-STUB-8 and -9 `cross-lane`, the trace's guards one-sided
+  (#1361, merged). T4a whole at the user's choice over a split; the visit-here loop traced to a
+  meeting through a gate (T4b's).
 
 ### 2026-12-03 — E31 T3g: trace T-C, the property tests over the towns
 

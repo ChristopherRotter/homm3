@@ -233,6 +233,101 @@ fn the_visits_read_from_the_live_parts_table() {
 }
 
 #[test]
+fn the_scopes_read_from_the_live_parts_table() {
+    // E24 M5 T10d: one per object, kind 0 to 3, a once-mark's number a byte; left out, none.
+    let visits = "visits = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]";
+    let read = |scopes: &str| {
+        let text = visit_facts(&format!("{visits}\n{scopes}"));
+        Facts::read(&toml::from_str(&text).unwrap(), 5, 0, 8, 1)
+    };
+    let f = read("scopes = [[0, 9], [1, 0], [2, 3], [3, 700], [1, 0]]").unwrap();
+    assert_eq!(
+        f.scopes,
+        [
+            Scope::None,
+            Scope::Object,
+            Scope::Once(3),
+            Scope::Timed(700),
+            Scope::Object
+        ]
+    );
+    assert!(read("").unwrap().scopes.is_empty());
+    for wrong in [
+        "scopes = [[1, 0]]",
+        "scopes = [[4, 0], [1, 0], [2, 3], [3, 7], [1, 0]]",
+        "scopes = [[1, 0], [1, 0], [2, 300], [3, 7], [1, 0]]",
+    ] {
+        assert!(read(wrong).is_none(), "{wrong}");
+    }
+}
+
+#[test]
+fn a_visit_in_the_view_marks_what_shares_its_mark() {
+    // E24 M5 T10d (`MCL-STUB-23` narrowed; the user's second hand test: a Marletto Tower still
+    // "Not visited" after its visit): the Swan Pond and the Wagon here share a once-mark, the
+    // Hill Fort shows none, the Water Wheel none until visited, the Arena a timed type's.
+    let facts = "visits = [[0, 0], [1, -1], [0, 0], [0, -1], [0, 0]]\n\
+                 scopes = [[2, 3], [0, 0], [2, 3], [1, 0], [3, 7]]";
+    let mut h = (*visits_fixture(facts)).clone();
+    let marked = |h: &Hover| {
+        h.facts()
+            .visits
+            .iter()
+            .map(|v| v.visited)
+            .collect::<Vec<_>>()
+    };
+    let visited = Marks {
+        visited: true,
+        known: false,
+    };
+    h.mark(0, visited);
+    assert_eq!(
+        marked(&h),
+        [Some(true), None, Some(true), None, Some(false)]
+    );
+    // No mark shown: none; the object's own where none showed yet.
+    h.mark(1, visited);
+    h.mark(3, visited);
+    assert_eq!(
+        marked(&h),
+        [Some(true), None, Some(true), Some(true), Some(false)]
+    );
+    // A kind learnt alone: each object of its class and subclass known, nothing marked.
+    h.mark(
+        4,
+        Marks {
+            visited: false,
+            known: true,
+        },
+    );
+    let known: Vec<bool> = h.facts().visits.iter().map(|v| v.known).collect();
+    assert_eq!(known, [false, true, false, false, true]);
+    assert_eq!(marked(&h)[4], Some(false));
+    h.mark(4, visited);
+    assert_eq!(marked(&h)[4], Some(true));
+    assert_eq!(
+        h.hint(at(6, 6), false, None),
+        Hint::Visits {
+            class: 4,
+            bonus: None,
+            visited: Some(true)
+        }
+    );
+    // Past the map's objects: nothing.
+    let before = h.facts().clone();
+    h.mark(9, visited);
+    assert_eq!(h.facts(), &before);
+    // A recording's live part (no scopes): the object alone, where its hint shows a mark.
+    let mut h = (*visits_fixture("visits = [[0, 0], [1, -1], [0, 0], [0, -1], [0, 0]]")).clone();
+    h.mark(0, visited);
+    h.mark(3, visited);
+    assert_eq!(
+        marked(&h),
+        [Some(true), None, Some(false), None, Some(false)]
+    );
+}
+
+#[test]
 fn the_hint_of_a_visited_object() {
     let h = visits_fixture("visits = [[1, 1], [1, -1], [0, 0], [0, -1], [1, -1]]");
     let hint = |x, y| h.hint(at(x, y), false, None);

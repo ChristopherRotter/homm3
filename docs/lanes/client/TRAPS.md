@@ -400,7 +400,16 @@ run folder), where its next opening lists it again; a replay by hand or a window
 `--games` writes into the working directory's `games`. The load mode's kept save is a visit's
 (its prototype keeps `NEWGAME`: the making's select does not count), and Save in play starts from
 it. A recipe that opens the scenario screen again in play gives each opening's background draw
-(`scn-save`: `[0, 0, 1]`), else every later opening differs whole at the screen's edges. **A keyboard layout
+(`scn-save`: `[0, 0, 1]`), else every later opening differs whole at the screen's edges. **The end
+facts** (E27 M5 T6a): an end recipe's pokes stop the replay unless an `over:lost:<x>,<y>` step
+follows its last box's OK (the OK's middle in the original's box shot: the probes' `ok` corner +
+(33, 16)); play's steps from the first poke to it are passed over, so their shots are not drawn
+(the boxes are the map client's), and the map play fades differs by the engine's draws and the
+hint bar: split the clip at the lost screen's first frame (`clip:fade:110:10`, masked, `unmask`).
+**The lost screen's sleep on the harness** (E27 M5 T6a): its 1.5 s of `Sleep` let the harness take
+the game for idle and move the clock a step while Wine has not drawn the end fade's black: at
+10 ms steps the black and the clip's first wait come at 1 010, not 1 000 (every run); at 5 ms
+steps at 1 005 in three runs of four, 1 000 in one. Keep the lost recipes at 10 ms. **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file
@@ -484,6 +493,10 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   (`start-bink` and `start-bink-sound` 53 and 55 minutes each); a runner that writes each recipe's
   line as it ends resumes after a VM restart.
 - **Sandbox routines as a skill:** GitHub (pull requests and CI by REST), waiting for long jobs, worktrees for concurrent fixers, VM restarts: the skill `homm3-sandbox-session`.
+- **A replay test's stack** (E27 M5 T6a): a debug `Replay` is 45 KB and each temporary takes its own
+  slot, so a test function holding many (`begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay`:
+  1.3 MB) nears the test thread's 2 MiB stack; new assertions over a played replay go into a test
+  of their own (a helper returning the replay keeps its frame apart: `at_play`), never appended.
 - **The sound tests** (E17 M7 T4): the battle client's tests open SDL's dummy audio driver
   (`h3_sdl::Audio::open_driver`) through `audio::tests::dummy`, which holds one lock for the
   test: a new sound test takes it, or two devices race. `window::tests::NO_FRAMES` (a test's

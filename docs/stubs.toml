@@ -276,8 +276,8 @@ epic   = "E16"
 # MCL-STUB-23, a comment for the same reason; its marker `// stub: MCL-STUB-23` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-23"
-# where  = "clients/crates/h3-map-view/src/hover.rs::Hover::visits"
-# reason = "The mouse-over's visited marks stay the view's start's for every find (E24 M5 T8, F3, R3-5, design section 5.40): a Temple, a Star Axis or a Mercenary Camp visited in the view still hints 'not visited' until the next view (the panels follow the engine at once since T8). Lifted with a mark set from the record's `ObjectMarked`/`OnceMarkChanged` as the find's box closes (`Hover::mark`, M)"
+# where  = "clients/crates/h3-map-view/src/hover.rs::Hover::mark"
+# reason = "The mouse-over's visited marks follow a find's visit in the view since E24 M5 T10d (`Hover::mark`, the `[hover]` table's scopes), but a once-mark a battle in the view drops (`OnceMarkChanged` held false at its end) stays marked, an asked object's mark (the Arena's, a School's: its answer sets it) is not followed, nor a Keymaster's Tent's key (scope none): until the next view. Lifted with the battle's end's dropped marks and the key's scope (M)"
 # epic   = "E24"
 
 # MCL-STUB-24, a comment for the same reason; its marker `// stub: MCL-STUB-24` is in the code.
@@ -377,7 +377,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a): an open decision of the computer's, in its turn or not, is answered by h3_game::default_answer (the system actor's default: an offer declined, a dialog closed, a level-up's original choice with the setup's values, ADV-STUB-8), not by the computer's own answers (survey sections 3.4 and 3.5: the visits' dialogs, the joins and the pursued monster, the Seer, the markets, ai_level_up_choice 0x52BBD0): increment 4 (the answers and the fights)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a): an open decision of the computer's that its answers (CPU-ANS-001 to -005: the offers' yes or no, the chest, the Arena, the Schools) do not take, in its turn or not, is answered by h3_game::default_answer (the system actor's default: a dwelling's or a camp's hire offer declined, a dialog closed, a level-up's original choice with the setup's values, ADV-STUB-8), not by the computer's own (survey sections 3.4 and 3.5: ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10, the War Machine Factory, the Hill Fort, the Black Market, ai_garrison_visit 0x524370, ai_meeting 0x525DC0, ai_level_up_choice 0x52BBD0): E31 T4b"
 epic   = "E31"
 
 [[stub]]

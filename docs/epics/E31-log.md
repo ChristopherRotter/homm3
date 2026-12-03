@@ -1719,3 +1719,40 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   increment: T4a to T4c, T4d1 to T4d3, T4e (the epic file's table). ADV-STUB-8 and ADV-STUB-9 the
   ai lane's `cross-lane` (the adventure lane told in its inbox); trace T-A's guards one-sided, so
   that the original's quick battle (§3.6 row 1, undecided) and the engine's fought battle agree.
+
+## T4a — the yes or no and the picks (2026-12-03, increment 4)
+
+- **Whole** (the user over a proposed split of the read answers from the five unread dialogs).
+  Read first, `Heroes3.exe`: the fight answer's call sites (the visit's tile: `ai_hero_step`
+  0x42FC50 hands `hero_visit_here` 0x4ACCA0 the step's tile, 0x42FE6D; `visit_object`'s switch
+  reads the class from that tile, so a hero on an entrance is valued with the object under it),
+  `ai_gold_or_experience` 0x527FE0 and its three callers (the chest 0x4A64E9, the Tree 0x4A687E
+  and 0x4A693B), `ai_gold_offer_answer` 0x527F60 with `monster_join_for_gold` 0x4A72C8,
+  `ai_magic_school_choice` 0x527CD0, the Arena's branch (0x49E884: the lower of the base Attack and
+  Defense bytes, signed, held to 0 to 99, Attack on a tie), the School of War's (0x4A7B90), and
+  `visit_object`'s cases for the Cartographer (13: a computer returns at once), the border guard
+  (9: passed without the question), the Shipyard (87: the owner only), the Tree (102), the
+  Warrior's Tomb (108: searched unless its team visited or the backpack is full) and the Altar (2:
+  nothing). The survey's §3.4 has a paragraph on these branches.
+- **Built** (`computer/answer.rs`, CPU-ANS-001 to -005): `choose` asks `answer::answer` after the
+  join without room for an open offer or choice, with the memory's turn of the day; the visited
+  tile found from the offer's type and anchor (the hero's tile, else the eight around it);
+  `objects::visit_answer` (the value beneath a hero on the tile), `objects::gold_or_experience`,
+  `objects::gold_offer`; a hire offer left to the default (T4b). `POLICY_VERSION` 9; AI-STUB-6
+  narrowed to T4b's dialogs; the memory's `record_of`. Tests `answer/tests.rs` (six), coverage of
+  the touched files at 100 % from `h3-game`'s own tests (776 passed).
+- **The visit-here loop** (the inbox, T3e's sweep: `Buried Treasure.h3m`, difficulty 3, seed 4,
+  1 027 commands in a turn): not the declined offers (unchanged with the answers) but a meeting:
+  blue's hero 6 stands on a Subterranean Gate whose exit holds its hero 1; each `Revisit` opens
+  their meeting, the default closes it with no exchange, the own hero's value stays and the
+  planning picks it again, one point a visit. T4b's `ai_meeting` 0x525DC0 exchanges there.
+- **The workload** `computer-turns-towns-36`: 25 185 970 793 Ir (−0.69 % on the baseline): its
+  games are `master`'s (9 125 commands, 1 406 answers; the town map holds none of the answers'
+  objects); not re-baselined.
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
+  maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 223 905 commands (T3g's 1 192 515), 192 342 answers, 166 334 battle commands
+  (151 543), no refusal, stall or turn past its bound; the longest turn 3 052 commands (T3e's
+  1 027): `Dead and Buried.h3m` at difficulty 4 (seed 5) on day 18, red's hero 11 on a
+  Subterranean Gate whose exit holds its hero 4, the same meeting loop (the game reaches it now
+  that the answers change its course: 35 167 commands for `master`'s 3 175); T4b's.

@@ -7,7 +7,9 @@
 # towns' count +0x3E; design §5.1), the date u16[3] (day, week, month) at 0x1F63E, the victory
 # condition's met flag and colour at 0x1F89C + 0x48 (0x1F8E4), the loss's at 0x1F8E8 + 0x22
 # (0x1F90A). Arrogance's players: Red (the human), Blue, Purple and Teal (colours 0, 1, 5, 6), the
-# standard victory and loss. A map's first message waits for `map_frame` (the minimap's frame:
+# standard victory and loss. The viewer's end facts (E27 M5 T6a): `over:lost:<x>,<y>` after the last
+# box's OK (the harness passes it over): the viewer's play passes over the pokes and the boxes (the
+# map client's) and ends there, lost, the pointer where that OK's press left the original's. A map's first message waits for `map_frame` (the minimap's frame:
 # a message wider than the panel hides `adventure`'s probes). The won screen's entry: its OK at
 # (400, 353). Clips at 10 ms steps. A map's load is given real time to end before the clock
 # moves on (`settle` before Begin, `wait` once the restart's load began).
@@ -69,24 +71,34 @@ steps = [
 
 [[recipe]]
 id = "end-lost-week"
-what = "§5.1, §5.4: Red's week without a town over (GENRLTXT 8), no human left: the lost screen (LoseGame.smk) to its end, the main menu"
+what = "§5.1, §5.4: Red's week without a town over (GENRLTXT 8), no human left: play's end fade, the lost screen (LoseGame.smk) to its end, the main menu (E27 M5 T6a: the fade's map masked as opt-first's, the hero list's bars and the hint bar too: the engine's draws, the starting bonus, play's hint for the map under the pointer where the original's mouse moved over the box)"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
-  "poke:game+0x20B0D:0000", "key:e", "shot:red-8", "press:ok",
-  "clip-until:lost:main_menu:10:40000", "shot:menu",
+  "poke:game+0x20B0D:0000", "key:e", "shot:red-8", "press:ok", "over:lost:400,382",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:248,559,358,572",
+  "clip:fade:110:10", "unmask", "clip-until:lost:main_menu:10:40000", "shot:menu",
 ]
 
 [[recipe]]
 id = "end-lost-skip"
-what = "§5.1, §5.4: Red eliminated (GENRLTXT 96); the lost screen ended by a key (its 1.5 s of waits are slept in real time: passed before the first input)"
+what = "§5.1, §5.4: Red eliminated (GENRLTXT 96); play's end fade, the lost screen ended by a key (its 1.5 s of waits are slept in real time: passed before the first input; E27 M5 T6a: the fade masked as end-lost-week's)"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
   "poke:game+0x20AD1:00", "poke:game+0x20B0E:00", "key:e", "shot:red-96", "press:ok",
-  "clip:lost:1000:10", "key:space", "clip-until:skipped:main_menu:10:5000", "shot:menu",
+  "over:lost:400,350",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:610,212,672,244", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "mask:248,559,358,572",
+  "clip:fade:110:10", "unmask", "clip:lost:890:10", "key:space",
+  "clip-until:skipped:main_menu:10:5000", "shot:menu",
 ]
 
 # The victory conditions' texts (design §5.2): per code a shipped map with it, its met flag set

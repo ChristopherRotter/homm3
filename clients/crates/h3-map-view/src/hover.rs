@@ -115,6 +115,9 @@ pub struct Facts {
     /// Per map object, what the viewer knows of it (E24 M3 T6a2a, design §4.11): none known for
     /// a live part written before.
     pub visits: Vec<Visit>,
+    /// Per map object, the objects its mark is shared with (E24 M5 T10d, `MCL-STUB-23` narrowed:
+    /// [`Hover::mark`]); empty for a live part that writes none (a recording's, never marked).
+    pub scopes: Vec<Scope>,
     /// The selected hero's level plus twice its Diplomacy's level (E24 M5 T9c1, design §5.43:
     /// the Library of Enlightenment's test, `visit_library_of_enlightenment` 0x4A32D7, the
     /// hero's u16 +0x55 and +0xCD); none without a hero selected or in a live part written
@@ -138,6 +141,33 @@ pub struct Visit {
     pub visited: Option<bool>,
 }
 
+/// The objects a map object's visit mark is shared with (E24 M5 T10d, `MCL-STUB-23` narrowed): what
+/// the engine keeps the mark by (`crate::engine`'s hover table, its `marked`), so that a visit in
+/// the view marks each object whose hint it changes ([`Hover::mark`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// No mark the hint shows (or one this does not follow: a Keymaster's Tent's key).
+    None,
+    /// The object's own: a once-per-hero object's, a team's mark of a weekly object.
+    Object,
+    /// A once-mark of that number until the hero's next battle, shared by every kind holding it
+    /// (the bonus visitables', the Fountain of Fortune's, the Sirens').
+    Once(u8),
+    /// A day's or a week's mark of that object type (a Magic Well's, the Stables').
+    Timed(u16),
+}
+
+/// What a visit in the view tells the mouse-over (E24 M5 T10d, `MCL-STUB-23` narrowed: from its
+/// events, `crate::engine::visits`), as its boxes close ([`Hover::mark`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Marks {
+    /// Its mark set: the visit gave, or an event says so (`ObjectMarked`, a once-mark or a timed
+    /// mark gained); not a visit that gave nothing.
+    pub visited: bool,
+    /// Its kind learnt (`KindKnown`): every object of its class and subclass shows its bonus.
+    pub known: bool,
+}
+
 /// The live part's `[hover]` table as it is written.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -154,6 +184,8 @@ struct Written {
     day_points: i32,
     #[serde(default)]
     visits: Vec<(u8, i8)>,
+    #[serde(default)]
+    scopes: Vec<(u8, u16)>,
     #[serde(default)]
     standing: Option<i32>,
     #[serde(flatten)]
@@ -199,7 +231,9 @@ impl Facts {
     /// string per row of every level in turn, `1` guarded), `reach` (`[[x, y, cost], ...]`
     /// of the selected hero's level) with `day_points` and `visits` (`[[known, mark], ...]`, one
     /// per object: known 0 or 1, the mark -1 none, 0 not visited, 1 visited; left out none
-    /// known), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
+    /// known), since E24 M5 T10d `scopes` ([`Scope`]: `[[kind, key], ...]`, one per object: 0
+    /// no mark, 1 the object's own, 2 the once-mark `key`'s, 3 the type `key`'s timed mark; left
+    /// out, none), since E24 M5 T9c1 `standing` (left out, none), since T6a2b the contents' lists ([`contents::Written`]; left out, none). None when
     /// a part is missing or wrong.
     #[must_use]
     pub fn read(
@@ -214,6 +248,7 @@ impl Facts {
         let fits = w.words.len() == objects
             && w.armed.len() == objects
             && (w.visits.is_empty() || w.visits.len() == objects)
+            && (w.scopes.is_empty() || w.scopes.len() == objects)
             && w.hero_ids.len() == heroes
             && w.guarded.len() == size.saturating_mul(levels)
             && w.guarded.iter().all(|r| r.len() == size);
@@ -279,6 +314,17 @@ impl Facts {
                             m => Some(flag(u8::try_from(m).ok()?)?),
                         },
                     })
+                })
+                .collect::<Option<_>>()?,
+            scopes: w
+                .scopes
+                .into_iter()
+                .map(|(kind, key)| match kind {
+                    0 => Some(Scope::None),
+                    1 => Some(Scope::Object),
+                    2 => u8::try_from(key).ok().map(Scope::Once),
+                    3 => Some(Scope::Timed(key)),
+                    _ => None,
                 })
                 .collect::<Option<_>>()?,
             standing: w.standing,
@@ -817,6 +863,41 @@ impl Hover {
         }
     }
 
+    /// Object `object` visited in the view as `marks` tells (E24 M5 T10d, `MCL-STUB-23` narrowed: a
+    /// find's visit, as its boxes close): marked, each object sharing its mark ([`Scope`]) with
+    /// it; its kind known, each object of its class and subclass with it. An object whose hint
+    /// shows no mark gets none; without the scopes (a recording's live part) the object alone,
+    /// where its hint shows a mark.
+    // stub: MCL-STUB-23 (a once-mark a battle in the view drops stays marked; an asked object's
+    // mark and a Keymaster's Tent's key not followed: until the next view)
+    pub fn mark(&mut self, object: usize, marks: Marks) {
+        let kinds: BTreeMap<usize, (u32, u32)> = if marks.known {
+            self.tiles
+                .iter()
+                .filter_map(|t| Some((t.object?, (t.class, t.subclass))))
+                .collect()
+        } else {
+            BTreeMap::new()
+        };
+        let kind = kinds.get(&object);
+        let scopes = &self.facts.scopes;
+        let scope = scopes.get(object).copied();
+        for (i, visit) in self.facts.visits.iter_mut().enumerate() {
+            let shares = match scope {
+                Some(Scope::None) => false,
+                Some(Scope::Object) => i == object,
+                Some(shared) => scopes.get(i) == Some(&shared),
+                None => i == object && visit.visited.is_some(),
+            };
+            if marks.visited && shares {
+                visit.visited = Some(true);
+            }
+            if kind.is_some() && kinds.get(&i) == kind {
+                visit.known = true;
+            }
+        }
+    }
+
     /// Object `object`'s owner's colour as the view knows it now (E24 M5 T8, F3, R3-3: the live
     /// part's, a flag raised in the view since; a mine's too, whose owner the cursor does not read
     /// by its tile, [`Tile::owner`]); none unowned or past the map's objects.
@@ -1110,7 +1191,6 @@ impl Hover {
 
     /// The hint of an entrance of a class of [`VISITS`] (design §4.11): its name, the bonus the
     /// viewer knows and the mark ([`Facts::visits`] of its object); its name alone with neither.
-    // stub: MCL-STUB-23 (the marks the view's start's: a find visited since not marked)
     fn visits(&self, class: u32, tile: &Tile) -> Hint {
         let visit = tile
             .object

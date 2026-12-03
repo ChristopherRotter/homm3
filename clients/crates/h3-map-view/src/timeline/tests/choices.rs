@@ -154,6 +154,7 @@ fn choice(id: &str) -> Found {
         Style::ChooseCancel
     };
     Found {
+        marked: None,
         at: ENTRANCE,
         first: Vec::new(),
         again: None,

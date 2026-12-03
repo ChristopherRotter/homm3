@@ -1432,7 +1432,8 @@ fn keyed_boxes(kept: &[[i32; 2]]) -> World {
 /// cell no flood enters, not passable): none and nothing drawn; 0 (kept free, joined at 0): at
 /// the first of (x, y + 1), (x + 1, y), (x − 1, y), (x + 1, y + 1), (x − 1, y + 1) of its zone and
 /// kept free ((2, 1) is zone 1's), else at (x, y + 1); above 0: at its cell back. Placed, colour
-/// 0, its tent in zone 1, the five cells marked whatever they hold, the guard's own among them.
+/// 0, its tent in zone 1, the five cells marked: as read whatever they hold, the guard's own among
+/// them; with RMG-QUIRK-27 fixed only those holding no object (E14 T7e).
 /// Off the map the five are faults; a zone generator without an empty cell before any had one
 /// in the joining again too (and the floods reset then: none).
 #[test]
@@ -1452,11 +1453,24 @@ fn a_monoliths_border_guard_stands_by_its_cost() {
     assert_ne!(world.cells.get(2, 5, 0).unwrap().tile_data & KEPT, 0);
     let (world, placed, draws, guards) = guard_at(&[[0, 1], [1, 1]], [1, 1]);
     assert_eq!((placed, draws, guards), (true, 1, vec![[0, 1, 0]]));
+    // RMG-QUIRK-27 fixed (the colour set, E14 T7e): the marks skip the guard's own cell.
+    assert_eq!(
+        pending_colours(&world.cells, 0)[..3],
+        ["......", "..0...", "000..."]
+    );
+    assert_eq!(world.objects.keymaster(), Some(1));
+    // As read (the flag on, its stack word a colour: never measured), whatever they hold.
+    let mut world = keyed_boxes(&[[0, 1], [1, 1]]);
+    world.unset = true;
+    let (placed, _) = world.run(0, |c| {
+        c.input.objects.keymaster_unmarked(0);
+        c.monolith_border_guard([1, 1, 0], 1)
+    });
+    assert!(placed);
     assert_eq!(
         pending_colours(&world.cells, 0)[..3],
         ["......", "0.0...", "000..."]
     );
-    assert_eq!(world.objects.keymaster(), Some(1));
     let (_, placed, draws, guards) = guard_at(&[[1, 1]], [1, 1]);
     assert_eq!((placed, draws, guards), (true, 1, vec![[1, 2, 0]]));
     let (world, placed, draws, guards) = guard_at(&[[0, 0]], [1, 1]);
@@ -1480,7 +1494,7 @@ fn a_monoliths_border_guard_stands_by_its_cost() {
 // covers: RMG-CON-017, RMG-CON-019
 /// Flagged two-way monoliths (drawn from seed 0): zone 0's at (2, 2), the zones joined again,
 /// its Border Guard of colour 0 at its cell back (2, 3), the tent in zone 1, the five cells
-/// around it marked; RMG-QUIRK-7 on, zone 1's at (4, 4), the joining again carving through that
+/// around it holding no object marked (RMG-QUIRK-27 fixed, E14 T7e: not the guard's own); RMG-QUIRK-7 on, zone 1's at (4, 4), the joining again carving through that
 /// ring places its pending guard on (1, 3) (a prototype of colour 0 drawn, 0x546154), then
 /// colour 1's at (5, 4) with its tent in zone 0; no monster. Off, zone 1's is not tried. With
 /// RMG-QUIRK-27 on, the joining runs but no guard stands: the monsters do.
@@ -1557,8 +1571,8 @@ fn monoliths_border_guards_join_the_zones_again_first() {
         assert_eq!(world.objects.keymaster(), colour);
         let rings = match (unset, both) {
             (true, _) => ["......"; 4],
-            (false, true) => [".0.0..", "..00..", "...1.1", "...111"],
-            (false, false) => [".0.0..", ".000..", "......", "......"],
+            (false, true) => [".0.0..", "...0..", "...1..", "...111"],
+            (false, false) => [".0.0..", ".0.0..", "......", "......"],
         };
         assert_eq!(pending_colours(&world.cells, 0)[2..], rings);
         assert_eq!(world.objects.take_fault(), None);

@@ -18,8 +18,8 @@ use super::super::fight::{self, Fighter, Opponent};
 use super::super::towns::{self, Asked};
 use super::super::turn::{primary_sum_of, towns_of};
 use super::{
-    LOST, SKILLS, backpack_full, learnable_spell, level, low16, mean, movement, resources_value,
-    single, weight,
+    LOST, SKILLS, backpack_full, gold_weight, learnable_spell, level, low16, mean, movement,
+    resources_value, single, weight,
 };
 
 /// An artifact's least value to a player (`ai_artifact_value_to_player` 0x433AA0's floor, which
@@ -315,6 +315,22 @@ pub(super) fn monster(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
     fight_against(asked, &army, pos)
 }
 
+/// [`super::gold_offer`]'s test (`ai_gold_offer_answer` 0x527F60; CPU-ANS-002).
+// rule: CPU-ANS-002
+pub(super) fn gold_offer(
+    asked: Asked<'_, '_>,
+    (creature, count): (h3_content::CreatureTypeId, u32),
+    price: i32,
+    pos: Pos,
+) -> bool {
+    let army = fill_split(creature, count);
+    let value = fight::value_of(asked.hero.rules, &army);
+    let kept = SignedX87::int(value.into())
+        .minus(gold_weight(asked).times(SignedX87::int(price.into())))
+        .ftol();
+    kept > fight_against(asked, &army, pos)
+}
+
 /// `count` of `creature` over the seven slots (`army_fill_split` 0x44AAA0): slot k takes the
 /// rest over 7 − k while any is left.
 pub(super) fn fill_split(creature: h3_content::CreatureTypeId, count: u32) -> Vec<ArmyStack> {
@@ -387,7 +403,7 @@ pub(super) fn prison(asked: Asked<'_, '_>, index: usize) -> i32 {
         .object(index)
         .and_then(|object| object.resolved.prisoner())
         .map_or(&[][..], |(_, army, _)| army);
-    super::gold_weight(asked)
+    gold_weight(asked)
         .times(SignedX87::int(PRISONER.into()))
         .plus(SignedX87::int(
             fight::value_of(asked.hero.rules, army).into(),

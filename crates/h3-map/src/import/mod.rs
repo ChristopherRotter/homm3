@@ -294,7 +294,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         .iter()
         .map(|(_, object, template)| footprint(object, template))
         .collect();
-    town::starts(map, rules, &mut players, &towns)?;
+    town::starts(map, rules, &mut players, &towns, &town_objects)?;
     let town_setups = town::towns(map, rules, &colours, &town_objects)?;
     let town_owners = town::owners(&colours, &town_objects)?;
     let mut heroes = Vec::new();

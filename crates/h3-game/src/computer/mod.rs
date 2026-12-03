@@ -44,6 +44,7 @@
 //!
 //! [`GameCommand`]: crate::GameCommand
 
+mod answer;
 mod armies;
 mod artifacts;
 mod build;
@@ -90,8 +91,11 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// turn on its town's entrance and at a walk's entry into one (the exchange, the recruits, the
 /// dwelling, the guild, the book, the war machines, the University, the opening); v7 (T3f): the
 /// visit's Artifact Merchants (their building, their purchases) and the hero's artifacts arranged
-/// after them; v8 (T3g): a level-up an errand's command opened answered before the errand goes on.
-pub const POLICY_VERSION: u32 = 8;
+/// after them; v8 (T3g): a level-up an errand's command opened answered before the errand goes on;
+/// v9 (T4a): the visits' yes or no and picks (the guarded visits and the pursuit by the fight
+/// answer, the joins, the gold or experience, the Arena and the Schools; the Cartographer and a
+/// Shipyard's boat declined, the border guard passed).
+pub const POLICY_VERSION: u32 = 9;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -100,8 +104,9 @@ pub const POLICY_VERSION: u32 = 8;
 /// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the answer of a
 /// level-up of its own (first, before an errand goes on: since E31 T3g); the next command of the
 /// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
-/// dialog's join without room (CPU-ARM-008, since T3b); an open decision's answer, in its turn or
-/// not ([`default_answer`] until increment 4, `AI-STUB-6`); in its turn the
+/// dialog's join without room (CPU-ARM-008, since T3b); an open offer's or choice's answer
+/// (CPU-ANS-001 to -005, since T4a); another open decision's, in its turn or not
+/// ([`default_answer`] until increment 4's T4b, `AI-STUB-6`); in its turn the
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
 /// `None` outside its turn. One call, one command: the host applies it as the player's and calls
 /// again. Every command is one `apply` accepts (point 3; the property tests assert it); the same
@@ -132,6 +137,9 @@ pub fn choose(
     }
     if state.has_decision(player) {
         if let Some(command) = turn::join(state, rules, player, memory) {
+            return Some(command);
+        }
+        if let Some(command) = answer::answer(state, rules, player, memory) {
             return Some(command);
         }
         // stub: AI-STUB-6

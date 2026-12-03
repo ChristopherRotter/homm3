@@ -6939,3 +6939,31 @@ The user's hand test (`m5-notes.txt` part 1: "Visiting Idol of Fortune did nothi
   status window already redrawn (the original redraws it after the levels, at
   `visit_and_update`); the box's experience under a scenario's level limit (MCL-Q93). Judgement
   Day holds none of the three (its templates), so the window game is as before.
+
+### 5.46 The battle's hidden cursor and the mouse-over's marks (M5 T10b, T10d)
+
+The second hand test's T10b and T10d (cut by the user, 2026-12-03; the log's "M5's second hand
+test").
+
+- **The battle's cursor in play (T10b).** A hosted battle's cursor (`Hosted::cursor_at`) is
+  hidden while a ray, a stats popup or an animation hides it; play's host then sets none
+  (`set_cursor(None)`: SDL's cursor hidden, no hardware cursor held). A hardware cursor is
+  *lost* only where one is wanted and SDL holds none (`h3_sdl::Window::cursor_lost`: the image
+  could not be made again at a new scale); only then is it drawn in the frame. The map after a
+  battle sets its own again (`hw` forgotten, the cursor renewed), as before.
+- **The mouse-over's marks (T10d, `MCL-STUB-23` narrowed).** What the hint's mark is kept by is
+  the engine's (`engine::hover`'s `marked`): the once-per-hero objects' marks per object
+  (`OwnMapHero::marks`), the team's weekly marks per object (`Object::visited`), a kind's
+  once-mark until the next battle shared by every kind of its number (`ObjectKind::Bonus`,
+  `FountainOfFortune`, `Sirens`), the day's or week's mark of a type (`MagicWell`, `Stables`).
+  The `[hover]` table writes it per object (`scopes`, `[kind, key]`: 0 none, 1 the object, 2 the
+  once-mark, 3 the type; none for the classes whose hint shows no mark and for a Keymaster's Tent,
+  its key the colour's). A visit's events tell what changed (`engine::visits::marks`): a find
+  marks unless it gave nothing (`NothingGained`: visited, full, emptied), or where an event marks
+  it (`ObjectMarked`, a once-mark or a timed mark gained; the once-per-hero objects' marks come
+  with no event, their gain tells them); `KindKnown` its kind. Play's find carries them
+  (`Found::marked`) and the timeline gives them to the mouse-over with the find's flag (after its
+  first boxes, or at once without a box): each object of the scope marked, each object of the
+  class and subclass known. A recording's live part writes no scopes and its finds no marks: as
+  before. Not followed until the next view: a once-mark a battle in the view drops, an asked
+  object's mark (its answer sets it), a Keymaster's Tent's key.
