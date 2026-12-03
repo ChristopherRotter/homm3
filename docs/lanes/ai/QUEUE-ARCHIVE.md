@@ -560,6 +560,25 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-03 (E31 T3e's original-data sweep; **yours, before increment 5's whole games**): the
+  walk's visit here loops. On `Buried Treasure.h3m` at difficulty 3, seed 4 (`h3 ai computer
+  --map <it> --games 1 --days 7 --seed 4 --difficulty 3`), blue's hero 6 steps back onto
+  (55, 7) on day 7 and then gives `AdventureCommand::Revisit` about 990 times, one overlay point
+  each, until its points run out (the turn's 1 027 commands, within its bound). T2j's `VISIT_HERE`
+  path (`walk.rs`, `Walk::begin`, `visit_here`): the planning keeps choosing a destination whose
+  path starts with a visit of the object the hero stands on. Not seen before T3e only because the
+  visits change the games' course. Check the object at the tile and whether the original loops
+  as well.
+  **Found at E31 T4a:** (55, 7) is a Subterranean Gate whose exit holds blue's other hero: each
+  `Revisit` opens a meeting of the two, which the default answer closes with no exchange, so the
+  own hero's meeting value stays and the planning picks it again (one point a visit). The
+  original's `ai_meeting` 0x525DC0 exchanges there (T4b): check the loop ends with it, also on
+  `Dead and Buried.h3m` at difficulty 4, seed 5 (day 18, red's heroes 11 and 4 on the two ends of
+  a gate: 3 052 commands in the turn since T4a's answers changed that game's course).
+  **Done at E31 T4b:** the meeting's exchange ends both loops (`Buried Treasure.h3m` at
+  difficulty 3, seed 4: the longest turn 42 commands; `Dead and Buried.h3m` at difficulty 4,
+  seed 5, to day 28: 42).
+
 - 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`; **for your information; the env's games
   move**): a town's buildings a hero visits now give their gains (TWN-ONC-001: the Wall of
   Knowledge, the Order of Fire, Valhalla, the Cage, +1 of a primary skill; the Academy 1 000

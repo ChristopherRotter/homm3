@@ -2,7 +2,9 @@
 //! `ai_army_exchange_apply` 0x42C3B0 as `ai_town_visit_recruit` 0x42BA60 inlines it at a town's
 //! visit ([`Exchange`], CPU-ARM-009): §2.3's exchange value played on the real armies, the hero's
 //! army the plan's, the town's upper bar (`town_garrison_army` 0x5C1460: its garrison hero's army,
-//! else its garrison) the other army. The original writes the armies as the plan goes; the engine
+//! else its garrison) the other army; since E31 T4b also another hero's army at a meeting
+//! (`ai_meeting` 0x525DC0) and a map garrison's at its visit (`ai_garrison_visit` 0x524370),
+//! `super::super::meeting`'s ([`Side`]). The original writes the armies as the plan goes; the engine
 //! takes the human's moves, so each of the plan's steps becomes a short batch ([`Step`]): the
 //! merges and the shed are moves, each transfer a move or a split, after the move that sends a
 //! displaced stack where the plan sends it ([`transfer_steps`]). After each batch the
@@ -22,13 +24,77 @@ use crate::computer::memory::Reader;
 #[cfg(test)]
 mod tests;
 
+/// The other army of an exchange: a town's upper bar, another hero's army (a meeting's), a map
+/// garrison's by its object index (E31 T4b).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::computer) enum Side {
+    /// The town's upper bar.
+    Town(TownId),
+    /// The hero's army.
+    Hero(HeroId),
+    /// The map garrison's army.
+    Garrison(u32),
+}
+
+impl Side {
+    /// The engine's bar of the army.
+    fn bar(self, state: &GameState) -> Bar {
+        match self {
+            Self::Town(town) => upper(state, town),
+            Self::Hero(hero) => Bar::Hero(hero),
+            Self::Garrison(index) => Bar::MapGarrison(index),
+        }
+    }
+
+    /// The army as the game holds it.
+    fn army(self, state: &GameState) -> Army {
+        let adventure = state.adventure();
+        Army::of(match self {
+            Self::Town(town) => adventure.upper_bar(town),
+            Self::Hero(hero) => adventure.hero(hero).map_or(&[][..], |h| &h.army[..]),
+            Self::Garrison(index) => {
+                adventure.garrison_army(usize::try_from(index).unwrap_or(usize::MAX))
+            }
+        })
+    }
+
+    /// The side as the encoding writes it: its tag (u8: 0 a town, 1 a hero, 2 a garrison) and its
+    /// id (a town's and a hero's u16, a garrison's index u32).
+    fn encode(self, out: &mut Vec<u8>) {
+        match self {
+            Self::Town(town) => {
+                out.push(0);
+                out.extend_from_slice(&town.raw().to_le_bytes());
+            }
+            Self::Hero(hero) => {
+                out.push(1);
+                out.extend_from_slice(&hero.raw().to_le_bytes());
+            }
+            Self::Garrison(index) => {
+                out.push(2);
+                out.extend_from_slice(&index.to_le_bytes());
+            }
+        }
+    }
+
+    /// The side [`Self::encode`] wrote.
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(match reader.take()? {
+            [0] => Self::Town(TownId::new(u16::from_le_bytes(reader.take()?))),
+            [1] => Self::Hero(reader.hero()?),
+            [2] => Self::Garrison(u32::from_le_bytes(reader.take()?)),
+            _ => return None,
+        })
+    }
+}
+
 /// The exchange in progress (`ai_army_exchange_apply` 0x42C3B0; CPU-ARM-009): the hero and the
-/// town whose upper bar is the other army, the plan's flags (the Angelic Alliance's +8, the hero's
-/// own morale +0xA, the primary advantage +0x1C) and whether its merges and shed are done.
+/// other army ([`Side`]), the plan's flags (the Angelic Alliance's +8, the hero's own morale +0xA,
+/// the primary advantage +0x1C) and whether its merges and shed are done.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::computer) struct Exchange {
     hero: HeroId,
-    town: TownId,
+    side: Side,
     alliance: bool,
     morale: i16,
     advantage: i16,
@@ -54,11 +120,20 @@ impl Exchange {
     /// advantage's low 16 bits, at least 0 when the plan reads it).
     pub(in crate::computer) const fn new(
         (hero, town): (HeroId, TownId),
+        flags: (bool, i16, i16),
+    ) -> Self {
+        Self::with((hero, Side::Town(town)), flags)
+    }
+
+    /// The exchange of `hero`'s army with the army of `side` (E31 T4b: a meeting's other hero, a
+    /// map garrison), the flags as [`Self::new`]'s.
+    pub(in crate::computer) const fn with(
+        (hero, side): (HeroId, Side),
         (alliance, morale, advantage): (bool, i16, i16),
     ) -> Self {
         Self {
             hero,
-            town,
+            side,
             alliance,
             morale,
             advantage,
@@ -80,10 +155,10 @@ impl Exchange {
             return false;
         };
         let factions = alliance_factions(rules);
-        let up = upper(state, self.town);
+        let up = self.side.bar(state);
         let mut plan = Plan {
             army: Army::of(&hero.army),
-            spare: Some(Army::of(state.adventure().upper_bar(self.town))),
+            spare: Some(self.side.army(state)),
             join: joined(&factions, self.alliance),
             morale: self.morale,
             advantage: self.advantage.max(0),
@@ -116,11 +191,11 @@ impl Exchange {
         })
     }
 
-    /// The exchange as the encoding writes it: the hero and the town (u16 each), the Alliance's
-    /// flag (u8), the morale and the advantage (i16 each), the started flag (u8).
+    /// The exchange as the encoding writes it: the hero (u16), the side ([`Side::encode`]), the
+    /// Alliance's flag (u8), the morale and the advantage (i16 each), the started flag (u8).
     pub(in crate::computer) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
-        out.extend_from_slice(&self.town.raw().to_le_bytes());
+        self.side.encode(out);
         out.push(u8::from(self.alliance));
         out.extend_from_slice(&self.morale.to_le_bytes());
         out.extend_from_slice(&self.advantage.to_le_bytes());
@@ -130,14 +205,14 @@ impl Exchange {
     /// The exchange [`Self::encode`] wrote, if the bytes are one's.
     pub(in crate::computer) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
         let hero = reader.hero()?;
-        let town = TownId::new(u16::from_le_bytes(reader.take()?));
+        let side = Side::decode(reader)?;
         let alliance = reader.flag()?;
         let morale = i16::from_le_bytes(reader.take()?);
         let advantage = i16::from_le_bytes(reader.take()?);
         let started = reader.flag()?;
         Some(Self {
             hero,
-            town,
+            side,
             alliance,
             morale,
             advantage,

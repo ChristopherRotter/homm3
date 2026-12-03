@@ -14,10 +14,12 @@
 //! original's hero a Spell Book that its removal leaves (`hero_equip_artifact` 0x4E2A64, survey
 //! §5.5 #85): the copy is valued without it, and no move gives it.
 //!
-//! Not here: the two heroes' exchange (`ai_heroes_artifact_exchange` 0x433FE0), the town visit's
-//! (`AI-STUB-36`: the human's town screen moves no artifact between its two heroes, an asymmetry,
-//! AI-Q50) and the meeting's (`ai_meeting` 0x525DC0, increment 4); the arrangement after the
-//! other gains (`AI-STUB-37`).
+//! Since E31 T4b the two heroes' exchange at a meeting (`ai_heroes_artifact_exchange` 0x433FE0
+//! from `ai_meeting` 0x525DC0, [`exchanged`], CPU-ART-014): both heroes copied, the giver's part
+//! of `ai_artifact_offer` 0x433E20 with them; the moves between the two heroes are the human's in
+//! the meeting's screen (HER-ART-005: a move onto an occupied position swaps). Not here: the town
+//! visit's exchange (`AI-STUB-36`: the human's town screen moves no artifact between its two
+//! heroes, an asymmetry, AI-Q50); the arrangement after the other gains (`AI-STUB-37`).
 
 #[cfg(test)]
 mod tests;
@@ -34,7 +36,7 @@ use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::armies::{self, ANGELIC_ALLIANCE, Army};
 use super::artifacts::{self, SLIP, Valued};
-use super::errand::Step;
+use super::errand::{Ctx, Step};
 use super::fight::Fighter;
 use super::spells;
 use super::start::Record;
@@ -264,8 +266,9 @@ struct Arranger<'a> {
 
 impl Arranger<'_> {
     /// The hero's value as equipped ([`equipped`]) on its copy: its reads and its caster record
-    /// built from the copy, the Alliance's flag the others' or the copy's own.
-    fn value(&self, hero: &Arranged<'_>) -> i32 {
+    /// built from the copy, the Alliance's flag the others', the copy's own or, in a two heroes'
+    /// exchange, its `partner`'s copy's.
+    fn value(&self, hero: &Arranged<'_>, partner: Option<&Arranged<'_>>) -> i32 {
         let fighter = Fighter {
             on_map: hero.on_map,
             details: &hero.details,
@@ -273,13 +276,17 @@ impl Arranger<'_> {
         let caster = spells::record(self.state, self.rules, fighter);
         let reads = (self.record, &self.weights[..]);
         let valued = Valued::with(self.state, self.rules, reads, (fighter, caster));
-        let own = hero
-            .details
-            .worn
-            .iter()
-            .flatten()
-            .any(|item| item.artifact == ANGELIC_ALLIANCE);
-        equipped(&valued, self.others || own)
+        let wears = |copy: &Arranged<'_>| {
+            copy.details
+                .worn
+                .iter()
+                .flatten()
+                .any(|item| item.artifact == ANGELIC_ALLIANCE)
+        };
+        equipped(
+            &valued,
+            self.others || wears(hero) || partner.is_some_and(wears),
+        )
     }
 
     /// The hero's worn artifacts whose removal raises its value moved into its backpack, and its
@@ -287,9 +294,13 @@ impl Arranger<'_> {
     /// while the backpack is not full, its artifact taken off and left in the backpack when the
     /// value without it is above v (v then that) and the backpack carries it, else put back.
     // rule: CPU-ART-013
-    fn shed(&self, hero: &mut Arranged<'_>, steps: &mut Vec<Step>) -> i32 {
+    fn shed(
+        &self,
+        (hero, partner): (&mut Arranged<'_>, Option<&Arranged<'_>>),
+        steps: &mut Vec<Step>,
+    ) -> i32 {
         let core = self.rules.core();
-        let mut v = self.value(hero);
+        let mut v = self.value(hero, partner);
         for &at in &self.positions {
             if hero.details.backpack.len() >= self.most {
                 break;
@@ -297,7 +308,7 @@ impl Arranger<'_> {
             let Some(item) = hero.details.worn[at.0].take() else {
                 continue;
             };
-            let without = self.value(hero);
+            let without = self.value(hero, partner);
             if without > v && carried(core, item.artifact) {
                 steps.push(hero.step(ArtifactPlace::Worn(at), hero.end()));
                 hero.details.backpack.push(item);
@@ -309,50 +320,107 @@ impl Arranger<'_> {
         v
     }
 
-    /// Whether the hero puts on `item`, which lies at `from` of its backpack, and the move that
-    /// does (`ai_artifact_offer` 0x433E20 with no giver and a bar of 0; CPU-ART-013), `value` its
-    /// value, updated: refused with a full backpack; per position walked that takes it
-    /// (`hero_can_replace_artifact`) the gain is its value with the item there, its own artifact
-    /// off, less `value`; the largest gain above 0 wins, the first on ties; the walk stops after
-    /// the first empty position that takes it. Its artifact goes to the end of the backpack.
-    // rule: CPU-ART-013
+    /// Whether the hero puts on `item`, which lies at `from` (its own backpack's place, or the
+    /// other hero's of an exchange), and the moves that do (`ai_artifact_offer` 0x433E20;
+    /// CPU-ART-013, since E31 T4b CPU-ART-014), `value` its value, updated: refused with a full
+    /// backpack; per position walked that takes it (`hero_can_replace_artifact`) the gain is its
+    /// value with the item there, its own artifact off, less `value`, plus, when `giving` names the
+    /// giver's emptied position and its value (the exchange's worn walk), the giver's gain from
+    /// wearing that artifact there when the giver takes it and its value rises; the largest gain
+    /// above `bar` wins, the first on ties; the walk stops after the first empty position that
+    /// takes it. Its artifact goes to the giver's position when that gain counted (one move: the
+    /// engine's swap, HER-ART-005), the giver's value then updated, else to the end of the
+    /// backpack first. `pair` is the exchange's other hero's copy (the Alliance's flag reads it).
+    // rule: CPU-ART-013, CPU-ART-014
     fn offer(
         &self,
-        hero: &mut Arranged<'_>,
-        (item, from): (ArtifactInstance, ArtifactPlace),
-        value: &mut i32,
+        (hero, mut pair): (&mut Arranged<'_>, Option<&mut Arranged<'_>>),
+        (item, from): (ArtifactInstance, (HeroId, ArtifactPlace)),
+        (value, mut giving, bar): (&mut i32, Option<(Position, &mut i32)>, i32),
         steps: &mut Vec<Step>,
     ) -> bool {
         let core = self.rules.core();
         if hero.details.backpack.len() >= self.most {
             return false;
         }
-        let (mut best, mut bar) = (None, 0_i32);
+        let gives = giving.as_ref().map(|(at, w)| (*at, **w));
+        let (mut best, mut bar) = (None, bar);
         for &at in &self.positions {
             if !replaceable(&mut hero.details.worn, core, item.artifact, at) {
                 continue;
             }
-            let displaced = hero.details.worn[at.0].replace(item);
-            let with = self.value(hero);
-            hero.details.worn[at.0] = displaced;
-            let gain = with.wrapping_sub(*value);
+            let own = hero.details.worn[at.0].take();
+            let back = own
+                .zip(gives)
+                .zip(pair.as_deref_mut())
+                .map(|((own, (slot, w)), giver)| self.worn_back(giver, (own, slot, w), hero));
+            hero.details.worn[at.0] = Some(item);
+            let with = self.value(hero, pair.as_deref());
+            hero.details.worn[at.0] = own;
+            let gain = back
+                .filter(|&(_, risen)| risen)
+                .zip(gives)
+                .map_or(0, |((with_g, _), (_, w))| with_g.wrapping_sub(w))
+                .wrapping_add(with.wrapping_sub(*value));
             if gain > bar {
-                (best, bar) = (Some((at, with)), gain);
+                (best, bar) = (Some((at, with, back)), gain);
             }
-            if displaced.is_none() {
+            if own.is_none() {
                 break;
             }
         }
-        best.is_some_and(|(at, with)| {
-            if let Some(displaced) = hero.details.worn[at.0].take() {
-                steps.push(hero.step(ArtifactPlace::Worn(at), hero.end()));
-                hero.details.backpack.push(displaced);
+        best.is_some_and(|(at, with, back)| {
+            let to = (hero.id, ArtifactPlace::Worn(at));
+            let own = hero.details.worn[at.0].take();
+            let returned = back
+                .filter(|&(_, risen)| risen)
+                .zip(own)
+                .zip(pair.as_deref_mut().zip(giving.as_mut()));
+            match returned {
+                Some((((with_g, _), own), (giver, (slot, w)))) => {
+                    giver.details.worn[slot.0] = Some(own);
+                    **w = with_g;
+                }
+                None => own.into_iter().for_each(|own| {
+                    steps.push(hero.step(ArtifactPlace::Worn(at), hero.end()));
+                    hero.details.backpack.push(own);
+                }),
             }
-            steps.push(hero.step(from, ArtifactPlace::Worn(at)));
+            steps.push(Step::Artifact(from, to));
             hero.details.worn[at.0] = Some(item);
             *value = with;
             true
         })
+    }
+
+    /// The giver's value wearing the receiver's artifact `own` in its emptied position `slot`,
+    /// and whether it rose above its value `w` (`ai_artifact_offer` 0x433E20 at 0x433EA0 to
+    /// 0x433EEB): its value `w` and false when the giver's locks do not take it there.
+    fn worn_back(
+        &self,
+        giver: &mut Arranged<'_>,
+        (own, slot, w): (ArtifactInstance, Position, i32),
+        receiver: &Arranged<'_>,
+    ) -> (i32, bool) {
+        let core = self.rules.core();
+        if !h3_heroes::takes(&giver.details.worn, core, own.artifact, slot) {
+            return (w, false);
+        }
+        giver.details.worn[slot.0] = Some(own);
+        let with = self.value(giver, Some(receiver));
+        giver.details.worn[slot.0] = None;
+        (with, with > w)
+    }
+
+    /// The first position of `details` that places `artifact` empty (`hero_equip_artifact`
+    /// 0x4E2A00 with −1: positions 0 to 18 in order, `hero_can_place_artifact`), none for none.
+    fn first_place(&self, details: &HeroDetails, artifact: ArtifactTypeId) -> Option<Position> {
+        let core = self.rules.core();
+        (0..h3_heroes::positions(core).len())
+            .map(Position)
+            .find(|&at| {
+                details.worn[at.0].is_none() && h3_heroes::takes(&details.worn, core, artifact, at)
+            })
     }
 }
 
@@ -375,7 +443,7 @@ pub(super) fn received(
             rules,
             record,
             weights: record.weights(rules),
-            others: towns::alliance_worn(state, player, Some(hero)),
+            others: towns::alliance_worn(state, player, &[hero]),
             positions: walked(core),
             most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
         };
@@ -385,14 +453,85 @@ pub(super) fn received(
             details: details.clone(),
         };
         let mut steps = Vec::new();
-        let mut value = arranger.shed(&mut arranged, &mut steps);
+        let mut value = arranger.shed((&mut arranged, None), &mut steps);
         for at in (0..arranged.details.backpack.len()).rev() {
             let item = arranged.details.backpack[at];
-            let from = (item, ArtifactPlace::Backpack(at));
-            if arranger.offer(&mut arranged, from, &mut value, &mut steps) {
+            let from = (item, (hero, ArtifactPlace::Backpack(at)));
+            let offered = (&mut value, None, 0);
+            if arranger.offer((&mut arranged, None), from, offered, &mut steps) {
                 arranged.details.backpack.remove(at);
             }
         }
         steps
     })
+}
+
+/// The moves of `giver`'s artifacts offered to `receiver` (`ai_heroes_artifact_exchange`
+/// 0x433FE0; CPU-ART-014), two of the errand's player's heroes at a meeting (`ai_meeting`
+/// 0x525DC0, both ways), on copies of both: both shed first ([`Arranger::shed`], the giver's
+/// first); then each of the giver's positions walked in order: its artifact taken off and offered
+/// ([`Arranger::offer`] with the giver's position and value and a bar of the giver's loss, its
+/// value less its value without it): taken, the giver's value becomes its value without it (or
+/// with what the receiver gave back); refused, put back at the giver's first position that places
+/// it (`hero_equip_artifact` with −1: an earlier empty one of its slot moves it there); then the
+/// giver's backpack from its last place down, each offered with no giver part and a bar of 0, out
+/// of the backpack when taken. None for a hero not on the map.
+// rule: CPU-ART-014
+pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> Vec<Step> {
+    let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
+    let record: &Record = ctx.record;
+    let core = rules.core();
+    let copy = |id| {
+        let found = state.adventure().hero(id).zip(state.hero(id));
+        found.map(|(on_map, details)| Arranged {
+            id,
+            on_map,
+            details: details.clone(),
+        })
+    };
+    copy(giver)
+        .zip(copy(receiver))
+        .map_or_else(Vec::new, |(mut g, mut r)| {
+            let arranger = Arranger {
+                state,
+                rules,
+                record,
+                weights: record.weights(rules),
+                others: towns::alliance_worn(state, player, &[giver, receiver]),
+                positions: walked(core),
+                most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
+            };
+            let mut steps = Vec::new();
+            let mut kept = arranger.shed((&mut g, Some(&r)), &mut steps);
+            let mut value = arranger.shed((&mut r, Some(&g)), &mut steps);
+            for &at in &arranger.positions {
+                let Some(item) = g.details.worn[at.0].take() else {
+                    continue;
+                };
+                let mut without = arranger.value(&g, Some(&r));
+                let bar = kept.wrapping_sub(without);
+                let from = (item, (giver, ArtifactPlace::Worn(at)));
+                let giving = (&mut value, Some((at, &mut without)), bar);
+                if arranger.offer((&mut r, Some(&mut g)), from, giving, &mut steps) {
+                    kept = without;
+                } else {
+                    let first = arranger
+                        .first_place(&g.details, item.artifact)
+                        .unwrap_or(at);
+                    g.details.worn[first.0] = Some(item);
+                    if first != at {
+                        steps.push(g.step(ArtifactPlace::Worn(at), ArtifactPlace::Worn(first)));
+                    }
+                }
+            }
+            for at in (0..g.details.backpack.len()).rev() {
+                let item = g.details.backpack[at];
+                let from = (item, (giver, ArtifactPlace::Backpack(at)));
+                let giving = (&mut value, None, 0);
+                if arranger.offer((&mut r, Some(&mut g)), from, giving, &mut steps) {
+                    g.details.backpack.remove(at);
+                }
+            }
+            steps
+        })
 }

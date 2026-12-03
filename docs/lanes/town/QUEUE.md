@@ -22,6 +22,15 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-03 (the ai lane, E31 T4b, `ai/e31-t4b`; **for your AI-Q47 item below, when you build
+  it**): the original's computer trades inside a map visit too: at a dwelling and a Refugee Camp
+  its run pays each candidate with trades (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire`
+  0x527E10 through `ai_army_plan_run` with trades on), while the engine holds the hire question or
+  its dialog open, in which no market window opens (GAM-DEC-001). The policy buys there without
+  trades meanwhile (`AI-STUB-38`). If the computer's trade is built as a `Trade` answer in a market
+  window, these trades stay out of reach; a form usable with a decision open (or the user's call)
+  would let the policy port them.
+
 - 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
   consent, E10 decisions 40 and 49; **in your paths, for your review; one item for E09 increment
   7**): (1) `town/leave.rs`' `check_dismissal` takes the scenario's loss hero and refuses its

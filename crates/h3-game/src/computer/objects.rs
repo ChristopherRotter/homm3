@@ -25,6 +25,8 @@
 mod fights;
 mod visits;
 
+pub(super) use visits::war_machine;
+
 #[cfg(test)]
 pub(super) mod tests;
 

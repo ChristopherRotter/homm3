@@ -211,6 +211,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
             (HeroId::new(1), ArtifactPlace::Backpack(2)),
         ),
         Step::Purchase(4, TIMBER),
+        Step::Move(At(Bar::MapGarrison(7), 2), h),
     ];
     let steps = Errand {
         queue,
@@ -220,7 +221,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let at = start_of(&bytes, &steps);
     refused(&bytes, at + 4, 21);
     refused(&bytes, at + 7, 64);
-    refused(&bytes, at + 9, 3);
+    refused(&bytes, at + 9, 4);
     // An artifact's move: its place's kind.
     let moved = Errand {
         queue: vec![Step::Artifact(

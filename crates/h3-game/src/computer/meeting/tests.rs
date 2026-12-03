@@ -1,0 +1,271 @@
+//! Tests of the computer's exchanges at a meeting and a map garrison (E31 T4b) on the object
+//! values' fixture (the imp worth 10, the gog 40; red's hero with its imps on (0, 0)): through
+//! `choose` with red's turn in its memory, a meeting with red's second hero on (1, 0) by the
+//! primary sums (the stronger takes, equal sums none), an own garrison's troops taken, a fixed one
+//! and another's left; an ally's hero left; the meeting's encoding.
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use h3_adventure::{Holds, Pos};
+use h3_content::{CreatureTypeId, HeroTypeId};
+use h3_contracts::{ArmyStack, PlayerId};
+use h3_kernel::{Rng, StreamId};
+
+use super::*;
+use crate::computer::choose;
+use crate::computer::errand::Ctx;
+use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
+use crate::computer::objects::tests::{army, game, object, play, rules, walk};
+use crate::computer::start::Record;
+use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy};
+
+const RED: PlayerId = PlayerId::new(0);
+const HERO: HeroId = HeroId::new(0);
+const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
+const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
+/// The tile beside red's hero.
+const AT: Pos = Pos::new(1, 0, 0);
+
+/// A memory holding red's turn of the day, its first pass, its hero done.
+fn turn_memory(state: &GameState) -> Memory {
+    let turn = Turn {
+        day: state.day(),
+        pass: Pass::First,
+        flag: false,
+        next: None,
+        visit: None,
+        asleep: vec![HERO],
+        record: Record {
+            markets: 1,
+            ..Record::default()
+        },
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks::default(),
+    };
+    let mut memory = Memory::new();
+    let _ = memory.turn_of(state.day(), |_| turn, |_| true);
+    memory
+}
+
+/// Red's commands by `choose`, each applied, until the meeting or the exchange is closed.
+fn answered(state: &mut GameState, rules: &GameRuleset) -> Vec<GameCommand> {
+    let mut memory = turn_memory(state);
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
+    let mut out = Vec::new();
+    for _ in 0..40 {
+        if !state.has_decision(RED) {
+            break;
+        }
+        let command = choose(state, rules, RED, &mut memory, &mut rng).unwrap();
+        play(state, rules, command.clone());
+        out.push(command);
+    }
+    out
+}
+
+/// Red's hero (its primary skills `mine`, its army `stacks`) and its second hero on [`AT`] (its
+/// `theirs`, `others`), the first stepped toward the second: their meeting open. The second's id.
+fn met(
+    rules: &GameRuleset,
+    (mine, stacks): ([u8; 4], &[(CreatureTypeId, u32)]),
+    (theirs, others): ([u8; 4], &[(CreatureTypeId, u32)]),
+) -> (GameState, HeroId) {
+    let mut state = game(rules, vec![], |s: &mut GameSetup| {
+        s.heroes[0].details.primary = Some(mine);
+        s.heroes[0].army = HeroArmy::Custom(army(stacks));
+        let mut second = s.heroes[0].clone();
+        second.pos = AT;
+        second.hero_type = Some(HeroTypeId::from_raw(2));
+        second.details.primary = Some(theirs);
+        second.army = HeroArmy::Custom(army(others));
+        s.heroes.push(second);
+        s.allowed_heroes = (0..rules.core().hero_types().len())
+            .filter_map(HeroTypeId::from_index)
+            .collect();
+    });
+    let other = state
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.owner == RED && h.id != HERO)
+        .unwrap()
+        .id;
+    play(&mut state, rules, walk(&[AT]));
+    assert_eq!(state.meeting(RED), Some([HERO, other]));
+    (state, other)
+}
+
+/// The army of `hero` on the map.
+fn army_of(state: &GameState, hero: HeroId) -> Vec<ArmyStack> {
+    state.adventure().hero(hero).unwrap().army.clone()
+}
+
+/// The sum of the creatures of `creature` in `stacks`.
+fn total(stacks: &[ArmyStack], creature: CreatureTypeId) -> u32 {
+    stacks
+        .iter()
+        .filter(|s| s.creature == creature)
+        .map(|s| s.count)
+        .sum()
+}
+
+/// The close of the meeting or the exchange.
+fn close() -> GameCommand {
+    GameCommand::Answer(Answer::Close)
+}
+
+// covers: CPU-ANS-010, CPU-ARM-009
+#[test]
+fn the_hero_of_the_larger_primary_sum_takes_the_others_army() {
+    let rules = rules();
+    // The visitor stronger (20 against 4): it takes the other's gogs, the other keeping one (its
+    // only stack), then its formation; the meeting closed.
+    let (mut state, other) = met(&rules, ([5; 4], &[(IMP, 9)]), ([1; 4], &[(GOG, 6)]));
+    let commands = answered(&mut state, &rules);
+    assert_eq!(commands.last(), Some(&close()));
+    assert!(commands.len() > 1);
+    assert_eq!(state.meeting(RED), None);
+    let (visitor, kept) = (army_of(&state, HERO), army_of(&state, other));
+    assert_eq!(total(&visitor, GOG) + total(&kept, GOG), 6);
+    assert!(total(&visitor, GOG) > 0, "{visitor:?}");
+    assert_eq!(total(&visitor, IMP) + total(&kept, IMP), 9);
+    // The other stronger: it takes the visitor's imps.
+    let (mut state, other) = met(&rules, ([1; 4], &[(IMP, 9)]), ([5; 4], &[(GOG, 6)]));
+    let commands = answered(&mut state, &rules);
+    assert_eq!(commands.last(), Some(&close()));
+    assert!(total(&army_of(&state, other), IMP) > 0);
+    // Equal sums: no army moves, no artifacts to offer: the close alone.
+    let (mut state, other) = met(&rules, ([2; 4], &[(IMP, 9)]), ([2; 4], &[(GOG, 6)]));
+    assert_eq!(answered(&mut state, &rules), vec![close()]);
+    assert_eq!(army_of(&state, other), army(&[(GOG, 6)]));
+}
+
+/// The game with a garrison of `owner`'s holding 5 gogs at [`AT`], `removable` or not, red's
+/// hero stepped onto it.
+fn garrisoned(rules: &GameRuleset, owner: PlayerId, removable: bool) -> GameState {
+    let mut garrison = object(rules, "t:garrison", AT);
+    garrison.owner = Some(owner);
+    garrison.holds = Holds::Garrison {
+        army: army(&[(GOG, 5)]),
+        removable,
+    };
+    let mut state = game(rules, vec![garrison], |_| {});
+    play(&mut state, rules, walk(&[AT]));
+    state
+}
+
+// covers: CPU-ANS-010
+#[test]
+fn an_own_garrisons_troops_are_taken_and_a_fixed_ones_left() {
+    let rules = rules();
+    // The garrison's one stack: all but one taken (the forced whole worth less, survey §2.3).
+    let mut state = garrisoned(&rules, RED, true);
+    assert!(state.exchange(RED).is_some());
+    let commands = answered(&mut state, &rules);
+    assert_eq!(commands.last(), Some(&close()));
+    assert_eq!(total(&army_of(&state, HERO), GOG), 4);
+    let index = state.adventure().tile_index(AT).unwrap();
+    assert_eq!(state.adventure().garrison_army(index), army(&[(GOG, 1)]));
+    let mut fixed = garrisoned(&rules, RED, false);
+    assert!(fixed.exchange(RED).is_some());
+    assert_eq!(answered(&mut fixed, &rules), vec![close()]);
+    assert_eq!(total(&army_of(&fixed, HERO), GOG), 0);
+}
+
+// covers: CPU-ANS-010
+#[test]
+fn another_players_hero_or_garrison_is_left_at_once() {
+    let rules = rules();
+    let state = game(&rules, vec![], |_| {});
+    let blue = state
+        .adventure()
+        .heroes()
+        .iter()
+        .find(|h| h.owner != RED)
+        .unwrap()
+        .id;
+    let mut record = Record::default();
+    let ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    // An ally's hero (here any other player's): the close (AI-STUB-39).
+    assert_eq!(
+        Meeting::new(HERO, Met::Hero(blue)).start(&ctx),
+        Stage::Close
+    );
+    // A garrison not red's: the close.
+    let blues = garrisoned(&rules, PlayerId::new(1), true);
+    let ctx = Ctx {
+        state: &blues,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    let index = u32::try_from(blues.adventure().tile_index(AT).unwrap()).unwrap();
+    assert_eq!(
+        Meeting::new(HERO, Met::Garrison(index)).start(&ctx),
+        Stage::Close
+    );
+}
+
+// covers: CPU-ANS-010
+#[test]
+fn a_meeting_has_one_encoding_at_each_stage() {
+    let rules = rules();
+    let state = game(&rules, vec![], |_| {});
+    let other = HeroId::new(4);
+    let exchange = |side| Exchange::with((HERO, side), (true, -1, 3));
+    let stages = [
+        Stage::Start,
+        Stage::Exchange(other, exchange(Side::Hero(other))),
+        Stage::Exchange(HERO, exchange(Side::Garrison(70_000))),
+        Stage::Formation(Formation::new(&state, &rules, HERO)),
+        Stage::Given(other),
+        Stage::Returned(other),
+        Stage::Close,
+        Stage::Over,
+    ];
+    for (met, stage) in [Met::Hero(other), Met::Garrison(9)]
+        .into_iter()
+        .flat_map(|met| stages.clone().into_iter().map(move |stage| (met, stage)))
+    {
+        let meeting = Meeting {
+            visitor: HERO,
+            met,
+            stage,
+        };
+        let mut out = Vec::new();
+        meeting.encode(&mut out);
+        assert_eq!(Meeting::decode(&mut Reader(&out)), Some(meeting.clone()));
+        for end in 0..out.len() {
+            assert_eq!(Meeting::decode(&mut Reader(&out[..end])), None, "{end}");
+        }
+    }
+    // A tag past the variants: what was met, the stage, an exchange's side.
+    let start = Meeting::new(HERO, Met::Hero(other));
+    let mut out = Vec::new();
+    start.encode(&mut out);
+    for (at, tag) in [(2, 2), (5, 7)] {
+        let mut bad = out.clone();
+        bad[at] = tag;
+        assert_eq!(Meeting::decode(&mut Reader(&bad)), None, "{at}");
+    }
+    let side = Meeting {
+        stage: Stage::Exchange(other, exchange(Side::Hero(other))),
+        ..start
+    };
+    let mut out = Vec::new();
+    side.encode(&mut out);
+    out[10] = 3;
+    assert_eq!(Meeting::decode(&mut Reader(&out)), None);
+}
