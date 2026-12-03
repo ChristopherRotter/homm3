@@ -108,23 +108,19 @@ pub(super) fn step(
                 plans: &mut *plans,
                 rng: &mut *rng,
             };
-            match walk.resume(&mut ctx) {
-                Resumed::Command(command) => return command,
-                Resumed::Visit(hero, town) => {
-                    if let Some(command) = visit(state, rules, player, turn, (hero, town)) {
-                        return command;
-                    }
-                }
+            let after = match walk.resume(&mut ctx) {
+                Resumed::Command(command) => Some(command),
+                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
                 Resumed::Over(hero) => {
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {
                         plans.trace(|plans| TraceEvent::WalkEnd(trace::hero(turn, plans, hero)));
                     });
-                    let after = on_map.and_then(|hero| garrison(state, rules, player, turn, hero));
-                    if let Some(command) = after {
-                        return command;
-                    }
+                    on_map.and_then(|hero| garrison(state, rules, player, turn, hero))
                 }
+            };
+            if let Some(command) = after {
+                return command;
             }
         }
         let pass = turn.pass;

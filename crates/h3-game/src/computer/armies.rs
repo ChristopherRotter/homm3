@@ -678,9 +678,8 @@ impl<'a> Plan<'a> {
         let mut held = 0;
         self.spare.iter_mut().for_each(|spare| {
             held = spare.0[at].map_or(0, |(_, n)| n);
-            spare.0[at] = spare.0[at].and_then(|(c, n)| {
-                (short(n) != taken).then(|| (c, n.wrapping_sub(taken.into())))
-            });
+            spare.0[at] = spare.0[at]
+                .and_then(|(c, n)| (short(n) != taken).then(|| (c, n.wrapping_sub(taken.into()))));
         });
         let displaced = self.put(creature, taken, slot);
         Some(Transfer {

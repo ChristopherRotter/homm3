@@ -157,7 +157,10 @@ impl Visit {
     // rule: CPU-TWN-016
     pub(super) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
         let (state, town) = (ctx.state, self.town);
-        let Some((_, record)) = state.adventure().hero(self.hero).zip(state.towns().get(town))
+        let Some((_, record)) = state
+            .adventure()
+            .hero(self.hero)
+            .zip(state.towns().get(town))
         else {
             return false;
         };
@@ -283,8 +286,15 @@ impl Visit {
     /// garrison hero's (none: its own), as a word.
     fn exchange(&self, ctx: &Ctx<'_>) -> Exchange {
         let (state, rules) = (ctx.state, ctx.rules);
-        let sum = |hero| state.hero(hero).map_or(0, |d| primary_sum_of(d, rules.core()));
-        let held = state.adventure().town_hero(self.town).map_or(0, |g| sum(g.id));
+        let sum = |hero| {
+            state
+                .hero(hero)
+                .map_or(0, |d| primary_sum_of(d, rules.core()))
+        };
+        let held = state
+            .adventure()
+            .town_hero(self.town)
+            .map_or(0, |g| sum(g.id));
         let advantage = sum(self.hero).wrapping_sub(held);
         Exchange::new(
             (self.hero, self.town),
@@ -328,7 +338,11 @@ impl Visit {
         let next = Stage::Smith(at.wrapping_add(1));
         let sells = rules.towns().town(record.faction()).and_then(|r| {
             let building = r.building_by_original_id(id);
-            building.zip(building.and_then(|b| r.building(b)).and_then(|b| b.war_machine))
+            building.zip(
+                building
+                    .and_then(|b| r.building(b))
+                    .and_then(|b| b.war_machine),
+            )
         });
         let Some((building, artifact)) = sells else {
             return next;
@@ -352,11 +366,14 @@ impl Visit {
         if !can_buy(ctx, (town, record), building) {
             return next;
         }
-        let cost = rules.towns().town(record.faction()).map_or(Vec::new(), |r| {
-            r.building(building).map_or(Vec::new(), |b| {
-                cost_of((rules.core(), rules.towns()), record.faction(), b)
-            })
-        });
+        let cost = rules
+            .towns()
+            .town(record.faction())
+            .map_or(Vec::new(), |r| {
+                r.building(building).map_or(Vec::new(), |b| {
+                    cost_of((rules.core(), rules.towns()), record.faction(), b)
+                })
+            });
         paid(
             ctx,
             Purchase {
@@ -560,7 +577,10 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
     if build::marked(state, ctx.kept, town) || easy_alone {
         return None;
     }
-    let army = state.adventure().hero(hero).map_or(&[][..], |h| &h.army[..]);
+    let army = state
+        .adventure()
+        .hero(hero)
+        .map_or(&[][..], |h| &h.army[..]);
     let upper = state.adventure().upper_bar(town);
     let now = buildable_now(state, rules, player, (town, record));
     let factions = super::armies::alliance_factions(rules);
@@ -570,7 +590,8 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
     let mut best = (0_i32, None);
     let parts = rules.towns().town(record.faction());
     for ((level, original), part) in DWELLINGS.enumerate().zip(core::iter::repeat_n(parts, 7)) {
-        let Some((part, building)) = part.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))
+        let Some((part, building)) =
+            part.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))
         else {
             continue;
         };
@@ -728,16 +749,18 @@ fn learned(ctx: &Ctx<'_>, hero: HeroId) -> Option<SkillId> {
             class.is_some_and(|c| c.skill_weights.iter().any(|&(s, w)| s == skill && w > 0))
         };
         let lacks = |skill: SkillId| details.skills.iter().all(|&(s, _)| s != skill);
-        let mut best = (0_i32, None);
-        for &skill in offered {
-            if weighed(skill) && lacks(skill) && computer_takes_new_skill(details, core, &reads, skill)
-            {
-                let value = computer_skill_value(details, core, &reads, skill);
-                if value >= best.0 {
-                    best = (value, Some(skill));
-                }
-            }
-        }
-        best.1
+        // The last of the greatest on ties (`max_by_key`'s), from 0.
+        offered
+            .iter()
+            .copied()
+            .filter(|&skill| {
+                weighed(skill)
+                    && lacks(skill)
+                    && computer_takes_new_skill(details, core, &reads, skill)
+            })
+            .map(|skill| (computer_skill_value(details, core, &reads, skill), skill))
+            .filter(|&(value, _)| value >= 0)
+            .max_by_key(|&(value, _)| value)
+            .map(|(_, skill)| skill)
     })
 }

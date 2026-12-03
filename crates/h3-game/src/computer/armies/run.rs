@@ -31,7 +31,7 @@ use crate::computer::memory::Reader;
 use crate::computer::trades::{Payment, treasury};
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 /// Where a run's plan finds its armies in the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

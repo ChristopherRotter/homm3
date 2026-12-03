@@ -333,8 +333,12 @@ impl Step {
             Self::Machine(town, building) => {
                 GameCommand::Town(TownCommand::BuyWarMachine { town, building })
             }
-            Self::University(town, hero) => GameCommand::Town(TownCommand::University { town, hero }),
-            Self::Learn(slot) => GameCommand::Answer(Answer::University(UniversityAnswer::Buy(slot))),
+            Self::University(town, hero) => {
+                GameCommand::Town(TownCommand::University { town, hero })
+            }
+            Self::Learn(slot) => {
+                GameCommand::Answer(Answer::University(UniversityAnswer::Buy(slot)))
+            }
             Self::Graduate => GameCommand::Answer(Answer::University(UniversityAnswer::Leave)),
             Self::Open(town) => GameCommand::Town(TownCommand::Open { town }),
         }

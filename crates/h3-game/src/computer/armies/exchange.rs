@@ -92,13 +92,16 @@ impl Exchange {
         let own = Bar::Hero(self.hero);
         if !self.started {
             self.started = true;
-            let merges = plan.army.merge_types().into_iter().map(|(from, to)| {
-                Step::Move(At(own, slot(from)), At(own, slot(to)))
-            });
+            let merges = plan
+                .army
+                .merge_types()
+                .into_iter()
+                .map(|(from, to)| Step::Move(At(own, slot(from)), At(own, slot(to))));
             queue.extend(merges);
-            let shed = plan.shed().into_iter().map(|(from, to)| {
-                Step::Move(At(own, slot(from)), At(up, slot(to)))
-            });
+            let shed = plan
+                .shed()
+                .into_iter()
+                .map(|(from, to)| Step::Move(At(own, slot(from)), At(up, slot(to))));
             queue.extend(shed);
             return true;
         }
@@ -145,12 +148,14 @@ impl Exchange {
 
 /// The moves that carry out `transfer` (CPU-ARM-009) on the hero's `army` as it stood before it,
 /// `own` its bar and `up` the upper bar's: the whole stack moved (into the slot or onto its
-/// creature's stack) or the count split off onto the slot (its total there); a stack it displaces
-/// first moved where the plan sends it (onto its creature's stack or into an empty slot of the
-/// upper bar), but when it goes back into the slot a whole stack leaves: then the one move swaps
-/// the two. An exchange's displaced stack always finds room in the other army (a whole stack
-/// taken frees its slot, a part is taken only from a single stack), so never overwrites nor is
-/// lost (`Displaced::Over`, `Displaced::Lost`: the run's alone).
+/// creature's stack) or the count split off onto the slot (its total there). A stack it displaces
+/// goes where the plan sends it (onto its creature's stack or into an empty slot of the upper bar):
+/// when that is the slot a whole stack leaves, the one move swaps the two; else the transfer lands
+/// in the hero's first free slot, the displaced stack is moved out and the transfer into its slot
+/// (so the hero's last stack never leaves it alone, ADV-ARM-002), or, for a hero with no free
+/// slot, the displaced stack is moved out first. An exchange's displaced stack always finds room in
+/// the other army (a whole stack taken frees its slot, a part is taken only from a single stack),
+/// so never overwrites nor is lost (`Displaced::Over`, `Displaced::Lost`: the run's alone).
 fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer) -> Vec<Step> {
     let Transfer {
         from,
@@ -165,17 +170,23 @@ fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer) -> Vec
     let have = army.0[into]
         .filter(|_| displaced.is_none())
         .map_or(0, |(_, n)| n);
-    let take = if whole {
-        Step::Move(theirs(from), mine)
-    } else {
-        let total = have.wrapping_add(taken);
-        Step::Split(theirs(from), mine, u32::from_ne_bytes(total.to_ne_bytes()))
-    };
-    let evict = match displaced {
-        Some(Displaced::Into(back)) if !(whole && back == from) => {
-            vec![Step::Move(mine, theirs(back))]
+    let take = |to: At| {
+        if whole {
+            Step::Move(theirs(from), to)
+        } else {
+            let total = have.wrapping_add(taken);
+            Step::Split(theirs(from), to, u32::from_ne_bytes(total.to_ne_bytes()))
         }
-        _ => Vec::new(),
     };
-    [evict, vec![take]].concat()
+    let back = match displaced {
+        Some(Displaced::Into(back)) if !(whole && back == from) => back,
+        _ => return vec![take(mine)],
+    };
+    let staged = army.first_empty();
+    let to = staged.map_or(mine, |free| At(own, slot(free)));
+    let mut steps = vec![Step::Move(mine, theirs(back)), take(to)];
+    // With a free slot the transfer lands there first.
+    steps.rotate_left(usize::from(staged.is_some()));
+    steps.extend(staged.map(|free| Step::Move(At(own, slot(free)), mine)));
+    steps
 }

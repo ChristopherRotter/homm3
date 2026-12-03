@@ -435,7 +435,7 @@ impl CanonicalHash for Memory {
 }
 
 /// The bytes [`Memory::decode`] has not read yet.
-pub(super) struct Reader<'a>(&'a [u8]);
+pub(super) struct Reader<'a>(pub(super) &'a [u8]);
 
 impl Reader<'_> {
     /// The next `N` bytes, if there are as many.

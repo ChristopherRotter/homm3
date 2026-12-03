@@ -1,1 +1,394 @@
-//! Tests of the town visit (E31 T3e).
+//! Tests of the town visit (E31 T3e) on the build fixture (`build::tests::rules_with`: the gold
+//! (resource 0) and the wood (1), the imp worth 10 and 10 gold, the gog worth 40 and 10 gold and 3
+//! wood; `t:town`'s buildings with the original's ids: the halls, the three guilds (13 to 15: the
+//! original's 0 to 2), the imps' and the gogs' dwellings (7, 8: 30, 31), the University (16, map
+//! slot 22, `t:wits` for 2 000 gold)) with the gogs' dwelling at 1 000 gold, the second guild at
+//! 1 000 gold, the cart costing 300 gold as the war machine of the core's artifact 4 (the
+//! original's Ballista), a Blacksmith (the original's 16, map slot 16, 1 000 gold) selling it and
+//! the core's skills padded to eight (the eighth the original's Wisdom). Red
+//! (a computer) holds T0 at (1, 1) with its hero on the entrance; blue (human) T1. Each visit is
+//! driven to its end with its errand's encoding read back after every call.
+
+use alloc::vec;
+use alloc::vec::Vec;
+
+use h3_adventure::Pos;
+use h3_content::CreatureTypeId;
+use h3_contracts::ArmyStack;
+use h3_towns::{BuildingDef, BuildingRoles, GarrisonCreature, GarrisonStack, TownCommand};
+
+use super::*;
+use crate::computer::build::tests::{b, even, on_day, players, rules_with as build_rules};
+use crate::computer::errand::{At, Bar, Errand, Routine};
+use crate::computer::memory::Reader;
+use crate::computer::start::Record;
+use crate::computer::towns::tests::built;
+use crate::computer::trades::tests::{RED, T0, run};
+use crate::tests::key;
+use crate::{GameCommand, GameRuleset, GameSetup, GameState, HeroArmy};
+
+const HERO: HeroId = HeroId::new(0);
+const ENTRANCE: Pos = Pos::new(1, 1, 0);
+const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
+const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
+const T1: TownId = TownId::new(1);
+
+/// A list of stacks: the slot, the creature, the count.
+type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
+
+/// The fixture's rules (see the module's doc).
+fn rules() -> GameRuleset {
+    build_rules(|core, towns| {
+        let cart = core.creatures.iter_mut().find(|c| c.key == key("t:cart"));
+        cart.unwrap().info.cost = vec![(key("t:gold"), 300)];
+        core.artifacts[4].war_machine = Some(key("t:cart"));
+        let ballista = core.artifacts[4].key.clone();
+        for at in core.skills.len()..8 {
+            let skill = h3_content::SecondarySkillDef {
+                key: key(&alloc::format!("t:skill{at}")),
+                ..core.skills[0].clone()
+            };
+            core.skills.push(skill);
+        }
+        let record = &mut towns.towns[0];
+        record.buildings[8].cost = vec![(key("t:gold"), 1000)];
+        record.buildings[14].cost = vec![(key("t:gold"), 1000)];
+        record.buildings.push(BuildingDef {
+            key: "smith".into(),
+            name: "Blacksmith".into(),
+            slot: Some(16),
+            original_id: Some(16),
+            supersedes: vec![],
+            forbidden_with: None,
+            auto_with: vec![],
+            requires: vec![],
+            cost: vec![(key("t:gold"), 1000)],
+            roles: BuildingRoles::default(),
+            war_machine: Some(ballista),
+        });
+    })
+}
+
+/// The Blacksmith's building (the last added).
+fn smith(rules: &GameRuleset) -> BuildingId {
+    rules.towns().towns()[0]
+        .building_by_original_id(16)
+        .unwrap()
+}
+
+/// `list` as the game's stacks.
+fn stacks(list: Stacks<'_>) -> Vec<ArmyStack> {
+    list.iter()
+        .map(|&(slot, creature, count)| ArmyStack {
+            slot,
+            creature,
+            count,
+        })
+        .collect()
+}
+
+/// The game on day 1 at `difficulty`, red given `gold` and `wood`, T0 built by its map `slots`,
+/// red's hero on its entrance with `army`, T0's garrison `garrison`, `edit` made after.
+fn game(
+    rules: &GameRuleset,
+    (gold, wood, difficulty): (u32, u32, u8),
+    (slots, army, garrison): (&[u8], Stacks<'_>, Stacks<'_>),
+    edit: impl FnOnce(&mut GameSetup),
+) -> GameState {
+    on_day(rules, 1, (gold, wood), |s| {
+        players(difficulty)(s);
+        s.towns[0].buildings = built(slots);
+        s.heroes[0].pos = ENTRANCE;
+        s.heroes[0].army = HeroArmy::Custom(stacks(army));
+        let stacks = garrison
+            .iter()
+            .map(|&(slot, creature, count)| GarrisonStack {
+                slot,
+                creature: GarrisonCreature::Creature(creature),
+                count,
+            });
+        s.towns[0].garrison = Some(stacks.collect());
+        edit(s);
+    })
+}
+
+/// The visit of T0 by red's hero (with points left when `moves`) on `state` with `record`, driven
+/// to its end, each command applied and the errand's encoding read back after each call: the
+/// commands.
+fn visit(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    record: &mut Record,
+    moves: bool,
+) -> Vec<GameCommand> {
+    let mut errand = Errand::of(Routine::Visit(Visit::new(HERO, T0, moves)));
+    let mut commands = Vec::new();
+    loop {
+        let mut ctx = Ctx {
+            state,
+            rules,
+            player: RED,
+            record: &mut *record,
+            kept: &[],
+        };
+        let Some(command) = errand.resume(&mut ctx) else {
+            return commands;
+        };
+        let mut bytes = Vec::new();
+        errand.encode(&mut bytes);
+        assert_eq!(Errand::decode(&mut Reader(&bytes)), Some(errand.clone()));
+        for end in 0..bytes.len() {
+            assert_eq!(Errand::decode(&mut Reader(&bytes[..end])), None, "{end}");
+        }
+        run(state, rules, command.clone());
+        commands.push(command);
+        assert!(commands.len() < 40, "{commands:?}");
+    }
+}
+
+/// The hero's slot `at`.
+const fn h(at: u8) -> At {
+    At(Bar::Hero(HERO), at)
+}
+
+/// The garrison's slot `at`.
+const fn g(at: u8) -> At {
+    At(Bar::Garrison(T0), at)
+}
+
+/// A town command at T0.
+fn town(command: TownCommand) -> GameCommand {
+    GameCommand::Town(command)
+}
+
+/// Whether `commands` build `building` at T0.
+fn builds(commands: &[GameCommand], building: BuildingId) -> bool {
+    commands.contains(&Step::Build(T0, building).command())
+}
+
+// covers: CPU-TWN-016, CPU-TWN-017, CPU-TWN-019, CPU-TWN-021, CPU-ARM-009
+#[test]
+fn a_visit_exchanges_recruits_builds_its_dwelling_and_ends_in_the_opening() {
+    // The garrison's lone 3 gogs swap with the hero's 2 imps (forced, the imps back into the slot
+    // they leave), then one imp of the 2 is split off into the hero's empty slot 0 (all but one);
+    // the formation puts the slower gogs first. The recruits' run buys the 15 imps (costs not
+    // weighed) into the garrison's imp and splits them onto the hero's imp. Of the base dwellings
+    // buildable now the gogs' (1 000 gold) is built and its 8 gogs' second run buys 6 (the wood's
+    // 20 pays 6). A weak caster buys no second guild level; the book; the Blacksmith waits for the
+    // town's mark (the dwelling's); the University's `t:wits`, then, lacking no skill, leaving;
+    // the opening.
+    let rules = rules();
+    let army = [(1, IMP, 2)];
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&[0, 22, 30], &army, &[(0, GOG, 3)]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let expected = [
+        Step::Move(g(0), h(1)),
+        Step::Split(g(0), h(0), 1),
+        Step::Move(h(1), h(0)),
+        Step::Recruit(T0, b(7)),
+        Step::Buy(IMP, 15),
+        Step::Split(g(0), h(1), 16),
+        Step::Build(T0, b(8)),
+        Step::Recruit(T0, b(8)),
+        Step::Buy(GOG, 6),
+        Step::Move(g(1), h(0)),
+        Step::Book(T0),
+        Step::University(T0, HERO),
+        Step::Learn(0),
+        Step::Graduate,
+        Step::Open(T0),
+    ];
+    assert_eq!(commands, expected.map(Step::command));
+    let hero = state.adventure().hero(HERO).unwrap();
+    assert_eq!(
+        hero.army,
+        stacks(&[(0, GOG, 9), (1, IMP, 16)]),
+        "{:?}",
+        hero.army
+    );
+    // Without points the hero buys only what any town sells: the book, the University (`t:wits`
+    // learned already, nothing), the opening.
+    let commands = visit(&mut state, &rules, &mut even(), false);
+    assert_eq!(commands, [town(TownCommand::Open { town: T0 })]);
+}
+
+// covers: CPU-TWN-017
+#[test]
+fn the_visits_dwelling_waits_for_the_towns_mark_its_cost_and_on_easy_for_a_human() {
+    let rules = rules();
+    let gogs_dwelling = |gold, difficulty, edit: fn(&mut GameSetup), mark: bool| {
+        let parts = (&[0, 22, 30][..], &[(0, IMP, 2)][..], &[][..]);
+        let mut state = game(&rules, (gold, 20, difficulty), parts, edit);
+        if mark {
+            run(&mut state, &rules, Step::Build(T0, smith(&rules)).command());
+        }
+        builds(&visit(&mut state, &rules, &mut even(), true), b(8))
+    };
+    assert!(gogs_dwelling(9_000, 1, |_| {}, false));
+    // The town built in today (the Blacksmith); gold short of its 1 000.
+    assert!(!gogs_dwelling(9_000, 1, |_| {}, true));
+    assert!(!gogs_dwelling(1_100, 1, |_| {}, false));
+    // On Easy a computer-only team builds none, one with a human does.
+    assert!(!gogs_dwelling(9_000, 0, |_| {}, false));
+    assert!(gogs_dwelling(
+        9_000,
+        0,
+        |s| s.players[0].human = true,
+        false
+    ));
+}
+
+// covers: CPU-TWN-018
+#[test]
+fn the_guild_buys_its_next_level_for_a_caster_or_a_first_level_and_waits_for_a_higher_guild() {
+    let rules = rules();
+    let caster = |s: &mut GameSetup| s.heroes[0].details.primary = Some([1, 1, 3, 3]);
+    let guild = |gold, (slots, edit): (&[u8], fn(&mut GameSetup)), record: Record| {
+        let parts = (slots, &[(0, GOG, 1)][..], &[][..]);
+        let mut state = game(&rules, (gold, 100, 1), parts, edit);
+        let mut record = record;
+        visit(&mut state, &rules, &mut record, true)
+    };
+    let [first, second, third] = [b(13), b(14), b(15)];
+    // No guild: a weak caster buys the first level, then the book it now sells.
+    let commands = guild(9_000, (&[22, 30, 31], |_| {}), even());
+    assert!(builds(&commands, first));
+    assert!(commands.contains(&Step::Book(T0).command()));
+    // The second level: none for a weak caster; a caster's (1 000 gold) paid with the wood's
+    // trades at the town's Marketplace when the gold is short (the means' wood above its demand:
+    // a surplus to sell).
+    assert!(!builds(
+        &guild(9_000, (&[0, 22, 30, 31], |_| {}), even()),
+        second
+    ));
+    let surplus = Record {
+        means: vec![1_000, 100],
+        ..even()
+    };
+    let paid = guild(900, (&[0, 14, 22, 30, 31], caster), surplus);
+    assert!(builds(&paid, second), "{paid:#?}");
+    assert!(paid.iter().any(|c| matches!(c, GameCommand::Answer(_))));
+    // The third: past a hero's levels without Wisdom; with Basic Wisdom bought.
+    assert!(!builds(
+        &guild(9_000, (&[0, 1, 22, 30, 31], caster), even()),
+        third
+    ));
+    let wise = |s: &mut GameSetup| {
+        s.heroes[0].details.primary = Some([1, 1, 3, 3]);
+        s.heroes[0].details.skills = Some(vec![(WISDOM, 1)]);
+    };
+    assert!(builds(
+        &guild(9_000, (&[0, 1, 22, 30, 31], wise), even()),
+        third
+    ));
+    // Red's T1 with the first level and the second buyable: T0's first waits while the means fall
+    // short of the demand in the first or the third resource (wood and ore in the original).
+    let both = |s: &mut GameSetup| {
+        s.map.objects[1].owner = Some(RED);
+        s.towns[1].buildings = built(&[0, 15, 30]);
+    };
+    let short = Record {
+        means: vec![999, 10],
+        ..even()
+    };
+    assert!(!builds(&guild(9_000, (&[22, 30, 31], both), short), first));
+    assert!(builds(&guild(9_000, (&[22, 30, 31], both), even()), first));
+}
+
+// covers: CPU-TWN-020
+#[test]
+fn the_war_machine_is_bought_above_easy_its_smith_first_unless_the_hero_carries_it() {
+    let rules = rules();
+    let smith = smith(&rules);
+    let machine = Step::Machine(T0, smith).command();
+    let at = |difficulty, slots: &[u8]| {
+        let parts = (slots, &[(0, GOG, 2)][..], &[][..]);
+        game(&rules, (9_000, 20, difficulty), parts, |_| {})
+    };
+    // Its smith standing: the machine; carried, none at the next visit.
+    let mut state = at(1, &[16, 30, 31]);
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(commands.contains(&machine));
+    assert!(!visit(&mut state, &rules, &mut even(), true).contains(&machine));
+    // Missing: the smith built first; on Easy neither.
+    let mut state = at(1, &[0, 30, 31]);
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let built_first = [Step::Build(T0, smith).command(), machine.clone()];
+    assert!(commands.windows(2).any(|pair| pair == built_first));
+    let mut state = at(0, &[16, 30, 31]);
+    assert!(!visit(&mut state, &rules, &mut even(), true).contains(&machine));
+    // The machine's 300 covered, the smith's 1 000 not (the recruits' 150 and the book's 500 out
+    // of 1 000): neither.
+    let parts = (&[0, 30, 31][..], &[(0, GOG, 2)][..], &[][..]);
+    let mut state = game(&rules, (1_000, 0, 1), parts, |_| {});
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(commands.contains(&Step::Book(T0).command()));
+    assert!(!builds(&commands, smith) && !commands.contains(&machine));
+}
+
+// covers: CPU-TWN-016
+#[test]
+fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() {
+    let rules = rules();
+    let mut state = game(&rules, (9_000, 20, 1), (&[0], &[(0, IMP, 1)], &[]), |_| {});
+    let mut gone = Visit::new(HeroId::new(9), T0, true);
+    let mut ctx = Ctx {
+        state: &mut state,
+        rules: &rules,
+        player: RED,
+        record: &mut even(),
+        kept: &[],
+    };
+    let mut queue = Vec::new();
+    assert!(!gone.next(&mut ctx, &mut queue));
+    assert!(queue.is_empty());
+    let purchase = Purchase {
+        building: b(14),
+        cost: vec![1000, 0],
+        smith: Some(1),
+    };
+    let stages = [
+        Stage::Start,
+        Stage::Dwelling,
+        Stage::Grow,
+        Stage::Guild,
+        Stage::Buy(purchase),
+        Stage::Book,
+        Stage::Smith(1),
+        Stage::Machine(0, b(17)),
+        Stage::University,
+        Stage::Learning,
+        Stage::Open,
+        Stage::Over,
+    ];
+    for stage in stages {
+        let visit = Visit {
+            stage,
+            ..Visit::new(HERO, T1, false)
+        };
+        let mut bytes = Vec::new();
+        visit.encode(&mut bytes);
+        assert_eq!(Visit::decode(&mut Reader(&bytes)), Some(visit.clone()));
+        for end in 0..bytes.len() {
+            assert_eq!(Visit::decode(&mut Reader(&bytes[..end])), None, "{end}");
+        }
+    }
+    // A stage's tag past the last, a building past a record's most.
+    let mut bytes = Vec::new();
+    Visit::new(HERO, T1, true).encode(&mut bytes);
+    bytes[5] = 17;
+    assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
+    let mut machine = Vec::new();
+    Visit {
+        stage: Stage::Machine(0, b(17)),
+        ..Visit::new(HERO, T1, true)
+    }
+    .encode(&mut machine);
+    machine[7] = 0xFF;
+    assert_eq!(Visit::decode(&mut Reader(&machine)), None);
+}

@@ -1546,6 +1546,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
             ending: Ending::Plain,
         },
         Phase::Over,
+        Phase::Visited(1),
     ];
     for phase in phases {
         let memory = holding(Turn {
@@ -1580,6 +1581,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
             last: false,
             ending: Ending::Plain,
         }),
+        full(Phase::Visited(2)),
     ];
     for walk in bad_walks {
         let memory = holding(Turn {
@@ -1613,7 +1615,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
     // a move's last (8) and ending (7).
     let edits: [(&[u8], usize, u8); 8] = [
-        (&node, 7, 6),
+        (&node, 7, 7),
         (&moved, 7, 3),
         (&moved, 8, 2),
         (&node, 27, 2),
@@ -1692,6 +1694,64 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     assert!(matches!(next, Some(GameCommand::Manage(_))), "{next:?}");
     assert_eq!(frame(&mut fresh).visit, Some((HERO, true)));
     assert_eq!(frame(&mut fresh).asleep, []);
+}
+
+// covers: CPU-TWN-016, CPU-WLK-003
+#[test]
+fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
+    // The stretch's move entered T0 (the hero stands on its entrance): the visit runs first (its
+    // formation's move, then its opening), the walk kept at its visited phase; then the walk's
+    // bookkeeping (a point taken) and its end.
+    let rules = crate::town::tests::towns_rules();
+    let mut setup = crate::town::tests::towns_setup(&rules);
+    setup.heroes[0].pos = p(1, 1);
+    let mut state = GameState::new(&rules, &setup, 9).unwrap();
+    let moved = Phase::Moved {
+        end: 0,
+        last: true,
+        ending: Ending::Visit,
+    };
+    let mut memory = holding(Turn {
+        walk: Some(Walk {
+            phase: moved,
+            ..walk(vec![node(p(1, 1), PLACE, 100)])
+        }),
+        ..turn()
+    });
+    let mut rng = stream();
+    let first = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
+    assert!(matches!(first, GameCommand::Manage(_)), "{first:?}");
+    let held = frame(&mut memory);
+    assert_eq!(held.walk.map(|w| w.phase), Some(Phase::Visited(0)));
+    assert!(matches!(
+        held.errand.map(|e| e.routine),
+        Some(crate::computer::errand::Routine::Visit(_))
+    ));
+    assert!(held.spent.is_empty());
+    let mut events: Vec<crate::GameEvent> = Vec::new();
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::Player(RED),
+        first,
+        &mut events,
+    )
+    .unwrap();
+    let open = h3_towns::TownCommand::Open { town: T0 };
+    let second = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
+    assert_eq!(second, Some(GameCommand::Town(open)));
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::Player(RED),
+        second.unwrap(),
+        &mut events,
+    )
+    .unwrap();
+    let _ = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
+    let after = frame(&mut memory);
+    assert_eq!(after.spent.first(), Some(&(HERO, 1)));
+    assert!(after.walk.is_none_or(|w| w.phase != Phase::Visited(0)));
 }
 
 /// Red's hero's computer search (mode 4, no asks) within `bound`.
