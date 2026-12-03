@@ -36,6 +36,7 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         pass: Pass::First,
         flag: false,
         next: None,
+        visit: None,
         asleep: Vec::new(),
         record: rich(),
         selected: None,

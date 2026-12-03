@@ -24,8 +24,8 @@
 //! [`arrange`], CPU-ARM-007), each an errand of the frame (`super::errand`) whose puts and moves
 //! are the human's commands; the purchase step's costs weighed or not (+0x28, [`Plan::weighed`]).
 //!
-//! Not here: the exchanges carried out (`ai_army_exchange_apply` 0x42C3B0, increment 3's visits);
-//! the plan of one creature's offer (`ai_army_plan_init_creature` 0x42CF50) with its callers, T2h's
+//! Since E31 T3e the exchange carried out on the game's armies (`ai_army_exchange_apply` 0x42C3B0,
+//! [`exchange`], CPU-ARM-009), the visit's errand's (`super::visit`). Not here: the plan of one creature's offer (`ai_army_plan_init_creature` 0x42CF50) with its callers, T2h's
 //! Refugee Camp and joining creatures.
 
 use alloc::vec;
@@ -41,6 +41,7 @@ use super::memory::Reader;
 use crate::GameRuleset;
 
 pub(super) mod arrange;
+pub(super) mod exchange;
 pub(super) mod join;
 pub(super) mod run;
 #[cfg(test)]
@@ -196,7 +197,7 @@ const fn word(value: u32) -> i32 {
 }
 
 /// The low 16 bits of `value` as the original's word reads them.
-const fn short(value: i32) -> i16 {
+pub(super) const fn short(value: i32) -> i16 {
     let [low, high, _, _] = value.to_le_bytes();
     i16::from_le_bytes([low, high])
 }
@@ -304,6 +305,25 @@ pub(super) enum Displaced {
     Lost,
 }
 
+/// A transfer of an exchange step ([`Plan::transfer`]): its weighted gain, the other army's slot
+/// it takes from, how many and whether that is the slot's whole stack, the army's slot it goes
+/// into and where the stack it displaced went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Transfer {
+    /// Its gain times the primary advantage over 40.
+    pub(super) worth: i32,
+    /// The other army's slot.
+    pub(super) from: usize,
+    /// How many it takes.
+    pub(super) taken: i32,
+    /// Whether that is the whole stack of the slot.
+    pub(super) whole: bool,
+    /// The army's slot.
+    pub(super) into: usize,
+    /// Where the army's stack it displaced went, none without one.
+    pub(super) displaced: Option<Displaced>,
+}
+
 impl<'a> Plan<'a> {
     /// A plan of `offers` weighing its costs by `weights` (the inits' header,
     /// `ai_army_plan_init_dwelling` 0x42CB70 and the town's 0x42CE30: the armies, the morale, the
@@ -327,6 +347,13 @@ impl<'a> Plan<'a> {
             weighed: true,
             offers,
         }
+    }
+
+    /// The plan with its costs not weighed (+0x28 cleared, as `ai_town_visit_recruit` 0x42BA60
+    /// clears it at 0x42BBC5 before its runs and the dwelling's value).
+    pub(super) const fn unweighed(mut self) -> Self {
+        self.weighed = false;
+        self
     }
 
     /// The alignment of `creature` in the plan, by its place in [`Plan::alignments`]: 0 for a
@@ -618,6 +645,13 @@ impl<'a> Plan<'a> {
     /// army (its slot cleared when whole) and [`Plan::put`]; it is returned (else 0).
     // rule: CPU-ARM-004
     fn exchange_step(&mut self, several: bool) -> i32 {
+        self.transfer(several).map_or(0, |transfer| transfer.worth)
+    }
+
+    /// [`Plan::exchange_step`]'s transfer, none when it takes nothing (E31 T3e: the exchange
+    /// carried out, `ai_army_exchange_apply` 0x42C3B0, realises it as the human's moves).
+    // rule: CPU-ARM-004
+    fn transfer(&mut self, several: bool) -> Option<Transfer> {
         self.recount();
         let other = self.spare.unwrap_or(Army([None; SLOTS]));
         let mut best = (0_i32, None);
@@ -639,16 +673,24 @@ impl<'a> Plan<'a> {
                 best = (worth, slot.map(|slot| (at, creature, taken, slot)));
             }
         }
-        if let (worth, Some((at, creature, taken, slot))) = best {
-            self.spare.iter_mut().for_each(|spare| {
-                spare.0[at] = spare.0[at].and_then(|(c, n)| {
-                    (short(n) != taken).then(|| (c, n.wrapping_sub(taken.into())))
-                });
+        // A gain above 0 has a slot (`marginal`'s none is worth 0).
+        let (worth, (at, creature, taken, slot)) = best.1.map(|chosen| (best.0, chosen))?;
+        let mut held = 0;
+        self.spare.iter_mut().for_each(|spare| {
+            held = spare.0[at].map_or(0, |(_, n)| n);
+            spare.0[at] = spare.0[at].and_then(|(c, n)| {
+                (short(n) != taken).then(|| (c, n.wrapping_sub(taken.into())))
             });
-            let _ = self.put(creature, taken, slot);
-            return worth;
-        }
-        best.0
+        });
+        let displaced = self.put(creature, taken, slot);
+        Some(Transfer {
+            worth,
+            from: at,
+            taken: i32::from(taken),
+            whole: short(held) == taken,
+            into: slot,
+            displaced,
+        })
     }
 
     /// The value to a hero of taking another army's creatures (`ai_army_exchange_value` 0x42C4A0;

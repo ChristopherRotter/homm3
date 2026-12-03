@@ -47,8 +47,10 @@ use super::walk::Walk;
 /// the walk after the record; v7 (T3a): the errand after the walk; v8 (T3b): the passes of the
 /// start and the middle, the reach fold after the errand, the errands' join, group and close; v9
 /// (T3c): the errands' builds, the kept marks after the reach fold; v10 (T3d): the passes of the
-/// middle's hire and gifts, the errands' hire and gifts, the steps' hire and transfer.
-pub const MEMORY_ENCODING_VERSION: u32 = 10;
+/// middle's hire and gifts, the errands' hire and gifts, the steps' hire and transfer; v11 (T3e):
+/// the hero whose turn goes on after its visit, the walk's visited phase, the errands' visit and
+/// its exchange, the steps' book, machine, University, its purchase and leaving, and the opening.
+pub const MEMORY_ENCODING_VERSION: u32 = 11;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -140,6 +142,9 @@ pub(super) struct Turn {
     /// The hero a garrison sent out (`ai_next_hero` 0x526A90's last branch), which plays next
     /// without the alone flag.
     pub(super) next: Option<HeroId>,
+    /// The hero whose turn goes on after its town visit at the turn's start, and its alone flag
+    /// (`ai_hero_turn` 0x5261F0 after 0x526262; E31 T3e).
+    pub(super) visit: Option<(HeroId, bool)>,
     /// The heroes done this turn (the original's sleep, +0x11C), in ascending order.
     pub(super) asleep: Vec<HeroId>,
     /// The records of the turn's start (CPU-STA-001).
@@ -327,10 +332,11 @@ impl Memory {
         (self.turn.insert(turn), &mut self.plans)
     }
 
-    /// The canonical encoding (v10, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
+    /// The canonical encoding (v11, [`MEMORY_ENCODING_VERSION`]), little-endian: the version
     /// (u32); 0 without a turn, else 1, the turn's day (u32), its pass (u8: 0 the start, 1 the
-    /// first, 2 the middle, 3 the second, 4 the end, 5 the middle's hire, 6 its gifts), its flag (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's
-    /// id as u16), the number of heroes done (u32) and each one's id (u16) in ascending order;
+    /// first, 2 the middle, 3 the second, 4 the end, 5 the middle's hire, 6 its gifts), its flag
+    /// (u8: 0 or 1), the hero sent out (u8 0, or 1 and the hero's id as u16), the hero whose turn
+    /// goes on after its visit (u8 0, or 1, the hero's id u16 and its alone flag u8), the number of heroes done (u32) and each one's id (u16) in ascending order;
     /// then the start's record: the Eye value (i32), the number of resources (u32) and per
     /// resource the reserve, then the means, then the demand (i32 each), the rate's row (u8, 1 to
     /// 10), the mean weight (i32), the artifacts' mean (its f32 bits, u32), and three lists, each
@@ -363,6 +369,14 @@ impl Memory {
                     Some(hero) => {
                         out.push(1);
                         out.extend_from_slice(&hero.raw().to_le_bytes());
+                    }
+                }
+                match turn.visit {
+                    None => out.push(0),
+                    Some((hero, alone)) => {
+                        out.push(1);
+                        out.extend_from_slice(&hero.raw().to_le_bytes());
+                        out.push(u8::from(alone));
                     }
                 }
                 write_count(&mut out, turn.asleep.len());
@@ -481,6 +495,11 @@ impl Reader<'_> {
             [1] => Some(self.hero()?),
             _ => return None,
         };
+        let visit = if self.flag()? {
+            Some((self.hero()?, self.flag()?))
+        } else {
+            None
+        };
         let asleep = self.ascending(|reader| reader.hero().map(|hero| (hero, ())))?;
         let asleep = asleep.into_iter().map(|(hero, ())| hero).collect();
         let record = self.record()?;
@@ -527,6 +546,7 @@ impl Reader<'_> {
             pass,
             flag,
             next,
+            visit,
             asleep,
             record,
             selected,

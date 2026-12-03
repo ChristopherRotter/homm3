@@ -58,6 +58,7 @@ mod trace;
 mod trades;
 mod turn;
 mod vision;
+mod visit;
 mod walk;
 
 #[cfg(test)]
@@ -78,8 +79,10 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// their destinations; v3 (T3b): the defence recruits of the start and the middle, the middle's
 /// threat fold, the join without room; v4 (T3c): the middle's builds, the demand's Grail building
 /// and the original's buildable-now set, the second day of a computer-only team's mark; v5 (T3d):
-/// the middle's hire, its weights and its gifts to its allies.
-pub const POLICY_VERSION: u32 = 5;
+/// the middle's hire, its weights and its gifts to its allies; v6 (T3e): the town visit at a hero's
+/// turn on its town's entrance and at a walk's entry into one (the exchange, the recruits, the
+/// dwelling, the guild, the book, the war machines, the University, the opening).
+pub const POLICY_VERSION: u32 = 6;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

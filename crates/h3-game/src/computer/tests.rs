@@ -140,6 +140,7 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             pass: Pass::Over,
             flag: true,
             next: None,
+            visit: None,
             asleep: vec![HeroId::new(0)],
             record,
             selected: None,
@@ -343,6 +344,7 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
             pass: Pass::First,
             flag: false,
             next: None,
+            visit: None,
             asleep: Vec::new(),
             record: Record::default(),
             selected: None,
@@ -539,8 +541,9 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
         proptest::option::of(any::<u16>()),
         proptest::collection::btree_set(any::<u16>(), 0..12),
         record_strategy(),
+        proptest::option::of((any::<u16>(), any::<bool>())),
     )
-        .prop_map(|(day, pass, flag, next, asleep, record)| Turn {
+        .prop_map(|(day, pass, flag, next, asleep, record, visit)| Turn {
             day,
             pass: [
                 Pass::Start,
@@ -551,6 +554,7 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
             ][usize::from(pass)],
             flag,
             next: next.map(HeroId::new),
+            visit: visit.map(|(hero, alone)| (HeroId::new(hero), alone)),
             asleep: asleep.into_iter().map(HeroId::new).collect(),
             record,
             selected: None,
@@ -634,6 +638,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         pass: Pass::Second,
         flag: true,
         next: Some(HeroId::new(0x0506)),
+        visit: None,
         asleep: vec![HeroId::new(1), HeroId::new(0x0203)],
         record: sample_record(),
         selected: None,
@@ -725,6 +730,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     }
     let none_sent = holding(Turn {
         next: None,
+        visit: None,
         ..turn.clone()
     });
     assert_eq!(Memory::decode(&none_sent.encode()), Ok(none_sent));
@@ -763,6 +769,7 @@ fn a_new_turn_clears_the_must_goes_and_drops_the_plans_of_heroes_not_owned() {
         pass: Pass::First,
         flag: false,
         next: None,
+        visit: None,
         asleep: Vec::new(),
         record: Record::default(),
         selected: None,

@@ -242,7 +242,7 @@ fn ai(rules: &GameRuleset, creature: CreatureTypeId) -> i32 {
 }
 
 /// Whether a player of `player`'s team is human (`team_has_human`; the players' `human` flags).
-fn team_has_human(state: &GameState, player: PlayerId) -> bool {
+pub(super) fn team_has_human(state: &GameState, player: PlayerId) -> bool {
     let team = state.team(player);
     (0..=u8::MAX)
         .take(state.players())

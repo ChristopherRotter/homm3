@@ -191,6 +191,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         pass: Pass::First,
         flag: true,
         next: None,
+        visit: None,
         asleep: vec![RED_HERO],
         record,
         selected: None,

@@ -74,6 +74,7 @@ fn turn() -> Turn {
         pass: Pass::First,
         flag: false,
         next: None,
+        visit: None,
         asleep: Vec::new(),
         record: Record {
             markets: 1,
