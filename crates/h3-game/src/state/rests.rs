@@ -12,6 +12,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use super::GameState;
+use super::goals::Moment;
 use crate::GameRuleset;
 use crate::command::{AdventureSink, Sink};
 
@@ -45,6 +46,16 @@ pub(super) enum Rest {
     /// note §13: the original gives the levels, 0x4DA720, then `hero_relocate`): the arrival for
     /// a mover still on the map (`AdventureState::arrive`). Held at once beside the battle.
     Jump(Pos),
+    /// The scenario's tests at the end of the hero's object visit or, with `event`, of a map
+    /// event's rewards (E10 T10b1b, increment 2's design note §26: the original tests after
+    /// `visit_object` returns, its dialogs and battle inside it, and after `event_fire`'s
+    /// rewards): held below the rests the visit's outcome holds, so it runs once the visit is
+    /// over ([`GameState::moment`] with [`Moment::Visit`] or [`Moment::Event`]). Held only on a
+    /// game whose settled goal such a test may meet (goals 1 and 2, `tests_visits`).
+    Tests {
+        /// Whether the moment is an event's rather than a visit's.
+        event: bool,
+    },
 }
 
 /// A rest held for `owner`'s `hero`.
@@ -62,7 +73,8 @@ impl CanonicalHash for Held {
     /// The owner, the hero, then the rest's kind: 0 an entered object's visit after its guard's
     /// (before E08 T103d the guard's visit after the object's), 1 an experience (its amount), 2 a
     /// won battle's reward (its tile), 3 an event (its tile), 4 a jump (its exit; E08 T105b1, game
-    /// state hash v27).
+    /// state hash v27), 5 the scenario's tests (whether an event's; E10 T10b1b, no earlier state
+    /// holds one: game state hash v44 kept).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u8(self.owner.raw());
         h.write_u16(self.hero.raw());
@@ -83,6 +95,10 @@ impl CanonicalHash for Held {
             Rest::Jump(exit) => {
                 h.write_u8(4);
                 exit.hash_into(h);
+            }
+            Rest::Tests { event } => {
+                h.write_u8(5);
+                h.write_bool(event);
             }
         }
     }
@@ -117,7 +133,8 @@ impl GameState {
     /// the object left the map meanwhile; a won siege's capture, TWN-CAP-003), or a held event
     /// (`AdventureState::fire_held_event`: nothing for a hero no longer on its tile), each applied
     /// as a command's outcome; or a held jump (`AdventureState::arrive`, E08 T105b1: nothing for a
-    /// mover the battle took off the map), whose arrival opens nothing.
+    /// mover the battle took off the map), whose arrival opens nothing; or the scenario's tests of
+    /// a visit's or an event's end (E10 T10b1b).
     // rule: ADV-MON-006, ADV-RWD-001, ADV-PIK-004, ADV-PIK-013, ADV-TCH-008, ADV-OBJ-007
     // rule: TWN-CAP-003, ADV-TEL-007
     fn run_rest<S: Sink>(&mut self, rules: &GameRuleset, held: Held, sink: &mut S) {
@@ -159,6 +176,11 @@ impl GameState {
                 let (adventure, store) = self.adventure_with_heroes();
                 let context = (rules.core(), rules.adventure(), store);
                 adventure.arrive(context, (owner, hero), exit, &mut AdventureSink(sink));
+            }
+            // rule: GAM-VIC-005, GAM-VIC-006
+            Rest::Tests { event } => {
+                let moment = if event { Moment::Event } else { Moment::Visit };
+                self.moment(rules, moment, owner);
             }
         }
     }

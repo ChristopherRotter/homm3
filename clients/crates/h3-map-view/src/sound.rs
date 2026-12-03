@@ -99,6 +99,24 @@ pub struct SoundArt {
     /// none: silent.
     #[serde(default)]
     pub button: Option<String>,
+    /// A human's visit's sound by the visited tile's class (`visit_sound` 0x4AB410, E24 M5 T9b,
+    /// design §5.42); a class none names has none.
+    #[serde(default)]
+    pub visits: Vec<VisitSound>,
+    /// A mine's visit's sound while guards hold it (`visit_sound`'s class 53 with an army;
+    /// without, the mine's entry in `visits`).
+    #[serde(default)]
+    pub guarded_mine: Option<String>,
+}
+
+/// A visit's sound and the classes (the game's) that play it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VisitSound {
+    /// The classes.
+    pub classes: Vec<u32>,
+    /// The sound's name.
+    pub sound: String,
 }
 
 /// A loop by class (and subclass).
@@ -142,6 +160,9 @@ pub struct SoundRules {
     /// The sounds played once ([`Cue::Effect`]; E24 M3 T5b2: the day's status window's, the
     /// tables' `[map.status.date]`), which the window decodes with the rest.
     pub effects: Vec<String>,
+    /// A visit's sound by class (E24 M5 T9b), and a guarded mine's.
+    visits: BTreeMap<u32, String>,
+    guarded_mine: Option<String>,
     volumes: Vec<u8>,
     shore: u8,
     shore_pictures: u8,
@@ -177,6 +198,8 @@ impl SoundRules {
             .chain(steps.values())
             .chain([&art.flying])
             .chain(&art.button)
+            .chain(art.visits.iter().map(|v| &v.sound))
+            .chain(&art.guarded_mine)
         {
             wav(name)?;
         }
@@ -217,6 +240,13 @@ impl SoundRules {
                 creatures.insert(creature, sound);
             }
         }
+        // A class two entries name plays the first's.
+        let mut visits = BTreeMap::new();
+        for v in &art.visits {
+            for &class in &v.classes {
+                visits.entry(class).or_insert_with(|| v.sound.clone());
+            }
+        }
         Ok(Self {
             loops: art.loops.clone(),
             music,
@@ -224,6 +254,8 @@ impl SoundRules {
             flying: art.flying.clone(),
             button: art.button.clone(),
             effects: art.button.iter().cloned().collect(),
+            visits,
+            guarded_mine: art.guarded_mine.clone(),
             volumes: art.volumes.clone(),
             shore: index(&art.shore)?,
             shore_pictures: art.shore_pictures,
@@ -257,6 +289,17 @@ impl SoundRules {
         all.push(self.flying.clone());
         all.extend(self.effects.iter().cloned());
         all
+    }
+
+    /// A human's visit's sound of an object of the game's `class` (`visit_sound` 0x4AB410, E24
+    /// M5 T9b, design §5.42), a mine's (53) the guarded one's while `guarded`; none for a class
+    /// without one.
+    #[must_use]
+    pub fn visit(&self, class: u32, guarded: bool) -> Option<&str> {
+        match self.guarded_mine.as_deref() {
+            Some(name) if class == MINE && guarded => Some(name),
+            _ => self.visits.get(&class).map(String::as_str),
+        }
     }
 
     /// A loop's volume at `distance` (0 at a distance the table lacks).
@@ -482,6 +525,10 @@ pub enum Cue {
     /// A hot seat's cover's sound (`play_sound_file` 0x59A470, category 2; E24 M5 T5:
     /// `NewWeek.wav`), on a channel of its own beside the effects'.
     Cover(String),
+    /// What is left of the cover's sound ended (E24 M5 T9b, design §5.42: `wait_for_sample`
+    /// 0x59A4C0's `AIL_end_sample` after its wait, whether it waited or not): at the hand-over's
+    /// start, at a defended battle's switch.
+    CoverEnd,
 }
 
 /// An ambient slot (the manager's +0x228 entries): a sound and its distance.
@@ -540,6 +587,15 @@ impl Sound {
         self.cues.push((t, Cue::Effect(name.into())));
     }
 
+    /// A human's visit of an object of the game's `class` (`visit_and_update` 0x4AAAA0 before
+    /// `visit_object`; E24 M5 T9b, design §5.42): its class's sound (`visit_sound` 0x4AB410,
+    /// `play_sound_async` of category 3), a mine's by whether guards hold it; none for most.
+    pub fn visit_object(&mut self, t: u32, class: u32, guarded: bool) {
+        if let Some(name) = self.rules.visit(class, guarded).map(String::from) {
+            self.effect(t, &name);
+        }
+    }
+
     /// A panel's button pressed (`def_button_message` 0x456860, E24 M3 T6b1): its sound, when
     /// the tables name it.
     pub fn press(&mut self, t: u32) {
@@ -559,6 +615,11 @@ impl Sound {
     /// A hot seat's cover's sound `name` (E24 M5 T5).
     pub fn cover(&mut self, t: u32, name: &str) {
         self.cues.push((t, Cue::Cover(name.into())));
+    }
+
+    /// The cover's sound ended at its wait's end (E24 M5 T9b, design §5.42).
+    pub fn cover_end(&mut self, t: u32) {
+        self.cues.push((t, Cue::CoverEnd));
     }
 
     /// Whether a step sound loops (`step_sound_playing` 0x6968E0; E24 M5 T5 part five: the
@@ -822,6 +883,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::Effect(name) => format!("{t} effect {name}"),
         Cue::Fade => format!("{t} fade"),
         Cue::Cover(name) => format!("{t} cover {name}"),
+        Cue::CoverEnd => format!("{t} cover-end"),
     }
 }
 

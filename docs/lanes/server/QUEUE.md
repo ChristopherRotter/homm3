@@ -12,6 +12,13 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1b, `adventure/e10-t10b1b`, `cross-lane` with the user's
+  consent; **for your review; nothing to act on**): three golden adventure replays added
+  (`goal-dwellings-s1`, `goal-mines-s1`, `goal-pickup-s1`, each ended by its goal on day 1) and
+  `goal-upgrade-s1` shortened to end at its build: the counts 146 to 149 in `h3-protocol`'s
+  `tests/game_fold.rs`, `tests/game_session.rs` and `h3-server`'s `tests/record.rs`. No wire
+  change.
+
 - 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
   decision 261; **for your review; nothing to act on**): **protocol v97** (after the adventure
   lane's v95 and v96): the owner's `wire::game::TownBuildings::pond` (`Option<Amount>`: the Mystic

@@ -220,7 +220,7 @@ fn a_prisons_visit_from_a_neighbour_names_its_prisoner_and_changes_nothing() {
         outcome,
         AdventureOutcome {
             prison: Some(visit),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
     // The visitor stays beside it, the step's price paid as at every visit from a neighbour
@@ -333,7 +333,7 @@ fn the_market_of_time_is_entered_and_nothing_happens() {
     let market = object(&rules, 2, "t:market_of_time", Holds::Nothing);
     let mut state = started(&rules, &setup_of(vec![market], vec![])).unwrap();
     let (outcome, events) = step(&rules, &mut state, &heroes);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     // The step onto the entrance at its price, then nothing: no visit's event.
     assert_eq!(state.hero(HERO).unwrap().pos, AT);
     assert!(

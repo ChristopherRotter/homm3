@@ -125,7 +125,7 @@ fn an_own_dwelling_asks_the_hire_question_without_a_flag_or_its_guards() {
         outcome,
         AdventureOutcome {
             offer: Some(hire(&rules, "t:d1", &["t:c1", "t:w1"])),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     assert!(events.is_empty(), "{events:?}");
@@ -139,7 +139,7 @@ fn an_own_dwelling_asks_the_hire_question_without_a_flag_or_its_guards() {
         outcome,
         AdventureOutcome {
             offer: Some(hire(&rules, "t:d5", &["t:c5", "t:w5"])),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     assert!(events.is_empty(), "{events:?}");
@@ -169,7 +169,7 @@ fn an_ally_s_dwelling_asks_the_hire_question_without_a_flag_or_its_guards() {
             outcome,
             AdventureOutcome {
                 offer: Some(hire(&rules, k, &creatures)),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             }
         );
         assert!(events.is_empty(), "{events:?}");
@@ -250,7 +250,7 @@ fn a_guarded_dwelling_not_of_the_visitor_s_team_asks_the_guards_question() {
             outcome,
             AdventureOutcome {
                 offer: Some(ask.clone()),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             },
             "{owner:?}"
         );
@@ -500,7 +500,7 @@ fn a_camp_asks_the_hire_question_or_tells_its_visitor_it_is_deserted() {
     let mut empty = before;
     empty.set_camp(0, drawn, 0);
     let (outcome, events) = visit(&rules, &mut empty);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(
         events,
         [to_red(AdventureEventKind::ObjectEmpty {

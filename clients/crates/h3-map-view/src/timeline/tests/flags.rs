@@ -7,6 +7,9 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::turns::{laid, started_by};
+use crate::hover::{Content, Facts};
+use crate::objects::DrawLists;
+use crate::sound::tests::{map_with, sound, template, tiles};
 
 /// The sequences' situations, timelines and kept live parts (their inputs and times the committed
 /// `clients/map/sequences.toml`'s, [`SEQUENCES`]).
@@ -211,4 +214,118 @@ fn a_records_flag_raised_alone_at_the_walks_end() {
             .unwrap();
     }
     assert_eq!(owners(&l), [vec![], vec![], vec![]]);
+}
+
+/// `start` with sound (a 36 × 36 grass map's, no ambient loops) and the mouse-over's facts of an
+/// 8 × 8 map whose object at [`ENTRANCE`] is of the game's `class` (its entrance there), a mine
+/// (53, two tiles wide) at (2, 2) held by guards when `guards` (E24 M5 T9b, design §5.42: the
+/// visit's sound).
+pub(super) fn sounding(start: &mut Start, class: u32, guards: bool) {
+    let objects = [
+        (
+            template(0, class, 0, &[], &[(0, 0)]),
+            (ENTRANCE.x, ENTRANCE.y),
+        ),
+        (template(1, 53, 0, &[(1, 0)], &[(0, 0)]), (2, 2)),
+    ];
+    let (art, mut live, shapes) = map_with(&objects, &[1]);
+    let guarded = ["\"00000000\""; 8].join(", ");
+    let text = alloc::format!(
+        "words = [0, 0]\narmed = [0, 0]\ntowns = []\nhero_ids = []\nhero_list = []\n\
+         town_list = []\nteams = [0, 1, 2, 3, 4, 5, 6, 7]\nguarded = [{guarded}]\nreach = []\n\
+         day_points = 0\n"
+    );
+    let mut facts = Facts::read(&toml::from_str(&text).unwrap(), 2, 0, 8, 1).unwrap();
+    if guards {
+        for object in [0, 1] {
+            let guards = vec![(1, 10)];
+            facts.contents.insert(
+                object,
+                Content::Mine {
+                    resource: 0,
+                    guards,
+                },
+            );
+        }
+    }
+    live.hover = Some(facts);
+    let lists = [DrawLists::build(&art, &live, &shapes, 0).unwrap()];
+    let text = include_str!("../../../../../map/assets/base.toml");
+    let records = tables::load(&[tables::parse(text).unwrap()], "base")
+        .unwrap()
+        .records;
+    start.hover = Some(Hover::new(&art, &live, &records, &lists).unwrap());
+    start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
+}
+
+/// The cues of `l` given since they were last taken, as lines.
+pub(super) fn cue_lines(l: &mut Loop) -> Vec<String> {
+    l.take_cues()
+        .iter()
+        .map(|(t, c)| crate::sound::line(*t, c))
+        .collect()
+}
+
+#[test]
+fn a_mine_s_sound_at_the_step_s_end_before_its_box_by_its_guards() {
+    // E24 M5 T9b (design §5.42): the key step onto the Sawmill's entrance at 100 ends there, then
+    // its visit (`visit_and_update`): `visit_sound` 0x4AB410's `flagmine.wav` without guards,
+    // `mystery.wav` with them, in the box's millisecond; nothing before.
+    for (guards, want) in [
+        (false, "100 effect flagmine.wav"),
+        (true, "100 effect mystery.wav"),
+    ] {
+        let (mut start, actions, _, _) = flagging("flag-mine");
+        sounding(&mut start, 53, guards);
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        for t in 1..=99 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        assert!(!cue_lines(&mut l).iter().any(|c| c.contains("effect")));
+        l.run(100, &actions[&100]).unwrap();
+        assert!(l.drawn().message.is_some());
+        assert_eq!(
+            cue_lines(&mut l)
+                .into_iter()
+                .filter(|c| c.contains("effect"))
+                .collect::<Vec<_>>(),
+            [want]
+        );
+    }
+}
+
+#[test]
+fn a_visit_s_sound_needs_an_entrance_the_facts_and_the_sound() {
+    // E24 M5 T9b: the tile below the entrance is none, a mine's two-tile body's other cell none;
+    // without the mouse-over's facts nothing, without the sound nothing either.
+    let (mut start, actions, _, _) = flagging("flag-mine");
+    sounding(&mut start, 101, false);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=99 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    cue_lines(&mut l);
+    for at in [
+        Pos { x: 5, y: 5, z: 0 },
+        Pos { x: 1, y: 2, z: 0 },
+        Pos { x: 9, y: 9, z: 0 },
+    ] {
+        l.visit_sound(99, Some(at));
+    }
+    assert!(cue_lines(&mut l).is_empty());
+    l.visit_sound(99, Some(Pos { x: 2, y: 2, z: 0 }));
+    l.visit_sound(99, Some(ENTRANCE));
+    assert_eq!(
+        cue_lines(&mut l),
+        ["99 effect flagmine.wav", "99 effect Chest.wav"]
+    );
+    let sound = l.sound.take();
+    l.visit_sound(99, Some(ENTRANCE));
+    l.visit_sound(99, None);
+    l.sound = sound;
+    l.hover = None;
+    l.visit_sound(99, Some(ENTRANCE));
+    assert!(cue_lines(&mut l).is_empty());
 }

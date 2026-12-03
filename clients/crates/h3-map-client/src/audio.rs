@@ -20,8 +20,13 @@
 //! - **The step sound** on one stream (category 0's one sample), looping, at 127.
 //! - **The ambient loops**, a stream per slot (4; the original's category 3 takes 8 handles, its
 //!   slots at most 4 of them), looping, each at its cue's volume (32, 28, 20 or 10 by distance).
-//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) on a stream of
-//!   its own at 127, the next one cutting it off.
+//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) at 127 on one
+//!   of [`EFFECTS`] streams (E24 M5 T9b, design §5.42: category 3's eight sample handles, 6 to 13,
+//!   `sample_channels` 0x684AB8): `play_sample` 0x59A210 takes the first whose sample is done,
+//!   else the next in turn, cutting it; so a sound plays on under the next one. The starts of one
+//!   sound in one millisecond play as one (the same waveform in phase: MCL-Q30, *provisional*).
+//! - **A hot seat's cover's sound** (E24 M5 T5: `NewWeek.wav`) on a stream of its own, ended at
+//!   its wait's end (E24 M5 T9b: `Cue::CoverEnd`).
 //!
 //! - **The focus** (E24 M3 T6b3, design §4.15): lost, every effect playing is held where it is
 //!   (its stream unbound) and the music fades out as the original's stub thread fades it;
@@ -53,6 +58,9 @@ const MUSIC_RATE: u32 = 44_100;
 const MUSIC_CHANNELS: u16 = 2;
 /// How far ahead a loop is queued, in ms.
 const AHEAD_MS: u64 = 1_000;
+/// The streams of the sounds played once (E24 M5 T9b): category 3's sample handles, 6 to 13
+/// (`sample_channels` 0x684AB8).
+pub const EFFECTS: usize = 8;
 
 /// SDL's gain for a volume on Miles' scale (0 to 127). The adapter's only floating point: SDL
 /// takes the gain as a float.
@@ -222,8 +230,12 @@ pub struct Player {
     host: Option<HostSound>,
     step: Lane,
     slots: Vec<Lane>,
-    /// The sound played once (E24 M3 T5b2): its stream, never queued again.
-    effect: Lane,
+    /// The sounds played once (E24 M3 T5b2; since E24 M5 T9b category 3's [`EFFECTS`] handles):
+    /// their streams, never queued again; the next taken in turn when none is free; the last
+    /// started, its millisecond and name (one sound's starts in a millisecond play as one).
+    effects: Vec<Lane>,
+    turn: usize,
+    started: Option<(u32, String)>,
     /// A hot seat's cover's sound (E24 M5 T5: `NewWeek.wav`, a channel of its own beside the
     /// effects'), and the music faded at the cover until a track is asked again.
     cover: Lane,
@@ -257,10 +269,12 @@ impl Player {
     /// SDL's when a stream cannot be added: the streams added so far removed, the host's sound
     /// handed back with it.
     pub fn over(mut host: HostSound) -> Result<Self, Box<(String, HostSound)>> {
-        // The step's, the slots' and the sound played once's, in that order (as `open` added them
-        // before E24 M5 T2b), then the cover's (E24 M5 T5).
-        let mut lanes: Vec<Lane> = Vec::with_capacity(SLOTS + 3);
-        for _ in 0..SLOTS + 3 {
+        // The step's, the slots' and the first sound played once's, in that order (as `open` added
+        // them before E24 M5 T2b), then the cover's (E24 M5 T5), then the other sounds played once
+        // (E24 M5 T9b).
+        let count = SLOTS + 2 + EFFECTS;
+        let mut lanes: Vec<Lane> = Vec::with_capacity(count);
+        for _ in 0..count {
             match host.audio().add_stream(22_050, 1) {
                 Ok(stream) => lanes.push(Lane {
                     stream,
@@ -277,17 +291,21 @@ impl Player {
                 }
             }
         }
+        let mut effects = lanes.split_off(SLOTS + 2);
         let cover = lanes.pop();
-        let effect = lanes.pop();
+        let first = lanes.pop();
         let slots = lanes.split_off(1);
-        let (Some(step), Some(effect), Some(cover)) = (lanes.pop(), effect, cover) else {
+        let (Some(step), Some(first), Some(cover)) = (lanes.pop(), first, cover) else {
             return Err(Box::new(("no streams added".to_owned(), host)));
         };
+        effects.insert(0, first);
         Ok(Self {
             host: Some(host),
             step,
             slots,
-            effect,
+            effects,
+            turn: 0,
+            started: None,
             cover,
             faded: false,
             track: None,
@@ -298,9 +316,9 @@ impl Player {
         })
     }
 
-    /// Plays a cue (its decoding of a track started at once); nothing while a battle has the
-    /// sound.
-    pub fn cue(&mut self, library: &mut Library, cue: &Cue, lines: &mut Vec<String>) {
+    /// Plays a cue given at the view's millisecond `t` (its decoding of a track started at once);
+    /// nothing while a battle has the sound.
+    pub fn cue(&mut self, library: &mut Library, t: u32, cue: &Cue, lines: &mut Vec<String>) {
         let Some(host) = self.host.as_mut() else {
             return;
         };
@@ -326,6 +344,8 @@ impl Player {
                 play(host.audio(), &mut self.cover, library, name, FULL, on);
                 self.cover.clip = None;
             }
+            // `wait_for_sample` 0x59A4C0's end (E24 M5 T9b): what is left of it cut.
+            Cue::CoverEnd => stop(host.audio(), &mut self.cover),
             Cue::Step(name) => play(host.audio(), &mut self.step, library, name, FULL, on),
             Cue::StepStop => stop(host.audio(), &mut self.step),
             Cue::Loop { slot, name, volume } => {
@@ -346,9 +366,27 @@ impl Player {
                 }
             }
             Cue::Effect(name) => {
-                play(host.audio(), &mut self.effect, library, name, FULL, on);
-                // Once: `service` queues only the loops again.
-                self.effect.clip = None;
+                // One sound's starts in one millisecond (the date's window built twice or three
+                // times, MCL-Q30): one, at its level (*provisional*: the original's in phase).
+                if self
+                    .started
+                    .as_ref()
+                    .is_some_and(|(at, n)| *at == t && n == name)
+                {
+                    return;
+                }
+                self.started = Some((t, name.clone()));
+                let out = host.audio();
+                let free = self
+                    .effects
+                    .iter()
+                    .position(|lane| !lane.held && out.queued(lane.stream) == 0);
+                let k = free.unwrap_or_else(|| in_turn(&mut self.turn, self.effects.len()));
+                if let Some(lane) = self.effects.get_mut(k) {
+                    play(out, lane, library, name, FULL, on);
+                    // Once: `service` queues only the loops again.
+                    lane.clip = None;
+                }
             }
         }
     }
@@ -357,9 +395,10 @@ impl Player {
     fn stop_effects(&mut self) {
         if let Some(host) = self.host.as_mut() {
             let out = host.audio();
-            for lane in [&mut self.step, &mut self.effect, &mut self.cover]
+            for lane in [&mut self.step, &mut self.cover]
                 .into_iter()
                 .chain(&mut self.slots)
+                .chain(&mut self.effects)
             {
                 stop(out, lane);
             }
@@ -382,9 +421,10 @@ impl Player {
         let Some(host) = self.host.as_mut() else {
             return;
         };
-        for lane in [&self.step, &self.effect, &self.cover]
+        for lane in [&self.step, &self.cover]
             .into_iter()
             .chain(&self.slots)
+            .chain(&self.effects)
         {
             let v = if on { lane.volume } else { 0 };
             host.audio().set_gain(lane.stream, gain(v));
@@ -404,9 +444,10 @@ impl Player {
         library.collect(host, lines);
         host.focus(on);
         let out = host.audio();
-        for lane in [&mut self.step, &mut self.effect, &mut self.cover]
+        for lane in [&mut self.step, &mut self.cover]
             .into_iter()
             .chain(&mut self.slots)
+            .chain(&mut self.effects)
         {
             let hold = !on && out.queued(lane.stream) > 0;
             if hold != lane.held {
@@ -491,7 +532,7 @@ impl Player {
             .collect();
         cues.extend(self.track.clone().map(Cue::Again));
         for cue in &cues {
-            self.cue(library, cue, lines);
+            self.cue(library, 0, cue, lines);
         }
         cues
     }
@@ -504,9 +545,10 @@ impl Player {
         self.stop_effects();
         let mut host = self.host.take()?;
         let out = host.audio();
-        for lane in [&self.step, &self.effect, &self.cover]
+        for lane in [&self.step, &self.cover]
             .into_iter()
             .chain(&self.slots)
+            .chain(&self.effects)
         {
             out.remove_stream(lane.stream);
         }
@@ -567,6 +609,20 @@ fn play(out: &mut Audio, lane: &mut Lane, library: &Library, name: &str, volume:
     }
 }
 
+/// The sound played once's stream taken in turn when none is free (`play_sample` 0x59A210 at
+/// 0x59A2DD, E24 M5 T9b): the one `turn` names, the next named after it; past the last but one
+/// the first is taken and named next again, as the original steps the table's third field (so
+/// the last is never taken in turn and the first twice running: harmless, built so).
+fn in_turn(turn: &mut usize, count: usize) -> usize {
+    let mut k = *turn;
+    *turn += 1;
+    if *turn >= count {
+        k = 0;
+        *turn = 0;
+    }
+    k
+}
+
 /// A lane silenced (one held plays on: empty).
 fn stop(out: &mut Audio, lane: &mut Lane) {
     out.clear(lane.stream);
@@ -593,5 +649,13 @@ mod tests {
         assert_eq!(ahead(MUSIC_RATE, MUSIC_CHANNELS), 88_200);
         assert!((gain(FULL) - 1.0).abs() < f32::EPSILON);
         assert!(gain(0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_sounds_played_once_are_taken_in_turn_as_the_original_steps_them() {
+        // E24 M5 T9b (`play_sample` 0x59A2DD): 0 to 6, then 0 twice; the last never.
+        let mut turn = 0;
+        let taken: Vec<usize> = (0..10).map(|_| in_turn(&mut turn, EFFECTS)).collect();
+        assert_eq!(taken, [0, 1, 2, 3, 4, 5, 6, 0, 0, 1]);
     }
 }

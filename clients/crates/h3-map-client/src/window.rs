@@ -49,7 +49,7 @@ use h3_game::GameRuleset;
 use h3_map_view::asks::Ask;
 use h3_map_view::clock::ChatLine;
 use h3_map_view::damage::{Held, tidy};
-use h3_map_view::engine::{Creatures, GameRecord, Live, REVISIT};
+use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::Stack;
 use h3_map_view::notice::{self, Notice};
@@ -280,27 +280,45 @@ pub(crate) trait Session {
     /// The session's (a frame that does not read).
     fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String>;
     /// The viewer's first open decision answered with the engine's default (E24 M5 T8, F6: a
-    /// level-up no box of the view asks, [`close_levels`]); whether it had one. None answered
-    /// without a host.
+    /// level-up no box of the view asks, [`close_levels`]; since E24 M5 T9b another human's
+    /// level-up held in the viewer's turn, [`Session::held_level`], through its seat); whether it
+    /// had one. None answered without a host.
     ///
     /// # Errors
     /// The session's (the game rejects it, a frame that does not read).
     fn answer_default(&mut self) -> Result<bool, String> {
         Ok(false)
     }
+    /// Another human's level-up that holds the game in the viewer's turn (E24 M5 T9b, design
+    /// §5.42, `MCL-STUB-19` lifted: a two humans' battle's defender that won, GAM-BAT-008, a
+    /// decision of its owner's outside its turn, `hero_level_up` 0x4AE42C): its dialog's facts as
+    /// its owner's decision gives them (`h3_map_view::engine::leveled`) and its owner's colour;
+    /// none without one. While it holds, [`Session::answer`] answers it through its owner's
+    /// seat, and the viewer's turn runs on in the view.
+    fn held_level(&self) -> Option<(Leveled, u8)> {
+        None
+    }
     /// A hot seat begun with more than one human (E24 M5 T5, design §5.31): the view's hand-over
     /// (`paint::Seated`); none: its turn starts uncovered.
     fn seated(&self) -> Option<&paint::Seated> {
         None
+    }
+    /// Whether the view is a game's first, begun or begun again and not covered (E24 M5 T9b,
+    /// design §5.42): `game_main` plays the first day's `newday.wav` once the adventure manager
+    /// started (0x4EFE53, a new game or a restart; a load none), which the view does not; a hot
+    /// seat's covered start sounds it among its start's.
+    fn first_day(&self) -> bool {
+        false
     }
     /// A timed game's clock for the view (E24 M5 T5 part five, design §5.32): the turn's limit
     /// and the time the session gives the view's turn now, ms; none: unlimited turns.
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         None
     }
-    /// The cover's sound's and the turn's warning's lengths, ms, by `read` the first time play
-    /// asks (E24 M5 T8, F4, R4-7: kept for its later views; none: unknown).
-    fn samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    /// The turn's warning's sound's length, ms, by `read` the first time play asks (E24 M5 T8,
+    /// F4, R4-7: kept for its later views; none: unknown). The cover's sound's is not asked:
+    /// play's hand-over does not wait for it (E24 M5 T9b, MCL-Q89).
+    fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
         read()
     }
     /// The screen chat's lines the view before left (MCL-Q70), each first drawn by the clock of
@@ -347,10 +365,10 @@ pub(crate) trait Session {
     }
     /// The viewer's battle handed back at the host's `now` (ms; E24 M5 T6a), once the battle
     /// client closed (the result window's OK): the session's clock running again, the battle's
-    /// messages no longer kept, another human's level-up it left holding the game (a two humans'
-    /// battle's defender that won) answered with the engine's default (E24 M5 T8, F1, R1-2: no
-    /// view asks it yet); whether the viewer's turn still runs (a battle's end may pass it on: a
-    /// player left with no hero and no town). Its aftermath (a level-up's offer, the hero
+    /// messages no longer kept (another human's level-up it left holding the game, a two humans'
+    /// battle's defender that won, asked in the view since E24 M5 T9b: [`Session::held_level`]);
+    /// whether the viewer's turn still runs (a battle's end may pass it on: a player left with
+    /// no hero and no town). Its aftermath (a level-up's offer, the hero
     /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
     /// stops the turn's timer while one holds the game, as the original's pause holds it).
     ///
@@ -448,8 +466,9 @@ fn close_unasked(
 /// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
 /// another player's garrison attacked; the view lays out no level box for it) answered through
 /// the session `s` with the engine's default, at the view's `t`, a line in play's report each
-/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused). A stopgap, as F1's
-/// for another human's level-up.
+/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
+/// another human's held after it the same (a defending human's, [`Session::held_level`], whose
+/// box rides on a find's fight). A stopgap.
 // stub: MCL-STUB-21 (a plain cut's level-up dialogs)
 pub(crate) fn close_levels(
     s: &mut dyn Session,
@@ -462,7 +481,28 @@ pub(crate) fn close_levels(
              answer given (no box of the view asks it)"
         ));
     }
+    while let Some((_, colour)) = s.held_level()
+        && s.answer_default()?
+    {
+        lines.push(format!(
+            "{t} ms: colour {colour}'s level-up after a battle no find tells: the engine's \
+             default answer given (no box of the view asks it)"
+        ));
+    }
     Ok(())
+}
+
+/// Another human's level-up holding the game in the viewer's turn (E24 M5 T9b, design §5.42,
+/// `MCL-STUB-19` lifted: [`Session::held_level`]) laid out by `painter` as its level box, the
+/// host's to answer, in its owner's colours; none without one.
+///
+/// # Errors
+/// The painter's.
+fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox>, String> {
+    s.held_level()
+        .map(|(leveled, colour)| painter.defender_level(&leveled, colour))
+        .into_iter()
+        .collect()
 }
 
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
@@ -1127,6 +1167,8 @@ pub(crate) fn window(
     let mut revisits = 0;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
+    // The game's first day's sound (E24 M5 T9b), played at the view's 0 after the start's cues.
+    let mut first_day: Option<String> = None;
     let (setup, what) = match source {
         Source::Options => set_up(&assets, options)?,
         // A human's view in play (E24 M5 T3b): its record since it was last left, set up as a
@@ -1135,36 +1177,28 @@ pub(crate) fn window(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             picks = live.picks;
+            first_day = s.first_day().then(|| tables.map.status.date.sound.clone());
             let (setup, heroes) =
                 paint::for_live(&assets, s.map(), (record, s.rules(), live), label)?;
             ids = heroes;
-            // The cover's sound's and the warning's lengths from the installation (none: no wait,
-            // no warning's sound held), read once a play (E24 M5 T8, F4, R4-7: play keeps them),
-            // a failure a line of play's report.
-            let [cover, warning] = if s.seated().is_some() || s.clock().is_some() {
-                let names = [&tables.map.turn.cover, &tables.map.clock.sound];
-                s.samples(&mut || {
-                    let read = paint::sample_lengths(&options.install, names.map(String::as_str));
-                    let mut kept = [None; 2];
-                    for ((name, length), keep) in names.iter().zip(read).zip(&mut kept) {
-                        match length {
-                            Ok(ms) => *keep = Some(ms),
-                            Err(e) => lines.push(format!("sound {name}: {e}; its length unknown")),
-                        }
-                    }
-                    kept
+            // The warning's length from the installation (none: no warning's sound held), read
+            // once a play (E24 M5 T8, F4, R4-7: play keeps it), a failure a line of play's
+            // report. The cover's sound's is not read: play's hand-over starts the turn in its
+            // OK's step (E24 M5 T9b, MCL-Q89).
+            let warning = if s.clock().is_some() {
+                let name = &tables.map.clock.sound;
+                s.warning_sample(&mut || {
+                    paint::sample_length(&options.install, name)
+                        .map_err(|e| lines.push(format!("sound {name}: {e}; its length unknown")))
+                        .ok()
                 })
             } else {
-                [None; 2]
+                None
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
             if let Some(seated) = s.seated() {
-                let seated = paint::Seated {
-                    sample: cover,
-                    ..seated.clone()
-                };
-                setup.painter.play_seat(&mut setup.start, &seated)?;
+                setup.painter.play_seat(&mut setup.start, seated)?;
             }
             // A timed game's clock (E24 M5 T5 part five, design §5.32): the session ends the
             // turn, the view shows its warnings and the expiry's box (the viewer's); a
@@ -1310,6 +1344,7 @@ pub(crate) fn window(
     let mut first_cues = Vec::new();
     if let Some((library, player)) = &mut *audio {
         first_cues = replay.take_cues(0).map_err(unplayable)?;
+        first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
         library.prepare(&first_cues, player, &mut lines);
     }
     // The map is live after a sequence's last input (from the start without one).
@@ -1680,7 +1715,7 @@ pub(crate) fn window(
             let mut cues = std::mem::take(&mut first_cues);
             cues.extend(replay.take_cues(ms).map_err(unplayable)?);
             for (t, cue) in cues {
-                player.cue(library, &cue, &mut lines);
+                player.cue(library, t, &cue, &mut lines);
                 if options.cues.is_some() {
                     cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                 }
@@ -1844,24 +1879,39 @@ pub(crate) fn window(
                     hardware: look.hardware().then_some(&mut hw),
                     bugs: options.bugs,
                 };
-                // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons').
-                let mut serve =
-                    |replay: &mut Replay, ms: u32, first: Vec<sound::Cue>| -> Result<(), String> {
-                        let Some((library, player)) = &mut *audio else {
-                            return Ok(());
-                        };
-                        for cue in first {
-                            player.cue(library, &cue, &mut lines);
+                // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons'), the
+                // focus's changes followed as the main loop's (MCL-Q91 (b), *provisional*: the
+                // sound faded and held without it).
+                let mut serve = |replay: &mut Replay,
+                                 ms: u32,
+                                 first: Vec<sound::Cue>,
+                                 focus: &[bool]|
+                 -> Result<(), String> {
+                    dialogs::follow_focus(focus, &mut focused, |on| {
+                        if let Some((library, player)) = &mut *audio {
+                            player.focus(library, on, &mut lines);
+                            lines.push(format!(
+                                "{} the focus: the sound {}",
+                                if on { "regained" } else { "lost" },
+                                if on { "resumed" } else { "held" }
+                            ));
                         }
-                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                            player.cue(library, &cue, &mut lines);
-                            if options.cues.is_some() {
-                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
-                            }
-                        }
-                        player.service(library, &mut lines);
-                        Ok(())
+                    });
+                    let Some((library, player)) = &mut *audio else {
+                        return Ok(());
                     };
+                    for cue in first {
+                        player.cue(library, ms, &cue, &mut lines);
+                    }
+                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                        player.cue(library, t, &cue, &mut lines);
+                        if options.cues.is_some() {
+                            cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                        }
+                    }
+                    player.service(library, &mut lines);
+                    Ok(())
+                };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
                 drop(dialog);
@@ -1883,6 +1933,15 @@ pub(crate) fn window(
             if let Some(r) = run {
                 mouse = r.pointer.or(mouse);
             }
+            // The focus as it stands (MCL-Q91 (b)): the host told the sound each change but its
+            // last wait's.
+            let has_focus = win.focused();
+            if has_focus != focused
+                && let Some((library, player)) = &mut *audio
+            {
+                player.focus(library, has_focus, &mut lines);
+            }
+            focused = has_focus;
             // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
             // CLT-Q182 (b)): the timeline draws the screen whole there, the arrow at the mouse.
             let closing = run.map(|_| (clock.ms(win.ticks_ns()), mouse.unwrap_or(OFF)));
@@ -1903,7 +1962,29 @@ pub(crate) fn window(
                 break 'run;
             }
             if let Some(e) = end_of {
-                lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
+                // The close's whole redraw shown before play ends (E27 M5 T3b, decision 99,
+                // `cross-lane`): the original draws the screen at the dialog's close, then its
+                // window manager fades it out (0x602C50 (1, 4, 0), E27 design §5.3), which the
+                // host does from the window's last frame (`h3_sdl::Window::shown`).
+                if let Some((ms, _)) = closing {
+                    let change = replay.at(ms).map_err(unplayable)?;
+                    if look.hardware()
+                        && !hardware(&mut *win, &mut painter, &mut hw, Some(change.cursor))?
+                    {
+                        lines.push("hardware cursor: SDL could not make it; drawn instead".into());
+                        look.hardware = false;
+                    }
+                    let f = Frame::of(&mut painter, change, look, (&*win, &mut maker))?;
+                    // Whole: the dialog's frames showed over the map's last.
+                    texture.held = None;
+                    texture.show(&mut *win, &painter, &f, false)?;
+                }
+                // A restart's setup is the whole map's: named, not printed (E27 M5 T3b).
+                let named = match &e {
+                    End::Restart(_) => "Restart".to_owned(),
+                    other => format!("{other:?}"),
+                };
+                lines.push(format!("{t} ms: the host's dialog ends play: {named}"));
                 end = e;
                 break 'run;
             }
@@ -2114,12 +2195,25 @@ pub(crate) fn window(
                 0 => SkillOffer::First,
                 _ => SkillOffer::Second,
             };
-            let next = match s.answer(host_ms(win), WireAnswer::LevelUp { offer })? {
-                Some(why) => {
+            // Another human's (E24 M5 T9b, `MCL-STUB-19` lifted: a defending human's after a two
+            // humans' battle), answered through its seat: its next the engine's next decision.
+            let held = s.held_level().map(|(_, colour)| colour);
+            let refused = s.answer(host_ms(win), WireAnswer::LevelUp { offer })?;
+            let next = match (refused, held) {
+                (Some(why), _) => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
                 }
-                None => {
+                (None, Some(colour)) => {
+                    let next = held_boxes(&mut painter, s)?;
+                    lines.push(format!(
+                        "{t} ms: colour {colour}'s level-up to level {} taken, {} more",
+                        asked.level,
+                        next.len()
+                    ));
+                    next
+                }
+                (None, None) => {
                     let label = format!("play: colour {}'s view", s.colour());
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
@@ -2335,6 +2429,18 @@ pub(crate) fn window(
             }
             let runs = s.returned(host_ms(win))?;
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
+            // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
+            // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
+            // the find's fight's; with no find of the battle, `close_levels` below answers it.
+            if let Some(fought) = &mut fought {
+                fought.fight.defender_levels = held_boxes(&mut painter, s)?;
+                if let Some((leveled, colour)) = s.held_level() {
+                    lines.push(format!(
+                        "{t} ms: colour {colour}'s level-up to level {} asked in the view",
+                        leveled.up.level
+                    ));
+                }
+            }
             // A battle's rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5
             // T8, F5, R5-3, only where one is hosted): a guards' laid out again once the last is
             // answered. With none, a decision the battle left open that the view asks nowhere

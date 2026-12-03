@@ -681,6 +681,26 @@ game's first turn). A game whose calendar block holds no special condition retur
 block, or the standard pair); a latch's write copies the block (`Arc::make_mut`). The other
 moments are T10b1b's.
 
+*As built (T10b1b, decision 47):* the adventure's outcome names its moments
+(`h3_adventure::Moments`: `visit`, the hero of an object visit, set by `visit` for every object
+and by the step for a hero met or attacked, a boat boarded and a coast landed on, never for a
+guard's attack; `event`, the hero a map event's record was given to, `give_event`) and a mine's,
+an abandoned mine's or a Lighthouse's flag (`AdventureOutcome::flagged_mine`, the visit's and
+`give_won`'s). `settle_outcome` holds a visit's or an event's tests as the outcome's lowest rest
+(`Rest::Tests`, hash kind 5; game state hash v45 kept) only when the settled goal is 1 or 2 and
+unlatched (`tests_visits`): the rest runs once its owner has no open decision, after the rests
+above it (a won battle's reward, a jump), so it is "the move's step when it opens nothing, else
+the answer that closes its decision or the settle of the battle it began"; a held visit after a
+guard holds its own. `Moment::DwellingOwner` and `MineOwner` are marked at once in
+`settle_outcome` (after the Portal's draw); `Moment::Built { town, building }` in `build_told`
+after `TownBuilt` (the town lane's file, `cross-lane`: a command's and a town event's build);
+`Moment::Artifact` in `change_hero` for an `AddArtifact` to a hero with an owner
+(`GameState::artifact_gained`, the core alone; the spoils and the management commands call
+`change_hero_untested`). **Measured** at the first build against `master` 974aea3
+(callgrind, `bench-check`): `random-play-rewards-36` +0.005 %, `random-play-economy-36` +0.004 %,
+`random-play-dwellings-36` +0.001 %, `fork-xl-144` equal (`GameState` and `Held` unchanged in
+size).
+
 ### 27. The human test (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`)
 
 Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (its
@@ -729,6 +749,13 @@ garrison empty under it: each army once); goal 2 by the treasury; goals 3 and 4 
 every-built set through the town pack's roles (*agent's call*: hall level code + 2, fort level
 code + 1, the `grail` role; the original's ids 7 to 9, 11 to 13, 26 are those buildings in every
 faction), goal 4's owner the lowest colour's, then the first town, when several meet it.
+
+*As built (T10b1b):* goal 0 also at `Moment::Artifact`; goals 1 and 2 at `Visit` and `Event`
+(goal 2 no longer at every moment); goal 3 at every `Built`, goal 4 at the `Built` of a building
+with the town pack's `grail` role; goals 8 and 9 (GAM-VIC-012, -013) over the static map's
+ownable objects of the `Dwelling` kind, or of the `Mine`, `AbandonedMine` and `Lighthouse` kinds
+(D-85), each owned on the current player's team (`team_owns_every`), at `DwellingOwner` and
+`MineOwner` alone.
 
 ### 29. The goals of an event (GAM-VIC-009 to -011, -014)
 
@@ -865,6 +892,11 @@ one team, plays on past its first End Turn; no other game ends there (h3-map's c
 (`goals_map.rs`: one map, a condition each) and six golden replays, `goal-artifact-s1`,
 `-creatures-s1`, `-resources-s1` (met at the human's day-2 turn start), `-upgrade-s1` (a Town
 Hall built, then End Turn), `-grail-s1` and `loss-time-s1`; the server lane's golden counts 146.
+*As built (T10b1b):* three more maps and replays met inside play on day 1 by Orrin's one step onto
+(8, 9): `goal-dwellings-s1` (a neutral Guardhouse flagged beside Red's own), `goal-mines-s1` (a
+neutral Sawmill beside Red's own), `goal-pickup-s1` (500 gold, the visit's end); `goal-upgrade-s1`
+re-recorded to end at its build (the same final hash); counts 149. The other replays moved no line
+(a standard game holds no rest).
 
 ### 36. Versions, rule ids, quirks, stubs
 
@@ -944,7 +976,10 @@ lane's file last in round 4; the writer with the score so the batch follows the 
 - **The moments' sites:** pinned before T10b1 (§26's "As read"). Residuals: the remote turn's
   tests (network play, no engine site); the town screen a human's visit opened (decision 46: a
   recruit or a trade in it counts at the next moment, the original's at once); the new day's
-  dead test (A-64, the original's).
+  dead test (A-64, the original's). T10b1b's: a landing whose tile's guard beats the hero still
+  tests at the battle's end (the original's step returns no object then, so its walk tests
+  nothing); an artifact assembled in the hero screen tests nothing, as the reading's cursor (the
+  turn's end does).
 - **A battle closed by the defender's command:** its moments are the attacker's owner's (the
   turn's player); the check waits for the battle's end as in increment 1.
 - **The original's moments miss a state reached between them** (decision 36): the intended

@@ -604,7 +604,7 @@ fn the_guard_answers_first_and_the_tiles_own_object_waits_for_it() {
         (Weekday::FIRST, &mut stream()),
         &mut revealed,
     );
-    assert_eq!(visit, AdventureOutcome::default());
+    assert_eq!(visit, AdventureOutcome::visited(HERO));
     assert!(matches!(
         revealed[..],
         [AdventureEvent {

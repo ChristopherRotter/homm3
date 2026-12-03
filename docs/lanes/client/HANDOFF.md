@@ -15,10 +15,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the shell's; the score a stub (`CLT-STUB-16` planned) until E10 increment 2. **T1, T2 done**
   (decisions 84 to 95: play's hooks, the headless replay into play, play's start, the system
   options dialog `h3_view::shell::system` hosted by `h3_client::in_play`, its popups and samples;
-  `cross-lane` in play's host each time). **T3 cut in two** (decisions 96, 97): **T3a done**
-  2026-12-03 (the questions, the three ends, the replay going on after play, the hardware cursor
-  `cross-lane`; `opt-questions`' in-play shots and `opt-load`'s question exact). **Next: M5 T3b**
-  (play's end fade, Restart; the queue has its findings), then T4 to T7. Later: E28
+  `cross-lane` in play's host each time). **T3 done** 2026-12-03 in two (decisions 96 to 100):
+  T3a the questions and ends; T3b whole play's end fade (`h3_view::shell::play::Ending`; play
+  shows the close's redraw first, `cross-lane`) and Restart's loading screen (`CLT-STUB-18`
+  lifted); `opt-quit`, `opt-restart` masked and exact (but `opt-restart`'s `map`, `MCL-STUB-8`),
+  `opt-restart-hot` recorded (§6.4; compared once a hot seat's first box is passed over or shown:
+  `MCL-STUB-8`, T6's question too). **Next: M5 T4** (Save from play), then T5 to T7. Later: E28
   (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
@@ -27,8 +29,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   class); a save loads only under the rules and over the map it was made with (CLT-Q173: the
   saves to be reworked later to be independent of the engine's version); the shell's recipes
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
-  after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open
-  pull request: M5 T3a's **#1341** (`client/e27-m5-t3a`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
+  original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
+  map-client lane's). Open pull request: M5 T3b's **#1346** (`client/e27-m5-t3b`, `cross-lane`); watch it
+  until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -41,9 +45,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   blocks nothing). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   and `CLT-STUB-6` (the Multiplayer dialog's network
-  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), `CLT-STUB-13` (Load Game does not hand play the loaded game yet: T5), `CLT-STUB-17` (Save's screen in play a notice until M5 T4) and `CLT-STUB-18` (Restart's OK the shell's provisional restart, no loading screen or fade, until T3b) are commented in `docs/stubs.toml` until
+  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), `CLT-STUB-13` (Load Game does not hand play the loaded game yet: T5) and `CLT-STUB-17` (Save's screen in play a notice until M5 T4) are commented in `docs/stubs.toml` until
   `check-stubs` scans `clients/` (a `shared/` change). An engine change the lane needs goes as a
-  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q183, CLT-STUB-19; CLT-STUB-16 kept for the score (M5 T6).
+  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q184, CLT-STUB-19; CLT-STUB-16 kept for the score (M5 T6).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
 
 ## Autonomy contract (agreed by the user, 2026-10-12)
@@ -63,6 +67,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-03, E27 M5 T3b (done; `client/e27-m5-t3b`, #1346, `cross-lane`).** The PC's 64 files staged
+  first (sums checked); the VM restarted in the baseline (CI's run on `master` stood in). Taken
+  whole (decision 98). Built play's end fade and Restart's loading screen; `cross-lane`: play
+  shows the close's redraw before an ending close (decision 99), `h3_sdl::Window::shown`. Found
+  under Wine: the default arrow after play, the hint kept off across a restart (CLT-Q183 (a),
+  decision 100), a hot seat's restart. Four groups 617 exact of 627 drawn (after `master`'s E24 T9b). Record: `E27-log.md`,
+  "M5 T3b".
 - **2026-12-03, E27 M5 T3a (done; `client/e27-m5-t3a`, #1341, `cross-lane`).** The PC's 64 files staged
   first (sums checked). T3 cut in two by the user (decision 96); play's end fade moved to T3b at
   the first measure (decision 97). Built the questions and the ends, the replay going on after
@@ -75,10 +86,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   samples (decision 95, the map-client lane's inbox told); CLT-Q74 heard once by an observation
   run. `opt-first` 75 of 75, new `opt-blue` 7 of 7; the four groups 588 exact (507 before).
   Record: `E27-log.md`, "M5 T2b2".
-- **2026-12-02, E27 M5 T2b1 (done; #1332 merged, `cross-lane`).** The PC's 64 files
-  staged first (sums checked). T2b cut in two by the user (decision 92). Built the dialog, its
-  settings file and the harness's settings (`drawn` writes the recipe's registry); found under
-  Wine the original's adventure arrow over the dialog and its whole redraw at the close
-  (CLT-Q182 (b), decision 93: built in play, the map-client lane's inbox told). `opt-rows` and
-  `opt-bars` masked and recorded again: 58 of 58 exact; the four groups 507 exact (449 before),
-  the options group recorded in `drawn.txt`. Next: T2b2. Record: `E27-log.md`, "M5 T2b1".

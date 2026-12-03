@@ -88,7 +88,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   town screen trades no artifact between its heroes), became an asymmetry row for the town lane,
   stubbed (AI-Q50). The setup's baseline was stopped in its coverage step (disk). The main session
   read and built it; the original-data sweep in two release shards; `computer-turns-towns-36`
-  +2.59 % (the purchases change the games), re-baselined naming that cause.
+  +2.59 % (the purchases change the games), re-baselined naming that cause. The scoped verify
+  passed but coverage, covered in a later commit and passed alone (`--only coverage`).
 
 ### 2026-12-03 — E31 T3e: the town visit
 

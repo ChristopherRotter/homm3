@@ -7,11 +7,13 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_render::Bugs;
+use h3_render::screen::Screen as Pixels;
 
 use super::{
     ClipEnd, INPUT_STEP, Input, Replay, Step, Stop, Take, UNTIL_LIMIT, UNTIL_STEP, held_presses,
     parse, shown, skips,
 };
+use crate::compose::FORMAT;
 use crate::shell::menu::Front;
 use crate::shell::menu::Kind as MenuKind;
 use crate::shell::menu::tests::menus;
@@ -546,17 +548,15 @@ fn what_the_viewer_cannot_do_stops_the_replay() {
     }
     // `until` checks, then steps: 20 ms waited three times.
     assert_eq!(replay(false, &["until:new_game_menu:20"]).2.time(), 30);
-    // A screen not built yet (play until E24 M5): nothing drawn or waited for on it; the pointer
+    // A screen not built yet (the lost scenario's until E27 M5 T6; a restart's play is built
+    // since E27 M5 T3b, a begin's since M3 T6): nothing drawn or waited for on it; the pointer
     // moves over it.
     let mut shell = Shell::new(false);
     shell.end(Ended::MainMenu(Request::NewGame)).unwrap();
     shell.end(Ended::GameType(Choice::Single)).unwrap();
     shell.end(Ended::Scenario(true)).unwrap();
-    // Play's restart (M4; a begin's play is built since E27 M3 T6).
-    shell
-        .end(Ended::Play(PlayEnd::Request(Request::Restart)))
-        .unwrap();
-    let not_built = Some(Stop::NotBuilt(Screen::Play { restart: true }));
+    shell.end(Ended::Play(PlayEnd::Lost)).unwrap();
+    let not_built = Some(Stop::NotBuilt(Screen::Lost));
     for steps in [
         &["until:main_menu"][..],
         &["shot:menu"],
@@ -1272,25 +1272,59 @@ fn begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay() {
             "{step}"
         );
     }
-    // E27 M5 T3a: play's end by a request is the replay's again, at the adapter's clock and
-    // pointer (never before the replay's clock): the main menu, Load Game's menu, the end; the
-    // game let go, the steps taken on the screen it opened.
+    // E27 M5 T3a, T3b: play's end by a request is the replay's again: play's last frame faded
+    // out from play's end (its shifts 0, 1, 2, each 50 ms of the clock after the last began),
+    // the adapter's clock and pointer taken (never before the replay's clock); at the black the
+    // screen the request opens: the main menu, Load Game's menu, the end, or the restart's
+    // loading screen with the game begun kept (its fade to the black, then play again).
+    let mut picture = Pixels::new(800, 600, FORMAT).unwrap();
+    picture.pixels_mut().fill(0xFFFF);
     for (request, screen) in [
         (Request::MainMenu, Screen::MainMenu),
         (Request::LoadGame, Screen::GameType(Game::Load)),
         (Request::Quit, Screen::End),
+        (Request::Restart, Screen::Play { restart: true }),
     ] {
         let mut ended = r.clone();
-        ended.play_ended(request, black + 900, [455, 378]);
-        assert_eq!(ended.screen(), screen, "{request:?}");
+        let picture = (picture.clone(), Bugs::Original);
+        ended.play_ended(request, picture, [black + 800, black + 900], [455, 378]);
+        assert_eq!(
+            ended.screen(),
+            Screen::Play { restart: false },
+            "{request:?}"
+        );
         assert_eq!((ended.time(), ended.pointer()), (black + 900, [455, 378]));
-        assert_eq!(ended.begun(), None);
-        let (_, stop, _) = replay_from(ended, &["step:10"]);
-        assert_eq!(stop, None, "{request:?}");
+        let shift = |r: &Replay| match r.front() {
+            Some(Front::Ending(e)) => Some(e.shift()),
+            _ => None,
+        };
+        assert_eq!(shift(&ended), Some(1), "{request:?}");
+        let (_, stop, ended) = replay_from(ended, &["step:40"]);
+        assert_eq!((stop, shift(&ended)), (None, Some(1)));
+        let (_, _, ended) = replay_from(ended, &["step:10"]);
+        assert_eq!(shift(&ended), Some(2));
+        let (_, _, ended) = replay_from(ended, &["step:40"]);
+        assert_eq!(
+            (ended.screen(), shift(&ended)),
+            (Screen::Play { restart: false }, Some(2))
+        );
+        let (_, stop, ended) = replay_from(ended, &["step:10"]);
+        assert_eq!((stop, ended.screen()), (None, screen), "{request:?}");
+        assert_eq!(ended.time(), black + 1000);
+        let restart = request == Request::Restart;
+        assert_eq!(ended.begun().is_some(), restart, "{request:?}");
+        if restart {
+            // The restart's loading screen, its fade from the black, then play again.
+            let (_, stop, again) = replay_from(ended, &["until:adventure"]);
+            assert_eq!((stop, again.time()), (Some(Stop::Play), black + 1150));
+        }
     }
     let mut early = r;
-    early.play_ended(Request::MainMenu, 0, [1, 2]);
+    early.play_ended(Request::MainMenu, (picture, Bugs::Fixed), [0, 0], [1, 2]);
     assert_eq!(early.time(), black);
+    assert!(matches!(early.front(), Some(Front::Ending(e)) if e.shift() == 0));
+    let (_, stop, early) = replay_from(early, &["until:main_menu"]);
+    assert_eq!((stop, early.time()), (None, black + 150));
     assert!(early.menu().is_some());
 }
 

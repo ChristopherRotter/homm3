@@ -1594,7 +1594,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   position; the shed, the offer into an empty and an occupied position, a full backpack, a machine
   kept, each move applied by the engine; a Tower's purchase in its window, a full backpack, an
   entry too dear, the merchants built when the stock is worth their weighed cost and not when short
-  of it or of their cost; the price's resource.
+  of it or of their cost; the price's resource; the arrangement after a purchase in the visit, each
+  move asked of `legal_management` (two of one artifact count once in the hero's morale, so the
+  test wears two different ones).
 - **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
   maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
   28 350 turns, 1 192 417 commands (T3e's 1 192 413), 151 521 battle commands, the longest turn
@@ -1604,3 +1606,8 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   commands for 7 524, 914 answers for 870, the longest turn 160 for 147) and the heroes plan more
   (`Planner::destination` 17.66 G to 18.13 G); the new code inlined in `Visit::next` (0.70 G to
   0.74 G). Re-baselined naming that cause; the release run 1.46 s for 224 turns.
+- **Verify:** the scoped verify (without the original data: the sweep above by hand) passed every
+  step but coverage, whose 16 regions (the price's market read, the arrangement's step through the
+  errand, a least luck asked for morale) the next commit covered; coverage run again alone
+  (`--only coverage`) passed. The benches inside 2 % (`computer-turns-towns-36` +0.00 % on the
+  new baseline). CI's full verify on the pull request is the record.

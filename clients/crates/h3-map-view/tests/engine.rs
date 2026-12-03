@@ -2387,6 +2387,23 @@ fn a_record_s_visits_and_level_ups() {
         .map(|t| u8::try_from(t.class.index()).unwrap())
         .unwrap();
     assert!(played.levels.iter().all(|l| l.class == class));
+    // E24 M5 T9b (design §5.42, `MCL-STUB-19` lifted): the same level-up as its owner's open
+    // decision (another human's, asked in the attacker's view) laid out as the record's, no
+    // offer taken; none for a hero the observation holds no details of (Blue's in Red's view).
+    let decided = h3_protocol::wire::game::LevelUp {
+        hero: red.id,
+        level: 2,
+        primary: PrimarySkill::Defense,
+        offers: [known.skill, 20],
+    };
+    let leveled = engine::leveled(&g.observation, rules(), &decided).unwrap();
+    assert_eq!(leveled.up, played.levels[0].up);
+    assert_eq!((leveled.chosen, leveled.class), (None, class));
+    let theirs = h3_protocol::wire::game::LevelUp {
+        hero: blue,
+        ..decided
+    };
+    assert_eq!(engine::leveled(&g.observation, rules(), &theirs), None);
 }
 
 /// A visit through its army dialog (E24 M4 T6, the reviewer's R2-4: a reward's creatures with no

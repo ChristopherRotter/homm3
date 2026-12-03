@@ -773,7 +773,8 @@ impl GameState {
                 {
                     break;
                 }
-                self.change_hero(core, hero, owner, add, sink);
+                // The spoils test no goal (`battle_capture_artifacts` 0x46A070, E10 T10b1b).
+                self.change_hero_untested(core, hero, owner, add, sink);
                 let remove = HeroChange::RemoveArtifact(place);
                 self.change_hero(core, lost, owners[l], remove, sink);
             }
@@ -790,11 +791,32 @@ impl GameState {
             .map(|on| on.owner)
     }
 
+    /// Applies `change` as [`Self::change_hero_untested`]; since E10 T10b1b an artifact added to
+    /// a hero of a player is then the artifact moment for its owner (GAM-VIC-004; increment 2's
+    /// design note §28: `hero_give_artifact` 0x4E3384 with its third argument set, a pickup, a
+    /// reward, a purchase at the Artifact Merchants, the Blacksmith, a dwelling's or the guild's;
+    /// [`GameState::artifact_gained`]). The battle's spoils, a meeting's and the hero screen's
+    /// changes call the untested one (the original's argument clear).
+    // rule: GAM-VIC-004
+    pub(crate) fn change_hero<S: Sink>(
+        &mut self,
+        core: &Ruleset,
+        hero: HeroId,
+        owner: Option<PlayerId>,
+        change: HeroChange,
+        sink: &mut S,
+    ) {
+        self.change_hero_untested(core, hero, owner, change, sink);
+        if let (HeroChange::AddArtifact(_), Some(player)) = (change, owner) {
+            self.artifact_gained(core, player);
+        }
+    }
+
     /// Applies `change`, checked, to the details of `hero` in the store (copied on its first
     /// write when a fork shares it) and tells it to the hero's owner (`HeroChanged`; E08 T19a2a;
     /// a management command's since T51a; a town's guild teaching since E09 T48a,
-    /// `town::guild::learn`).
-    pub(crate) fn change_hero<S: Sink>(
+    /// `town::guild::learn`), with no scenario test ([`Self::change_hero`]).
+    pub(crate) fn change_hero_untested<S: Sink>(
         &mut self,
         core: &Ruleset,
         hero: HeroId,

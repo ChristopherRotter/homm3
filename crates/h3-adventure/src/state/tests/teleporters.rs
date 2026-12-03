@@ -433,7 +433,7 @@ fn fought_at(outcome: &AdventureOutcome, exit: Pos, defender: HeroId) -> &Battle
     let alone = AdventureOutcome {
         battle: Some(battle.clone()),
         jump_after: Some((HERO, exit)),
-        ..AdventureOutcome::default()
+        ..AdventureOutcome::visited(HERO)
     };
     assert_eq!(outcome, &alone);
     battle
@@ -475,7 +475,7 @@ fn a_one_way_entrance_jumps_to_its_one_exit_without_a_draw_keeping_the_points() 
     // candidate, no draw), the move over: nothing opened.
     assert_eq!(red(&state), (exit, left, max));
     assert_eq!(draws, stream());
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     // The two steps, then the jump, seen by Red alone (Blue's hero is nowhere: none on this map).
     let red_only = Viewers::NONE.with(RED);
     assert_eq!(events.len(), 3);
@@ -532,7 +532,7 @@ fn a_monoliths_exit_is_drawn_among_its_candidates_from_the_visitors_stream() {
             let battle = fought_at(&outcome, drawn, HeroId::new(2));
             assert_eq!(battle.battlefield, None);
         } else {
-            assert_eq!(outcome, AdventureOutcome::default());
+            assert_eq!(outcome, AdventureOutcome::visited(HERO));
             assert_eq!(red(&state).0, drawn);
             assert_eq!(jumps(&events), [(Some(p(2, 1)), Some(drawn))]);
         }
@@ -565,7 +565,10 @@ fn an_exit_holding_an_ally_s_hero_is_no_candidate() {
     let mut state = team(&both);
     let mut draws = stream();
     let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut draws).unwrap();
-    assert_eq!((outcome, draws), (AdventureOutcome::default(), stream()));
+    assert_eq!(
+        (outcome, draws),
+        (AdventureOutcome::visited(HERO), stream())
+    );
     assert_eq!(red(&state).0, exits[0]);
     assert_eq!(jumps(&events), [(Some(p(2, 1)), Some(exits[0]))]);
     let mut apart = jump_state(&rules, (1, None), &others, &both);
@@ -576,7 +579,10 @@ fn an_exit_holding_an_ally_s_hero_is_no_candidate() {
     let mut draws = stream();
     let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut draws).unwrap();
     assert_eq!(red(&state).0, p(2, 1));
-    assert_eq!((outcome, events.len()), (AdventureOutcome::default(), 2));
+    assert_eq!(
+        (outcome, events.len()),
+        (AdventureOutcome::visited(HERO), 2)
+    );
     assert_eq!(draws, stream());
 }
 
@@ -595,7 +601,10 @@ fn a_monolith_without_a_candidate_does_nothing() {
         let mut draws = stream();
         let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut draws).unwrap();
         assert_eq!(red(&state).0, p(2, 1));
-        assert_eq!((outcome, events.len()), (AdventureOutcome::default(), 2));
+        assert_eq!(
+            (outcome, events.len()),
+            (AdventureOutcome::visited(HERO), 2)
+        );
         assert_eq!(draws, stream());
     }
 }
@@ -668,7 +677,7 @@ fn a_one_way_exit_and_a_gate_without_a_pair_lead_nowhere() {
         let mut draws = stream();
         let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut draws).unwrap();
         assert_eq!(red(&state).0, p(2, 1), "{k}");
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HERO));
         assert_eq!(draws, stream());
         assert_eq!(
             events.last(),
@@ -696,7 +705,7 @@ fn a_gate_leads_to_its_pair_without_a_draw() {
     let mut draws = stream();
     let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut draws).unwrap();
     assert_eq!(red(&state).0, pair);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(draws, stream());
     assert_eq!(jumps(&events), [(Some(gate), Some(pair))]);
     assert!(state.is_explored(RED, at(25, 1, 1)) && !state.is_explored(RED, at(14, 1, 1)));
@@ -724,7 +733,7 @@ fn a_gate_leads_to_its_pair_without_a_draw() {
             };
             let met = AdventureOutcome {
                 meeting: Some(meeting),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             };
             assert_eq!(outcome, met);
         } else {
@@ -744,7 +753,7 @@ fn the_arrival_meets_no_guard_and_visits_nothing() {
     let mut state = jump_state(&rules, (1, Some(monster)), &[], &objects);
     let (outcome, events) = walk(&mut state, &rules, &ONTO, &mut stream()).unwrap();
     assert_eq!(red(&state).0, p(20, 1));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert!(matches!(
         events.last().map(|e| e.kind),
         Some(AdventureEventKind::HeroTeleported { .. })
@@ -845,7 +854,7 @@ fn a_guarded_entrance_meets_its_guard_first_then_the_jump_follows() {
         (Weekday::FIRST, &mut stream()),
         &mut events,
     );
-    assert_eq!(held, AdventureOutcome::default());
+    assert_eq!(held, AdventureOutcome::visited(HERO));
     assert_eq!(red(&state).0, p(20, 1));
     assert_eq!(jumps(&events), [(Some(p(2, 1)), Some(p(20, 1)))]);
     // A guarded gate likewise to its pair (E08 T107's audit).
@@ -1153,7 +1162,7 @@ fn a_whirlpool_takes_the_weakest_stack_by_fight_value_times_count_first_slot_on_
         );
         let mut draws = stream();
         let (outcome, events) = whirl(&mut state, &rules, &store, &mut draws);
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HERO));
         let hero = state.hero(HERO).unwrap();
         assert_eq!((hero.pos, hero.boat), (INTO[0], Some(0)));
         assert_eq!(hero.army, after, "{k}");
@@ -1289,7 +1298,7 @@ fn a_whirlpools_exit_is_drawn_among_the_other_whirlpools_tiles_the_hero_jumping_
             let battle = fought_at(&outcome, drawn, HeroId::new(2));
             assert_eq!(battle.battlefield, Some(key("t:boats")));
         } else {
-            assert_eq!(outcome, AdventureOutcome::default());
+            assert_eq!(outcome, AdventureOutcome::visited(HERO));
             // On the exit in its boat, the points and the maximum kept; the boat's record keeps
             // the tile it was boarded on (ADR-0016 point 1).
             assert_eq!(red(&state), (drawn, points, max));

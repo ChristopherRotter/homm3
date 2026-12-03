@@ -39,6 +39,16 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   admission would be `Manage::Artifact` between an own town's two heroes outside a decision
   (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
   armies).
+- 2026-12-03 (the adventure lane, E10 T10b1b, `adventure/e10-t10b1b`, `cross-lane` with the user's
+  consent, E10 decision 48; **in your paths, for your review; nothing to do**): `build_told`
+  (`h3-game`'s `town/command.rs`) marks the scenario's build moment after `TownBuilt`
+  (`state.moment(rules, Moment::Built { town, building }, player)`: goal 3 at every build, goal 4
+  at the Grail's role; `town_build_effects` 0x5BF0C9, `town_grail_build` 0x5D31D3). E09's
+  increment 8 building the Grail through `build_told` meets goal 4 with no change of yours. Also:
+  `change_hero` now tests the artifact goal after an `AddArtifact` to an owned hero (your
+  Blacksmith's and the guild's Spell Book's purchases count, as the original's
+  `hero_give_artifact`); an artifact your code moves without a rule's gain calls
+  `change_hero_untested`.
 
 - 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
   **in your paths, for your review; nothing to do**): `town/pool.rs` gained a read-only

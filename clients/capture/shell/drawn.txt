@@ -238,8 +238,8 @@ adv-random-options list t2000 8719425170a4629c
 adv-random-options options-again t2200 b9af94980d7875a0
 adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
-end-score-press turn t1000 4098e96e22821b75
-end-score-press message t1100 7a65658f45006742
+end-score-press turn t1000 0509d41fd6ff7e44
+end-score-press message t1100 e829cc7978227546
 menu-main menu t0 e62581b7ce362971
 menu-main new-hover t100 6e8f0ea5816c0deb
 menu-main new-press t200 a90db9abb661b7f0
@@ -605,10 +605,14 @@ opt-questions restart-question t3000 0dfea1bcb698bc7e
 opt-questions restart-cancelled t3200 ab29e871b2592fc1
 opt-questions restart-key t3400 bd36752d2e940df9
 opt-questions restart-escaped t3500 189fe776d3a19fb0
-opt-questions main-menu t3800 c8a3958d2aff5962
+opt-questions main-menu t3900 c8a3958d2aff5962
 opt-load question t1000 03c0b8a5d6e79f86
-opt-load menu t1100 62d830f23cfa6daa
-opt-restart question t1000 99d523b7acdf9afe
+opt-load menu t1200 7e12435226d56f46
+opt-restart question t1000 0bf34d2192e1a8fc
+opt-restart fade clip 2@1100-1150 82737dfc5a3c127e
+opt-restart map t1450 a4435f99c0bb8cb4
+opt-restart closed t1650 2898e935f61e6303
+opt-quit ending t1000 0d8fcc25823dd08f
 opt-blue dialog t1200 1e81f365bcb340c3
 opt-blue load-press t1300 eccf69cd93d0ab46
 opt-blue load-left t1500 1e81f365bcb340c3

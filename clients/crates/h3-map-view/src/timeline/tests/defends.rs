@@ -273,6 +273,9 @@ fn an_attack_without_sound_or_a_turn_after_it() {
     start.sound = None;
     let l = attacked_to(&start, &actions, 7760);
     assert!(l.switching.is_none() && !l.boxed() && l.defending.is_some());
+    // The wait's end switches as with it (no cover's sound to end: E24 M5 T9b).
+    let l = attacked_to(&start, &actions, 11_760);
+    assert!(l.switching.is_some());
     let (mut start, actions, ..) = attacked("seat-defend-town");
     start.turns.truncate(2);
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();

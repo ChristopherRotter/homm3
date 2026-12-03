@@ -157,11 +157,16 @@ opt-questions restart-escaped t3500 189fe776d3a19fb0
 opt-questions main-menu t3900 c8a3958d2aff5962
 opt-load question t1000 03c0b8a5d6e79f86
 opt-load menu t1200 7e12435226d56f46
-opt-restart question t1000 d0d7a02df4f325f1
-opt-restart fade clip 2@1100-1150 339ff52e0e3400dc
-opt-restart map t1450 f2f10377e671b822
-opt-restart closed t1650 d727735a0d011bb3
-opt-quit ending t1000 f603237384e09231
+opt-restart question t1000 0bf34d2192e1a8fc
+opt-restart fade clip 2@1100-1150 82737dfc5a3c127e
+opt-restart map t1450 c48ca3903bc86564
+opt-restart closed t1650 2898e935f61e6303
+opt-restart-hot question t1600 fdae833ca51b0a25
+opt-restart-hot fade clip 2@1700-1750 10b8606dd7291132
+opt-restart-hot turn t1950 2db6cbfce89348d3
+opt-restart-hot map t2050 dea22385fb626542
+opt-restart-hot closed t2250 618b9a253eaa6db9
+opt-quit ending t1000 0d8fcc25823dd08f
 opt-blue dialog t1200 1e81f365bcb340c3
 opt-blue load-press t1300 eccf69cd93d0ab46
 opt-blue load-left t1500 1e81f365bcb340c3
