@@ -31,7 +31,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
   original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
-  map-client lane's). Open pull request: M5 T3b's (`client/e27-m5-t3b`, `cross-lane`); watch it
+  map-client lane's). Open pull request: M5 T3b's **#1346** (`client/e27-m5-t3b`, `cross-lane`); watch it
   until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
@@ -67,7 +67,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-03, E27 M5 T3b (done; `client/e27-m5-t3b`, `cross-lane`).** The PC's 64 files staged
+- **2026-12-03, E27 M5 T3b (done; `client/e27-m5-t3b`, #1346, `cross-lane`).** The PC's 64 files staged
   first (sums checked); the VM restarted in the baseline (CI's run on `master` stood in). Taken
   whole (decision 98). Built play's end fade and Restart's loading screen; `cross-lane`: play
   shows the close's redraw before an ending close (decision 99), `h3_sdl::Window::shown`. Found
