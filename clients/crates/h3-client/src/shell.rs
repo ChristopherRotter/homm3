@@ -94,7 +94,7 @@ use h3_view::shell::menu::{self, Arrow, Boxes, Front, Kind, Menu, Menus};
 use h3_view::shell::multiplayer::{self, Multiplayer, Texts};
 use h3_view::shell::play::Ending;
 use h3_view::shell::replay::{self, INPUT_STEP, Replay, Stop, Take};
-use h3_view::shell::scenario::{self, Begun, Scenario};
+use h3_view::shell::scenario::{self, Begun, Bonus, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
 use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
@@ -1140,8 +1140,8 @@ fn menus(
 
 /// Play's notices in place of the stub's `shell.stub.play` (the client's own words): the
 /// engine's refusal of the begin's setup (T6) or play's of the game (E27, "Begin calls play"), a
-/// save loaded (CLT-STUB-13: play takes no loaded game yet), a save the load refuses (E27 M4 T4b2,
-/// *provisional*: the original's load and its messages are M5's).
+/// save loaded whose names change its humans (CLT-STUB-13, narrowed at E27 M5 T5a), a save the
+/// load refuses (E27 M4 T4b2, *provisional*: the original's load and its messages are M5's).
 #[derive(Debug, Clone)]
 struct PlayNotices {
     /// `shell.stub.play-refused`: the setup's refusal, or play's.
@@ -1465,12 +1465,12 @@ fn stopped(k: usize, stop: &Stop) -> String {
             )
         }
         // The network modes' notice (CLT-STUB-6), Begin's with a random map chosen (E27 M3 T5b:
-        // the original generates it; CLT-Q92, decision 13), or play's after a begin or a load
-        // (the replay draws no play: CLT-STUB-13's notice).
+        // the original generates it; CLT-Q92, decision 13), or play's after a load whose names
+        // change its humans (CLT-STUB-13's notice, narrowed at E27 M5 T5a).
         Stop::Stub(screen) => {
             let why = match screen {
                 Screen::Scenario(..) => "a random map: CLT-Q92, no generator",
-                Screen::Play { .. } => "CLT-STUB-13, E24 M5: play",
+                Screen::Play { .. } => "CLT-STUB-13: a load's humans changed",
                 _ => "CLT-STUB-6, E28",
             };
             format!(
@@ -1478,7 +1478,7 @@ fn stopped(k: usize, stop: &Stop) -> String {
                 text::name(*screen)
             )
         }
-        Stop::Play => format!("stop {k} play (no game begun)"),
+        Stop::Play => format!("stop {k} play (no game begun or loaded)"),
         Stop::NotShown { screens, screen } => {
             format!(
                 "stop {k} not-shown {} on {}",
@@ -1631,11 +1631,13 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
 }
 
 /// A replay's play (E27 M5 T1c1, decision 87; `crate::replay_play`): the game `r` begun, set up
-/// as Begin sets it up and played with [`crate::replay_play::REPLAY_SEED`] in play's headless
-/// loop from the step `first` of `steps` on, at `r`'s clock and pointer, the shell's dialogs lent
-/// (their settings the settings file's, a recipe's registry: E27 M5 T2b1; no audio device), the
-/// shots and clips written into the replay's frames. The listing's lines (the setup's refusal a
-/// `stop` line) and where the shell's replay goes on after play's end by a request (E27 M5 T3a).
+/// as Begin sets it up and played with [`crate::replay_play::REPLAY_SEED`] (or the save `r`
+/// loaded, restored with its own seed: E27 M5 T5a) in play's headless loop from the step `first`
+/// of `steps` on, at `r`'s clock and pointer, the shell's dialogs lent (their settings the
+/// settings file's, a recipe's registry: E27 M5 T2b1; no audio device), the shots and clips
+/// written into the replay's frames. The listing's lines (the setup's or the save's refusal, a
+/// load whose names change its humans: a `stop` line) and where the shell's replay goes on after
+/// play's end by a request (E27 M5 T3a).
 ///
 /// # Errors
 /// The probes file or the settings file does not read.
@@ -1668,21 +1670,46 @@ fn replayed_play(
         seed,
         kept: None,
     };
-    let Some(begun) = r.begun() else {
+    let at = (options.install.as_path(), &drawer.rules);
+    let (shell_game, game) = if let Some(begun) = r.begun() {
+        let shell_game = match begun_game(begun, at, &mut || {}) {
+            // A restart's (E27 M5 T3b): the setup play handed back, the next seed.
+            Ok(mut game) => {
+                if let Some((setup, _)) = restart {
+                    game.setup = *setup;
+                }
+                game
+            }
+            Err(e) => return Ok(stop(format!("stop {first} play the setup refused: {e}"))),
+        };
+        let game = shell_game.for_play(&options.install, seed);
+        (shell_game, game)
+    } else if let Some(load) = r.loaded() {
+        // A save loaded (E27 M5 T5a, decision 82): read from the run's saves' folder and loaded
+        // by the engine, played restored when the load keeps its humans (its seed the save's),
+        // else the client's notice (`CLT-STUB-13`, narrowed); a restart's begins it again from
+        // the setup play handed back, under the load's names, the next seed.
+        let loaded = match loaded_game(&drawer.games.join(&load.file), at, &mut || {}) {
+            Ok(loaded) => loaded,
+            Err(e) => return Ok(stop(format!("stop {first} play the save refused: {e}"))),
+        };
+        let humans = loaded.humans(load.seated.clone());
+        let Some(restored) = loaded.played_as(&options.install, humans.as_ref()) else {
+            return Ok(stop(stopped(first, &Stop::Stub(r.screen()))));
+        };
+        let mut shell_game = loaded.game;
+        shell_game.names.clone_from(&restored.names);
+        let game = match restart {
+            Some((setup, _)) => {
+                shell_game.setup = *setup;
+                shell_game.for_play(&options.install, seed)
+            }
+            None => restored,
+        };
+        (shell_game, game)
+    } else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
-    let at = (options.install.as_path(), &drawer.rules);
-    let shell_game = match begun_game(begun, at, &mut || {}) {
-        // A restart's (E27 M5 T3b): the setup play handed back, the next seed.
-        Ok(mut game) => {
-            if let Some((setup, _)) = restart {
-                game.setup = *setup;
-            }
-            game
-        }
-        Err(e) => return Ok(stop(format!("stop {first} play the setup refused: {e}"))),
-    };
-    let game = shell_game.for_play(&options.install, seed);
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
@@ -1724,6 +1751,7 @@ fn replayed_play(
         time: r.time(),
         pointer: r.pointer(),
         input_step: *input_step,
+        going_on: r.crossing(),
     };
     let played = crate::replay_play::played(
         (&game, &drawer.rules, &folders),
@@ -1892,11 +1920,14 @@ fn in_window(
     // the loading screen's black (E27, "Begin calls play"; a restart's, kept again).
     let mut begun: Option<Begun> = None;
     let mut game: Option<crate::begin::Game> = None;
-    // The save the load mode's Load named, and the game it loaded, kept for E24 M5 (E27 M4 T4b2);
-    // the hot seat's load's names by colour (E27 M4 T5b1, CLT-Q160 (a): who is human after the
-    // load, E24 M5's to apply over the loaded game).
-    // Who is human in the loaded game is kept beside it (E27 M4 T6: the hot seat's names, or a
-    // single load's current player alone, CLT-Q170 (a)).
+    // A loaded game as play restores it (E27 M5 T5a, decision 82: its commands played again),
+    // beside `game` (the loaded game's begin: its table for Save, its setup for a restart).
+    let mut restored: Option<h3_map_client::play::Game> = None;
+    // The save the load mode's Load named (E27 M4 T4b2) and the hot seat's load's names by colour
+    // (E27 M4 T5b1, CLT-Q160 (a)). A load whose names change the save's humans keeps its game
+    // and who is human after the load (E27 M4 T6: the hot seat's names, or a single load's
+    // current player alone, CLT-Q170 (a)) under the client's notice (`CLT-STUB-13`, narrowed:
+    // the engine's step that sets them).
     let mut to_load: Option<PathBuf> = None;
     let mut loaded: Option<(crate::save::Loaded, Option<crate::save::Humans>)> = None;
     let mut seated: Option<[Option<String>; 8]> = None;
@@ -2005,11 +2036,11 @@ fn in_window(
                     to_load = s.loaded().map(|file| drawer.games.join(file));
                     seated = s.seated();
                 }
-                // The loaded game kept for E24 M5 left as play's stub ends (CLT-STUB-13: play
-                // takes no loaded game yet).
+                // The loaded game whose humans changed left as play's stub ends (CLT-STUB-13,
+                // narrowed: the engine's step that sets a loaded game's humans).
                 if let (Ended::Play(_), Some((loaded, _))) = (ended, loaded.take()) {
                     eprintln!(
-                        "h3-client shell: {} left (E24 M5 hosts it)",
+                        "h3-client shell: {} left (CLT-STUB-13: its humans changed)",
                         loaded.game.file
                     );
                     seated = None;
@@ -2176,24 +2207,39 @@ fn in_window(
                     None => {}
                 }
                 // A load (E27 M4 T4b2): the save read and its game loaded by the engine
-                // (`save::load`), kept for E24 M5; the client's own notice either way.
+                // (`save::load`), then played at the fade's black as a begun game (E27 M5 T5a,
+                // decision 82) when the load keeps the save's humans; else the client's notice.
                 let outcome = to_load
                     .take()
                     .map(|path| loaded_game(&path, at, &mut || show(&mut front, true)));
                 let notice = match outcome {
-                    Some(Ok(game)) => {
-                        eprintln!(
-                            "h3-client shell: {} loaded, day {}: the game kept for E24 M5",
-                            game.game.file,
-                            game.state.day()
-                        );
+                    Some(Ok(load)) => {
                         // The hot seat's names decide who is human (CLT-Q160 (a)); a single load
-                        // makes the current player the only one (E27 M4 T6, CLT-Q170 (a)): E24
-                        // M5's to apply.
-                        let humans = game.humans(seated.take());
+                        // makes the current player the only one (E27 M4 T6, CLT-Q170 (a)).
+                        let humans = load.humans(seated.take());
                         eprintln!("h3-client shell: who is human after the load: {humans:?}");
-                        loaded = Some((game, humans));
-                        Some(&drawer.play.loaded)
+                        if let Some(play) = load.played_as(&options.install, humans.as_ref()) {
+                            eprintln!(
+                                "h3-client shell: {} loaded, day {}: played at the fade's black",
+                                load.game.file,
+                                load.state.day()
+                            );
+                            // A restart begins it again under the load's names.
+                            let mut begin = load.game;
+                            begin.names.clone_from(&play.names);
+                            restored = Some(play);
+                            game = Some(begin);
+                            None
+                        } else {
+                            eprintln!(
+                                "h3-client shell: {} loaded, day {}: its humans changed, the \
+                                 game kept (CLT-STUB-13)",
+                                load.game.file,
+                                load.state.day()
+                            );
+                            loaded = Some((load, humans));
+                            Some(&drawer.play.loaded)
+                        }
                     }
                     Some(Err(e)) => {
                         eprintln!("h3-client shell: the save refused: {e}");
@@ -2246,11 +2292,23 @@ fn in_window(
         if matches!(&front, Some(Front::Play(p)) if p.noticing())
             && let Some(mut begun) = game.take()
         {
+            // A loaded game restored (E27 M5 T5a), its seed the save's; a begun one with a seed
+            // drawn from the system's randomness, else the window's clock.
+            let play = restored.take().unwrap_or_else(|| {
+                let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
+                begun.for_play(&options.install, seed)
+            });
+            eprintln!(
+                "h3-client shell: {} played, seed {}, {} commands played again",
+                begun.file,
+                play.seed,
+                play.played.len()
+            );
             // The kept save (`scenario_last_save`, E27 M5 T4b): the load mode's into play's Save,
             // what Save left back to the load mode.
             let mut kept = String::from(menus.load.kept());
             let hosted = hosted(
-                &begun,
+                (&play, (begun.bonuses, begun.handicaps)),
                 (drawer, &keys),
                 options,
                 (&mut win, &mut host),
@@ -2345,18 +2403,18 @@ fn begun_game(
     Ok(crate::begin::game(setup, begun))
 }
 
-/// `begun` played (E27, "Begin calls play"): handed to the map client's play
-/// (`h3_map_client::play::play`, E24 M5 T2b's API) as play's game ([`crate::begin::Game::for_play`],
-/// a seed drawn from the system's randomness, else the window's clock) under the shell's rules,
+/// `game` played (E27, "Begin calls play"; a loaded game's restored, E27 M5 T5a): handed to the
+/// map client's play (`h3_map_client::play::play`, E24 M5 T2b's API) under the shell's rules,
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
-/// shell's `settings` handed in and read back, written to `file` at a change: T2b1); how play ended (the shell's ending:
-/// [`play_ended`]).
+/// shell's `settings` handed in and read back, written to `file` at a change: T2b1; Save's
+/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); how play ended (the shell's
+/// ending: [`play_ended`]).
 ///
 /// # Errors
 /// Play's refusal (the map, the client's files, the engine refusing the game).
 fn hosted(
-    begun: &crate::begin::Game,
+    (game, table): (&h3_map_client::play::Game, ([Bonus; 8], [u8; 8])),
     (drawer, keys): (&Drawer, &Keys<Command>),
     options: &Options,
     (win, host): (&mut Window, &mut Option<HostSound>),
@@ -2371,9 +2429,6 @@ fn hosted(
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
-    let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
-    eprintln!("h3-client shell: {} played, seed {seed}", begun.file);
-    let game = begun.for_play(&options.install, seed);
     let audio = host.is_some();
     let mut dialogs = crate::in_play::InPlay::new(
         (
@@ -2401,17 +2456,11 @@ fn hosted(
         times: None,
         backgrounds: None,
         offset: h3_sdl::local_offset().unwrap_or(0),
-        table: (begun.bonuses, begun.handicaps),
+        table,
         kept: kept.clone(),
     });
-    let end = h3_map_client::play::play(
-        &game,
-        &drawer.rules,
-        win,
-        host,
-        &folders,
-        Some(&mut dialogs),
-    );
+    let end =
+        h3_map_client::play::play(game, &drawer.rules, win, host, &folders, Some(&mut dialogs));
     *settings = dialogs.settings;
     if let Some(left) = dialogs.kept() {
         left.clone_into(kept);
