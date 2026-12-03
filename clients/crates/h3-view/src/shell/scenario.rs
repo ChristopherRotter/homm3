@@ -2817,6 +2817,10 @@ impl Scenario {
         if self.over == Over::Nothing
             && let Some(taken) = self.edit_key(scan, command)
         {
+            // The save mode's edit lets a save go that it no longer names (E27 M5 T4b).
+            if taken {
+                self.save_edited();
+            }
             return Did {
                 changed: taken,
                 ..Did::default()

@@ -390,7 +390,12 @@ dialog under the map's changed patches (the dialog's frames went past play's tex
 the pointer at (700, 300), the runbook's point (E27 M5 T4a): at (790, 300) play's edge zone (16
 pixels) scrolls the view, under a hosted dialog too, where the original's under the harness never
 does, so every later map shot differs whole; a hosted dialog's own in-play shots before the close
-do not show it. **A keyboard layout
+do not show it. **Save in play writes** (E27 M5 T4b): the replay's into its `--games` (`drawn`'s
+run folder), where its next opening lists it again; a replay by hand or a window without
+`--games` writes into the working directory's `games`. The load mode's kept save is a visit's
+(its prototype keeps `NEWGAME`: the making's select does not count), and Save in play starts from
+it. A recipe that opens the scenario screen again in play gives each opening's background draw
+(`scn-save`: `[0, 0, 1]`), else every later opening differs whole at the screen's edges. **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

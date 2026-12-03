@@ -71,6 +71,17 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the client lane, E27 M5 T4b, `client/e27-m5-t4b`; **play's status bar after Save, two
+  differences found, masked in `scn-save` meanwhile**, decision 90's way): (1) after Save's screen
+  closes the original redraws the adventure screen whole (`game_save_dialog` 0x418243:
+  `adventure_full_update(1, 0)`, Back too) and its status bar shows **empty** under GENRLTXT 351's
+  box (`scn-save` saved, saved-new); play keeps the last hint (the system options' "Adventure
+  Options", or the tile's). (2) After a box closes with no pointer move since it opened, the
+  original shows the hint at the pointer on its next tick (`scn-save` map-2: Pine Trees at the
+  box's OK); play shows it only at a move. `h3shell.py drawn --only scn-save` and the frames of
+  `run --only scn-save` show both; unmask the status bar (`mask:10,555,598,574`) in `scn-save`'s
+  four map shots when built, and record again (`run --only scn-save --record`).
+
 - 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, PR #1345, `cross-lane`; **yours when it
   merges, with the original data**): the adventure state hash v32 (each player's towns' sea
   points) moves every game's state hash, so `h3-map-client`'s

@@ -1151,7 +1151,7 @@ struct PlayNotices {
     /// `shell.stub.load-refused`.
     load_refused: MessageBox,
     /// The words of the dialogs play hosts (E27 M5 T1b, T2b1, T3a): the system options' (their
-    /// questions among them), Save's notice (`shell.stub.save`, `CLT-STUB-17`, until T4b: the save's write).
+    /// questions among them), Save's box once the game is saved (GENRLTXT 351, E27 M5 T4b).
     in_play: crate::in_play::Words,
 }
 

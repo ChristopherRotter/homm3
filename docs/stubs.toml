@@ -186,12 +186,6 @@ epic   = "E16"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
 # reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) has its game loaded by the engine and kept (h3-client's save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu: Load Game does not hand play the loaded game yet (a game begun from the scenario screen is played since E27's \"Begin calls play\", 2026-12-01; play's entry for a loaded game is built since E27 M5 T1a: save::Loaded::for_play, play's Game::played). Narrowed at E27 M5 T5 (the load played, its humans as saved) to a load whose names change the humans; lifted with the engine's step that sets a loaded game's humans (the adventure lane's inbox)"
 # epic   = "E27"
-#
-# [[stub]]
-# id     = "CLT-STUB-17"
-# where  = "clients/crates/h3-client/src/in_play/save.rs::SaveScreen::did"
-# reason = "Save's name confirmed on the scenario screen's save mode over play (E27 design section 3.6, 4.4, 45; built at E27 M5 T4a, decision 101) shows a notice in the client's words in the viewing player's colours in place of the save, its OK back to the map: the game is not written yet, nor GENRLTXT 351 shown. Narrowed at E27 M5 T2b1 (the system options built) and T4a (Save's screen built); lifted at T4b (the save written); play's side (the trait, the save's game) is built"
-# epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
 

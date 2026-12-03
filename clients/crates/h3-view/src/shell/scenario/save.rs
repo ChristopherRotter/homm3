@@ -289,9 +289,32 @@ impl Scenario {
         }
     }
 
-    /// A character typed to the name's edit (the client's profile), none outside the save mode.
+    /// A character typed to the name's edit (the client's profile), none outside the save mode;
+    /// the save let go when the name no longer names it ([`Scenario::save_edited`]).
     pub(super) fn save_typed(&mut self, c: char) -> Option<bool> {
-        Some(self.saving.as_mut()?.edit.typed(c))
+        let typed = self.saving.as_mut()?.edit.typed(c);
+        Some(typed | self.save_edited())
+    }
+
+    /// After a key or a character the name's edit took (E27 M5 T4b: the save name's own key,
+    /// `sub_57D0B0`, `edit_key` then the check): a selected save let go when the edit's text is no
+    /// longer the kept save's name (case aside; the save mode keeps it cut at its first full
+    /// stop, `scenario_select` 0x5856A6), as `scenario_select(-1, 1)` does: the game's panel, the
+    /// kept save as it was, the screen redrawn whole (the selection changed). Recorded,
+    /// `scn-save` name-cleared: the first Backspace lets `AUTOSAVE.GM1` go; Delete at the
+    /// name's end changes nothing and keeps it (`delete`). Whether it let one go.
+    pub(super) fn save_edited(&mut self) -> bool {
+        let Some(saving) = self.saving.as_deref() else {
+            return false;
+        };
+        if self.selected.is_none() || saving.edit.text().eq_ignore_ascii_case(cut_name(&self.kept))
+        {
+            return false;
+        }
+        self.selected = None;
+        self.select();
+        self.whole();
+        true
     }
 
     /// The name's edit drawn as the edit where the dialog draws its label.
