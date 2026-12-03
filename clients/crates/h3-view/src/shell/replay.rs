@@ -567,6 +567,20 @@ impl Replay {
         self
     }
 
+    /// The saves as the load mode lists them, with the times the recipe's `games-time` gave them
+    /// (E27 M5 T4a: Save's screen in play lists them so).
+    #[must_use]
+    pub fn saves(&self) -> &[super::scenario::Entry] {
+        self.menus.load.entries()
+    }
+
+    /// The original's draws of the scenario screen's background not taken yet, in order (E27 M5
+    /// T4a: Save's screen in play takes the next).
+    #[must_use]
+    pub fn backgrounds(&self) -> Vec<u8> {
+        self.backgrounds.iter().copied().collect()
+    }
+
     /// A scenario screen just opened takes the next draw of its background (0 once they run out).
     fn draw_background(&mut self) {
         if let Some(Front::Scenario(s)) = &mut self.front {

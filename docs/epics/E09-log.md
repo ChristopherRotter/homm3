@@ -8023,3 +8023,74 @@ goldens; the server lane's `h3-protocol`). **T68b whole** (decision 261).
   v45, the 143 goldens and the server's pins again. A second merge (E10 T10a2b, T10b1a, E14 T7c1,
   E27 T2b2): the protocol v97 after the adventure lane's v95 and v96; its six new goal and loss
   goldens re-recorded (the others kept their hashes).
+
+### T68c — the Lighthouse's towns (2026-12-03)
+
+One session, the user present at the start; branch `town/e09-t68c`, `cross-lane` (the adventure
+lane's `h3-adventure` `state.rs`, `state/economy.rs` and `lib.rs`, `h3-game`'s `state.rs`, the
+adventure catalog's ADV-OWN-005, the goldens). **T68c whole** (decision 262). 14 files staged
+from the PC at the start (the executable, the four LODs, the text tables, the maps, the saves).
+
+- **The town part** (`h3-towns`): `has_lighthouse` (a standing building of role `lighthouse`, an
+  ever-built one of the part's derived set looked for first, as `has_portal`); the part's derived
+  `lighthouses` sets beside the Ponds' (unhashed, `role_sets`).
+- **The adventure** (`h3-adventure`, the town lane's `town/sea.rs`): each player's points kept in
+  the town lane's always-present block of the state (`Merchants::sea`, `[u32; 8]`; no new field of
+  the state: see the bench below), `set_town_lighthouses(part, counts)` (each count times the
+  part's first Lighthouse type's points, saturating; the entries past the players dropped; an
+  unchanged count writes nothing, so forks keep sharing the block), `town_sea_points(player)`;
+  `lighthouse_points` adds it after the map's (ADV-OWN-005 amended), so the turn start, the
+  boarding, the reachable-tiles query and the computer's `day_maximum_of` read it. The adventure
+  state hash **v32** (each player's, last).
+- **The game** (`h3-game`, `town/lighthouse.rs`): `set_sea_points` counts the map's towns with a
+  standing Lighthouse, every one for every player with `TWN-QUIRK-24`'s flag on (`faithful`), each
+  player's own off (`strict-fixed`), at `GameState::new` (before `start_game`), in `build_told`
+  (a command's and a town event's build) and at a capture (`GameState::adventure_and_towns`). A
+  defeat needs none (a defeated player owns no town). Nothing is told: a hero at sea takes the
+  points at its next maximum, as the map's.
+- **The observation:** no kin of the map Lighthouses' points (a hero's maximum shows both), so
+  nothing added (design §134's "where ... has their kin"); no protocol or encoding change.
+- **Rules:** TWN-LHT-001 entered `verified` (batch TWN-7's TWN-7-6 as built under `faithful`);
+  `TWN-QUIRK-24`'s ledger entry (`quirks-town.md`). Design note §127's "As built".
+- **Tests:** `h3-towns`' standing test (a superseded Lighthouse counts not; no record, no role);
+  `h3-adventure`'s part's Lighthouse (the first type, 0 without one), the sea maximum at the next
+  turn start (1 500 + 2 × 500 for red, a hero already at sea unchanged, a hero on land none,
+  saturating), the hash and the normal form; `h3-game`'s new game (both profiles, an enemy's and a
+  neutral's town, without the part's Lighthouse, without one built), a build (untold), a capture
+  (both profiles, an enemy's and a neutral's town).
+- **The bench:** the first build kept the points in a field of their own (`Option<Arc<[u32; 8]>>`,
+  none on every fixture map): the fork workloads moved 9 to 21 Ir a fork (the larger state's
+  `memcpy`, its drop, the env's fork), `fork-dwellings-xl-144` +2.19 % on its baseline (over the
+  gate), `master` in the same sandbox at +1.64 % (`fork-xl-144` and `fork-meeting-xl-144` +1.64 %,
+  `fork-bonuses-xl-144` +1.51 %, `fork-sea-xl-144` +1.63 %). Kept in the town lane's always-present
+  `Merchants` block instead: every fork workload equal to `master`'s count (a trap). The others on
+  the first build, against their baselines: `fork-towns-36` +0.65 %, `random-play-sea-36` +0.11 %,
+  `reach-sea-xl-144` 0.00 %, `month-start-builds-36` -0.13 %, `day-start-builds-36` +1.08 %,
+  `legal-towns-36` +0.12 %, `build-banks-xl-144` -0.11 %; `fork-rewards-36`, `-boxes-`, `-stones-`,
+  `-economy-` +0.26 to +1.07 %. No re-baseline.
+- **The goldens:** the 149 adventure goldens (146 and the three shipped maps') re-recorded from
+  their own commands: only the checkpoints, the final hash and `adventure_state_hash_version`
+  moved (15 without a checkpoint); `h3-server`'s `tests/record.rs` re-pinned to `army-dialog-s1`'s
+  new hashes; `cargo test -p h3-server -p h3-protocol` passed.
+- **Verify:** `verify --scope town --summary --with-original-data`: every step but `check-lane`
+  (by design; `check-lane --cross-lane` ok) and the first run's `fmt` (fixed, passed again);
+  coverage, determinism and the lane's 45 workloads (most measured apart after a VM restart cut
+  the run's bench step: every one inside +2 %, `week-start-taverns-36` +1.81 % and
+  `random-play-bonuses-36` +1.67 % the closest, `master`'s drift); `original-data` passed;
+  `cargo clippy --workspace --all-targets` clean.
+- **CI and `master`:** the first run's `coverage` job failed on `h3-pack-rmg`'s property test
+  `arbitrary_settings_never_panic` (a drawn case; `master` 97aa933 fails it alike with the case's
+  line: the rmg lane's inbox). `master` merged again (E24 M5 T9b, E10 T10b1b's moments: its goal
+  test beside the towns' count in `build_told`, E27 M5 T3b); E10 T10b1b's three new goldens
+  re-recorded for v32 (version and final hash only), the others unchanged.
+- **The hygiene flake** (decision 263): CI's second run failed on `h3-map`'s
+  `a_viewer_learns_nothing_it_cannot_see` (`cc 26ad2e4e…`), the town lane's known inbox item: a seen
+  town's Mage Guild spells, drawn at the build from the towns' stream, differ between the two games
+  (the other seed, an unseen town's change). The test's map now has no guild (`view.rs`'
+  `guildless`: the five levels forbidden in every town, a standard set as its custom equal, no
+  event's guild); the four seeds of the inbox's notes and CI's added to
+  `proptest-regressions/tests/view.txt`; the inbox's two notes archived.
+- **`master` again:** E14 T7c3's flag (#1347: the ruleset hash; the three goal goldens' header line),
+  E31 T3f (#1348), E24 M5 T9c1 (#1349: the adventure lane's inbox, both notes kept). The map client
+  lane told that its Judgement Day test (original data only, skipped on CI) pins a final hash the
+  adventure state hash v32 moves.

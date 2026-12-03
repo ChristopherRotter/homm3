@@ -472,13 +472,18 @@ id       = "TWN-SET-001"
 title    = "A player's factions at the start"
 context  = "town"
 status   = "implemented"
-summary  = "Each playing colour starts with a set of factions and a choice among them (the setup's `PlayerStart`, the seam whoever seats the players may change before the build, E09 decision 6). A map's import gives the set: the map's allowed towns (a bit per faction in the format's order, `TOWNTYPE.TXT`'s: Castle 0 to Fortress 7, Conflux 8 from AB on) that the ruleset has as factions with a town record; a bit past the nine names none. An RoE-format map's player whose eight bits are all set also has Conflux when the ruleset has it (E09 decision 14: the enabled expansions decide, not the map's format; the original's map-format test is the recorded deviation, TD-2); one restricted to fewer stays restricted. The choice is the set's faction when it holds exactly one, else Random; no starting-hero pick. With the start come the player's main town (the town whose entrance is the header's position, survey finding 3; one that is no town's entrance is refused, TWN-QUIRK-4), whether it generates the starting hero (the map's flag, an RoE map's always) and the random-hero flag. The game refuses (E09 T7a2, `GameSetup::validate`, `GameSetupError::Choice`) a player whose set holds a faction without a town record (so a draw always gives one, TWN-QUIRK-4), whose choice is a fixed faction outside its set or Random over an empty set, or who has no choice while its start needs a faction (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour; the agent's call); and a main town that is none of the setup's towns (`MainTown`). A Random choice is drawn when the game is built, uniform over the player's set, from the setup stream before every other draw, in player order (E09 T7b1, design note section 14; the resolved faction is not kept), when the player's start reads it (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour): a choice nothing reads draws nothing (the agent's call, E09 T7b1; the original draws every colour's, with no effect but on its stream). Not yet: a main town of another owner, refused once the towns have owners (E09 T8a, the user's cut of 2026-11-04). E09 T7a1 (design note sections 7 and 13): `h3_map::import` (`import/town.rs`, `starts`), `h3_game::PlayerStart`. Since E09 T37a the resolved choice is kept as the player's faction (the tavern's, TWN-TAV-001); a Random choice no start reads is drawn at the player's first fill, the game's start's, from the taverns' stream before its slot 0 (the agent's call, design note section 61), so the setup stream does not move."
+summary  = "Each playing colour starts with a set of factions and a choice among them (the setup's `PlayerStart`, the seam whoever seats the players may change before the build, E09 decision 6). A map's import gives the set: the map's allowed towns (a bit per faction in the format's order, `TOWNTYPE.TXT`'s: Castle 0 to Fortress 7, Conflux 8 from AB on) that the ruleset has as factions with a town record; a bit past the nine names none. An RoE-format map's player whose eight bits are all set also has Conflux when the ruleset has it (E09 decision 14: the enabled expansions decide, not the map's format; the original's map-format test is the recorded deviation, TD-2); one restricted to fewer stays restricted. The choice is the set's faction when it holds exactly one, else Random; no starting-hero pick. With the start come the player's main town (the town whose entrance is the header's position, survey finding 3; one that is no town's entrance is refused, TWN-QUIRK-4), whether it generates the starting hero (the map's flag, an RoE map's always) and the random-hero flag. The game refuses (E09 T7a2, `GameSetup::validate`, `GameSetupError::Choice`) a player whose set holds a faction without a town record (so a draw always gives one, TWN-QUIRK-4), whose choice is a fixed faction outside its set or Random over an empty set, or who has no choice while its start needs a faction (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour; the agent's call); and a main town that is none of the setup's towns (`MainTown`). A Random choice is drawn when the game is built, uniform over the player's set, from the setup stream before every other draw, in player order (E09 T7b1, design note section 14; the resolved faction is not kept), when the player's start reads it (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour): a choice nothing reads draws nothing (the agent's call, E09 T7b1; the original draws every colour's, with no effect but on its stream). A main town of another player is refused (`MainTown`; E09 T8a, the user's cut of 2026-11-04); a neutral one is the player's main town since E14 T7d1 (RMG-QUIRK-23, the user, 2026-12-03): the original's `main_town_heroes` 0x4CA040 matches the town by its entrance without an owner test, so the player's generated hero stands on the entrance as the neutral town's visitor (TWN-SET-009), the town stays neutral and the player starts without a town (a generated map's start zone without a town of its colour, `l2-2p-c4-islands`). E09 T7a1 (design note sections 7 and 13): `h3_map::import` (`import/town.rs`, `starts`), `h3_game::PlayerStart`. Since E09 T37a the resolved choice is kept as the player's faction (the tavern's, TWN-TAV-001); a Random choice no start reads is drawn at the player's first fill, the game's start's, from the taverns' stream before its slot 0 (the agent's call, design note section 61), so the setup stream does not move."
 quirks   = ["TWN-QUIRK-4"]
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E09 T1a1; survey E09-towns.md sections 2.1 and 2.2, finding 4): scenario_dialog_begin (0x588330) copies each colour's dialog record into the game's chosen factions, drawing a Random one with random_allowed_faction (0x5132D0), uniform over the colour's allowed factions (the map's mask: eight bits in RoE, nine from AB on); the dialog offers the colour's one faction when it has one, else the player picks one of them or Random (faction_choice_offered 0x58CE70, count_allowed_factions 0x5132B0); census (section 1.2): 553 main towns, each the entrance tile of a town of its player (the anchor less two columns), 538 generating a hero"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The E14 oracle (E14 T1c2; survey E14-generator.md section 3.3.4): the original starts l2-2p-c4-islands, whose purple's main town is a neutral Inferno; after the start the town stays neutral, purple's generated hero stands on its entrance (9, 39, 0) as its visitor and purple owns no town (the game's memory). E14 T7d1: h3-pack-rmg's phase oracle tests set up the same"
   confidence = "high"
 
   [[rule.source]]
@@ -2695,4 +2700,43 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121, 126 and 133; E09 decisions 245 (5) and 261"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-LHT-001"
+title    = "The Lighthouse's towns"
+context  = "town"
+status   = "verified"
+summary  = "Each town with a standing building of role lighthouse (TWN-HBL-001: the Castle's Lighthouse, 17) adds the adventure part's Lighthouse points (the first object type of kind Lighthouse in the part's order, 500: one value for the map's and the town's, MOVEMENT.TXT's Lighthouse row; none without one) to heroes' day's sea points, after the map Lighthouses their owner holds (ADV-OWN-005), saturating. Whose heroes: with TWN-QUIRK-24's flag on (faithful, the original's) every such town of the map counts for every player, a neutral's, an enemy's and an ally's too; with it off (strict-fixed, VCMI's) each player's own towns only. The adventure state keeps each player's towns' sea points (the adventure state hash v32), which the game counts anew at the new game (before the adventure's start), at a build (a command's and a town event's) and at a capture (a defeated player owns no town, so its defeat changes none); they are read where the map's Lighthouses are, at a turn's start in a boat, at a boarding and in the reachable-tiles query and the computer's estimate of a hero's maximum, so a build or a capture changes no hero already at sea before then, and nothing is told. E09 T68c: h3_towns::has_lighthouse; AdventureState::set_town_lighthouses and town_sea_points, read by lighthouse_points; h3_game's town::lighthouse at GameState::new, build_told and the capture."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 5): hero_max_land_movement 0x4E4990's sea branch, 0x4E4A81 to 0x4E4B03, after the owned map Lighthouses (0x4E4A0E to 0x4E4A32, count_owned_records 0x4BAE70): for each town of the map that is a Castle with 17 in its built set, +movement_lighthouse (0x698B0C, 500), with no owner test; reached from hero_max_movement 0x4E4D90 with the at-sea flag, hero_boards_boat 0x4A1083 and hero_lands_from_boat 0x49E6BC only"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7b.md and E09-batch-7b-run2.md, batch TWN-7 row TWN-7-6 (the capture harness under Wine, 2026-12-01, E09 T64): red's hero in a boat with blue's Castle and two neutral Castles each with the Lighthouse: 3 000 sea points (1 500 + 3 x 500) on days 2 and 3"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+  note       = "Marked verified by E09 T68c: the row as built under faithful (every town of the map counts for every player); strict-fixed is VCMI's (TWN-QUIRK-24)."
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12: the town's Lighthouse a PLAYER propagator, +500 to its owner's heroes' sea movement only, one per owned Lighthouse (strict-fixed's reach)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Lighthouse (survey E09-hero-buildings.md section 12): +500 each, cumulative; it serves every player's heroes, a bug of the original that HotA fixed"
+  url        = "https://heroes.thelazy.net/index.php/Lighthouse"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 (calls 3 and 4) and 127; E09 decisions 241, 245 (6) and 262"
   confidence = "high"

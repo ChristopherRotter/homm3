@@ -386,7 +386,11 @@ the original's; play's objects' redraws run from there, the original's from the 
 no frame past the black's: begin an in-play clip at the black or later (`step` to it). Play's
 end fade (E27 M5 T3b) fades the window's last frame (`h3_sdl::Window::shown`): a frame play shows
 after a hosted dialog must go up whole (`texture.held = None`), or a partial upload leaves the
-dialog under the map's changed patches (the dialog's frames went past play's texture). **A keyboard layout
+dialog under the map's changed patches (the dialog's frames went past play's texture). A recipe on the adventure map parks
+the pointer at (700, 300), the runbook's point (E27 M5 T4a): at (790, 300) play's edge zone (16
+pixels) scrolls the view, under a hosted dialog too, where the original's under the harness never
+does, so every later map shot differs whole; a hosted dialog's own in-play shots before the close
+do not show it. **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

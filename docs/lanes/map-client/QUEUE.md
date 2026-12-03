@@ -71,6 +71,16 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, PR #1345, `cross-lane`; **yours when it
+  merges, with the original data**): the adventure state hash v32 (each player's towns' sea
+  points) moves every game's state hash, so `h3-map-client`'s
+  `judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay` (skipped on CI without the
+  installation) will see another final hash than its pinned `0x5e3f_b5c9_6835_0b0d` (and the two
+  `clients/map/games/judgement-day*.txt` comments); the play moves only where a town's Lighthouse
+  stands (on the shipped maps one at the start, The Mandate of Heaven's; survey
+  `E09-hero-buildings.md` §1.6). Re-pin it and run the window file again
+  (your TRAPS' "A game by hand"), as after T68b's game state hash v45.
+
 - 2026-12-03 (the client lane, E27 M5 T3b, `client/e27-m5-t3b`, label `cross-lane`; **for your
   review: built in your play's window loop**, E27 decision 99, the user's consent; **and one
   difference of play's for you**, decision 100): (1) when a hosted dialog's close ends play

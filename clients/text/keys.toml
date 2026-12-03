@@ -3404,6 +3404,17 @@ original = [{ at = "GENRLTXT:686" }]
 id = "shell.scenario.list-saved"
 original = [{ at = "GENRLTXT:656" }]
 
+# E27 M5 T4a: the save mode's title (scenario_titles 0x6A8098: ArrayTxt.txt 231) and Save's
+# overwrite question (save_name_confirm 0x577360: GENRLTXT 494 with the name, style 2).
+[[key]]
+id = "shell.scenario.save-title"
+original = [{ at = "ARRAYTXT:231" }]
+
+[[key]]
+id = "shell.scenario.overwrite"
+args = { file = "text" }
+original = [{ at = "GENRLTXT:494", printf = ["file"] }]
+
 [[key]]
 id = "shell.scenario.broken"
 original = [{ at = "GENRLTXT:505" }]
@@ -4268,7 +4279,7 @@ id = "shell.stub.loaded"
 id = "shell.stub.load-refused"
 
 # E27 M5 T1b (CLT-STUB-17): Save's screen in play until it is built (M5 T4), in the viewing
-# player's colours. (The system options' notice, CLT-STUB-18's, left at M5 T3a: their questions.)
+# player's colours; since M5 T4a the notice after Save's name, until the save is written (T4b). (The system options' notice, CLT-STUB-18's, left at M5 T3a: their questions.)
 [[key]]
 id = "shell.stub.save"
 

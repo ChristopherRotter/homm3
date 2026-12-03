@@ -24,7 +24,8 @@
 //! and resolves it for E08's market decision ([`market`]); since E09 T59a, T59b1 and T59b2 the
 //! services ([`smith`], [`boat`], [`university`], [`transform`]; listed by [`services`]); since
 //! E09 T67a its heroes visit its buildings ([`buildings`]: the Vortex, the Stables, the building
-//! visited once).
+//! visited once); since E09 T68c it counts the towns' Lighthouses into the adventure's towns' sea
+//! points ([`lighthouse`]).
 
 use alloc::vec::Vec;
 
@@ -49,6 +50,7 @@ pub(crate) mod heroes;
 pub(crate) mod hire;
 pub(crate) mod income;
 pub(crate) mod leave;
+pub(crate) mod lighthouse;
 pub(crate) mod market;
 pub(crate) mod merchants;
 pub(crate) mod offer;
@@ -227,8 +229,8 @@ fn linked_towns(map: &MapSetup) -> impl Iterator<Item = TownId> + '_ {
 /// then a town's faction (a fixed one's town record; since E09 T7b2a a random town needs a faction
 /// with one), since E09 T11 the faction a random dwelling tied to a town may take, a random
 /// town's alignment, each player's faction choice, main town (since E09 T8a1
-/// a town it owns at the start, §8; since E09 T7b2b one visited from a tile of the map when it
-/// generates a hero, TWN-SET-009), pick and a pick of no earlier player, then a random hero's
+/// a town it owns at the start, §8, or since E14 T7d1 a neutral one, RMG-QUIRK-23; since E09
+/// T7b2b one visited from a tile of the map when it generates a hero, TWN-SET-009), pick and a pick of no earlier player, then a random hero's
 /// owner. The towns' owners at the start by `TownId` and the main towns' heroes' tiles by player
 /// ([`Starts`]) when every check passes.
 ///
@@ -300,9 +302,13 @@ pub(crate) fn check_starts(
         return Err(GameSetupError::Choice(player));
     }
     // rule: TWN-SET-001, TWN-SET-009
+    // E14 T7d1 (RMG-QUIRK-23): a neutral main town is the player's as the original's
+    // `main_town_heroes` takes it; another player's stays refused.
     if let Some(player) = first_player(setup, |id, player| {
         player.start.main_town.is_some_and(|main| {
-            owners.get(main.town.index()) != Some(&Some(id))
+            owners
+                .get(main.town.index())
+                .is_none_or(|owner| owner.is_some_and(|owner| owner != id))
                 || main.generates_hero && entrances[id.index()].is_none()
         })
     }) {

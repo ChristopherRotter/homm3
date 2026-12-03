@@ -1215,6 +1215,12 @@ struct Totals {
     /// The generated Witch Huts written, each with RMG-QUIRK-16's mask as read and, written with
     /// the `strict-fixed` core, with the fixed one (E14 T7c3).
     witch_huts: usize,
+    /// The games set up on the written maps, read and imported as map files (E14 T7d1).
+    games: usize,
+    /// Their main towns, each with its player's generated hero on its entrance as its visitor.
+    main_towns: usize,
+    /// The cases with a neutral main town (RMG-QUIRK-23).
+    neutral_main_towns: Vec<&'static str>,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
@@ -1241,6 +1247,9 @@ fn phase_oracle(islands: bool) -> Totals {
         teams: 0,
         maps: 0,
         witch_huts: 0,
+        games: 0,
+        main_towns: 0,
+        neutral_main_towns: Vec::new(),
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1364,6 +1373,14 @@ fn phase_oracle(islands: bool) -> Totals {
         assert_eq!(bytes.len(), kept.bytes, "{id} bytes");
         assert_eq!(digest16(&bytes), kept.h3m, "{id} h3m");
         totals.maps += 1;
+        // A game on the written map (E14 T7d1): read and imported as a map file, built with the
+        // case's seed, each main town's hero on its entrance as the town's visitor.
+        let started = game::game_on(id, &bytes, u64::from(seed));
+        totals.games += 1;
+        totals.main_towns += started.main_towns;
+        if started.neutral > 0 {
+            totals.neutral_main_towns.push(id);
+        }
         // RMG-QUIRK-16 (E14 T7c3): every generated Witch Hut allows skills 0 to 15 but Navigation
         // and Necromancy as read; written with `quirk.rmg.witch_hut_mask` off (the `strict-fixed`
         // core's), every skill but those two, and nothing else in its body changes.
@@ -1626,7 +1643,10 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// T7c2: the template table, the objects decorations first with their serials and bodies, the
 /// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 25 maps, 22 689 to 438 813
 /// bytes), its generated Witch Huts with RMG-QUIRK-16's mask as read and, written with the
-/// `strict-fixed` core, with every skill but Navigation and Necromancy (E14 T7c3). No
+/// `strict-fixed` core, with every skill but Navigation and Necromancy (E14 T7c3). A game is set
+/// up on every written map (E14 T7d1: gzipped, read and imported as a map file, built with the
+/// case's seed): 75 main towns here, each generating its player's hero on its entrance as the
+/// town's visitor, each its player's own. No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
@@ -1645,6 +1665,9 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
             teams: 3,
             maps: 21,
             witch_huts: 29,
+            games: 21,
+            main_towns: 75,
+            neutral_main_towns: vec![],
         }
     );
 }
@@ -1652,7 +1675,9 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
 /// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
 /// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
 /// huts blocked, 15 cases with rivers and 15 deltas, 6 cases with teams drawn, 40 generated Witch
-/// Huts written.
+/// Huts written, 25 games set up with 96 main towns. One main town here is neutral
+/// (RMG-QUIRK-23, E14 T7d1): `l2-2p-c4-islands`' purple's, whose hero stands on its entrance
+/// (9, 39, 0) as its visitor while the town stays neutral, as in the original.
 #[test]
 fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
     assert_eq!(
@@ -1668,6 +1693,9 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
             teams: 3,
             maps: 4,
             witch_huts: 11,
+            games: 4,
+            main_towns: 21,
+            neutral_main_towns: vec!["l2-2p-c4-islands"],
         }
     );
 }

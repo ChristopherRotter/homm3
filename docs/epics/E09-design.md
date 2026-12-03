@@ -4435,6 +4435,16 @@ points times every town of the map with the `lighthouse` role built (every playe
 original's, §5); `strict-fixed` times the player's own such towns (VCMI's). `sea_day_points` adds it
 after the owned map Lighthouses; it is read at a turn's start in a boat and at boarding, as theirs
 (E08), so a build changes no hero already at sea. The adventure state hash moves (v31 → **v32**).
+*As built (T68c, decision 262):* the game counts, per player, the towns with a standing
+`lighthouse` building that count for it (`h3_game`'s `town::lighthouse`, `h3_towns::has_lighthouse`
+with the part's derived sets) and the adventure multiplies the counts by its part's first
+Lighthouse type's points (`AdventureState::set_town_lighthouses`, kept in the town lane's block of
+the state, the merchants', not a field of its own: forks; an unchanged count writes nothing);
+`lighthouse_points` adds `town_sea_points`, so the turn
+start, the boarding, the reachable-tiles query and the computer's `day_maximum_of` read it. Counted
+at the new game (before `start_game`), in `build_told` (a command's and a town event's build) and
+at a capture; a defeat needs none (a defeated player owns no town, GAM-END-003). The observation
+has no kin of the map Lighthouses' points (a hero's maximum shows both): nothing added (§134).
 
 ### 128. The Lookout Tower's reveal at the build (TWN-SGT-001)
 
