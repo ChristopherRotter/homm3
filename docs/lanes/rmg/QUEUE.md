@@ -15,6 +15,15 @@ Increment 7 (the file and the game: the writer, a game on a generated map, the c
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T68c's PR #1345, its CI's `coverage` job; **yours, a failing
+  case**): `h3-pack-rmg`'s property test `tests::generate::arbitrary_settings_never_panic` failed on
+  a drawn case (an extra-large map, one level, humans `[false, true, false, true, true, true, true,
+  true]`, …): the assertion at `tests/generate.rs:779` (`cell.zone_byte()` against the zone's id,
+  or the tile's bit 27). `master` 97aa933 (E14 T7c2, #1342) fails it alike with the case's line in
+  the regression file, so it is not T68c's (no rmg path changed). Add it to
+  `proptest-regressions/tests/generate.txt` with the fix:
+  `cc 6777fe95b7faf992183409fdb2dfe8168b7c6ce3bc2e609ad004f75d3bf47447`.
+
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "rmg": hard CT-88, CT-89; soft CT-90, CT-95, CT-97;
   ports CT-86, CT-87, CT-91 to CT-94, CT-96, CT-98 (O1 accepted: the ported generator keeps SoD's
