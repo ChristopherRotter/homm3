@@ -242,5 +242,5 @@ adv-random-options list t2000 8719425170a4629c
 adv-random-options options-again t2200 b9af94980d7875a0
 adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
-adv-begin load clip 4@1190-1300 dcd08df5c6d51c6b
-adv-begin map t1300 6879ac14319147e6
+adv-begin load clip 4@1190-1300 7d4c9261380fd884
+adv-begin map t1300 2ca82df5afed5ae8

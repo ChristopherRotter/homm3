@@ -140,8 +140,8 @@ scn-begin-filter begin t900 677b47e0b6080048
 scn-begin-filter after t1000 44a0a43ca06ea665
 scn-begin-filter all t1200 01e77c19facb27b6
 scn-begin-filter row-first t1800 1654554dddaa8267
-scn-begin-filter load clip 5@1900-2100 0bda95c4f4f3e3e2
-scn-begin-filter map t2100 fdedd21bbe3bfed4
+scn-begin-filter load clip 5@1900-2100 014fb4d3d46208f5
+scn-begin-filter map t2100 19bf626a513a776c
 scn-empty-filter extra-large t800 a368ad5743d461dd
 scn-empty-filter teams t900 13a461a92f382dab
 scn-empty-filter teams-closed t1000 db5fa5a3e1ccb135
@@ -206,8 +206,8 @@ scn-load delete t5400 bd16f4cd3806539a
 scn-load delete-cancelled t5500 d225e60297382274
 scn-load delete-2 t5600 7f56ff6e04ebfae5
 scn-load deleted t5700 46e325dd73272e20
-scn-load load clip 5@5800-6000 f14128651e266da0
-scn-load map t6000 d3ef6e0577531cfc
+scn-load load clip 5@5800-6000 7ca17ac4bbae064e
+scn-load map t6000 237cfd1f10d9bd30
 scn-load-last screen t900 2607bb5fda1d4554
 scn-load-last delete t1000 22ff543a1de4145e
 scn-load-last deleted t1200 0ae0359960acf387
