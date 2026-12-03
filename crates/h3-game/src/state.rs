@@ -769,11 +769,11 @@ impl GameState {
             // visited with it (design §121 call 1).
             if let Some(entered) = outcome.town_entered {
                 town::buildings::visit(self, rules, entered, sink);
-                // rule: GAM-VIC-014
-                if let Some(hero) = moments.visit {
-                    let town = entered;
-                    self.moment(rules, Moment::Entered { town, hero }, player);
-                }
+            }
+            // rule: GAM-VIC-014
+            // The entry's hero is its visit's (`visit_town` from `visit`, which names it).
+            if let Some((town, hero)) = outcome.town_entered.zip(moments.visit) {
+                self.moment(rules, Moment::Entered { town, hero }, player);
             }
             // rule: GAM-VIC-011
             if let Some(index) = moments.monster {

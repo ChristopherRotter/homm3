@@ -1028,6 +1028,11 @@ fn a_battles_moments_name_its_defeated_heroes_and_those_that_left() {
         moments(sides, heroes, &[reds.clone(), blues]),
         (Some(RED), Some(RED))
     );
+    // No attacker's owner, no current player: nothing (the map's battles always have one).
+    assert_eq!(
+        moments([None, Some(BLUE)], heroes, core::slice::from_ref(&reds)),
+        (None, None)
+    );
     // A battle without a hero on the other side: no defeat, the loss all the same.
     assert_eq!(
         moments(
@@ -1162,6 +1167,10 @@ fn the_losss_hero_cannot_be_dismissed() {
     assert_eq!(
         refused,
         Err(GameCommandError::Manage(ManageError::Critical))
+    );
+    assert_eq!(
+        ManageError::Critical.to_string(),
+        "the scenario is lost with the hero"
     );
     assert_eq!(kept, before);
     // Without the loss it may go.
