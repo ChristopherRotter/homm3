@@ -169,6 +169,7 @@ fn steps(name: &str, list: &[&str]) -> (Steps, Rc<RefCell<Run>>, PathBuf) {
         due_waits: 0,
         given: false,
         going_on: false,
+        passing: None,
         run: Rc::clone(&run),
     };
     (steps, run, frames)
@@ -546,4 +547,74 @@ fn the_first_box_play_does_not_show_is_passed_over_before_play_s_first_input() {
     assert_eq!(wait(&mut s, 1_000, 250, &frame).1.len(), 1);
     assert_eq!(wait(&mut s, 1_100, 250, &frame).1, vec![Event::Quit]);
     assert_eq!(run.borrow().stop.as_deref(), Some("stop 1 no-button ok"));
+}
+
+#[test]
+fn the_end_facts_pass_over_the_poked_end_and_close_play() {
+    // E27 M5 T6a: from the first poke that is not a setting's, the steps to `over` passed over
+    // (an input's step moves the clock, a shot nothing), then play's pointer where the original's
+    // last OK left it and the window closed: lost at the last passed input's time.
+    let (mut s, run, _) = steps(
+        "over",
+        &[
+            "move:700,300",
+            "poke:game+0x20AD1:00",
+            "key:e",
+            "shot:red-96",
+            "press:ok",
+            "over:lost:400,350",
+            "clip:lost:1000:10",
+        ],
+    );
+    let frame = blank();
+    assert_eq!(
+        wait(&mut s, 1_000, 250, &frame),
+        (1_000, vec![Event::Pointer(Some((700, 300)))])
+    );
+    // The poke and the key: the key's step.
+    assert_eq!(wait(&mut s, 1_100, 250, &frame), (1_200, vec![]));
+    // The shot and the press: play's pointer where the facts put the OK's middle, the press's
+    // step.
+    assert_eq!(
+        wait(&mut s, 1_200, 250, &frame),
+        (1_200, vec![Event::Pointer(Some((400, 350)))])
+    );
+    assert_eq!(wait(&mut s, 1_200, 250, &frame), (1_300, vec![]));
+    // The facts: the close.
+    assert_eq!(wait(&mut s, 1_300, 250, &frame), (1_300, vec![Event::Quit]));
+    let run = run.borrow();
+    assert_eq!(
+        run.lines,
+        vec![
+            "pass 1 poke:game+0x20AD1:00 (the original's end, E27 M5 T6a: over)",
+            "pass 2 key:e (the original's end, E27 M5 T6a: over)",
+            "pass 3 shot:red-96 (the original's end, E27 M5 T6a: over)",
+            "pass 4 press:ok (the original's end, E27 M5 T6a: over)",
+        ]
+    );
+    assert_eq!(run.over, Some((PlayEnd::Lost, 1_200 * MS)));
+    assert_eq!(run.after, Some((1_300 * MS, [400, 350])));
+    assert_eq!(run.next, 6);
+    assert!(run.stop.is_none() && !run.done);
+}
+
+#[test]
+fn without_end_facts_a_poke_of_the_state_stops_and_a_wait_before_them_too() {
+    let frame = blank();
+    let (mut s, run, _) = steps("unfacts", &["poke:game+0x20AD1:00", "key:e"]);
+    assert_eq!(wait(&mut s, 1_000, 250, &frame).1, vec![Event::Quit]);
+    assert_eq!(run.borrow().stop.as_deref(), Some("stop 0 harness poke"));
+    let (mut s, run, _) = steps(
+        "wait-facts",
+        &["poke:game+0x20AD1:00", "until:adventure", "over:lost:1,1"],
+    );
+    assert_eq!(wait(&mut s, 1_000, 250, &frame).1, vec![Event::Quit]);
+    assert_eq!(
+        run.borrow().stop.as_deref(),
+        Some("stop 1 a wait before the end facts")
+    );
+    // Facts with no poke before them: the replay stops there.
+    let (mut s, run, _) = steps("facts-alone", &["over:lost:1,1"]);
+    assert_eq!(wait(&mut s, 1_000, 250, &frame).1, vec![Event::Quit]);
+    assert_eq!(run.borrow().stop.as_deref(), Some("stop 0 over unpoked"));
 }

@@ -27,10 +27,12 @@ end-eleventh entry t3300 80e015d9e6cbb58e
 end-eleventh scores t3600 35fd6449445d5ecb
 end-week red-7 t800 ab6e08acdb55671a
 end-lost-week red-8 t800 5469839d6aef6572
-end-lost-week lost clip 116@900-13760 c132cb54dc55f517
+end-lost-week fade clip 3@900-1010 a657557098166584
+end-lost-week lost clip 114@1010-13760 572077fc163c7832
 end-lost-week menu t13760 a31b5d9fca864a1b
 end-lost-skip red-96 t800 3904034435a72a8d
-end-lost-skip lost clip 5@900-1810 69f026f4c54da918
+end-lost-skip fade clip 3@900-1010 54a4b5090ea8869a
+end-lost-skip lost clip 3@1010-1810 120c0ac8e7ab2946
 end-lost-skip skipped clip 3@2000-2100 42de4a9b57ef80d6
 end-lost-skip menu t2100 9199c6a1ed8bc7a9
 end-v0-won won t800 dcd6411595dd0213

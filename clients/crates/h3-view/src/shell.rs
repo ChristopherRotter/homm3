@@ -11,7 +11,7 @@
 //! menus take theirs on the same machinery (E27 M2 T6b1); [`multiplayer`] the Multiplayer
 //! dialog's first stage and the hot seat's names (E27 M2 T7); [`scenario`] the scenario screen
 //! (E27 M3 T1a: a new single scenario's, the list hidden); [`scores`] High Scores (E27 M4 T1a);
-//! [`credits`] the credits (E27 M4 T2).
+//! [`credits`] the credits (E27 M4 T2); [`lost`] the lost scenario's screen (E27 M5 T6a).
 //!
 //! **The loop** (§2.2): at its top the screen asked for (`screen_request` 0x6976D8: the request
 //! play ended with, [`PlayEnd::Request`]) is taken by the main menu's switch (0x4EEC0D): none or
@@ -47,6 +47,7 @@ use core::fmt;
 pub mod credits;
 pub mod keys;
 pub mod look;
+pub mod lost;
 pub mod menu;
 pub mod multiplayer;
 pub mod play;
@@ -252,7 +253,8 @@ impl Screen {
             Self::Play { .. } => "E24 M5",
             Self::HighScores => "E27 M4 T1",
             Self::Credits => "E27 M4 T2",
-            Self::Lost | Self::Won => "E27 M5",
+            Self::Lost => "E27 M5 T6a",
+            Self::Won => "E27 M5 T6b",
             Self::End => "",
         }
     }
@@ -277,7 +279,8 @@ impl Screen {
             | Self::Scenario(Game::Load, Kind::Single | Kind::Multiplayer)
             | Self::Play { .. }
             | Self::HighScores
-            | Self::Credits => Built::Whole,
+            | Self::Credits
+            | Self::Lost => Built::Whole,
             Self::Campaigns | Self::Tutorial | Self::Scenario(..) => Built::Stub,
             _ => Built::Not,
         }

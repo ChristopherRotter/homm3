@@ -1958,7 +1958,12 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   a setting (design §4.5's addresses) is the shell's setting as play's next dialog opens; a
   `games-time` the time Save's screen in play lists the saves at (E27 M5 T4b; Save writes into
   the run's `--games`, where it lists them again).
-  It stops at a `game+` poke (the end's conditions, M5 T6), and at
+  It stops at a `game+` poke (the end's conditions) unless the recipe names its end facts after
+  the last box (E27 M5 T6a, `over:lost:<x>,<y>`, a step the harness passes over: the game over,
+  lost, the pointer where that box's OK left the original's): then play's steps from the poke to
+  the facts are passed over (`drawn` prints "passed over"; an input's step moves the clock, a
+  passed press moves play's pointer to the facts' point), and play ends there with the lost
+  screen after its fade. It stops at
   play's end by the game over or its refusal before the recipe's (`play-ended`, `play refused`;
   play's end by a request goes on in the shell's replay, E27 M5 T3a: after the fade of play's
   last frame, T3b, a restart's loading screen and the game begun again with the next seed). A single game's first
@@ -1978,7 +1983,9 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   these shots too: `drawn --group options,scenario,advanced,end` after one.
 - **Limits:** the loading bar's steps (`loadprog.def`), Restart's bar and the lost screen's 1.5 s
   wait run while the game reads no clock or by real time: a shot taken once it is idle shows the
-  bar full, and a key inside the wait cannot be timed. `Game.start` writes `Sound Volume` 0 after
+  bar full, and a key inside the wait cannot be timed. The lost screen's wait moves the clock on
+  a step while Wine has not drawn the end fade's black (E27 M5 T6a: at 10 ms steps every run, the
+  black and the clip's first wait at the next step; the viewer's replay takes the same). `Game.start` writes `Sound Volume` 0 after
   the recipe's settings (`sound_settings`; 5 with `sound`): a recipe that needs another writes the game's setting
   in memory. TCP/IP's stage 2 shows the machine's address, masked in its digests (`mask`).
   The recorded groups and what they cover: `docs/epics/E27-design.md` §6.

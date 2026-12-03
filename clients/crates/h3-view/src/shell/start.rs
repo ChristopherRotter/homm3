@@ -100,7 +100,8 @@ pub fn faded(from: &Pixels, to: &mut Pixels, shift: u8) {
 /// Where `H3Intro` plays inside its frame (`video_play_framed` 0x4EE1B0: (80, 187)).
 pub const FRAMED_AT: [u32; 2] = [80, 187];
 
-/// The start's clips, in their order.
+/// The start's clips, in their order; then the lost scenario's (E27 M5 T6a, `super::lost`), which
+/// the same ops and [`Picture`] play.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     /// Clip 28 `3DOLogo` (full screen, Smacker always).
@@ -109,7 +110,13 @@ pub enum Part {
     Nwc,
     /// Clip 30 `H3Intro` (in `introrim.pcx`'s frame).
     Intro,
+    /// Clip 34 `LoseGame` (the lost screen, design §5.4: at (0, 0), its table entry's +8 clear, so
+    /// its Smacker copy always plays).
+    Lose,
 }
+
+/// The clips a [`Picture`] can hold: the start's three and the lost screen's.
+const CLIPS: usize = 4;
 
 /// A clip's file format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,7 +128,7 @@ pub enum Codec {
 }
 
 impl Part {
-    /// The three, in their order.
+    /// The start's three, in their order.
     pub const ALL: [Self; 3] = [Self::Logo, Self::Nwc, Self::Intro];
 
     /// The clip table's index (0x6839C0).
@@ -131,6 +138,7 @@ impl Part {
             Self::Logo => 28,
             Self::Nwc => 29,
             Self::Intro => 30,
+            Self::Lose => 34,
         }
     }
 
@@ -153,6 +161,7 @@ impl Part {
             (Self::Nwc, Codec::Smacker) => "NWCLOGO.SMK",
             (Self::Intro, Codec::Bink) => "H3INTRO.BIK",
             (Self::Intro, Codec::Smacker) => "H3INTRO.SMK",
+            (Self::Lose, _) => "LOSEGAME.SMK",
         }
     }
 
@@ -160,7 +169,7 @@ impl Part {
         match self {
             Self::Logo => Some(Self::Nwc),
             Self::Nwc => Some(Self::Intro),
-            Self::Intro => None,
+            Self::Intro | Self::Lose => None,
         }
     }
 }
@@ -720,18 +729,18 @@ pub enum PictureError {
 pub struct Picture<'c, 'a> {
     back: Pixels,
     screen: Pixels,
-    sources: [Option<Source<'c, 'a>>; 3],
-    places: [[u32; 4]; 3],
+    sources: [Option<Source<'c, 'a>>; CLIPS],
+    places: [[u32; 4]; CLIPS],
     rim: Option<&'c Pixels>,
     stretched: bool,
     bugs: Bugs,
-    decoded: [u32; 3],
+    decoded: [u32; CLIPS],
     /// Each Bink clip's rectangles of its last frame (`h3_bink::rects`), the first kept from a
     /// frame before when the last marked nothing (the DLL leaves it in the handle).
-    rects: [Vec<h3_bink::Rect>; 3],
+    rects: [Vec<h3_bink::Rect>; CLIPS],
     /// Each Smacker clip's `SmackToBufferRect` (`h3_smacker::Rects`, at its place in the back
     /// buffer; a Bink clip's unused), drained when its frame is shown.
-    smack: [h3_smacker::Rects; 3],
+    smack: [h3_smacker::Rects; CLIPS],
     /// What a fade fades: the back buffer as the game's fade copies it (`Bugs::Original`), the
     /// screen as shown (`Bugs::Fixed`, CLT-Q123); taken at its first step.
     fading: Option<Pixels>,
@@ -761,13 +770,13 @@ pub fn shown_union(rects: &[h3_bink::Rect]) -> Option<h3_bink::Rect> {
 
 /// Where a clip's frame goes in the back buffer: a full-screen clip centred, `H3Intro` in its
 /// frame, `NWCLogo`'s Bink copy at the corner (`video_play_fullscreen_bink` 0x44DD20's case of
-/// clip 29).
+/// clip 29), `LoseGame` at (0, 0) (`scenario_lose_screen`'s `video_play_in_dialog`).
 #[must_use]
 pub fn place(part: Part, codec: Codec, size: [u32; 2]) -> [u32; 4] {
     let [w, h] = size;
     let [x, y] = match (part, codec) {
         (Part::Intro, _) => FRAMED_AT,
-        (Part::Nwc, Codec::Bink) => [0, 0],
+        (Part::Nwc, Codec::Bink) | (Part::Lose, _) => [0, 0],
         _ => [WIDTH.wrapping_sub(w) / 2, HEIGHT.wrapping_sub(h) / 2],
     };
     [x, y, w, h]
@@ -790,9 +799,9 @@ impl<'c, 'a> Picture<'c, 'a> {
         bink_video: bool,
         bugs: Bugs,
     ) -> Self {
-        let mut places = [[0; 4]; 3];
-        let mut kept = [None, None, None];
-        let mut smack = [const { h3_smacker::Rects::new([0, 0], [0, 0]) }; 3];
+        let mut places = [[0; 4]; CLIPS];
+        let mut kept = [None, None, None, None];
+        let mut smack = [const { h3_smacker::Rects::new([0, 0], [0, 0]) }; CLIPS];
         for ((k, part), source) in Part::ALL.iter().enumerate().zip(sources) {
             if let Some((source, header)) = source {
                 let [x, y, w, h] = place(*part, part.codec(bink_video), header.size);
@@ -809,11 +818,24 @@ impl<'c, 'a> Picture<'c, 'a> {
             rim,
             stretched: bink_video,
             bugs,
-            decoded: [0; 3],
-            rects: [Vec::new(), Vec::new(), Vec::new()],
+            decoded: [0; CLIPS],
+            rects: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
             smack,
             fading: None,
         }
+    }
+
+    /// The lost screen's picture (E27 M5 T6a): the buffers as `black`, `LoseGame`'s source and
+    /// header at its place, `bugs` as [`Picture::new`]'s.
+    #[must_use]
+    pub fn lose(black: Pixels, (source, header): (Source<'c, 'a>, Header), bugs: Bugs) -> Self {
+        let mut picture = Self::new(black, [None, None, None], None, false, bugs);
+        let k = Part::Lose as usize;
+        let [x, y, w, h] = place(Part::Lose, Codec::Smacker, header.size);
+        picture.places[k] = [x, y, w, h];
+        picture.smack[k] = h3_smacker::Rects::new([w, h], [x, y]);
+        picture.sources[k] = Some(source);
+        picture
     }
 
     /// The screen.
