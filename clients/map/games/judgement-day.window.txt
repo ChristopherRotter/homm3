@@ -2,7 +2,9 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash 0x5e3fb5c968350b0d); every view's frames read back exact.
+# (128 commands, day 8, final hash 0x58461e75a900b286); every view's frames read back exact.
+# Since E24 M5 T9c2 an Enter closes each box T9c1 made play show on its path (the two Idols of
+# Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2.
 #
 # The points are the window's at scale 1. Play centres the view on the selected hero: its tile at
 # (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy) (the layout's view origin
@@ -116,11 +118,13 @@ click 336 216
 wait 1.5
 click 336 216
 wait 4.4
-# 1 to 1 30,30,0 (the Idol of Fortune)
+# 1 to 1 30,30,0 (the Idol of Fortune; since E24 M5 T9c1 its box: Enter)
 click 336 248
 wait 1.5
 click 336 248
 wait 2.6
+key Return
+wait 1.5
 # 1 to 1 31,27,0
 click 336 184
 wait 1.5
@@ -145,11 +149,13 @@ key Return
 wait 4
 key Return
 wait 3
-# 0 to 0 10,30,0 (an Idol of Fortune)
+# 0 to 0 10,30,0 (an Idol of Fortune; since E24 M5 T9c1 its box: Enter)
 click 368 280
 wait 1.5
 click 368 280
 wait 3.2
+key Return
+wait 1.5
 # 0 to 0 10,31,0
 click 304 312
 wait 1.5
@@ -363,11 +369,13 @@ key Return
 wait 4
 key Return
 wait 3
-# 1 to 1 32,19,0 (the Mercenary Camp at 33,19)
+# 1 to 1 32,19,0 (the Mercenary Camp at 33,19; since E24 M5 T9c1 its box: Enter)
 click 432 216
 wait 1.5
 click 432 216
 wait 4.4
+key Return
+wait 1.5
 # 1 end-turn
 key e
 wait 1.5

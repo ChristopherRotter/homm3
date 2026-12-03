@@ -2986,11 +2986,25 @@ fn what_a_record_s_visits_tell() {
     };
     assert_eq!(
         find(found(96, vec![mark(true)])),
-        Some((Find::Temple { visited: false }, morale, false))
+        Some((
+            Find::Temple {
+                visited: false,
+                seventh: false
+            },
+            morale,
+            false
+        ))
     );
     assert_eq!(
         find(found(96, vec![visited.clone()])),
-        Some((Find::Temple { visited: true }, none, false))
+        Some((
+            Find::Temple {
+                visited: true,
+                seventh: false
+            },
+            none,
+            false
+        ))
     );
     assert_eq!(found(96, vec![mark(false), full]), None);
     // A Star Axis and a Learning Stone.
@@ -3097,6 +3111,66 @@ fn what_a_record_s_visits_tell() {
         })
     );
     assert_eq!(found(38, Vec::new()), None);
+    // E24 M5 T9c2: the Temple's seventh day by its morale +2; the luck, morale and movement
+    // objects by their once-mark's morale or luck, or visited; a Fountain of Fortune's luck by
+    // its sign (its picture's), or visited.
+    assert_eq!(
+        find(found(96, vec![idol(2, 0)])).map(|f| f.0),
+        Some(Find::Temple {
+            visited: false,
+            seventh: true
+        })
+    );
+    for (class, morale, luck) in [
+        (11, 1, 0),
+        (14, 0, 2),
+        (28, 0, 1),
+        (31, 1, 0),
+        (52, 0, 1),
+        (56, 1, 0),
+        (64, 1, 1),
+        (110, 1, 0),
+    ] {
+        assert_eq!(
+            find(found(class, vec![idol(morale, luck)])).map(|f| (f.0, f.1.morale, f.1.luck)),
+            Some((
+                Find::Bonus {
+                    class,
+                    visited: false
+                },
+                [morale; 2],
+                luck
+            ))
+        );
+        assert_eq!(
+            find(found(class, vec![visited.clone()])).map(|f| f.0),
+            Some(Find::Bonus {
+                class,
+                visited: true
+            })
+        );
+        assert_eq!(found(class, Vec::new()), None);
+    }
+    for luck in [-1, 3] {
+        assert_eq!(
+            find(found(30, vec![idol(0, luck)])).map(|f| (f.0, f.1.luck)),
+            Some((
+                Find::Fortune {
+                    visited: false,
+                    luck
+                },
+                luck
+            ))
+        );
+    }
+    assert_eq!(
+        find(found(30, vec![visited.clone()])).map(|f| f.0),
+        Some(Find::Fortune {
+            visited: true,
+            luck: 0
+        })
+    );
+    assert_eq!(found(30, Vec::new()), None);
     assert_eq!(
         find(found(100, vec![experience.clone()])).map(|f| (f.0, f.1.experience)),
         Some((Find::Stone { visited: false }, 1000))

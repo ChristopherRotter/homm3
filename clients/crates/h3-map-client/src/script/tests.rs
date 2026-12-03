@@ -379,7 +379,7 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // "A game by hand").
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x5e3f_b5c9_6835_0b0d)
+        (128, 8, 0x5846_1e75_a900_b286)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {

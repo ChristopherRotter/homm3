@@ -924,6 +924,24 @@ focus's changes to play's sound (`Serve`, `dialogs::follow_focus`: faded and hel
 loop), the main loop's focus following `Window::focused` after it. The question asks only (a),
 the user's observation.
 
+#### MCL-Q92 — The Swan Pond's points during its box (E24 M5 T9c2, a recording)
+
+The Swan Pond (`visit_object`'s case 14, inline at 0x4A8BB1) sets the hero's points left to 0
+before its box and calls no `hero_list_update`: the hero list the step's end drew keeps the
+points the step left (the movement bar of 1 600 in `find-swan-pond`) while the box shows; only
+after it `visit_and_update`'s redraw (0x4AAB15) and the step's end's test (0x40913E) show 0,
+Move Hero and Next Hero off. The other movement objects add their points after their box and
+redraw the list (`hero_list_update` with −1, 1, 1): nothing stale there (design §5.44).
+Options: (a) the original's: the bar during the box the step's points; Part A cannot build it yet
+(its facts at 0 lack the step's cost: the live part's reach is empty until a path is made), play
+would need the engine's points before the visit (MCL-Q39); (b) the client's: the drained points
+shown at the step's end, the original's behind `--bugs original` for the comparisons once (a)
+can be built. **Built (b)'s drawing** for want of (a)'s facts: the bar 0 from the step's end
+(the recording's points there, after the visit), then 0 and both buttons off at the box's close
+as the original; `find-swan-pond`'s two frames under the box differ by the bar alone (134
+pixels, recorded). **Recommended (b)**: the stale bar shows points the hero no longer has, a
+redraw the handler leaves out, no rule. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
