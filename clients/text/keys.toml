@@ -4620,6 +4620,34 @@ original = [{ at = "GENRLTXT:76" }]
 id = "shell.high-scores.reset"
 original = [{ at = "GENRLTXT:667" }]
 
+# E27 M5 T6b: the won screen's labels (scenario_score_screen 0x4F3AB0: GENRLTXT 439 to 442 and
+# 677, the days, the base, the difficulty, the final score and the rank; docs/epics/E27-design.md
+# §5.5) and the high score's entry's congratulation (high_score_entry 0x4E91D0: GENRLTXT 97, §5.6).
+# The values are numbers, the difficulty's name (`shell.scenario.difficulty.*`) and a creature's.
+[[key]]
+id = "shell.won.days"
+original = [{ at = "GENRLTXT:439" }]
+
+[[key]]
+id = "shell.won.base"
+original = [{ at = "GENRLTXT:440" }]
+
+[[key]]
+id = "shell.won.difficulty"
+original = [{ at = "GENRLTXT:441" }]
+
+[[key]]
+id = "shell.won.total"
+original = [{ at = "GENRLTXT:442" }]
+
+[[key]]
+id = "shell.won.rank"
+original = [{ at = "GENRLTXT:677" }]
+
+[[key]]
+id = "shell.won.entry"
+original = [{ at = "GENRLTXT:97" }]
+
 # E27 M4 T6 (the review's item 7): a failed write of the scores file (high_scores_proc 0x4EA426:
 # file_error_box 0x4F3A60, GENRLTXT 11 with the file's name, style 1).
 [[key]]

@@ -4,7 +4,8 @@ end-conquest blue-9 t800 39c83ce1cba33089
 end-conquest purple-6 t900 8586a26eeed26bbe
 end-conquest teal-6 t1000 feeba96d89b7963c
 end-conquest victory-660 t1100 3cc64b7b3546a390
-end-conquest score clip 185@1200-19700 85dce26fde189a43
+end-conquest fade clip 3@1200-1300 2439aeda0183e3e3
+end-conquest score clip 183@1300-19700 ed2d6f894783e639
 end-conquest entry t19800 9ba939ee7c2c2991
 end-conquest ok-empty t19900 fbf8ccee76da5691
 end-conquest enter-empty t20000 fbf8ccee76da5691
@@ -18,11 +19,13 @@ end-score-press turn t1000 0509d41fd6ff7e44
 end-score-press message t1100 06781ea48d90b16a
 end-score-press blue-6 t1400 8f19d43423b8fd60
 end-score-press victory-660 t1700 d27de8d8fe24bbcf
-end-score-press score clip 21@1800-3800 cf8eddb607a49c37
+end-score-press fade clip 3@1800-1900 31494e6e1ecd059c
+end-score-press score clip 19@1900-3800 79cbf8a5189d99aa
 end-score-press entry t3900 28bb91cc9066471a
 end-score-press scores t4100 6f865ace939feea5
 end-eleventh victory-660 t1100 a53416bc87a1c531
-end-eleventh score clip 21@1200-3200 9be4794823c3b695
+end-eleventh fade clip 3@1200-1300 56ab58683d62ac2c
+end-eleventh score clip 19@1300-3200 6151428e5a47f86f
 end-eleventh entry t3300 80e015d9e6cbb58e
 end-eleventh scores t3600 35fd6449445d5ecb
 end-week red-7 t800 ab6e08acdb55671a

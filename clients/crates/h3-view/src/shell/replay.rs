@@ -156,17 +156,35 @@ pub enum Step {
     },
     /// A step only the harness takes (its verb).
     Harness(String),
-    /// `over:lost:<x>,<y>` (E27 M5 T6a): the recipe's end facts, a step the harness passes over
-    /// and the viewer's play takes: the game over as the original's poked state made it (which
-    /// the engine's game cannot take), lost by the screen's player, the pointer where the last
-    /// box's OK left it (play does not show the end's boxes: the map client's). Play's steps from
-    /// its first poke of the original's state to here are passed over.
+    /// `over:lost:<x>,<y>` (E27 M5 T6a), `over:won:<x>,<y>:<days>,<base>,<total>,<difficulty>`
+    /// (T6b): the recipe's end facts, a step the harness passes over and the viewer's play takes:
+    /// the game over as the original's poked state made it (which the engine's game cannot
+    /// take), lost or won by the screen's player, the pointer where the last box's OK left it
+    /// (play does not show the end's boxes: the map client's), a victory's score as the
+    /// original's state gave it. Play's steps from its first poke of the original's state to here
+    /// are passed over.
     Over {
         /// How play ended for the screen's player.
         end: PlayEnd,
         /// The pointer at play's end.
         pointer: [i32; 2],
+        /// A victory's score (none for a loss).
+        won: Option<WonFacts>,
     },
+}
+
+/// A won game's end facts (E27 M5 T6b, `over:won`): the score the original's poked state gave,
+/// which the engine's game did not play.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WonFacts {
+    /// The days played.
+    pub days: i32,
+    /// The base score.
+    pub base: i32,
+    /// The final score.
+    pub total: i32,
+    /// The difficulty, 0 Easy to 4 Impossible.
+    pub difficulty: u8,
 }
 
 /// When a clip ends.
@@ -335,13 +353,40 @@ pub fn parse(step: &str) -> Result<Step, String> {
         },
         "freeze" | "poke" => Step::Harness(verb.to_string()),
         // E27 M5 T6a: the end facts (the won screen's with its score at T6b).
-        "over" => Step::Over {
-            end: match at(0) {
-                "lost" => PlayEnd::Lost,
+        "over" => {
+            let won = match at(0) {
+                "lost" => None,
+                "won" => {
+                    let facts: Vec<i32> = at(2)
+                        .split(',')
+                        .map(|n| n.trim().parse().map_err(|_| bad()))
+                        .collect::<Result<_, _>>()?;
+                    let &[days, base, total, difficulty] = facts.as_slice() else {
+                        return Err(bad());
+                    };
+                    let difficulty = u8::try_from(difficulty)
+                        .ok()
+                        .filter(|d| *d < 5)
+                        .ok_or_else(bad)?;
+                    Some(WonFacts {
+                        days,
+                        base,
+                        total,
+                        difficulty,
+                    })
+                }
                 _ => return Err(bad()),
-            },
-            pointer: point(at(1))?,
-        },
+            };
+            Step::Over {
+                end: if won.is_some() {
+                    PlayEnd::Won
+                } else {
+                    PlayEnd::Lost
+                },
+                pointer: point(at(1))?,
+                won,
+            }
+        }
         _ => return Err(format!("the step `{step}`: an unknown verb")),
     })
 }
@@ -748,6 +793,12 @@ impl Replay {
         self.front = Some(Front::Ending(Box::new(ending)));
     }
 
+    /// The victory the won screen shows once play's end fades to it (E27 M5 T6b: the recipe's
+    /// end facts, `over:won`; the menus' won screen's, [`super::won::Won::with_victory`]).
+    pub fn won_by(&mut self, victory: super::won::Victory) {
+        self.menus.won = self.menus.won.clone().with_victory(victory);
+    }
+
     /// Plays `step`, handing each moment to draw to `take` with the replay as it is then.
     /// `Ok(Some(stop))`: the recipe cannot go on in the viewer.
     ///
@@ -866,9 +917,16 @@ impl Replay {
         // The credits end by the clock (E27 M4 T2).
         if let Some(ended) = self.front.as_mut().and_then(|f| f.clock(self.time).ended) {
             self.end(ended);
-            // The lost screen opens at the reading of the end fade's black (E27 M5 T6a).
-            if let Some(Front::Lost(lost)) = self.front.as_mut() {
-                let _ = lost.clock(self.time);
+            // The lost screen opens at the reading of the end fade's black (E27 M5 T6a), the won
+            // screen too (E27 M5 T6b: its score screen shown there, `end-conquest`'s `score`).
+            match self.front.as_mut() {
+                Some(Front::Lost(lost)) => {
+                    let _ = lost.clock(self.time);
+                }
+                Some(Front::Won(won)) => {
+                    let _ = won.clock(self.time);
+                }
+                _ => {}
             }
         }
         if let Some(start) = self.start.as_mut() {

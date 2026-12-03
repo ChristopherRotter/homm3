@@ -113,10 +113,16 @@ pub enum Part {
     /// Clip 34 `LoseGame` (the lost screen, design §5.4: at (0, 0), its table entry's +8 clear, so
     /// its Smacker copy always plays).
     Lose,
+    /// Clip 35's start `hsAnim` (the won screen, design §5.5, E27 M5 T6b: at (0, 0), Smacker
+    /// always, its table entry's flags all clear).
+    Win,
+    /// Clip 35's loop `hsloop`, playing on through its ring frame once `hsAnim` ended.
+    WinLoop,
 }
 
-/// The clips a [`Picture`] can hold: the start's three and the lost screen's.
-const CLIPS: usize = 4;
+/// The clips a [`Picture`] can hold: the start's three, the lost screen's and the won screen's
+/// two.
+const CLIPS: usize = 6;
 
 /// A clip's file format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +145,7 @@ impl Part {
             Self::Nwc => 29,
             Self::Intro => 30,
             Self::Lose => 34,
+            Self::Win | Self::WinLoop => 35,
         }
     }
 
@@ -162,6 +169,8 @@ impl Part {
             (Self::Intro, Codec::Bink) => "H3INTRO.BIK",
             (Self::Intro, Codec::Smacker) => "H3INTRO.SMK",
             (Self::Lose, _) => "LOSEGAME.SMK",
+            (Self::Win, _) => "HSANIM.SMK",
+            (Self::WinLoop, _) => "HSLOOP.SMK",
         }
     }
 
@@ -169,7 +178,7 @@ impl Part {
         match self {
             Self::Logo => Some(Self::Nwc),
             Self::Nwc => Some(Self::Intro),
-            Self::Intro | Self::Lose => None,
+            Self::Intro | Self::Lose | Self::Win | Self::WinLoop => None,
         }
     }
 }
@@ -412,6 +421,9 @@ pub enum Op {
     Fade(u8),
     /// The clip's sound starts, from its first sample (E27 M2 T5b1).
     Sound(Part),
+    /// The won screen's ten texts drawn over the back buffer (E27 M5 T6b, `scenario_score_screen`
+    /// 0x4F3AB0: the caller's, through [`Picture::back_mut`]; nothing here).
+    Texts,
     /// The clip's sound stops: its clip stopped by a skip.
     Quiet(Part),
     /// The clip closed after its last frame: the original's sound stops there, its last frame's
@@ -770,13 +782,14 @@ pub fn shown_union(rects: &[h3_bink::Rect]) -> Option<h3_bink::Rect> {
 
 /// Where a clip's frame goes in the back buffer: a full-screen clip centred, `H3Intro` in its
 /// frame, `NWCLogo`'s Bink copy at the corner (`video_play_fullscreen_bink` 0x44DD20's case of
-/// clip 29), `LoseGame` at (0, 0) (`scenario_lose_screen`'s `video_play_in_dialog`).
+/// clip 29), `LoseGame` at (0, 0) (`scenario_lose_screen`'s `video_play_in_dialog`), clip 35's
+/// two at (0, 0) (`scenario_win_screen`'s).
 #[must_use]
 pub fn place(part: Part, codec: Codec, size: [u32; 2]) -> [u32; 4] {
     let [w, h] = size;
     let [x, y] = match (part, codec) {
         (Part::Intro, _) => FRAMED_AT,
-        (Part::Nwc, Codec::Bink) | (Part::Lose, _) => [0, 0],
+        (Part::Nwc, Codec::Bink) | (Part::Lose | Part::Win | Part::WinLoop, _) => [0, 0],
         _ => [WIDTH.wrapping_sub(w) / 2, HEIGHT.wrapping_sub(h) / 2],
     };
     [x, y, w, h]
@@ -800,7 +813,7 @@ impl<'c, 'a> Picture<'c, 'a> {
         bugs: Bugs,
     ) -> Self {
         let mut places = [[0; 4]; CLIPS];
-        let mut kept = [None, None, None, None];
+        let mut kept = [None, None, None, None, None, None];
         let mut smack = [const { h3_smacker::Rects::new([0, 0], [0, 0]) }; CLIPS];
         for ((k, part), source) in Part::ALL.iter().enumerate().zip(sources) {
             if let Some((source, header)) = source {
@@ -819,7 +832,7 @@ impl<'c, 'a> Picture<'c, 'a> {
             stretched: bink_video,
             bugs,
             decoded: [0; CLIPS],
-            rects: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            rects: [const { Vec::new() }; CLIPS],
             smack,
             fading: None,
         }
@@ -830,12 +843,37 @@ impl<'c, 'a> Picture<'c, 'a> {
     #[must_use]
     pub fn lose(black: Pixels, (source, header): (Source<'c, 'a>, Header), bugs: Bugs) -> Self {
         let mut picture = Self::new(black, [None, None, None], None, false, bugs);
-        let k = Part::Lose as usize;
-        let [x, y, w, h] = place(Part::Lose, Codec::Smacker, header.size);
-        picture.places[k] = [x, y, w, h];
-        picture.smack[k] = h3_smacker::Rects::new([w, h], [x, y]);
-        picture.sources[k] = Some(source);
+        picture.hold(Part::Lose, source, header);
         picture
+    }
+
+    /// The won screen's picture (E27 M5 T6b): the buffers as `black`, clip 35's start `hsAnim`
+    /// and its loop `hsloop` (each a source and header, none for one that does not open) at
+    /// their place, `bugs` as [`Picture::new`]'s. The loop goes on past its ring frame from its
+    /// second frame (`h3_smacker::Reader::ring_back`).
+    #[must_use]
+    pub fn win(black: Pixels, clips: [Option<(Source<'c, 'a>, Header)>; 2], bugs: Bugs) -> Self {
+        let mut picture = Self::new(black, [None, None, None], None, false, bugs);
+        for (part, clip) in [Part::Win, Part::WinLoop].into_iter().zip(clips) {
+            if let Some((source, header)) = clip {
+                picture.hold(part, source, header);
+            }
+        }
+        picture
+    }
+
+    /// `part`'s Smacker clip `source` of `header` held at its place.
+    fn hold(&mut self, part: Part, source: Source<'c, 'a>, header: Header) {
+        let k = part as usize;
+        let [x, y, w, h] = place(part, Codec::Smacker, header.size);
+        self.places[k] = [x, y, w, h];
+        self.smack[k] = h3_smacker::Rects::new([w, h], [x, y]);
+        self.sources[k] = Some(source);
+    }
+
+    /// The back buffer, for the caller's draws over it ([`Op::Texts`]).
+    pub const fn back_mut(&mut self) -> &mut Pixels {
+        &mut self.back
     }
 
     /// The screen.
@@ -871,7 +909,7 @@ impl<'c, 'a> Picture<'c, 'a> {
             Op::Show(part) => self.show(part),
             Op::ShowAll => self.screen.clone_from(&self.back),
             Op::Fade(shift) => self.fade(shift),
-            Op::Sound(_) | Op::Quiet(_) | Op::Closed(_) => {}
+            Op::Sound(_) | Op::Quiet(_) | Op::Closed(_) | Op::Texts => {}
         }
         Ok(())
     }
@@ -955,9 +993,12 @@ impl<'c, 'a> Picture<'c, 'a> {
         let back = self.back.pixels_mut();
         match self.sources[k].as_mut().ok_or(order)? {
             Source::Smacker { reader, decoder } => {
-                reader
-                    .next()
-                    .ok_or(order)?
+                // A ring frame read, the loop goes on from the second frame (E27 M5 T6b).
+                let next = match reader.next() {
+                    None if reader.ring_back() => reader.next(),
+                    next => next,
+                };
+                next.ok_or(order)?
                     .and_then(|packet| decoder.decode(&packet).map(|_| ()))
                     .map_err(PictureError::Smacker)?;
                 self.smack[k].decoded();

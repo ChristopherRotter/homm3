@@ -11,7 +11,7 @@ use h3_render::screen::Screen as Pixels;
 
 use super::{
     ClipEnd, INPUT_STEP, Input, Replay, Step, Stop, Take, ToLoad, UNTIL_LIMIT, UNTIL_STEP,
-    held_presses, parse, shown, skips,
+    WonFacts, held_presses, parse, shown, skips,
 };
 use crate::compose::FORMAT;
 use crate::shell::menu::Front;
@@ -200,7 +200,22 @@ fn the_steps_read_as_the_harness_reads_them() {
         read("over:lost:400,350"),
         Step::Over {
             end: PlayEnd::Lost,
-            pointer: [400, 350]
+            pointer: [400, 350],
+            won: None,
+        }
+    );
+    // E27 M5 T6b: a victory's, with its score (a base below 0 after a long game).
+    assert_eq!(
+        read("over:won:400,353:813,-10,-10,1"),
+        Step::Over {
+            end: PlayEnd::Won,
+            pointer: [400, 353],
+            won: Some(WonFacts {
+                days: 813,
+                base: -10,
+                total: -10,
+                difficulty: 1,
+            }),
         }
     );
 }
@@ -239,6 +254,11 @@ fn a_step_not_the_harness_s_is_refused() {
         "until-button:",
         "until-button:ok:x",
         "over:won:1,1",
+        "over:won:1,1:1,2,3",
+        "over:won:1,1:1,2,3,x",
+        "over:won:1,1:1,2,3,5",
+        "over:won:1,1:1,2,3,-1",
+        "over:tied:1,1",
         "over:lost",
         "over:lost:1",
     ];
@@ -565,15 +585,12 @@ fn what_the_viewer_cannot_do_stops_the_replay() {
     }
     // `until` checks, then steps: 20 ms waited three times.
     assert_eq!(replay(false, &["until:new_game_menu:20"]).2.time(), 30);
-    // A screen not built yet (the won scenario's until E27 M5 T6b; the lost one's built since
-    // T6a, a restart's play since E27 M5 T3b, a begin's since M3 T6): nothing drawn or waited
+    // A screen not built (the end's, since the won scenario's was built at E27 M5 T6b, the lost
+    // one's at T6a, a restart's play at E27 M5 T3b, a begin's at M3 T6): nothing drawn or waited
     // for on it; the pointer moves over it.
     let mut shell = Shell::new(false);
-    shell.end(Ended::MainMenu(Request::NewGame)).unwrap();
-    shell.end(Ended::GameType(Choice::Single)).unwrap();
-    shell.end(Ended::Scenario(true)).unwrap();
-    shell.end(Ended::Play(PlayEnd::Won)).unwrap();
-    let not_built = Some(Stop::NotBuilt(Screen::Won));
+    shell.end(Ended::MainMenu(Request::Quit)).unwrap();
+    let not_built = Some(Stop::NotBuilt(Screen::End));
     for steps in [
         &["until:main_menu"][..],
         &["shot:menu"],
@@ -1481,6 +1498,50 @@ fn a_lost_game_over_shows_the_lost_screen_then_the_main_menu() {
         (out.screen(), out.time()),
         (Screen::MainMenu, black + 13_760)
     );
+}
+
+#[test]
+fn a_won_game_over_shows_the_won_screen_the_entry_then_high_scores() {
+    // E27 M5 T6b: the game over, won, with the recipe's end facts: play's end fade, at the black
+    // the won screen with its score (its open, frame 0 again, then on), a key the entry, a name
+    // and Enter the fade, at its black High Scores with the new row.
+    let (r, black) = at_play();
+    let picture = Pixels::new(800, 600, FORMAT).unwrap();
+    let mut ended = r;
+    ended.won_by(crate::shell::won::Victory {
+        days: 1,
+        base: 224,
+        total: 224,
+        difficulty: 1,
+        name: String::new(),
+        land: String::from("Arrogance"),
+    });
+    ended.play_ended(
+        PlayEnd::Won,
+        (picture, Bugs::Original),
+        [black + 1_100, black + 1_200],
+        [400, 350],
+    );
+    let (_, stop, ended) = replay_from(ended, &["step:100:10"]);
+    assert_eq!((stop, ended.screen()), (None, Screen::Won));
+    let ops = |r: &Replay| match r.front() {
+        Some(Front::Won(w)) => w.ops().len(),
+        _ => 0,
+    };
+    // Opened at the black's reading: frame 0, the texts, the whole screen.
+    assert_eq!(ops(&ended), 3);
+    let (_, stop, entry) = replay_from(
+        ended,
+        &["step:500:10", "key:space", "type:T2", "key:Return"],
+    );
+    assert_eq!(stop, None);
+    let (_, stop, scores) = replay_from(entry, &["until:high_scores"]);
+    assert_eq!(stop, None);
+    let Some(Front::Scores(s)) = scores.front() else {
+        panic!("not High Scores");
+    };
+    let row = &s.tables().of(crate::shell::scores::Tab::Scenarios)[0];
+    assert_eq!((row.player.as_str(), row.score), ("t2", 224));
 }
 
 #[test]

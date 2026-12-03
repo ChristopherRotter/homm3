@@ -78,6 +78,7 @@ use super::multiplayer::Multiplayer;
 use super::play::{Ending, Play};
 use super::scenario::Scenario;
 use super::scores::Scores;
+use super::won::Won;
 use super::{Choice, Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen};
 use crate::message::{self, MessageBox, Open, Outcome};
 
@@ -779,6 +780,9 @@ pub struct Menus {
     /// The lost screen as it opens (E27 M5 T6a): `LoseGame`'s header and sound, the sleep on the
     /// caller's clock, whether it waits for the music.
     pub lost: Lost,
+    /// The won screen as it opens (E27 M5 T6b): its look and texts, clip 35's headers and sound,
+    /// the victory its game's end gave (`Won::with_victory`).
+    pub won: Won,
 }
 
 impl Menus {
@@ -832,6 +836,12 @@ impl Menus {
         if let Some(Front::Scores(left)) = &previous {
             self.scores.keep(left);
         }
+        // The won screen's entry (E27 M5 T6b): its row in the tables, the newest, as High Scores
+        // opens after it (its tables then to be written: `Scores::take_save`).
+        let entered = match (screen, &previous) {
+            (Screen::HighScores, Some(Front::Won(left))) => Some(left.record()),
+            _ => None,
+        };
         let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();
         match (screen, previous) {
             (Screen::Multiplayer(_), Some(Front::Menu(menu))) => Some(Front::Multiplayer(
@@ -866,11 +876,19 @@ impl Menus {
                 )))
             }
             // High Scores (E27 M4 T1a): opened anew, the main menu's last items kept.
-            (Screen::HighScores, _) => Some(Front::Scores(Box::new(self.scores.opened(hovers)))),
+            (Screen::HighScores, _) => {
+                let mut scores = self.scores.opened(hovers);
+                if let Some(record) = entered {
+                    scores.enter(record);
+                }
+                Some(Front::Scores(Box::new(scores)))
+            }
             // The credits (E27 M4 T2): so too.
             (Screen::Credits, _) => Some(Front::Credits(Box::new(self.credits.opened(hovers)))),
             // The lost screen (E27 M5 T6a): opened at its first reading of the clock.
             (Screen::Lost, _) => Some(Front::Lost(Box::new(self.lost.opened(hovers)))),
+            // The won screen (E27 M5 T6b): so too, with the victory the game's end set.
+            (Screen::Won, _) => Some(Front::Won(Box::new(self.won.opened(hovers)))),
             // Play's start (E27 M3 T6): the loading screen, then the stub's menu under its notice;
             // a restart's too (E27 M5 T3b, §4.6: `loading_screen_open` as Begin's).
             (Screen::Play { .. }, _) => self
@@ -913,6 +931,8 @@ pub enum Front {
     Ending(Box<Ending>),
     /// The lost screen (E27 M5 T6a): `LoseGame`, then the main menu.
     Lost(Box<Lost>),
+    /// The won screen (E27 M5 T6b): clip 35 and the score, the name's entry, then High Scores.
+    Won(Box<Won>),
 }
 
 impl Front {
@@ -929,6 +949,7 @@ impl Front {
             Self::Credits(c) => c.hovers(),
             Self::Ending(e) => e.hovers(),
             Self::Lost(l) => l.hovers(),
+            Self::Won(w) => w.hovers(),
         }
     }
 
@@ -955,6 +976,8 @@ impl Front {
             // No key is taken while the fade runs (the original's waits on the clock alone); the
             // lost screen takes the keys' names alone (`Lost::key`).
             Self::Ending(_) | Self::Lost(_) => Context::MainMenu,
+            // The won screen's entry its OK's (E27 M5 T6b; its score screen the keys' names).
+            Self::Won(_) => Context::Entry,
         }
     }
 
@@ -970,6 +993,7 @@ impl Front {
             Self::Scores(s) => alloc::vec![s.context()],
             Self::Credits(c) => alloc::vec![c.context()],
             Self::Ending(_) | Self::Lost(_) => alloc::vec![self.context()],
+            Self::Won(w) => w.contexts(),
         }
     }
 
@@ -984,6 +1008,7 @@ impl Front {
             | Self::Ending(_)
             | Self::Lost(_) => false,
             Self::Multiplayer(m) => m.typing(),
+            Self::Won(w) => w.typing(),
             Self::Scenario(s) => s.typing(),
         }
     }
@@ -1002,7 +1027,8 @@ impl Front {
             | Self::Play(_)
             | Self::Credits(_)
             | Self::Ending(_)
-            | Self::Lost(_) => None,
+            | Self::Lost(_)
+            | Self::Won(_) => None,
         }
     }
 
@@ -1017,6 +1043,7 @@ impl Front {
             | Self::Ending(_)
             | Self::Lost(_) => Did::default(),
             Self::Multiplayer(m) => m.typed(c),
+            Self::Won(w) => w.typed(c),
             Self::Scenario(s) => s.typed(c),
         }
     }
@@ -1030,6 +1057,7 @@ impl Front {
             Self::Play(p) => p.moved(point),
             Self::Scores(s) => s.moved(point),
             Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
+            Self::Won(w) => w.moved(point),
         }
     }
 
@@ -1044,6 +1072,7 @@ impl Front {
             Self::Credits(c) => c.press(),
             Self::Ending(_) => Did::default(),
             Self::Lost(l) => l.skip(),
+            Self::Won(w) => w.press(point),
         }
     }
 
@@ -1056,6 +1085,7 @@ impl Front {
             Self::Play(p) => p.release(),
             Self::Scores(s) => s.release(),
             Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
+            Self::Won(w) => w.release(),
         }
     }
 
@@ -1070,6 +1100,7 @@ impl Front {
             Self::Credits(c) => c.press(),
             Self::Ending(_) => Did::default(),
             Self::Lost(l) => l.skip(),
+            Self::Won(w) => w.right(),
         }
     }
 
@@ -1082,6 +1113,7 @@ impl Front {
             Self::Play(p) => p.right_release(),
             Self::Scores(s) => s.right_release(),
             Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
+            Self::Won(w) => w.right_release(),
         }
     }
 
@@ -1103,6 +1135,7 @@ impl Front {
             Self::Credits(c) => c.key(by),
             Self::Ending(_) => Did::default(),
             Self::Lost(l) => l.key(by),
+            Self::Won(w) => w.key(scan, command, by),
         }
     }
 
@@ -1115,6 +1148,7 @@ impl Front {
             Self::Play(p) => p.key_up(by),
             Self::Scores(s) => s.key_up(by),
             Self::Credits(_) | Self::Ending(_) | Self::Lost(_) => Did::default(),
+            Self::Won(w) => w.key_up(by),
         }
     }
 
@@ -1138,6 +1172,7 @@ impl Front {
             Self::Credits(c) => c.clock(ms),
             Self::Ending(e) => e.clock(ms),
             Self::Lost(l) => l.clock(ms),
+            Self::Won(w) => w.clock(ms),
             Self::Menu(_) | Self::Multiplayer(_) => Did::default(),
         }
     }

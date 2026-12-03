@@ -58,6 +58,7 @@ pub mod scores;
 pub mod start;
 pub mod system;
 pub mod text;
+pub mod won;
 
 /// The screen play's end or a main menu command asks for (`screen_request` 0x6976D8; the main
 /// menu's commands): the original's ids.
@@ -280,7 +281,8 @@ impl Screen {
             | Self::Play { .. }
             | Self::HighScores
             | Self::Credits
-            | Self::Lost => Built::Whole,
+            | Self::Lost
+            | Self::Won => Built::Whole,
             Self::Campaigns | Self::Tutorial | Self::Scenario(..) => Built::Stub,
             _ => Built::Not,
         }
