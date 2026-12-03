@@ -102,8 +102,8 @@ fn the_tables_sounds_are_the_originals() {
     // the day's status window's, (E24 M4 T1a) the week's and the month's message's, (E24 M4
     // T2c) a level-up's dialog's, (E24 M4 T2d3) Summon Boat's and (E24 M4 T4a) an object taken's:
     // the seven pickups' and a monster's removal's; (E24 M5 T5) a hot seat's cover's, (part
-    // five) a turn's warning's.
-    assert_eq!(r.wavs().len(), 97);
+    // five) a turn's warning's; (E24 M5 T9b) the visits' 22 and a guarded mine's.
+    assert_eq!(r.wavs().len(), 120);
     assert_eq!(
         r.effects,
         [
@@ -122,8 +122,50 @@ fn the_tables_sounds_are_the_originals() {
             "pickup05.wav",
             "pickup06.wav",
             "pickup07.wav",
-            "killfade.wav"
+            "killfade.wav",
+            "Mystery.wav",
+            "Nomad.wav",
+            "Treasure.wav",
+            "Cavehead.wav",
+            "Morale.wav",
+            "Expernce.wav",
+            "Lighthouse.wav",
+            "Luck.wav",
+            "Rogue.wav",
+            "Military.wav",
+            "Dragon.wav",
+            "Genie.wav",
+            "GetProtection.wav",
+            "Gazebo.wav",
+            "Faerie.wav",
+            "flagmine.wav",
+            "Store.wav",
+            "Chest.wav",
+            "Quest.wav",
+            "Graveyard.wav",
+            "Temple.wav",
+            "Danger.wav",
+            "mystery.wav"
         ]
+    );
+    // A visit's sound by the class (E24 M5 T9b, `visit_sound` 0x4AB410): a chest's, an
+    // artifact's, a mine's by its guards; none for a resource, a monster, a town.
+    let visit = |class, guarded| r.visit(class, guarded);
+    assert_eq!(
+        (visit(101, false), visit(82, true), visit(5, false)),
+        (Some("Chest.wav"), Some("Chest.wav"), Some("Treasure.wav"))
+    );
+    assert_eq!(
+        (visit(53, false), visit(53, true), visit(215, false)),
+        (
+            Some("flagmine.wav"),
+            Some("mystery.wav"),
+            Some("Cavehead.wav")
+        )
+    );
+    assert_eq!(
+        (visit(79, false), visit(54, true), visit(98, false)),
+        (None, None, None)
     );
     assert_eq!(r.button.as_deref(), Some("button.wav"));
     let volumes: Vec<u8> = (0..5).map(|d| r.volume(d)).collect();
@@ -183,6 +225,23 @@ fn the_tables_sounds_break_no_rule() {
         fails(|a| a.flying = ".wav".into()),
         "`.wav` is not a .WAV name"
     );
+    // A visit's sound's name (E24 M5 T9b) too.
+    assert_eq!(
+        fails(|a| a.visits[0].sound = "Mystery".into()),
+        "`Mystery` is not a .WAV name"
+    );
+    // A class two entries name plays the first's; without a guarded mine's, a mine's own.
+    let mut a = art();
+    a.visits.push(VisitSound {
+        classes: vec![101, 79],
+        sound: "x.wav".into(),
+    });
+    a.guarded_mine = None;
+    let r = SoundRules::new(&a, records(), BTreeMap::new(), BTreeMap::new()).unwrap();
+    assert_eq!(
+        (r.visit(101, false), r.visit(79, false), r.visit(53, true)),
+        (Some("Chest.wav"), Some("x.wav"), Some("flagmine.wav"))
+    );
     assert_eq!(
         fails(|a| a.creature_default = "nope.wav".into()),
         "`nope.wav` is not one of the loops"
@@ -228,7 +287,7 @@ fn the_tables_with_and_without_sound() {
     // E24 M4 T1a the week's and the month's message's, since T2c a level-up's dialog's, since T2d3
     // Summon Boat's, since T4a the pickups' and a monster's removal's (`Loop::take`'s cues), since
     // E24 M5 T5 part five a turn's warning's.
-    assert_eq!(sounds.len(), 96);
+    assert_eq!(sounds.len(), 118);
     assert!(
         (1..=7).all(|i| sounds.contains(&format!("PICKUP0{i}"))) && sounds.contains("KILLFADE")
     );
@@ -237,20 +296,20 @@ fn the_tables_with_and_without_sound() {
     // Without a level-up's sound (E24 M4 T2c) none of its own.
     let silent = text.replace("sound = \"nwherolv.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 95);
+    assert_eq!(quiet.sounds().len(), 117);
     // Nor without Summon Boat's (E24 M4 T2d3).
     let silent = text.replace("summon_boat = \"summboat.wav\"", "summon_boat = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 95);
+    assert_eq!(quiet.sounds().len(), 117);
     // Nor without a monster's removal's (E24 M4 T4a).
     let silent = text.replace("killfade = \"killfade.wav\"", "killfade = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 95);
+    assert_eq!(quiet.sounds().len(), 117);
     assert!(!quiet.sounds().contains("KILLFADE"));
     // Nor without a turn's warning's (E24 M5 T5 part five).
     let silent = text.replace("sound = \"timeover.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 95);
+    assert_eq!(quiet.sounds().len(), 117);
     assert!(!quiet.sounds().contains("TIMEOVER"));
     // The terrains' nine and (E24 M4 T6, the reviewer's R6-2) a computer's turn's three.
     assert_eq!(t.tracks().len(), 12);
@@ -774,8 +833,27 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     );
     let lines: Vec<String> = cues.iter().map(|(t, c)| line(*t, c)).collect();
     assert_eq!(lines, ["7 fade", "7 cover NewWeek.wav"]);
+    // E24 M5 T9b: what is left of it ended at the wait's end.
+    s.cover_end(8);
+    let cues = s.take();
+    assert_eq!(cues, [(8, Cue::CoverEnd)]);
+    assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
+}
+
+#[test]
+fn a_visit_plays_its_class_s_sound_once() {
+    // E24 M5 T9b (design §5.42, `visit_sound` 0x4AB410): a chest's, a guarded mine's; nothing for
+    // a resource.
+    let mut s = sound(tiles(4, |_, _| 2, |_, _| None));
+    s.visit_object(3, 101, false);
+    s.visit_object(4, 53, true);
+    s.visit_object(5, 79, false);
+    assert_eq!(
+        names(&s.take()),
+        ["3 effect Chest.wav", "4 effect mystery.wav"]
+    );
 }
 
 #[test]

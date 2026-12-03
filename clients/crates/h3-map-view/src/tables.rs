@@ -858,6 +858,11 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
         if !map.finds.killfade.is_empty() {
             rules.effects.push(map.finds.killfade.clone());
         }
+        // A human's visit's (E24 M5 T9b, design §5.42: `visit_sound` 0x4AB410).
+        rules
+            .effects
+            .extend(sound.visits.iter().map(|v| v.sound.clone()));
+        rules.effects.extend(sound.guarded_mine.iter().cloned());
         tables.sound = Some(rules);
     }
     Ok(tables)
