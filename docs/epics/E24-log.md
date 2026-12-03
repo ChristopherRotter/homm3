@@ -4836,6 +4836,34 @@ table's scopes in `the_hover_s_facts_of_what_the_player_learnt`. **Left** (`MCL-
 narrowed): a once-mark a battle in the view drops, an asked object's mark (the Arena's, a
 School's), a Keymaster's Tent's key: until the next view.
 
+### M5 T10c — a seat's turn after its hero's cast (2026-12-03, `cross-lane`)
+
+On `map-client/e24-m5-t10c` (the user: T10c, then T10a, in two pull requests; the fix in the
+client lane's crates by a `cross-lane` pull request, consented). The PC's originals, MP3s, shell
+videos and the second kit's notes, log and records staged first; the setup's baseline stopped
+once fmt, clippy and the doc tests had passed (`master`'s CI green on both workflows stood for
+it). **Reproduced** from the record (`m5b-out/Judgement Day.player-1.jsonl`, Blue's Troglodytes,
+Harpies and Beholders against four Royal Griffin stacks; the header's protocol 98 read as 100 and
+its reveals dropped, a scratch copy): `h3-view play --battle 1` and a probe growing the timeline
+command by command as `take_served` does both end with the Beholders dead from n80 (counts
+4, 3, 2, 1, 0 at n49, n58, n73, n80): the timeline was right. The served turns rebuilt as
+`serve_turn` builds them showed the fault: the turn served again after Blue's Shield (n68,
+stack 1, round 3) counted no cast (`seen` took the casts from `panel::turns`, folded at turns'
+starts), so `pointer::pair` stopped on it and every later turn of Blue's paired with none: the
+opening's battle with no legal commands (design §5.47). **Built:** `h3_view::remote::seen` folds
+the heroes' casts through every event; `Timeline::enter` skips a stack dead by then. **Tests:**
+`the_seat_sees_a_hero_s_cast_before_the_next_turn_starts` (h3-view: the cast before the next
+turn, a round's reset, a mid-round opening, the `u8`'s bound), the corpse case in
+`the_stacks_the_mouse_enters_fidget_on_the_idle_steps`, and
+`a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s` (h3-battle-client: `battle.toml` in
+hot seat, Orrin's Shield then defends; the seat's served turns pair as the engine's, all
+human): each fails without its fix (the pairing's `Itself` for the seven turns after the cast).
+The record's probe again with the fix: the turn after the cast counts it, every human turn pairs
+(only the Griffins' computer turns none), the Troglodytes' turn after n80 has the Beholders dead.
+Not committed: the record (a whole game's, 120 KB, its header's protocol 98: a fixture would
+break at every protocol change); the in-process test stands for it. The client lane's inbox
+told. The third hand test looks at a cast in a seat's battle again.
+
 ### M5 T10a — play's sounds of the second hand test (2026-12-03)
 
 On `map-client/e24-m5-t10a` (kept whole by the user; the session's second task after T10c,

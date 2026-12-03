@@ -4,11 +4,39 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 6 closed, the last 2026-12-02, decision 32). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
+E30 (the custom map generator) is **refined** (2026-12-03, RMG-Q4;
+`docs/epics/E30-custom-map-generator.md`, the input `E30-design.md`). Increment 1 (the objectives,
+the baseline and the lab), in order; a checkpoint with the user at its end (decision 8).
 
-Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
-
-- **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: `ready` (T7e done 2026-12-03).
+- **E30 T1a — The objectives measured.** Scope: phase 1's objectives (the epic's T1a: fallback ways
+  per template connection, same-level connections without a shared border, cross-level connections
+  without overlapping boxes, zone size against its target share, compactness and pieces, the levels'
+  land, land of no zone) defined with ids under a new catalog prefix, a unit and a normalisation; a
+  public, pure measure in `h3-rmg` over `StepState` at step 6's end; the target share from
+  RMG-ZON-006's reading. Acceptance: the measure tested on synthetic templates (every objective,
+  each normalisation's ends), `h3-rmg`'s coverage at 100 %, the catalog rows, `generate`'s output
+  unchanged (the phase oracle's digests). Depends on: none. Status: `ready`.
+- **E30 T1b — The baseline.** Scope: the census (`h3-pack-rmg`'s `examples/census.rs` frame, stopped
+  after step 6) over every template the original keeps × sizes × levels × water × seeds, `ab` and
+  `sod`: each objective's distribution per template, the fallback teleports' templates and rate, the
+  worst size errors; the original's time per map size (decision 6's reference). Acceptance:
+  `docs/rules/surveys/E30-baseline.md` with the tables and the command that made them; the
+  two-player templates first. Depends on: T1a. Status: `ready`.
+- **E30 T1c — The lab.** Scope: the float harness (decision 4), an example of `h3-pack-rmg`: a
+  variant places the zones, the ported steps 2 to 6 run on that layout through a lab-only entry of
+  `h3-rmg` behind a feature play never enables, T1a's objectives scored against T1b's baseline with
+  the time per run; the first variant the input's approach (`E30-design.md` §2, the acceptance
+  fixed) beside the original's layout; an SVG dump of a run (layout, connections, per-zone costs).
+  May split into the entry and the variant. Acceptance: the lab's table for the two-player
+  templates and a sample of the rest in the epic's log; no dependency `deny.toml` refuses; the
+  default build of `h3-rmg` unchanged. Depends on: T1a, T1b. Status: `ready`.
+- **E30 T1d — The ADR draft and the checkpoint.** Scope: the epic's T1d (the `generator` setting and
+  the seam, the stream, the numbers, the objectives' data shape, the budget, the version and
+  provenance, the report of missed bounds, the lab's entry) in `docs/lanes/rmg/adr-drafts/`; then
+  increment 1's checkpoint with the user (the baseline, the lab's scores, the draft, increment 2's
+  cut). Acceptance: the draft confirmed or amended (an `RMG-Q` entry), increment 2 refined in the
+  epic, increment 1 closed to `E30-archive.md`. Depends on: T1a to T1c. Status: `waiting` (the
+  user, at the checkpoint).
 
 ## Inbox
 

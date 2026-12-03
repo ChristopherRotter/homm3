@@ -1794,3 +1794,40 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   a third of it the obstacles' scoring (`obstacles::Fill::score`).
 - **Before the PR:** `master` merged (58 commits): its six new `faithful` replays (E10 T10b2,
   T10c) re-recorded, their `ruleset_hash` line alone; the bot reports regenerate unchanged.
+
+## T7f — the closure: increment 7's checkpoint and E14's (2026-12-03)
+
+- **Sandbox:** a new chat; #1370 (T7e) had merged (f177c0d): GitHub's state taken. Docs only:
+  nothing staged from the PC, no oracle run; `xtask`'s doc gates run.
+- **Increment 7's exit** (the epic's (a) to (f)): (a) RMG-WRT-001 to -010 in the catalog,
+  implemented, each with a test (the catalog's 137 RMG rules all `implemented`); (b) the whole
+  uncompressed `.h3m` equal to the oracle's on the 25 SoD cases (T7c2) and the 7 RoE and AB cases
+  (T7e), the phase oracle's draws and cells unchanged; (c) RMG-QUIRK-16's flag and -21's
+  description (T7c3), -23's player block and game side (T7d1), -32's and -33's flags with both
+  sides tested and -34 accepted (T7e): the ledger's "Open" empty; (d) the property test writes and
+  reads back every map in both profiles (T7c2), the census's 3 079 port-only maps through the whole
+  pipeline without a panic (T7e); (e) WRT-007's settings +0xC read (T7a); (f) this checkpoint.
+  Beside them: a game set up on each of the 25 (T7d1), `h3 rmg generate` (T7d2), the bench
+  workload `generate-xl` (T7e). No RMG question, stub or quirk candidate open.
+- **The client lane's inbox** (the shell's Begin with a random map, CLT-STUB-12, whose premise,
+  no generator, no longer holds): the engine's path as `h3 rmg generate` runs it
+  (`h3_pack_rmg::compile_with_core`, `h3_rmg::resolve_random`, `h3_rmg::generate`,
+  `h3_map::generated::write`, `h3_map::writer::gzip`), the original's Begin (survey §1.1 to §1.3:
+  the Random choices from the game's own `rand`, the seed `time()`, the format by the edition,
+  `random_maps\`, the progress window, codes 1 to 3 as GENRLTXT rows 750 to 752), the typed
+  refusals, the time of an extra-large map.
+- **The server lane's inbox** (a game offered on a random map; it replaces the rmg lane's note of
+  2026-11-21): the same path beside `whole::MapOffer::load`; to settle with the user: how a replay
+  names a generated map (its bytes kept as a map file, or its provenance regenerated), who chooses
+  the settings, the seed a secret (RMG-WRT-010's description names it, and the seed with the
+  settings regenerates the whole map through the fog: `docs/06-security.md`, "Secrets stay on the
+  server"), the cost (about 0.3 to 0.7 s for an extra-large two-level map).
+- **The user** (decision 39): increment 7 closed and **E14 done**; the rmg lane refines **E30**
+  next, the user's existing generator project its input; the server note leaves the replay's form
+  to the server lane with the user.
+- **The epic file** cut to what a done epic keeps (E08's form): decisions 9 to 39, the increments'
+  section and increment 7's tasks moved verbatim to the archive, a closed increments' table added.
+- **README, BACKLOG, the global HANDOFF** (`shared/e14-t7f`): E14's row done (I1–I7), `h3-rmg`'s
+  line; BACKLOG's E14 done and E30 next, the ordering note; the rmg row.
+- **Still with other lanes, not E14's:** the town lane's review of the RoE Conflux import (its
+  inbox, T7e); the ai lane's slow `original_data` example (its inbox, 2026-12-01).

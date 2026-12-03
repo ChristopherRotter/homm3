@@ -41,6 +41,14 @@
 //!   map's timed events of day 1, which play does not show yet: `MCL-STUB-8`), its OK's press
 //!   finding no box before play's first input: no input given, the clock moved on as by the
 //!   press, a `pass` line listed.
+//! - **The end facts** (E27 M5 T6a): a recipe that pokes the original's state to end the game
+//!   (which the engine's game cannot take) names the end with an `over` step after the last box
+//!   (`Step::Over`): from the first poke that is not a setting's, every step up to it is passed
+//!   over (a `pass` line each; an input's step moves the clock as the input would, a shot takes
+//!   nothing; the end's boxes are the map client's, decision 80), and at it play's pointer goes
+//!   where the last box's OK left the original's and play ends with the game over: lost by the
+//!   screen's player at the last passed input's time, the shell's replay going on from its step
+//!   ([`Resume`]: the end fade, then the lost screen).
 //!
 //! *Provisional* (the agent's, M5's review list): the seed of every replayed game
 //! ([`REPLAY_SEED`]); the wait for a due frame.
@@ -57,7 +65,7 @@ use h3_sdl::{Event, Key, KeyScan, Script, Waited, Window};
 use h3_ui::edit;
 use h3_view::shell::keys;
 use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
-use h3_view::shell::{Request, system};
+use h3_view::shell::{PlayEnd, Request, system};
 
 use crate::in_play::{self, InPlay, Times};
 
@@ -270,6 +278,9 @@ struct Run {
     /// The last input's next step: its clock (ns) and the pointer there (E27 M5 T3a: where the
     /// shell's replay goes on after play's end).
     after: Option<(u64, [i32; 2])>,
+    /// The recipe's end facts taken (E27 M5 T6a): how play ended for the screen's player, and
+    /// the last passed input's time (ns: play's end).
+    over: Option<(PlayEnd, u64)>,
 }
 
 /// A wait that runs on: `until`'s checks, `until-button`'s, a clip's frames.
@@ -311,6 +322,9 @@ pub struct Steps {
     given: bool,
     /// The first step a clip going on from the shell's frames (E27 M5 T5a), until it runs.
     going_on: bool,
+    /// Passing over the steps to the recipe's end facts (E27 M5 T6a), and the last passed
+    /// input's time (ns).
+    passing: Option<u64>,
     run: Rc<RefCell<Run>>,
 }
 
@@ -457,6 +471,12 @@ impl Steps {
                 return self.close(now);
             };
             self.run.borrow_mut().next = k + 1;
+            if let Some(last) = self.passing {
+                match self.pass_over(k, &step, &text, now, last) {
+                    Some(waited) => return waited,
+                    None => continue,
+                }
+            }
             let ms = now / MS;
             match step {
                 Step::Shot(name) => {
@@ -562,11 +582,106 @@ impl Steps {
                     times.borrow_mut().set(file.as_deref(), time);
                 }
                 Step::Harness(verb) => {
-                    if poked(system::Settings::FIRST_RUN, &text).is_none() {
+                    if poked(system::Settings::FIRST_RUN, &text).is_some() {
+                        self.run.borrow_mut().pokes.push(text);
+                    } else if self.steps[k..]
+                        .iter()
+                        .any(|(s, _)| matches!(s, Step::Over { .. }))
+                    {
+                        // The original's state poked to end the game (E27 M5 T6a): passed over
+                        // to the recipe's end facts.
+                        self.passing = Some(now);
+                        self.passed(k, &text);
+                    } else {
                         return self.stop(k, format!("harness {verb}"), now);
                     }
-                    self.run.borrow_mut().pokes.push(text);
                 }
+                Step::Over { .. } => return self.stop(k, String::from("over unpoked"), now),
+            }
+        }
+    }
+
+    /// The line `pass <k> <step> (the end facts)` for the step `k`, passed over.
+    fn passed(&self, k: usize, text: &str) {
+        self.run.borrow_mut().lines.push(format!(
+            "pass {k} {text} (the original's end, E27 M5 T6a: over)"
+        ));
+    }
+
+    /// The step `k` passed over on the way to the recipe's end facts at `now` (E27 M5 T6a; the
+    /// last passed input's time `last`): an input's or a button's step moves the clock as the
+    /// input would, play's pointer moved where the input points (a box's button, which play
+    /// does not show: where the facts say the last OK left the original's), so play draws its
+    /// cursor there in the step; the facts end play; a wait for a screen or a clip stops the
+    /// replay. What the window waits for, none to go on.
+    fn pass_over(
+        &mut self,
+        k: usize,
+        step: &Step,
+        text: &str,
+        now: u64,
+        last: u64,
+    ) -> Option<Waited> {
+        match step {
+            Step::Over { end, pointer } => {
+                {
+                    let mut run = self.run.borrow_mut();
+                    run.over = Some((*end, last));
+                    run.after = Some((now, *pointer));
+                }
+                Some(self.close(now))
+            }
+            Step::Input(_) | Step::Button { .. } => {
+                self.passed(k, text);
+                self.passing = Some(now);
+                self.due = now + u64::from(self.input_step) * MS;
+                let at = match step {
+                    Step::Input(
+                        replay::Input::Move(at)
+                        | replay::Input::Click(at)
+                        | replay::Input::Down(at)
+                        | replay::Input::Right(at),
+                    ) => Some(*at),
+                    Step::Button { .. } => self.steps[k..].iter().find_map(|(s, _)| match s {
+                        Step::Over { pointer, .. } => Some(*pointer),
+                        _ => None,
+                    }),
+                    _ => None,
+                };
+                Some(match at {
+                    Some(at) => {
+                        self.pointer = at;
+                        Waited {
+                            now,
+                            events: vec![Event::Pointer(Some((at[0], at[1])))],
+                            scans: vec![None],
+                            ..Waited::default()
+                        }
+                    }
+                    None => Waited {
+                        now: self.due,
+                        ..Waited::default()
+                    },
+                })
+            }
+            Step::Step { ms, .. } => {
+                self.passed(k, text);
+                self.due = now + u64::from(*ms) * MS;
+                Some(Waited {
+                    now: self.due,
+                    ..Waited::default()
+                })
+            }
+            Step::Shot(_)
+            | Step::Check(_)
+            | Step::Pause
+            | Step::GamesTime { .. }
+            | Step::Harness(_) => {
+                self.passed(k, text);
+                None
+            }
+            Step::Until { .. } | Step::UntilButton { .. } | Step::Clip { .. } => {
+                Some(self.stop(k, String::from("a wait before the end facts"), now))
             }
         }
     }
@@ -754,12 +869,13 @@ pub struct Start {
     pub going_on: bool,
 }
 
-/// Where the shell's replay goes on after play ended by a request (E27 M5 T3a): the request, the
-/// recipe's clock (ms) and the pointer, the next step's index; play's end at the window's clock
-/// (ms) and its last frame (`0x00RRGGBB`, E27 M5 T3b: the shell fades it out); a restart's setup.
+/// Where the shell's replay goes on after play ended by a request (E27 M5 T3a) or by the recipe's
+/// end facts (T6a): how play ended, the recipe's clock (ms) and the pointer, the next step's
+/// index; play's end at the window's clock (ms) and its last frame (`0x00RRGGBB`, E27 M5 T3b: the
+/// shell fades it out); a restart's setup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Resume {
-    pub request: Request,
+    pub end: PlayEnd,
     pub time: u32,
     pub pointer: [i32; 2],
     pub next: usize,
@@ -811,6 +927,7 @@ pub(crate) fn played(
         due_waits: 0,
         given: false,
         going_on: from.going_on,
+        passing: None,
         run: Rc::clone(&run),
     };
     let mut win = Window::headless(SIZE[0], SIZE[1], start, Box::new(script));
@@ -823,15 +940,30 @@ pub(crate) fn played(
     let mut lines = std::mem::take(&mut run.lines);
     let next = run.next;
     let mut resume = None;
+    let ms = |ns: u64| u32::try_from(ns / MS).unwrap_or(u32::MAX);
     match (end, run.stop.take()) {
         (_, Some(stop)) => lines.push(stop),
         (Ok(_), None) if run.done => {}
+        // The recipe's end facts (E27 M5 T6a): play's end at the last passed input, the shell's
+        // replay on from its step.
+        (Ok(_), None) if run.over.is_some() => {
+            let (end, at) = run.over.unwrap_or((PlayEnd::Lost, win.ticks_ns()));
+            let (ns, pointer) = run.after.unwrap_or((win.ticks_ns(), from.pointer));
+            resume = Some(Resume {
+                end,
+                time: ms(ns),
+                pointer,
+                next,
+                at: ms(at),
+                frame: win.shown().to_vec(),
+                restart: None,
+            });
+        }
         (Ok(end), None) => match requested(&end) {
             Some(request) => {
-                let ms = |ns: u64| u32::try_from(ns / MS).unwrap_or(u32::MAX);
                 let (ns, pointer) = run.after.unwrap_or((win.ticks_ns(), from.pointer));
                 resume = Some(Resume {
-                    request,
+                    end: PlayEnd::Request(request),
                     time: ms(ns.max(win.ticks_ns())),
                     pointer,
                     next,

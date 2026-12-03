@@ -12,14 +12,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   lifted, `CLT-STUB-13` narrowed to Load). **M5 (in play) refined 2026-12-01** (M5 T0, decisions
   79 to 83): play hosts the shell's dialogs through a trait in its API (`cross-lane` in
   `h3-map-client`, the user's consent); the boxes in play the map client's, the screens after play
-  the shell's; the score a stub (`CLT-STUB-16` planned) until E10 increment 2. **T1 to T5a done**
+  the shell's; the score the engine's (E10 T10c; decision 109: no `CLT-STUB-16`). **T1 to T5a done**
   (decisions 84 to 106; the archive and `E27-log.md`: play's hooks, the headless replay into
   play, play's start and end fade, the system options and their ends, Restart, Save over play
   and the save written, a loaded game played; `CLT-STUB-11`, `-17`, `-18` lifted, `CLT-STUB-13`
   narrowed; `opt-restart`'s `map` and `opt-restart-hot` wait on `MCL-STUB-8`). **T5b done** 2026-12-03 (decisions 107,
   108): the four in-play recipes masked and recorded, `scn-load` exact; Move Hero under play's
   fade (`cross-lane`); the begun games' `load` and `map` wait on `MCL-STUB-8` (the original's
-  first box). **Next: M5 T6**, then T7. Later: E28
+  first box). **T6 cut in two** (decision 109); **T6a done** 2026-12-03 (decision 110): the lost
+  screen after play (`h3_view::shell::lost`), the recipes' end facts (`over:lost:<x>,<y>`),
+  `end-lost-week` and `end-lost-skip` exact. **Next: M5 T6b** (the won screen, its score, the
+  entry, High Scores), then T7. Later: E28
   (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
@@ -30,7 +33,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
   original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
-  map-client lane's). Open pull request: M5 T5b's **#1367** (`client/e27-m5-t5b`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  map-client lane's). Open pull request: M5 T6a's (`client/e27-m5-t6a`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -45,7 +48,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and `CLT-STUB-6` (the Multiplayer dialog's network
   modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (a load whose names change the save's humans: the engine's step) are commented in `docs/stubs.toml` until
   `check-stubs` scans `clients/` (a `shared/` change). An engine change the lane needs goes as a
-  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q184, CLT-STUB-19; CLT-STUB-16 kept for the score (M5 T6).
+  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q184, CLT-STUB-19 (`CLT-STUB-16` unused: decision 109).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
 
 ## Autonomy contract (agreed by the user, 2026-10-12)
@@ -65,6 +68,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-03, E27 M5 T6a (done; `client/e27-m5-t6a`).** The PC's 64 files staged first (sums
+  checked); the baseline stopped for the captures (CI's Clients run on `master` stood in). T6 cut
+  in two by the user (decision 109). Read: `LOSEGAME.SMK`'s first six frames are black (§6.4's
+  "700 ms" settled); measured: the lose screen's real-time sleep moves the harness's clock a step
+  (decision 110, TRAPS). Built the lost screen, the end facts, the window's lost path and
+  `UltimateLose`; the two recipes split (a masked `fade`), re-recorded, 7 of 7 drawn exact. Found:
+  a replay test's 1.3 MB debug frame (TRAPS). Record: `E27-log.md`, "M5 T6a".
 - **2026-12-03, E27 M5 T5b (done; `client/e27-m5-t5b`, #1367, `cross-lane`).** The PC's 64 files
   staged first (sums checked); the baseline stopped for the captures (CI's run on `master` stood
   in); the VM restarted once. Found at the first measure: the begun games' maps show the original's
@@ -78,10 +88,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   checks its first frame, `adv-hotseat-begin`'s `turn`). `drawn` 931 exact of 948; nine new
   in-play lines recorded, all clips at the original's times; the maps' draws are T5b's. Record:
   `E27-log.md`, "M5 T5a".
-- **2026-12-03, E27 M5 T4b (done; `client/e27-m5-t4b`, #1359).** The PC's 64 files staged first (sums
-  checked); the VM restarted in the baseline (CI's Clients run on `master` stood in). Taken whole
-  (decision 103). Built the save's write and its box, the kept save, `games-time` in play; read and
-  built the save name's own key (a save let go once the name no longer names it). `scn-save` 17 of
-  17 exact after its `backgrounds` and the measured masks (re-recorded under Wine); the status
-  bar's two differences play's (decision 104, the map-client lane's inbox). Record: `E27-log.md`,
-  "M5 T4b".
