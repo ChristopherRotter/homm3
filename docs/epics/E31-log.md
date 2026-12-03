@@ -1533,3 +1533,81 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `check-rules`, `check-stubs`, `check-docs`, `check-exe-map`, `check-lane` (`ai` only). CI's full
   verify on the pull request is the record.
 
+
+
+## T3f — the visit's artifacts and the Artifact Merchants (2026-12-03, increment 3)
+
+- **Whole, one session** (AI-Q50): the main session proposed T3f1 (the equipped value, the
+  one-hero arrangement, the merchants) and T3f2 (the two heroes' exchange); the user took it whole.
+  The exchange's engine admission, first approved on a wrong premise (that the human's town screen
+  trades artifacts between its two heroes), was asked again once the premise proved wrong: the
+  user made the visit's exchange an asymmetry row for the town lane, stubbed (AI-STUB-36). A cloud
+  clone; the PC's engine set staged at the start (the executable, the four LODs, `maps.tar`,
+  `extracted.tar`; no Wine set); the PC's repo was 40 commits behind GitHub (T3e merged, #1339).
+  The setup's baseline duplicated CI's run on `master` and was stopped in its coverage step (the
+  disk at 6 GB). The main session read and built it.
+- **The readings** (`scripts/exe.py`): `ai_hero_equipped_value` 0x433C60 whole again (the stacks
+  in slot order, the sum truncated at each; the luck's factor stored as a double, the morale's kept
+  on the FPU; the sum stored as a float for the factor; the masks 0xF8000 and 0x100000; the 19
+  worn values, dl 1 and 1), `army_stack_morale` 0x44B100 and `army_stack_luck` 0x44B3C0 whole for
+  the first time (the special grounds 2 to 5, the elementals' exception, the Minotaurs' and the
+  Halfling's least, the Spirit of Oppression, the clamp), `stack_base_luck` 0x44B2D0 whole and
+  `stack_base_morale` 0x44AE60's middle (the hero's morale, the Alliance's towns; map.toml),
+  `ai_hero_shed_artifacts` 0x433BB0, `ai_artifact_offer` 0x433E20 (the giver's part read, not
+  ported), `ai_heroes_artifact_exchange` 0x433FE0 (a refused artifact back at the first position
+  that takes it), `ai_artifact_received` 0x433B40, `ai_artifact_merchants_visit` 0x5259E0 and
+  `ai_buy_stock_artifacts` 0x524400 whole; `ai_town_visit`'s step 4 again (the merchants before the
+  exchange, the garrison hero +0xC, the machines after); `hero_equip_artifact`'s −1 (the first of
+  positions 0 to 18 that takes it) and the backpack's primitives' summaries.
+- **Found:** the town screen trades nothing between its two heroes (the RoE manual's page 54:
+  the portraits swap them; `town_garrison_click` modes 7 to 9): the visit's exchange is the
+  computer's alone, survey §5.3's eleventh rule (AI-Q50; the town lane's inbox). §5.5 #85
+  (exploit-fix): equipping Titan's Thunder on trial gives a book its removal leaves. Read in the
+  fixture: the merchants' draw of a class without artifacts falls back to any class (the pool's
+  `ANY_CLASS`), so a Major entry can be a relic.
+- **Built** (`crates/h3-game/src/computer/`): `equip.rs` (CPU-ART-012: `equipped`, `stack_morale`,
+  `stack_luck` by the battle part's least morale and luck, the factor; CPU-ART-013: `received`,
+  `Arranger::shed`, `Arranger::offer` without a giver, on a copy of the details, the human's moves
+  in the original's order; `walked`: the original's positions 0 to 16), `visit.rs` (CPU-TWN-022:
+  `Visit::merchants`, the Tower and the Dungeon, the stock's worth against the weighed cost;
+  CPU-TWN-023: `Visit::stock`, `price` as the human pays with the original's choice of resource,
+  `nets`, `chosen`; the stages `Merchants`, `Stock`, `Received`; a purchase's `After`; `machines`
+  with AI-STUB-36), `errand.rs` (the steps 19, an artifact's move asked of `legal_management`, and
+  20, a stock purchase), `armies.rs` (`base_morale` and the raw alignments as functions of an
+  army), `artifacts.rs` (`Valued::morale`, `luck`), `towns.rs` (`alliance_worn` but a hero),
+  `memory.rs` (v12), `mod.rs` (`POLICY_VERSION` 7).
+- **Agent's decisions** (change freely): the arrangement values a copy of the hero's details with a
+  new caster record and reads for each value (as the original reads the hero each time); a shed
+  war machine stays (the original's backpack refuses it and loses it; never, its value is at least
+  0); the merchants' prices are the human's at the trader's count (survey §5.3 row 7, the town
+  lane's; T3a's precedent for the trades), the original's choice of resource kept; the purchases
+  open the town's market window only for a purchase and leave it after the last; after a build the
+  engine refused once the original's tests passed nothing is bought (the original's purchases do
+  not test the building).
+- **Stubs:** AI-STUB-35 lifted; AI-STUB-36 (the visit's two-hero exchange, the asymmetry, E09);
+  AI-STUB-37 (the arrangement after the other gains and a part's combination built at its gain,
+  increment 4).
+- **Tests** (`equip/tests.rs`, 5; `visit/tests.rs`, 3 more; the errand's and the memory's
+  encodings): the stacks' morale and luck rules; the equipped value's numbers against an IEEE double
+  model of the reading (morale 1: 10 173; Attack and Defense 4: 12 207; morale 2 and luck 2:
+  10 703; the Spirit: 10 346) and its spells and worn values; the walk's positions with a fifth
+  position; the shed, the offer into an empty and an occupied position, a full backpack, a machine
+  kept, each move applied by the engine; a Tower's purchase in its window, a full backpack, an
+  entry too dear, the merchants built when the stock is worth their weighed cost and not when short
+  of it or of their cost; the price's resource; the arrangement after a purchase in the visit, each
+  move asked of `legal_management` (two of one artifact count once in the hero's morale, so the
+  test wears two different ones).
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, two shards of 80
+  maps): 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 192 417 commands (T3e's 1 192 413), 151 521 battle commands, the longest turn
+  1 027 (T3e's visit-here loop), no refusal, stall or turn past its bound.
+- **The workload** `computer-turns-towns-36`: `master` 20 808 268 637 Ir (−0.15 % on T3e's), the
+  branch 21 346 954 117 (+2.59 %), same shape: the merchants' purchases change the games (7 588
+  commands for 7 524, 914 answers for 870, the longest turn 160 for 147) and the heroes plan more
+  (`Planner::destination` 17.66 G to 18.13 G); the new code inlined in `Visit::next` (0.70 G to
+  0.74 G). Re-baselined naming that cause; the release run 1.46 s for 224 turns.
+- **Verify:** the scoped verify (without the original data: the sweep above by hand) passed every
+  step but coverage, whose 16 regions (the price's market read, the arrangement's step through the
+  errand, a least luck asked for morale) the next commit covered; coverage run again alone
+  (`--only coverage`) passed. The benches inside 2 % (`computer-turns-towns-36` +0.00 % on the
+  new baseline). CI's full verify on the pull request is the record.

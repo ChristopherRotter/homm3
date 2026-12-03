@@ -20,13 +20,16 @@
 //! the middle's hire (`super::hire::Hire`, CPU-TWN-013: the Tavern's build, the hire) and its
 //! allies' shares (`super::shares::Shares`, CPU-TWN-015: the market window's transfers); since T3e
 //! the town visit (`super::visit::Visit`, CPU-TWN-016: the exchange, the formation, the recruits'
-//! runs, the dwelling, the guild, the book, the war machines, the University, the opening).
+//! runs, the dwelling, the guild, the book, the war machines, the University, the opening); since
+//! T3f the visit's Artifact Merchants (their purchases, CPU-TWN-023) and a hero's arrangement of
+//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves).
 
 use alloc::vec::Vec;
 
 use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
+use h3_heroes::{ArtifactPlace, Position};
 use h3_towns::{BuildingId, TownCommand};
 
 use super::armies::arrange::Formation;
@@ -291,6 +294,10 @@ pub(super) enum Step {
     Graduate,
     /// Opens a town's screen: its buildings visited, its guild's spells learned (`TownCommand::Open`).
     Open(TownId),
+    /// Moves an artifact from a place of a hero to a place of a hero (`Manage::Artifact`).
+    Artifact((HeroId, ArtifactPlace), (HeroId, ArtifactPlace)),
+    /// Buys the open market's stock entry paying in a resource (`MarketAnswer::Buy`).
+    Purchase(u8, ResourceId),
 }
 
 impl Step {
@@ -341,17 +348,26 @@ impl Step {
             }
             Self::Graduate => GameCommand::Answer(Answer::University(UniversityAnswer::Leave)),
             Self::Open(town) => GameCommand::Town(TownCommand::Open { town }),
+            Self::Artifact(from, to) => GameCommand::Manage(Manage::Artifact { from, to }),
+            Self::Purchase(entry, pay) => {
+                GameCommand::Answer(Answer::Market(MarketAnswer::Buy { entry, pay }))
+            }
         }
     }
 
     /// Whether the engine takes the step now: an army command as its legal listings list it (a
     /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero or
     /// of the open army dialog's hero for its group, `legal_town_management` of a garrison; a
-    /// split by its range, `split_range`); any other step as its batch computed it.
+    /// split by its range, `split_range`); since E31 T3f an artifact's move as `legal_management`
+    /// of its hero lists it; any other step as its batch computed it.
     fn accepted(self, ctx: &Ctx<'_>) -> bool {
         let actor = Actor::Player(ctx.player);
         let (state, rules) = (ctx.state, ctx.rules);
         let (from, command) = match self {
+            Self::Artifact(from, to) => {
+                let listed = legal_management(state, rules, actor, from.0);
+                return listed.contains(&Manage::Artifact { from, to });
+            }
             Self::Move(from, to) => (
                 from,
                 ArmyCommand::Move {
@@ -379,8 +395,9 @@ impl Step {
     }
 
     /// The step as the encoding writes it: its tag (u8, the variants' order from 0) and its
-    /// fields: a town, a hero, a resource and a creature as u16, a building, a slot and a player
-    /// as u8, a count and an amount as u32, a slot of a bar as [`At::encode`].
+    /// fields: a town, a hero, a resource and a creature as u16, a building, a slot, a stock entry
+    /// and a player as u8, a count and an amount as u32, a slot of a bar as [`At::encode`], an
+    /// artifact's place as its hero (u16), its kind (u8: 0 worn, 1 the backpack) and its index (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let tag: u8 = match self {
             Self::Build(..) => 0,
@@ -402,6 +419,8 @@ impl Step {
             Self::Learn(_) => 16,
             Self::Graduate => 17,
             Self::Open(_) => 18,
+            Self::Artifact(..) => 19,
+            Self::Purchase(..) => 20,
         };
         out.push(tag);
         match self {
@@ -446,6 +465,14 @@ impl Step {
                 out.extend_from_slice(&resource.raw().to_le_bytes());
                 out.extend_from_slice(&amount.to_le_bytes());
                 out.push(to.raw());
+            }
+            Self::Artifact(from, to) => {
+                place(from, out);
+                place(to, out);
+            }
+            Self::Purchase(entry, pay) => {
+                out.push(entry);
+                out.extend_from_slice(&pay.raw().to_le_bytes());
             }
             Self::Leave | Self::Close | Self::CloseDialog | Self::Graduate => {}
         }
@@ -499,10 +526,37 @@ impl Step {
                 let [to] = reader.take()?;
                 Self::Transfer(resource, amount, PlayerId::new(to))
             }
+            19 => Self::Artifact(read_place(reader)?, read_place(reader)?),
+            20 => {
+                let [entry] = reader.take()?;
+                Self::Purchase(entry, ResourceId::from_raw(id(reader)?))
+            }
             _ => return None,
         };
         Some(step)
     }
+}
+
+/// An artifact's place as [`Step::encode`] writes it.
+fn place((hero, at): (HeroId, ArtifactPlace), out: &mut Vec<u8>) {
+    out.extend_from_slice(&hero.raw().to_le_bytes());
+    let (kind, index) = match at {
+        ArtifactPlace::Worn(Position(index)) => (0, index),
+        ArtifactPlace::Backpack(index) => (1, index),
+    };
+    out.extend_from_slice(&[kind, u8::try_from(index).unwrap_or(u8::MAX)]);
+}
+
+/// The place [`place`] wrote.
+fn read_place(reader: &mut Reader<'_>) -> Option<(HeroId, ArtifactPlace)> {
+    let hero = reader.hero()?;
+    let [kind, index] = reader.take()?;
+    let at = match kind {
+        0 => ArtifactPlace::Worn(Position(index.into())),
+        1 => ArtifactPlace::Backpack(index.into()),
+        _ => return None,
+    };
+    Some((hero, at))
 }
 
 /// An army command as the game takes it.

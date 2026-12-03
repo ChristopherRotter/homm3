@@ -208,12 +208,12 @@ fn info(rules: &GameRuleset, creature: CreatureTypeId) -> Option<&CreatureInfo> 
 }
 
 /// `creature`'s AI value (creature +0x40), 0 for one the core lacks.
-fn ai_value(rules: &GameRuleset, creature: CreatureTypeId) -> i32 {
+pub(super) fn ai_value(rules: &GameRuleset, creature: CreatureTypeId) -> i32 {
     info(rules, creature).map_or(0, |c| word(c.ai_value))
 }
 
 /// Whether `creature` has `flag`.
-fn has(rules: &GameRuleset, creature: CreatureTypeId, flag: CreatureFlag) -> bool {
+pub(super) fn has(rules: &GameRuleset, creature: CreatureTypeId, flag: CreatureFlag) -> bool {
     info(rules, creature).is_some_and(|c| c.flags.contains(flag))
 }
 
@@ -225,6 +225,45 @@ fn faction(rules: &GameRuleset, creature: CreatureTypeId) -> Option<FactionId> {
 /// Whether `creature` is one of `ids`.
 fn is_one_of(creature: CreatureTypeId, ids: [u16; 2]) -> bool {
     ids.contains(&creature.raw())
+}
+
+/// An army's alignments as `army_alignment_count` 0x44ABB0 counts them: each stack but a war
+/// machine's by its faction (the neutral first), and how many hold one.
+fn raw_alignments(rules: &GameRuleset, army: &Army) -> (u16, Vec<u8>) {
+    let mut counts = vec![0_u8; rules.core().factions().len() + 1];
+    for &(c, _) in army.0.iter().flatten() {
+        if !has(rules, c, CreatureFlag::WarMachine) {
+            let at = faction(rules, c).map_or(0, |f| f.index() + 1);
+            counts
+                .get_mut(at)
+                .into_iter()
+                .for_each(|n| *n = n.wrapping_add(1));
+        }
+    }
+    let held = counts.iter().filter(|&&n| n > 0).count();
+    (u16::try_from(held).unwrap_or(u16::MAX), counts)
+}
+
+/// An army's base morale without a hero, a town or an enemy (`stack_base_morale` 0x44AE60's army
+/// part; CPU-ARM-001), `join` the Alliance's factions when its flag is set: 2 less its raw
+/// alignments, with the Alliance one more for each faction it joins past the first present; 1
+/// less with an undead stack; 1 more with an Angel or an Archangel.
+// rule: CPU-ARM-001
+pub(super) fn base_morale(rules: &GameRuleset, army: &Army, join: &[FactionId]) -> i32 {
+    let (held, counts) = raw_alignments(rules, army);
+    let joined = (1..counts.len())
+        .filter(|&at| counts[at] > 0)
+        .filter(|&at| FactionId::from_index(at - 1).is_some_and(|f| join.contains(&f)))
+        .count();
+    let joined = i32::try_from(joined).unwrap_or(i32::MAX);
+    let mut held = i32::from(held);
+    if joined > 1 {
+        held = held.wrapping_add(1 - joined);
+    }
+    let stacks = || army.0.iter().flatten().map(|&(c, _)| c);
+    let undead = stacks().any(|c| has(rules, c, CreatureFlag::Undead));
+    let angels = stacks().any(|c| is_one_of(c, ANGELS));
+    (2 - held) - i32::from(undead) + i32::from(angels)
 }
 
 /// The factions the Angelic Alliance joins (`alignment_join_towns` 0x44A460: Castle, Rampart,
@@ -372,21 +411,9 @@ impl<'a> Plan<'a> {
         })
     }
 
-    /// The army's alignments as `army_alignment_count` 0x44ABB0 counts them: each stack but a war
-    /// machine's by its faction (the neutral first), and how many hold one.
+    /// The army's alignments as `army_alignment_count` 0x44ABB0 counts them ([`raw_alignments`]).
     fn raw_alignments(&self) -> (u16, Vec<u8>) {
-        let mut counts = vec![0_u8; self.rules.core().factions().len() + 1];
-        for &(c, _) in self.army.0.iter().flatten() {
-            if !has(self.rules, c, CreatureFlag::WarMachine) {
-                let at = faction(self.rules, c).map_or(0, |f| f.index() + 1);
-                counts
-                    .get_mut(at)
-                    .into_iter()
-                    .for_each(|n| *n = n.wrapping_add(1));
-            }
-        }
-        let held = counts.iter().filter(|&&n| n > 0).count();
-        (u16::try_from(held).unwrap_or(u16::MAX), counts)
+        raw_alignments(self.rules, &self.army)
     }
 
     /// Recounts the alignments (`ai_army_plan_alignments` 0x42C060; CPU-ARM-001): the raw ones,
@@ -417,20 +444,7 @@ impl<'a> Plan<'a> {
     /// 1 less with an undead stack; 1 more with an Angel or an Archangel.
     // rule: CPU-ARM-001
     fn base_morale(&self) -> i32 {
-        let (held, counts) = self.raw_alignments();
-        let joined = (1..counts.len())
-            .filter(|&at| counts[at] > 0)
-            .filter(|&at| FactionId::from_index(at - 1).is_some_and(|f| self.join.contains(&f)))
-            .count();
-        let joined = i32::try_from(joined).unwrap_or(i32::MAX);
-        let mut held = i32::from(held);
-        if joined > 1 {
-            held = held.wrapping_add(1 - joined);
-        }
-        let stacks = || self.army.0.iter().flatten().map(|&(c, _)| c);
-        let undead = stacks().any(|c| has(self.rules, c, CreatureFlag::Undead));
-        let angels = stacks().any(|c| is_one_of(c, ANGELS));
-        (2 - held) - i32::from(undead) + i32::from(angels)
+        base_morale(self.rules, &self.army, self.join)
     }
 
     /// Whether a stack of `creature` feels morale (not flag 0x20000, not a Minotaur).

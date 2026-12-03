@@ -1212,6 +1212,9 @@ struct Totals {
     /// The cases whose whole written map is the oracle's uncompressed map (E14 T7c2; its header
     /// and cells checked first, T7c1).
     maps: usize,
+    /// The generated Witch Huts written, each with RMG-QUIRK-16's mask as read and, written with
+    /// the `strict-fixed` core, with the fixed one (E14 T7c3).
+    witch_huts: usize,
 }
 
 /// The corpus's cases on islands (`islands`) or on land generated to the end in `faithful` with
@@ -1237,6 +1240,7 @@ fn phase_oracle(islands: bool) -> Totals {
         deltas: 0,
         teams: 0,
         maps: 0,
+        witch_huts: 0,
     };
     let group = (0..CORPUS.len()).filter(|&case| (CORPUS[case].7 == Water::Islands) == islands);
     for case in group {
@@ -1360,6 +1364,29 @@ fn phase_oracle(islands: bool) -> Totals {
         assert_eq!(bytes.len(), kept.bytes, "{id} bytes");
         assert_eq!(digest16(&bytes), kept.h3m, "{id} h3m");
         totals.maps += 1;
+        // RMG-QUIRK-16 (E14 T7c3): every generated Witch Hut allows skills 0 to 15 but Navigation
+        // and Necromancy as read; written with `quirk.rmg.witch_hut_mask` off (the `strict-fixed`
+        // core's), every skill but those two, and nothing else in its body changes.
+        let fixed = h3_map::generated::write(&map, &original("base:strict-fixed").0, &packs.1)
+            .unwrap_or_else(|e| panic!("{id}: {e}"));
+        let huts = |bytes: &[u8]| {
+            let raw = h3_map::parse(bytes, &h3_map::Limits::default()).unwrap();
+            raw.objects
+                .iter()
+                .filter_map(|o| match &o.body {
+                    h3_map::model::Body::WitchHut(skills) => Some((o.pos, skills.bytes().to_vec())),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let (read, fixed) = (huts(&bytes), huts(&fixed));
+        assert_eq!(read.len(), fixed.len(), "{id}");
+        for ((at, as_read), (fixed_at, fixed)) in read.iter().zip(&fixed) {
+            assert_eq!(at, fixed_at, "{id}");
+            assert_eq!(as_read[..], [0xDF, 0xEF, 0, 0], "{id}");
+            assert_eq!(fixed[..], [0xDF, 0xEF, 0xFF, 0x0F], "{id}");
+        }
+        totals.witch_huts += read.len();
     }
     totals
 }
@@ -1598,7 +1625,8 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// its template table in every case (`kept.txt`'s `head=`), and the whole uncompressed map (E14
 /// T7c2: the template table, the objects decorations first with their serials and bodies, the
 /// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 25 maps, 22 689 to 438 813
-/// bytes). No
+/// bytes), its generated Witch Huts with RMG-QUIRK-16's mask as read and, written with the
+/// `strict-fixed` core, with every skill but Navigation and Necromancy (E14 T7c3). No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).
@@ -1616,13 +1644,15 @@ fn the_corpus_draws_and_dumps_as_the_phase_oracle_to_the_end() {
             deltas: 12,
             teams: 3,
             maps: 21,
+            witch_huts: 29,
         }
     );
 }
 
 /// The same on the corpus's four islands cases; with the 21 on land, 7 cases with a junction
 /// zone, 8 with two levels, 121 quest artifacts drawn and 120 seer huts placed, 2 cases' seer
-/// huts blocked, 15 cases with rivers and 15 deltas, 6 cases with teams drawn.
+/// huts blocked, 15 cases with rivers and 15 deltas, 6 cases with teams drawn, 40 generated Witch
+/// Huts written.
 #[test]
 fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
     assert_eq!(
@@ -1637,6 +1667,7 @@ fn the_islands_draw_and_dump_as_the_phase_oracle_to_the_end() {
             deltas: 3,
             teams: 3,
             maps: 4,
+            witch_huts: 11,
         }
     );
 }
@@ -1974,6 +2005,33 @@ fn a_generated_map_is_written_with_its_packs_texts() {
         String::from_utf8_lossy(raw.header.description.as_bytes()),
         description
     );
+    // RMG-QUIRK-21's fifth item fixed (`quirk.rmg.cosmetic` off, E14 T7c3): the town chosen
+    // named, the humans counted as the colours the setup marks human and the rest of the players
+    // among the computers (here two players as run, red alone marked human; as read the humans
+    // are the players and red's choice is named by its index).
+    let two = GeneratedMap {
+        settings: Settings {
+            players: 2,
+            ..map.settings
+        },
+        ..map.clone()
+    };
+    let off = lone("lone:off", &rmg);
+    let written = |core| {
+        h3_map::generated::to_writer(&two, core, &packs.1)
+            .unwrap()
+            .map
+            .description
+    };
+    let clauses = |humans, computers, town| {
+        format!(
+            "Made by the synthetic generator: {}, seed 7, side 36, levels 1, players {humans}, \
+             computers {computers}, water wet, monsters 3 (second); one plays; one picks {town}",
+            map.template_name
+        )
+    };
+    assert_eq!(written(&packs.0), clauses(2, 1, "keep"));
+    assert_eq!(written(&off.0), clauses(1, 2, "pit"));
     for (c, player) in raw.players.iter().enumerate() {
         let plays = map.colours.human[c] || map.colours.computer[c];
         assert_eq!(

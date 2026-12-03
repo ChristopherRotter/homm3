@@ -13,9 +13,13 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::Pos;
-use h3_content::CreatureTypeId;
+use h3_content::{ArtifactClass, ContentPack, CreatureTypeId};
 use h3_contracts::ArmyStack;
-use h3_towns::{BuildingDef, BuildingRoles, GarrisonCreature, GarrisonStack, TownCommand};
+use h3_heroes::ArtifactPlace;
+use h3_kernel::arith::SignedX87;
+use h3_towns::{
+    BuildingDef, BuildingRoles, GarrisonCreature, GarrisonStack, TownCommand, TownPack,
+};
 
 use super::*;
 use crate::computer::build::tests::{b, even, on_day, players, rules_with as build_rules};
@@ -38,6 +42,11 @@ type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
 
 /// The fixture's rules (see the module's doc).
 fn rules() -> GameRuleset {
+    rules_and(|_, _| {})
+}
+
+/// The fixture's rules with `more` made to the packs after its own edits.
+fn rules_and(more: impl FnOnce(&mut ContentPack, &mut TownPack)) -> GameRuleset {
     build_rules(|core, towns| {
         let cart = core.creatures.iter_mut().find(|c| c.key == key("t:cart"));
         cart.unwrap().info.cost = vec![(key("t:gold"), 300)];
@@ -66,6 +75,7 @@ fn rules() -> GameRuleset {
             roles: BuildingRoles::default(),
             war_machine: Some(ballista),
         });
+        more(core, towns);
     })
 }
 
@@ -347,18 +357,23 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     let mut queue = Vec::new();
     assert!(!gone.next(&mut ctx, &mut queue));
     assert!(queue.is_empty());
-    let purchase = Purchase {
+    let purchase = |after| Purchase {
         building: b(14),
         cost: vec![1000, 0],
-        smith: Some(1),
+        after,
     };
     let stages = [
         Stage::Start,
         Stage::Dwelling,
         Stage::Grow,
         Stage::Guild,
-        Stage::Buy(purchase),
+        Stage::Buy(purchase(After::Smith(1))),
+        Stage::Buy(purchase(After::Book)),
+        Stage::Buy(purchase(After::Stock)),
         Stage::Book,
+        Stage::Merchants,
+        Stage::Stock,
+        Stage::Received,
         Stage::Smith(1),
         Stage::Machine(0, b(17)),
         Stage::University,
@@ -381,7 +396,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     // A stage's tag past the last, a building past a record's most.
     let mut bytes = Vec::new();
     Visit::new(HERO, T1, true).encode(&mut bytes);
-    bytes[5] = 17;
+    bytes[5] = 20;
     assert_eq!(Visit::decode(&mut Reader(&bytes)), None);
     let mut machine = Vec::new();
     Visit {
@@ -391,4 +406,222 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
     .encode(&mut machine);
     machine[7] = 0xFF;
     assert_eq!(Visit::decode(&mut Reader(&machine)), None);
+}
+
+/// The fixture with T0 a Tower (the original's town 2: two factions before `t:town`), its
+/// building 11 (the original's 17, 2 000 gold and 2 wood) the Artifact Merchants; the merchants'
+/// stock two treasures and a major: of the core's 130 artifacts (the original's ids) 12 (code 0
+/// with 9: a ring worth 9 / 40 of the army's value as a candidate) of `cost` gold and 7 (no cost)
+/// the only treasures, the rest relics without a cost (the major's draw falls back to any class);
+/// `more` made after.
+fn tower_rules(cost: u32, more: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+    rules_and(|core, towns| {
+        for k in ["t:f0", "t:f1"] {
+            let mut faction = core.factions[0].clone();
+            faction.key = key(k);
+            core.factions.insert(0, faction);
+        }
+        towns.towns[0].buildings[11].roles.artifact_merchants = true;
+        let params = towns.params.as_mut().unwrap();
+        params.merchants_stock = vec![
+            ArtifactClass::Treasure,
+            ArtifactClass::Treasure,
+            ArtifactClass::Major,
+        ];
+        for artifact in &mut core.artifacts {
+            artifact.class = ArtifactClass::Relic;
+        }
+        core.artifacts[7].class = ArtifactClass::Treasure;
+        core.artifacts[12].class = ArtifactClass::Treasure;
+        core.artifacts[12].cost = vec![(key("t:gold"), cost)];
+        more(core);
+    })
+}
+
+/// The gold, the core's first resource.
+const GOLD: ResourceId = ResourceId::from_raw(0);
+
+/// The map slots of the Tower's Village Hall, Marketplace, Artifact Merchants and both dwellings.
+const MERCHANTS_BUILT: [u8; 5] = [0, 14, 21, 30, 31];
+
+/// Whether `commands` hold `part` in a row.
+fn in_a_row(commands: &[GameCommand], part: &[Step]) -> bool {
+    let part: Vec<GameCommand> = part.iter().map(|&step| step.command()).collect();
+    commands.windows(part.len()).any(|window| window == part)
+}
+
+/// Red's hero's worn artifacts' raw ids.
+fn worn_raws(state: &GameState) -> Vec<u16> {
+    let details = state.hero(HERO).unwrap();
+    details
+        .worn
+        .iter()
+        .flatten()
+        .map(|i| i.artifact.raw())
+        .collect()
+}
+
+// covers: CPU-TWN-022, CPU-TWN-023, CPU-ART-013
+#[test]
+fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price() {
+    // The ring 12 at 10 gold costs 100 gold at one Marketplace (in wood 1, weighed 250): its net
+    // to the 250 gogs' hero 2 250 less 100; the treasure 7 and the major's relic have no price. Bought in the window opened for it, then none left: the window left; the ring worn
+    // at its first ring position by the purchase, nothing to arrange.
+    let rules = tower_rules(10, |_| {});
+    let army = [(0, GOG, 250)];
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &army, &[]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let window = [Step::Market(T0), Step::Purchase(0, GOLD), Step::Leave];
+    assert!(in_a_row(&commands, &window), "{commands:?}");
+    assert!(worn_raws(&state).contains(&12));
+    assert_eq!(state.adventure().merchants_stock()[0], None);
+    // Both rings worn with a morale of −1 each (artifacts 20 and 21: two of one artifact count
+    // once): the ring bought goes to the backpack, then the arrangement sheds both (the stacks'
+    // morale −1, then 0, then 1) and puts nothing on (the ring 12 is worth no more counted).
+    let harmful = tower_rules(10, |core| {
+        for at in [20, 21] {
+            core.artifacts[at].effects = vec![h3_content::HeroEffect::Morale {
+                amount: -1,
+                affects: h3_content::Affects::Own,
+            }];
+        }
+    });
+    let mut state = game(
+        &harmful,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &army, &[]),
+        |s| {
+            let mut worn = vec![None; h3_heroes::positions(harmful.core()).len()];
+            worn[2] = Some(ArtifactTypeId::from_raw(20).into());
+            worn[3] = Some(ArtifactTypeId::from_raw(21).into());
+            s.heroes[0].details.artifacts = Some(crate::HeroArtifactsSetup {
+                worn,
+                backpack: vec![],
+            });
+        },
+    );
+    let commands = visit(&mut state, &harmful, &mut even(), true);
+    let shed = |at: usize, to: usize| {
+        Step::Artifact(
+            (HERO, ArtifactPlace::Worn(h3_heroes::Position(at))),
+            (HERO, ArtifactPlace::Backpack(to)),
+        )
+    };
+    let arranged = [Step::Purchase(0, GOLD), Step::Leave, shed(2, 1), shed(3, 2)];
+    assert!(in_a_row(&commands, &arranged), "{commands:?}");
+    assert!(
+        worn_raws(&state)
+            .iter()
+            .all(|&raw| ![12, 20, 21].contains(&raw))
+    );
+    // A full backpack: nothing bought, no window.
+    let most = usize::from(rules.core().hero_params().unwrap().backpack);
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &army, &[]),
+        |s| {
+            s.heroes[0].details.artifacts = Some(crate::HeroArtifactsSetup {
+                worn: vec![None; h3_heroes::positions(rules.core()).len()],
+                backpack: vec![ArtifactTypeId::from_raw(7).into(); most],
+            });
+        },
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(!commands.contains(&Step::Market(T0).command()));
+    // Worth less than its price (10 000 gold for 2 250): not bought.
+    let rules = tower_rules(1_000, |_| {});
+    let mut state = game(
+        &rules,
+        (19_000, 20, 1),
+        (&MERCHANTS_BUILT, &army, &[]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(!commands.contains(&Step::Market(T0).command()));
+}
+
+// covers: CPU-TWN-022, CPU-TWN-023
+#[test]
+fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
+    // The merchants cost 2 000 gold and 2 wood, weighed 2 500; the ring's net 300 gogs × 40 ×
+    // 9 / 40 = 2 700 less 100 reaches it: built (no trade: the treasury pays), then the ring
+    // bought; 250 gogs (2 150) do not.
+    let rules = tower_rules(10, |_| {});
+    let built = [0, 14, 30, 31];
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&built, &[(0, GOG, 300)], &[]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let bought = [
+        Step::Build(T0, b(11)),
+        Step::Market(T0),
+        Step::Purchase(0, GOLD),
+        Step::Leave,
+    ];
+    assert!(in_a_row(&commands, &bought), "{commands:?}");
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&built, &[(0, GOG, 250)], &[]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(!builds(&commands, b(11)));
+    // The treasury short of their cost: not built.
+    let mut state = game(
+        &rules,
+        (1_900, 20, 1),
+        (&built, &[(0, GOG, 300)], &[]),
+        |_| {},
+    );
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    assert!(!builds(&commands, b(11)));
+}
+
+// covers: CPU-TWN-023
+#[test]
+fn the_price_is_the_humans_in_the_resource_cheapest_at_its_weight() {
+    // The ring of 10 gold: 100 gold or 1 wood. Weighed alike, the wood when held, else the gold.
+    let rules = tower_rules(10, |_| {});
+    let state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &[(0, GOG, 1)], &[]),
+        |_| {},
+    );
+    let mut record = even();
+    let ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    let ring = ArtifactTypeId::from_raw(12);
+    let wood = ResourceId::from_raw(1);
+    let alike = [SignedX87::ONE, SignedX87::ONE];
+    assert_eq!(price(&ctx, (ring, 1), (&[100, 1], &alike)), Some((1, wood)));
+    assert_eq!(
+        price(&ctx, (ring, 1), (&[100, 0], &alike)),
+        Some((100, GOLD))
+    );
+    let dear = [SignedX87::ONE, SignedX87::int(250)];
+    assert_eq!(
+        price(&ctx, (ring, 1), (&[100, 1], &dear)),
+        Some((100, GOLD))
+    );
+    // No cost: no price.
+    assert_eq!(
+        price(&ctx, (ArtifactTypeId::from_raw(7), 1), (&[100, 1], &alike)),
+        None
+    );
 }

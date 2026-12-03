@@ -206,6 +206,11 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         Step::Learn(2),
         Step::Graduate,
         Step::Open(T0),
+        Step::Artifact(
+            (HeroId::new(0), ArtifactPlace::Worn(Position(3))),
+            (HeroId::new(1), ArtifactPlace::Backpack(2)),
+        ),
+        Step::Purchase(4, TIMBER),
     ];
     let steps = Errand {
         queue,
@@ -213,9 +218,19 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     };
     let bytes = round_trip(&state, &steps);
     let at = start_of(&bytes, &steps);
-    refused(&bytes, at + 4, 19);
+    refused(&bytes, at + 4, 21);
     refused(&bytes, at + 7, 64);
     refused(&bytes, at + 9, 3);
+    // An artifact's move: its place's kind.
+    let moved = Errand {
+        queue: vec![Step::Artifact(
+            (HeroId::new(0), ArtifactPlace::Backpack(1)),
+            (HeroId::new(0), ArtifactPlace::Worn(Position(4))),
+        )],
+        ..payment.clone()
+    };
+    let bytes = round_trip(&state, &moved);
+    refused(&bytes, start_of(&bytes, &moved) + 7, 2);
     // A run of the upper bar at its start: the routine's, the shape's and the phase's tags, an
     // offer's building.
     let rules_state = |upper: &[(u8, CreatureTypeId, u32)]| {

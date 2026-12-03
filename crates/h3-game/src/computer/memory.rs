@@ -49,8 +49,10 @@ use super::walk::Walk;
 /// (T3c): the errands' builds, the kept marks after the reach fold; v10 (T3d): the passes of the
 /// middle's hire and gifts, the errands' hire and gifts, the steps' hire and transfer; v11 (T3e):
 /// the hero whose turn goes on after its visit, the walk's visited phase, the errands' visit and
-/// its exchange, the steps' book, machine, University, its purchase and leaving, and the opening.
-pub const MEMORY_ENCODING_VERSION: u32 = 11;
+/// its exchange, the steps' book, machine, University, its purchase and leaving, and the opening;
+/// v12 (T3f): the visit's Artifact Merchants, stock and arrangement stages, a purchase's stock
+/// after, the steps' artifact move and stock purchase.
+pub const MEMORY_ENCODING_VERSION: u32 = 12;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use h3_content::Ruleset;
+use h3_content::{RMG_COSMETIC, RMG_WITCH_HUT_MASK, Ruleset};
 use h3_rmg::{
     Cell, Cells, Content, GeneratedMap, GeneratorKind, GeneratorTables, MapFormat,
     Monster as Guard, OBJECT_TYPES, ObjectTemplate as RmgTemplate, Reward, RmgRuleset, Shape, Town,
@@ -122,8 +122,11 @@ const FIRST_TEMPLATES: [usize; 2] = [71, 124];
 const GUARD_DISPOSITION: u8 = 3;
 /// The skills a generated Witch Hut allows, written from AB on (`rmg_witch_hut_object_write`
 /// 0x5340C0, the constant 0xEFDF at 0x534141: skills 0 to 15 but Navigation 5 and Necromancy 12):
-/// RMG-QUIRK-16 as read.
+/// RMG-QUIRK-16 as read (`quirk.rmg.witch_hut_mask` on).
 const WITCH_HUT_SKILLS: [u8; 4] = [0xDF, 0xEF, 0, 0];
+/// RMG-QUIRK-16 fixed (`quirk.rmg.witch_hut_mask` off, E14 T7c3): every skill of the format's 28
+/// but Navigation 5 and Necromancy 12 (0x0FFFEFDF).
+const WITCH_HUT_SKILLS_FIXED: [u8; 4] = [0xDF, 0xEF, 0xFF, 0x0F];
 /// A seer hut's gold reward's resource (+0x24).
 const GOLD: u8 = 6;
 /// The artifacts `rmg_write_header` bans besides the combinations, AB's two (0x54A78D, 0x54A790:
@@ -179,7 +182,13 @@ pub fn to_writer(
             unused_towns[c] = towns(c);
         }
     }
-    let laid = objects(generated, part, tables, format)?;
+    let quirks = core.quirks();
+    let skills = if quirks.is_enabled(RMG_WITCH_HUT_MASK) {
+        WITCH_HUT_SKILLS
+    } else {
+        WITCH_HUT_SKILLS_FIXED
+    };
+    let laid = objects(generated, part, tables, format, skills)?;
     let [surface, below] = laid.levels;
     let side = generated.cells.size().0;
     let size = u8::try_from(side).map_err(|_| WriteError::OutOfRange {
@@ -188,7 +197,7 @@ pub fn to_writer(
     })?;
     let map = Map {
         name: texts.map_name.clone(),
-        description: description(generated, texts),
+        description: description(generated, texts, quirks.is_enabled(RMG_COSMETIC)),
         size,
         terrain: Terrain::Water,
         patches: Vec::new(),
@@ -262,17 +271,27 @@ pub fn write(
 /// the monster strength; then the version's suffix; then per colour, red first, the separator,
 /// its name and the human clause when the setup marks it human, and the separator, its name, the
 /// town-choice clause and **the town type of the colour's index** when it has a town choice
-/// (RMG-QUIRK-21's fifth item, as read).
+/// (RMG-QUIRK-21's fifth item, as read: `cosmetic` on). With `cosmetic` off (E14 T7c3) the humans
+/// are the colours the setup marks human, the computers the rest of the players and the computers
+/// (the two adding up to the players and computers as run), and a town choice names the town
+/// chosen.
 // rule: RMG-WRT-010
-fn description(generated: &GeneratedMap, texts: &WriterTexts) -> String {
+fn description(generated: &GeneratedMap, texts: &WriterTexts, cosmetic: bool) -> String {
     let s = &generated.settings;
     let water = usize::try_from(s.water.value()).unwrap_or(usize::MAX);
+    let (humans, computers) = if cosmetic {
+        (s.players, s.computers)
+    } else {
+        let marked = s.humans.iter().filter(|&&h| h).count();
+        let humans = u8::try_from(marked).unwrap_or(u8::MAX).min(s.players);
+        (humans, s.players - humans + s.computers)
+    };
     let numbers = [
         i64::from(generated.seed.cast_signed()),
         i64::from(s.size.side()),
         1 + i64::from(s.two_levels),
-        i64::from(s.players),
-        i64::from(s.computers),
+        i64::from(humans),
+        i64::from(computers),
         i64::from(s.monsters.strength()),
     ];
     let words = [
@@ -288,11 +307,12 @@ fn description(generated: &GeneratedMap, texts: &WriterTexts) -> String {
             out.push_str(colour);
             out.push_str(&texts.human);
         }
-        if s.towns[c].is_some() {
+        if let Some(chosen) = s.towns[c] {
+            let town = if cosmetic { c } else { usize::from(chosen) };
             out.push_str(&texts.separator);
             out.push_str(colour);
             out.push_str(&texts.town_choice);
-            out.push_str(texts.towns.get(c).map_or("", String::as_str));
+            out.push_str(texts.towns.get(town).map_or("", String::as_str));
         }
     }
     out
@@ -485,7 +505,8 @@ enum Body<'g> {
     Shrine,
     /// A spell scroll (`rmg_scroll_object_write` 0x533FF0): its spell.
     Scroll(i32),
-    /// A Witch Hut (`rmg_witch_hut_object_write` 0x5340C0): [`WITCH_HUT_SKILLS`].
+    /// A Witch Hut (`rmg_witch_hut_object_write` 0x5340C0): [`WITCH_HUT_SKILLS`], or
+    /// [`WITCH_HUT_SKILLS_FIXED`] with `quirk.rmg.witch_hut_mask` off.
     WitchHut,
     /// A seer hut (`rmg_seer_object_write` 0x533A90): its quest artifact and its reward.
     Seer { quest: u32, reward: &'g Reward },
@@ -620,7 +641,7 @@ enum At {
 }
 
 /// The placed objects as the writer's input (RMG-WRT-006 to -008; E14 T7c2): each with its
-/// [`Body`] (`format` RoE's Witch Hut without skills), a typed object where the generator's body is
+/// [`Body`] (a Witch Hut with `skills`, `format` RoE's without), a typed object where the generator's body is
 /// not the map editor's default (a town, a guard monster, a prison, a Pandora's Box, a scroll, a
 /// Witch Hut), an extra object where it is (checked by class: [`editor_body_fits`]); the
 /// generator's serials as the towns', guards' and prisons' identifiers; the written order
@@ -631,6 +652,7 @@ fn objects(
     part: &RmgRuleset,
     tables: &GeneratorTables,
     format: Format,
+    skills: [u8; 4],
 ) -> Result<Laid, GeneratedError> {
     let placed = generated.objects.placed();
     let bodies = bodies(generated)?;
@@ -734,7 +756,7 @@ fn objects(
                 Typed::Typed(reward(template, body), None)
             }
             Body::WitchHut => {
-                let skills = (format != Format::RoE).then_some(WITCH_HUT_SKILLS);
+                let skills = (format != Format::RoE).then_some(skills);
                 Typed::Typed(reward(template, RewardBody::WitchHut(skills)), None)
             }
             Body::Header

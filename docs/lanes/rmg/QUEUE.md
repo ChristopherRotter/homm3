@@ -8,8 +8,7 @@ Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-
 
 Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
 
-- **T7c3** — the fixed sides: RMG-QUIRK-16's flag (`quirk.rmg.witch_hut_mask`, a registry position, the re-hash and the replays; the mask a constant of `h3_map::generated` since T7c2), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted). Status: `ready` (T7c2 done 2026-12-03).
-- **T7d** — a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23). Status: after T7c.
+- **T7d** — a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23). Status: `ready` (T7c3 done 2026-12-03; RMG-QUIRK-23's neutral main town still the town lane's question).
 - **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, the log's `## T7c2`). Status: after T7d.
 - **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: after T7e.
 

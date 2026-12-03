@@ -25,6 +25,17 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
+  hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town
+  above Easy, the original's computer moves artifacts between the town's visitor and its garrison
+  hero (`ai_heroes_artifact_exchange` 0x433FE0 both ways, `ai_town_visit` 0x5258EC, 0x5258F5;
+  §3.3 "The artifact exchange"); the human's town screen cannot (its portraits swap the two heroes,
+  `town_garrison_click` modes 7 to 9; the HD Mod added an exchange). Yours to decide, as AI-Q47's
+  trade lot: a computer-only rule (`faithful`), the human's screen for every player, or nothing.
+  Until then the policy plays as a human and exchanges nothing there (AI-STUB-36); the engine's
+  admission would be `Manage::Artifact` between an own town's two heroes outside a decision
+  (`GameState::town_bars` and `legal_management`'s `town_partner`, as TWN-ROW-001 admits the
+  armies).
 - 2026-12-03 (the adventure lane, E10 T10b1b, `adventure/e10-t10b1b`, `cross-lane` with the user's
   consent, E10 decision 48; **in your paths, for your review; nothing to do**): `build_told`
   (`h3-game`'s `town/command.rs`) marks the scenario's build moment after `TownBuilt`
