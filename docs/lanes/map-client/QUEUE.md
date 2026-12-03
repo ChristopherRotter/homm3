@@ -89,6 +89,12 @@ whole by the user, a monster's word folded in) done 2026-12-02.
   the system options' close, so the open's unread call (E27 design §4.1) likely stops them; play
   keeps them playing under the dialog.
 
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`; **for your planning;
+  nothing to do now**): protocol v95: `GameObservation::conditions` (`wire::game::Conditions`):
+  the scenario's settled victory and loss, public, never changed by an event (the fold keeps the
+  snapshot's); a hero by its type, a goal's monster by nothing. The end messages' values (E27
+  §5.2) from it once T10b1 tells the end's reasons.
+
 - 2026-12-02 (the client lane, E27 M5 T2b1, `client/e27-m5-t2b1`, label `cross-lane`; **for your
   review: built in your play's dialog host and timeline**, CLT-Q182 (b), E27 decision 93): (1)
   over a hosted dialog `dialogs::arrow` draws the adventure cursor's arrow (`CURSOR_TYPE` frame 0:

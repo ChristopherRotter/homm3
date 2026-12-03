@@ -148,6 +148,12 @@ const PARTS: &[Part] = &[
         stubs: &[],
         agree: |a, b| (a.days_without_town, a.result) == (b.days_without_town, b.result),
     },
+    // E10 T10a2b (v95): the scenario's conditions, which no command changes.
+    Part {
+        name: "the conditions",
+        stubs: &[],
+        agree: |a, b| a.conditions == b.conditions,
+    },
     Part {
         name: "treasury",
         stubs: &[],

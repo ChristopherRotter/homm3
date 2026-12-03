@@ -45,6 +45,17 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`, `cross-lane` with the
+  user's consent; **in your paths, one test literal; for your scenario information and end
+  screens**): **protocol v95**: `GameObservation::conditions` (`wire::game::Conditions { victory,
+  loss }`; GAM-VIC-001, E10 design note §25): the settled victory (`Standard {}` or `Special {
+  goal, standard_also, computers_too }`, `Goal` by the map file's code order: the artifact's,
+  creature's, resource's handles, counts and amounts, a town's id, a hero by its type's handle,
+  goal 7 `Monster {}` with no value) and loss (`Standard {}`, `Town`, `Hero { hero_type }`, `Time
+  { days }`), public, the same for every viewer (CLT-Q79's needs on the hosted side; E27 §5.2's
+  values). `h3-view`'s `game_record/tests.rs` snapshot builds the standard ones. The end's reasons
+  come with T10b1, the score (CLT-Q105) with T10c.
+
 - 2026-12-02 (the map-client lane, E24 M5 T8's checkpoint: the user's hand test of the shell's
   Begin on Windows, the kit in the user's `clients/out/win/m5/`; **yours, for the scenario screen
   and the shell's state after play**): (1) the scenario list: the mouse wheel does not scroll it;

@@ -4,32 +4,25 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 44 increment 2's (T8a, T8b, T10a's and T10a2's cuts), the next 45; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T10a2b — the conditions' view and its wire** (round 3; §25's view, §33; decisions 43, 44)
-
-- `GameObservation::conditions` (§25: the goal's kind and flags, its artifact, creature and
-  count, resource and amount, its town's `TownId`, its hero's type; the loss's town, hero type or
-  days; no monster's index and no tile; the latches never shown) and its wire (`h3-protocol`,
-  `cross-lane`: the server lane's mapping, its protocol number; its inbox told; the client and
-  map client lanes' inboxes told). T10a2a (decision 44) built the settling and the state's
-  `Conditions` (`GameState::victory`, `loss`; game state hash v44).
-- **Depends on:** T10a2a merged. **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 46 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1 whole and its readings, A-64), the next 47; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
 
-- First the callers of goals 1 and 2 pinned (`scripts/exe.py`; the original data staged); the
-  moments marked at the engine's sites, the outcome's `moments`; the human test (GAM-VIC-003,
-  `ADV-QUIRK-65`); goals 0, 1 (A-60 fixed, `ADV-QUIRK-64`), 2, 3, 4 (on a state given building
+- One pull request (decision 45). The moments as pinned before it (design note §26's "As read":
+  `TurnEnd`, a visit's end, `Event`, `HumanTurnStart` before the timed events; no `NewDay`, A-64
+  accepted `ADV-QUIRK-68`, decision 46; the town visit's at the entry) marked at the engine's
+  sites, the outcome's `moments`; goal 0's gains as read (§28: not the battle's spoils); no exe
+  reading left; the human test (GAM-VIC-003, `ADV-QUIRK-65`); goals 0, 1 (A-60 fixed, `ADV-QUIRK-64`), 2, 3, 4 (on a state given building
   26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
   of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
   `homm3-bench-regression`); a replay per goal kind.
-- **Depends on:** T10a2b merged. **Status:** queued.
+- **Depends on:** T10a2b merged. **Status:** next.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
-- Goals 5 (A-62 fixed, `ADV-QUIRK-66`), 6, 7 (the outcome's object), 10 (Town Portal's arrival);
-  losses 0 and 1 (`town_visit` 0x4AB179 read); `check_dismissal` refuses the loss's hero
+- Goals 5 (A-62 fixed, `ADV-QUIRK-66`), 6, 7 (the outcome's object), 10 (Town Portal's arrival,
+  as read: design note §29); losses 0 and 1 (`town_visit` 0x4AB179 as read: the stackless
+  garrison hero, §30); `check_dismissal` refuses the loss's hero
   (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
   tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
   the wire (`cross-lane`); a replay per event goal and loss.
