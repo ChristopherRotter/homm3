@@ -8078,3 +8078,8 @@ from the PC at the start (the executable, the four LODs, the text tables, the ma
   the run's bench step: every one inside +2 %, `week-start-taverns-36` +1.81 % and
   `random-play-bonuses-36` +1.67 % the closest, `master`'s drift); `original-data` passed;
   `cargo clippy --workspace --all-targets` clean.
+- **CI and `master`:** the first run's `coverage` job failed on `h3-pack-rmg`'s property test
+  `arbitrary_settings_never_panic` (a drawn case; `master` 97aa933 fails it alike with the case's
+  line: the rmg lane's inbox). `master` merged again (E24 M5 T9b, E10 T10b1b's moments: its goal
+  test beside the towns' count in `build_told`, E27 M5 T3b); E10 T10b1b's three new goldens
+  re-recorded for v32 (version and final hash only), the others unchanged.

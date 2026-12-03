@@ -52,8 +52,9 @@ Baseline 974aea3 (#1339; the setup's baseline stopped at coverage for the disk, 
 passed; CI's run on `master`). 14 files staged from the PC at the start. Decision 262 (T68c whole).
 Built: `h3_towns::has_lighthouse`, the towns' sea points in the `Merchants` block (a field of its
 own cost the forks, a trap), counted by `town::lighthouse` at the new game, a build and a capture,
-read by `lighthouse_points`; adventure state v32, the 149 goldens re-recorded (hash lines only).
-TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. No sub-agents.
+read by `lighthouse_points`; adventure state v32, the goldens re-recorded (hash lines only).
+TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI's first run failed on an rmg property case
+`master` fails too (the rmg lane's inbox); `master` merged, run again. No sub-agents.
 
 ### 2026-12-02 — T68b: the Mystic Pond
 
