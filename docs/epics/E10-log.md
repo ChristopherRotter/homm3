@@ -1049,3 +1049,53 @@ builds and flags, then the visit's moments); the build's moment `cross-lane` in 
   Apart: `cargo check --workspace --all-targets`, `h3-map-view` in `clients/`, `h3-cli`'s
   `adventure_replays` (149, the shipped maps' three too), `h3-protocol`'s and `h3-server`'s
   replay tests.
+
+### Increment 2, round 4: T10b2, the goals and losses of an event, the dismissal (2026-12-03, `adventure/e10-t10b2`, `cross-lane`)
+
+**Baseline:** `master` b01b7d0 (T10b1b's #1344, the client lane's #1346, the AI lane's #1348, the
+map client lane's #1349 and the town lane's #1345 with adventure state hash v32 merged; CI's run on
+it in progress). The user's computer was connected at the start: staged `Heroes3.exe`,
+`h3maped.exe`, the four LODs, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`. The
+setup's baseline passed every step up to coverage, then stopped (the disk; CI's run stands).
+**The user (decision 49)**, asked at the start with the cut into the battle's and the capture's
+moments first: T10b2 whole.
+
+- **Read first** (`scripts/exe.py`): `victory_town_visit_test` 0x5F2860's callers: `town_visit`
+  0x4AB0A7 only when the town's owner is the current player (0x4AB095: an ally's town tests
+  nothing), 0x4AB22A after an undefended capture's check (0x4AB1D7), never after a siege;
+  `hero_relocate_spell` 0x41D905. `hero_screen_refresh`'s order: the town's visitor (0x4E1A6B),
+  `hero_mission_critical` (0x4E1A8E), the last hero. Town Portal is not built (`ADV-STUB-20`,
+  E09's increment 7): its arrival's moment to the town lane's inbox.
+- **Built, the adventure:** `Moments::monster` (the object index of a wandering monster a hero
+  removed: `end_monster_battle` after a win's treasure, `decline_offer`'s declined pursuit,
+  `join` with or without room); three outcome tests expect it (`monster_gone`, test-only).
+- **Built, the game** (`state/goals.rs`): `Moment::Defeated { hero, by }`, `Left { hero, owner }`
+  (`battle_moments` after `end_battle`'s leaves: every hero gone, its defeat by the other seat's
+  owner only between heroes; the attacker's owner the current player), `Captured { town, from }`
+  (`before_capture`, `captured` around `town::capture` in `settle_outcome`, the released stackless
+  garrison hero's loss first; a siege's capture through `give_won` too), `MonsterGone { index }`,
+  `Entered { town, hero }` (the outcome's `town_entered` with the visit's hero, met only in the
+  player's own town); goals 5, 6, 7, 10 (GAM-VIC-009 to -011, -014; `carries` shared with goal 0)
+  and losses 0, 1 (`loss_met`: GAM-LOS-001, -002); `test_at` skips only a defeated player's goal.
+  `critical_hero`, `wanted_hero`; `check_dismissal(…, critical)` refuses `ManageError::Critical`
+  after `InTown` (`town/leave.rs`, `cross-lane`; the listing with it); `start_battle`'s
+  `RetreatFacts::wanted`. Protocol v98 (`ManageReject::Critical`, `cross-lane`).
+- **Measured** at the first build against a `master` worktree (`bench-check`, callgrind):
+  `random-play-duel-36` 1 296 906 485 Ir against 1 296 910 449 (−0.0003 %),
+  `random-play-rewards-36` −0.0002 %, `random-play-economy-36` +0.0024 %, `legal-towns-36`
+  +0.0003 %. The design stood.
+- **Tests:** `h3-game`'s `tests/goals.rs` (each event goal at its moment and no other, its player
+  and human test; the transport's own town, parts, another town; the losses for the former owner,
+  the verdict `Lost`; a battle's moments for a won, a lost, a drawn and a monster's battle, a
+  standard game untouched; the capture with a stackless garrison hero, then goal 6 ending the
+  game; the retreat fact; the dismissal refused and unlisted, allowed without the loss),
+  `tests/monsters.rs` (goal 7 by a join, a let-go flight, a won battle, each ending the game).
+- **The goal maps and replays** (`goals_map.rs`, `Step::Move`, `Battle`, `Offer`):
+  `e10-goal-hero-36.h3m`, `-capture-36`, `-monster-36`, `-transport-36`, `e10-loss-town-36`,
+  `-hero-36` and their replays `goal-hero-s1` (Red defends, Blue retreats), `goal-capture-s1`,
+  `goal-monster-s1` (the flight let go), `goal-transport-s1`, `loss-town-s1`, `loss-hero-s1` (Red
+  retreats), each ended on day 1; the other 149 replays unchanged (the shipped maps' three too).
+  The server lane's counts 155; both lanes' tests pass.
+- **Residuals** (§39): a capture meeting both a human team's loss and a computer's goal (computers
+  too) ends by the goal here, by the loss in the original (its check between them); a hero beaten
+  by a heroless town garrison meets no goal 5.

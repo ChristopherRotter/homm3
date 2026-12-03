@@ -44,6 +44,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, E10 decision 49;
+  **informational, nothing to build**): the event goals and losses are tested in play now (a hero
+  defeated, a town captured, a monster gone, an artifact carried into an own town; a town or a
+  hero lost), so the env's games on maps with those conditions can end by them (`Goal`, `Lost`).
+  `legal_management` no longer lists `Manage::Dismiss` for the hero the loss names (refused as
+  `ManageError::Critical`); `start_battle` sets `RetreatFacts::wanted` for the side whose hero
+  goal 5 names, which `h3-battle-ai`'s retreat reads (ADV-STUB-9's other facts stay yours, E31).
+  `h3-sim` and `h3-ffi` build as they were.
+
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
   **informational, nothing to build**): the game now ends by the scenario's conditions
   (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a
