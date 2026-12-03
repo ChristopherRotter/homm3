@@ -232,6 +232,9 @@ pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Opti
         // Play's end (E27 M5 T3b): play's last frame faded, not the layout's (the adapter draws
         // [`super::play::Ending::frame`]).
         Front::Ending(_) => return None,
+        // The lost screen (E27 M5 T6a): its clip's picture, not the layout's (the adapter's,
+        // [`super::lost::Lost::ops`] carried out by a `super::start::Picture`).
+        Front::Lost(_) => return None,
         Front::Play(play) => {
             return matches!(screen, Screen::Play { .. }).then(|| Look {
                 background: layout.loading.background.clone(),

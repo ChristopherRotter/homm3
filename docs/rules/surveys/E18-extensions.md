@@ -170,19 +170,19 @@ The ported generator reads SoD's executable; its tables are SoD's by design (ope
 
 | Id | Where | What | Count | Severity | Fix |
 |---|---|---|---|---|---|
-| CT-86 | `h3-rmg/src/settings.rs:16`, `:278`; `part.rs:960`; `towns.rs:139`, `:508`; `template.rs:12` | `TOWN_TYPES = 9`, `[i32; 9]`, Conflux and Fortress as bits | towns | port | refuse other faction counts, or size from the ruleset |
-| CT-87 | `h3-pack-rmg/src/lib.rs:415`, `:428`; `h3-rmg/src/part.rs:107`, `:123`; `layout.rs:332`; `towns.rs:315-318` | zone town masks of 9 marks; draws `% 9` | towns | port | as CT-86 (a changed count changes the draws) |
-| CT-88 | `h3-rmg/src/guards.rs:318-331` | `allowed = [false; 10]`: a faction past Conflux never fits | towns | hard, silent | size from the factions, or refuse |
-| CT-89 | `h3-rmg/src/guards.rs:26-183`, `:332-377` | `GUARD_CREATURES = 145`, keys by number; a higher subclass faults to "no monster" | creatures | hard | key by content, size from the ruleset, or refuse |
-| CT-90 | `h3-rmg/src/guards.rs:222-224` | a faction's handle taken as the original's town number | faction order | soft | through the pack's number |
-| CT-91 | `h3-rmg/src/part.rs:115`, `:798`; `h3-pack-rmg/src/lib.rs:419`; `layout.rs:30-31`, `:353` | the zone's terrain mask a `u8` (8 marks) | terrains | port | `u16` (a hash version) if widened |
-| CT-92 | `h3-rmg/src/part.rs:259-262`, `:957-969`; `h3-pack-rmg/src/lib.rs:385`; `painter.rs:34-40`; `objects.rs:178`, `:201` | `TERRAINS = 9` tables, the painter's terrain numbers | terrains | port | as CT-86 |
-| CT-93 | `h3-rmg/src/settings.rs:20-41`; `template.rs:30` | `enum MapSize` S to XL | sides | port | HotA's generator (HT-62, HT-66) |
-| CT-94 | `h3-rmg/src/settings.rs:104-121` | `enum MapFormat { RoE, AB, SoD }` gating rules | formats | port | as CT-93 |
-| CT-95 | `h3-rmg/src/cells.rs:46`, `:82-99`; `partition.rs:402`, `:609`; `terrain.rs:45` | a zone's index in a byte (`i8`, −1 none) | zones ≤ 127 | soft | assert in the part's validation |
-| CT-96 | `h3-rmg/src/part.rs:249`, `:338-340`, `:952`; `objects.rs:30-34`; `towns.rs:35`; `mines.rs:42`; `plan/connect.rs:57-69` | `OBJECT_TYPES = 232`, classes `u8` | classes | port | as CT-86 |
-| CT-97 | `h3-rmg/src/part.rs:266-274`; `painter.rs:216` | picture and shape widths (127, 28, 6) | terrains | soft | re-check with HotA's data |
-| CT-98 | `h3-rmg/src/part.rs:106-110`; `h3-pack-rmg/src/lib.rs:415-428` | the template's zone fields; footprints 8 × 6 | templates | port | HotA's templates in its own format |
+| CT-86 | `h3-rmg/src/settings.rs:16`, `:278`; `part.rs:960`; `towns.rs:139`, `:508`; `template.rs:12` | `TOWN_TYPES = 9`, `[i32; 9]`, Conflux and Fortress as bits | towns | port | refuse other faction counts, or size from the ruleset; **done** (E14 T7e): the part's compile refuses a core of more than 9 factions, `RmgCompileError::Factions` (`h3-pack-rmg`'s `a_core_past_sods_factions_or_terrains_is_refused`) |
+| CT-87 | `h3-pack-rmg/src/lib.rs:415`, `:428`; `h3-rmg/src/part.rs:107`, `:123`; `layout.rs:332`; `towns.rs:315-318` | zone town masks of 9 marks; draws `% 9` | towns | port | as CT-86 (a changed count changes the draws); **done** (E14 T7e): as CT-86, the same refusal and test |
+| CT-88 | `h3-rmg/src/guards.rs:318-331` | `allowed = [false; 10]`: a faction past Conflux never fits | towns | hard, silent | size from the factions, or refuse; **done** (E14 T7e): unreachable from the packs, CT-86's refusal; a faction without a row is 9, which no zone allows (CT-90) |
+| CT-89 | `h3-rmg/src/guards.rs:26-183`, `:332-377` | `GUARD_CREATURES = 145`, keys by number; a higher subclass faults to "no monster" | creatures | hard | key by content, size from the ruleset, or refuse; **done** (E14 T7e): keyed by content already (`CREATURE_KEYS`); a monster line (class group 54) past subclass 144 refused, `RmgCompileError::Monster` (`object_lines_past_sods_classes_are_refused`) |
+| CT-90 | `h3-rmg/src/guards.rs:222-224` | a faction's handle taken as the original's town number | faction order | soft | through the pack's number; **done** (E14 T7e): the town by the faction's key (`FACTION_KEYS`, Castle 0 to Conflux 8), not its handle; none: 9 (`the_guards_take_a_creatures_town_by_its_factions_key`) |
+| CT-91 | `h3-rmg/src/part.rs:115`, `:798`; `h3-pack-rmg/src/lib.rs:419`; `layout.rs:30-31`, `:353` | the zone's terrain mask a `u8` (8 marks) | terrains | port | `u16` (a hash version) if widened; **done** (E14 T7e): not widened, a core of more than 10 terrains refused, `RmgCompileError::Terrains` (`a_core_past_sods_factions_or_terrains_is_refused`) |
+| CT-92 | `h3-rmg/src/part.rs:259-262`, `:957-969`; `h3-pack-rmg/src/lib.rs:385`; `painter.rs:34-40`; `objects.rs:178`, `:201` | `TERRAINS = 9` tables, the painter's terrain numbers | terrains | port | as CT-86; **done** (E14 T7e): as CT-91, the same refusal and test |
+| CT-93 | `h3-rmg/src/settings.rs:20-41`; `template.rs:30` | `enum MapSize` S to XL | sides | port | HotA's generator (HT-62, HT-66); **no change** (E14 T7a) |
+| CT-94 | `h3-rmg/src/settings.rs:104-121` | `enum MapFormat { RoE, AB, SoD }` gating rules | formats | port | as CT-93; **no change** (E14 T7a) |
+| CT-95 | `h3-rmg/src/cells.rs:46`, `:82-99`; `partition.rs:402`, `:609`; `terrain.rs:45` | a zone's index in a byte (`i8`, −1 none) | zones ≤ 127 | soft | assert in the part's validation; **done** (E14 T7e): a template of more than 127 zones refused, `RmgCompileError::Zones` (`a_template_past_127_zones_is_refused`) |
+| CT-96 | `h3-rmg/src/part.rs:249`, `:338-340`, `:952`; `objects.rs:30-34`; `towns.rs:35`; `mines.rs:42`; `plan/connect.rs:57-69` | `OBJECT_TYPES = 232`, classes `u8` | classes | port | as CT-86; **done** (E14 T7e): an `objects.txt` line of a class past 231 refused, `RmgCompileError::ObjectClass` (`object_lines_past_sods_classes_are_refused`) |
+| CT-97 | `h3-rmg/src/part.rs:266-274`; `painter.rs:216` | picture and shape widths (127, 28, 6) | terrains | soft | re-check with HotA's data; **no change** (E14 T7a) |
+| CT-98 | `h3-rmg/src/part.rs:106-110`; `h3-pack-rmg/src/lib.rs:415-428` | the template's zone fields; footprints 8 × 6 | templates | port | HotA's templates in its own format; **no change** (E14 T7a) |
 
 ### ai
 

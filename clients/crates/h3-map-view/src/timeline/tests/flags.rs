@@ -78,6 +78,7 @@ fn flagged(id: &str) -> Found {
         (vec![(laid("Yours now.", Style::Ok), Gain::default())], None)
     };
     Found {
+        marked: None,
         at: ENTRANCE,
         first,
         again: None,
@@ -221,6 +222,13 @@ fn a_records_flag_raised_alone_at_the_walks_end() {
 /// (53, two tiles wide) at (2, 2) held by guards when `guards` (E24 M5 T9b, design §5.42: the
 /// visit's sound).
 pub(super) fn sounding(start: &mut Start, class: u32, guards: bool) {
+    hovering(start, class, guards, "");
+    start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
+}
+
+/// `start`'s mouse-over facts of [`sounding`]'s map, `more` the facts' further lines (E24 M5
+/// T10d: the visits' marks and scopes).
+fn hovering(start: &mut Start, class: u32, guards: bool, more: &str) {
     let objects = [
         (
             template(0, class, 0, &[], &[(0, 0)]),
@@ -233,7 +241,7 @@ pub(super) fn sounding(start: &mut Start, class: u32, guards: bool) {
     let text = alloc::format!(
         "words = [0, 0]\narmed = [0, 0]\ntowns = []\nhero_ids = []\nhero_list = []\n\
          town_list = []\nteams = [0, 1, 2, 3, 4, 5, 6, 7]\nguarded = [{guarded}]\nreach = []\n\
-         day_points = 0\n"
+         day_points = 0\n{more}\n"
     );
     let mut facts = Facts::read(&toml::from_str(&text).unwrap(), 2, 0, 8, 1).unwrap();
     if guards {
@@ -255,7 +263,39 @@ pub(super) fn sounding(start: &mut Start, class: u32, guards: bool) {
         .unwrap()
         .records;
     start.hover = Some(Hover::new(&art, &live, &records, &lists).unwrap());
-    start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
+}
+
+#[test]
+fn a_find_s_marks_are_the_mouse_over_s_with_its_flag() {
+    // E24 M5 T10d (`MCL-STUB-23` narrowed; the user's second hand test: a visited Marletto Tower
+    // still "Not visited"): the mine's at its box's close (1060), the dwelling's before its
+    // question (100), as their flags.
+    for (id, before, at) in [("flag-mine", 1000, 1060), ("flag-dwelling", 99, 100)] {
+        let (mut start, actions, _, _) = flagging(id);
+        hovering(
+            &mut start,
+            23,
+            false,
+            "visits = [[0, 0], [0, -1]]\nscopes = [[1, 0], [0, 0]]",
+        );
+        start.finds[0].marked = Some((
+            0,
+            hover::Marks {
+                visited: true,
+                known: false,
+            },
+        ));
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        let visited = |l: &Loop| l.hover.as_ref().unwrap().facts().visits[0].visited;
+        for t in 1..=at {
+            if t == before + 1 {
+                assert_eq!(visited(&l), Some(false), "{id}");
+            }
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+        }
+        assert_eq!(visited(&l), Some(true), "{id}");
+    }
 }
 
 /// The cues of `l` given since they were last taken, as lines.

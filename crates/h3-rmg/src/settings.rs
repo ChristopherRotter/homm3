@@ -15,6 +15,9 @@ pub const COLOURS: usize = 8;
 /// The number of town types a colour can be given (Castle to Conflux; the original's 0 to 8).
 pub const TOWN_TYPES: u8 = 9;
 
+/// Conflux's town type, the one Armageddon's Blade added (an RoE map holds eight factions).
+pub const CONFLUX: u8 = 8;
+
 /// The map's size: the tab's four, the map square (RMG-SET-004).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MapSize {
@@ -232,6 +235,20 @@ impl Settings {
     /// The colours marked human.
     pub fn human_count(&self) -> u8 {
         human_count(&self.humans)
+    }
+
+    /// The colours' town choices the generation uses (RMG-QUIRK-32): with `format_content` as
+    /// given, the original's (`rmg_parameters_init` 0x54BF00 copies them; a Conflux choice gives
+    /// an RoE map its Conflux town, which the writer writes as it is); without it, in an RoE map a
+    /// Conflux choice is Random (`None`), the scenario dialog's rule for a version of RoE
+    /// (`scenario_version_from_slots` 0x58E700), so the map holds no town past its format. No
+    /// draw: the generator draws a Random choice's town type as any other's.
+    // rule: RMG-SET-004
+    #[must_use]
+    pub fn towns_in_format(&self, format_content: bool) -> [Option<u8>; COLOURS] {
+        let keep = format_content || self.format != MapFormat::RoE;
+        self.towns
+            .map(|town| town.filter(|&t| keep || t != CONFLUX))
     }
 
     /// Checks what the tab can give: 1 to 8 players, the humans among them, 1 to the players

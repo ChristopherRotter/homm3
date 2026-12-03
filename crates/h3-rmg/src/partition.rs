@@ -109,6 +109,10 @@ pub(crate) struct PartitionInput<'a> {
     /// `quirk.rmg.fill_start_on_border` (RMG-QUIRK-25): a fill whose start and the cell left of
     /// it lie on borders fills nothing, else it starts at [`Level::free_start`]'s cell.
     pub fill_start_on_border: bool,
+    /// `quirk.rmg.edge_walk_chord` (RMG-QUIRK-33): the borders' edge walk goes straight to the
+    /// re-entry point whenever the two share x or y, also across the map, else only along the
+    /// map's edge (both on one edge).
+    pub edge_walk_chord: bool,
 }
 
 /// What step 2 leaves beside the cells, the template and the zone generators.
@@ -392,8 +396,9 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     /// (jagged with the flag, its limit the smaller size, G's without a neighbour); where the
     /// cell leaves the map (b not the side's end), straight lines along the map's edge corner by
     /// corner from b to where a later side's clip lies on the map (at once when the two share x
-    /// or y, also across the map), b and the corners appended; no side on the map, the whole
-    /// frame and its four corners.
+    /// or y, also across the map, with `edge_walk_chord`, RMG-QUIRK-33; without it only when they
+    /// lie on one edge), b and the corners appended; no side on the map, the whole frame and its
+    /// four corners.
     // rule: RMG-ZON-012
     fn borders(&mut self, r: Edge, caller: usize, jagged: bool) {
         // Every zone's centre is a vertex with a zone (its own or the one it was dropped for).
@@ -402,6 +407,13 @@ impl<T: Trace> Level<'_, '_, '_, T> {
         let index = id as u8;
         let (w, h, _) = self.cells.size();
         let inside = |p: [i32; 2]| (0..w).contains(&p[0]) && (0..h).contains(&p[1]);
+        // The edge walk's shortcut (0x53C6F8, 0x53C70B): a shared x or y, also across the map
+        // (RMG-QUIRK-33); fixed, a shared x or y on the map's edge.
+        let chord = self.input.edge_walk_chord;
+        let shortcut = |q: [i32; 2], c: [i32; 2]| {
+            let along = |k: usize, last: i32| q[k] == c[k] && (chord || q[k] == 0 || q[k] == last);
+            along(0, w - 1) || along(1, h - 1)
+        };
         let centre = |t: &Triangulation, e: Edge| t.centre(e);
         let side = |t: &Triangulation, e: Edge| {
             let n = t.onext(e);
@@ -463,7 +475,7 @@ impl<T: Trace> Level<'_, '_, '_, T> {
                 next = t;
                 // At most four corners: c lies on the map's edge.
                 for _ in 0..4 {
-                    if q[0] == c[0] || q[1] == c[1] {
+                    if shortcut(q, c) {
                         break;
                     }
                     let corner = if q[0] == 0 && q[1] != 0 {

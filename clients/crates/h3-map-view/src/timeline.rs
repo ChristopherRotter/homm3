@@ -1217,6 +1217,10 @@ pub struct Found {
     /// before its hire, `set_dwelling_owner` 0x4C67B0). Nothing is drawn by it: the visit's end
     /// draws the minimap with it, the view's next draw its flag.
     pub flag: Option<(usize, u8)>,
+    /// What the visit tells the mouse-over of its object (E24 M5 T10d, `MCL-STUB-23` narrowed:
+    /// its index in the map's order and its marks, [`crate::hover::Hover::mark`]), with its flag;
+    /// none: a recording's (the facts at 0 its visit's).
+    pub marked: Option<(usize, hover::Marks)>,
     /// The battle the visit begins at once (E24 M4 T5b2, design §5.21: a savage monster's from
     /// beside): the attack drawn, the battle's switch, then its result on the map.
     pub fight: Option<Fight>,
@@ -4980,8 +4984,10 @@ impl Loop {
             self.open_box(Arc::clone(next), Told::Found(i, k + 1));
             return Ok(());
         }
-        // Its flag raised after its first boxes (E24 M4 T2d1: a mine's, a Lighthouse's).
+        // Its flag raised after its first boxes (E24 M4 T2d1: a mine's, a Lighthouse's), its
+        // marks the mouse-over's (E24 M5 T10d).
         self.raise(found.flag);
+        self.mark(found.marked);
         // Its question after its first boxes (E24 M4 T2b2).
         if self.ask(t, i) {
             return Ok(());
@@ -5251,8 +5257,10 @@ impl Loop {
                 true
             }
             None => {
-                // Its flag raised before its question (E24 M4 T2d1: a dwelling's).
+                // Its flag raised before its question (E24 M4 T2d1: a dwelling's), its marks
+                // the mouse-over's (E24 M5 T10d).
                 self.raise(found.flag);
+                self.mark(found.marked);
                 if self.ask(t, i) {
                     return true;
                 }
@@ -5484,6 +5492,14 @@ impl Loop {
         // The mouse-over's owner too (E24 M5 T8, R2-2: a hint or a cursor over it after).
         if let Some(hover) = &mut self.hover {
             Arc::make_mut(hover).own(object, colour);
+        }
+    }
+
+    /// The mouse-over's marks of a find's visit (E24 M5 T10d, `MCL-STUB-23` narrowed: its hint
+    /// after it, [`crate::hover::Hover::mark`]); nothing drawn.
+    fn mark(&mut self, marked: Option<(usize, hover::Marks)>) {
+        if let (Some((object, marks)), Some(hover)) = (marked, &mut self.hover) {
+            Arc::make_mut(hover).mark(object, marks);
         }
     }
 

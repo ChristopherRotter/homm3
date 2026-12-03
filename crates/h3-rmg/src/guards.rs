@@ -10,7 +10,7 @@ use h3_content::Ruleset;
 use crate::generate::{Stream, Trace};
 use crate::objects::{MONSTERS, ObjectFault, Objects};
 use crate::part::{GUARD_STRENGTHS, GuardTables, Zone};
-use crate::settings::MapFormat;
+use crate::settings::{MapFormat, TOWN_TYPES};
 
 /// The call site of a guard monster's creature draw (`rmg_guard_monster_create`,
 /// `rmg_guard_creature_draw`): `rand() %` the fitting creatures, the r-th from the top.
@@ -183,6 +183,21 @@ const CREATURE_KEYS: [&str; GUARD_CREATURES] = [
     "ab:troll",
 ];
 
+/// The packs' faction keys by the original's town number, Castle 0 to Conflux 8 (`h3_map`'s
+/// import codes): a creature's town as the guards compare it with a zone's town types, by
+/// content key and not by the faction's handle (E18's CT-90, ADR-0031 O1).
+const FACTION_KEYS: [&str; TOWN_TYPES as usize] = [
+    "base:castle",
+    "base:rampart",
+    "base:tower",
+    "base:inferno",
+    "base:necropolis",
+    "base:dungeon",
+    "base:stronghold",
+    "base:fortress",
+    "ab:conflux",
+];
+
 /// A creature as the guards read the creature table (`creature_table_pointer` 0x6747B0's records
 /// of 0x74 bytes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,18 +227,24 @@ impl GuardCreature {
 }
 
 /// The creature table the guards read, by the original's creature id, 0 to 144, from `core`'s
-/// creatures (`CREATURE_KEYS`): the faction's index (the packs' factions are Castle to Conflux
-/// in the original's order), the level less 1, the AI value, the growth, the adventure map's
-/// counts.
+/// creatures (`CREATURE_KEYS`): the faction's town number by its key (`FACTION_KEYS`; one
+/// without, past Conflux: 9, which no zone allows), the level less 1, the AI value, the growth,
+/// the adventure map's counts.
 // rule: RMG-CON-021
 pub fn guard_creatures(core: &Ruleset) -> Vec<GuardCreature> {
+    let town = |faction| {
+        FACTION_KEYS
+            .iter()
+            .position(|key| core.faction_by_key(key) == Some(faction))
+            .map_or(i32::from(TOWN_TYPES), |n| n as i32)
+    };
     CREATURE_KEYS
         .iter()
         .map(|key| {
             core.creature_by_key(key)
                 .and_then(|id| core.creature(id))
                 .map_or(GuardCreature::UNUSED, |c| GuardCreature {
-                    faction: c.faction.map_or(-1, |f| f.index() as i32),
+                    faction: c.faction.map_or(-1, town),
                     level: i32::from(c.level) - 1,
                     ai_value: c.ai_value.cast_signed(),
                     growth: i32::from(c.growth),

@@ -1431,6 +1431,27 @@ fn the_hover_s_facts_of_what_the_player_learnt() {
         (visits[pond].clone(), visits[sirens].clone()),
         (vec![0, 0], vec![0, 0])
     );
+    // E24 M5 T10d (`MCL-STUB-23` narrowed): what each mark is shared with: a kind's once-mark by
+    // its number (the Fountain of Fortune's, the Swan Pond's, the Sirens'), a Magic Well's day
+    // mark by its type, the Corpse's and the Windmill's their own; a Keymaster's Tent's key none.
+    let scopes: Vec<Vec<i64>> = hover["scopes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(numbers)
+        .collect();
+    assert_eq!(scopes.len(), visits.len());
+    for once in [fortune, pond, sirens] {
+        assert_eq!(scopes[once][0], 2, "{once}");
+    }
+    assert_ne!(scopes[pond], scopes[sirens]);
+    let well_type = i64::from(reference(&mut o, well).object_type);
+    assert_eq!(scopes[well], [3, well_type]);
+    assert_eq!(
+        (scopes[corpse].clone(), scopes[mill].clone()),
+        (vec![1, 0], vec![1, 0])
+    );
+    assert_eq!(scopes[tent], [0, 0]);
     // A town with a Capitol: its picture the Capitol's.
     let mut capitol = o.clone();
     capitol.towns[0].capitol = true;
@@ -2904,6 +2925,86 @@ fn a_record_s_battles_the_viewer_defends() {
         ]
     );
     assert_eq!(played.levels[0].chosen, Some(0));
+}
+
+#[test]
+fn what_a_visit_s_events_mark() {
+    // E24 M5 T10d (`MCL-STUB-23` narrowed): a find marks its object unless its visit gave
+    // nothing, or where an event marks it; its kind known by `KindKnown`; a question's none.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{Answered, Told, marks};
+    use h3_map_view::finds::{Find, Gain};
+    use h3_map_view::hover::Marks;
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent, NothingWhy, Pos};
+    let anchor = Pos {
+        x: 5,
+        y: 4,
+        level: 0,
+    };
+    let adventure = |event| GameEvent::Adventure { event };
+    let nothing = adventure(AdventureEvent::NothingGained {
+        hero: 0,
+        object_type: 1,
+        anchor,
+        why: NothingWhy::Full,
+    });
+    let timed = adventure(AdventureEvent::TimedMarkChanged {
+        hero: 0,
+        object_type: 1,
+        held: true,
+    });
+    let dropped = adventure(AdventureEvent::TimedMarkChanged {
+        hero: 0,
+        object_type: 1,
+        held: false,
+    });
+    let marked = adventure(AdventureEvent::ObjectMarked {
+        object_type: 1,
+        anchor,
+    });
+    let kind = adventure(AdventureEvent::KindKnown { object_type: 1 });
+    let find = Told::Find {
+        find: Find::Primary {
+            skill: 1,
+            visited: false,
+        },
+        gain: Gain::default(),
+        taken: false,
+        flag: None,
+    };
+    let visited = Marks {
+        visited: true,
+        known: false,
+    };
+    // A gain (the once-per-hero objects' marks come with none): marked.
+    assert_eq!(marks(&find, &[]), visited);
+    // Nothing given: not marked, but where an event marks it (a Windmill emptied after its mark).
+    assert_eq!(
+        marks(&find, std::slice::from_ref(&nothing)),
+        Marks::default()
+    );
+    assert_eq!(marks(&find, &[nothing.clone(), dropped]), Marks::default());
+    assert_eq!(marks(&find, &[nothing.clone(), timed]), visited);
+    assert_eq!(
+        marks(&find, &[marked, nothing, kind.clone()]),
+        Marks {
+            visited: true,
+            known: true
+        }
+    );
+    // A question: its kind alone.
+    let ask = Told::Ask {
+        ask: Ask::Text(String::new()),
+        answered: Answered::Open,
+        flag: None,
+    };
+    assert_eq!(
+        marks(&ask, &[kind]),
+        Marks {
+            visited: false,
+            known: true
+        }
+    );
 }
 
 #[test]

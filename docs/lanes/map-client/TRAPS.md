@@ -109,6 +109,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   root's debug engine binaries for `drawn`, left `check.sh`'s coverage failing on "No space left
   on device". After `drawn` delete the root's `target/debug`; before `check.sh` the client's
   `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`).
+- **`h3play.py` without the harness's setup** (M5 T10b): it needs `xdotool`, `xdpyinfo`
+  (`x11-utils`) and ImageMagick's `import` besides `Xvfb`; a sandbox set up for the client lane
+  alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
 - **apt can hang on `http://`** (M5 T9's kit, 2026-12-03): `apt-get update` timed out on
   `archive.ubuntu.com` (504; the session's proxy serves HTTPS only), so `mingw-w64` (and
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
@@ -266,6 +269,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   its army before a battle (`army split` commands for its player, `seat-defend-*`); a seed search
   over a battle needs adaptive commands (the damage follows the seed). Every scripted player is
   recorded as human (MCL-Q83: Auto Combat greyed).
+- **A hidden cursor is not a lost one** (M5 T10b, design §5.46): after `set_cursor(None)` the
+  window holds no hardware cursor, so `hardware_cursor()` is false while the cursor is only
+  hidden; a hardware cursor SDL could not make again is `cursor_lost()`. Taking the first for the
+  second switched a battle in play to the drawn cursor at its first hidden moment.
 - **A battle's switch fades in the battle before its first activation** (M5 T6c): the first frame
   is the battle as built, in the defender's colours (a player's defender only; a monster's
   battle unchanged); a siege's first frame probably already shows the Catapult's first shot (the

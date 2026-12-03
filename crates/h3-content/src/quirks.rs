@@ -166,6 +166,8 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.roads_one_way_monoliths",
     "quirk.rmg.walled_sea_unkept",
     "quirk.rmg.witch_hut_mask",
+    "quirk.rmg.format_content",
+    "quirk.rmg.edge_walk_chord",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -633,6 +635,23 @@ pub const RMG_WALLED_SEA_UNKEPT: QuirkFlag = QuirkFlag(76);
 /// map's writer (`h3_map::generated`, E14 T7c2); RoE's huts carry no mask either way.
 pub const RMG_WITCH_HUT_MASK: QuirkFlag = QuirkFlag(77);
 
+/// RMG-QUIRK-32 (registered at E14 T7e, decision 36): the generator takes a colour's town choice
+/// as given (`rmg_parameters_init` 0x54BF00, RMG-SET-004) and writes what it placed, so a Conflux
+/// choice in an RoE map gives a Conflux town (class 98, subclass 8) in a format of eight
+/// factions, where the scenario dialog turns such a choice Random (`scenario_version_from_slots`
+/// 0x58E700). Off: in an RoE map a colour's Conflux choice counts as Random before the
+/// generation uses the towns, so no map holds content beyond its format. Read by the generation
+/// (`h3_rmg::generate`) and the generated map's writer (`h3_map::generated`).
+pub const RMG_FORMAT_CONTENT: QuirkFlag = QuirkFlag(78);
+
+/// RMG-QUIRK-33 (registered at E14 T7e, decision 37): step 2's borders, where a zone's Voronoi
+/// cell leaves the map, walk the map's edge corner by corner to the next side's entry but draw
+/// straight at once when the two points share x or y (`rmg_zone_borders_draw` 0x53C390, the
+/// tests at 0x53C6F8 and 0x53C70B), also across the map: a straight chord whose far side no fill
+/// reaches. Off: the shortcut only along the map's edge (both points on one edge), else corner
+/// by corner. Read by step 2 (`h3_rmg::partition`).
+pub const RMG_EDGE_WALK_CHORD: QuirkFlag = QuirkFlag(79);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -675,7 +694,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 78);
+        assert_eq!(REGISTRY.len(), 80);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -711,6 +730,8 @@ mod tests {
                 "quirk.rmg.roads_one_way_monoliths",
                 "quirk.rmg.walled_sea_unkept",
                 "quirk.rmg.witch_hut_mask",
+                "quirk.rmg.format_content",
+                "quirk.rmg.edge_walk_chord",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -747,6 +768,8 @@ mod tests {
                 RMG_ROADS_ONE_WAY_MONOLITHS,
                 RMG_WALLED_SEA_UNKEPT,
                 RMG_WITCH_HUT_MASK,
+                RMG_FORMAT_CONTENT,
+                RMG_EDGE_WALK_CHORD,
             ]
             .map(Some)
         );
@@ -950,7 +973,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 78);
+        assert_eq!(REGISTRY.len(), 80);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -964,7 +987,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..78).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..80).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

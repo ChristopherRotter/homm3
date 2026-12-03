@@ -313,6 +313,15 @@ impl Memory {
         self.turn.as_mut().filter(|turn| turn.day == day)
     }
 
+    /// The record of the turn of `day` and the heroes' kept plans, while the memory holds that
+    /// turn (the answers' reads, E31 T4a).
+    pub(super) fn record_of(&self, day: u32) -> Option<(&Record, &Plans)> {
+        self.turn
+            .as_ref()
+            .filter(|turn| turn.day == day)
+            .map(|turn| (&turn.record, &self.plans))
+    }
+
     /// The frame of the turn of `day` and the heroes' kept plans, the frame started by `start`
     /// when the memory holds another day's or none (the computer's turn start, survey §1.5: every
     /// done mark and must-go cleared, the plans of the heroes `owns` refuses dropped), given the

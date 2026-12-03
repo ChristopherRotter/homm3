@@ -112,6 +112,7 @@ fn levelling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str)
 /// The Learning Stone's find: its box, its 1 000 experience.
 fn stone() -> Found {
     Found {
+        marked: None,
         at: STONE,
         first: vec![(laid("STONE.", Style::Ok), Gain::default())],
         again: None,
@@ -136,6 +137,7 @@ fn chest(experience: i32) -> Found {
     let mut gold = Gain::default();
     gold.resources[6] = 2000;
     Found {
+        marked: None,
         at: STONE,
         first: Vec::new(),
         again: None,

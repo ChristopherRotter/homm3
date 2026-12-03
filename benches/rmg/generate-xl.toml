@@ -1,0 +1,28 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "E14 T7e: the original's map generator ported (h3_rmg::generate, ADR-0029) on SoD's packs (base, ab, sod; base:faithful): 2 extra-large maps with an underground and normal water, red human, the players and computers drawn from the choices stream (seed 1: Newcomers, 2 players; seed 2: 6LM10, 6 players), normal monsters, SoD's format (h3 rmg bench: the packs compiled once outside the count, nothing written); counts only inside h3_cli::rmg::bench::generation, a call of h3_rmg::generate alone. New in T7e, no master count: 12 349 639 133 Ir, 34 % the obstacles' scores (h3_rmg::obstacles::Fill::score), 7 % the painter's settling (Painter::settle), 6 % Cells::get, 5 % the painter's shapes, 4 % footprint_blocked, 4 % the object choice (choose::choose), 4 % the zone cost flood (plan::join::cost_flood); the release run about 1.0 s for the two maps (0.32 s and 0.68 s), 59 s under callgrind"
+args = [
+    "rmg",
+    "bench",
+    "--size",
+    "xl",
+    "--levels",
+    "2",
+    "--water",
+    "normal",
+    "--seed",
+    "1",
+    "--maps",
+    "2",
+]
+collect = "h3_cli::rmg::bench::generation"
+instructions = 12349639133
+threshold_percent = 2

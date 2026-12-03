@@ -171,6 +171,7 @@ fn question(id: &str) -> Found {
         ),
     };
     Found {
+        marked: None,
         at: ENTRANCE,
         first: Vec::new(),
         again: None,

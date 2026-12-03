@@ -215,9 +215,9 @@ pub(super) fn validate(map: &Map, town: &AnyTown, codes: &Codes) -> Result<(), W
         RANDOM_TOWN_OBJECT => return Err(out_of_range("random town subclass", subclass)),
         _ => return Err(out_of_range("town object class", class)),
     }
-    let past_roe = (class == TOWN_OBJECT && subclass == CONFLUX)
-        || town.alignment.is_some()
-        || !town.spells.required.is_empty();
+    // A Conflux in RoE only as the original random map generator writes one (E14 T7e).
+    let conflux = class == TOWN_OBJECT && subclass == CONFLUX && !codes.roe_conflux;
+    let past_roe = conflux || town.alignment.is_some() || !town.spells.required.is_empty();
     if past_roe {
         codes.since_ab("town in an RoE map", subclass)?;
     }

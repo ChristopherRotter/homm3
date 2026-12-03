@@ -116,11 +116,11 @@ pub use painter::{
 };
 pub use part::{
     CREATURE_LEVELS, Connection, ConnectionOverride, DESCRIPTION_CONVERSIONS, GUARD_STRENGTHS,
-    GeneratorKind, GeneratorTables, GuardTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE, NO_LIMIT,
-    OBJECT_TYPES, ObjectGenerator, ObjectGeneratorTables, ObjectSettings, ObjectTemplate,
-    ObjectTemplateLine, ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack,
-    RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS, TERRAINS, Template, TypeLimits, WriterTexts,
-    Zone, ZoneKind,
+    GeneratorKind, GeneratorTables, GuardTables, LAYOUT_POINTS, MAX_PICTURES, MAX_SHAPE,
+    MAX_TERRAINS, MAX_ZONES, NO_LIMIT, OBJECT_TYPES, ObjectGenerator, ObjectGeneratorTables,
+    ObjectSettings, ObjectTemplate, ObjectTemplateLine, ObjectTemplateOverride, Obstacle,
+    PictureSet, RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS,
+    TERRAINS, Template, TypeLimits, WriterTexts, Zone, ZoneKind,
 };
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
@@ -135,8 +135,8 @@ pub use plan::{
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{
-    COLOURS, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES, Water,
-    resolve_random,
+    COLOURS, CONFLUX, Choices, MapFormat, MapSize, Monsters, Settings, SettingsError, TOWN_TYPES,
+    Water, resolve_random,
 };
 pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
 pub use teams::{Colours, SITE_TEAM, Teams};

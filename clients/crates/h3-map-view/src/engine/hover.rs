@@ -164,6 +164,7 @@ pub(super) fn table(
     let mut words = Vec::with_capacity(sight.views.len());
     let mut armed = Vec::with_capacity(sight.views.len());
     let mut visits = Vec::with_capacity(sight.views.len());
+    let mut scopes = Vec::with_capacity(sight.views.len());
     let mut contents = Contents::default();
     for (index, (view, &(class, subclass))) in sight.views.iter().zip(&sight.classes).enumerate() {
         let entrance = objects::entrance(art, index);
@@ -171,6 +172,7 @@ pub(super) fn table(
             words.push(Value::Integer(-1));
             armed.push(Value::Integer(0));
             visits.push(row(&[0, -1]));
+            scopes.push(row(&[0, 0]));
             continue;
         };
         let level = object.anchor.level;
@@ -233,6 +235,7 @@ pub(super) fn table(
             -1
         };
         visits.push(row(&[i64::from(bonus), mark]));
+        scopes.push(row(&scope(class, kind, object.object_type)));
         let numbers = sight.creatures;
         contents.add(
             index, class, subclass, object, known, bonus, own, details, numbers,
@@ -257,6 +260,7 @@ pub(super) fn table(
     let day_points = own.map_or(0, |o| i64::from(o.max_movement));
     t.insert("day_points".into(), Value::Integer(day_points));
     t.insert("visits".into(), Value::Array(visits));
+    t.insert("scopes".into(), Value::Array(scopes));
     contents.insert(&mut t);
     t
 }
@@ -301,6 +305,25 @@ fn marked(own: &OwnMapHero, object: ObjectRef, kind: Option<&ObjectKind>) -> boo
     own.marks.contains(&object)
         || own.timed.contains(&object.object_type)
         || once.is_some_and(|m| own.bonuses.once.iter().any(|b| b.mark == m))
+}
+
+/// The scope of the visit mark of an object of class `class`, kind `kind` and type `object_type`
+/// as the `[hover]` table writes it (E24 M5 T10d, `crate::hover::Scope`): what [`marked`] keeps
+/// it by, a kind's once-mark its number, a Magic Well's and the Stables' timed mark the type; no
+/// mark for the classes whose hint shows none, nor for a Keymaster's Tent (its key).
+fn scope(class: u32, kind: Option<&ObjectKind>, object_type: u16) -> [i64; 2] {
+    if !VISITS.contains(&class) || [35, 104].contains(&class) {
+        return [0, 0];
+    }
+    match kind {
+        Some(
+            ObjectKind::Bonus { mark, .. }
+            | ObjectKind::FountainOfFortune { mark, .. }
+            | ObjectKind::Sirens { mark, .. },
+        ) => [2, i64::from(*mark)],
+        Some(ObjectKind::MagicWell | ObjectKind::Stables { .. }) => [3, i64::from(object_type)],
+        _ => [1, 0],
+    }
 }
 
 /// The contents' rows of the `[hover]` table (`hover::contents`' written lists).

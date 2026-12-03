@@ -85,6 +85,7 @@ use h3_protocol::wire::{Outcome, Side};
 use super::played::{Battled, Held, Visit};
 use crate::asks::{Ask, Offer as AskOffer, Reveal};
 use crate::finds::{Find, FindArt, Gain};
+use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
 
@@ -1254,6 +1255,8 @@ pub struct Laid {
     pub blocks: bool,
     /// Its level-ups' places among the record's ([`Visit::levels`]).
     pub levels: Vec<usize>,
+    /// What its events tell the mouse-over (E24 M5 T10d, `MCL-STUB-23` narrowed: [`marks`]).
+    pub marks: Marks,
 }
 
 /// The answers a record's question keeps (E24 M4 T6, R2-8): the record's alone (another is
@@ -1425,10 +1428,37 @@ fn laid(
         object,
         walk: visit.walk,
         kept: Kept::of(&told),
+        marks: marks(&told, &visit.events),
         told,
         blocks,
         levels: visit.levels.clone(),
     })
+}
+
+/// What a visit telling `told` with the events `events` tells the mouse-over (E24 M5 T10d,
+/// `MCL-STUB-23` narrowed): a find's mark set unless the visit gave nothing (`NothingGained`) or
+/// where an event sets it (`ObjectMarked`, a once-mark or a timed mark gained: the hero's own
+/// marks of the once-per-hero objects come with no event, its gain tells them); its kind known by
+/// `KindKnown`. A question's mark is not told (its answer sets it).
+pub fn marks(told: &Told, events: &[GameEvent]) -> Marks {
+    let any = |of: fn(&AdventureEvent) -> bool| {
+        events
+            .iter()
+            .any(|e| matches!(e, GameEvent::Adventure { event } if of(event)))
+    };
+    let marked = any(|e| {
+        matches!(
+            e,
+            AdventureEvent::ObjectMarked { .. }
+                | AdventureEvent::OnceMarkChanged { held: true, .. }
+                | AdventureEvent::TimedMarkChanged { held: true, .. }
+        )
+    });
+    let nothing = any(|e| matches!(e, AdventureEvent::NothingGained { .. }));
+    Marks {
+        visited: matches!(told, Told::Find { .. }) && (marked || !nothing),
+        known: any(|e| matches!(e, AdventureEvent::KindKnown { .. })),
+    }
 }
 
 /// What `visit` tells as [`lay`] lays it out (its object of `class` with its `word`, its hero
