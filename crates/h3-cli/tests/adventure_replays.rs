@@ -1063,7 +1063,7 @@
 //!   end's no-human case is `towns-handover-s1`'s (the host's hand-over of the last human) and the
 //!   shipped maps' below (the last human's defeat).
 //!
-//! **Goals** (E10 T10b1a; increment 2's design note `E10-design.md` §26 to §31, §35), on the goal
+//! **Goals** (E10 T10b1a, T10b1b; increment 2's design note `E10-design.md` §26 to §31, §35), on the goal
 //! maps `fixtures/maps/e10-goal-*-36.h3m` and `e10-loss-time-36.h3m` (one map written by
 //! `h3_map::writer` with a scenario condition each; `fixtures/maps/README.md`): Red human with a
 //! Castle and Orrin, Blue the computer's with a Rampart and Adela. Each replay ends by its
@@ -1075,12 +1075,18 @@
 //!   fifteen at Red's first End Turn (GAM-VIC-005).
 //! - `goal-resources-s1`: 20 001 gold, one more than the start; Red's and Blue's End Turns, Red's
 //!   day-2 turn start after its income meets it (GAM-VIC-006, a human's turn start's test).
-//! - `goal-upgrade-s1`: Red builds its Castle's Town Hall beside its Fort, then ends its turn
-//!   (GAM-VIC-007).
+//! - `goal-upgrade-s1`: Red builds its Castle's Town Hall beside its Fort: the build meets the
+//!   goal (GAM-VIC-007; since E10 T10b1b at the build, T10b1a's replay ended at the End Turn
+//!   after it).
 //! - `goal-grail-s1`: Red's Castle stands with the Grail's building; Red's first End Turn
 //!   (GAM-VIC-008, any town of its team).
 //! - `loss-time-s1`: one day; Red's day-2 turn start is past it: `TimeOut`, no winner
 //!   (GAM-LOS-003).
+//! - Since E10 T10b1b the moments inside play, each Orrin's one step north-east onto (8, 9) on
+//!   day 1: `goal-dwellings-s1` flags a neutral Guardhouse beside Red's own far off (GAM-VIC-012,
+//!   a dwelling's flag), `goal-mines-s1` a neutral Sawmill beside Red's own (GAM-VIC-013, a
+//!   mine's flag), `goal-pickup-s1` picks up 500 gold, 20 500 the goal (GAM-VIC-006, the visit's
+//!   end).
 //!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
