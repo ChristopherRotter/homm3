@@ -157,7 +157,8 @@ pub(super) fn step(
                 return heroes(town, TownHeroChange::Leave);
             }
             Pick::None if pass == Pass::First => {
-                plans.trace(|_| TraceEvent::Middle);
+                let mean = turn.record.mean;
+                plans.trace(|_| TraceEvent::Middle { mean });
                 middle(state, rules, player, turn);
             }
             Pick::None => turn.pass = Pass::Over,

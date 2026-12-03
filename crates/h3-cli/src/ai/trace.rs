@@ -82,6 +82,15 @@ pub fn run(options: &TraceOptions) -> Result<String, String> {
                 for event in memories[i].take_record() {
                     turn = record(turn, &mut out, &state, &rules, (player, event));
                 }
+                if let Some(c) = command
+                    .as_ref()
+                    .filter(|c| !matches!(c, GameCommand::Adventure(_) | GameCommand::EndTurn))
+                {
+                    turn = turn.map(|mut t| {
+                        t.events.push(command_json(c, &state, player));
+                        t
+                    });
+                }
                 command
             } else if state.has_decision(player) {
                 default_answer(&state, &rules, player).map(GameCommand::Answer)
@@ -178,9 +187,9 @@ fn record(
             ));
             t
         }),
-        TraceEvent::Middle => turn.map(|mut t| {
+        TraceEvent::Middle { mean } => turn.map(|mut t| {
             t.events.push(format!(
-                "{{\"event\":\"middle\",\"resources\":{}}}",
+                "{{\"event\":\"middle\",\"resources\":{},\"mean\":{mean}}}",
                 list_json(&treasury())
             ));
             t
@@ -188,18 +197,24 @@ fn record(
         TraceEvent::TurnEnd(heroes) => {
             if let Some(t) = turn {
                 let heroes: Vec<String> = heroes.iter().map(|h| hero_json(state, h)).collect();
+                let kits: Vec<String> = heroes_of(state, player)
+                    .map(|hero| kit_json(state, hero))
+                    .collect();
                 let _ = writeln!(
                     out,
                     "{{\"kind\":\"turn\",\"day\":{},\"player\":{},\"start\":{},\"events\":[{}],\
-                     \"end\":{{\"heroes\":[{}],\"resources\":{},\"towns\":{},\"objects\":{}}}}}",
+                     \"end\":{{\"heroes\":[{}],\"resources\":{},\"towns\":{},\"objects\":{},\
+                     \"kits\":[{}],\"offers\":{}}}}}",
                     t.day,
                     state.colour(player).unwrap_or(0),
                     t.start,
                     t.events.join(","),
                     heroes.join(","),
                     list_json(&treasury()),
-                    towns_json(state, player),
+                    towns_json(state, rules, player),
                     objects_json(state, rules),
+                    kits.join(","),
+                    offers_json(state, player),
                 );
             }
             None
@@ -227,10 +242,26 @@ fn start_line(out: &mut String, state: &GameState, rules: &GameRuleset, options:
         .iter()
         .map(|hero| details_json(state, hero))
         .collect();
+    let offers: Vec<String> = (0..state.players())
+        .filter_map(|index| {
+            let player = PlayerId::new(u8::try_from(index).ok()?);
+            Some(format!(
+                "{{\"colour\":{},\"offers\":{}}}",
+                state.colour(player)?,
+                offers_json(state, player)
+            ))
+        })
+        .collect();
+    let stock: Vec<i32> = adventure
+        .merchants_stock()
+        .iter()
+        .map(|a| a.map_or(-1, |a| i32::from(a.raw())))
+        .collect();
     let _ = writeln!(
         out,
         "{{\"kind\":\"start\",\"seed\":{},\"difficulty\":{},\"day\":{},\"players\":[{}],\
-         \"heroes\":[{}],\"chests\":{},\"objects\":{}}}",
+         \"heroes\":[{}],\"chests\":{},\"objects\":{},\"taverns\":[{}],\"guilds\":{},\
+         \"stock\":{}}}",
         options.seed,
         options.difficulty,
         state.day(),
@@ -238,6 +269,9 @@ fn start_line(out: &mut String, state: &GameState, rules: &GameRuleset, options:
         heroes.join(","),
         chests_json(state, rules),
         objects_json(state, rules),
+        offers.join(","),
+        guilds_json(state),
+        list_json(&stock),
     );
 }
 
@@ -412,8 +446,10 @@ fn objects_json(state: &GameState, rules: &GameRuleset) -> String {
     format!("[{}]", objects.join(","))
 }
 
-/// `player`'s towns: the entrance, the garrison hero, the visitor and the garrison's army.
-fn towns_json(state: &GameState, player: PlayerId) -> String {
+/// `player`'s towns: the entrance, the garrison hero, the visitor, the garrison's army, the
+/// buildings standing by their original ids ascending (the original's +0x150) and the creatures
+/// available by index (+0x16).
+fn towns_json(state: &GameState, rules: &GameRuleset, player: PlayerId) -> String {
     let adventure = state.adventure();
     let map = adventure.map();
     let towns: Vec<String> = (0..map.towns().len())
@@ -428,8 +464,24 @@ fn towns_json(state: &GameState, player: PlayerId) -> String {
                     .iter()
                     .map(|s| format!("[{},{}]", s.creature.raw(), s.count))
                     .collect();
+                let (built, recruits) = state.towns().get(town).map_or_else(
+                    || (Vec::new(), Vec::new()),
+                    |record| {
+                        let def = rules.towns().town(record.faction());
+                        let mut ids: Vec<u8> = def.map_or_else(Vec::new, |def| {
+                            record
+                                .standing(def)
+                                .iter()
+                                .filter_map(|b| def.building(b).and_then(|b| b.original_id))
+                                .collect()
+                        });
+                        ids.sort_unstable();
+                        (ids, record.available_all().to_vec())
+                    },
+                );
                 format!(
-                    "{{\"anchor\":{},\"garrison_hero\":{},\"visitor\":{},\"garrison\":[{}]}}",
+                    "{{\"anchor\":{},\"garrison_hero\":{},\"visitor\":{},\"garrison\":[{}],\
+                     \"built\":{},\"recruits\":{}}}",
                     anchor.map_or_else(|| String::from("null"), pos_json),
                     adventure
                         .town_hero(town)
@@ -438,11 +490,134 @@ fn towns_json(state: &GameState, player: PlayerId) -> String {
                         .town_visitor(town)
                         .map_or(-1, |hero| hero_type(state, hero)),
                     garrison.join(","),
+                    list_json(&built),
+                    list_json(&recruits),
                 )
             })
         })
         .collect();
     format!("[{}]", towns.join(","))
+}
+
+/// Every town's mage guild slots (TWN-GLD-002, drawn at the game's build), in the map's town
+/// order: per level 1 to 5 its six slots, each a spell's id or -1.
+fn guilds_json(state: &GameState) -> String {
+    let count = state.adventure().map().towns().len();
+    let towns: Vec<String> = (0..count)
+        .map(|index| {
+            let town = u16::try_from(index)
+                .ok()
+                .and_then(|i| state.towns().get(h3_contracts::TownId::new(i)));
+            let levels: Vec<String> = (1..=5_u8)
+                .map(|level| {
+                    let slots: Vec<i32> = town.map_or_else(Vec::new, |t| {
+                        t.guild()
+                            .level(level)
+                            .map(|s| s.map_or(-1, |s| i32::from(s.raw())))
+                            .collect()
+                    });
+                    list_json(&slots)
+                })
+                .collect();
+            format!("[{}]", levels.join(","))
+        })
+        .collect();
+    format!("[{}]", towns.join(","))
+}
+
+/// `player`'s heroes on the map in the map's order, then its towns' garrison heroes in town order.
+fn heroes_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = HeroId> + '_ {
+    let adventure = state.adventure();
+    let on_map = adventure.heroes().iter();
+    let garrisons = adventure.town_heroes().iter().map(|(_, hero)| hero);
+    on_map
+        .chain(garrisons)
+        .filter(move |hero| hero.owner == player)
+        .map(|hero| hero.id)
+}
+
+/// A hero's kit: its type, spell points, spells, worn artifacts by slot (-1 empty) and backpack.
+fn kit_json(state: &GameState, hero: HeroId) -> String {
+    let Some(details) = state.hero(hero) else {
+        return String::from("null");
+    };
+    let worn: Vec<i32> = details
+        .worn
+        .iter()
+        .map(|a| a.as_ref().map_or(-1, |a| i32::from(a.artifact.raw())))
+        .collect();
+    let backpack: Vec<i32> = details
+        .backpack
+        .iter()
+        .map(|a| i32::from(a.artifact.raw()))
+        .collect();
+    let spells: Vec<i32> = details.spells.iter().map(|s| i32::from(s.raw())).collect();
+    format!(
+        "{{\"hero\":{},\"mana\":{},\"spells\":{},\"worn\":{},\"backpack\":{}}}",
+        details.hero_type.raw(),
+        details.mana,
+        list_json(&spells),
+        list_json(&worn),
+        list_json(&backpack),
+    )
+}
+
+/// `player`'s two tavern offers by slot: each the offered hero's type, experience, level, primary
+/// skills, spell points, skills, spells and army (its away record's), or null.
+fn offers_json(state: &GameState, player: PlayerId) -> String {
+    let slots = state.player_tavern(player).map_or([None, None], |t| t.slots);
+    let offers: Vec<String> = slots
+        .iter()
+        .map(|slot| {
+            slot.map_or_else(
+                || String::from("null"),
+                |ty| {
+                    let details = state.hero_record(ty).and_then(|hero| state.hero(hero));
+                    let army: Vec<String> = state.away_hero(ty).map_or_else(Vec::new, |away| {
+                        away.0
+                            .iter()
+                            .map(|s| format!("[{},{},{}]", s.slot, s.creature.raw(), s.count))
+                            .collect()
+                    });
+                    details.map_or_else(
+                        || format!("{{\"hero\":{},\"army\":[{}]}}", ty.raw(), army.join(",")),
+                        |d| {
+                            let skills: Vec<String> = d
+                                .skills
+                                .iter()
+                                .map(|(skill, level)| format!("[{},{level}]", skill.raw()))
+                                .collect();
+                            let spells: Vec<i32> =
+                                d.spells.iter().map(|s| i32::from(s.raw())).collect();
+                            format!(
+                                "{{\"hero\":{},\"experience\":{},\"level\":{},\"primary\":{},\
+                                 \"mana\":{},\"skills\":[{}],\"spells\":{},\"army\":[{}]}}",
+                                ty.raw(),
+                                d.experience,
+                                d.level,
+                                list_json(&d.primary),
+                                d.mana,
+                                skills.join(","),
+                                list_json(&spells),
+                                army.join(","),
+                            )
+                        },
+                    )
+                },
+            )
+        })
+        .collect();
+    format!("[{}]", offers.join(","))
+}
+
+/// A computer's command other than a move or its turn's end, for reading (not compared): its
+/// debug text.
+fn command_json(command: &GameCommand, state: &GameState, player: PlayerId) -> String {
+    let text = format!("{command:?}").replace('\\', "\\\\").replace('"', "\\\"");
+    format!(
+        "{{\"event\":\"command\",\"text\":\"{text}\",\"resources\":{}}}",
+        list_json(state.treasury(player).unwrap_or(&[]))
+    )
 }
 
 /// A hero's army: `[creature, count]` by slot.

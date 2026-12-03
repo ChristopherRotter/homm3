@@ -486,6 +486,30 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         GameCommand::Answer(default_answer(&held, &rules, BLUE).unwrap())
     );
     assert!(matches!(answer, GameCommand::Answer(Answer::LevelUp(_))));
+    // An errand in progress waits for the answer (E31 T3g: a level-up its own command opened,
+    // the engine refusing every other command meanwhile), and goes on after it.
+    let formation = armies::arrange::Formation::new(&held, &rules, HeroId::new(1));
+    let mut busy = holding(Turn {
+        day: held.day(),
+        pass: Pass::First,
+        flag: false,
+        next: None,
+        visit: None,
+        asleep: Vec::new(),
+        record: sample_record(),
+        selected: None,
+        spent: Vec::new(),
+        walk: None,
+        errand: Some(errand::Errand::of(errand::Routine::Formation(formation))),
+        fold: None,
+        marks: Marks::default(),
+    });
+    let kept = busy.clone();
+    assert_eq!(
+        choose(&held, &rules, BLUE, &mut busy, &mut stream()),
+        Some(answer.clone())
+    );
+    assert_eq!(busy, kept);
     run(&mut held, &rules, BLUE, answer);
     assert_eq!(held.waiting_for(), None);
     // Then red's turn goes on: its hero 2 is done, and the turn ends.

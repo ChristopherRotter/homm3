@@ -39,8 +39,12 @@ pub enum TraceEvent {
     WalkStart(TraceHero),
     /// A walk is over (its reveal done): the hero's tile and points (the overlay applied).
     WalkEnd(TraceHero),
-    /// The middle between the passes (`ai_turn_middle` 0x428DD0; `AI-STUB-3`).
-    Middle,
+    /// The middle between the passes (`ai_turn_middle` 0x428DD0) begins: the player's mean weight
+    /// then (+0x160; the start's, or the last payment's with trades, CPU-TRD-005).
+    Middle {
+        /// The mean weight.
+        mean: i32,
+    },
     /// The turn's end (its `EndTurn` given): each of the player's heroes on the map in the
     /// state's order, its points (the overlay applied) and kept plan.
     TurnEnd(Vec<TraceHero>),

@@ -553,7 +553,7 @@ fn the_record_lists_the_turn_s_events_and_changes_no_command_or_memory() {
             TraceEvent::Search(_) => "search",
             TraceEvent::WalkStart(_) => "walk",
             TraceEvent::WalkEnd(_) => "walked",
-            TraceEvent::Middle => "middle",
+            TraceEvent::Middle { .. } => "middle",
             TraceEvent::TurnEnd(_) => "end",
         })
         .collect();

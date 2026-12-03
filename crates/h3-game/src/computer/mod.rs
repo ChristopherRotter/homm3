@@ -90,15 +90,16 @@ use crate::{GameCommand, GameRuleset, GameState, default_answer};
 /// turn on its town's entrance and at a walk's entry into one (the exchange, the recruits, the
 /// dwelling, the guild, the book, the war machines, the University, the opening); v7 (T3f): the
 /// visit's Artifact Merchants (their building, their purchases) and the hero's artifacts arranged
-/// after them.
-pub const POLICY_VERSION: u32 = 7;
+/// after them; v8 (T3g): a level-up an errand's command opened answered before the errand goes on.
+pub const POLICY_VERSION: u32 = 8;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
 /// `rng` (point 8): `None` while another player's level-up holds the game (GAM-DEC-002) and for a
 /// battle, whose side the host's battle seat plays (point 7: `h3_battle_ai::choose`, or
-/// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the next command of
-/// the errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
+/// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the answer of a
+/// level-up of its own (first, before an errand goes on: since E31 T3g); the next command of the
+/// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
 /// dialog's join without room (CPU-ARM-008, since T3b); an open decision's answer, in its turn or
 /// not ([`default_answer`] until increment 4, `AI-STUB-6`); in its turn the
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
@@ -117,6 +118,14 @@ pub fn choose(
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
+    }
+    if state.level_up(player).is_some() {
+        // A level-up one of its own commands opened (an experience a build, a hire or the
+        // opening gave at a town's building a hero visits once, TWN-ONC-001): the original's
+        // computer answers it inside the call that gained it, before its routine goes on
+        // (CPU-TRN-006; the engine refuses every other command meanwhile).
+        // stub: AI-STUB-6
+        return default_answer(state, rules, player).map(GameCommand::Answer);
     }
     if let Some(command) = turn::errand(state, rules, player, memory) {
         return Some(command);
