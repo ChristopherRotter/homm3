@@ -19,8 +19,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T3a the questions and ends; T3b whole play's end fade (`h3_view::shell::play::Ending`; play
   shows the close's redraw first, `cross-lane`) and Restart's loading screen (`CLT-STUB-18`
   lifted); `opt-quit`, `opt-restart` masked and exact (but `opt-restart`'s `map`, `MCL-STUB-8`),
-  `opt-restart-hot` recorded (§6.4, its comparisons after the map-client lane's cover fixes and
-  `MCL-STUB-8`). **Next: M5 T4** (Save from play), then T5 to T7. Later: E28
+  `opt-restart-hot` recorded (§6.4; compared once a hot seat's first box is passed over or shown:
+  `MCL-STUB-8`, T6's question too). **Next: M5 T4** (Save from play), then T5 to T7. Later: E28
   (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
@@ -72,7 +72,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   whole (decision 98). Built play's end fade and Restart's loading screen; `cross-lane`: play
   shows the close's redraw before an ending close (decision 99), `h3_sdl::Window::shown`. Found
   under Wine: the default arrow after play, the hint kept off across a restart (CLT-Q183 (a),
-  decision 100), a hot seat's restart. Four groups 616 exact of 627 drawn. Record: `E27-log.md`,
+  decision 100), a hot seat's restart. Four groups 617 exact of 627 drawn (after `master`'s E24 T9b). Record: `E27-log.md`,
   "M5 T3b".
 - **2026-12-03, E27 M5 T3a (done; `client/e27-m5-t3a`, #1341, `cross-lane`).** The PC's 64 files staged
   first (sums checked). T3 cut in two by the user (decision 96); play's end fade moved to T3b at

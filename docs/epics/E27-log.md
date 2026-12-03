@@ -2491,9 +2491,12 @@ prerequisites:
 - **Compared:** `opt-questions` 22 of 22 (its `main-menu` at the original's 3 900), `opt-load` 2
   of 2 (its `menu` at 1 200 with the default arrow), `opt-quit` 1 of 1, `opt-restart` 3 of 4
   (its `map` shows the restarted day's event box, which play does not show yet: `MCL-STUB-8`);
-  `opt-restart-hot` stops at the day's box after the first cover (`MCL-STUB-8`; its cover's wait
-  decision 90's (3)), as `end-score-press`. The four groups: 74 recipes, 616 exact of 627 drawn
-  (588 at T2b2), the rest as recorded; `drawn.txt` recorded.
+  `opt-restart-hot` stops at the day's box after the first cover (`MCL-STUB-8`: the pass-over
+  takes a single game's first input only), as `end-score-press`. The four groups: 74 recipes, 616 exact of 627 drawn
+  (588 at T2b2), the rest as recorded; after the merge of `master` (the map-client lane's E24 M5
+  T9b: a hot seat's turn at the cover's OK, Move Hero under the first cover) 617
+  (`end-score-press`'s `turn` exact, its `message` recorded: the inbox's entry done), the T3b shots
+  as recorded; `drawn.txt` recorded.
 - **Checked by hand** (Xvfb, the software renderer, the release client): Begin, play, Restart's
   OK (the client's profile: its question inside the dialog), the fade, the loading screen and
   its fade, play again, Quit's OK, the fade and the program's end.

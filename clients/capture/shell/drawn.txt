@@ -238,8 +238,8 @@ adv-random-options list t2000 8719425170a4629c
 adv-random-options options-again t2200 b9af94980d7875a0
 adv-begin panel t1000 2ba2a5a0b018d34c
 adv-begin bar clip 2@1100-1150 65a5ff92411b272f
-end-score-press turn t1000 4098e96e22821b75
-end-score-press message t1100 7a65658f45006742
+end-score-press turn t1000 0509d41fd6ff7e44
+end-score-press message t1100 e829cc7978227546
 menu-main menu t0 e62581b7ce362971
 menu-main new-hover t100 6e8f0ea5816c0deb
 menu-main new-press t200 a90db9abb661b7f0

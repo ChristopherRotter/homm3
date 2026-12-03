@@ -1223,9 +1223,9 @@ Load, Main Menu, Quit; 68 for Restart) and the save's message (351); Return and 
   static of the screen's mouse-over, so any later game too (not recorded).
 - **A hot seat's restart** (`opt-restart-hot`, §6.4; Ann Red, Bob Blue): the fade as a single
   game's, then the first human's cover again ("Ann's turn.", Red's crest: the humans and their
-  names kept), its OK, the day's event box, the map (no hint, CLT-Q183's). Play stops at the
-  day's box (`MCL-STUB-8`) and waits 4 s after the cover (decision 90's (3)): compared once both
-  are in play.
+  names kept), its OK, the day's event box, the map (no hint, CLT-Q183's). The replay stops at
+  the day's box (`MCL-STUB-8`; the pass-over takes a single game's first input only): compared
+  once a hot seat's first box is passed over or shown (T6's `end-score-press` meets it too).
 - **The harness:** a hot seat's Begin takes a `settle` as a single game's (without it one run of
   two was 10 ms late from its first in-play step on).
 
