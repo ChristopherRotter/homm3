@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, trace T-A;
-clients/capture/README.md, "The computer's trace (E31 T2k)"): the original's computer player Tan
-plays a trace map's first days under Wine while Red and Blue (hot seat) only end their turns;
+"""The computer player's trace (E31 T2k, *provisional*; docs/epics/E31-design.md §1, traces T-A
+and, since E31 T3g, T-C; clients/capture/README.md, "The computer's trace (E31 T2k)"): the
+original's computer player Tan plays a trace map's first days under Wine while Red and Blue (hot
+seat) only end their turns;
 xdd.dll's H3AI hooks (xdd.c section 12) log Tan's turns, which the memory cannot be polled
 during; the log is parsed into the same structure `h3 ai trace` prints for the engine, and the two
 are compared.
 
-  h3trace.py run [--map <h3m>] [--engine <jsonl>] [--days 3] [--out <dir>] [--seed <n>]
-                [--no-grail-cost] [--noise <jsonl>]
-                            the original's run: the map (default experiments/out/E31-trace-a.h3m,
-                            compiled from experiments/specs/E31-trace-a.toml when missing) in hot
-                            seat at Normal, the starting bonuses Gold; at Red's day 1 the start
+  h3trace.py run [--trace a|c] [--map <h3m>] [--engine <jsonl>] [--days <n>] [--out <dir>]
+                [--seed <n>] [--no-grail-cost] [--noise <jsonl>]
+                            the original's run of trace `--trace` (TRACES: a, the default, T-A at
+                            Normal for 3 days into target/e31-t2k; c, T-C at Hard for 7 days into
+                            target/e31-t3g): the map (default experiments/out/E31-trace-<t>.h3m,
+                            compiled from experiments/specs/E31-trace-<t>.toml when missing) in hot
+                            seat at the trace's difficulty, the starting bonuses Gold; since E31
+                            T3g, where the engine's start record has them, also Tan's treasury,
+                            every player's tavern offers with their heroes' armies, experience,
+                            primary skills and spell points, the towns' guild slots and the
+                            merchants' stock written as the engine's, and before each of Tan's
+                            turns its offers again (a hire draws the next on each side); at Red's
+                            day 1 the start
                             state read and the setup's draws made the engine's (`--engine`, its
                             start record; default: `h3 ai trace` run now into
-                            target/e31-t2k/engine/trace.jsonl): Tan's heroes' primary skills,
+                            <target>/engine/trace.jsonl): Tan's heroes' primary skills,
                             spell points (the level seeds stay), the chests' contents; the days
-                            played; <dir>/trace.json (default target/e31-t2k/original/run1);
+                            played; <dir>/trace.json (default <target>/original/run1);
                             `--seed` (default 1; 0 none) seeds the game's generator before Begin
                             (h3drive's `seed`): two runs of one seed log the same turns;
                             `--no-grail-cost` (a diagnostic) zeroes the Grail building's cost,
@@ -30,7 +39,10 @@ are compared.
                             the H3AI log alone into the turns' records
   h3trace.py diff <original trace.json> <engine trace.jsonl> [--other <trace.json>]
                             [--out <diff.md>] [--notes <notes.json>]
-                            the comparison, a table a day (diff.md, default target/e31-t2k/diff.md;
+                            the comparison, a table a day (diff.md, default <target>/diff.md of
+                            the run's trace; since E31 T3g with the middle's resources and mean
+                            weight, each town's buildings standing and creatures available, each
+                            hero's kit and the tavern offers kept or drawn;
                             per search its noise's draw count (`.draws`, the tiles one side alone
                             scored named) and, when the original's draws were all forced, a
                             noise-bound destination compared in full: equal (forced) or different;

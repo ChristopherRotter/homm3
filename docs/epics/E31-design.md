@@ -37,8 +37,14 @@ seed the original's generator; force its destination noise (`H3AINOISE`, the cal
 the engine's draws, so that every destination compares, not only those that are not noise-bound;
 write the engine's setup draws (chests, the start's level-ups of placed heroes) into the original
 before the first computer turn; keep what an increment does not port idle on the map (T-A's daily
-drain, no Tavern, no wood or ore; AI-Q44). The traces' outputs stay uncommitted (ADR-0009);
-their results go into the rule catalog's sources (`observation`).
+drain, no Tavern, no wood or ore; AI-Q44). Learned at T-C (E31 T3g): write the treasury, the
+tavern offers with their heroes, the guilds' slots and the merchants' stock as the engine's, and
+the offers again before each computer turn (a hire's next offer is each side's draw); give the
+humans a town (a player without one loses on day 7); compare the towns by their records' index
+and the end of each turn, the mean weight at the middle (a payment with trades sets it again);
+tune the map on the engine's side until the days hold the decisions to compare. The traces'
+outputs stay uncommitted (ADR-0009); their results go into the rule catalog's sources
+(`observation`).
 
 ## 2. The confirmation experiments (the second look, T1b)
 

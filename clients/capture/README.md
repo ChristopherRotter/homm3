@@ -2069,11 +2069,31 @@ diagnostic: it zeroes the Grail building's cost in the original's table (T2k's f
 difference), so that a comparison goes past it. The traces are original output: `target/`, never
 git.
 
+**Trace T-C** (E31 T3g, `--trace c`): the towns' map `experiments/specs/E31-trace-c.toml` at
+Hard for seven days (Tan's Castle with a Tavern, its Tower with a Marketplace and the Artifact
+Merchants, one hero, the gold short), `target/e31-t3g/`. The engine's start record also prints
+each player's tavern offers (with each offered hero's experience, primary skills, spell points,
+skills, spells and army), every town's guild slots and the merchants' stock, and `run` writes
+them into the original with Tan's treasury (the engine starts every player on the human row);
+each turn's end prints the towns' buildings standing (original ids) and creatures available, each
+hero's kit (spells, worn, backpack; the garrison heroes too) and the offers, which `run` writes
+into the original again before Tan's next turn (a hire draws the next offer on each side). The
+original's side reads the towns from the turn's end log (`town-final`, sorted by the record's
+index: the player's list +0x40 has its own order), the offers from `turn-end`'s player record (a
+read at the next human turn comes after a new week's draws), the kits at Red's next turn. The
+diff's rows: the middle's resources and its mean weight (+0x160: a payment with trades sets it
+again, so it is the middle's, not the start's), each town's buildings and recruits, each hero's
+kit (the artifacts worn by id, the Catapult every original hero wears left out: the two sides
+number the positions apart), the offers kept or `drawn`; the engine's town and army commands of
+each hero turn and of the middle as `info` rows for reading. A run takes about a minute and a
+half.
+
 ```
-python3 capture/h3trace.py run [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost] [--noise ../target/e31-t2k/engine/trace.jsonl]
+python3 capture/h3trace.py run [--trace a|c] [--engine ../target/e31-t2k/engine/trace.jsonl] [--out ../target/e31-t2k/original/seed1a] [--seed 1] [--no-grail-cost] [--noise ../target/e31-t2k/engine/trace.jsonl]
 python3 capture/h3trace.py parse <ai.log> [--out trace.json]
 python3 capture/h3trace.py diff ../target/e31-t2k/original/seed1a/trace.json ../target/e31-t2k/engine/trace.jsonl --other ../target/e31-t2k/original/seed1b/trace.json [--diagnostic <trace.json>] [--notes notes.json]
 cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-a.h3m --days 3 --out target/e31-t2k/engine/trace.jsonl   # from the repository's root
+cargo run --release -p h3-cli -- ai trace --map experiments/out/E31-trace-c.h3m --days 7 --difficulty 2 --out target/e31-t3g/engine/trace.jsonl
 ```
 
 A run takes about a minute and a half (three days). The disk check (Traps) applies.

@@ -37,10 +37,11 @@ resumes (the epic file); its tasks are cut then.
   equipped value with the stacks' morale and luck read whole, the arrangement after a gain as the
   human's artifact moves, the Artifact Merchants at the human's prices; the visit's two-hero
   exchange an asymmetry stubbed, AI-Q50; `POLICY_VERSION` 7, memory v12; `E31-log.md` T3f).
-  **Next:** T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
-  the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
-  buildings idle, and no garrison hero beside a computer's visitor above Easy, AI-STUB-36), then
-  increment 3's checkpoint (AI-Q49).
+  **T3g done** (2026-12-03: trace T-C days 1 to 7 equal in every row, T-A again without the Grail
+  cost zeroed; the property tests over the towns and their bug, a level-up inside an errand;
+  `POLICY_VERSION` 8; `E31-log.md` T3g). **Next:** increment 3's checkpoint with the user
+  (AI-Q49; the exit's rows not reached on T-C: the merchants' purchases, the guild's levels, the
+  University, the gifts), then increment 4's refinement.
 
 ## Inbox
 

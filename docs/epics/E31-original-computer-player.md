@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3f done, T3g next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3g done, its checkpoint next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -175,6 +175,16 @@ the victory town's hold and the victory values (E10 increment 2).
   eleventh rule, AI-STUB-36; ported with `ai_meeting` in increment 4); the other gains'
   arrangement and a part's combination AI-STUB-37; §5.5 #85 (Titan's Thunder's book on trial, an
   exploit-fix); `POLICY_VERSION` 7, memory encoding v12. Record: `E31-log.md` T3f.
+- **T3g** (2026-12-03, whole, the user's choice over a proposed split at the first diff): trace
+  T-C (`experiments/specs/E31-trace-c.toml`, Hard, two towns, one hero, the gold short; the
+  harness's `--trace c`: the tavern offers, the guilds' slots, the merchants' stock and the
+  treasury written as the engine's, the towns' buildings and recruits, the kits, the offers and
+  the middle's mean compared): **days 1 to 7 equal in every row**, two original runs agreeing
+  (the builds, the recruits, the hire, a payment with trades, the book, the garrison steps; not
+  reached: the merchants' purchases, the guild's levels, the University, the gifts); trace T-A
+  equal again without the Grail cost zeroed. The property tests over the towns (random buildings,
+  garrisons and treasuries); their bug fixed: a level-up an errand's build opened is answered
+  before the errand goes on (`POLICY_VERSION` 8). Record: `E31-log.md` T3g.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
