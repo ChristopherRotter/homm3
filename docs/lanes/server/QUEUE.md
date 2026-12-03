@@ -12,6 +12,13 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **in your paths, mapped; for your review**): protocol **v101** (after E10 T10c's
+  v100, #1366): `TownCommand::Upgrade { town, army, slot, target }` both ways (the army
+  `TownArmy::Visitor {}` or `Garrison {}`, `target` a creature, checked by the engine against the
+  town's upgrade; the army's mapping now `army_to_wire` / `army_to_engine`, shared with
+  `Transform`) and `TownReject::NoUpgrade` (187 rejections); no new event (the price is
+  `ResourcePaid`, the stack `StackChanged`); the replay format v34 (the goldens' `format` lines).
 - 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it: a
   game offered on a random map**; replaces the rmg lane's note of 2026-11-21): E14 is done. The
   engine generates the original's random maps (ADR-0029), the same map per template table, choices

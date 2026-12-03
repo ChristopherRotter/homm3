@@ -17,6 +17,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **in your paths, for your review; no hash changed**): the town's creature upgrade
+  (TWN-UPG-001). (1) The replay word `town upgrade <town> visitor|garrison <slot> <creature>`
+  (`h3-files`, the army's word shared with `town transform` as `army_word`): **replay format
+  v34**, the goldens' `format` lines (and the town map's random games where the random agent now
+  draws an upgrade, re-recorded). (2) The write is the town lane's `AdventureState::
+  transform_stack` (`h3-adventure`'s `town/transform.rs`), the Transformer's change, now the
+  upgrade's too. (3) The listing (`legal_commands`) lists each upgrade a player can afford, so
+  random play on maps with towns may draw them.
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **in your paths, for your review; nothing to do**): the fog may lose tiles
   (TWN-COV-001, ADR-0016 point 5): `fog::hide` (the reveal's disc cleared), `BitGrid::lost_in`

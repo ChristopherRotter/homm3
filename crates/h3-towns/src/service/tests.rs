@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::fixture::*;
+use crate::town_upgrades;
 
 /// The Keep with its Tavern selling the Ballista and its Brotherhood of the Sword, which
 /// supersedes the Tavern, selling the cart (the original's Stronghold sells at its Blacksmith and
@@ -125,8 +126,9 @@ fn the_listings_offers_are_the_two_questions_answers() {
         keep.buildings[MYSTIC_POND].supersedes = set(&[FOUNTAIN]);
     });
     let parts = [smiths, part(), empty_part()];
-    let built: [&[usize]; 10] = [
+    let built: [&[usize]; 11] = [
         &[],
+        &[DWELLING_1, UPG_DWELLING_1],
         &[TAVERN],
         &[TAVERN, BROTHERHOOD, SHIPYARD],
         &[SHIPYARD, ESCAPE_TUNNEL],
@@ -146,6 +148,8 @@ fn the_listings_offers_are_the_two_questions_answers() {
                 assert_eq!(offers.boat, check_boat(&town, part).ok());
                 assert_eq!(offers.university, check_university(&town, part).ok());
                 assert_eq!(offers.transformer, check_transformer(&town, part).ok());
+                // covers: TWN-UPG-001
+                assert_eq!(offers.upgrades, town_upgrades(&town, part));
             }
         }
     }
@@ -245,7 +249,8 @@ fn a_standing_transformer_makes_the_dragons_its_dragon_and_the_rest_its_skeleton
     ] {
         assert_eq!(sale.target(creature), target, "{creature:?}");
     }
-    assert!(may_transform(KEEP, &transformer));
+    // A service may name a town's garrison where its record has the role, built or not.
+    assert!(serves_garrison(&town(&[FORT]), &transformer));
     // Never built; superseded (no original record supersedes its Transformer: the test's); a
     // faction without a record; a record without the role.
     for (town, part) in [
@@ -261,6 +266,10 @@ fn a_standing_transformer_makes_the_dragons_its_dragon_and_the_rest_its_skeleton
         );
     }
     for (faction, part) in [(WILD, &transformer), (KEEP, &part()), (KEEP, &empty_part())] {
-        assert!(!may_transform(faction, part));
+        assert!(!serves_garrison(&town_of(faction, &[FOUNTAIN]), part));
     }
+    // covers: TWN-UPG-001
+    // Or where the town ever built an upgraded dwelling (E09 T70), with no Transformer.
+    assert!(serves_garrison(&town(&[UPG_DWELLING_1]), &part()));
+    assert!(!serves_garrison(&town(&[DWELLING_1]), &part()));
 }

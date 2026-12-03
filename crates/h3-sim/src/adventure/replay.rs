@@ -72,9 +72,11 @@ use super::rollout::choose;
 /// Transformer (`h3_towns::TownCommand::Transform` by its town, army and slot, TWN-TRF-001);
 /// version 32 (E10 T4, decision 26): whether the game is endless, the fixtures' switch
 /// ([`Replay::endless`]); version 33 (E10 T6a): the host's hand-over of a human player's colour to
-/// the computer (`h3_game::SystemCommand::HandOver` by its player, GAM-END-008). A replay of
+/// the computer (`h3_game::SystemCommand::HandOver` by its player, GAM-END-008); version 34 (E09
+/// T70): a stack of a town's army upgraded into the town's upgrade of its creature
+/// (`h3_towns::TownCommand::Upgrade` by its town, army, slot and target, TWN-UPG-001). A replay of
 /// another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 33;
+pub const REPLAY_FORMAT_VERSION: u32 = 34;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

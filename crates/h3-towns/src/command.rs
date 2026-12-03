@@ -13,10 +13,13 @@
 //! the Shipyard ([`crate::check_boat`], TWN-SHY-001); since E09 T59b1 the Magic University opens
 //! for the hero the command names ([`crate::check_university`], TWN-UNI-001); since E09 T59b2 a
 //! stack of one of the town's armies is transformed at the Skeleton Transformer
-//! ([`crate::check_transformer`], TWN-TRF-001). A refused command changes nothing.
+//! ([`crate::check_transformer`], TWN-TRF-001); since E09 T70 a stack of one of the town's armies
+//! is upgraded into the town's upgrade of its creature ([`crate::town_upgrades`], TWN-UPG-001). A
+//! refused command changes nothing.
 
 use core::fmt;
 
+use h3_content::CreatureTypeId;
 use h3_contracts::{HeroId, TownId};
 
 use crate::building::BuildingId;
@@ -27,6 +30,7 @@ use crate::building::BuildingId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 // rule: TWN-BLD-001, TWN-REC-001, TWN-ROW-002, TWN-ROW-003, TWN-ROW-004, TWN-TAV-003
 // rule: TWN-GLD-006, TWN-MKT-002, TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
+// rule: TWN-UPG-001
 pub enum TownCommand {
     /// Builds `building` in `town`, the player's, as its hall offers it ([`crate::buildable`]),
     /// for the part's price (TWN-BLD-001): no hero, no visit, no field trusted but the two ids.
@@ -148,6 +152,26 @@ pub enum TownCommand {
         /// The army's slot, from 0.
         slot: u8,
     },
+    /// Upgrades the stack in `slot` of `army` at `town` into `target`, the town's upgrade of its
+    /// creature (TWN-UPG-001; E09 T70, design §131, decision 248: the original's creature dialog
+    /// from the town screen or the Kingdom Overview's towns page, `creature_dialog` 0x4C6C50, its
+    /// Upgrade and its question the command itself; survey `E09-hero-buildings.md` §8): the whole
+    /// stack, its count kept, for the cost difference times the count of each resource
+    /// ([`crate::upgrade_price`]) from the player's treasury. `army` the upper bar of the
+    /// player's own town or the visitor's army of a town of its team whose visitor is the
+    /// player's (an ally's visitor pays itself, survey §8.3). No visit, no movement points, no
+    /// mark, any number a turn; no field trusted: `target` is checked against the town's
+    /// ([`crate::TownUpgrades::target`]), never read as a price.
+    Upgrade {
+        /// The town.
+        town: TownId,
+        /// The army: the visitor's or the upper bar's.
+        army: TownArmy,
+        /// The army's slot, from 0.
+        slot: u8,
+        /// The creature the stack becomes: the town's upgrade of its creature.
+        target: CreatureTypeId,
+    },
 }
 
 /// Which of a town's armies a transformation names (TWN-TRF-001; E09 T59b2, design §113,
@@ -196,7 +220,9 @@ pub enum TownHeroChange {
 /// [`Self::NoUniversity`], then the game [`Self::NotTownHero`] (E09 T59b1, TWN-UNI-001); for a
 /// transformation [`crate::check_transformer`] [`Self::NoTransformer`], then the game
 /// [`Self::NoVisitor`], [`Self::UnknownSlot`], [`Self::EmptySlot`], [`Self::NothingToTransform`]
-/// (E09 T59b2, TWN-TRF-001).
+/// (E09 T59b2, TWN-TRF-001); for an upgrade the game [`Self::NotOwner`] (the army),
+/// [`Self::EmptySlot`], then [`crate::TownUpgrades::target`] [`Self::NoUpgrade`] (E09 T70,
+/// TWN-UPG-001).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TownCommandError {
     /// The town is not in the game's store.
@@ -286,6 +312,10 @@ pub enum TownCommandError {
     /// The stack's creature is its own target (TWN-TRF-001: the original's Skeleton, which keeps
     /// Convert disabled, survey `E09-trades.md` §7.5).
     NothingToTransform,
+    /// The town does not upgrade the stack's creature into the command's target (TWN-UPG-001: not
+    /// the town faction's base creature of a level whose upgraded dwelling was ever built, or
+    /// another target than that level's upgrade; the original's dialog shows no Upgrade).
+    NoUpgrade,
 }
 
 impl fmt::Display for TownCommandError {
@@ -328,6 +358,7 @@ impl fmt::Display for TownCommandError {
             Self::NotTownHero => f.write_str("the hero is not the player's hero in the town"),
             Self::NoTransformer => f.write_str("no Skeleton Transformer stands in the town"),
             Self::NothingToTransform => f.write_str("the stack is its own transformation"),
+            Self::NoUpgrade => f.write_str("the town does not upgrade the stack into that"),
         }
     }
 }
@@ -381,6 +412,7 @@ mod tests {
             TownCommandError::NotTownHero,
             TownCommandError::NoTransformer,
             TownCommandError::NothingToTransform,
+            TownCommandError::NoUpgrade,
         ];
         for error in errors {
             assert!(!error.to_string().is_empty(), "{error:?}");
@@ -465,5 +497,22 @@ mod tests {
             }
         );
         assert!(TownArmy::Visitor < TownArmy::Garrison);
+        // covers: TWN-UPG-001
+        let upgrade = TownCommand::Upgrade {
+            town: TownId::new(2),
+            army: TownArmy::Garrison,
+            slot: 6,
+            target: CreatureTypeId::from_raw(11),
+        };
+        assert_ne!(upgrade, transform);
+        assert_ne!(
+            upgrade,
+            TownCommand::Upgrade {
+                town: TownId::new(2),
+                army: TownArmy::Garrison,
+                slot: 6,
+                target: CreatureTypeId::from_raw(12),
+            }
+        );
     }
 }

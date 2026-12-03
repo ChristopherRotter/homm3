@@ -35,8 +35,8 @@ pub use action::{
     MARKET_STOCK, MARKET_TRADE, MOVE_BASE, MapAction, Phase, RECRUIT, REVISIT_BASE, SALE_BACKPACK,
     SALE_WORN, SECOND, SPELL_BOOK, Seat, TAVERN_HIRE, TAVERN_SLOTS, TOWN_ARMIES, TOWN_BOAT,
     TOWN_HERO_MOVES, TOWN_HEROES, TOWN_MARKET, TOWN_OPEN, TOWN_STUDENTS, TOWN_TRANSFORM,
-    TOWN_UNIVERSITY, UNIVERSITY_SLOTS, WAR_MACHINE, WAR_MACHINES, answer_entry, market_pair,
-    trade_entry,
+    TOWN_UNIVERSITY, TOWN_UPGRADE, UNIVERSITY_SLOTS, WAR_MACHINE, WAR_MACHINES, answer_entry,
+    market_pair, trade_entry,
 };
 pub use env::{AdventureEnv, Players, StepError, StepResult};
 pub use rollout::{RolloutResult, random_rollout};

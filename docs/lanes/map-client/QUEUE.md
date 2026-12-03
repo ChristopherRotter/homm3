@@ -64,6 +64,12 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T70, `town/e09-t70`, `cross-lane` with the user's consent, E09
+  decision 267; **for your town screen, when you draw the creature dialog; nothing changed in
+  your crates**): protocol v101: `TownCommand::Upgrade { town, army, slot, target }` (the
+  original's creature dialog's Upgrade from the town screen or the Kingdom Overview: the whole
+  stack into the town's upgrade, for the cost difference times the count; `TownReject::NoUpgrade`,
+  `CannotPay`); the legal listing names each affordable one with its target.
 - 2026-12-03 (the client lane, E27 M5 T5b, `client/e27-m5-t5b`, label `cross-lane`; **for your
   review: built in your play's fade**, E27 decision 108, the user's consent; **and `MCL-STUB-8`'s
   reach**, decision 107): (1) `window::fade_in` now draws its two frames with Move Hero enabled
