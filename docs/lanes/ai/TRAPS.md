@@ -175,6 +175,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   building's experience (TWN-ONC-001) and open a level-up, which the engine holds every other
   command behind: `choose` answers it before resuming the errand, so a new routine whose commands
   can give experience needs nothing more.
+- **The answers** (E31 T4a, `computer/answer.rs`, CPU-ANS-001 to -005): `choose` asks
+  `answer::answer` after the join without room and before the default, for an open offer or
+  choice only, and only while the memory holds the day's turn (the record's weights); a hire offer
+  returns none (T4b). The engine's `Offer` and `Choice` carry no visited tile: `answer::visited`
+  finds it from the type and anchor (the hero's own tile, else one of the eight around it). A hero
+  standing on the tile is valued with the object under it (`objects::visit_answer`), never
+  `fight_answer`, which finds the hero itself there. Tests: `answer/tests.rs` on the object values'
+  `Case`, the hero moved beside the shared game's object (`beside`); the plumbing through `choose`
+  on `objects::tests::game` with the object at (1, 0).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).
