@@ -189,8 +189,8 @@ epic   = "E16"
 #
 # [[stub]]
 # id     = "CLT-STUB-17"
-# where  = "clients/crates/h3-client/src/in_play.rs::InPlay::save"
-# reason = "Save's scenario screen over play (E27 design section 3.6, 4.4), which the system options' Save opens (E27 M5 T1b, decision 79: play's Dialogs trait), is a notice in the client's words in the viewing player's colours, its OK back to the map. Narrowed at E27 M5 T2b1 (the system options built); lifted at T4 (Save's screen); play's side (the trait, the save's game) is built"
+# where  = "clients/crates/h3-client/src/in_play/save.rs::SaveScreen::did"
+# reason = "Save's name confirmed on the scenario screen's save mode over play (E27 design section 3.6, 4.4, 45; built at E27 M5 T4a, decision 101) shows a notice in the client's words in the viewing player's colours in place of the save, its OK back to the map: the game is not written yet, nor GENRLTXT 351 shown. Narrowed at E27 M5 T2b1 (the system options built) and T4a (Save's screen built); lifted at T4b (the save written); play's side (the trait, the save's game) is built"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
@@ -256,7 +256,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-17"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::shown"
-# reason = "A bonus visitable's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level), the record player's at the view's next start as before. Narrowed by E24 M5 T9c1 (design section 5.43): the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation and the Library of Enlightenment built (`finds::Find::Primary`, `Library`, `Idol`; a once-per-hero object's visited box and the Library's refusal shown once the engine tells them, MCL-Q42). Its scope left: T9c2's the Buoy, the Swan Pond, the Faerie Ring, the Fountains of Fortune and of Youth, the Mermaids, the Oasis, the Rally Flag, the Watering Hole; T9c3's the Magic Spring, the Sirens, the Stables. Lifted with each such class's find read and built (ADVEVENT's texts, their pictures)"
+# reason = "A bonus visitable's box: a visit of an object class the client builds no find for shows no box in play nor in the record player (E24 M5 T7b, design section 5.39, found in the window: Judgement Day's two Idols of Fortune and its Mercenary Camp), though the original shows the object's. Narrowed by E24 M5 T8 (F3, R3-5, design section 5.40): live, the panels show what the visit's events give at once (`laid_live`'s `Told::Levels` with no level), the record player's at the view's next start as before. Narrowed by E24 M5 T9c1 (design section 5.43): the Idol of Fortune, the Mercenary Camp, the Marletto Tower, the Garden of Revelation and the Library of Enlightenment built (`finds::Find::Primary`, `Library`, `Idol`; a once-per-hero object's visited box and the Library's refusal shown once the engine tells them, MCL-Q42). Narrowed by E24 M5 T9c2 (design section 5.44): the Buoy, the Swan Pond, the Faerie Ring, the Fountains of Fortune and of Youth, the Mermaids, the Oasis, the Rally Flag and the Watering Hole built (`finds::Find::Bonus`, `Fortune`). Its scope left: T9c3's the Magic Spring, the Sirens, the Stables. Lifted with each such class's find read and built (ADVEVENT's texts, their pictures)"
 # epic   = "E24"
 
 # MCL-STUB-20, a comment for the same reason; its marker `// stub: MCL-STUB-20` is in the code.

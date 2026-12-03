@@ -243,6 +243,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   or not; its digits are compared in the resource bar), while the engine's start explores only
   the heroes' sight: every frame differs. A town's random name differs too: give it a `name`
   (MCL-Q67). A situation's garrison count must fit the map (at most 65 535) since T6c writes it.
+- **A hero's written points need the lists drawn again** (M5 T9c2): a situation whose hero has
+  `points` (a boat boarded at the staging takes the day's) must `select` another than the turn
+  start's and `reselect` the hero (`seq-find-buoy`); the harness refuses the turn start's own.
+  A hero on the tile left of an object is anchored on the object's tile: a `visits` word written
+  there finds two objects (`seq-find-fortune`'s hero stands below). The live part's `reach` is
+  empty at 0 (no path made): a step's cost is not among Part A's facts (MCL-Q92).
+- **The staging's "Adventure Options" hint can time out** (M5 T9c2: 3 runs of 14, `find-buoy`
+  twice, `find-rally-flag` once; the same situation ran the next time): run the sequence again.
 - **A hot seat's record start holds only the heroes in sight** (M5 T6c): play counts a hot seat's
   humans from the situation's hero owners too, and the record player takes a hot seat's start,
   turns and computer walks from the recording when its live part hands the seat over
@@ -379,6 +387,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   that moves a hash) or of play's or the script's input, run it (`cargo test -p h3-map-client
   judgement_day`); when the hash moves, run the window file again (`h3play.py run`, its
   `game.toml` the script's replay) and write the new hash in the test and both files' headers.
+  A box play newly shows on the game's path needs its Enter in the window file (T9c1's Idols and
+  Camp went unnoticed until T9c2's run): run the window file after a find's box is built too.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

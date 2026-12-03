@@ -64,9 +64,10 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
     §5.43).
   - **T9c2 — the luck, morale and movement objects:** the Buoy 11, the Swan Pond 14, the Faerie
     Ring 28, the Fountains of Fortune 30 and of Youth 31, the Mermaids 52, the Oasis 56, the Rally
-    Flag 64, the Watering Hole 110. Depends on T9c1.
+    Flag 64, the Watering Hole 110. **Done** 2026-12-03 (the log's "M5 T9c2", design §5.44;
+    MCL-Q92).
   - **T9c3 — the rest:** the Magic Spring 48, the Sirens 92, the Stables 94. Depends on T9c1.
-- **Depends on:** T9b (done 2026-12-03). **Status:** T9c1 done; **next T9c2**.
+- **Depends on:** T9b (done 2026-12-03). **Status:** T9c1 and T9c2 done; **next T9c3**.
 
 ## Inbox
 

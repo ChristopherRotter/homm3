@@ -306,6 +306,29 @@ fn a_main_towns_hero_stands_on_the_first_entrance_on_the_map() {
     }
 }
 
+// covers: TWN-SET-001, TWN-SET-009
+#[test]
+fn a_neutral_main_towns_hero_stands_on_its_entrance_as_its_visitor() {
+    // E14 T7d1 (RMG-QUIRK-23; the user, 2026-12-03): a generated map's start zone without a town
+    // of its colour names a neutral town its main town, which the original's `main_town_heroes`
+    // 0x4CA040 takes by its entrance, without an owner test. Red's hero stands on the entrance as
+    // the town's visitor, the town stays neutral and red owns no town; blue's town stays refused.
+    let rules = towns_rules();
+    let mut setup = generating(&rules);
+    setup.map.objects[0].owner = None;
+    let game = GameState::new(&rules, &setup, 3).unwrap();
+    let adventure = game.adventure();
+    let hero = adventure.hero(FIRST).unwrap();
+    assert_eq!((hero.owner, hero.pos), (RED, ENTRANCE));
+    assert_eq!(adventure.town_visitor(TownId::new(0)), Some(FIRST));
+    assert_eq!((adventure.owner(0), adventure.owner(1)), (None, Some(BLUE)));
+    setup.players[0].start.main_town = Some(MainTown {
+        town: TownId::new(1),
+        generates_hero: true,
+    });
+    assert_eq!(setup.validate(&rules), Err(GameSetupError::MainTown(RED)));
+}
+
 // covers: TWN-SET-009, TWN-SET-010
 #[test]
 fn twn_quirk_6_a_main_towns_hero_is_refused_on_a_visitors_entrance() {

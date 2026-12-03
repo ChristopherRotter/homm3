@@ -250,8 +250,11 @@ clock and the battles as the original's.
   Spring, the Sirens and the Stables): T9c1 **done** 2026-12-03 (the log's "M5 T9c1", design
   §5.43: the Idol of Fortune's, the Mercenary Camp's, the Marletto Tower's, the Garden of
   Revelation's and the Library of Enlightenment's boxes, seven sequences exact; `MCL-STUB-17`
-  narrowed, MCL-Q42 widened); then T9c2, T9c3, a second hand test (one kit after all of T9c) and
-  M5 archived.
+  narrowed, MCL-Q42 widened); T9c2 **done** 2026-12-03 (the log's "M5 T9c2", design §5.44: the
+  luck, morale and movement objects' boxes, the Temple's seventh day, the visit's end's lists and
+  buttons, the Buoy and the Mermaids from beside; eleven sequences, every frame exact but the
+  Swan Pond's two, MCL-Q92; `MCL-STUB-17` narrowed); then T9c3, a second hand test (one kit
+  after all of T9c) and M5 archived.
   A task that grows is cut at a seam agreed with the user.
 - **Exit:** the hand-over, the clock's boxes and the battles' switches as recorded; a two-human
   hot-seat game on a shipped map played from the shell's Begin to a day limit, headless by

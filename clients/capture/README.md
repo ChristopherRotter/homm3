@@ -1632,7 +1632,10 @@ enabled) appends a table of its own. A situation's object may also carry a monst
 question for an artifact and a fight at once for a pile) and Pandora's Box's `rewards`; a
 `visits` entry the words the map's load draws (`Mem.write_fields`, written before the visit
 marks): a monster's `aggression` (−16 to 15), a chest's `gold` (500 to 7 500 in 500s, as gold)
-and a Tree of Knowledge's `price` (0 free, 1 gold, 2 gems); a hero its `diplomacy` (0 to 3, the
+and a Tree of Knowledge's `price` (0 free, 1 gold, 2 gems), since E24 M5 T9c2 a Fountain of
+Fortune's `fortune` (its luck, −8 to 7; the load draws −1 to 3; a hero on the tile left of the
+object is anchored on the object's tile, so the word written finds two objects: put the hero
+elsewhere); a hero its `diplomacy` (0 to 3, the
 level alone, `Mem.write_diplomacy`: a monster's offer to join for gold). T2b1's sequences
 (`ask-*`, `choose-*`) waited in `map/to-record.toml` until T2b2 moved them into `sequences.toml`
 (the file removed).

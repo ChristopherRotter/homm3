@@ -11,9 +11,11 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T69** (queued; `cross-lane`): the Lookout's reveal at the build (TWN-SGT-001), the Cover
-(TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol and the projection; the
-bench), the Necromancy's towns part (TWN-NEC-001).
+**E09 T69b** (queued; `cross-lane`; T69a done, decision 264): the Cover of Darkness
+(TWN-COV-001, design §129: the fog's hide, `TilesHidden`, the re-reveal with the heroes' scouting
+radius, the protocol's fold and the server's projection of a lost tile, the bench of the daily
+hide). Large: confirm its cut with the user at the start (a seam: the engine's hide and re-reveal
+with the event mapped, then the server's projection, if the fold gate allows it).
 
 **E09 T70** (queued; `cross-lane`): `TownCommand::Upgrade` (TWN-UPG-001, `TWN-QUIRK-26`,
 `TWN-STUB-23`): the command, the listing, the env's 14 entries (v27), the wire, the word.
@@ -239,6 +241,13 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   through `writer::Layout::main_towns` (`GivenMainTown`: the generate-hero flag and type byte as
   given, the referenced town's entrance whatever its owner); your writer's own main towns
   unchanged. The question above stays yours, for T7d.
+  **Update (E14 T7d1, 2026-12-03, `shared/e14-t7d1`, `cross-lane`; closed, archive it):** the
+  user chose the original's start: `check_starts` (TWN-SET-001) accepts a neutral main town,
+  another player's still refused; nothing else in the start changed (the hero on the entrance is
+  the neutral town's visitor, `at_start` teaches it the guild). Your tests: the neutral case of
+  `a_main_town_is_its_players_own_or_neutral` (renamed) and
+  `a_neutral_main_towns_hero_stands_on_its_entrance_as_its_visitor`; TWN-SET-001's summary and an
+  observation source in the catalog.
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 

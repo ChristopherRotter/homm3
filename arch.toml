@@ -262,13 +262,14 @@ dev_external = []
 
 # packs/*/rmg.toml -> the map generation context's tables (ADR-0029 point 5; E14), as
 # h3-pack-towns. Dev: proptest for the generator's property test over the packs' tables (E14's exit
-# criterion (d)); the map writer for the corpus's written maps against the oracle's (E14 T7c).
+# criterion (d)); the map writer for the corpus's written maps against the oracle's (E14 T7c); the
+# game's rules bundle and its parts' adapters for a game set up on each written map (E14 T7d1).
 [crate.h3-pack-rmg]
 layer = "adapter"
 logic = false
 deps = ["h3-kernel", "h3-content", "h3-rmg", "h3-pack"]
 external = ["serde", "toml"]
-dev_deps = ["h3-map"]
+dev_deps = ["h3-map", "h3-game", "h3-pack-adventure", "h3-pack-battle", "h3-pack-towns"]
 dev_external = ["proptest"]
 
 # packs/*/core.toml -> the core's definitions (R01 decision 6).
@@ -334,8 +335,9 @@ logic = false
 # The adventure crates: the adventure commands in the adventure-owned src/adventure/ (ADR-0017 point 8).
 # h3-battle-ai: the battle AI's gated benchmark, `h3 bench-computer` (ADR-0027 point 11, E23 T2b).
 # The town part and its adapter (E09 T4b, for T5a): the census's rules. h3-files: the files the tool
-# reads and writes (2026-11-09).
-deps = ["h3-kernel", "h3-content", "h3-content-battle", "h3-contracts", "h3-battle", "h3-pack-battle", "h3-sim", "h3-adventure", "h3-game", "h3-map", "h3-pack-adventure", "h3-battle-ai", "h3-towns", "h3-pack-towns", "h3-files"]
+# reads and writes (2026-11-09). The generator and its pack adapter: the map generator's commands
+# in the rmg-owned src/rmg/ (E14 T7d2).
+deps = ["h3-kernel", "h3-content", "h3-content-battle", "h3-contracts", "h3-battle", "h3-pack-battle", "h3-sim", "h3-adventure", "h3-game", "h3-map", "h3-pack-adventure", "h3-battle-ai", "h3-towns", "h3-pack-towns", "h3-files", "h3-rmg", "h3-pack-rmg"]
 external = ["serde", "toml"]
 dev_deps = []
 dev_external = []

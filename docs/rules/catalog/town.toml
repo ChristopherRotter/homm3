@@ -472,13 +472,18 @@ id       = "TWN-SET-001"
 title    = "A player's factions at the start"
 context  = "town"
 status   = "implemented"
-summary  = "Each playing colour starts with a set of factions and a choice among them (the setup's `PlayerStart`, the seam whoever seats the players may change before the build, E09 decision 6). A map's import gives the set: the map's allowed towns (a bit per faction in the format's order, `TOWNTYPE.TXT`'s: Castle 0 to Fortress 7, Conflux 8 from AB on) that the ruleset has as factions with a town record; a bit past the nine names none. An RoE-format map's player whose eight bits are all set also has Conflux when the ruleset has it (E09 decision 14: the enabled expansions decide, not the map's format; the original's map-format test is the recorded deviation, TD-2); one restricted to fewer stays restricted. The choice is the set's faction when it holds exactly one, else Random; no starting-hero pick. With the start come the player's main town (the town whose entrance is the header's position, survey finding 3; one that is no town's entrance is refused, TWN-QUIRK-4), whether it generates the starting hero (the map's flag, an RoE map's always) and the random-hero flag. The game refuses (E09 T7a2, `GameSetup::validate`, `GameSetupError::Choice`) a player whose set holds a faction without a town record (so a draw always gives one, TWN-QUIRK-4), whose choice is a fixed faction outside its set or Random over an empty set, or who has no choice while its start needs a faction (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour; the agent's call); and a main town that is none of the setup's towns (`MainTown`). A Random choice is drawn when the game is built, uniform over the player's set, from the setup stream before every other draw, in player order (E09 T7b1, design note section 14; the resolved faction is not kept), when the player's start reads it (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour): a choice nothing reads draws nothing (the agent's call, E09 T7b1; the original draws every colour's, with no effect but on its stream). Not yet: a main town of another owner, refused once the towns have owners (E09 T8a, the user's cut of 2026-11-04). E09 T7a1 (design note sections 7 and 13): `h3_map::import` (`import/town.rs`, `starts`), `h3_game::PlayerStart`. Since E09 T37a the resolved choice is kept as the player's faction (the tavern's, TWN-TAV-001); a Random choice no start reads is drawn at the player's first fill, the game's start's, from the taverns' stream before its slot 0 (the agent's call, design note section 61), so the setup stream does not move."
+summary  = "Each playing colour starts with a set of factions and a choice among them (the setup's `PlayerStart`, the seam whoever seats the players may change before the build, E09 decision 6). A map's import gives the set: the map's allowed towns (a bit per faction in the format's order, `TOWNTYPE.TXT`'s: Castle 0 to Fortress 7, Conflux 8 from AB on) that the ruleset has as factions with a town record; a bit past the nine names none. An RoE-format map's player whose eight bits are all set also has Conflux when the ruleset has it (E09 decision 14: the enabled expansions decide, not the map's format; the original's map-format test is the recorded deviation, TD-2); one restricted to fewer stays restricted. The choice is the set's faction when it holds exactly one, else Random; no starting-hero pick. With the start come the player's main town (the town whose entrance is the header's position, survey finding 3; one that is no town's entrance is refused, TWN-QUIRK-4), whether it generates the starting hero (the map's flag, an RoE map's always) and the random-hero flag. The game refuses (E09 T7a2, `GameSetup::validate`, `GameSetupError::Choice`) a player whose set holds a faction without a town record (so a draw always gives one, TWN-QUIRK-4), whose choice is a fixed faction outside its set or Random over an empty set, or who has no choice while its start needs a faction (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour; the agent's call); and a main town that is none of the setup's towns (`MainTown`). A Random choice is drawn when the game is built, uniform over the player's set, from the setup stream before every other draw, in player order (E09 T7b1, design note section 14; the resolved faction is not kept), when the player's start reads it (a main town, the random-hero flag, a random hero of its own or a random town aligned to its colour): a choice nothing reads draws nothing (the agent's call, E09 T7b1; the original draws every colour's, with no effect but on its stream). A main town of another player is refused (`MainTown`; E09 T8a, the user's cut of 2026-11-04); a neutral one is the player's main town since E14 T7d1 (RMG-QUIRK-23, the user, 2026-12-03): the original's `main_town_heroes` 0x4CA040 matches the town by its entrance without an owner test, so the player's generated hero stands on the entrance as the neutral town's visitor (TWN-SET-009), the town stays neutral and the player starts without a town (a generated map's start zone without a town of its colour, `l2-2p-c4-islands`). E09 T7a1 (design note sections 7 and 13): `h3_map::import` (`import/town.rs`, `starts`), `h3_game::PlayerStart`. Since E09 T37a the resolved choice is kept as the player's faction (the tavern's, TWN-TAV-001); a Random choice no start reads is drawn at the player's first fill, the game's start's, from the taverns' stream before its slot 0 (the agent's call, design note section 61), so the setup stream does not move."
 quirks   = ["TWN-QUIRK-4"]
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (E09 T1a1; survey E09-towns.md sections 2.1 and 2.2, finding 4): scenario_dialog_begin (0x588330) copies each colour's dialog record into the game's chosen factions, drawing a Random one with random_allowed_faction (0x5132D0), uniform over the colour's allowed factions (the map's mask: eight bits in RoE, nine from AB on); the dialog offers the colour's one faction when it has one, else the player picks one of them or Random (faction_choice_offered 0x58CE70, count_allowed_factions 0x5132B0); census (section 1.2): 553 main towns, each the entrance tile of a town of its player (the anchor less two columns), 538 generating a hero"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The E14 oracle (E14 T1c2; survey E14-generator.md section 3.3.4): the original starts l2-2p-c4-islands, whose purple's main town is a neutral Inferno; after the start the town stays neutral, purple's generated hero stands on its entrance (9, 39, 0) as its visitor and purple owns no town (the game's memory). E14 T7d1: h3-pack-rmg's phase oracle tests set up the same"
   confidence = "high"
 
   [[rule.source]]
@@ -2734,4 +2739,75 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 (calls 3 and 4) and 127; E09 decisions 241, 245 (6) and 262"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-SGT-001"
+title    = "The Lookout's reveal at the build"
+context  = "town"
+status   = "implemented"
+summary  = "The build of a building with a reveal role (TWN-HBL-001: the Tower's Lookout Tower, 21, radius 20; a reveal of all for a Grail that has one) reveals at once, for the town's owner's team, what the building's own reveal shows around the town's entrance (its anchor for a town visited from no tile): the tiles of its level within dx² + dy² ≤ r² + r (TWN-CAP-001's disc; every tile of every level for a reveal of all). A command's build and a town event's alike (every builder included). Told as the capture's reveal: TilesRevealed with the town's object type and the count the team had not explored, to the owner alone, right after TownBuilt and the scenario's build moment, before the build's told views, the guild's teaching and the building's visit. A building without one reveals nothing. The start's reveal (ADV-OWN-002) and the capture's (TWN-CAP-001) stay the town's largest reveal; no reveal of its own on a new day. E09 T69a: h3_game's town::build::build_reveal in build_told; AdventureState::reveal_town."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 6.1): town_build_effects 0x5BEDE0, 0x5BF0E3 to 0x5BF10C: a Tower's 21 reveals at 20 for every builder, after the goal test 0x5BF0C9 and before the building's visit 0x5BF1B1; reveal_disk 0x49D160 for the owner and its team, sqrt(dx² + dy²) ≤ r + 0.5 on the town's level; no message; reveal_owned's town loop 0x4C7CC0 to 0x4C7E14 for the start (5, or 20 with 21)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12: the Lookout Tower's sight, 5 + 15, the same disc, revealed at the build"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Lookout Tower (survey E09-hero-buildings.md section 12): radius 20, 'at each of the owner's turns' (the same visible result: tiles once revealed stay unless a Cover hides them)"
+  url        = "https://heroes.thelazy.net/index.php/Lookout_Tower"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 128; E09 decision 264"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-NEC-001"
+title    = "The Necromancy's towns part"
+context  = "town"
+status   = "verified"
+summary  = "A hero's Necromancy share (HER-NEC-001) adds the basis points of each building of role necromancy ever built (TWN-HBL-001: the Necropolis's Necromancy Amplifier, 21, 1 000; its Soul Prison, 26, 2 000) in every town its owner holds, an ally's not (the original reads its owner's town list), town by town in TownId order (the engine's order of a player's towns for the original's town list, as the upper bars') and in each town in the record's order, with no limit on the count, after the skill and the artifacts and before the cap (10 000). Only when one of the hero's secondary skills gives it a share: without the skill the Cloak's own 3 000 stays alone (TD-36, E09 decision 243), and nothing at all without it. Under Q-0005 each building's value is added and stored in single precision one by one, so the order can move the share's last bit (0.3 + 0.1 + 0.2 + 0.1 is a step above f32(0.7)). Read wherever the share is: a battle's end (GAM-BAT-006, the winner's owner's towns), the computer's fight estimate (CPU-SIM-012) and its artifacts' Necromancy room (E09 decision 265: the original's hero_necromancy_power adds the towns for every caller). Nothing is stored or told. E09 T69a: h3_towns::necromancy_points and the part's derived set; h3_heroes::necromancy's towns argument; h3_game's town::necromancy::points."
+numeric  = "float"
+quirks   = ["Q-0005"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 7): hero_necromancy_power 0x4E3CD0 read whole, its towns 0x4E3E41 to 0x4E3EBC: for each town of the hero's owner's list (player +0x40) that is a Necropolis, +0.10 for 21 and +0.20 for 26 in its every-built set, each stored as f32; reached only with the skill (+0xD5); without it the Cloak (130) +0.30 alone; capped at the argument (1.0 at the battle's end 0x4775A1 and the simulation's 0x426DFE, 0 for the computer's artifact values)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7d.md and E09-batch-7d-run2.md, batch TWN-7 row TWN-7-8 (the capture harness under Wine, 2026-12-01, E09 T64): a hero without Necromancy wearing the Cloak, its owner with an Amplifier: 30 Skeletons from 100 Gnolls (0.30); TWN-7-8b, Basic Necromancy and two Necropolises each with the Amplifier: 30 Skeletons (0.10 + 2 x 0.10)"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12 (CGHeroInstance::calculateNecromancy): the Amplifier and the Soul Prison per Necropolis of the owner, the cap 1.0; but the Cloak with the Amplifier 0.40 without the skill (TD-36, not followed)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Necromancy Amplifier (survey E09-hero-buildings.md section 12): +10 % per Amplifier, the Soul Prison +20 %, the owner's heroes only"
+  url        = "https://heroes.thelazy.net/index.php/Necromancy_Amplifier"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 130; E09 decisions 243, 249, 264 and 265"
   confidence = "high"

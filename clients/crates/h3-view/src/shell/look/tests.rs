@@ -152,6 +152,7 @@ fn the_shell_s_assets_are_named_once() {
             "gamselb0.pcx",
             "gamselb1.pcx",
             "scnrlod.def",
+            "scnrsav.def",
             "loadbar.pcx",
             "loadprog.def",
             "hiscore2.pcx",
@@ -179,6 +180,7 @@ fn the_shell_s_assets_are_named_once() {
             "RanMapBk.pcx",
             "scnrmpsz.def",
             "itgflags.def",
+            "gsstrip.pcx",
             "scsmbut.def",
             "scmdbut.def",
             "sclgbut.def",
@@ -297,7 +299,7 @@ fn the_shell_s_assets_are_named_once() {
     // A name given twice in another case is kept once.
     let mut twice = layout;
     twice.cursor.def = String::from("MMENUNG.DEF");
-    assert_eq!(names(&twice).len(), 157);
+    assert_eq!(names(&twice).len(), 159);
 }
 
 #[test]

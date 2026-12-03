@@ -220,8 +220,21 @@ objects' values and the guards' strengths read from the original rather than gue
    and re-record, -21's description). The description's texts (its `c_sprintf` format, the
    version suffixes, the clauses, the colours', town types' and water settings' names) are
    **harvested from the executable into `packs/sod/rmg.toml`'s `[generator]`**, none in the code.
+35. **T7d's cut and the neutral main town** (the user, 2026-12-03): T7d in two parts, T7d1 (the
+   25 corpus maps read and imported as map files and a game set up on each, in `h3-pack-rmg`'s
+   tests) and T7d2 (the CLI's command). RMG-QUIRK-23's game side **as the original**:
+   `GameSetup::validate` accepts a neutral main town (TWN-SET-001, the town lane's check,
+   `cross-lane`; another player's still refused), the player's hero generated on its entrance as
+   its visitor, the town neutral, the player without a town.
 
 **Agent decisions** (change freely):
+
+- `h3 rmg generate` (E14 T7d2): the tab's Random choices are drawn from `--choices-seed`, the
+  generator's seed by default (RMG-SET-001: the original's stream is the game's state); the
+  provenance prints the resolved settings as the command's own options, water's Random kept (the
+  generation draws it, its result on a line of its own), so a run with them and the seed gives
+  the same map; the defaults: size M, one level, red human, the towns, players and computers
+  random, no teams, normal water and monsters, SoD.
 
 - RMG-QUIRK-21's description fixed (`quirk.rmg.cosmetic` off, E14 T7c3): the humans are the
   colours the setup marks human and the computers the rest of the players and the computers, so
@@ -285,7 +298,8 @@ about one session; the oracle's set staged from the PC where a task runs or comp
 | T7c1 (done) | The `shared/` edge `h3-map → h3-rmg` and the paths (#1335); `h3_map::generated::to_writer`: the header (RMG-WRT-001 to -003, -010; the colours' allowed and main towns, past position 7 refused, decision 33) and the cells (RMG-WRT-005), with the towns and prisons it names; the description's texts and the decoration flag +0xC harvested (decision 34) | the header and cells equal on 25 of 25 (`kept.txt`'s `head=`) |
 | T7c2 (done) | The objects (RMG-WRT-006 to -009): the template table as given (the first prototypes of 71 and 124, then those in use by settings group), the order (decorations first), every body with its identifier (survey §2.5 "The file" 3, §3.3.3's table) | the uncompressed `.h3m` equal on 25 of 25 (`kept.txt`'s `bytes`, `h3m`); RMG-STUB-1 closed |
 | T7c3 (done) | The fixed sides: RMG-QUIRK-16 (`quirk.rmg.witch_hut_mask`: a registry position, the re-hash, the replays), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted) | both sides tested |
-| T7d | A game on a generated map: the bytes read and imported (`h3_map::read`, the import) for the 25, a `GameSetup` on a generated map through the CLI; RMG-QUIRK-23 (the neutral main town, the town lane's answer) | the 25 games set up; the CLI's command; a test of each |
+| T7d1 (done) | A game on each of the 25: the bytes read and imported (`h3_map::read`, the import), the game built; RMG-QUIRK-23 (the neutral main town, decision 35) | the 25 games set up, tested |
+| T7d2 (done) | The CLI's command: a map generated with its provenance printed (ADR-0029 point 7) and its `.h3m` written, a game on it through `h3 adventure run` (decision 35) | the command; a test of it |
 | T7e | The census: RoE and AB oracle cases (the format's layouts against the original's files; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, survey §3.3.3's T7c2 note), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
 | T7f | The closure: the client lane's (the shell's Begin, CLT-STUB-12) and the server lane's (a game offered on a random map) inboxes, README and BACKLOG, increment 7's checkpoint and E14's | E14 done with the user |
 
@@ -360,3 +374,12 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   `ruleset_hash` lines, `h3-server`'s pin, both bot reports' `core`); RMG-QUIRK-21's description
   fixed with `quirk.rmg.cosmetic` off (the town chosen, the humans counted); both sides tested;
   log `## T7c3`.
+- T7d1 (2026-12-03, `cross-lane`, decision 35): a game set up on each of the 25 written maps
+  (gzipped, read and imported as a map file, built with the case's seed): 96 main towns, each
+  with its player's hero on its entrance as its visitor; TWN-SET-001 accepts a neutral main town
+  (RMG-QUIRK-23: `l2-2p-c4-islands`' purple); log `## T7d1`.
+- T7d2 (2026-12-03, `cross-lane`, decision 35): `h3 rmg generate` (`h3-cli/src/rmg/`, the lane's
+  since this task): the packs' core and rmg parts compiled, the Random choices resolved, the map
+  generated and written gzipped, its provenance printed (the settings as the command's options);
+  `s1-2p`'s options give the oracle's template and length, the settings line gives the same map
+  again, `h3 adventure run` plays the file; log `## T7d2`.

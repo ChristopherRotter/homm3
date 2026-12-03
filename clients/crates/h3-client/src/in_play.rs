@@ -16,9 +16,11 @@
 //!   inside the dialog in the client's profile (CLT-Q98); in the original's it closes the dialog
 //!   first, the question over the map, and Cancel is back to the map (`system_options_open`
 //!   after the run, 0x41AC8D), for the comparisons.
-//! - **Save's scenario screen** is the client's notice until M5 T4 (`shell.stub.save`, a box of
-//!   style 1 in the viewing player's colours, `CLT-STUB-17`): its OK (a click, Enter) closes it and
-//!   play goes on.
+//! - **Save's scenario screen** (E27 M5 T4a; [`save`]): the scenario screen's save mode over the
+//!   map, its saves listed as it opens; Save's name confirmed shows the client's notice in place
+//!   of the save until M5 T4b (`shell.stub.save`, a box of style 1 in the viewing player's
+//!   colours, `CLT-STUB-17` narrowed): its OK (a click, Enter) closes it and play goes on. Without
+//!   the screen's making (`InPlay::with_saves`) the notice alone shows.
 //!
 //!   The right press over an item shows its help in a popup of style 4 while the button is held,
 //!   the cursor hidden (E27 M5 T2b2). The press samples (a DEF button's own, a box's
@@ -44,7 +46,7 @@ use h3_view::shell::keys::{self as shell_keys, Command, Context};
 use h3_view::shell::system::{self, SystemLayout};
 
 /// The words of the dialogs in play: the system options' (their questions among them), Save's
-/// notice (`CLT-STUB-17`).
+/// notice (`CLT-STUB-17`, narrowed at M5 T4a to the save's write).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Words {
     pub system: system::Texts,
@@ -71,6 +73,8 @@ pub(crate) struct InPlay<'d> {
     pub settings: system::Settings,
     /// A stub's notice shows (`CLT-STUB-17`): the replay stops under it.
     pub stub: Rc<Cell<bool>>,
+    /// What Save's screen is made from (E27 M5 T4a); none: Save's notice alone.
+    saves: Option<Saves<'d>>,
 }
 
 impl<'d> InPlay<'d> {
@@ -97,7 +101,14 @@ impl<'d> InPlay<'d> {
             file,
             settings,
             stub: Rc::default(),
+            saves: None,
         }
+    }
+
+    /// Save's screen made from `saves` (E27 M5 T4a).
+    pub(crate) fn with_saves(mut self, saves: Saves<'d>) -> Self {
+        self.saves = Some(saves);
+        self
     }
 
     /// The box of text `text` framed in `colour`'s colours.
@@ -207,14 +218,30 @@ impl Dialogs for InPlay<'_> {
         }))
     }
 
-    fn save(
-        &mut self,
-        _game: &Game,
-        colour: u8,
-        _now: u64,
-    ) -> Result<Box<dyn Dialog + '_>, String> {
-        // stub: CLT-STUB-17 (Save's screen in play a notice until M5 T4)
+    fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        // The box's fonts checked at the opening (the overwrite question's, the notice's).
         let open = self.message(&self.words.save, colour)?;
+        if let Some(saves) = self.saves.as_mut() {
+            let screen = saves.open(game);
+            return Ok(Box::new(save::SaveScreen {
+                screen,
+                layout: saves.layout,
+                message: self.layout,
+                batch: self.batch,
+                keys: self.keys,
+                bugs: self.bugs,
+                colour,
+                notice_text: &self.words.save,
+                notice: None,
+                stub: Rc::clone(&self.stub),
+                pointer: [0, 0],
+                sound: &self.system.sound,
+                sounds: Vec::new(),
+                changed: true,
+                closed: None,
+            }));
+        }
+        // stub: CLT-STUB-17 (the save written at M5 T4b)
         self.stub.set(true);
         Ok(Box::new(Notice {
             open,
@@ -589,6 +616,9 @@ impl Dialog for Notice<'_> {
         self.closed.then_some(Closed::Return)
     }
 }
+
+mod save;
+pub(crate) use save::{Listing, Saves};
 
 #[cfg(test)]
 mod tests;

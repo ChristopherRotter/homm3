@@ -4675,3 +4675,43 @@ stopped (`master`'s green Clients run stood for it).
   --record`); tests: `the_primary_skill_objects_the_library_and_the_idol`,
   `what_a_record_s_visits_tell` (the new classes), the `[hover]` `standing`; `check.sh` and the
   scoped verify green.
+
+### M5 T9c2 — the luck, morale and movement objects' boxes (2026-12-03)
+
+On `map-client/e24-m5-t9c2` from T9c1's `master` (1526d50). Design §5.44. The PC's originals,
+the 40 MP3s, the shell's videos and the hand-test notes staged first (the PC's shell left during
+the session); the setup's baseline stopped (`master`'s green Clients run stood for it).
+
+- **Read:** the nine handlers' human paths (`exe.py fn`): the boxes' ADVEVENT records and
+  pictures (`docs/exe/map.toml`'s ten entries, the Temple's again: its seventh day's two
+  pictures); `visit_and_update` past `visit_object` (the lists, the buttons after the box).
+- **Built:** `finds::Find::Bonus` (`BONUSES`, `Find::bonus`), `Find::Fortune`, the Temple's
+  `seventh`; eighteen catalogue keys (`clients/text/keys.toml`, ADVEVENT only);
+  `engine::visits::shown` tells each by its once-mark's gain, visited by `NothingGained`; the
+  timeline's visit end (`found_end`): the hero's slot with memory's points and the step's end's
+  test (a first try drew both lists and the status window: `level-up-right`'s hint changed);
+  the painter's beside visits by `hover::NOT_ENTERED`; a situation's `fortune` word
+  (`VisitSpec::fortune`, `h3mem.WORD_FIELDS`). *Agent decisions (change freely):* eight classes
+  in one variant by a table; the Fountain its own (its value, its two pictures).
+- **Found by the recordings:** the movement objects' points shown at the box's close (the
+  module's "not built" redraws now built); the Buoy and the Mermaids visited from beside (on the
+  original's never-entered list); the Swan Pond's bar stale under its box (MCL-Q92: Part A lacks
+  the step's cost; recorded as the gap, 2 frames, 134 pixels each).
+- **Recorded:** eleven sequences (`find-buoy`, `find-swan-pond`, `find-faerie-ring`,
+  `find-fortune`, `find-fortune-bad`, `find-youth`, `find-mermaids`, `find-oasis`,
+  `find-rally-flag`, `find-watering-hole`, `find-temple-seventh`), every frame exact but the Swan
+  Pond's two. Staging: the Fountain's hero below it (a hero left of an object is anchored on its
+  tile), the boats' heroes boarding with their points written and the lists drawn again
+  (TRAPS); the "Adventure Options" hint's timeout three times, each fine the next run.
+- **Checks:** `drawn` (the engine's binaries built: the scripted games too) all the same but the
+  eleven new (each recorded by `drawn --only <id> --record`); tests:
+  `the_luck_morale_and_movement_objects`, `what_a_record_s_visits_tell` (the new classes),
+  `replays_the_recorded_finds` (with `find-swan-pond` and `find-oasis`: the visit end's slot and
+  buttons), the situations' word check; `check.sh` (all gates, coverage 100 %) and the scoped
+  verify green.
+- **`master` merged** (0f1a302: the town lane's Lighthouse, adventure state hash v32): Judgement
+  Day's pinned hash moved (0x58461e75a900b286, the game the same: 128 commands, day 8). The window
+  game run again stalled on Blue's day 4: T9c1's boxes on its path (two Idols of Fortune, the
+  Mercenary Camp) had no Enter in `judgement-day.window.txt`, so its inputs fell out of step from
+  day 2 (T9c1 had not run it). An Enter after each: 16 views, every frame exact and the headless
+  loop's; the hash in the test and both files' headers (TRAPS: run it after a find's box too).

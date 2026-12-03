@@ -8,8 +8,7 @@ Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-
 
 Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
 
-- **T7d** — a game on a generated map (read, import, `GameSetup`, the CLI; RMG-QUIRK-23). Status: `ready` (T7c3 done 2026-12-03; RMG-QUIRK-23's neutral main town still the town lane's question).
-- **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, the log's `## T7c2`). Status: after T7d.
+- **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, the log's `## T7c2`). Status: `ready` (T7d2 done 2026-12-03; the oracle's set staged from the PC; the RoE Conflux asked first).
 - **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: after T7e.
 
 ## Inbox
@@ -22,6 +21,14 @@ Increment 7 (the file and the game: the writer, a game on a generated map, the c
   the regression file, so it is not T68c's (no rmg path changed). Add it to
   `proptest-regressions/tests/generate.txt` with the fix:
   `cc 6777fe95b7faf992183409fdb2dfe8168b7c6ce3bc2e609ad004f75d3bf47447`.
+  **Reproduced (E14 T7d1's session, 2026-12-03; not fixed, the line not added):** `strict-fixed`,
+  draws 2227204340, seed 2695574290 (the minimal case as quoted, water Random, RoE): template
+  8XM12, 7 players; zone generator 8 (zone 8, treasure, dirt) has a passage end at (38, 94) whose
+  cell is zone 19's, bit 27 clear. `faithful` is clean; from `faithful` no single rmg flag off
+  gives it; from `strict-fixed` turning any one of `partition_units`, `roe_guard_walk`,
+  `walled_sea_unkept`, `zone_memory_model` back on removes it (each changes the map early): a
+  rare geometry in step 6's passage ends, not one flag's fixed side. Next: dump step 6's passage
+  (its P and Q, the cells' zones around them) for that case.
 
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "rmg": hard CT-88, CT-89; soft CT-90, CT-95, CT-97;

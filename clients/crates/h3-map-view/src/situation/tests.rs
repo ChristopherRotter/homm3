@@ -1523,10 +1523,14 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
         "gold = 0",
         "gold = 8000",
         "price = 3",
+        "fortune = 8",
+        "fortune = -9",
     ] {
         assert!(
-            word(visit)
-                .ends_with("an aggression, a chest's gold or a Tree's price its word cannot hold"),
+            word(visit).ends_with(
+                "an aggression, a chest's gold, a Tree's price or a Fountain's luck its word \
+                 cannot hold"
+            ),
             "{visit}"
         );
     }

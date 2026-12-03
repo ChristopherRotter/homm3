@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 mod boat;
 mod hire;
 mod merchants;
+mod reveal;
 mod rows;
 mod sea;
 mod transform;
@@ -420,16 +421,7 @@ impl AdventureState {
             },
             seen_by,
         });
-        let (grid, map) = self.explored_mut(player);
-        let before = grid.count();
-        reveal.reveal(grid, map, entrance);
-        sink.emit(AdventureEvent {
-            kind: AdventureEventKind::TilesRevealed {
-                object_type,
-                count: grid.count() - before,
-            },
-            seen_by: Viewers::NONE.with(player),
-        });
+        self.reveal_around(player, object_type, entrance, reveal, sink);
         Some(seen_by)
     }
 

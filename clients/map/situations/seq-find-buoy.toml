@@ -1,0 +1,21 @@
+# A find told (E24 M5 T9c2; clients/map/sequences.toml `find-buoy`; E24 design §5.44):
+# a Buoy's morale (ADVEVENT 21, the morale's picture), from a boat.
+# A lake east of the land (columns 5 to 14 of the top rows); Red's hero on the shore (4, 4)
+# boards the boat on (5, 4) at the staging (boarding takes the day's points: 1500 written
+# back, the lists drawn again by the town's selection, the hero chosen back), then steps right
+# onto the Buoy (its one tile (6, 4)). Red's town out of the way, so
+# that no visit's scenario test warns of a town lost; Blue's hero far off in the fog.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [5, 0], to = [14, 10] }]
+heroes = [
+    { at = [4, 4], class = 2, walk = [[5, 4]], points = 1500 },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [5, 4], kind = 1 }]
+objects = [{ def = "AVSbuoy0.def", at = [6, 4] }]
+select = { town = [16, 12] }
+reselect = [5, 4]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
