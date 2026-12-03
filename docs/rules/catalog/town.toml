@@ -2811,3 +2811,34 @@ quirks   = ["Q-0005"]
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 and 130; E09 decisions 243, 249, 264 and 265"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-COV-001"
+title    = "The Cover of Darkness's new day"
+context  = "town"
+status   = "verified"
+summary  = "On every new day (never day 1, which starts with no day change), after the towns' day and before the income, every town with a standing building of role cover (TWN-HBL-001: the Necropolis's Cover of Darkness, 17, radius 20), whatever its owner, clears from the explored tiles of every team but its owner's (every team's for a neutral town) the tiles of its level within the radius of its entrance (its anchor for a town visited from no tile), the disc of ADV-FOG-002 (dx^2 + dy^2 <= r^2 + r, 420 for 20); then, once and only after a hide, every player's heroes (by their radius) and owned objects reveal again around themselves for its team as at the start (ADV-OWN-002), a town by its sight radius (the part's 5, the largest radius of a building ever built: a Tower's Lookout Tower 20; a Grail's whole map only at the start and a capture). Each team that has explored fewer tiles than before the hide is told how many it lost (the adventure event TilesHidden, to its players alone, after the day's start and before the income; the town and the tiles are not named). What a viewer saw and no longer sees (heroes, objects, empty boats, towns, map garrisons) goes from its view: the server's reveal names it (AdventureReveal::lost, GameReveal::lost_garrisons; the wire's GameReveal::lost, protocol v98) and the fold drops it, so a lost tile shows as one never explored; what the viewer learned by visits stays. E09 T69b: h3_towns::cover_radius, sight_radius (the part's derived covers sets, unhashed); h3_adventure fog::hide, BitGrid::lost_in, AdventureState::hide_covered; h3_game town::cover::covers from GameState::advance_day. No state field, no hash version: the explored grids were hashed already."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 6.2): new_day 0x4C7FE0 calls cover_of_darkness_hide 0x4C7BA0 at 0x4C8101 and, when it returns true, reveal_owned 0x4C7C50 at 0x4C810C, before the Mystic Pond and the income; new_day runs only when the turn order wraps (never day 1). cover_of_darkness_hide (read whole): every Necropolis with 17 built, no owner test, hide_disk 0x49D3D0 (read whole) at the town's tile with radius 20 and the owner: each tile within sqrt(dx^2 + dy^2) <= 20.5 keeps only the owner's team's explored bits. reveal_owned (read whole): around every owned hero (hero_scouting_radius), town (5, a Tower with the Lookout Tower 20; the Grail's whole map on date (1, 1, 1) only, 0x4C7D44 to 0x4C7DFD), mine and Lighthouse, dwelling, garrison and Shipyard (3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7d-run2.md, batch TWN-7 row TWN-7-7 (the capture harness under Wine, 2026-12-01, E09 T64): Blue's Cover of Darkness standing at the start: nothing hidden on day 1; on day 2 the disc around its entrance hidden from Red, kept around Red's and its ally Tan's objects (TD-34, TD-35)"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12: the Cover hides on day 1 too and reveals only the hidden player's own objects again (TD-34, TD-35; not followed, E09 decision 242)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 129; E09 decisions 242, 245 (7), 247 and 266; ADR-0016 points 5 and 6"
+  confidence = "high"

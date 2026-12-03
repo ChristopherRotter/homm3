@@ -336,7 +336,13 @@ pub mod wire;
 /// v97 (E09 T68b, the town lane's, `cross-lane`; E09's increment 7's design note §126, §133): the
 /// Mystic Pond's week, `wire::game::TownBuildings::pond` (the resource and the amount drawn on a
 /// week's first day, TWN-PND-001), folded from `TownChanged` as the rest of the buildings.
-pub const PROTOCOL_VERSION: u32 = 97;
+/// v98 (E09 T69b, the town lane's, `cross-lane`; E09's increment 7's design note §129, §133): the
+/// Cover of Darkness, `AdventureEvent::TilesHidden` (how many tiles a team lost, to its players
+/// alone, TWN-COV-001; folded as nothing: the tiles come with the reveal) and
+/// `GameReveal::lost` (`wire::game::LostView`: the heroes, objects, empty boats, towns and map
+/// garrisons a viewer saw and no longer sees, which the fold drops: a lost tile as one never
+/// explored).
+pub const PROTOCOL_VERSION: u32 = 98;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

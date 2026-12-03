@@ -82,7 +82,11 @@ impl GameState {
     ///    cleared, TWN-BLD-004; the original's `new_day` towns' loop 0x4C8067, before its
     ///    income; since E09 T18b2a the views of the towns built in the day before told to their
     ///    viewers, `town::start_day`; since E09 T26b on a week's first day every view that the
-    ///    week, the month or the day changed, TWN-VEW-004), then every player's income
+    ///    week, the month or the day changed, TWN-VEW-004), then since E09 T69b every standing
+    ///    Cover of Darkness's hide and, after one, every player's re-reveal around its heroes and
+    ///    owned objects, each team told the tiles it lost (TWN-COV-001: `town::cover::covers`,
+    ///    `h3_adventure::AdventureState::hide_covered`; the original's `new_day` 0x4C8101; never
+    ///    on day 1, which starts with no day change), then every player's income
     ///    ([`Self::pay_income`]);
     /// 5. every hero's spell points ([`Self::regain_mana`]; since E09 T49a1 with the towns'
     ///    night: a town with a guild ever built raises its visitor's and its garrison hero's to
@@ -91,7 +95,7 @@ impl GameState {
     ///    ADV-FOG-003).
     // rule: GAM-TRN-002, GAM-CAL-001, GAM-CAL-002, GAM-CAL-003, TWN-BLD-004, TWN-GRO-002
     // rule: TWN-GRO-003, TWN-GRO-004, TWN-GRO-006, TWN-GRO-007, TWN-VEW-004, TWN-TAV-002
-    // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002, TWN-PND-001
+    // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002, TWN-PND-001, TWN-COV-001
     pub(super) fn advance_day<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
         let (core, part) = (rules.core(), rules.adventure());
         self.day = self.day.saturating_add(1);
@@ -163,6 +167,16 @@ impl GameState {
         // E09 T37a: every player's returning marks (TWN-TAV-005, decision 126).
         town::tavern::clear_marks(self, None);
         town::start_day(self, rules, week, sink);
+        // E09 T69b: the Covers of Darkness hide, then every player's objects re-reveal
+        // (TWN-COV-001), before the income.
+        if let Some((covers, reveals)) = town::cover::covers(&self.towns, rules) {
+            self.adventure.hide_covered(
+                (core, part),
+                &self.heroes,
+                (&covers, &reveals),
+                &mut AdventureSink(sink),
+            );
+        }
         self.pay_income(rules, week_start, sink);
         self.regain_mana(rules);
         self.adventure.start_day(core, part, &self.heroes);

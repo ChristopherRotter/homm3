@@ -890,6 +890,20 @@ fn reveal() -> game::GameReveal {
         heroes: view.heroes[..1].to_vec(),
         towns: view.towns[..1].to_vec(),
         garrisons: view.garrisons[..1].to_vec(),
+        // E09 T69b (v98).
+        lost: game::LostView {
+            heroes: vec![3],
+            objects: vec![game::ObjectRef {
+                object_type: 5,
+                anchor: at,
+            }],
+            boats: vec![at],
+            towns: vec![2],
+            garrisons: vec![game::ObjectRef {
+                object_type: 7,
+                anchor: at,
+            }],
+        },
     }
 }
 
@@ -1177,12 +1191,13 @@ fn the_json_is_serdes_default_enum_form() {
     nothing.heroes.clear();
     nothing.towns.clear();
     nothing.garrisons.clear();
+    nothing.lost = game::LostView::default();
     assert_eq!(
         server(&ServerMessage::GameReveal {
             n: 10,
             reveal: nothing
         }),
-        r#"{"GameReveal":{"n":10,"reveal":{"adventure":{"viewer":1,"palette":[{"explored":true,"view":{"Hidden":{}}}],"areas":[{"corner":{"x":2,"y":1,"level":0},"width":2,"tiles":[1,0]}],"heroes":[],"objects":[],"boats":[],"towns":[]},"heroes":[],"towns":[],"garrisons":[]}}}"#
+        r#"{"GameReveal":{"n":10,"reveal":{"adventure":{"viewer":1,"palette":[{"explored":true,"view":{"Hidden":{}}}],"areas":[{"corner":{"x":2,"y":1,"level":0},"width":2,"tiles":[1,0]}],"heroes":[],"objects":[],"boats":[],"towns":[]},"heroes":[],"towns":[],"garrisons":[],"lost":{"heroes":[],"objects":[],"boats":[],"towns":[],"garrisons":[]}}}}"#
     );
     // E16 M5 T16 (v58): a clock's times are plain numbers (32 bits: far below 2^53).
     assert_eq!(

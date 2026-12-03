@@ -367,6 +367,7 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     AdventureEventKind::HeroStepped { from, to, .. } => (from, to),
                     AdventureEventKind::ObjectRemoved { .. }
                     | AdventureEventKind::TilesRevealed { .. }
+                    | AdventureEventKind::TilesHidden { .. }
                     | AdventureEventKind::KeyGained { .. }
                     | AdventureEventKind::HeroRemoved { .. }
                     | AdventureEventKind::GarrisonEntered { .. }

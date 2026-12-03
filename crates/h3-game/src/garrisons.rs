@@ -79,6 +79,39 @@ pub(crate) fn revealed(
         .collect()
 }
 
+/// The map garrisons a tile of which `viewer` had explored through `since` and has none now (E09
+/// T69b, TWN-COV-001: a Cover of Darkness's hide), by type and anchor, in object order: their
+/// views go from the viewer's ([`revealed`]'s counterpart). A grid of another map's size counts as
+/// none explored.
+// rule: ADV-GAR-006, TWN-COV-001
+pub(crate) fn lost_garrisons(
+    state: &GameState,
+    viewer: PlayerId,
+    since: &BitGrid,
+) -> Vec<(ObjectTypeId, Pos)> {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    let Some(now) = adventure.explored(viewer) else {
+        return Vec::new();
+    };
+    if (now.width(), now.height(), now.levels()) != (since.width(), since.height(), since.levels())
+        || now == since
+    {
+        return Vec::new();
+    }
+    garrisons(state)
+        .filter_map(|index| {
+            let object = &map.objects()[index];
+            let saw = object.tiles(map).any(|pos| since.get(pos));
+            let sees = object.tiles(map).any(|pos| now.get(pos));
+            (saw && !sees)
+                .then_some(object.object_type)
+                .flatten()
+                .map(|object_type| (object_type, object.anchor))
+        })
+        .collect()
+}
+
 /// The object indices of the map's garrisons, in object order: the ownable objects holding a
 /// garrison (`h3_adventure::Holds::Garrison`, whose removable flag is answered). The map's own
 /// objects only: none is added in play.

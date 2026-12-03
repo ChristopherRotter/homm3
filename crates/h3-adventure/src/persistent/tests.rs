@@ -430,3 +430,27 @@ proptest! {
         prop_assert_ne!(fork.len() + 1, 0);
     }
 }
+
+#[test]
+fn the_tiles_lost_count_what_the_later_grid_cleared() {
+    // covers: TWN-COV-001
+    let mut before: BitGrid = BitGrid::new(70, 40, 2);
+    before.set_run(p(0, 3, 0), 70, true);
+    before.set(p(5, 39, 1), true);
+    // A fork shares everything: nothing lost.
+    let mut now = before.clone();
+    assert_eq!(before.lost_in(&now), 0);
+    // Cleared tiles count, set ones do not; an untouched leaf is shared and skipped.
+    now.set_run(p(30, 3, 0), 10, false);
+    now.set(p(5, 39, 1), false);
+    now.set(p(1, 1, 0), true);
+    assert_eq!(before.lost_in(&now), 11);
+    assert_eq!(now.lost_in(&before), 1);
+    // A whole leaf emptied (stored as none).
+    let mut empty = before.clone();
+    empty.set(p(5, 39, 1), false);
+    assert_eq!(before.lost_in(&empty), 1);
+    // A grid of other dimensions: every tile of the earlier one.
+    let other: BitGrid = BitGrid::new(70, 40, 1);
+    assert_eq!(before.lost_in(&other), 71);
+}

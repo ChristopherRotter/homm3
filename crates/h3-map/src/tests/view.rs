@@ -1415,6 +1415,8 @@ fn check_told(
     let mut bought = before.adventure.bought.clone();
     let mut keys = before.adventure.keys;
     let mut revealed = 0;
+    // E09 T69b (TWN-COV-001): the tiles a Cover's hide took from the viewer's team.
+    let mut hidden = 0;
     // E08 T19a: whether the viewer is in a battle, by its start and end.
     let mut fighting = before.battle.is_some();
     // E08 T19a2a: the viewer's heroes whose details it is told changed.
@@ -2465,6 +2467,14 @@ fn check_told(
                 revealed += count;
             }
             GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::TilesHidden { count },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, Viewers::NONE.with(viewer));
+                prop_assert!(count > 0, "{:?}", event);
+                hidden += count;
+            }
+            GameEvent::Adventure(AdventureEvent {
                 kind: AdventureEventKind::KeyGained { key },
                 seen_by,
             }) => {
@@ -2643,7 +2653,12 @@ fn check_told(
     prop_assert_eq!(now, acting);
     prop_assert_eq!(&after.turn_group, &group);
     for &(id, pos) in &heroes {
-        prop_assert_eq!(after.adventure.hero(id).map(|h| h.pos), Some(pos));
+        let now = after.adventure.hero(id).map(|h| h.pos);
+        // E09 T69b: a hero on a tile a Cover's hide took from the viewer leaves its view.
+        if now.is_none() && hidden > 0 && !sees(after, pos) {
+            continue;
+        }
+        prop_assert_eq!(now, Some(pos));
     }
     // A hero shows without a step only where the viewer's sight grew: by its own command, or by
     // a new day's reveal (E08 T40, below; T58b: a hero standing in the radius a Scouting grown
@@ -2677,8 +2692,9 @@ fn check_told(
     // hero that sailed out of it, landed where the viewer does not see the boat's tile and walked
     // back into it).
     for boat in &boats {
+        let lost = hidden > 0 && !sees(after, boat.tile);
         prop_assert!(
-            after.adventure.boats.contains(boat),
+            after.adventure.boats.contains(boat) || lost,
             "{:?} left untold",
             boat
         );
@@ -2706,7 +2722,16 @@ fn check_told(
     prop_assert_eq!(&after.adventure.bought, &bought);
     prop_assert_eq!(after.adventure.keys, keys);
     let ones = |planes: &[u64]| planes.iter().map(|w| w.count_ones()).sum::<u32>();
-    prop_assert!(ones(&after.adventure.explored) >= ones(&before.adventure.explored) + revealed);
+    prop_assert!(
+        ones(&after.adventure.explored) + hidden >= ones(&before.adventure.explored) + revealed
+    );
+    // E09 T69b (TWN-COV-001): the tiles the viewer's team had explored and has not now are the
+    // ones it was told it lost, no more, no fewer.
+    let lost_tiles: u32 = (before.adventure.explored.iter())
+        .zip(&after.adventure.explored)
+        .map(|(was, is)| (was & !is).count_ones())
+        .sum();
+    prop_assert_eq!(lost_tiles, hidden);
     // E09 T9b2a: the towns it sees (TWN-VEW-001; design note §12, §17). A view stays (an explored
     // tile stays explored); since E09 T18b2a (SRV-Q26) a town it is told of shows the told view,
     // and every other town's view is as it was: its owner's capture, its Capitol's limit, its
@@ -2718,6 +2743,10 @@ fn check_told(
     let visions = |t: &TownView| t.garrison.level == OWNER_LEVEL && t.garrison.army.is_none();
     for was in &before.towns {
         let now = after.towns.iter().find(|t| t.town == was.town);
+        // E09 T69b: a town a Cover's hide took from the viewer leaves its view.
+        if now.is_none() && hidden > 0 {
+            continue;
+        }
         prop_assert!(now.is_some(), "{:?} left the view", was);
         let now = now.unwrap();
         if let Some(told) = views.iter().find(|t| t.town == was.town) {
@@ -2757,9 +2786,14 @@ fn check_told(
     }
     for told in &views {
         let now = after.towns.iter().find(|t| t.town == told.town);
+        // E09 T69b: a town told by the day's start and then taken from the viewer by a Cover's
+        // hide, later in the same command, leaves its view.
+        if now.is_none() && hidden > 0 {
+            continue;
+        }
         prop_assert_eq!(now, Some(told), "{:?} told but not seen so", told.town);
     }
-    let grew = ones(&after.adventure.explored) > ones(&before.adventure.explored);
+    let grew = ones(&after.adventure.explored) > ones(&before.adventure.explored) || hidden > 0;
     for now in &after.towns {
         let new = before.towns.iter().all(|t| t.town != now.town);
         prop_assert!(grew || !new, "{:?} shows untold", now);
@@ -2772,6 +2806,10 @@ fn check_told(
         |g: &MapGarrisonView| g.garrison.level == OWNER_LEVEL && g.garrison.army.is_none();
     for was in &before.garrisons {
         let now = after.garrisons.iter().find(|g| place(g) == place(was));
+        // E09 T69b: a map garrison a Cover's hide took from the viewer leaves its view.
+        if now.is_none() && hidden > 0 {
+            continue;
+        }
         prop_assert!(now.is_some(), "{:?} left the view", was);
         let now = now.unwrap();
         if let Some(told) = garrison_views.iter().find(|g| place(g) == place(was)) {
@@ -2785,6 +2823,9 @@ fn check_told(
     }
     for told in &garrison_views {
         let now = after.garrisons.iter().find(|g| place(g) == place(told));
+        if now.is_none() && hidden > 0 {
+            continue;
+        }
         prop_assert_eq!(now, Some(told), "{:?} told but not seen so", place(told));
     }
     for now in &after.garrisons {
@@ -2813,7 +2854,9 @@ fn check_told(
                 || after.adventure.objects.contains(object),
                 |now| after.adventure.objects.contains(now)
             ) || removed.contains(&named(object))
-                || flagged.contains(&named(object)),
+                || flagged.contains(&named(object))
+                // E09 T69b: an object a Cover's hide took from the viewer leaves its view.
+                || (hidden > 0 && !after.adventure.objects.iter().any(|o| named(o) == named(object))),
             "{:?} left untold",
             object
         );
@@ -2868,7 +2911,8 @@ fn check_told(
         .zip(freed)
         .zip(covered)
     {
-        prop_assert!(depth(was) <= depth(is));
+        // E09 T69b: a tile a Cover's hide took shows less.
+        prop_assert!(depth(was) <= depth(is) || hidden > 0);
         match (was, is) {
             (TileView::Seen(was), TileView::Seen(is)) if covered => {
                 prop_assert_eq!(
@@ -2911,8 +2955,8 @@ fn check_told(
         );
     } else if !own {
         // A new day's reveal (E08 T40), or (E09 T9b2a) a capture's in another's command: the
-        // explored tiles only grow, the fringe follows them.
-        prop_assert!(grown);
+        // explored tiles only grow, the fringe follows them; (E09 T69b) but for a Cover's hide.
+        prop_assert!(grown || hidden > 0);
     }
     Ok(())
 }

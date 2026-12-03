@@ -168,6 +168,31 @@ impl<const WORDS: usize> BitGrid<WORDS> {
             .sum()
     }
 
+    /// How many tiles are set in `self` and clear in `now` (E09 T69b, TWN-COV-001: the tiles a
+    /// team lost at a Cover's hide, `self` its grid before). A leaf the two share (a fork's, or
+    /// one the hide did not reach) counts nothing without being read; a grid of other dimensions
+    /// counts every tile of `self`.
+    pub(crate) fn lost_in(&self, now: &Self) -> u32 {
+        if (self.width, self.height, self.levels) != (now.width, now.height, now.levels) {
+            return self.count();
+        }
+        if Arc::ptr_eq(&self.table, &now.table) {
+            return 0;
+        }
+        self.table
+            .iter()
+            .zip(now.table.iter())
+            .map(|(before, after)| match (before, after) {
+                (None, _) => 0,
+                (Some(b), Some(a)) if Arc::ptr_eq(b, a) => 0,
+                (Some(b), a) => {
+                    let a = a.as_deref().copied().unwrap_or([0; WORDS]);
+                    b.iter().zip(a).map(|(&b, a)| (b & !a).count_ones()).sum()
+                }
+            })
+            .sum()
+    }
+
     /// Writes the row `y` of level `level` into `out`, the tile of column `x` as bit `x % 64` of
     /// word `x / 64` (the observation's planes, E08 T8b1): one masked word per leaf the row
     /// crosses, whatever the leaf size. The row must be on the grid and `out` hold at least

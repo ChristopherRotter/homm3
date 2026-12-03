@@ -390,6 +390,10 @@ pub enum AdventureEvent {
         object_type: u16,
         count: u32,
     },
+    /// E09 T69b (v98).
+    TilesHidden {
+        count: u32,
+    },
     KeyGained {
         key: u8,
     },

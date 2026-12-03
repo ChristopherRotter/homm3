@@ -165,6 +165,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type: ty(object_type),
             count,
         },
+        A::TilesHidden { count } => K::TilesHidden { count },
         A::KeyGained { key } => K::KeyGained { key },
         A::HeroRemoved { hero, pos } => K::HeroRemoved {
             hero: id(hero),
@@ -1967,6 +1968,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             count: 21,
         },
+        // E09 T69b (v98).
+        K::TilesHidden { count: 420 },
         K::KeyGained { key: 4 },
         K::HeroRemoved { hero, pos: at },
         // E09 T28a (v64). E09 T31: named to both, then to player 0 alone (player 1 is told a

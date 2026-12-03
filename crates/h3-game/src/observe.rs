@@ -24,7 +24,7 @@ use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
 use crate::end::{Defeat, GameResult};
-use crate::garrisons::{MapGarrisonView, garrison_views, revealed};
+use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
 use crate::{GameRuleset, GameState, MonthKind, WeekKind};
@@ -639,6 +639,10 @@ pub struct GameReveal {
     /// The viewer's views of the map garrisons a tile of which it explored since, in object
     /// order, as [`GameObservation::garrisons`] holds them (ADV-GAR-006, E08 T114b).
     pub garrisons: Vec<MapGarrisonView>,
+    /// The map garrisons a tile of which the viewer had explored and has none now, by type and
+    /// anchor, in object order (E09 T69b, TWN-COV-001: a Cover of Darkness's hide): its views of
+    /// them go, as [`AdventureReveal::lost`]'s parts.
+    pub lost_garrisons: Vec<(ObjectTypeId, Pos)>,
 }
 
 /// What `viewer` sees now that it did not see through `since`, an earlier explored grid of its
@@ -664,6 +668,7 @@ pub fn reveal(
         heroes: hero_infos(state, (player, None), &adventure.heroes, &[]),
         towns: views_of(state, rules, player, &adventure.towns),
         garrisons: revealed(state, rules, player, since),
+        lost_garrisons: lost_garrisons(state, player, since),
         adventure,
     }
 }

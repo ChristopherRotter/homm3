@@ -20,7 +20,7 @@ use crate::setup::Pos;
 use crate::state::AdventureState;
 use crate::testing::{PEASANT, PIKEMAN, hero_at, movement_rules, stream, world};
 
-use super::{AdventureReveal, RevealedTile};
+use super::{AdventureReveal, LostSight, RevealedTile};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -83,12 +83,27 @@ fn expected(
         objects: new(&now.objects, &old.objects),
         boats: new(&now.boats, &old.boats),
         towns: Vec::new(),
+        // E09 T69b: what `since` showed and the grid now does not, by key.
+        lost: LostSight {
+            heroes: gone(&old.heroes, &now.heroes, |h| h.id),
+            objects: gone(&old.objects, &now.objects, |o| (o.object_type, o.anchor)),
+            boats: gone(&old.boats, &now.boats, |b| b.tile),
+            towns: Vec::new(),
+        },
     }
 }
 
 /// The entries of `list` that `old` does not hold.
 fn new<T: Clone + PartialEq>(list: &[T], old: &[T]) -> Vec<T> {
     list.iter().filter(|x| !old.contains(x)).cloned().collect()
+}
+
+/// The keys of the entries of `old` whose key `now` does not hold, in `old`'s order.
+fn gone<T, K: PartialEq>(old: &[T], now: &[T], key: impl Fn(&T) -> K) -> Vec<K> {
+    old.iter()
+        .map(&key)
+        .filter(|k| !now.iter().any(|x| key(x) == *k))
+        .collect()
 }
 
 /// 16 × 16 tiles of grass with `marks` (column, row, character of [`crate::testing::world`]).
@@ -184,6 +199,38 @@ fn a_step_reveals_what_its_new_tiles_show() {
     }
 }
 
+// covers: TWN-COV-001, ADV-FOG-004, ADV-FOG-005, ADV-FOG-006, ADV-FOG-008
+#[test]
+fn a_hide_tells_what_the_viewer_saw_and_no_longer_sees() {
+    for faithful in [false, true] {
+        let rules = movement_rules(faithful);
+        let mut state = state(&rules);
+        let start = state.explored(RED).unwrap().clone();
+        step(&rules, &mut state);
+        let since = state.explored(RED).unwrap().clone();
+        // The tiles the step explored hidden again, as a Cover's hide would (E09 T69b).
+        *state.explored_mut(RED).0 = start;
+        let reveal = state.reveal(&rules.0, &rules.1, RED, &since);
+        assert_eq!(reveal, expected(&rules, &state, RED, &since), "{faithful}");
+        assert!(reveal.heroes.is_empty() && reveal.objects.is_empty() && reveal.boats.is_empty());
+        // Blue's hero 2 explored, hero 3 on the fringe under the quirk only; the pile explored,
+        // the monster on the fringe in either profile; the boat on the fringe under the quirk.
+        let ids: Vec<u16> = reveal.lost.heroes.iter().map(|h| h.raw()).collect();
+        assert_eq!(ids, if faithful { vec![2, 3] } else { vec![2] });
+        let anchors: Vec<Pos> = reveal.lost.objects.iter().map(|&(_, at)| at).collect();
+        assert_eq!(anchors, [p(9, 3), p(10, 4)]);
+        let boats = if faithful { vec![p(9, 6)] } else { vec![] };
+        assert_eq!(reveal.lost.boats, boats);
+        assert!(reveal.lost.towns.is_empty());
+        // A lost tile is told hidden.
+        let lost = reveal.tiles.iter().find(|t| t.pos == p(9, 2)).unwrap();
+        assert!(!lost.explored && lost.view == TileView::Hidden);
+        // Seen again through the grid it lost: nothing more lost.
+        let back = state.explored(RED).unwrap().clone();
+        assert!(state.reveal(&rules.0, &rules.1, RED, &back).lost.is_empty());
+    }
+}
+
 // covers: ADV-FOG-004, ADV-FOG-005, ADV-FOG-006, ADV-FOG-008
 #[test]
 fn since_nothing_a_reveal_is_all_the_viewer_sees_but_its_own_heroes() {
@@ -229,6 +276,7 @@ fn the_same_grid_reveals_nothing() {
             objects: vec![],
             boats: vec![],
             towns: vec![],
+            lost: LostSight::default(),
         }
     );
 }
