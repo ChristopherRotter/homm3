@@ -68,6 +68,9 @@ pub struct Constants {
     /// The object generators and their methods' constants (`rmg_object_generators_create`
     /// 0x538B10; E14 T5c).
     pub generators: h3_formats::exe::RmgGeneratorData,
+    /// The writer's texts, a generated map's name and description's (`rmg_write_header`
+    /// 0x549CB0; E14 T7c1).
+    pub texts: h3_formats::exe::RmgTextData,
 }
 
 /// A picture's `.msk` as `msk_load` 0x514610 keeps it for a template: the width and height in
@@ -188,7 +191,7 @@ pub struct Tables {
     pub masks: BTreeMap<String, Msk>,
 }
 
-/// The object settings' lines: three mark strings by class, the class groups that are not their
+/// The object settings' lines: four mark strings by class, the class groups that are not their
 /// own class as pairs in class order.
 fn settings_lines(c: &Constants) -> String {
     let marks = |flag: fn(&h3_formats::exe::ObjectSettingsData) -> bool| -> String {
@@ -210,15 +213,18 @@ fn settings_lines(c: &Constants) -> String {
          class from 0:
 # +0x0 (visited from a neighbouring tile, not entered), +0x1 (entered from \
          above), +0x2
-# (removable); the classes whose +0x8, the class their templates are filed \
-         among
-# (rmg_objects_read 0x536200), is not their own, as class and group.
+# (removable), +0xC (a decoration: the writer writes its objects first, \
+         E14 T7c1); the classes
+# whose +0x8, the class their templates are filed among (rmg_objects_read \
+         0x536200), is not
+# their own, as class and group.
 \
          object_not_entered = \"{}\"\nobject_from_above = \"{}\"\nobject_removable = \"{}\"\n\
-         object_class_groups = [{groups}]\n",
+         object_decoration = \"{}\"\nobject_class_groups = [{groups}]\n",
         marks(|o| o.not_entered),
         marks(|o| o.from_above),
         marks(|o| o.removable),
+        marks(|o| o.decoration),
     )
 }
 
@@ -298,6 +304,33 @@ fn object_generator_lines(c: &Constants) -> String {
     out
 }
 
+/// The writer's texts' lines (E14 T7c1), each a TOML basic string (the texts are printable ASCII,
+/// [`h3_formats::exe::PeImage::c_string`]).
+fn text_lines(t: &h3_formats::exe::RmgTextData) -> String {
+    let list =
+        |v: &[String]| -> String { v.iter().map(|t| quote(t)).collect::<Vec<_>>().join(", ") };
+    format!(
+        "# The writer's texts (rmg_write_header 0x549CB0; E14 T7c1): the map's name (0x682900);\n\
+         # the description's c_sprintf format (0x68286C) and the suffixes its version appends \
+         (0x68282C,\n# 0x68283C, 0x682854); per colour the text before its name (0x66032C), \
+         after a human colour's\n# (0x682820) and before its town choice's (0x68280C); the \
+         colours' (rmg_colour_names 0x68270C),\n# town types' (rmg_town_names 0x68272C) and \
+         water settings' names (rmg_water_names 0x682700).\nmap_name = {}\n\
+         description = {}\ndescription_versions = [{}]\ndescription_separator = {}\n\
+         description_human = {}\ndescription_town_choice = {}\ncolour_names = [{}]\n\
+         town_names = [{}]\nwater_names = [{}]\n",
+        quote(&t.name),
+        quote(&t.description),
+        list(&t.versions),
+        quote(&t.separator),
+        quote(&t.human),
+        quote(&t.town_choice),
+        list(&t.colours),
+        list(&t.towns),
+        list(&t.waters),
+    )
+}
+
 /// SoD's pack's `[generator]`: the constants as mark strings by hero id and pairs in order.
 fn generator_section(c: &Constants) -> String {
     let marks = |k: usize| -> String {
@@ -331,7 +364,7 @@ fn generator_section(c: &Constants) -> String {
          (rmg_town_native_terrain 0x6408C8; E14 T3c).\n[generator]\nheroes_roe = \"{}\"\n\
          heroes_expansions = \"{}\"\nheroes_campaign = \"{}\"\nmap_limits = [{}]\n\
          zone_limits = [{}]\nlayout_cos = [{}]\nlayout_sin = [{}]\nterrain_towns = [{}]\n\
-         native_terrains = [{}]\n{}{}{}{}",
+         native_terrains = [{}]\n{}{}{}{}{}",
         marks(0),
         marks(1),
         marks(2),
@@ -345,6 +378,7 @@ fn generator_section(c: &Constants) -> String {
         settings_lines(c),
         guard_lines(c),
         object_generator_lines(c),
+        text_lines(&c.texts),
     )
 }
 

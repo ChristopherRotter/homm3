@@ -924,7 +924,7 @@ profile, quirks, resources, terrains, factions, obstacles, all creature fields i
 and upgrades, the battle parameters and the hero content (spells with their battle magic) with
 the artifacts and the hero parameters; replays record it.
 
-## The map generator's tables (`rmg.toml`, E14 T2b, T2c, T4b, T4d2)
+## The map generator's tables (`rmg.toml`, E14 T2b, T2c, T4b, T4d2, T7c1)
 
 The rmg part (ADR-0029 point 5; `crates/h3-rmg`, parsed by `crates/h3-pack-rmg`) holds the original
 generator's three tables as the game reads them: the values as `c_atoi` reads them, a mark's
@@ -1003,7 +1003,8 @@ picture_sets = [                 # the terrain painter's sets (0x642BD8; E14 T3e
 rock_pictures = [[0, 0, 0, 8], …] # rock's (0x6424A8) as runs [shape, a, b, count]
 object_not_entered = "0001…"     # the object settings by class 0 to 231 (object_settings_init
 object_from_above = "0001…"      # 0x41B500; E14 T4b), one mark per class: +0x0 (not entered),
-object_removable = "0000…"       # +0x1 (entered from above), +0x2 (removable); the classes whose
+object_removable = "0000…"       # +0x1 (entered from above), +0x2 (removable), +0xC (a
+object_decoration = "0000…"      # decoration, written first; E14 T7c1); the classes whose
 object_class_groups = [[165, 114], …] # +0x8 (their templates' class, rmg_objects_read) is not
                                  # their own: class and group, in order (a class twice: the last)
 guard_threshold_low = [50000, 2500, …] # a connection's guard value tables by monster strength 0
@@ -1029,6 +1030,15 @@ reward_creatures = [118, 145]    # RoE's and the expansions' creature ids walked
 dwelling_subtypes = [58, 80]     # dwelling subtypes (0x539786), heroes a prison draws among
 prison_heroes = [128, 145]       # (rmg_hero_draw 0x54B112)
 dwelling_creatures = [106, 96, …] # the creature of each class 17 dwelling by subtype (0x63D570)
+map_name = "…"                   # the writer's texts (rmg_write_header 0x549CB0; E14 T7c1,
+description = "…%s…%i…"          # decision 34): the map's name; the description's c_sprintf
+description_versions = ["…", "…", "…"] # format (`%s`, `%i`, `%%` only: the template's name,
+description_separator = "…"      # the seed, the width, the levels, the players, the computers,
+description_human = "…"          # the water's name, the strength) and its suffix by format;
+description_town_choice = "…"    # per colour the separator, the human clause and the town
+colour_names = ["…", …]          # choice's; eight colours' names, nine town types', three
+town_names = ["…", …]            # water settings' (RMG-WRT-001, -010)
+water_names = ["…", "…", "…"]
 ```
 
 The `.msk` is the one `msk_load` 0x514610 finds: the picture's name from its last `.` replaced
@@ -1045,7 +1055,9 @@ types from -1 to 8 and a terrain from 0 to 8 per town type, or without nine pict
 shares up to 100, each set and rock's of at most 127 pictures of shapes up to 28, or without 232
 object settings whose class groups are below 232, or whose object generators' counts pass what
 they walk (the creatures past 145, the dwelling subtypes past `dwelling_creatures`, the prisons'
-heroes past the hero marks) or name a dwelling's creature outside 0 to 144 (a flag or variant
+heroes past the hero marks) or name a dwelling's creature outside 0 to 144, or whose writer's
+texts name other than eight colours, nine town types and three water settings or whose
+description's conversions are not `%s`, five `%i`, `%s`, `%i` (E14 T7c1) (a flag or variant
 other than 0 and 1, an object generator with a subtype where its kind loops or without one where
 it does not, or with another kind's fields, runs past
 127 pictures, object settings' mark strings of another length than 232 or a class group's class

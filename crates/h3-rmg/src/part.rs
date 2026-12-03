@@ -28,7 +28,7 @@ use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::RMG_RULESET_HASH_VERSION;
 use crate::guards::GUARD_CREATURES;
-use crate::settings::{MapFormat, TOWN_TYPES};
+use crate::settings::{COLOURS, MapFormat, TOWN_TYPES};
 
 /// A zone's kind: the last of `rmg.txt`'s columns 4 to 7 set, a treasure zone when none is
 /// (RMG-TPL-002; the original's type 0 to 3, [`ZoneKind::value`]).
@@ -431,11 +431,71 @@ pub struct ObjectSettings {
     pub from_above: bool,
     /// +0x2: removable.
     pub removable: bool,
+    /// +0xC: a decoration (`object_classes_decoration` 0x63A854: classes 114 to 161 and 165 to
+    /// 211): the writer writes the objects whose template's own class has it first (RMG-WRT-007;
+    /// E14 T7c1).
+    pub decoration: bool,
     /// +0x8: the class whose prototypes the generator files this class's templates among
     /// (`rmg_objects_read` 0x536200): its own unless the executable's pairs give another (AB's
     /// and SoD's decorations 165 to 205 as RoE's 114 to 161, 219 as 33, 220 as 53, 221 as 99,
     /// 223 as 21, 230 as 46).
     pub class_group: u8,
+}
+
+/// The texts the generator's writer puts into a generated map's name and description
+/// (`rmg_write_header` 0x549CB0; RMG-WRT-001, RMG-WRT-010; E14 T7c1): read from SoD's executable
+/// with their addresses (`packs/sod/rmg.toml`'s `[generator]`; the user, 2026-12-03, E14 decision
+/// 34), none in the code.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WriterTexts {
+    /// The map's name (0x682900).
+    pub map_name: String,
+    /// The description's `c_sprintf` format (0x68286C), its conversions [`DESCRIPTION_CONVERSIONS`]
+    /// in this order: the template's name, the seed, the width, the levels, the players (humans
+    /// and computers), the computers, the water's name, the monster strength.
+    pub description: String,
+    /// The suffix appended after it for the format, RoE's, AB's, SoD's (0x68282C, 0x68283C,
+    /// 0x682854).
+    pub versions: [String; 3],
+    /// Before a colour's name (0x66032C).
+    pub separator: String,
+    /// After a human colour's name (0x682820).
+    pub human: String,
+    /// Between a colour's name and its town choice's (0x68280C).
+    pub town_choice: String,
+    /// The colours' names, red first (`rmg_colour_names` 0x68270C), [`COLOURS`] of them.
+    pub colours: Vec<String>,
+    /// The town types' names, Castle's first (`rmg_town_names` 0x68272C), [`TOWN_TYPES`] of them.
+    pub towns: Vec<String>,
+    /// The water settings' names, none, normal and islands (`rmg_water_names` 0x682700).
+    pub waters: Vec<String>,
+}
+
+/// The conversions of [`WriterTexts::description`], in order: `s` a text, `i` a number.
+pub const DESCRIPTION_CONVERSIONS: [u8; 8] = *b"siiiiisi";
+
+impl WriterTexts {
+    /// Whether the texts fit the writer: a name per colour, town type and water setting, and a
+    /// description whose conversions are [`DESCRIPTION_CONVERSIONS`] (`%` followed by `s` or
+    /// `i`, `%%` a percent sign, no other).
+    #[must_use]
+    pub fn fit(&self) -> bool {
+        let mut conversions = Vec::new();
+        let mut bytes = self.description.bytes();
+        while let Some(b) = bytes.next() {
+            if b == b'%' {
+                match bytes.next() {
+                    Some(b'%') => {}
+                    Some(c @ (b's' | b'i')) => conversions.push(c),
+                    _ => return false,
+                }
+            }
+        }
+        conversions == DESCRIPTION_CONVERSIONS
+            && self.colours.len() == COLOURS
+            && self.towns.len() == usize::from(TOWN_TYPES)
+            && self.waters.len() == 3
+    }
 }
 
 /// One of rock's pictures (`rock_picture_shapes` 0x6424A8): its shape and two variant bytes,
@@ -482,6 +542,8 @@ pub struct GeneratorTables {
     pub guards: GuardTables,
     /// The object generators (E14 T5c).
     pub objects: ObjectGeneratorTables,
+    /// The writer's texts (E14 T7c1).
+    pub texts: WriterTexts,
 }
 
 /// The limits by object type the generator places under, per map and per zone (RMG-SET-009).
@@ -796,7 +858,8 @@ impl CanonicalHash for RmgRuleset {
     /// a terrain's town types without their number, E14 T3c; an object settings' fields in
     /// [`ObjectSettings`]' order, E14 T4b; the guard tables in [`GuardTables`]' order without
     /// their number, E14 T4d2; the object generators in [`ObjectGeneratorTables`]' order, each
-    /// generator its kind's number and its fields, the arrays without their number, E14 T5c).
+    /// generator its kind's number and its fields, the arrays without their number, E14 T5c; the
+    /// writer's texts in [`WriterTexts`]' order, the lists without their number, E14 T7c1).
     /// The core's hash is not part of it.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(RMG_RULESET_HASH_VERSION);
@@ -887,6 +950,7 @@ impl CanonicalHash for RmgRuleset {
                 h.write_bool(o.not_entered);
                 h.write_bool(o.from_above);
                 h.write_bool(o.removable);
+                h.write_bool(o.decoration);
                 h.write_u8(o.class_group);
             }
             let t = &g.guards;
@@ -913,6 +977,16 @@ impl CanonicalHash for RmgRuleset {
             }
             h.write_len(o.dwelling_creatures.len());
             write_i32s(h, &o.dwelling_creatures);
+            let t = &g.texts;
+            let lists = [&t.colours, &t.towns, &t.waters];
+            for text in [&t.map_name, &t.description]
+                .into_iter()
+                .chain(&t.versions)
+                .chain([&t.separator, &t.human, &t.town_choice])
+                .chain(lists.into_iter().flatten())
+            {
+                text.as_str().hash_into(h);
+            }
         }
     }
 }
@@ -1118,7 +1192,8 @@ impl Tables {
                 .object_settings
                 .iter()
                 .all(|o| usize::from(o.class_group) < OBJECT_TYPES)
-            && objects_fit(&generator.objects, heroes);
+            && objects_fit(&generator.objects, heroes)
+            && generator.texts.fit();
         if !fits {
             return Err(RmgCompileError::GeneratorTables(String::from(scope.id)));
         }

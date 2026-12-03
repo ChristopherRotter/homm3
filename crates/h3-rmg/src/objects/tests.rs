@@ -43,6 +43,7 @@ pub(crate) fn settings() -> Vec<ObjectSettings> {
             not_entered: false,
             from_above: false,
             removable: false,
+            decoration: false,
             class_group: class,
         })
         .collect()
