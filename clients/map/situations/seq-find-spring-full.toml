@@ -1,0 +1,13 @@
+# A find told (E24 M5 T9c3; clients/map/sequences.toml `find-spring-full`; E24 design §5.45):
+# a Magic Spring's refusal at twice the maximum (ADVEVENT 76, no picture).
+# As `seq-find-spring`, its Ranger's spell points written to 99 (above twice any start's
+# Knowledge's), the lists drawn again by the town's selection, the hero chosen back.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2, mana = 99 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXmags0.def", at = [6, 4] }]
+select = { town = [16, 12] }
+reselect = [4, 4]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

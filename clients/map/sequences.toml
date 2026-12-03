@@ -1166,6 +1166,93 @@ inputs = [
 ]
 
 [[sequence]]
+id = "find-spring"
+situation = "seq-find-spring"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a Magic Spring drunk from (E24 M5 T9c3): its box, the spell points doubled at its close by Enter"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-spring-full"
+situation = "seq-find-spring-full"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "a Magic Spring at twice the hero's maximum (E24 M5 T9c3): its refusal's box, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-spring-again"
+situation = "seq-find-spring-again"
+ms = 3400
+hero_speed = 4
+seed = 7
+why = "a Magic Spring drunk from, left and entered again (E24 M5 T9c3): the drink's box, then the emptied entrance's, each closed by Enter"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1300, keydown = "Left" }, { at = 1360, keyup = "Left" },
+    { at = 1900, keydown = "Right" }, { at = 1960, keyup = "Right" },
+    { at = 2800, keydown = "Return" }, { at = 2860, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-sirens"
+situation = "seq-find-sirens"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "the Sirens visited from a boat (E24 M5 T9c3): their box with the experience, the army's losses at its close by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-sirens-none"
+situation = "seq-find-sirens-none"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "the Sirens visited from a boat by lone creatures (E24 M5 T9c3): their box with nobody lost, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-stables"
+situation = "seq-find-stables"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "the Stables visited (E24 M5 T9c3): their box with the movement, the points added before it, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-stables-both"
+situation = "seq-find-stables-both"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "the Stables visited with Cavaliers (E24 M5 T9c3): their box with the movement and the Champions' picture, the Champions at its close by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
+[[sequence]]
 id = "find-witch-hut"
 situation = "seq-find-witch-hut"
 ms = 1600

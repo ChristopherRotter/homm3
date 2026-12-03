@@ -392,10 +392,12 @@ fn an_opening_keeps_the_save_and_shows_the_times_given() {
     let map = new.kept.clone();
     new.keep(&opened);
     assert_eq!(new.kept, map);
+    // Made, a load's keeps `NEWGAME` (E27 M5 T4b: a visit's select keeps a save, not the
+    // making's).
     let mut again = load(Bugs::Fixed);
-    assert_eq!(again.kept, "Week_one.GM1");
+    assert_eq!(again.kept, KEPT_SAVE);
     again.keep(&scenario(Bugs::Fixed));
-    assert_eq!(again.kept, "Week_one.GM1");
+    assert_eq!(again.kept, KEPT_SAVE);
     again.keep(&opened);
     assert_eq!(again.kept, "small.GM1");
     // Listed anew: none, the panel empty.

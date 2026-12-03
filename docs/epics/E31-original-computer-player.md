@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3f done, T3g next); started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -73,108 +73,7 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 |---|---|---|---|
 | 1 | 2026-11-24 | T1a1a to T1a4, T1b | the reading's map (255 functions of three ranges, each in a phase) and the survey `docs/rules/surveys/E31-computer-player.md` (§0 to §5); the ADR draft (ADR-0030 since AI-Q32); the design note `E31-design.md`; increments 2 to 7 cut (AI-Q31) |
 | 2 | 2026-12-01 | T2a to T2k, T2i0 | the module and the frame: `h3_game::computer` (`choose`, `Memory` v6, `POLICY_VERSION` 2), the start's records, the values (spells, skills, artifacts, armies, towns, objects, the vision circle), the simulated combat (`h3_battle::estimate`), the computer's search (`h3_adventure::search`), the planning and the walk; trace T-A's days 1 to 3 equal but for the stubbed Grail demand (AI-STUB-26) |
-
-## Increment 3: the towns (refined 2026-12-01, AI-Q46)
-
-### Its scope (cut at T1b, AI-Q31)
-
-**The towns.** The middle (§1.5, §3.1, §3.2: the build choice, the trades and Marketplaces, the
-hires, the allies' shares) and the town visit (§3.3: the garrison and the swap, the recruits,
-the guild, the stock, the Blacksmith, the University, the book, the Grail), the artifact
-exchange with `ai_hero_equipped_value` 0x433C60 (moved from T2f, AI-Q37: it reads
-`army_stack_morale` 0x44B100 and `army_stack_luck` 0x44B3C0, never read, and
-`stack_base_morale` 0x44AE60's middle), the defence recruits of the start and the middle; the
-join without room `ai_join_without_room` 0x52BC60 with `ai_army_plan_run` 0x42D690 (moved from T2h). **Exit:** trace T-C's days 1 to 7 equal in every town
-decision; the property tests over the towns; E09's increments 6 to 8 stubbed where unbuilt.
-
-### Increment 3's tasks (refined 2026-12-01, AI-Q46)
-
-**At the checkpoint** (the user, AI-Q46): increment 2 accepted as closed; the cut below; the
-original's building ids (0 to 43) arrive as a **harvested field on the town pack's buildings**,
-built by the ai lane `cross-lane` at T3c's start (`h3-harvest`, the battle lane's; `h3-pack-towns`,
-`h3-towns` and the three packs, the town lane's; the town part's hash moves and the goldens are
-rehashed; both lanes told in their inboxes). Not chosen: the town lane first; a table in the
-computer module.
-
-**The measurement** (the address map's sizes, about 2.7 bytes an instruction as in increment 2):
-about 21 KB, 7 900 instructions, a third of increment 2's. **The cut:** seven tasks by
-dependency, about one session each, T3a and T3b small enough to pair. Each task as increment 2's
-(its `CPU-` rule ids, tests, coverage at 100 %, its gaps as `AI-STUB`s by epic, its values in
-`X87`); every purchase, build, trade and move a validated command of the human's (the survey
-§3.1 to §3.3's "choice or rule"), so a sequence the original runs inside one call becomes a
-command queue spanning calls, as the walk does. Stubbed meanwhile: a hero's creature upgrade in
-a town and the visit-once buildings (E09 increment 7), the Grail at the visit (E09 increment 8),
-the victory town's hold and the victory values (E10 increment 2).
-
-| Task | Content | Functions (survey §) | ≈ instructions |
-|---|---|---|---|
-| T3a | **The trades and the purchases**: `ai_pay_with_trades` 0x42A470 with `ai_trade_balance` 0x42A2B0, `ai_trade_affordable_count` 0x42A580, `ai_buy_marketplaces` 0x42AB40 (`TownCommand::Build`) and `ai_market_trades` 0x42AC20 (the Marketplace's `TownCommand::Market`; first the computer's rounding, written straight into its treasury, compared with the human's trade: a difference is a rule row for the town lane and the user, survey §5.3); `ai_army_plan_run` 0x42D690 with real purchases (`ai_army_purchase_step` 0x42D420's trades) as recruits and army moves; the formation `ai_army_arrange` 0x42D8E0; the frame's command queue | 7 (§2.3, §3.3) | 1 360 |
-| T3b | **The defence recruits** `ai_town_defence_recruit` 0x428580 with `ai_army_offer_init` 0x4286B0 in the start's and the middle's defence fold (AI-STUB-12 lifted; no spare: a replaced garrison stack dismissed); **the join without room** `ai_join_without_room` 0x52BC60 (moved from T2h) | 3 (§1.5, §3.3, §3.4) | 180 |
-| T3c | **The build choice**: first the building ids (above); `ai_build_excluded_creatures` 0x429D50 (with the Easy handicap over the humans' towns), the six values (`ai_build_castle_value` 0x42B670 to `ai_build_hall_value` 0x42B8B0) and the faction specials, `ai_build_score` 0x42A150, `ai_town_build_choice` 0x42AE00 and its purchase (`ai_town_buy_hook` 0x526D20) as `TownCommand::Build`; the computer-only team's build every second day on Easy and Normal kept by the policy until the town lane places it (survey §5.4); AI-STUB-26 lifted | 11 (§3.1) | 1 620 |
-| T3d | **The hires and the middle**: `ai_hero_hire_choice` 0x431360, `ai_hero_hire` 0x431800 and `ai_town_hero_prospects` 0x431BD0 (played on the policy's own values, ADR-0030 point 4) as `TownCommand::Hire` (a missing Tavern built first); `ai_ally_resource_share` 0x429110 (a computer ally's demand, a human ally's transfer); `ai_turn_middle` 0x428DD0 whole (AI-STUB-3 lifted) | 5 (§1.5, §3.2, §3.5) | 2 310 |
-| T3e | **The town visit**: `ai_town_visit` 0x5253D0's order (at a visit of an own, an ally's or a captured town and at a turn's start on an own entrance; AI-STUB-4 lifted), the exchange `ai_army_exchange_apply` 0x42C3B0, the recruits and the visit's dwelling `ai_town_visit_recruit` 0x42BA60, the guild `ai_town_guild_buy` 0x42BEB0, the spell book, the war machines `ai_buy_war_machine` 0x525CA0, the University `ai_university` 0x524ED0; `ai_victory_town_hold` 0x525200 stubbed (E10) | 8 (§3.3) | 1 610 |
-| T3f | **The visit's artifacts**: `ai_hero_equipped_value` 0x433C60 read whole first (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0, `stack_base_morale` 0x44AE60's middle; AI-Q37), `ai_hero_shed_artifacts` 0x433BB0, `ai_artifact_offer` 0x433E20, `ai_heroes_artifact_exchange` 0x433FE0 and `ai_artifact_received` 0x433B40 as artifact moves; the Artifact Merchants `ai_artifact_merchants_visit` 0x5259E0 with `ai_buy_stock_artifacts` 0x524400 as the market's buys | 7 (§3.3, §4.1) | 840 and the reading |
-| T3g | **Trace T-C, days 1 to 7** (`E31-design.md` §1: two computer towns, a Tavern, a Marketplace, the gold short, Hard; the harness of T2k), E09 increment 7's upgrades and visit-once buildings kept idle on the map; the property tests over the towns; the exit | the harness | — |
-
-### Tasks done
-
-- **T3a** (2026-12-01, whole, AI-Q47): the frame's errands (`computer/errand.rs`, CPU-TRN-006: a
-  routine the original runs in one call as the human's commands, one a call, resumed before an
-  open decision; memory encoding v7), the trades (`computer/trades.rs`, CPU-TRD-001 to -005: the
-  balance, the affordable count, the Marketplaces as `TownCommand::Build`, the trades as the human's
-  market at the engine's lot, the payment with the weights recomputed after its trades), the run
-  with real purchases (`computer/armies/run.rs`, CPU-ARM-006: recruits into the upper bar with the
-  moves, splits and dismissals that realise the plan's puts) and the formation
-  (`computer/armies/arrange.rs`, CPU-ARM-007); no caller before T3b, so `POLICY_VERSION` 2;
-  `market_trade_factor` 0x5ECD20 read; the computer's trade at its own lot a faithful quirk for the
-  town lane (AI-Q47, survey §5.3 row 10); §5.5 #81 and #82 exploit-fixes; AI-STUB-28 and -29
-  (-27 is the battle lane's #1292's).
-  Record: `E31-log.md` T3a.
-- **T3b** (2026-12-02): the defence recruits (`computer/defence.rs`, CPU-TWN-006: the start's and
-  the middle's defence fold, each threatened town's run on its upper bar an errand, the enemies'
-  searches kept for the threat fold after it; the start's records on the state the recruits made,
-  the last turn's record meanwhile; the middle's reserve less the day's income, its threat fold;
-  AI-STUB-12 lifted, AI-STUB-3 narrowed to the middle's rest) and the join without room
-  (`computer/armies/join.rs`, CPU-ARM-008: an open army dialog answered with the plan's merges and
-  put as moves, then its close; AI-STUB-30 the reward stacks' order); `POLICY_VERSION` 3, memory
-  encoding v8 (the passes of the start and the middle, the fold). Record: `E31-log.md` T3b.
-- **T3c** (2026-12-02, whole, the user's choice over a proposed split): the build choice
-  (`computer/build.rs`): the excluded creatures with Easy's handicap (CPU-TWN-007), the buildings'
-  values by the town pack's `original_id` with the faction specials (CPU-TWN-008), the score
-  (CPU-TWN-009), the day's builds over all towns paid with trades and bought as
-  `TownCommand::Build`, an errand after the middle's threat fold (CPU-TWN-010), a computer-only
-  team's second day of the mark below Hard kept by the policy (CPU-TWN-011); the original's
-  buildable-now set for the demand and the choice, the Grail's slip cost (§5.5 #80, AI-STUB-26
-  lifted); slips #22 to #24 ported as read; AI-STUB-31 the victory values (E10);
-  `POLICY_VERSION` 4, memory encoding v9. Record: `E31-log.md` T3c.
-- **T3d** (2026-12-02, whole, the user's choice over a proposed split, AI-Q48): the hires
-  (`computer/hire.rs`, CPU-TWN-012 to -014: the limits, the offers' worth, the bar, the towns'
-  scores with the Tavern's cost, the prospects on the policy's copies with the search of a hero off
-  the map, the Tavern's build and the hire as an errand) and the allies' gifts
-  (`computer/shares.rs`, CPU-TWN-015: the shares as the market window's transfers); the middle
-  whole (AI-STUB-3 lifted); two reads `cross-lane` (AI-Q48: `GameState::away_hero`,
-  `AdventureState::computer_search_as`); §5.5 #25 ported as read, #83 an exploit-fix
-  (AI-QUIRK-5); `POLICY_VERSION` 5, memory encoding v10. Record: `E31-log.md` T3d.
-- **T3e** (2026-12-03, whole, the user's choice over a proposed split at the army and the buys):
-  the town visit (`computer/visit.rs`, CPU-TWN-016: at each pick of a hero on its own town's
-  entrance, the hero's turn going on after it, and at a walk's entry into its own town before the
-  step's bookkeeping; AI-STUB-4 lifted), the exchange carried out (`computer/armies/exchange.rs`,
-  CPU-ARM-009: the human's moves, a transfer landing in a free slot first), the recruits' runs and
-  the visit's dwelling (CPU-TWN-017), the guild (CPU-TWN-018), the book (CPU-TWN-019), the war
-  machines (CPU-TWN-020), the Conflux's University (CPU-TWN-021) and the opening as step 6;
-  AI-STUB-32 to -35 (the Grail E09, the victory hold E10, the upgrades and the visit-once
-  buildings E09, the artifacts T3f); §5.5 #84 (state: the University's ninth skill paid for, not
-  reproduced; AI-Q49); `turn_bound` counts the visits; `POLICY_VERSION` 6, memory encoding v11.
-  Record: `E31-log.md` T3e.
-- **T3f** (2026-12-03, whole, the user's choice over a proposed split, AI-Q50): the stacks' morale
-  and luck read whole (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0); a hero's value
-  as equipped (`computer/equip.rs`, CPU-ART-012) and the arrangement after a gain, the shed and
-  the offer as the human's artifact moves (CPU-ART-013); the visit's Artifact Merchants, their
-  building and their purchases at the human's prices (`computer/visit.rs`, CPU-TWN-022, -023;
-  AI-STUB-35 lifted); the visit's two-hero exchange an asymmetry, the town lane's (survey §5.3's
-  eleventh rule, AI-STUB-36; ported with `ai_meeting` in increment 4); the other gains'
-  arrangement and a part's combination AI-STUB-37; §5.5 #85 (Titan's Thunder's book on trial, an
-  exploit-fix); `POLICY_VERSION` 7, memory encoding v12. Record: `E31-log.md` T3f.
+| 3 | 2026-12-03 | T3a to T3g | the towns: the trades and the frame's errands, the defence recruits and the join without room, the build choice on the original's building ids, the hires, the gifts and the middle whole, the town visit, the equipped value, the arrangement and the Artifact Merchants (`POLICY_VERSION` 8, `Memory` v12); trace T-C's days 1 to 7 equal in every row, T-A's days 1 to 3 again with the Grail's slip ported; the property tests over the towns (AI-Q51) |
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 
@@ -189,6 +88,27 @@ Each increment is refined (its tasks cut by size) at its start.
    blind-confirmed first). **Exit:** every open decision answered by the policy on the shipped
    maps (`default_answer` only behind a stub); trace T-A to day 7 equal, its fights included; each
    slip built tested both ways.
+
+   **Increment 4's tasks** (refined 2026-12-03, AI-Q52; the record `E31-log.md` T4). The ported
+   code is small, about 2.5 KB, 920 instructions (an eighth of increment 3's), with the game's
+   computer branches of the dialogs §3.4 does not name; the weight is in the two seams, the slips
+   and the trace. **The user:** every slip in this increment (49 rows of §5.5, each blind re-read
+   first, Q30, its fixed side and a test of each side); ADV-STUB-8 and ADV-STUB-9 built by the ai
+   lane `cross-lane`, the adventure lane told; the trace's guards one-sided. The Seer stays
+   stubbed (no quests before E12), the defender's split is §3.6 row 8's (the battle and adventure
+   lanes'). Each task as increment 3's (its `CPU-` ids, tests, coverage at 100 %, gaps as
+   `AI-STUB`s, values in `X87`, every answer a validated command of the human's).
+
+   | Task | Content | Functions (§) | ≈ instructions |
+   |---|---|---|---|
+   | T4a | **The yes or no and the picks**: the offers and choices of a computer by their object: `ai_fight_answer` 0x52BD10 (the object value above 0: the guarded piles, artifact and scroll, Pandora's Box, the banks, the Pyramid, a dwelling's and a mine's guards, the fleeing monster pursued), the free join accepted, `ai_gold_offer_answer` 0x527F60, `ai_gold_or_experience` 0x527FE0 (a chest, the Tree, the School of War), `ai_magic_school_choice` 0x527CD0, the Arena's lower of the two; the game's computer branches read where unread (the Cartographer, the border guard, the Warrior's Tomb, the Tree's price, a Shipyard's boat; the map's Tavern, Trading Post, Freelancer's Guild and Altar left); the inbox's visit-here loop | 4 and the branches (§3.4) | 95 and the reading |
+   | T4b | **The purchases, the exchanges, the level-up**: `ai_dwelling_visit` 0x527B00 and `ai_refugee_camp_hire` 0x527E10 over T3a's run, `ai_war_machine_factory_visit` 0x524FC0, `ai_hill_fort_visit` 0x527BB0, `ai_black_market_visit` 0x5243F0 over T3f's buy (row 5); `ai_garrison_visit` 0x524370 and `ai_meeting` 0x525DC0 over T3e's exchange (an ally's hero too); `ai_level_up_choice` 0x52BBD0; ADV-STUB-8 lifted `cross-lane` (`default_answer`'s level-up reads the computer's army worth) | 8 (§3.4, §3.5) | 520 |
+   | T4c | **The fights** (ADR-0030 point 7): ADV-STUB-9 lifted `cross-lane` (`start_battle`: a computer hero's `RetreatFacts`, its side marked for the leave question, BAT-Q65 (b)); the attacker's split `ai_battle_army_split` 0x42DB20 with `ai_army_split_into_free_slots` 0x42DD70 as the hero's splits and merges before the attacking move, against a human side only, as read | 2 and the facts (§3.5) | 300 |
+   | T4d1 | **AI-QUIRK-1 and the values' slips**: `quirk.computer.original_ai_slips` registered (`h3-content`'s registry and the packs' profiles: a `shared/` pull request first), its ledger entry, the policy reading it; §5.5 #3 to #6, #13, #14, #17, #18, #20, #40 to #42, #44, #46 to #50, #52, #67 to #73 | 26 slips | — |
+   | T4d2 | **The towns' and the answers' slips**: #16, #19, #22 to #26, #28, #30 to #32, #35, #80, and those T4a to T4c find | 13 slips and the new | — |
+   | T4d3 | **The planning's and the search's slips**: #1, #2, #34, #56, #58, #74 to #76, #78, #79 (the search's in `h3_adventure::search`, `cross-lane`) | 10 slips | — |
+   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit | the harness | — |
+
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at
    its checkpoint (the draft's point 13), T-B and experiments X1 and X2, the stubs' list current.

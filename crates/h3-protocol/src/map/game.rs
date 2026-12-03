@@ -47,12 +47,12 @@ use crate::wire::game::{
     GarrisonStack, Goal, GoalKind, Guards, GuildHero, GuildPart, GuildPlayer, GuildRanking,
     GuildRow, HeroDetails, HeroInfo, HillFortRow, HillFortState, HillFortWindow, Hire,
     HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
-    Loss, LossKind, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart,
-    Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero, Player, Pos,
-    PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, SkillLevel, SlotState,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen, UniversityVisit, Victory, VisitBonus,
-    Week,
+    Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
+    MeetingPart, Monster, Month, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnMapHero,
+    Player, Pos, PrimarySkill, ResourceLot, RevealedArea, RevealedView, SaleLots, Score,
+    SkillLevel, SlotState, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart,
+    ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, UniversitySeen,
+    UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -61,7 +61,7 @@ mod manifest;
 mod query;
 
 pub use command::{command, command_to_engine, reject};
-pub use event::events;
+pub use event::{events, scored};
 pub use manifest::{key_tables, manifest, map_offer, offer_clock};
 pub use query::{answer, moves};
 
@@ -88,6 +88,7 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
         heroes,
         towns,
         garrisons,
+        lost_garrisons,
     } = r;
     let EngineAdventureReveal {
         viewer,
@@ -96,6 +97,7 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
         objects: newly,
         boats,
         towns: ids,
+        lost,
     } = adventure;
     let (palette, areas) = revealed(tiles);
     GameReveal {
@@ -111,6 +113,13 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
         heroes: heroes.iter().map(hero_info).collect(),
         towns: towns.iter().map(town).collect(),
         garrisons: map_garrisons(garrisons),
+        lost: LostView {
+            heroes: lost.heroes.iter().map(|hero| hero.raw()).collect(),
+            objects: lost.objects.iter().copied().map(object_ref).collect(),
+            boats: lost.boats.iter().copied().map(pos).collect(),
+            towns: lost.towns.iter().map(|t| t.raw()).collect(),
+            garrisons: lost_garrisons.iter().copied().map(object_ref).collect(),
+        },
     }
 }
 
@@ -136,6 +145,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         days_without_town,
         result,
         conditions,
+        score,
     } = o;
     GameObservation {
         viewer: viewer.raw(),
@@ -174,7 +184,13 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         days_without_town: *days_without_town,
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
+        score: score.map(score_wire),
     }
+}
+
+/// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v100).
+pub(super) const fn score_wire(h3_game::Score { base, total }: h3_game::Score) -> Score {
+    Score { base, total }
 }
 
 /// The scenario's conditions on the wire (E10 T10a2b, v95): every field by its handle or id.

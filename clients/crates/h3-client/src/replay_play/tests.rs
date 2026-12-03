@@ -168,6 +168,7 @@ fn steps(name: &str, list: &[&str]) -> (Steps, Rc<RefCell<Run>>, PathBuf) {
         quit: false,
         due_waits: 0,
         given: false,
+        going_on: false,
         run: Rc::clone(&run),
     };
     (steps, run, frames)
@@ -191,7 +192,7 @@ fn wait(steps: &mut Steps, ms: u64, timeout: u32, frame: &[u16]) -> (u64, Vec<Ev
 }
 
 #[test]
-fn the_steps_play_on_the_recipe_s_clock_and_stop_under_the_stub() {
+fn the_steps_play_on_the_recipe_s_clock() {
     let (mut s, run, frames) = steps(
         "options",
         &[
@@ -234,15 +235,33 @@ fn the_steps_play_on_the_recipe_s_clock_and_stop_under_the_stub() {
     let kept = fs::read(frames.join("map.565")).unwrap();
     assert_eq!(kept.len(), 800 * 600 * 2);
     assert_eq!(&kept[2..6], &[5, 0, 6, 0]);
-    // The dialog the client's notice: its shot stops the replay, the window closed.
-    run.borrow().stub.set(true);
+    // The dialog's shot (E27 M5 T4b: no stub's notice stops it any more), then the steps' end.
     assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
     assert_eq!(
-        run.borrow().stop.as_deref(),
-        Some("stop 6 stub play (the client's notice: CLT-STUB-17; M5 T4b)")
+        run.borrow().lines,
+        vec!["shot map t1210", "shot dialog t1310"]
     );
-    assert_eq!(wait(&mut s, 1_310, 250, &frame), (1_310, vec![Event::Quit]));
-    assert!(!run.borrow().done);
+    assert!(run.borrow().done && run.borrow().stop.is_none());
+}
+
+#[test]
+fn games_time_in_play_sets_the_saves_times_save_s_screen_lists() {
+    // E27 M5 T4b (`scn-save`'s second `games-time`): taken at once, every save's then one's, the
+    // steps going on.
+    let (mut s, run, _) = steps(
+        "games-time",
+        &["games-time:5", "games-time:9:a.GM1", "shot:x"],
+    );
+    let times = Rc::new(RefCell::new(Times::default()));
+    run.borrow_mut().times = Some(Rc::clone(&times));
+    let frame = blank();
+    assert_eq!(wait(&mut s, 1_000, 250, &frame), (1_000, vec![Event::Quit]));
+    assert_eq!(run.borrow().lines, vec!["shot x t1000"]);
+    assert!(run.borrow().stop.is_none());
+    let mut expected = Times::default();
+    expected.set(None, 5);
+    expected.set(Some("a.GM1"), 9);
+    assert_eq!(*times.borrow(), expected);
 }
 
 #[test]
@@ -369,6 +388,37 @@ fn clips_keep_each_changed_frame_until_their_end() {
 }
 
 #[test]
+fn a_clip_going_on_from_the_shell_checks_its_first_frame() {
+    // E27 M5 T5a (`adv-hotseat-begin`'s `clip-until:load:turn_dialog|adventure` across the
+    // loading screen's black): its screen showing in play's first frame ends it there, the next
+    // step at once; not showing, it goes on as a clip begun in play.
+    let (mut s, run, _) = steps("going-on", &["clip-until:load:adventure", "shot:turn"]);
+    s.going_on = true;
+    let mut frame = blank();
+    adventure(&mut frame);
+    assert_eq!(wait(&mut s, 1_000, 250, &frame), (1_000, vec![Event::Quit]));
+    assert_eq!(
+        run.borrow().lines,
+        vec!["clip load t1000", "shot turn t1000"]
+    );
+    let (mut s, run, _) = steps("going-on-not", &["clip-until:load:adventure", "shot:turn"]);
+    s.going_on = true;
+    let blank = blank();
+    assert_eq!(wait(&mut s, 1_000, 250, &blank), (1_010, vec![]));
+    assert!(!s.going_on);
+    assert_eq!(wait(&mut s, 1_010, 250, &frame), (1_010, vec![Event::Quit]));
+    assert_eq!(
+        run.borrow().lines,
+        vec!["clip load t1000", "clip load t1010", "shot turn t1010"]
+    );
+    // A screen with no probes stops it.
+    let (mut s, run, _) = steps("going-on-unknown", &["clip-until:load:nowhere"]);
+    s.going_on = true;
+    assert_eq!(wait(&mut s, 1_000, 250, &blank), (1_000, vec![Event::Quit]));
+    assert_eq!(run.borrow().stop.as_deref(), Some("stop 0 unknown nowhere"));
+}
+
+#[test]
 fn what_play_cannot_take_stops_the_replay() {
     let frame = blank();
     let stop_of = |name: &str, list: &[&str], waits: u32| {
@@ -415,6 +465,7 @@ fn what_play_cannot_take_stops_the_replay() {
         stop_of("press-cancel", &["press:cancel"], 1).as_deref(),
         Some("stop 0 unknown button cancel")
     );
+    // Without Save's screen's times (E27 M5 T4b: the dialogs' none) `games-time` stops it.
     assert_eq!(
         stop_of("games", &["games-time:5"], 1).as_deref(),
         Some("stop 0 harness games-time")
@@ -427,36 +478,8 @@ fn what_play_cannot_take_stops_the_replay() {
         stop_of("freeze", &["freeze"], 1).as_deref(),
         Some("stop 0 harness freeze")
     );
-    // Under the stub's notice: a shot, a wait, a clip, a press and an input but a move.
-    for (name, step) in [
-        ("stub-until", "until:adventure"),
-        ("stub-clip", "clip:c:10"),
-        ("stub-press", "key:Return"),
-        ("stub-click", "click:1,1"),
-    ] {
-        let (mut s, run, _) = steps(name, &["move:1,1", step]);
-        run.borrow().stub.set(true);
-        assert_eq!(
-            wait(&mut s, 1_000, 250, &frame).1,
-            vec![Event::Pointer(Some((1, 1)))]
-        );
-        assert_eq!(
-            wait(&mut s, 1_100, 250, &frame).1,
-            vec![Event::Quit],
-            "{name}"
-        );
-        assert!(
-            run.borrow()
-                .stop
-                .as_deref()
-                .is_some_and(|s| s.contains("CLT-STUB-17"))
-        );
-    }
     let mut ok = blank();
     adventure(&mut ok);
-    let (mut s, run, _) = steps("stub-ok", &["press:ok"]);
-    run.borrow().stub.set(true);
-    assert_eq!(wait(&mut s, 1_000, 250, &ok).1, vec![Event::Quit]);
     // No probes: every screen and button unknown.
     let (mut s, run, _) = steps("no-probes", &["press:ok"]);
     s.probes = None;

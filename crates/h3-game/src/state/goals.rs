@@ -9,12 +9,16 @@
 //! turn start (goal 2 and the time's loss). T10b1b the moments inside play: a visit's end and an
 //! event's (goals 1 and 2, held as a rest until the visit's decisions close, `state/rests.rs`),
 //! an artifact gained ([`GameState::artifact_gained`], goal 0), a building built (goals 3 and 4),
-//! a dwelling or a mine flagged (goals 8 and 9). Goals 5, 6, 7 and 10 and losses 0 and 1 come
-//! with T10b2.
+//! a dwelling or a mine flagged (goals 8 and 9). T10b2 the moments of an event (§29, §30): a hero
+//! defeated or gone from its player by a battle (goal 5, loss 1), a town captured with the
+//! stackless garrison hero it releases (goal 6, losses 0 and 1), a wandering monster gone (goal
+//! 7), a hero in its own town (goal 10); and the loss's hero kept from dismissal
+//! ([`GameState::critical_hero`]) and named to the battle's computer (`RetreatFacts::wanted`,
+//! [`GameState::wanted_hero`]).
 
-use h3_adventure::ObjectKind;
+use h3_adventure::{HeroOnMap, ObjectKind};
 use h3_content::{ArtifactTypeId, Ruleset};
-use h3_contracts::{ArmyStack, PlayerId, TownId};
+use h3_contracts::{ArmyStack, BattleSide, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
 use h3_towns::{BuildingId, BuildingRoles};
 
@@ -64,6 +68,60 @@ pub(crate) enum Moment {
     DwellingOwner,
     /// A mine, an abandoned mine or a Lighthouse flagged (`set_mine_owner` 0x4C6792): goal 9.
     MineOwner,
+    /// A hero defeated in a battle between heroes (`adventure_battle` 0x4AD470's calls of
+    /// `victory_hero_defeat_test` 0x5F2100): an attack won, the defender's hero by the attacker's
+    /// side's owner; lost (a retreat and a surrender too), the attacker's by the defender's
+    /// side's; both lost, both: goal 5.
+    Defeated {
+        /// The hero.
+        hero: HeroId,
+        /// The other side's owner.
+        by: PlayerId,
+    },
+    /// A hero gone from its player: lost, retreated or surrendered in a battle (`adventure_battle`,
+    /// `battle_aftermath` 0x4ACA6C, after it left the game), or the stackless garrison hero of a
+    /// town an enemy entered (`town_visit` 0x4AB179), with its former owner (`loss_hero_test`
+    /// 0x5F2E10): loss 1.
+    Left {
+        /// The hero.
+        hero: HeroId,
+        /// Its former owner.
+        owner: PlayerId,
+    },
+    /// A town captured by the current player, from its former owner (none: a neutral town)
+    /// (`town_change_owner` 0x4C6450's `victory_capture_town_met` 0x5F22A0; `town_visit`'s
+    /// `loss_town_test` 0x4AB1D0, 0x4AB379): goal 6, loss 0.
+    Captured {
+        /// The town.
+        town: TownId,
+        /// Its former owner.
+        from: Option<PlayerId>,
+    },
+    /// A wandering monster, by its object index, gone from the map by a hero of the current
+    /// player: its battle won after its treasure, its flight let go, its join
+    /// (`monster_victory_test` 0x5F2390; `h3_adventure::Moments::monster`): goal 7.
+    MonsterGone {
+        /// The monster's object index.
+        index: u32,
+    },
+    /// A hero of the current player in a town: a visit's entry (an undefended capture's
+    /// included), tested only in the player's own town (`town_visit` 0x4AB0A7, 0x4AB22A); Town
+    /// Portal's arrival (0x41D905) marks it with E09's increment 7 (`ADV-STUB-20`): goal 10.
+    Entered {
+        /// The town.
+        town: TownId,
+        /// The hero.
+        hero: HeroId,
+    },
+}
+
+/// What a capture's moments read before the capture changes them (E10 T10b2, [`GameState::
+/// before_capture`]): the town's garrison hero, which the capture releases (only a stackless one
+/// stays to it, `TWN-QUIRK-11`), and the town's former owner.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct BeforeCapture {
+    released: Option<(HeroId, PlayerId)>,
+    from: Option<PlayerId>,
 }
 
 impl GameState {
@@ -97,6 +155,99 @@ impl GameState {
         );
     }
 
+    /// A battle's moments for the heroes that `left` their players (E10 T10b2; design note §29,
+    /// §30), as `end_battle` returned them, after the outcome whole: each hero's loss (loss 1, for
+    /// its former owner) and, in a battle between heroes, its defeat by the other side's owner
+    /// (goal 5); tested for the attacker's owner, the current player (`owners` the sides' seats,
+    /// `heroes` their heroes). Nothing without a special condition.
+    // rule: GAM-VIC-009, GAM-LOS-002
+    pub(crate) fn battle_moments(
+        &mut self,
+        rules: &GameRuleset,
+        (owners, heroes): ([Option<PlayerId>; 2], [Option<HeroId>; 2]),
+        left: &[HeroOnMap],
+    ) {
+        let Some(current) = owners[BattleSide::Attacker.index()] else {
+            return;
+        };
+        if !self.has_conditions() {
+            return;
+        }
+        let between_heroes = heroes.iter().all(Option::is_some);
+        for gone in left {
+            let side = BattleSide::BOTH
+                .into_iter()
+                .find(|side| heroes[side.index()] == Some(gone.id));
+            let by = side
+                .filter(|_| between_heroes)
+                .and_then(|side| owners[side.opponent().index()]);
+            if let Some(by) = by {
+                let defeated = Moment::Defeated { hero: gone.id, by };
+                self.moment(rules, defeated, current);
+            }
+            let left = Moment::Left {
+                hero: gone.id,
+                owner: gone.owner,
+            };
+            self.moment(rules, left, current);
+        }
+    }
+
+    /// What the capture of `town` changes that its moments read (E10 T10b2): its garrison hero,
+    /// released by the capture, and its owner; none without a special condition.
+    pub(crate) fn before_capture(&self, town: TownId) -> Option<BeforeCapture> {
+        self.has_conditions().then(|| BeforeCapture {
+            released: (self.adventure.town_hero(town)).map(|hero| (hero.id, hero.owner)),
+            from: self.town_owner(town),
+        })
+    }
+
+    /// The capture's moments for the capturing current `player` (E10 T10b2; design note §29,
+    /// §30; `town_visit` 0x4AB179 to 0x4AB1D0): the released stackless garrison hero's loss
+    /// first, then the town's capture (goal 6, loss 0).
+    // rule: GAM-VIC-010, GAM-LOS-001, GAM-LOS-002
+    pub(crate) fn captured(
+        &mut self,
+        rules: &GameRuleset,
+        (town, player): (TownId, PlayerId),
+        before: BeforeCapture,
+    ) {
+        if let Some((hero, owner)) = before.released {
+            self.moment(rules, Moment::Left { hero, owner }, player);
+        }
+        let from = before.from;
+        self.moment(rules, Moment::Captured { town, from }, player);
+    }
+
+    /// The hero the settled loss keeps (loss 1, `hero_mission_critical` 0x5F2A40 outside a
+    /// campaign): its dismissal is refused (E10 T10b2, decision 40; `ManageError::Critical`).
+    pub(crate) fn critical_hero(&self) -> Option<HeroId> {
+        match self.conditions().loss {
+            Loss::Hero(hero) => hero,
+            _ => None,
+        }
+    }
+
+    /// The hero the settled goal wants defeated (goal 5), whatever the flags or its latch: the
+    /// battle's retreat fact `wanted` for its side (E10 T10b2, design note §34; `ai_retreat_test`
+    /// 0x41E570).
+    pub(crate) fn wanted_hero(&self) -> Option<HeroId> {
+        match self.conditions().victory {
+            Victory::Special {
+                goal: Goal::Hero(hero),
+                ..
+            } => hero,
+            _ => None,
+        }
+    }
+
+    /// Whether the game holds a special condition (a calendar block with one): the event moments'
+    /// callers read their facts only then.
+    fn has_conditions(&self) -> bool {
+        (self.calendar.as_deref())
+            .is_some_and(|calendar| calendar.conditions != Conditions::default())
+    }
+
     /// Whether an object visit's or a map event's end may meet the settled goal (E10 T10b1b):
     /// goal 1 or 2, unlatched. The game holds the visit's tests as a rest only then, so a game
     /// without them holds nothing (every fixture, the standard maps).
@@ -114,9 +265,11 @@ impl GameState {
         })
     }
 
-    /// The tests at `moment` for `player` (design note §26): nothing without a special condition
-    /// or for a defeated player; the settled goal's by `met` (its goal and its computers-too flag)
-    /// unless its latch is set, then the time's at a human's turn start, each latching its player.
+    /// The tests at `moment` for `player` (design note §26): nothing without a special condition;
+    /// the settled goal's by `met` (its goal and its computers-too flag) unless its latch is set
+    /// or the current player is defeated (every goal's test first requires it not, survey §1.3),
+    /// then the settled loss's ([`Self::loss_met`]: the losses' tests read no defeat), each
+    /// latching its player.
     fn test_at(
         &mut self,
         moment: Moment,
@@ -127,7 +280,7 @@ impl GameState {
             return;
         };
         let conditions = calendar.conditions;
-        if conditions == Conditions::default() || self.defeated(player).is_some() {
+        if conditions == Conditions::default() {
             return;
         }
         if conditions.victory_met.is_none()
@@ -136,17 +289,33 @@ impl GameState {
                 computers_too,
                 ..
             } = conditions.victory
+            && self.defeated(player).is_none()
             && let Some(met) = met(self, goal, computers_too)
         {
             self.latch(|c| c.victory_met = Some(met));
         }
         if conditions.loss_met.is_none()
-            && let Loss::Time { days } = conditions.loss
-            && moment == Moment::HumanTurnStart
-            // rule: GAM-LOS-003
-            && self.day > u32::from(days)
+            && let Some(lost) = self.loss_met(moment, conditions.loss, player)
         {
-            self.latch(|c| c.loss_met = Some(player));
+            self.latch(|c| c.loss_met = Some(lost));
+        }
+    }
+
+    /// The player whose loss `moment` meets, for the current `player` (design note §30): the
+    /// time's at a human's turn start past the days, the current player's; the town's at its
+    /// capture, its former owner's (a neutral town's none); the hero's when it leaves its player,
+    /// its former owner's.
+    fn loss_met(&self, moment: Moment, loss: Loss, player: PlayerId) -> Option<PlayerId> {
+        match (loss, moment) {
+            // rule: GAM-LOS-003
+            (Loss::Time { days }, Moment::HumanTurnStart) => {
+                (self.day > u32::from(days)).then_some(player)
+            }
+            // rule: GAM-LOS-001
+            (Loss::Town(lost), Moment::Captured { town, from }) if lost == town => from,
+            // rule: GAM-LOS-002
+            (Loss::Hero(Some(lost)), Moment::Left { hero, owner }) if lost == hero => Some(owner),
+            _ => None,
         }
     }
 
@@ -254,7 +423,37 @@ impl GameState {
                 };
                 (counts() && self.team_owns_every(rules, player, mine)).then_some(player)
             }
-            // The goals of an event (T10b2), and each goal at a moment that does not test it.
+            // rule: GAM-VIC-009
+            // No human test: the verdict counts it only for a team holding a human (A-62 fixed).
+            Goal::Hero(wanted) => match moment {
+                Moment::Defeated { hero, by } if wanted == Some(hero) => Some(by),
+                _ => None,
+            },
+            // rule: GAM-VIC-010
+            Goal::Capture(wanted) => match moment {
+                Moment::Captured { town, .. } if town == wanted => counts().then_some(player),
+                _ => None,
+            },
+            // rule: GAM-VIC-011
+            Goal::Monster(wanted) => match moment {
+                Moment::MonsterGone { index } if wanted == Some(index) => Some(player),
+                _ => None,
+            },
+            // rule: GAM-VIC-014
+            Goal::Transport {
+                artifact,
+                town: wanted,
+            } => match moment {
+                Moment::Entered { town, hero }
+                    if town == wanted && self.town_owner(town) == Some(player) =>
+                {
+                    let carries = (self.hero(hero))
+                        .is_some_and(|details| carries(rules.core(), details, artifact));
+                    (counts() && carries).then_some(player)
+                }
+                _ => None,
+            },
+            // Each goal at a moment that does not test it.
             _ => None,
         }
     }
@@ -309,11 +508,7 @@ impl GameState {
             .chain(adventure.town_heroes().iter().map(|(_, hero)| hero))
             .filter(|hero| hero.owner == player)
             .filter_map(|hero| self.hero(hero.id));
-        let parts = (core.artifact(artifact)).map_or(&[][..], |definition| &definition.parts[..]);
-        heroes.any(|details| {
-            holds(details, artifact)
-                || (!parts.is_empty() && parts.iter().all(|&part| holds(details, part)))
-        })
+        heroes.any(|details| carries(core, details, artifact))
     }
 
     /// The owner of `town`, if it has one.
@@ -342,6 +537,14 @@ impl GameState {
             })
         })
     }
+}
+
+/// Whether `details` hold `artifact`, or every part of its set for a combination (goals 0 and 10:
+/// `scenario_conditions_test` 0x5F1610, `victory_town_visit_test` 0x5F2860).
+fn carries(core: &Ruleset, details: &HeroDetails, artifact: ArtifactTypeId) -> bool {
+    let parts = (core.artifact(artifact)).map_or(&[][..], |definition| &definition.parts[..]);
+    holds(details, artifact)
+        || (!parts.is_empty() && parts.iter().all(|&part| holds(details, part)))
 }
 
 /// Whether `details` hold `artifact`, worn or in the backpack (`hero_has_artifact` 0x4D91B0).

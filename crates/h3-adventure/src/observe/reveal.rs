@@ -9,7 +9,10 @@
 //! decides: the tiles whose sight changed with their views, and the heroes, typed objects, empty
 //! boats and towns the viewer sees through its grid now and did not through `since`, each as the
 //! observation shows it (ADV-FOG-004 to ADV-FOG-008, ADV-OWN-003, TWN-VEW-001). What the viewer
-//! already saw through `since` is the events' to keep current; what nothing of the grids decides
+//! already saw through `since` is the events' to keep current, but since E09 T69b (TWN-COV-001, a
+//! Cover of Darkness's hide: the fog may lose tiles) what it saw through `since` and no longer sees
+//! is the answer's too ([`LostSight`]: the heroes, typed objects, empty boats and towns it loses,
+//! so a lost tile is shown as one never explored); what nothing of the grids decides
 //! (its own heroes, its purchases, keys and knowledge) is never in it. Each tile's planes are read
 //! once and only the changed tiles' views are built, so the answer costs the planes' words, the
 //! heroes, the boats and one pass over the objects' tiles, not a tile view of the whole map.
@@ -19,12 +22,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_content::{FRINGE_SHOWS_OBJECTS, Ruleset};
-use h3_contracts::{PlayerId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 
 use super::{BoatView, HeroView, ObjectView, TileView, boat_view, tile_view};
 use crate::fog::Sight;
 use crate::persistent::BitGrid;
-use crate::ruleset::AdventureRuleset;
+use crate::ruleset::{AdventureRuleset, ObjectTypeId};
 use crate::setup::Pos;
 use crate::state::AdventureState;
 
@@ -49,6 +52,38 @@ pub struct AdventureReveal {
     /// The towns a tile of which the viewer has explored now and none before (TWN-VEW-001), in
     /// `TownId` order: what it sees of them is the game's (`h3_game::reveal`).
     pub towns: Vec<TownId>,
+    /// What the viewer saw through `since` and does not see now (E09 T69b, TWN-COV-001): only a
+    /// Cover of Darkness's hide takes explored tiles away, so empty after every other command.
+    pub lost: LostSight,
+}
+
+/// What a viewer saw through an earlier explored grid of its own and does not see now
+/// ([`AdventureReveal::lost`]; E09 T69b, TWN-COV-001, ADR-0016 point 5: a Cover of Darkness's
+/// hide): each part the counterpart of [`AdventureReveal`]'s, read through the two grids the other
+/// way round, so that a view folded with it shows a lost tile as one never explored.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LostSight {
+    /// The heroes on a tile where the viewer saw heroes and does not now, by id: never its own.
+    pub heroes: Vec<HeroId>,
+    /// The typed objects still on the map the viewer saw and does not see now, by type and
+    /// anchor, in the map's order (the objects added in play after the static map's).
+    pub objects: Vec<(ObjectTypeId, Pos)>,
+    /// The tiles of the empty boats on a tile where the viewer saw heroes and does not now, in
+    /// tile order.
+    pub boats: Vec<Pos>,
+    /// The towns a tile of which the viewer had explored and has none now, in `TownId` order:
+    /// its views of them go.
+    pub towns: Vec<TownId>,
+}
+
+impl LostSight {
+    /// Whether the viewer lost sight of nothing.
+    pub fn is_empty(&self) -> bool {
+        self.heroes.is_empty()
+            && self.objects.is_empty()
+            && self.boats.is_empty()
+            && self.towns.is_empty()
+    }
 }
 
 /// A tile whose sight changed ([`AdventureReveal::tiles`]).
@@ -175,7 +210,10 @@ impl AdventureState {
         let was = before.sight.explored.iter().zip(&before.sight.fringe);
         let mut tiles = Vec::new();
         let mut changed_box = Boxes(vec![None; usize::from(levels)]);
+        // E09 T69b: whether a tile explored or on the fringe through `since` is neither now.
+        let mut lost_any = false;
         for (word, ((&explored, &fringe), (&had, &edge))) in words.zip(was).enumerate() {
+            lost_any = lost_any || (had & !explored) | (edge & !(explored | fringe)) != 0;
             let mut changed = (explored ^ had) | (fringe ^ edge);
             let row = word / stride;
             let at = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
@@ -250,9 +288,78 @@ impl AdventureState {
                 })
             })
             .collect();
+        let lost = if lost_any {
+            self.lost_sight(viewer, (&before, &now), &changed_box, objects_on_fringe)
+        } else {
+            LostSight::default()
+        };
         AdventureReveal {
             viewer,
             tiles,
+            heroes,
+            objects,
+            boats: boats.into_values().collect(),
+            towns,
+            lost,
+        }
+    }
+
+    /// What `viewer` saw through `before` and does not see through `now` ([`LostSight`]; E09
+    /// T69b, TWN-COV-001): [`Self::reveal`]'s parts read the other way round, an object or a town
+    /// only where its masks reach a changed tile.
+    fn lost_sight(
+        &self,
+        viewer: PlayerId,
+        (before, now): (&Planes, &Planes),
+        changed_box: &Boxes,
+        objects_on_fringe: bool,
+    ) -> LostSight {
+        let map = self.map();
+        let lost_to_heroes = |pos| {
+            before.sees_heroes(pos, objects_on_fringe) && !now.sees_heroes(pos, objects_on_fringe)
+        };
+        let heroes = self
+            .heroes()
+            .iter()
+            .filter(|hero| hero.owner != viewer && lost_to_heroes(hero.pos))
+            .map(|hero| hero.id)
+            .collect();
+        // In tile order (one empty boat a tile).
+        let boats: BTreeMap<_, _> = self
+            .boats()
+            .filter(|(_, boat)| !boat.aboard && !boat.gone && lost_to_heroes(boat.tile))
+            .map(|(_, boat)| ((boat.tile.level, boat.tile.y, boat.tile.x), boat.tile))
+            .collect();
+        let objects = self
+            .observable()
+            .filter(|&(_, object, _)| {
+                if !changed_box.reaches(object.anchor) {
+                    return false;
+                }
+                let monster = object.monster.is_some();
+                let mut saw = false;
+                for pos in object.tiles(map) {
+                    if now.sees(pos, objects_on_fringe, monster) {
+                        return false;
+                    }
+                    saw = saw || before.sees(pos, objects_on_fringe, monster);
+                }
+                saw
+            })
+            .map(|(_, object, object_type)| (object_type, object.anchor))
+            .collect();
+        let towns = (0..map.towns().len())
+            .filter_map(|t| u16::try_from(t).ok().map(TownId::new))
+            .filter(|&town| {
+                map.town_object(town).is_some_and(|index| {
+                    let object = &map.objects()[index];
+                    changed_box.reaches(object.anchor)
+                        && object.tiles(map).any(|pos| before.explored(pos))
+                        && !object.tiles(map).any(|pos| now.explored(pos))
+                })
+            })
+            .collect();
+        LostSight {
             heroes,
             objects,
             boats: boats.into_values().collect(),

@@ -55,6 +55,7 @@ mod manage;
 mod market;
 mod prison;
 mod rests;
+pub(crate) mod score;
 
 pub use battle::OpenBattle;
 #[cfg(test)]
@@ -416,7 +417,17 @@ pub struct GameState {
     /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
     /// or ends the game.
     endless: bool,
+    /// The player whose human dug the Grail up last (GAM-SCO-001; E10 T10c, increment 2's design
+    /// note §32), [`NO_GRAIL_FINDER`] for none: the original's `grail_finder` 0x69950C (−1 none),
+    /// set by a human current player's dig (0x40EFF3), the score's + 25. A byte, not an
+    /// `Option<PlayerId>`: the state's padding holds it, where two bytes grew `GameState` from
+    /// 600 to 608 (the adventure lane's `TRAPS.md`, a field on `GameState`). Never set until
+    /// E09's increment 8 digs ([`GameState::grail_finder`], `ADV-STUB-23`).
+    grail_finder: u8,
 }
+
+/// [`GameState`]'s `grail_finder` when nobody dug the Grail up (the original's −1).
+const NO_GRAIL_FINDER: u8 = u8::MAX;
 
 impl GameState {
     /// Builds a game from its setup and master seed: the setup's checks
@@ -559,6 +570,7 @@ impl GameState {
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
             endless: false,
+            grail_finder: NO_GRAIL_FINDER,
         };
         // rule: TWN-GLD-005
         // E09 T48a: the main towns' heroes learn their guilds' spells (TD-10), drawing nothing.
@@ -698,7 +710,10 @@ impl GameState {
     /// point 10): first, since E10 T10b1b, the scenario's tests of a visit's or an event's end
     /// held as the visit's lowest rest (`Rest::Tests`, a game whose goal they may meet alone);
     /// then the capture of the undefended town the step entered (TWN-CAP-001,
-    /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once; after a visit that flagged a dwelling
+    /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once, and since E10 T10b2 its scenario's
+    /// moments (the released garrison hero's loss, the capture's goal and loss); the entered
+    /// town's buildings visited and its transport goal's test (E10 T10b2: `Moment::Entered`),
+    /// a wandering monster's removal's (`Moment::MonsterGone`); after a visit that flagged a dwelling
     /// the player's empty Portals of Summoning drawn from its stream (TWN-GRO-007, E09 T26b:
     /// `town::portal::on_flag`) and the dwellings goal's test, after a mine's or a Lighthouse's
     /// flag the mines goal's (E10 T10b1b: `Moment::DwellingOwner`, `MineOwner`); then the visit
@@ -752,7 +767,13 @@ impl GameState {
             }
             // rule: TWN-CAP-001, TWN-CAP-002
             if let Some(captured) = outcome.capture {
+                let before = self.before_capture(captured);
                 town::capture(self, rules, (captured, player), sink);
+                // rule: GAM-VIC-010, GAM-LOS-001, GAM-LOS-002
+                // E10 T10b2: the released garrison hero's loss, then the capture's goal and loss.
+                if let Some(before) = before {
+                    self.captured(rules, (captured, player), before);
+                }
             }
             // rule: TWN-GLD-005, TWN-GLD-009, TWN-STB-001, TWN-ONC-001
             // E09 T48b: the visit's end, after a capture's effects (design §89, §90); since E09
@@ -760,6 +781,15 @@ impl GameState {
             // visited with it (design §121 call 1).
             if let Some(entered) = outcome.town_entered {
                 town::buildings::visit(self, rules, entered, sink);
+            }
+            // rule: GAM-VIC-014
+            // The entry's hero is its visit's (`visit_town` from `visit`, which names it).
+            if let Some((town, hero)) = outcome.town_entered.zip(moments.visit) {
+                self.moment(rules, Moment::Entered { town, hero }, player);
+            }
+            // rule: GAM-VIC-011
+            if let Some(index) = moments.monster {
+                self.moment(rules, Moment::MonsterGone { index }, player);
             }
             // rule: TWN-GRO-007
             if outcome.flagged_dwelling {
@@ -2042,7 +2072,8 @@ impl CanonicalHash for GameState {
     /// state's hash. Since v43 (E10 T4) each player's defeat after its acting flag (0 for none,
     /// else 1, the day and the reason's tag: [`Defeat`]'s encoding) and its days without a town
     /// (0 for none, else 1 and the days), and the game's result after the players (0 for none,
-    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build. Since
+    /// else 1 and [`GameResult`]'s encoding), then whether a player was human at the build and the
+    /// fixtures' switch (since E10 T10c its byte's bit 1 a Grail finder, its id after it). Since
     /// v44 (E10 T10a2) the settled conditions and their latches after the fixtures' switch
     /// ([`Conditions`]' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
@@ -2087,7 +2118,13 @@ impl CanonicalHash for GameState {
         // fixtures' switch (E10 decision 26).
         hash_option(self.result.map(Ended::result).as_ref(), h);
         h.write_bool(self.human_at_build);
-        h.write_bool(self.endless);
+        // E10 T10c (v45's encoding extended, no earlier state hashing otherwise): the switch's
+        // byte's bit 1 marks a Grail finder, whose id follows.
+        let finder = self.grail_finder();
+        h.write_u8(u8::from(self.endless) | u8::from(finder.is_some()) << 1);
+        if let Some(finder) = finder {
+            h.write_u8(finder.raw());
+        }
         // v44 (E10 T10a2): the settled conditions and their latches.
         self.conditions().hash_into(h);
         self.treasuries.hash_into(h);

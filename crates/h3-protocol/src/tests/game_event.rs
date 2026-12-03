@@ -26,7 +26,7 @@ use h3_sim::adventure::rollout::choose;
 
 use super::game::{RULES, guild_back, hire_seen_back, hire_target_back, round_trips, set_back};
 use crate::map::from_engine;
-use crate::map::game::events;
+use crate::map::game::{events, scored};
 use crate::wire::game as w;
 use crate::wire::{Outcome, Side};
 
@@ -165,6 +165,7 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             object_type: ty(object_type),
             count,
         },
+        A::TilesHidden { count } => K::TilesHidden { count },
         A::KeyGained { key } => K::KeyGained { key },
         A::HeroRemoved { hero, pos } => K::HeroRemoved {
             hero: id(hero),
@@ -1184,7 +1185,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                 w::DefeatReason::DaysOut => DefeatReason::DaysOut,
             },
         },
-        G::GameOver { result } => GameEvent::GameOver {
+        G::GameOver { result, .. } => GameEvent::GameOver {
             result: GameResult {
                 winner: result.winner,
                 why: super::game::end_reason_back(result.why),
@@ -1967,6 +1968,8 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             object_type: ty,
             count: 21,
         },
+        // E09 T69b (v99).
+        K::TilesHidden { count: 420 },
         K::KeyGained { key: 4 },
         K::HeroRemoved { hero, pos: at },
         // E09 T28a (v64). E09 T31: named to both, then to player 0 alone (player 1 is told a
@@ -2440,4 +2443,40 @@ fn a_played_games_events_map_back_for_every_viewer() {
         assert!(checked >= 500, "{checked}");
     }
     assert!(met.len() >= 25, "{met:?}");
+}
+
+/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
+/// game's end alone (the engine's `GameOver` maps without one), and none for a viewer without one.
+#[test]
+fn the_viewers_score_is_told_with_the_games_end() {
+    let result = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    let told = [
+        GameEvent::TurnEnded {
+            player: PlayerId::new(0),
+        },
+        GameEvent::GameOver { result },
+    ];
+    let viewer = Viewer::Player(PlayerId::new(0));
+    let score = h3_game::Score {
+        base: 223,
+        total: 178,
+    };
+    let wire = |score| {
+        scored(events(&told, viewer), score)
+            .into_iter()
+            .map(|e| match e {
+                w::GameEvent::GameOver { score, .. } => Some(score),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let total = w::Score {
+        base: 223,
+        total: 178,
+    };
+    assert_eq!(wire(Some(score)), [None, Some(Some(total))]);
+    assert_eq!(wire(None), [None, Some(None)]);
 }

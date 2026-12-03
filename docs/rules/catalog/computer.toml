@@ -12,7 +12,7 @@ id       = "CPU-TRN-001"
 title    = "The computer player's command"
 context  = "computer"
 status   = "implemented"
-summary  = "The policy of a player the original's computer plays on the adventure map (ADR-0030; h3_game::computer::choose): one command a call, for the player whatever its human flag says, from the whole state, its memory (CPU-TRN-005) and the caller's stream, never the game's; the same state, memory and stream give the same command and memory. None while another player's level-up holds the game (GAM-DEC-002) and for a battle, whose side the host's battle seat plays (h3_battle_ai's choose, or choose_fair in the fair variant, as the player's Battle command; ADR-0030 point 7). An open decision of the player's, in its turn or not, is answered by default_answer (AI-STUB-6, until increment 4). In its turn without a decision, the next command of the turn's frame (CPU-TRN-002), its last EndTurn; outside its turn none. Every command is one the game accepts (the property tests on the generated maps and on five shipped maps at every difficulty)."
+summary  = "The policy of a player the original's computer plays on the adventure map (ADR-0030; h3_game::computer::choose): one command a call, for the player whatever its human flag says, from the whole state, its memory (CPU-TRN-005) and the caller's stream, never the game's; the same state, memory and stream give the same command and memory. None while another player's level-up holds the game (GAM-DEC-002) and for a battle, whose side the host's battle seat plays (h3_battle_ai's choose, or choose_fair in the fair variant, as the player's Battle command; ADR-0030 point 7). An open decision of the player's, in its turn or not, is answered by default_answer (AI-STUB-6, until increment 4); a level-up first, before an errand in progress goes on (CPU-TRN-006, since E31 T3g). In its turn without a decision, the next command of the turn's frame (CPU-TRN-002), its last EndTurn; outside its turn none. Every command is one the game accepts (the property tests on the generated maps and on five shipped maps at every difficulty; since E31 T3g also on the town maps with random buildings, garrisons and treasuries)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -29,6 +29,12 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "trace T-A (E31 T2k, docs/epics/E31-log.md T2k; the capture harness's h3trace.py with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Normal, the generator seeded 1, the destination noise forced to the engine's draws, the Grail building's cost zeroed for AI-STUB-26; map experiments/specs/E31-trace-a.toml): days 1 to 3 against h3 ai trace, the heroes' turns, their order and passes and the turn's end equal on each day"
   retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row of every day equal (the heroes' turns and passes, the searches and walks, the middle, the towns, the heroes' kits, the offers)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -93,7 +99,7 @@ id       = "CPU-TRN-006"
 title    = "The frame's errands"
 context  = "computer"
 status   = "implemented"
-summary  = "A routine the original runs inside one call, writing the game as it goes (a payment with trades, CPU-TRD-005; the army plan's run with its purchases, CPU-ARM-006; the formation, CPU-ARM-007), is in the port an errand of the turn's frame (h3_game::computer's errand, in the memory beside the walk): the human's commands, one a call, computed on the state at that call or kept from a short batch one state gave (a payment's trades, a purchase's recruit and moves), which only those commands change; the errand keeps the routine's continuation (the scan's position, the best so far, the plan's copies, the balance), never a copy of the game. The frame resumes it first, before an open decision's answer (its own dialogs: the hire dialog, the market window, the University) and before the walk and the passes; an errand over leaves the frame to go on. An army command of a batch (a move, a split, a dismissal) is given only as the engine's legal listings list it; one refused drops the errand with the rest of its batch (AI-STUB-28). Since E31 T3b the defence recruits start runs (CPU-TWN-006) and an open army dialog a join without room (CPU-ARM-008, which answers and closes the dialog); since T3e a town's visit is one (CPU-TWN-016)."
+summary  = "A routine the original runs inside one call, writing the game as it goes (a payment with trades, CPU-TRD-005; the army plan's run with its purchases, CPU-ARM-006; the formation, CPU-ARM-007), is in the port an errand of the turn's frame (h3_game::computer's errand, in the memory beside the walk): the human's commands, one a call, computed on the state at that call or kept from a short batch one state gave (a payment's trades, a purchase's recruit and moves), which only those commands change; the errand keeps the routine's continuation (the scan's position, the best so far, the plan's copies, the balance), never a copy of the game. The frame resumes it first, before an open decision's answer (its own dialogs: the hire dialog, the market window, the University) and before the walk and the passes, but after a level-up its own command opened (since E31 T3g: a build's, a hire's or the opening's experience at a building a hero visits once, TWN-ONC-001; the original answers it inside the call, and the engine refuses every other command meanwhile), answered first (the default answer, AI-STUB-6); an errand over leaves the frame to go on. An army command of a batch (a move, a split, a dismissal) is given only as the engine's legal listings list it; one refused drops the errand with the rest of its batch (AI-STUB-28). Since E31 T3b the defence recruits start runs (CPU-TWN-006) and an open army dialog a join without room (CPU-ARM-008, which answers and closes the dialog); since T3e a town's visit is one (CPU-TWN-016)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -104,6 +110,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey sections 2.3 and 3.3; E31 T3a): ai_pay_with_trades 0x42A470, ai_army_plan_run 0x42D690 and ai_army_arrange 0x42D8E0 each run within one call of their caller and write the treasury, the towns and the armies directly"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, each day's errands (the builds, the hire, the visits' runs, purchases, trade and formation) leaving the original's state at every compared point"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -783,6 +795,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read whole again at T3a): ai_army_arrange 0x42D8E0 (the 16-bit count 0x42D922, 0x42DA39, 0x42DAD9; the shooters' slots 0x42DA48), army_entries_insertion_sort_low 0x435310"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the formations after the visits' recruits (days 3 and 7) leaving each army slot for slot as the original's"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-TRD-001"
 title    = "A purchase's balance for the market"
@@ -851,6 +869,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 2.3; E31 T1a2c, read whole again at T3a): ai_pay_with_trades 0x42A470, ai_market_trades 0x42AC20's ai_resource_weights 0x428740"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the visit's payment of a missing Blacksmith on day 7 with two lots of gold for wood at the Marketplace: the treasury after it and the mean weight at the middle (+0x160, the weights recomputed after the trades) equal"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -983,6 +1007,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey section 3.1; E31 T1a3a, read whole again at T3c): ai_turn_middle 0x428DD0 (0x428E79: the excluded creatures, the choice's loop), ai_town_build_choice 0x42AE00 (the mark 0x42AE8D, town_buildable_now 0x42AE6D, the chains 0x42B203 to 0x42B2C4 over building_requirements 0x697798, the costs 0x42B2E8 to 0x42B328, the score 0x42B337, the scores' sums 0x42B34B to 0x42B36A, the best 0x42B3A6 to 0x42B3D6 with a strict comparison, the purchase 0x42B402 to 0x42B4B4: building_cost_copy, ai_pay_with_trades, the mark again, current_player_can_pay_building for 10 to 15, the reserve 0x42B46B to 0x42B489, town_buy 0x5BF3C0, ai_resource_weights), ai_town_buy_hook 0x526D20"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the middle's builds of days 2 to 6 (two Town Halls, the Tower's Tavern, the Castle's Marketplace, a Mage Guild) leaving both towns' buildings standing equal at each day's end"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-TWN-011"
 title    = "A computer-only team's build every second day, kept by the policy"
@@ -1020,6 +1050,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 3.2; E31 T1a3b, read whole again at T3d): ai_hero_hire 0x431800 (the worth 0x431859 to 0x43199E: the army's cost at the player's weights +0x128 times the count plus the running total, crt_ftol; the bar 0x4319B6 to 0x4319F1 with +0x158 and hero_price 0x67814C; the towns 0x431A18 to 0x431AD6: the visitor +0x10, the Tavern's bit in +0x158, town_can_buy 0x5C0D20, current_player_can_pay_building 0x461130, ai_weighted_cost 0x526CC0 of building_cost 0x5C1080, ai_town_hero_prospects 0x431BD0; the purchase 0x431B08 to 0x431B98: town_buy 0x5BF3C0, the gold again, town_tavern_hire 0x5C12E0)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the hire of day 5 (the second offer, at the Castle) equal, and no hire on the other days"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -1087,6 +1123,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey sections 1.3, 3.3; E31 T1a3c, read again at T3e): ai_town_visit 0x5253D0 (the Grail 0x5253DD to 0x525447, the owner test 0x52547A, ai_victory_town_hold 0x525488, the points 0x52548D and 0x525543, 0x42BA60 at 0x5254A5, 0x42BEB0 at 0x5254BD, the book 0x5254C2 to 0x525531, the upgrades 0x52555C to 0x5256A2, the visiting building's switch 0x5256E7, ai_artifact_merchants_visit 0x5258CC, the difficulty 0x5258D7, ai_heroes_artifact_exchange 0x5258EC and 0x5258F5, ai_buy_war_machine 0x52590C and 0x52591F, the University 0x525929 to 0x52595C, adventure_hero_stop 0x52596B, town_visit_buildings 0x525977 and 0x5259B1); ai_hero_turn 0x5261F0 at 0x526239 to 0x526262 (town_at_entrance at every call)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the visits at a pick on the town's entrance and at a walk's entry (days 3 and 7) equal in their effects"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-TWN-017"
 title    = "The computer's recruits and dwelling at a town's visit"
@@ -1098,6 +1140,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_town_visit_recruit 0x42BA60 (the plan's +0x28 cleared at 0x42BBC5, ai_army_plan_run 0x42BBE7, the town's day mark 0x42BC01, the Easy test 0x42BC0D to 0x42BC62, town_buildable_now 0x42BC76, the dwellings 30 to 36 at 0x42BC8E to 0x42BDB8 with creature +0x44, ai_army_purchase_value 0x42BD8C, the build 0x42BDE0 and the cost 0x42BDEF, the counts again 0x42BE10 to 0x42BE64, the run 0x42BE83)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the visits' recruits (14 Pikemen on day 3, 16 Gremlins on day 7) and both towns' available creatures equal each day"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -1126,6 +1174,12 @@ numeric  = "integer"
   ref        = "Heroes3.exe code reading (survey section 3.3; E09 T42b, E31 T1a3c, read again at T3e): ai_town_visit 0x5253D0 at 0x5254C2 to 0x52553E (the gold +0xB4 against 0x1F4, building_bits[0] in +0x158, hero_wears_artifact 0, hero_give_artifact, the 500 taken, town_heroes_learn_spells)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, the spell book bought on day 7 and the guild's spells learned at the opening equal"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "CPU-TWN-020"
 title    = "The computer's war machines at a town's visit"
@@ -1137,6 +1191,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_buy_war_machine 0x525CA0 (hero_has_artifact 0x525CB5, ai_hero_artifact_value 0x525CCD with dl 0 and the flag 1, its test for 0 at 0x525CE4, war_machine_creature 0x525CD6, the cost 0x525D08 to 0x525D1C, the building in +0x158 at 0x525D24, town_buy 0x525D47, the cost again 0x525D60, the payment 0x525D7F, hero_give_artifact 0x525DB0); ai_town_visit 0x5253D0 at 0x5258FA to 0x525924 (blacksmith_war_machines 0x6AA9F8, the Stronghold's 22 with the Ballista)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "trace T-C (E31 T3g, docs/epics/E31-log.md T3g; the capture harness's h3trace.py --trace c with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Hard, the generator seeded 1, the destination noise forced to the engine's draws, the setup's draws written as the engine's: the treasury, the tavern offers with their heroes, the guilds' slots, the merchants' stock; map experiments/specs/E31-trace-c.toml, two towns, one hero, the gold short): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, on day 7 the missing Blacksmith bought first with its trades, then no machine (the treasury short), as the original"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]

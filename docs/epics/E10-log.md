@@ -1049,3 +1049,113 @@ builds and flags, then the visit's moments); the build's moment `cross-lane` in 
   Apart: `cargo check --workspace --all-targets`, `h3-map-view` in `clients/`, `h3-cli`'s
   `adventure_replays` (149, the shipped maps' three too), `h3-protocol`'s and `h3-server`'s
   replay tests.
+
+### Increment 2, round 4: T10b2, the goals and losses of an event, the dismissal (2026-12-03, `adventure/e10-t10b2`, `cross-lane`)
+
+**Baseline:** `master` b01b7d0 (T10b1b's #1344, the client lane's #1346, the AI lane's #1348, the
+map client lane's #1349 and the town lane's #1345 with adventure state hash v32 merged; CI's run on
+it in progress). The user's computer was connected at the start: staged `Heroes3.exe`,
+`h3maped.exe`, the four LODs, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`. The
+setup's baseline passed every step up to coverage, then stopped (the disk; CI's run stands).
+**The user (decision 49)**, asked at the start with the cut into the battle's and the capture's
+moments first: T10b2 whole.
+
+- **Read first** (`scripts/exe.py`): `victory_town_visit_test` 0x5F2860's callers: `town_visit`
+  0x4AB0A7 only when the town's owner is the current player (0x4AB095: an ally's town tests
+  nothing), 0x4AB22A after an undefended capture's check (0x4AB1D7), never after a siege;
+  `hero_relocate_spell` 0x41D905. `hero_screen_refresh`'s order: the town's visitor (0x4E1A6B),
+  `hero_mission_critical` (0x4E1A8E), the last hero. Town Portal is not built (`ADV-STUB-20`,
+  E09's increment 7): its arrival's moment to the town lane's inbox.
+- **Built, the adventure:** `Moments::monster` (the object index of a wandering monster a hero
+  removed: `end_monster_battle` after a win's treasure, `decline_offer`'s declined pursuit,
+  `join` with or without room); three outcome tests expect it (`monster_gone`, test-only).
+- **Built, the game** (`state/goals.rs`): `Moment::Defeated { hero, by }`, `Left { hero, owner }`
+  (`battle_moments` after `end_battle`'s leaves: every hero gone, its defeat by the other seat's
+  owner only between heroes; the attacker's owner the current player), `Captured { town, from }`
+  (`before_capture`, `captured` around `town::capture` in `settle_outcome`, the released stackless
+  garrison hero's loss first; a siege's capture through `give_won` too), `MonsterGone { index }`,
+  `Entered { town, hero }` (the outcome's `town_entered` with the visit's hero, met only in the
+  player's own town); goals 5, 6, 7, 10 (GAM-VIC-009 to -011, -014; `carries` shared with goal 0)
+  and losses 0, 1 (`loss_met`: GAM-LOS-001, -002); `test_at` skips only a defeated player's goal.
+  `critical_hero`, `wanted_hero`; `check_dismissal(…, critical)` refuses `ManageError::Critical`
+  after `InTown` (`town/leave.rs`, `cross-lane`; the listing with it); `start_battle`'s
+  `RetreatFacts::wanted`. Protocol v98 (`ManageReject::Critical`, `cross-lane`).
+- **Measured** at the first build against a `master` worktree (`bench-check`, callgrind):
+  `random-play-duel-36` 1 296 906 485 Ir against 1 296 910 449 (−0.0003 %),
+  `random-play-rewards-36` −0.0002 %, `random-play-economy-36` +0.0024 %, `legal-towns-36`
+  +0.0003 %. The design stood.
+- **Tests:** `h3-game`'s `tests/goals.rs` (each event goal at its moment and no other, its player
+  and human test; the transport's own town, parts, another town; the losses for the former owner,
+  the verdict `Lost`; a battle's moments for a won, a lost, a drawn and a monster's battle, a
+  standard game untouched; the capture with a stackless garrison hero, then goal 6 ending the
+  game; the retreat fact; the dismissal refused and unlisted, allowed without the loss),
+  `tests/monsters.rs` (goal 7 by a join, a let-go flight, a won battle, each ending the game).
+- **The goal maps and replays** (`goals_map.rs`, `Step::Move`, `Battle`, `Offer`):
+  `e10-goal-hero-36.h3m`, `-capture-36`, `-monster-36`, `-transport-36`, `e10-loss-town-36`,
+  `-hero-36` and their replays `goal-hero-s1` (Red defends, Blue retreats), `goal-capture-s1`,
+  `goal-monster-s1` (the flight let go), `goal-transport-s1`, `loss-town-s1`, `loss-hero-s1` (Red
+  retreats), each ended on day 1; the other 149 replays unchanged (the shipped maps' three too).
+  The server lane's counts 155; both lanes' tests pass.
+- **Residuals** (§39): a capture meeting both a human team's loss and a computer's goal (computers
+  too) ends by the goal here, by the loss in the original (its check between them); a hero beaten
+  by a heroless town garrison meets no goal 5.
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok): coverage (after three gaps closed: `Critical`'s text, the entry's moment
+  without a dead branch, a battle without an attacker's owner), determinism, `bench-check` of
+  every adventure workload, `original-data`. A first run's determinism did not start: a `cargo
+  xtask` run beside it relinked its binary (`TRAPS.md`). Apart: `cargo check --workspace
+  --all-targets`, `h3-cli`'s `adventure_replays` (155, the shipped maps' three too), `h3-protocol`'s
+  and `h3-server`'s replay tests.
+
+### Increment 2, round 5: T10c, the score, the experiment's spec (2026-12-03, `adventure/e10-t10c`, `cross-lane`)
+
+**Baseline:** `master` c94e72f (T10b2's #1356, the AI lane's #1358, the client lane's #1359 and
+the map client lane's #1360 merged; CI's run on it in progress). The user's computer was connected
+at the start: staged `Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the four LODs, the
+DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, the saves and the `sod-install` texts.
+The setup's baseline was stopped: the first edits had been made in its tree while it ran (its
+xtask tests met a module declared before its file), so CI's run on `master` stands. **The user
+(decision 50)**, asked at the start with the cut into the score and the experiment's spec: T10c
+whole; the finder hashed only when set, as proposed.
+
+- **Read first:** `difficulty_score_factors` 0x67F558 from `Heroes3.exe`: `0x3F4CCCCD`,
+  `0x3F800000`, `0x3FA66666`, `0x3FCCCCCD`, `0x40000000` (0.8, 1, 1.3, 1.6, 2 as `f32`),
+  13 421 773 / 2²⁴, 1, 10 905 190 / 2²³, 13 421 773 / 2²³, 2 exactly (the survey's §3).
+- **Built, the game** (`state/score.rs`): `GameState::score(player) -> Option<Score>`
+  (`h3_game::Score { base, total }`, `end.rs`): the base (GAM-SCO-001) from the day, the player's
+  own towns at the end, the Grail's finder and a conquest; the total (GAM-SCO-002) the `i64`
+  product over the factor's power of two, toward zero (A-63, `ADV-QUIRK-67` written). *Agent's
+  calls* (change freely): a defeated player of the winning team has no score; a difficulty past
+  the five scores with Normal's factor. `GameState::grail_finder` (`ADV-STUB-23` written: never
+  set until E09's increment 8 digs): a byte (`NO_GRAIL_FINDER`, the original's −1), since an
+  `Option<PlayerId>` grew `GameState` from 600 to 608 bytes (measured; the fork gate's trap) and
+  the byte stays in the padding (600). Hashed only when set: the fixtures' switch's byte's bit 1,
+  the id after it (v45's encoding extended; no golden moved). `GameObservation::score`, the
+  viewer's own.
+- **Built, the wire** (`h3-protocol`, the server lane's, `cross-lane`): protocol v100,
+  `wire::game::Score`, `GameObservation::score`, `GameEvent::GameOver { result, score }`; the
+  engine's `GameOver` is public, so `map::game::events` maps it without a score and
+  `map::game::scored` adds the viewer's own, which the session's `tell` does for each viewer; the
+  fold sets it with the result. The client lane's `h3-view` snapshot literal gained `score: None`.
+- **Built, the experiment** (`h3-experiment`, the battle lane's, `cross-lane`, decision 42):
+  `[map.victory]` (`VictorySpec`; `GOALS`, each goal's fields and no other) and `[map.loss]`
+  (`LossSpec`), `h3_experiment::conditions` (checked by `build_only`, which writes the template's
+  "Conditions" line), the CLI writing through `write_with_conditions`; `docs/experiments/
+  README.md`'s paragraph.
+- **The replays:** none re-recorded or rehashed (no hash moved); the shipped maps' three end
+  replays checked with the original data (`the_shipped_maps_replays_end_with_reds_seven_days`).
+- **Tests:** `h3-game`'s `tests/score.rs` (the base's terms; the totals on each difficulty and
+  past them, the factors against the `f32` bits; the property against the exact `f32` product
+  for every `i16` base; who scores after a conquest, a goal and the time; the finder's 25 and
+  hash; the observation's own score), `h3-protocol`'s `game_event.rs` (`scored`), the fold's part
+  "the end" and its golden run, `game_session.rs`, `game.rs`; `h3-experiment`'s two tests (each
+  goal and loss read back from the written header, the template's line; the refusals).
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok): coverage 1 672 s, determinism 521 s, `bench-check` of every adventure
+  workload inside its gate (761 s; no re-baseline), `original-data` (re-run once the other two
+  LODs and the `H3ab_bmp` texts were copied into the clone: `sandbox-setup.sh` copies two LODs
+  and `H3bitmap`'s `Objects.txt` only, and the harvester's check wants `H3sprite.lod`). Apart:
+  `cargo check --workspace --all-targets`, `h3-protocol`'s and `h3-server`'s tests, `h3-cli`'s
+  `adventure_replays` (the shipped maps' three), `h3-experiment`'s tests, the clients' `h3-view`
+  `game_record` tests (the clients' workspace check stopped at SDL's source build, as in other
+  sandboxes).

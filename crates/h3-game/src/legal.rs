@@ -479,11 +479,13 @@ pub fn legal_management(
     let disassemblies = positions
         .filter(|&at| check_disassemble(details, core, at).is_ok())
         .map(|at| Manage::Disassemble { hero, at });
-    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero on the map that may be dismissed.
+    // E09 T38b2 (GAM-MAN-003): outside a decision, a hero on the map that may be dismissed;
+    // since E10 T10b2 not the loss's hero (decision 40).
+    let critical = state.critical_hero();
     let dismissal = (together == Together::Alone)
         .then(|| adventure.hero(hero))
         .flatten()
-        .filter(|on| crate::town::leave::check_dismissal(adventure, player, on).is_ok())
+        .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
         .map(|_| Manage::Dismiss { hero });
     let mut listed: Vec<Manage> = army
         .into_iter()

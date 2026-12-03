@@ -13,12 +13,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   level-ups (decision 260: T68 in three), **T68a** the Treasury (TWN-TRS-001, `TWN-QUIRK-27`),
   **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
   `TWN-QUIRK-24`, decision 262), **T69a** the Lookout's reveal at the build and the Necromancy's
-  towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two). **Next T69b** (the Cover
-  of Darkness; cut at its start), then T70 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  towns part (TWN-SGT-001, TWN-NEC-001; decisions 264, 265: T69 in two), **T69b** the Cover of
+  Darkness (TWN-COV-001, decision 266: whole; protocol v99). **Next T70** (the upgrade; cut at its
+  start), then T71, T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
   work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T69a's **#1354** (`town/e09-t69a`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T69b's **#1363** (`town/e09-t69b`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -28,12 +29,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
   0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v45** since
   T68b, replay format v33 since E10 T6, map import v32 since E10 T10a1, adventure part v27,
-  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v97**
-  since T68b) are bumped `cross-lane`.
+  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v99**
+  since T69b) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
   design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 266; quirks `TWN-QUIRK-28` (`-26` reserved for
+- **Ids** (next): questions `TWN-Q42`; decisions 267; quirks `TWN-QUIRK-28` (`-26` reserved for
   T70; `-24`, `-25`, `-27` entered); stubs
   `TWN-STUB-25` (`-23` reserved for T70; `-24` registered by T68a); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
@@ -46,6 +47,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-03 — T69b: the Cover of Darkness
+
+Baseline 0fcd072 (#1354 merged; the setup's baseline lost to a VM restart at its coverage step,
+every earlier step passed). 10 files staged from the PC at the start. Decision 266 (T69b whole).
+Built: `h3_towns::cover_radius`, `sight_radius`; `AdventureState::hide_covered` (`fog::hide`, the
+re-reveal, `TilesHidden { count }` per team) from `advance_day` before the income; the reveal's lost
+parts on the wire (`GameReveal::lost`, protocol v99), dropped by the fold. TWN-COV-001 `verified`.
+No state version, no golden moved. `h3-map`'s oracles take the hide. No sub-agents.
 
 ### 2026-12-03 — T69a: the Lookout's reveal at the build, the Necromancy's towns part
 
@@ -66,11 +76,3 @@ own cost the forks, a trap), counted by `town::lighthouse` at the new game, a bu
 read by `lighthouse_points`; adventure state v32, the goldens re-recorded (hash lines only).
 TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI: an rmg property case `master` fails too (the
 rmg lane's inbox), then the hygiene guild flake, fixed (decision 263: `guildless`). No sub-agents.
-
-### 2026-12-02 — T68b: the Mystic Pond
-
-Baseline f824880 (#1324 merged; the setup's baseline lost to a VM restart, CI's runs on `master`
-stood for it). 17 files staged from the PC at the start. Decision 261 (T68b whole). Built:
-`Town::pond` (town state v5, game state v45), `Towns::draw_ponds` after the Vortex flags from the
-towns' stream, the payment in `add_income`, `TownBuildingsView::pond` and the wire's (protocol
-v97); the goldens re-recorded (hash lines only). TWN-PND-001 `verified`. No sub-agents.

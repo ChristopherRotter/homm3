@@ -11,16 +11,11 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T69b** (queued; `cross-lane`; T69a done, decision 264): the Cover of Darkness
-(TWN-COV-001, design §129: the fog's hide, `TilesHidden`, the re-reveal with the heroes' scouting
-radius, the protocol's fold and the server's projection of a lost tile, the bench of the daily
-hide). Large: confirm its cut with the user at the start (a seam: the engine's hide and re-reveal
-with the event mapped, then the server's projection, if the fold gate allows it).
-
 **E09 T70** (queued; `cross-lane`): `TownCommand::Upgrade` (TWN-UPG-001, `TWN-QUIRK-26`,
 `TWN-STUB-23`): the command, the listing, the env's 14 entries (v27), the wire, the word.
 
-**E09 T71** (queued): the hero buildings' map and its scripted replays, the census, the plans'
+**E09 T71** (queued): the hero buildings' map and its scripted replays (one with a Cover's hide,
+so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b), the census, the plans'
 properties (with the war machines' count, T61's note), the benchmarks, `--with-original-data`
 (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
 (travel and the Grail) refined.
@@ -38,6 +33,19 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
   original; E09 decision 14's all-eight-bits rule unchanged; tests in `h3-map`'s
   `tests/towns.rs`). Change (b) freely if the town lane's reading of the original's setup says
   otherwise; E14 T7e's RoE oracle case is the evidence it has.
+
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
+  consent, E10 decisions 40 and 49; **in your paths, for your review; one item for E09 increment
+  7**): (1) `town/leave.rs`' `check_dismissal` takes the scenario's loss hero and refuses its
+  dismissal with `ManageError::Critical` after `InTown`, before `LastHero` (the original's
+  `hero_screen_refresh` 0x4E1A8E, `hero_mission_critical` 0x5F2A40); `TWN-STUB-16` lifted, the
+  legal listing with it. (2) The scenario's capture moments are marked in `GameState::
+  settle_outcome` around your `town::capture` (goal 6, loss 0, and loss 1 for the stackless
+  garrison hero it releases), nothing in `capture.rs`. (3) **For E09 increment 7 (Town
+  Portal, `ADV-STUB-20`):** the spell's arrival tests the transport goal alone (`hero_relocate_spell`
+  0x41D905: goal 10 with the chosen town and the hero, after the mana; no town visit, so no goals
+  1 and 2): mark `state.moment(rules, Moment::Entered { town, hero }, player)` at the arrival
+  (E10 design note §29).
 
 - 2026-12-03 (the ai lane, E31 T3f, `ai/e31-t3f`, AI-Q50; **a rule row for your decision, no
   hurry**): survey `E31-computer-player.md` §5.3's **eleventh rule**: at a visit of an own town

@@ -21,7 +21,7 @@ use super::game_fold::{golden, one};
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
-use crate::map::game::{command, events, manifest, observe};
+use crate::map::game::{command, events, manifest, observe, scored};
 use crate::session::game::{
     GameEntry, GameJournal, GameOptions, GameOutbound, GameRestoreError, GameSession,
 };
@@ -427,7 +427,14 @@ fn the_golden_replays_run_through_the_session() {
                     &messages,
                     &mut next[player.index()],
                     echo,
-                    (events(&kept.events, Viewer::Player(player)), &kept.ended),
+                    // E10 T10c (v100): the viewer's score with the game's end.
+                    (
+                        scored(
+                            events(&kept.events, Viewer::Player(player)),
+                            shadow.score(player),
+                        ),
+                        &kept.ended,
+                    ),
                     &shadow,
                     rules,
                     player,
@@ -500,7 +507,7 @@ fn the_golden_replays_run_through_the_session() {
     assert!(seen.last_snapshots > 0, "{seen:?}");
     assert!(seen.start_events > 0, "{seen:?}");
     assert!(seen.clocks > 0, "{seen:?}");
-    assert_eq!(seen.restores, 149, "{seen:?}");
+    assert_eq!(seen.restores, 155, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");

@@ -16,8 +16,8 @@
 //! - [`begin`]: the scenario screen's choices made into the engine's `GameSetup` (E27 M3 T6).
 //! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
-//! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79; a notice
-//!   each until M5 T2b and T4a, `CLT-STUB-17` since: the save's write).
+//! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79): the system
+//!   options (M5 T2b), Save's screen (T4a) and the game it writes (T4b).
 //! - `replay_play`: a capture recipe's replay on into play (E27 M5 T1c1, decision 87): play in a
 //!   window with no display, its waits the recipe's steps on the harness's clock.
 //!

@@ -4480,3 +4480,72 @@ exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play sh
 - **The map at (790, 300):** under the harness the original's view never scrolls there (its
   shots before and after the save screen), play's does (its edge zone 16 pixels, MCL-Q6): the
   recipes park at (700, 300) on the map (decision 102).
+
+## 46. The save written (E27 M5 T4b, 2026-12-03)
+
+### 46.1 Read
+
+- **`game_save_dialog`** 0x418160 (its start and end, whole): with its argument clear (the
+  system options' Save) the humans still playing counted (each of the eight players with the
+  game's +0x1F636 clear and `player_id_is_human`, 0x41819E), the default arrow
+  (`mouse_set_cursor(0, 1)`), `save_extension` `.GM<n>` (`.CGM` in a campaign); the screen run and
+  destroyed; then, Back or Save, the adventure screen redrawn whole (`adventure_full_update(1,
+  0)`, 0x418243); with `save_name` set: the extension appended, a global flag set (not read),
+  in a network game the viewing player made current, `game_save` 0x4BEEA0 inside a scope two
+  calls open and close (not read), the current player back; on success `save_name` cut at its
+  first full stop and GENRLTXT 351 with it in a message box of style 1 (0x41835A), then the adventure manager's
+  call after it (not read). A failed save shows nothing.
+- **`save_name_confirm`** 0x577360 (the end): OK, or no file of the name, copies the name to
+  `save_name` and the name **with** `save_extension` to `scenario_last_save` (0x5774DE), then
+  the busy cursor and the close. The free space (`free_disk_space` 0x50C7A0) is asked first,
+  below 1 MB (unsigned: `jae`) GENRLTXT 709 in an OK box and the screen stays.
+- **`scenario_select`** 0x585500 in the save mode (+0x65) copies the selected record's file into
+  `scenario_last_save` and cuts it at its first full stop in place (`strtok`, 0x5856A6); a
+  select of none (−1) there gives the game its own record and description (`scenario_to_game`,
+  the game's +0x1FB50) and leaves `scenario_last_save` alone (0x585597 to 0x585634).
+- **The save name's own key** (`scenario_save_name_key` 0x57D0B0, +0x3C of the edit's vtable 0x641C60, the item's
+  procedure calling it for every key while shown): `edit_key`, then the edit's text against
+  `scenario_last_save` (`strcmpi`); unequal with a row selected, `scenario_select(-1, 1)`.
+
+### 46.2 Recorded (`scn-save`'s last seven shots, two runs alike)
+
+- **`saved`, `saved-new`:** GENRLTXT 351's box (frame 240,204 to 559,396, its shadow 8 wide right
+  and below) in red (the viewing player's) over the map redrawn whole: the status bar **empty**
+  (the full update's), the arrow at the question's OK (`saved`) or where it was (`saved-new`).
+- **`map`, `map-2`:** the box closed, the status bar the hint at the pointer (Pine Trees), in
+  `map-2` with no move since the box opened.
+- **`screen-2`:** the screen over `gamselb1.pcx` (the third opening's draw); the overwritten
+  `AUTOSAVE.GM1` now Arrogance's at the `games-time` date, selected, `AUTOSAVE` in the edit.
+- **`name-cleared`:** after the first Backspace no row selected, the panel the game's
+  (Arrogance's name and description, no date); `name-typed` the same with `AUTT2 name`; its Save
+  writes `AUTT2 name.GM1` at once (no such file).
+
+### 46.3 The client
+
+- **Save's write** (`h3_client::in_play::save`): play's `Game` at Save (its commands so far,
+  `HotSeat::saved`) recorded at the opening by the engine (`save::recorded`:
+  `Replay::record_commands`, then replayed as a load replays it, so a save of it loads) and, at
+  Save, written as the client's save (`Recorded::save`: the begin's bonuses and handicaps, the
+  draws of its state) to `<name>.GM<n>` in the saves' folder (made where missing; the file before
+  it replaced whole). `.GM<n>` the humans at the begin (CLT-Q169 (b)), the original's profile
+  those still playing. Then GENRLTXT 351 over the map in the viewing player's colours, its OK back
+  to play.
+- **The kept save** (`Scenario::kept`, `keep_save`): the load mode's prototype keeps `NEWGAME`
+  until a visit (its making's select no longer counts); play's Save starts from the load mode's
+  and leaves its own to it after play (window and replay). Save keeps the name with the
+  extension; a row's select its file; `Scenario::save_edited` lets a selected save go as
+  `sub_57D0B0` does (the kept file cut at its full stop against the edit's text), in both
+  profiles.
+- **Not as the original's** (*provisional*, M5's review list): the free space is not asked (no
+  dependency for it): a write that fails for room (`StorageFull`, `QuotaExceeded`) gives
+  GENRLTXT 709 over the screen, which stays (`Scenario::refuse_save`), after the overwrite
+  question where there was one; any other failure is told on standard error, the screen closed
+  and play going on (the original's failed save shows nothing), so is a name that would leave the
+  saves' folder (a separator or a drive in it: `saves::plain`; the original opens it in `games` as
+  it is, reaching another folder). The busy cursor during the save
+  is not shown (the write takes no visible time). The status bar under the box and after it is
+  play's (§46.2; masked, the map-client lane's inbox).
+- **The replay:** Save's screen lists the run's `--games` folder at each opening, at the times of
+  `games-time` (those its load mode had at play's start, then each `games-time` in play:
+  `in_play::Times`); a written save shows the last every-save time (no recipe shows one written
+  after it).

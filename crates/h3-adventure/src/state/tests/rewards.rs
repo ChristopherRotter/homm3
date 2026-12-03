@@ -644,14 +644,17 @@ fn a_monsters_treasure_artifact_goes_to_the_hero_with_room_else_it_is_lost() {
             anchor: AT,
             kind: OfferKind::Join,
         };
-        let treasure = |changes: &[HeroChange]| AdventureOutcome {
-            gains: vec![(GOLD, 300)],
-            hero: (!changes.is_empty()).then(|| HeroGains {
-                hero: HERO,
-                changes: changes.to_vec(),
-                experience: 0,
-            }),
-            ..AdventureOutcome::default()
+        let treasure = |changes: &[HeroChange]| {
+            AdventureOutcome {
+                gains: vec![(GOLD, 300)],
+                hero: (!changes.is_empty()).then(|| HeroGains {
+                    hero: HERO,
+                    changes: changes.to_vec(),
+                    experience: 0,
+                }),
+                ..AdventureOutcome::default()
+            }
+            .monster_gone(0)
         };
         // Joined: the artifact, then the gold.
         let heroes = store(hero());

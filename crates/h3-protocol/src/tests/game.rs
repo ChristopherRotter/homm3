@@ -1134,11 +1134,23 @@ fn inverse_reveal(r: &GameReveal) -> h3_game::GameReveal {
             objects: a.objects.iter().map(object_back).collect(),
             boats: a.boats.iter().map(boat_back).collect(),
             towns: a.towns.iter().copied().map(TownId::new).collect(),
+            lost: h3_adventure::LostSight {
+                heroes: r.lost.heroes.iter().copied().map(HeroId::new).collect(),
+                objects: r.lost.objects.iter().map(ref_back).collect(),
+                boats: r.lost.boats.iter().copied().map(pos_back).collect(),
+                towns: r.lost.towns.iter().copied().map(TownId::new).collect(),
+            },
         },
         heroes: r.heroes.iter().map(info_back).collect(),
         towns: r.towns.iter().map(town_back).collect(),
         garrisons: r.garrisons.iter().map(map_garrison_back).collect(),
+        lost_garrisons: r.lost.garrisons.iter().map(ref_back).collect(),
     }
+}
+
+/// An object's reference back in the engine's types (E09 T69b: a lost object or garrison).
+fn ref_back(at: &ObjectRef) -> (h3_adventure::ObjectTypeId, h3_adventure::Pos) {
+    (Handle::from_raw(at.object_type), pos_back(at.anchor))
 }
 
 /// `r` with its objects in the wire's order.
@@ -1161,10 +1173,18 @@ fn every_part_of_a_reveal_maps_back_and_round_trips() {
             objects: a.objects.clone(),
             boats: a.boats.clone(),
             towns: o.towns.iter().map(|t| t.town).collect(),
+            // E09 T69b: what a Cover's hide took from the viewer.
+            lost: h3_adventure::LostSight {
+                heroes: vec![HeroId::new(3), HeroId::new(8)],
+                objects: vec![(Handle::from_raw(5), h3_adventure::Pos::new(4, 2, 1))],
+                boats: vec![h3_adventure::Pos::new(1, 1, 0)],
+                towns: vec![TownId::new(2)],
+            },
         },
         heroes: o.heroes.clone(),
         towns: o.towns.clone(),
         garrisons: o.garrisons.clone(),
+        lost_garrisons: vec![(Handle::from_raw(7), h3_adventure::Pos::new(6, 3, 0))],
     };
     let wire = crate::map::game::reveal_view(&engine);
     assert_eq!(inverse_reveal(&wire), sorted_reveal(&engine));
@@ -1261,6 +1281,10 @@ fn inverse_game(
             why: end_reason_back(r.why),
         }),
         conditions: conditions_back(g.conditions),
+        score: g.score.map(|s| h3_game::Score {
+            base: s.base,
+            total: s.total,
+        }),
     }
 }
 
@@ -1932,6 +1956,11 @@ pub(super) fn every_game_part(
             },
             loss: LossView::Time { days: 90 },
         },
+        // E10 T10c (v100): the viewer's score of the conquest.
+        score: Some(h3_game::Score {
+            base: 224,
+            total: 291,
+        }),
     }
 }
 

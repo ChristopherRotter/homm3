@@ -16,11 +16,11 @@
 //!   inside the dialog in the client's profile (CLT-Q98); in the original's it closes the dialog
 //!   first, the question over the map, and Cancel is back to the map (`system_options_open`
 //!   after the run, 0x41AC8D), for the comparisons.
-//! - **Save's scenario screen** (E27 M5 T4a; [`save`]): the scenario screen's save mode over the
-//!   map, its saves listed as it opens; Save's name confirmed shows the client's notice in place
-//!   of the save until M5 T4b (`shell.stub.save`, a box of style 1 in the viewing player's
-//!   colours, `CLT-STUB-17` narrowed): its OK (a click, Enter) closes it and play goes on. Without
-//!   the screen's making (`InPlay::with_saves`) the notice alone shows.
+//! - **Save's scenario screen** (E27 M5 T4a, T4b; [`save`]): the scenario screen's save mode over
+//!   the map, its saves listed as it opens; Save's name confirmed writes the game and shows
+//!   GENRLTXT 351 over the map (a box of style 1 in the viewing player's colours): its OK (a
+//!   click, Enter) closes it and play goes on. Without the screen's making (`InPlay::with_saves`)
+//!   play's Save is refused.
 //!
 //!   The right press over an item shows its help in a popup of style 4 while the button is held,
 //!   the cursor hidden (E27 M5 T2b2). The press samples (a DEF button's own, a box's
@@ -30,10 +30,8 @@
 //! *Provisional* (the agent's, M5's review list): a failed write of the settings file is told on
 //! standard error and play goes on.
 
-use std::cell::Cell;
 use std::fs;
 use std::path::Path;
-use std::rc::Rc;
 
 use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings};
 use h3_render::Bugs;
@@ -46,11 +44,11 @@ use h3_view::shell::keys::{self as shell_keys, Command, Context};
 use h3_view::shell::system::{self, SystemLayout};
 
 /// The words of the dialogs in play: the system options' (their questions among them), Save's
-/// notice (`CLT-STUB-17`, narrowed at M5 T4a to the save's write).
+/// box once the game is saved (E27 M5 T4b: GENRLTXT 351, its name `save::NAME`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Words {
     pub system: system::Texts,
-    pub save: String,
+    pub saved: String,
 }
 
 /// What the shell's dialogs in play are made from: the box's layout and fonts, the assets, the
@@ -71,9 +69,7 @@ pub(crate) struct InPlay<'d> {
     file: Option<&'d Path>,
     /// The settings as the shell holds them.
     pub settings: system::Settings,
-    /// A stub's notice shows (`CLT-STUB-17`): the replay stops under it.
-    pub stub: Rc<Cell<bool>>,
-    /// What Save's screen is made from (E27 M5 T4a); none: Save's notice alone.
+    /// What Save's screen is made from (E27 M5 T4a); none: play's Save refused.
     saves: Option<Saves<'d>>,
 }
 
@@ -100,7 +96,6 @@ impl<'d> InPlay<'d> {
             audio,
             file,
             settings,
-            stub: Rc::default(),
             saves: None,
         }
     }
@@ -109,6 +104,18 @@ impl<'d> InPlay<'d> {
     pub(crate) fn with_saves(mut self, saves: Saves<'d>) -> Self {
         self.saves = Some(saves);
         self
+    }
+
+    /// The saves' times Save's screen lists them at (E27 M5 T4b: the replay's, `games-time` taken
+    /// in play), none for the window (the files' own) or without the screen's making.
+    pub(crate) fn times(&self) -> Option<std::rc::Rc<std::cell::RefCell<Times>>> {
+        self.saves.as_ref().and_then(|s| s.times.clone())
+    }
+
+    /// The kept save's file Save's screens left (E27 M5 T4b: `scenario_last_save`, the shell's
+    /// load mode's after play), none without the screen's making.
+    pub(crate) fn kept(&self) -> Option<&str> {
+        self.saves.as_ref().map(|s| s.kept.as_str())
     }
 
     /// The box of text `text` framed in `colour`'s colours.
@@ -219,39 +226,33 @@ impl Dialogs for InPlay<'_> {
     }
 
     fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        // The box's fonts checked at the opening (the overwrite question's, the notice's).
-        let open = self.message(&self.words.save, colour)?;
-        if let Some(saves) = self.saves.as_mut() {
-            let screen = saves.open(game);
-            return Ok(Box::new(save::SaveScreen {
-                screen,
-                layout: saves.layout,
-                message: self.layout,
-                batch: self.batch,
-                keys: self.keys,
-                bugs: self.bugs,
-                colour,
-                notice_text: &self.words.save,
-                notice: None,
-                stub: Rc::clone(&self.stub),
-                pointer: [0, 0],
-                sound: &self.system.sound,
-                sounds: Vec::new(),
-                changed: true,
-                closed: None,
-            }));
-        }
-        // stub: CLT-STUB-17 (the save written at M5 T4b)
-        self.stub.set(true);
-        Ok(Box::new(Notice {
-            open,
+        // The box's fonts checked at the opening (the overwrite question's, the saved box's).
+        self.message(&self.words.saved, colour)?;
+        let saves = self
+            .saves
+            .as_mut()
+            .ok_or("Save's screen is not made (InPlay::with_saves)")?;
+        // Play's game recorded as it stands (its commands replayed by the engine): the original's
+        // extension counts the humans still playing, and Save writes it.
+        let recorded = crate::save::recorded(game, saves.folder.install, saves.folder.rules);
+        let screen = saves.open(game, recorded.as_ref().ok());
+        Ok(Box::new(save::SaveScreen {
+            screen,
+            saves,
+            game: game.clone(),
+            recorded,
+            message: self.layout,
             batch: self.batch,
-            players: self.players,
             keys: self.keys,
             bugs: self.bugs,
-            stub: Rc::clone(&self.stub),
+            colour,
+            saved_text: &self.words.saved,
+            saved: None,
+            pointer: [0, 0],
+            sound: &self.system.sound,
+            sounds: Vec::new(),
             changed: true,
-            closed: false,
+            closed: None,
         }))
     }
 }
@@ -572,53 +573,8 @@ impl Dialog for SystemOptions<'_> {
     }
 }
 
-/// A notice over the map: the open box and how it draws; whether it changed since drawn, and
-/// whether its OK closed it.
-pub(crate) struct Notice<'d> {
-    open: Open,
-    batch: &'d Batch,
-    players: &'d str,
-    keys: &'d Keys<Command>,
-    bugs: Bugs,
-    stub: Rc<Cell<bool>>,
-    changed: bool,
-    closed: bool,
-}
-
-impl Dialog for Notice<'_> {
-    fn input(&mut self, input: &Input, _now: u64) {
-        match box_input(&mut self.open, self.keys, input) {
-            Outcome::Nothing => {}
-            Outcome::Changed => self.changed = true,
-            Outcome::Closed(_) => {
-                (self.changed, self.closed) = (true, true);
-                self.stub.set(false);
-            }
-        }
-    }
-
-    fn changed(&self) -> bool {
-        self.changed
-    }
-
-    /// A message box: the default cursor's arrow.
-    fn boxed(&self) -> bool {
-        true
-    }
-
-    fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
-        draw_box(&self.open, screen, (self.batch, self.players, self.bugs))?;
-        self.changed = false;
-        Ok(())
-    }
-
-    fn closed(&self) -> Option<Closed> {
-        self.closed.then_some(Closed::Return)
-    }
-}
-
 mod save;
-pub(crate) use save::{Listing, Saves};
+pub(crate) use save::{Folder, NAME, Saves, Times};
 
 #[cfg(test)]
 mod tests;

@@ -1230,3 +1230,84 @@ fn the_state_merges_a_towns_garrison_into_its_visitor_and_names_the_changed_slot
     }
     assert_eq!(alone, before);
 }
+
+/// Whether `pos` is within the disc of `radius` around `center` on its level (ADV-FOG-002's).
+fn in_disc(pos: Pos, center: Pos, radius: u8) -> bool {
+    let r = u32::from(radius);
+    let (dx, dy) = (
+        u32::from(pos.x.abs_diff(center.x)),
+        u32::from(pos.y.abs_diff(center.y)),
+    );
+    pos.level == center.level && dx * dx + dy * dy <= r * r + r
+}
+
+// covers: TWN-COV-001, ADV-OWN-002
+#[test]
+fn a_cover_hides_from_every_other_team_and_the_owned_objects_reveal_again() {
+    // Red's sawmill (8, 2), red's town 0 on (16, 3) with a Cover of radius 6, the neutral town 1
+    // on (24, 3) with one of radius 3; every tile explored for both teams first.
+    let rules = town_rules();
+    // A neutral sawmill on (23, 10) too, past both discs but near them.
+    let mut objects = objects(&rules);
+    objects.push(object(&rules, "t:sawmill", (23, 10), None));
+    let setup = town_setup(objects, vec![vec![], vec![]]);
+    let reveals = [TownReveal::Radius(4), TownReveal::Radius(2)];
+    let mut fresh = build(&rules, &setup).unwrap();
+    fresh.start_game(&rules.0, &rules.1, &[], &reveals);
+    let mut state = fresh.clone();
+    state.explore_all();
+    let all = state.clone();
+    // No Cover: nothing changes, nothing told.
+    let mut events: Vec<AdventureEvent> = Vec::new();
+    state.hide_covered((&rules.0, &rules.1), &[], (&[], &reveals), &mut events);
+    assert_eq!(state, all);
+    assert!(events.is_empty());
+    let (red_town, neutral) = (Pos::new(16, 3, 0), Pos::new(24, 3, 0));
+    // A `TownId` the map does not have hides nothing.
+    let covers = [
+        (TownId::new(0), 6),
+        (TownId::new(1), 3),
+        (TownId::new(9), 20),
+    ];
+    state.hide_covered((&rules.0, &rules.1), &[], (&covers, &reveals), &mut events);
+    // Each team keeps what its owner's Covers hide from the others, loses the rest of every
+    // disc (the neutral town's from every team), and its start's reveals come back.
+    let tiles = || (0..16).flat_map(|y| (0..32).map(move |x| Pos::new(x, y, 0)));
+    for (player, hidden) in [(RED, &[neutral][..]), (BLUE, &[red_town, neutral][..])] {
+        let radius = |at: Pos| if at == red_town { 6 } else { 3 };
+        let expected = |pos: Pos| {
+            !hidden.iter().any(|&at| in_disc(pos, at, radius(at))) || fresh.is_explored(player, pos)
+        };
+        let mut lost = 0;
+        for pos in tiles() {
+            assert_eq!(
+                state.is_explored(player, pos),
+                expected(pos),
+                "{player:?} {pos:?}"
+            );
+            lost += u32::from(!expected(pos));
+        }
+        assert!(lost > 0);
+        let told = events
+            .iter()
+            .find(|e| e.seen_by == Viewers::NONE.with(player))
+            .unwrap();
+        assert_eq!(told.kind, AdventureEventKind::TilesHidden { count: lost });
+    }
+    assert_eq!(events.len(), 2);
+    // What blue saw and no longer sees (the server's reveal): both towns, their objects; not the
+    // sawmill, one of whose tiles it still sees, nor a hero or a boat.
+    let lost = state
+        .reveal(&rules.0, &rules.1, BLUE, all.explored(BLUE).unwrap())
+        .lost;
+    assert_eq!(lost.towns, [TownId::new(0), TownId::new(1)]);
+    let anchors: Vec<Pos> = lost.objects.iter().map(|&(_, at)| at).collect();
+    assert_eq!(anchors, [red_town, neutral]);
+    assert!(lost.heroes.is_empty() && lost.boats.is_empty());
+    // Again: the same tiles hidden and given back, nothing more lost, nothing told.
+    let after = state.clone();
+    let mut again: Vec<AdventureEvent> = Vec::new();
+    state.hide_covered((&rules.0, &rules.1), &[], (&covers, &reveals), &mut again);
+    assert_eq!(state, after);
+    assert!(again.is_empty());
+}

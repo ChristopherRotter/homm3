@@ -19,7 +19,7 @@ use super::town_buildings;
 use super::{
     amount, army_stack, artifact, defeat_reason, fort_level, game_result, garrison_stack,
     guild_part, hire_seen, hire_target, hired_part, market_seen, meeting_part, month_kind, pos,
-    primary_skill, tavern_head, tavern_part, university_seen, visit_bonus, week_kind,
+    primary_skill, score_wire, tavern_head, tavern_part, university_seen, visit_bonus, week_kind,
 };
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
@@ -35,6 +35,18 @@ pub fn events(events: &[EngineEvent], viewer: Viewer) -> Vec<GameEvent> {
         .filter_map(|e| h3_game::project(e, viewer))
         .map(|e| event(&e))
         .collect()
+}
+
+/// `events` with the viewer's `score` told with the game's end (GAM-SCO-001, -002; E10 T10c,
+/// v100): the engine's `GameOver` is public and carries no score, which is the viewer's own
+/// (`h3_game::GameState::score`), so the session adds it to the viewer's projection.
+pub fn scored(mut events: Vec<GameEvent>, score: Option<h3_game::Score>) -> Vec<GameEvent> {
+    for event in &mut events {
+        if let GameEvent::GameOver { score: told, .. } = event {
+            *told = score.map(score_wire);
+        }
+    }
+    events
 }
 
 /// A projected event on the wire.
@@ -559,8 +571,10 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
             why: defeat_reason(why),
         },
+        // E10 T10c (v100): the viewer's score is the session's to add ([`scored`]).
         EngineEvent::GameOver { result } => GameEvent::GameOver {
             result: game_result(result),
+            score: None,
         },
         // E10 T6a (v94).
         EngineEvent::PlayerHandedOver { player } => GameEvent::PlayerHandedOver {
@@ -596,6 +610,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             object_type: object_type.raw(),
             count,
         },
+        K::TilesHidden { count } => AdventureEvent::TilesHidden { count },
         K::KeyGained { key } => AdventureEvent::KeyGained { key },
         K::HeroRemoved { hero, pos: p } => AdventureEvent::HeroRemoved {
             hero: hero.raw(),

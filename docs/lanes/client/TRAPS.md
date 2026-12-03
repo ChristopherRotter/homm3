@@ -382,15 +382,25 @@ original's frames and a clip of the map's animation on both sides before its mas
 a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). Play fades a
 single game's map in from the black (E27 M5 T2a): `until:adventure` matches at the fade's end, as
 the original's; play's objects' redraws run from there, the original's from the first box's close
-(passed over, `MCL-STUB-8`; masked as the objects). A viewer's clip begun before the black keeps
-no frame past the black's: begin an in-play clip at the black or later (`step` to it). Play's
+(passed over, `MCL-STUB-8`; masked as the objects). A begun game's map at `until:adventure` (a `load` clip's last frame too)
+shows the map's first box in the original (its day-1 timed event; after a hot seat's cover's OK
+too), which play passes over (`MCL-STUB-8`): look at the original's frame before taking a
+difference for draws (E27 M5 T5b: T5a took a box for draws; decision 107). A viewer's `clip` of a fixed length begun before
+the black keeps no frame past the black's: begin an in-play clip at the black or later (`step` to
+it); a `clip-until` for play's screen crosses it (E27 M5 T5a: the shell's frames to the black,
+play's from it, play's first frame always kept and checked for the screen, `Start::going_on`). Play's
 end fade (E27 M5 T3b) fades the window's last frame (`h3_sdl::Window::shown`): a frame play shows
 after a hosted dialog must go up whole (`texture.held = None`), or a partial upload leaves the
 dialog under the map's changed patches (the dialog's frames went past play's texture). A recipe on the adventure map parks
 the pointer at (700, 300), the runbook's point (E27 M5 T4a): at (790, 300) play's edge zone (16
 pixels) scrolls the view, under a hosted dialog too, where the original's under the harness never
 does, so every later map shot differs whole; a hosted dialog's own in-play shots before the close
-do not show it. **A keyboard layout
+do not show it. **Save in play writes** (E27 M5 T4b): the replay's into its `--games` (`drawn`'s
+run folder), where its next opening lists it again; a replay by hand or a window without
+`--games` writes into the working directory's `games`. The load mode's kept save is a visit's
+(its prototype keeps `NEWGAME`: the making's select does not count), and Save in play starts from
+it. A recipe that opens the scenario screen again in play gives each opening's background draw
+(`scn-save`: `[0, 0, 1]`), else every later opening differs whole at the screen's edges. **A keyboard layout
   under Xvfb** (E27 M2 T7b): this sandbox's Xvfb ignores every keymap change at run time
   (`setxkbmap`, `xmodmap`, `xkbcomp` all exit 0 and change nothing); start it with the layout
   as its default instead: copy `/usr/share/X11/xkb`, replace the copy's `symbols/us` by a file

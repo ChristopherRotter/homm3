@@ -18,6 +18,7 @@
 use alloc::vec::Vec;
 
 mod boat;
+mod cover;
 mod hire;
 mod merchants;
 mod reveal;

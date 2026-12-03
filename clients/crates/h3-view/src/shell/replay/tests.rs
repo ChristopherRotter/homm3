@@ -10,8 +10,8 @@ use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 
 use super::{
-    ClipEnd, INPUT_STEP, Input, Replay, Step, Stop, Take, UNTIL_LIMIT, UNTIL_STEP, held_presses,
-    parse, shown, skips,
+    ClipEnd, INPUT_STEP, Input, Replay, Step, Stop, Take, ToLoad, UNTIL_LIMIT, UNTIL_STEP,
+    held_presses, parse, shown, skips,
 };
 use crate::compose::FORMAT;
 use crate::shell::menu::Front;
@@ -1147,6 +1147,11 @@ fn save_s_screen_in_play_takes_the_saves_as_listed_and_the_draws_left() {
     let small = r.saves().iter().find(|e| e.file == "small.GM1");
     assert_eq!(small.and_then(|e| e.saved).map(|s| s.time), Some(7));
     assert_eq!(r.saves().len(), menus.load.entries().len());
+    // E27 M5 T4b: the kept save Save's screen starts from, and what it left after play.
+    let mut r = r;
+    assert_eq!(r.kept_save(), crate::shell::scenario::KEPT_SAVE);
+    r.keep_save("small.GM1");
+    assert_eq!(r.kept_save(), "small.GM1");
 }
 
 #[test]
@@ -1194,12 +1199,51 @@ fn the_load_mode_takes_the_saves_times_a_held_key_and_delete_s_answers_and_loads
     };
     assert_eq!(s.entries().len(), 2);
     assert!(s.question().is_none());
+    let file = s.rows().0.map(|row| s.entries()[row].file.clone());
     let (_, stop, r) = replay_from(r, &["click:497,555"]);
     assert_eq!(stop, None);
     assert_eq!(r.screen(), Screen::Play { restart: false });
+    // E27 M5 T5a: the save Load named (a single load: no names) kept for the adapter's play, no
+    // game begun; at the fade's black play is due (`scn-load`'s `clip-until:load:adventure`).
+    let loaded = file.map(|file| ToLoad { file, seated: None });
+    assert!(loaded.is_some());
+    assert_eq!((r.loaded(), r.begun()), (loaded.as_ref(), None));
+    let (seen, stop, at_black) = replay_from(r.clone(), &["until:adventure"]);
+    assert_eq!((seen.len(), stop), (0, Some(Stop::Play)));
+    // A clip until play's screen: the fade's frames each 10 ms from the load's, to the black
+    // (not taken: play's), where play is due; with no game to play the screen is unknown.
+    assert!(!at_black.crossing());
+    let (seen, stop, clipped) = replay_from(r.clone(), &["clip-until:load:adventure:10:120000"]);
+    assert_eq!((stop, clipped.time()), (Some(Stop::Play), at_black.time()));
+    // The clip goes on in play (its step not begun anew) until play's end.
+    assert!(clipped.crossing());
+    let mut ended = clipped;
+    let black = (Pixels::new(800, 600, FORMAT).unwrap(), Bugs::Original);
+    ended.play_ended(Request::MainMenu, black, [0, 0], [1, 2]);
+    assert!(!ended.crossing());
+    assert_eq!(seen.len(), ((at_black.time() - r.time()) / 10) as usize);
+    assert!(seen[0].starts_with("Clip { name: \"load\", first: true }"));
+    let (_, stop, _) = replay(false, &["until:main_menu", "clip-until:load:adventure"]);
+    assert_eq!(stop, Some(Stop::Unknown("adventure".into())));
     let (seen, stop, _) = replay_from(r, &["step:1000:10", "shot:map"]);
     assert!(seen.is_empty());
-    assert_eq!(stop, Some(Stop::Stub(Screen::Play { restart: false })));
+    assert_eq!(stop, Some(Stop::Play));
+    // Its play's end by a request: a restart keeps the save for its loading screen (play again
+    // from the setup play hands back), any other request lets it go.
+    let picture = (Pixels::new(800, 600, FORMAT).unwrap(), Bugs::Original);
+    let at = at_black.time();
+    for (request, screen) in [
+        (Request::Restart, Screen::Play { restart: true }),
+        (Request::MainMenu, Screen::MainMenu),
+    ] {
+        let mut ended = at_black.clone();
+        ended.play_ended(request, picture.clone(), [at, at], [1, 2]);
+        let (_, stop, ended) = replay_from(ended, &["step:300:10"]);
+        assert_eq!((stop, ended.screen()), (None, screen));
+        let kept = request == Request::Restart;
+        assert_eq!(ended.loaded().is_some(), kept, "{request:?}");
+        assert_eq!(ended.begun(), None);
+    }
 }
 
 #[test]

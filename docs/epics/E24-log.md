@@ -4715,3 +4715,66 @@ the session); the setup's baseline stopped (`master`'s green Clients run stood f
   Mercenary Camp) had no Enter in `judgement-day.window.txt`, so its inputs fell out of step from
   day 2 (T9c1 had not run it). An Enter after each: 16 views, every frame exact and the headless
   loop's; the hash in the test and both files' headers (TRAPS: run it after a find's box too).
+
+### M5 T9c3 — the Magic Spring's, the Sirens' and the Stables' boxes (2026-12-03)
+
+On `map-client/e24-m5-t9c3` from T9c2's `master` (d29882e; the user's PC had not pulled #1355
+yet: GitHub's commits won). Design §5.45. The PC's originals, the 40 MP3s, the shell's videos
+and the hand-test notes staged first; the setup's baseline stopped (`master`'s green Clients run
+stood for it). Kept whole (three objects; the user told it might be cut at the Sirens).
+
+- **Read:** the three handlers' human paths (`exe.py fn`; `docs/exe/map.toml`'s three entries):
+  the boxes' ADVEVENT records, the Stables' Champions' picture (21, 11), the Stables' list
+  update before its box, the Spring's after it, the Sirens' levels after it.
+- **Built:** `finds::Find::Spring` (`spell_points`, `max_mana`), `Find::Sirens` and
+  `Find::Stables` (`Find::army`, `sirens_keep`: the double product in integers, 90 keeps 62);
+  ten catalogue keys (`clients/text/keys.toml`, ADVEVENT only); Part A's facts (the entrance's
+  word, the live part's mana and status window's army, `texts::health` from `CRTRAITS.TXT`);
+  `engine::visits::shown` tells each by its events (`slots_after`: the Sirens' and the Stables'
+  slots against `Held::army`, new; `Creatures::event` numbers `SirensLoss` and
+  `CreaturesUpgraded`). `MCL-STUB-17` lifted. *Agent decisions (change freely):* the slots in
+  the finds, not recomputed by the timeline; the record's Spring's points as a gain against
+  what the hero held.
+- **Recorded:** seven sequences (`find-spring`, `find-spring-full`, `find-spring-again`,
+  `find-sirens`, `find-sirens-none`, `find-stables`, `find-stables-both`), every frame exact
+  (each its timeline copied in, then `--reuse`); about 2 minutes each.
+- **Asked:** MCL-Q93 (the Sirens' box under a level limit: the original prints the uncapped
+  experience; play prints the engine's).
+- **Checks:** `drawn` (the engine's binaries built: the scripted games too) all the same but the
+  seven new (each recorded by `drawn --only <id> --record`); tests:
+  `the_spring_the_sirens_and_the_stables`, `what_a_record_s_visits_tell` (the new classes, a slot
+  not held), `a_visit_s_creatures_by_the_original_s_numbers` (the two new events numbered);
+  `check.sh` all gates (coverage 100 %: three paths that cannot run taken out) and the scoped
+  verify `--with-original-data` (exit 2, no failing step).
+
+### M5 T9's kit — the second hand test's kit (2026-12-03)
+
+On `map-client/e24-m5-kit2`, `master` at 07fa306 (T9c3's #1360 merged; the user's PC was behind
+`origin` again: GitHub's commits won). The PC's originals, the 40 MP3s, the shell's videos, the
+first kit's `m5.cmd`, `m5-part3.cmd`, `m5-notes.txt` and `m5.txt` staged first (the user: the PC
+would leave soon).
+
+- **Built:** `h3-client.exe` and `h3-map-view.exe` of 07fa306 for Windows
+  (`cargo build --release -p h3-client -p h3-map-client --target x86_64-pc-windows-gnu`, 11 min
+  on two CPUs; imports only Windows' own DLLs), with their own `clients/` data (`assets`,
+  `layouts`, `map`, `text`) and the packs: the user's `clients/out/win/` holds `m5b.cmd`,
+  `m5b-notes.txt` and `m5b/` (put there through the PC's shell from a zip, also attached to the
+  session's chat). Nothing of the code changed.
+- **The sheet's four parts** (`m5b-notes.txt`), each check a fix of T9 against the first test's
+  findings: (1) the hot seat from the shell's Begin: the cover's OK starting the turn at once
+  (MCL-Q89), a key or click during a walk no longer ending play, a reveal's random monsters and
+  their words, the chest's and the mine's sounds, the Idol of Fortune's and the Mercenary Camp's
+  boxes (their tiles on Judgement Day given), the Move Reminder by the points left, the week's
+  sound once, the day's sound again at a selection (MCL-Q90), the music under System Options
+  (MCL-Q91 (a): when it stops, the focus) and a focus change under it; (2) a single scenario:
+  the first day's sound, the music under it; (3) play on Judgement Day with two humans: the
+  battles, a defending human's level-up asked (the first kit's part 3 window had closed after
+  1.5 s, `m5.txt`: SDL's quit, the window closed, no command played: the sheet asks what came
+  before it); (4) the original: MCL-Q89's re-check with the Sound Volume above 0, MCL-Q91 and the
+  music under the day's sound. What is not built is listed first (M6, M7's screens, the popups,
+  MCL-Q87, Q88, Q39, `MCL-STUB-4`, `-5`, Save and Load the client lane's).
+- **Sandbox:** `apt-get update` timed out on `http://archive.ubuntu.com` (504 through the
+  session's proxy, which serves only HTTPS): the sources switched to `https://` with apt's proxy
+  set (TRAPS).
+- **Next:** the user's hand test; its findings cut with the user; then M5 archived and the
+  README's E24 row (a `shared/` PR).

@@ -425,6 +425,31 @@ pub struct GameReveal {
     /// The viewer's views of the map garrisons a tile of which it explored since, in their
     /// places' order, as [`GameObservation::garrisons`] holds them (ADV-GAR-006; protocol v54).
     pub garrisons: Vec<MapGarrison>,
+    /// What the viewer saw and no longer sees (E09 T69b, TWN-COV-001; protocol v99): empty but
+    /// after a Cover of Darkness's hide.
+    pub lost: LostView,
+}
+
+/// What a viewer saw through its explored tiles when it was last told them and does not see now
+/// ([`GameReveal::lost`]; `h3_adventure::LostSight` and the game's lost map garrisons; E09 T69b,
+/// TWN-COV-001): only a Cover of Darkness's hide takes explored tiles away. The fold drops each
+/// ([`GameObservation::reveal`]), so a lost tile shows as one never explored; what the viewer
+/// learned by its visits ([`Adventure::known`]) stays.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LostView {
+    /// The heroes on a tile where it saw heroes and does not now, by id: never its own.
+    pub heroes: Vec<u16>,
+    /// The objects still on the map it saw and does not now, by type and anchor, in the map's
+    /// order.
+    pub objects: Vec<ObjectRef>,
+    /// The tiles of the empty boats on a tile where it saw heroes and does not now, in tile order.
+    pub boats: Vec<Pos>,
+    /// The towns a tile of which it had explored and has none now, by id: its views of them go.
+    pub towns: Vec<u16>,
+    /// The map garrisons a tile of which it had explored and has none now, by type and anchor:
+    /// its views of them go.
+    pub garrisons: Vec<ObjectRef>,
 }
 
 /// The adventure map's part of a [`GameReveal`] (`h3_adventure::AdventureReveal`).
@@ -539,6 +564,10 @@ pub struct GameObservation {
     /// public, as the original's scenario information shows them to every player. No event
     /// changes them: the fold keeps the snapshot's.
     pub conditions: Conditions,
+    /// The viewer's score once the game is over, when it is a human player of the winning team
+    /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
+    /// (`GameEvent::GameOver`'s `score`).
+    pub score: Option<Score>,
 }
 
 /// A month's kind (GAM-CAL-003): drawn on each month's first day after the first.
@@ -621,6 +650,18 @@ pub struct GameResult {
     pub winner: Option<u8>,
     /// Why the game ended.
     pub why: EndReason,
+}
+
+/// A won game's score for one human player of the winning team (`h3_game::Score`, GAM-SCO-001,
+/// -002; v100, E10 T10c).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Score {
+    /// The base: 200 − (day + 10) / (the player's towns + 5), + 25 for the Grail's finder, + 25
+    /// for a conquest; negative after a long enough game.
+    pub base: i32,
+    /// The final score: the base times the difficulty's factor, truncated toward zero.
+    pub total: i32,
 }
 
 /// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's

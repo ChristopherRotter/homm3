@@ -2546,3 +2546,112 @@ prerequisites:
   223 exact of 231, the 8 others `scn-sort`'s ties; advanced 238 of 238; options 168 of 169,
   `opt-restart`'s `map` as at T3b); `drawn.txt` recorded.
 - **Next:** T4b (the save written).
+
+## M5 T4b — the save written (2026-12-03)
+
+- **The task:** taken whole by the user at its start (decision 103; the cut recommended: the first
+  save and its box, then the second visit). The PC's 64 files staged first (58 against the sums of
+  2026-11-25, the six others against the PC's `sha256sum`). The VM restarted during the setup's
+  baseline: CI's green Clients run on `master` stood in.
+- **Read** (design §46.1): `game_save_dialog`'s end (the full update, the save, GENRLTXT 351 style
+  1), `save_name_confirm`'s end (`scenario_last_save` the name with the extension),
+  `scenario_select` in the save mode (the kept file cut; a select of none leaves it), the save
+  name's own key `sub_57D0B0` (the edit's text against the kept save, a row let go).
+- **Built** (the lane's; no `cross-lane`): `h3_client::save::recorded` (play's game at Save
+  recorded by the engine and replayed: `Replay::record_commands`, the load's checks),
+  `Recorded::save` (the begin's bonuses and handicaps, the draws), `humans_playing` (the
+  original's `.GM<n>`), `write_save` and `Unwritten` (a want of room told apart);
+  `h3_client::in_play::save`: `Saves` lists the saves' folder at each opening (`Folder`; the
+  replay's `Times`), records the game at the opening, keeps the kept save; `SaveScreen` writes
+  `<name>.GM<n>` at Save, then GENRLTXT 351 over the map (`shell.scenario.saved`), no room
+  GENRLTXT 709 over the screen (`shell.scenario.no-room`, `Scenario::refuse_save`), another
+  failure on standard error (decision 104). `h3_view::shell::scenario`: the kept save passed to
+  the save mode and kept at Save with the extension, `kept`, `keep_save` (the load mode's), the
+  load mode's prototype `NEWGAME` until a visit, `save_edited` (a save let go), `bugs`,
+  `save_extension`; the replay's `kept_save`, `keep_save`. `replay_play` takes `games-time` in
+  play (the dialogs' `Times`), the stub's stops gone; the window and the replay hand Save the
+  begin's table and the kept save, and the load mode takes it back after play. The catalogue's
+  `shell.stub.save` removed; `CLT-STUB-17` lifted (`docs/stubs.toml`).
+- **Found at the first measure:** `screen-2` over `gamselb1.pcx` (the recipe's `backgrounds`
+  `[0, 0, 1]`, TRAPS); `name-cleared` with no row selected (the save name's own key, read then:
+  §46.1); the original's typing in play (`type:T2 name`) needed nothing (`Key::Digit2`, `Space`).
+- **Recorded under Wine:** `scn-save` (its makers first), the four map shots masked
+  (`scn-save-none`'s `back` masks clipped round GENRLTXT 351's box frame, its shadow, the status
+  bar `10,555,598,574`; measured: no pixel differs outside them), two runs alike; the four
+  digests moved, the 13 others as kept.
+- **Compared:** `scn-save` 17 of 17 exact, `scn-save-none` 3 of 3; the groups the change touches
+  (scenario, options, advanced, end: 74 recipes, 637 exact of 647 drawn) as recorded but
+  `scn-save` (recorded): `scn-sort`'s 8 ties, `opt-restart`'s `map`, `end-score-press`'s stop as
+  before. The status bar's two differences (decision 104) in the map-client lane's inbox.
+- **Next:** T5 (a loaded game played).
+
+## M5 T5a — a loaded game played (2026-12-03)
+
+- **The task:** T5 cut in two by the user at its start (decision 105: T5a the load played and
+  measured, T5b the comparisons). The PC's 64 files staged first (SHA-256 checked against the
+  PC's `sha256sum`); the VM restarted during the setup's baseline: CI's green Clients run on
+  `master` (c94e72f) stood in.
+- **Built** (the lane's; no `cross-lane`): `h3_client::save::Loaded::played_as` (play's game when
+  the load's humans are the save's: a hot seat's names on the save's human colours, under the
+  screen's names; a single save loaded single; none told; else none, `CLT-STUB-13`); the window
+  plays it at the loading screen's black (`restored` beside the begin's `game`: Save's table, a
+  restart's setup), its seed the save's, `hosted` taking play's game and the table; a load whose
+  humans change keeps the notice (`shell.stub.loaded`'s words narrowed). The replay
+  (`h3_view::shell::replay`): `ToLoad`, `Replay::loaded` (the save and the hot seat's names kept
+  like a begun game, a restart keeping it), `Stop::Play` at a load's black; a `clip-until` for
+  play's screen during the fade keeps the shell's frames to the black (`Replay::crossing`), and
+  the adapter's play goes on with it (`replay_play::Start::going_on`: its first frame checked,
+  found by `adv-hotseat-begin`'s `turn`, 10 ms late before); `replayed_play` loads the save from
+  the run's `--games` (a load whose humans change: the stub's stop line). `CLT-STUB-13` narrowed
+  (`docs/stubs.toml`, the code's marker).
+- **Compared:** `drawn` 104 recipes, 931 exact of 948 drawn (929 of 939 before); new lines recorded
+  (`drawn --record`): `scn-load`'s `load` clip (5@5 800-6 000, the original's frame count and
+  times) and `map` (`small.GM1`, Arrogance, Alamar's turn); `adv-begin`'s and
+  `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s `load` and `turn` (exact) and
+  `map` (at the original's t3100). The maps and their fade-in frames differ by the engine's draws
+  (T5b's masks); everything else as recorded.
+- **Gates:** `check.sh`, the client scope's verify with the original data.
+- **The agent's calls** (*provisional*, decision 106: M5's review list): the crossing clip; a hot
+  seat's load under the screen's names.
+- **Next:** T5b (the in-play maps masked and recorded under Wine).
+
+## M5 T5b — the in-play maps' comparisons (2026-12-03)
+
+- **The task:** decision 105's second part. The PC's 64 files staged first (SHA-256 checked
+  against the PC's `sha256sum`); the setup's baseline stopped for the captures (CI's green
+  Clients run on `master`, b089bdf, stood in); the VM restarted once mid-session (the ballast's
+  watcher with it; nothing lost).
+- **Measured** (`h3shell.py run --once` of scratch copies of the four recipes, not committed,
+  each with `clip:anim:2000` after `map`; `drawn` of the same; the frames compared with numpy,
+  the differences and both sides' animation grouped into boxes): `scn-load` (`small.GM1`,
+  Arrogance) differs only where `opt-first`'s `map` did (Sephinroth against Alamar, two random
+  monsters, the hero panel, the hero list's portrait, the sulfur bonus, the objects' phases), but
+  for 25 pixels of the unicorn's frames past x 186 and Move Hero in the fade's two frames.
+  **Found:** the begun games' `map` (and their `load` clip's last frame) show the map's first box
+  in the original (Arrogance's day-1 event; A Warm and Familiar Place's after the cover's OK, the
+  day's window frozen under it), which play passes over (`MCL-STUB-8`): T5a had taken the whole
+  difference for draws. The arrow over that box is the default cursor's (38 pixels at the
+  click's point). `adv-begin`'s gold differs by the bonus (20 700 against 20 000, `CLT-STUB-9`).
+  **Found:** the original's fade shows Move Hero's horseman (blank at the fade's end), play's
+  blank: the map-client lane's T9b fix covers a hot seat's cover only (`Loop::hand_over`); the
+  client lane's T2a note had expected it to cover the fade.
+- **Asked and answered** (the user): decision 107 (the begun games' first box waits on
+  `MCL-STUB-8`; the draws masked and recorded), decision 108 (Move Hero under the fade fixed here,
+  `cross-lane`).
+- **Built** (`cross-lane`, `h3-map-client`): `window::fade_in` draws its two frames with Move Hero
+  enabled, as the adventure dialog was built (the map's loop then shows the start's choice).
+  No unit test (a `Change` takes a 44-field `Draw`); the recordings check it: every fade frame
+  of `scn-load`, `adv-begin` and `scn-begin-filter` now the original's.
+- **Masks** (*provisional*, decision 107): `opt-first`'s twelve boxes with the unicorn's to x 192
+  before the `load` clip of `scn-load`, `scn-begin-filter` and `adv-begin`, and `adv-begin`'s
+  gold number (538, 579) to (598, 593); none for `adv-hotseat-begin` (its map under its box).
+  Outside them `scn-load`'s map and fade frames and 2 s of the map's animation on both sides are
+  the same; the two begins' differ only by the box and its arrow.
+- **Recorded:** `run --record` of the four (each twice; the makers' saves kept from the scratch
+  run): the three masked recipes the same in both runs; `adv-hotseat-begin`'s first run a step
+  off (TRAPS, "A run a step off"), its second as kept: its lines kept as they were, then played
+  again alone, as kept. `drawn --record`: 104 recipes, 933 exact of 948 drawn (931 before):
+  `scn-load` 25 of 25; `adv-begin` 2 of 4 and `scn-begin-filter` 6 of 8 (their `load` and `map`,
+  `MCL-STUB-8`); every other recipe as recorded.
+- **Gates:** see the pull request.
+- **Next:** T6 (the end of a scenario after play).

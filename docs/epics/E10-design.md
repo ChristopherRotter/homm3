@@ -780,6 +780,23 @@ tests goal 10 alone, with the chosen town's entrance and the hero, after the man
 runs the check when met: no town visit (no goals 1, 2). T10b2 marks the arrival if the engine's
 reports no entry.
 
+*As built (T10b2, decision 49):* four moments in `state/goals.rs`, each marked where the event
+happens, tested for the current player (who must not be defeated for a goal) and latching as
+§26's: `Moment::Defeated { hero, by }` and `Left { hero, owner }` in `end_battle` after the heroes
+left the game (`GameState::battle_moments`: every hero `AdventureState::end_battle` returned as
+gone, its defeat by the other side's seat only when both sides had a hero, the attacker's owner
+the current player); `Captured { town, from }` in `settle_outcome` after `town::capture`, with the
+former owner and the garrison hero read before it (`before_capture`, `captured`: a siege's
+capture through `give_won` too); `MonsterGone { index }` from the adventure's
+`Moments::monster` (`end_monster_battle` after a win's treasure, `decline_offer`'s pursuit
+declined, `join`, with or without room); `Entered { town, hero }` at the outcome's `town_entered`
+with `Moments::visit`'s hero, after the town's buildings' visit, met only in the player's own town
+(the original tests an own-team town's visit only when its owner is the current player, 0x4AB095;
+an undefended capture's entry at 0x4AB22A; a siege's capture never, its winner outside). The
+transport's hero holds the artifact or every part of its combination (`carries`, shared with
+goal 0). **Town Portal** is not built (`ADV-STUB-20`, E09's increment 7): its arrival marks
+`Moment::Entered` there (the town lane's inbox). A standard game reads nothing (`has_conditions`).
+
 ### 30. The losses (GAM-LOS-001 to -003)
 
 - **0, a town** (GAM-LOS-001): at the capture of the condition's town, for its former owner.
@@ -800,6 +817,15 @@ loss's colour) and the check at once, then the capture and the town's loss test 
 engine's site is `town::capture`'s `release_town_hero`: the hero's loss before the town's.
 
 After §24's drops the losses 0 and 1 stand only when one team holds the humans and owns the piece.
+
+*As built (T10b2, decision 49):* the losses' tests read no defeat (`loss_hero_test` 0x5F2E10 and
+`loss_town_test` 0x5F2E40 test none; `test_at` now skips only a defeated player's goals). Loss 1 at
+`Moment::Left` (every battle, a monster's too) and at the capture, the released garrison hero's
+first (`captured`); loss 0 at `Moment::Captured`, for `from` (a neutral town's capture meets
+nothing). **The dismissal:** `check_dismissal(adventure, player, on, critical)` with
+`GameState::critical_hero()` (the settled loss's hero) from `dismiss` and `legal_management`:
+`ManageError::Critical` after `InTown`, before `LastHero` (`hero_screen_refresh` 0x4E1A6B, then
+0x4E1A8E); protocol v98 (`ManageReject::Critical`, `cross-lane`); `TWN-STUB-16` lifted.
 
 ### 31. The verdict (GAM-VIC-015, amends GAM-END-004; survey §1.4)
 
@@ -849,6 +875,19 @@ one team, plays on past its first End Turn; no other game ends there (h3-map's c
   `DAYS_WITHOUT_TOWN`: no rule of play reads them (*agent's call*, not ruleset data).
 - `GameObservation::score` is the viewer's own; the env may read `GameState::score`.
 
+*As built (T10c, decision 50):* `GameState::score` and the formula in `state/score.rs`
+(`base`, `total`, `DIFFICULTY_SCORE_FACTORS` as numerators over powers of two, checked against the
+executable's `f32` bits; a property against the `f32` product computed exactly). *Agent's calls:*
+a defeated player of the winning team has no score (the original shows its win screen to a human
+still playing); a difficulty past the five scores with Normal's factor. The finder is a byte of
+the state (`NO_GRAIL_FINDER`, the original's −1): an `Option<PlayerId>` grew `GameState` from 600
+to 608 bytes (the fork gate, `TRAPS.md`), the byte stays in its padding. It is hashed only when
+set (the fixtures' switch's byte's bit 1, the id after it): v45's encoding extended, no golden
+replay moved. The wire (protocol v100): `wire::game::Score`, `GameObservation::score`, and
+`GameEvent::GameOver`'s `score`, which the engine's public `GameOver` does not carry: the session
+adds the viewer's own to its projection (`map::game::scored`), and the fold sets it with the
+result.
+
 ### 33. The events, the views and the wire
 
 - No new event: `GameOver { result }` carries the new reasons; nothing tells a latch.
@@ -861,7 +900,9 @@ one team, plays on past its first End Turn; no other game ends there (h3-map's c
 
 - **`ADV-STUB-9`'s fact** (decision 6): `RetreatFacts::wanted` set at `start_battle` for the side
   whose hero is the settled goal 5's (whatever the flags or the side: `ai_retreat_test` 0x41E570);
-  the stub's other facts stay E31's, its reason amended (T10b2).
+  the stub's other facts stay E31's, its reason amended (T10b2). *As built (T10b2):*
+  `GameState::wanted_hero()` read before the battle's draws; the battle state hashes the fact, so
+  only a goal 5 game's battles hash otherwise.
 - **The env** (`h3-sim`, the AI lane's): the terminal reports the new reasons; the seats' `human`
   marks decide which goals count (§27); `h3-sim` and `h3-ffi` change `cross-lane` only where their
   build breaks, else their inbox (T10b1's note).
@@ -897,6 +938,15 @@ Hall built, then End Turn), `-grail-s1` and `loss-time-s1`; the server lane's go
 neutral Sawmill beside Red's own), `goal-pickup-s1` (500 gold, the visit's end); `goal-upgrade-s1`
 re-recorded to end at its build (the same final hash); counts 149. The other replays moved no line
 (a standard game holds no rest).
+
+*As built (T10c, decision 50):* `h3-experiment`'s `[map.victory]` (`VictorySpec`: `goal` by
+`GOALS`, each goal's fields and no other, the flags `standard` and `computers`) and `[map.loss]`
+(`LossSpec`: `kind`, `at` or `days`), turned into `writer::Conditions` by
+`h3_experiment::conditions` (checked at the build, which also writes the template's
+"Conditions" line) and written by the CLI through `write_with_conditions`; the standard ones
+write the bytes as before. The shipped maps' three end replays (`original/`) stay as recorded:
+no condition changes their end (GAM-1-1's timeline, checked with the original data) and no hash
+moved, so none was re-recorded.
 
 ### 36. Versions, rule ids, quirks, stubs
 
@@ -990,3 +1040,10 @@ lane's file last in round 4; the writer with the score so the batch follows the 
   record; the goal follows the record, as the original follows the type.
 - **Not read:** the campaigns' conditions and kept heroes (E20), codes 11 and 12 (E20, E34), the
   computer's reads of the conditions beyond the retreat (E31), the cheats' win and loss.
+- **T10b2's residuals:** the original runs the check at once after an undefended capture's losses
+  (`town_visit` 0x4AB192, 0x4AB1D7) and only then tests the transport; the engine latches all and
+  its verdict reads the goal first, so a capture that meets both a loss of the human team and a
+  computer's goal (computers-too) ends by the goal, the original's by the loss (the humans lose
+  either way). A hero beaten by a town's garrison without a hero (an owned town's) meets no goal 5
+  (§29's "between heroes"; the original passes the town's owner as the defending colour there:
+  not read further).

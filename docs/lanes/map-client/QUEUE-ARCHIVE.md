@@ -4,6 +4,29 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-03 (this lane, E24 M5 T9c done: T9c1 to T9c3, the user's cut at its start; the log's
+  "M5 T9c1" to "M5 T9c3", design §5.43 to §5.45, MCL-Q92, MCL-Q93, `MCL-STUB-17` lifted): the task
+  as it stood, verbatim but T9c3's done.
+
+  ### E24 M5 T9c — the map's facts left (the user's group C)
+
+  - **Scope:** `MCL-STUB-17` (the boxes of the 17 classes whose visit shows none; the user saw
+    nothing at an Idol). Placed elsewhere by the user: the map's right-click popups to M6; the red
+    path past today's reach to the adventure lane (MCL-Q88). **Cut in three by the user at its
+    start** (2026-12-03), one kit and the second hand test after all three:
+    - **T9c1 — Judgement Day's and the primary skills':** the Idol of Fortune (38, the Temple's
+      shape by the day of the week) and the four primary-skill objects (the Mercenary Camp 51, the
+      Marletto Tower 23, the Garden of Revelation 32 as the Star Axis' find; the Library of
+      Enlightenment 41 with its refusal). **Done** 2026-12-03 (the log's "M5 T9c1", design
+      §5.43).
+    - **T9c2 — the luck, morale and movement objects:** the Buoy 11, the Swan Pond 14, the Faerie
+      Ring 28, the Fountains of Fortune 30 and of Youth 31, the Mermaids 52, the Oasis 56, the Rally
+      Flag 64, the Watering Hole 110. **Done** 2026-12-03 (the log's "M5 T9c2", design §5.44;
+      MCL-Q92).
+    - **T9c3 — the rest:** the Magic Spring 48, the Sirens 92, the Stables 94. **Done**
+      2026-12-03 (the log's "M5 T9c3", design §5.45; MCL-Q93).
+  - **Depends on:** T9b (done 2026-12-03). **Status:** done.
+
 - 2026-12-03 (this lane, E24 M5 T9b done, kept whole in one pull request by the user and done
   by six workers in turn: the log's "M5 T9b", design §5.42, MCL-Q89 to Q91, `MCL-STUB-19` lifted,
   `MCL-STUB-25`, `-26`): the task as it stood, verbatim.

@@ -23,8 +23,8 @@ use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
-use crate::end::{Defeat, GameResult};
-use crate::garrisons::{MapGarrisonView, garrison_views, revealed};
+use crate::end::{Defeat, GameResult, Score};
+use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
 use crate::{GameRuleset, GameState, MonthKind, WeekKind};
@@ -107,6 +107,10 @@ pub struct GameObservation {
     /// increment 2's design note §25): public, as the original's scenario information shows them
     /// to every player; a hero by its type, a goal's monster by nothing, the latches never.
     pub conditions: ConditionsView,
+    /// The viewer's score once the game is over, when it is a human player of the winning team
+    /// (GAM-SCO-001, -002; E10 T10c, increment 2's design note §32, [`GameState::score`]): its
+    /// own, never another player's (`docs/06-security.md`).
+    pub score: Option<Score>,
 }
 
 /// An open decision as its owner sees it (E08 T30): a battle is [`GameObservation::battle`].
@@ -575,6 +579,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         conditions: crate::conditions::view(state.victory(), state.loss(), |hero| {
             state.hero(hero).map(|details| details.hero_type)
         }),
+        // rule: GAM-SCO-001, GAM-SCO-002
+        score: state.score(player),
     }
 }
 
@@ -639,6 +645,10 @@ pub struct GameReveal {
     /// The viewer's views of the map garrisons a tile of which it explored since, in object
     /// order, as [`GameObservation::garrisons`] holds them (ADV-GAR-006, E08 T114b).
     pub garrisons: Vec<MapGarrisonView>,
+    /// The map garrisons a tile of which the viewer had explored and has none now, by type and
+    /// anchor, in object order (E09 T69b, TWN-COV-001: a Cover of Darkness's hide): its views of
+    /// them go, as [`AdventureReveal::lost`]'s parts.
+    pub lost_garrisons: Vec<(ObjectTypeId, Pos)>,
 }
 
 /// What `viewer` sees now that it did not see through `since`, an earlier explored grid of its
@@ -664,6 +674,7 @@ pub fn reveal(
         heroes: hero_infos(state, (player, None), &adventure.heroes, &[]),
         towns: views_of(state, rules, player, &adventure.towns),
         garrisons: revealed(state, rules, player, since),
+        lost_garrisons: lost_garrisons(state, player, since),
         adventure,
     }
 }
