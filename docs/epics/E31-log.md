@@ -1671,4 +1671,14 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the middle's start (the original's turn cannot be polled between the hooks; the engine's commands
   shown for reading); a hired hero's replacement offer is each side's own draw, written as the
   engine's before the next turn; the kits compare artifacts by id.
-- **Gates:** see the session's verify below; the harness's unit tests (`test_h3trace`, 7).
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, by hand: the scoped
+  verify's debug run was stopped after 70 minutes): 800 games of the 160 shipped maps,
+  difficulties 0 to 4, the five month maps to day 28: 28 350 turns, 1 192 515 commands (T3f's
+  1 192 417: the level-ups answered inside errands), 151 543 battle commands, the longest turn
+  1 027 (T3e's visit-here loop, the inbox), no refusal, stall or turn past its bound; 40 minutes.
+- **Verify:** the scoped verify with the original data passed every step but coverage and
+  `original-data`: coverage twice lost to the VM's restarts in its step (the touched files at
+  100 % from `h3-game`'s own tests, `cargo llvm-cov -p h3-game --lib`), `original-data` its
+  examples but `h3-sim`'s (above). The benches inside 2 % (`computer-turns-towns-36` −0.16 %).
+  The harness's unit tests (`test_h3trace`, 7). CI's full verify on the pull request is the
+  record.

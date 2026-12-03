@@ -32,7 +32,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `hexconv` run sets `accumulate = 4`, `chunk_align = 32` (T31); a long run stops early (`[gate]
   futility`, T36); a bench A/B sets `same_start` (T38b; `TRAPS.md`, Python). **Paused after
   increment 10** (the user at T45, AI-Q23): increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #PRNUM `ai/e31-t3g` (T3g; see the newest session). Merged in increment 3:
+- **Open pull requests:** `ai/e31-t3g` (T3g and increment 3's close) and #1352 `shared/e31-i3`
+  (the README's E31 row, merges first); see the newest session. Merged in increment 3:
   #1348 (T3f), #1339 (T3e), #1333 (T3d), #1326 (T3c), #1312 (T3b), #1305 (T3a), #1287 (T3), #1283;
   the earlier ones in `E31-log.md`.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -62,15 +63,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and the engine's noise forced, `clients/capture/h3trace.py`; `h3 ai trace` with the memory's
   opt-in record): days 1 to 3 equal but for one slip, the Grail's building in the demand (§5.5
   #80, AI-STUB-26, stubbed by AI-Q45).
-  **Increment 3 refined 2026-12-01** (AI-Q46: increment 2 accepted at its checkpoint; seven tasks
-  T3a to T3g in the epic file; the original's building ids a harvested field on the town pack's
-  buildings, built `cross-lane` at T3c's start, the town and battle lanes told). **T3a to T3g done**
-  (the trades and the frame's errands; the defence recruits and the join without room; the build
-  choice; the hires, the gifts and the middle whole; the town visit; the equipped value, the
-  arrangement after a gain and the Artifact Merchants, the visit's two-hero exchange an asymmetry
-  for the town lane, AI-Q50; trace T-C equal on days 1 to 7, the property tests over the towns;
-  each in the epic file's "Tasks done"). **Next: increment 3's checkpoint** with the user (`QUEUE.md`;
-  AI-Q49, the University's ninth skill, §5.5 #84).
+  **Increment 3 closed 2026-12-03** (refined AI-Q46, closed AI-Q51; T3a to T3g, the task list in
+  `E31-archive.md`, the records in `E31-log.md`): the trades and the errands, the defence recruits,
+  the build choice on the original's building ids, the hires and the gifts, the town visit, the
+  equipped value and the Artifact Merchants; trace T-C equal on days 1 to 7, T-A again with the
+  Grail's slip ported; the property tests over the towns; AI-Q49 not reproduced. **Next: increment
+  4's refinement** with the user (the answers and the fights; `QUEUE.md`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -87,7 +85,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   duplicated CI's and was stopped. T-C's map tuned on the engine's side; the first diff's five
   differences were harness slips; then every row of days 1 to 7 equal, and T-A too without the
   Grail cost zeroed. The towns' property test found a level-up inside an errand (fixed, policy v8).
-  Increment 3's checkpoint is the next step (the user).
+  At the checkpoint the user closed increment 3 (AI-Q51) and AI-Q49 (not reproduced).
 
 ### 2026-12-03 — E31 T3f: the equipped value, the arrangement, the Artifact Merchants
 
