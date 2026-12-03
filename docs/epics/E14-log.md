@@ -1777,3 +1777,20 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   the faction from the header, none set: Castle (0x51362A), while a slot's own Conflux choice is
   taken as given (0x58863E, read, not observed): the port's import follows the latter
   (TWN-SET-001, the town lane's inbox).
+- **E18's counts-audit rows** (the epic's paragraph; survey `E18-extensions.md` §2 "rmg", each
+  row marked there): the part's compile now refuses a core past SoD's rows: more than 9 factions
+  (CT-86, -87, `RmgCompileError::Factions`), more than 10 terrains (CT-91, -92, `Terrains`,
+  `MAX_TERRAINS`), an `objects.txt` class of 232 or more (CT-96, `ObjectClass`), a monster line's
+  subclass 145 or more (CT-89, `Monster`), a template of more than 127 zones (CT-95, `Zones`,
+  `MAX_ZONES`); the guards' town of a creature by its faction's content key (CT-90, `FACTION_KEYS`
+  Castle 0 to Conflux 8: the faction's handle position had stood for it), so a faction past them
+  is unreachable (CT-88); a test each in `h3-pack-rmg`; SoD's tables, hashes and maps unchanged.
+  No change: CT-93, -94, -97, -98 (T7a).
+- **The bench workload** `benches/rmg/generate-xl` (the lane's first; `benches/rmg/` the lane's in
+  `lanes.toml`): `h3 rmg bench` (`generate`'s options without `--out`, `--maps`; packs compiled
+  once, map k with the seed plus k, no file) counted inside `h3_cli::rmg::bench::generation`: two
+  extra-large two-level maps with water on SoD's packs (seed 1 Newcomers, seed 2 6LM10),
+  **12 349 639 133 Ir**, a second check +0.00 %; about 1.0 s in release, 59 s under callgrind;
+  a third of it the obstacles' scoring (`obstacles::Fill::score`).
+- **Before the PR:** `master` merged (58 commits): its six new `faithful` replays (E10 T10b2,
+  T10c) re-recorded, their `ruleset_hash` line alone; the bot reports regenerate unchanged.
