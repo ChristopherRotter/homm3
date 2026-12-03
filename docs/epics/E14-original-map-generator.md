@@ -356,7 +356,7 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   property test writes and reads back every map, an RoE map with a Conflux refused by the
   writer's RoE layout (for T7e); log `## T7c2`.
 - T7c3 (2026-12-03, `cross-lane`, decision 34): `quirk.rmg.witch_hut_mask` at position 77
-  (RMG-QUIRK-16; off, 0x0FFFEFDF), `faithful`'s core hash `0x69e0e2d235178fc9` (142 replays'
+  (RMG-QUIRK-16; off, 0x0FFFEFDF), `faithful`'s core hash `0x69e0e2d235178fc9` (145 replays'
   `ruleset_hash` lines, `h3-server`'s pin, both bot reports' `core`); RMG-QUIRK-21's description
   fixed with `quirk.rmg.cosmetic` off (the town chosen, the humans counted); both sides tested;
   log `## T7c3`.

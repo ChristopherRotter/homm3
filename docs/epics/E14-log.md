@@ -1636,6 +1636,7 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **The re-hash:** `faithful`'s core hash `0x9a8d4332e8ea5ca9` → `0x69e0e2d235178fc9`
   (`strict-fixed`'s `0x0bd901a144728cc7` unchanged); the adventure replays re-recorded from their
   commands (`h3 adventure run … --script <replay> --record`, release): 142 moved their
-  `ruleset_hash` line alone, the 7 `strict-fixed` ones unchanged; `h3-server`'s `record.rs` pin;
+  `ruleset_hash` line alone, the 7 `strict-fixed` ones unchanged (after `master` merged in at CI's
+  green run, #1344's three new `faithful` replays too: 145); `h3-server`'s `record.rs` pin;
   both bot reports regenerated (their `core` line alone); the adventure, ai and server inboxes'
   T6d2 notes replaced. `RMG_RULESET_HASH_VERSION` stays 8 (the part's tables unchanged).

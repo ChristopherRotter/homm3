@@ -17,7 +17,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-12-03 (3) — T7c3: the fixed sides (#1347 `shared/e14-t7c3`, `cross-lane`)
 
-A new chat; #1342 merged; GitHub's taken. Staged the oracle's set (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. T7c3 whole: `quirk.rmg.witch_hut_mask` at position 77 (off: 0x0FFFEFDF; the corpus's 40 Witch Huts both ways), RMG-QUIRK-21's description with `quirk.rmg.cosmetic` off (the town chosen, the humans counted; the computers the rest, an agent decision), `faithful`'s core hash `0x69e0e2d235178fc9`: 142 replays' hash lines, `h3-server`'s pin, the bot reports, three inboxes. Full record: the log's `## T7c3`.
+A new chat; #1342 merged; GitHub's taken. Staged the oracle's set (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run). The setup's baseline passed every gate through `test`, stopped in coverage. T7c3 whole: `quirk.rmg.witch_hut_mask` at position 77 (off: 0x0FFFEFDF; the corpus's 40 Witch Huts both ways), RMG-QUIRK-21's description with `quirk.rmg.cosmetic` off (the town chosen, the humans counted; the computers the rest, an agent decision), `faithful`'s core hash `0x69e0e2d235178fc9`: 145 replays' hash lines, `h3-server`'s pin, the bot reports, three inboxes. Full record: the log's `## T7c3`.
 
 ### 2026-12-03 (2) — T7c2: the objects (#1342 `rmg/e14-t7c2`)
 
