@@ -6967,3 +6967,30 @@ test").
   class and subclass known. A recording's live part writes no scopes and its finds no marks: as
   before. Not followed until the next view: a once-mark a battle in the view drops, an asked
   object's mark (its answer sets it), a Keymaster's Tent's key.
+
+### 5.47 A seat's turn after its hero's cast (M5 T10c)
+
+The second hand test's part 3 (cut by the user as "a dead stack drawn alive", 2026-12-03).
+
+- **What the seat reads.** A battle hosted in play is a seat (`h3_battle_client::game_seat`): no
+  engine runs there, and each turn the game serves is the battle `h3_view::remote::seen` folds
+  from the seat's record (`Battle::serve_turn`). The pointer reads each turn of the timeline from
+  the served turn it pairs with (`pointer::pair`), skipping the turn a hero's cast leaves: the
+  cast starts no turn, so the same stack's turn is served again, told apart by the heroes' casts
+  this round (`cast_left`). A turn that pairs with none reads the opening's battle with no legal
+  commands.
+- **Found** (the record `m5b-out/Judgement Day.player-1.jsonl`, its battle replayed as the seat
+  grows it): `seen` took the heroes' casts from the panel's turns, which fold them only at a
+  turn's start; the turn served again after Blue's Shield (n68) still counted none, so the
+  pairing stopped there and every later turn of Blue's read the opening's battle: the cursor
+  refused everywhere (no legal command), the army info window showed the opening's 4 Beholders,
+  and the mouse over their hex (the Troglodytes' attack from 137) marked them, so
+  `Timeline::enter` stood their corpse up. The engine's events, the timeline's counts and deaths
+  were right throughout; the battle's own presses went on from the served turn, which is why the
+  game went on. The stuck cursor T10b took for the drawn cursor's was this too.
+- **Built** (`cross-lane`, the client lane's crates, the user's consent): `seen` folds the heroes'
+  casts this round through every event (the snapshot's, 0 at each round's start, one more at each
+  hero's cast); `Timeline::enter` skips a stack its pose shows dead by then (a corpse is no stack
+  `battle_mouse_stack` marks: a stale mark stands nothing up). A server's seat had the same fault
+  (E17 M5 T6b1's `seen`): fixed with it. The seat's spell book now sees the round's cast, as a
+  battle fought here does.

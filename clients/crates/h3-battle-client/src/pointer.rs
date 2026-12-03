@@ -1330,6 +1330,110 @@ mod tests {
     }
 
     #[test]
+    fn a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s() {
+        // E24 M5 T10c (the second hand test's part 3): a seat holds no engine, its served turns
+        // are `h3_view::remote::seen`'s (`Battle::serve_turn`). A hero's cast starts no turn; the
+        // turn served again after it counts the cast, or the pairing ([`cast_left`]) stopped
+        // there and every later turn read the opening's battle with no legal commands (the
+        // cursor refused everywhere, the army info's counts the opening's, a dead stack under
+        // the mouse stood up). `scenarios/battle.toml` in hot seat, the attacker's hero with
+        // Shield: its first turn casts it, then each turn defends; the seat's turns pair as the
+        // engine's, every one a human's.
+        use h3_protocol::wire::Target;
+        use h3_view::anim::{Casts, Command as Given, Growing, Look, Speed};
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let tables = crate::assets::load(&dir.join("assets"), crate::assets::ALL).unwrap();
+        let layout = layout();
+        let (scenario, packs) = (dir.join("scenarios/battle.toml"), dir.join("../packs"));
+        let heroes = "[scenario.attacker_hero]\nhero_type = \"base:orrin\"\nmana = 20\n\
+                      max_mana = 20\nspell_book = [\"base:shield\"]\n\
+                      [scenario.defender_hero]\nhero_type = \"base:crag_hack\"\n";
+        let text = std::fs::read_to_string(&scenario).unwrap() + heroes;
+        let def = h3_pack_battle::parse_scenario(&text).unwrap();
+        let ruleset = crate::scenario::compiled(&def, &packs).unwrap();
+        let mut setup = crate::scenario::set_up(&def, &ruleset, 1).unwrap();
+        setup.human = [true, true];
+        let mut live = crate::live::Live::new(
+            &ruleset,
+            setup,
+            1,
+            ([true, true], crate::live::Computer::Greedy),
+        )
+        .unwrap();
+        let opening = h3_view::record::parse(&live.record().unwrap()).unwrap();
+        let snapshot = opening.first_snapshot().unwrap().clone();
+        let look = Look {
+            frames: (0..24).map(|g| (g, 4)).collect(),
+            times: [3000, 500, 500, 100],
+            ..Look::default()
+        };
+        let looks = (snapshot.stacks.iter())
+            .map(|s| (s.creature, look.clone()))
+            .collect();
+        let (magic, casts) = (std::collections::BTreeMap::new(), Casts::default());
+        let stage = crate::motion::stage(&opening, &tables, &layout, (&magic, &casts, None));
+        let mut growing = Growing::new(&snapshot, &looks, stage, Speed::new(2), Some(1)).unwrap();
+        // The seat's turn now: the battle `seen` folds from the record so far, the engine's
+        // legal commands.
+        let served = |live: &mut crate::live::Live<'_>, growing: &Growing<'_>| {
+            let engine = live.turn()?;
+            let record = h3_view::record::parse(&live.record().unwrap()).unwrap();
+            let events: Vec<_> = record.events().cloned().collect();
+            let tail = growing.waiting();
+            let observation = h3_view::remote::seen(&snapshot, &events, &tail, tail.end, |_, _| 0);
+            Some(Turned {
+                observation,
+                ..engine
+            })
+        };
+        let mut engine: Vec<Turned> = live.turn().into_iter().collect();
+        let mut seat: Vec<Turned> = served(&mut live, &growing).into_iter().collect();
+        let mut cast_at = None;
+        for c in 0..16 {
+            let turn = live.turn().unwrap();
+            // Shield (27) on the attacker's acting stack, at its first turn.
+            let cast = (turn.observation.active)
+                .filter(|&id| {
+                    let acting = turn.observation.stacks.iter().find(|s| s.id == id);
+                    acting.is_some_and(|s| s.side == Side::Attacker) && cast_at.is_none()
+                })
+                .map(|stack| Command::Cast {
+                    spell: 27,
+                    target: Target::Stack { stack },
+                    second: Target::None {},
+                });
+            if cast.is_some() {
+                cast_at = Some(growing.timeline().turns.len());
+            }
+            let command = cast.unwrap_or(Command::Defend {});
+            let played = live.play(command).unwrap().unwrap();
+            let (events, seen): (Vec<_>, Vec<_>) = played.events.into_iter().unzip();
+            let end = growing.timeline().end;
+            let given = Given {
+                at: Some(end + 100),
+                events: &events,
+            };
+            growing.push_seen(&given, false, &seen);
+            engine.extend(live.turn());
+            seat.extend(served(&mut live, &growing));
+            assert!(!live.over(), "{c}");
+        }
+        let record = h3_view::record::parse(&live.record().unwrap()).unwrap();
+        let timeline = growing.waiting();
+        let ours = stacks(&record, &timeline, &seat, &tables);
+        assert_eq!(ours, stacks(&record, &timeline, &engine, &tables));
+        // The cast came, a turn's served again after it, and every turn after it pairs.
+        let cast_at = cast_at.unwrap();
+        assert_eq!(seat.len(), engine.len());
+        assert!(seat.len() > timeline.turns.len() + 1);
+        assert!(ours.len() > cast_at + 10, "{} {cast_at}", ours.len());
+        assert!(
+            ours.iter().all(|a| matches!(a, Acting::Human(_))),
+            "{ours:?}"
+        );
+    }
+
+    #[test]
     fn a_turn_fought_here_has_each_attack_s_preview_and_a_seat_s_none() {
         // E17 M6 T4b2a (design §12.14, CLT-Q46): a battle fought here gives each legal attack and
         // shot the engine's preview (BAT-DMG-011), which the hints take at Creature Info's levels

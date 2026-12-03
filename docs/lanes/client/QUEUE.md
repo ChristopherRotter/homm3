@@ -34,6 +34,20 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the map client lane, E24 M5 T10c, `map-client/e24-m5-t10c`, label `cross-lane`
+  with the user's consent; **for your review: built in your `h3-view` and a test in your
+  `h3-battle-client`**; the map client lane's design §5.47): a seat's turn served again after
+  its hero's cast counted no cast (`remote::seen` took the casts from `panel::turns`, folded at
+  turns' starts), so `pointer::pair`'s `cast_left` missed it and every later turn of that side
+  read the opening's battle with no legal commands: the cursor refused everywhere, the army info
+  window's counts the opening's, a corpse under the mouse stood up (the user's hand test, a
+  battle hosted in play). A server's seat had the same fault. (1) `seen` folds the heroes' casts
+  this round through every event; the seat's book now sees the round's cast as a battle fought
+  here does. (2) `Timeline::enter` skips a stack dead by then (a stale mark stands nothing up).
+  Tests: `the_seat_sees_a_hero_s_cast_before_the_next_turn_starts`, the corpse case in
+  `the_stacks_the_mouse_enters_fidget_on_the_idle_steps`,
+  `a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s` (`pointer.rs`).
+
 - 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
   `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
   hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:

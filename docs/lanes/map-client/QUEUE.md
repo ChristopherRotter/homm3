@@ -76,21 +76,6 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
   re-recorded where the reading changes them); the short third hand test hears them.
 - **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
 
-### E24 M5 T10c — a dead stack drawn alive in a battle in play
-
-- **Scope:** the user's part 3 (`m5b-out/Judgement Day.player-1.jsonl`, staged into the sandbox:
-  Blue's Troglodytes, Harpies and Beholders against four Royal Griffin stacks): the Beholders (stack
-  2, 4 at the start) lose their last at event n80 (a good-morale second strike of stack 5), the
-  Troglodytes then move onto their hex 137 (n83), and the view still draws them with 4 in their
-  info box. The engine is right (`BattleEnded` with the Troglodytes alone). Replay the battle from
-  the record in the battle element, find where the view drops the deaths (a `GoodMorale`'s second
-  `Struck`, the count left after a Shield cast at n67 on that stack), fix where it lies: the
-  battle client is the client lane's (`h3-battle-client`): a `cross-lane` change with the user's
-  consent, or the client lane's inbox.
-- **Acceptance:** a test replaying the record's battle events that has stack 2 dead from n80;
-  the short third hand test.
-- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
-
 ## Inbox
 
 - 2026-12-03 (the client lane, E27 M5 T5b, `client/e27-m5-t5b`, label `cross-lane`; **for your
