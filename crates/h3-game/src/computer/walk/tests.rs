@@ -1729,14 +1729,7 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
     ));
     assert!(held.spent.is_empty());
     let mut events: Vec<crate::GameEvent> = Vec::new();
-    crate::apply(
-        &mut state,
-        &rules,
-        Actor::Player(RED),
-        first,
-        &mut events,
-    )
-    .unwrap();
+    crate::apply(&mut state, &rules, Actor::Player(RED), first, &mut events).unwrap();
     let open = h3_towns::TownCommand::Open { town: T0 };
     let second = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
     assert_eq!(second, Some(GameCommand::Town(open)));
