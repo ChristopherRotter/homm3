@@ -10,7 +10,8 @@
 //!   setting (the row's buttons enabled again, the new one disabled: frame 2, the chosen look), a
 //!   box toggles its option; each marks the dialog changed (+0x60: the settings are saved as it
 //!   closes) and fills it again. Return and Save close it with their ids; Load, Main Menu, Quit
-//!   and Restart ask their questions first ([`Did::asked`]: the host's, M5 T3).
+//!   and Restart ask their questions first ([`Did::asked`]; the box the host's, E27 M5 T3a:
+//!   [`Texts::question`], GENRLTXT 579 for the first three, 68 for Restart, CLT-Q98).
 //! - **The input** is the shared one (`h3_ui::input`, decision 20): the DEF buttons' own loop, the
 //!   boxes and bars clicked at a left release over them, in the original's profile wherever the
 //!   mouse is (CLT-Q102, the combat options' oddity 2); a hotkey's key down presses its button,
@@ -109,6 +110,12 @@ const TEXT_KEYS: [&str; 13] = [
 /// The no-sound box's text's key (GENRLTXT 151).
 pub const NO_SOUND: &str = "shell.system.no-sound";
 
+/// The question of Load, Main Menu and Quit (GENRLTXT 579, style 2; E27 M5 T3a).
+pub const QUESTION: &str = "shell.system.question";
+
+/// Restart's question (GENRLTXT 68, style 2; E27 M5 T3a, CLT-Q98).
+pub const RESTART_QUESTION: &str = "shell.system.restart-question";
+
 /// The help keys' names of the six buttons (`Help.txt` 320 to 325, in that order: Main Menu, Load,
 /// Save, Restart, Quit, Return).
 const BUTTON_HELP: [(u16, &str); 6] = [
@@ -162,6 +169,8 @@ pub struct Texts {
     labels: BTreeMap<u16, String>,
     /// The no-sound box's (GENRLTXT 151).
     pub no_sound: String,
+    /// Load's, Main Menu's and Quit's question (GENRLTXT 579), and Restart's (68).
+    questions: [String; 2],
     /// Each item's help ([`help_key`]), by id.
     help: BTreeMap<u16, String>,
 }
@@ -176,6 +185,7 @@ impl Texts {
                 .map(|(id, key)| (id, catalogue.text(key, &Args::new())))
                 .collect(),
             no_sound: catalogue.text(NO_SOUND, &Args::new()),
+            questions: [QUESTION, RESTART_QUESTION].map(|key| catalogue.text(key, &Args::new())),
             help: helped()
                 .flat_map(|id| help_key(id).map(|key| (id, catalogue.text(&key, &Args::new()))))
                 .collect(),
@@ -186,6 +196,18 @@ impl Texts {
     #[must_use]
     pub fn help(&self, id: u16) -> Option<&str> {
         self.help.get(&id).map(String::as_str)
+    }
+
+    /// The question button `id` asks ([`Did::asked`]; `system_options_proc`'s and
+    /// `system_options_open`'s, §4.2, §4.3): GENRLTXT 579 for Load, Main Menu and Quit, 68 for
+    /// Restart; none for another item.
+    #[must_use]
+    pub fn question(&self, id: u16) -> Option<&str> {
+        match id {
+            LOAD | MAIN_MENU | QUIT => Some(&self.questions[0]),
+            RESTART => Some(&self.questions[1]),
+            _ => None,
+        }
     }
 }
 
@@ -400,7 +422,8 @@ pub struct Did {
     /// A bar clicked at its column's volume 0 without the audio device, in the original's
     /// profile: GENRLTXT 151 in an OK box, nothing changed (CLT-Q44 (c): never in the client's).
     pub no_sound: bool,
-    /// Load, Main Menu, Quit or Restart clicked: its question (the host's: M5 T3).
+    /// Load, Main Menu, Quit or Restart clicked: its question ([`Texts::question`], the host's
+    /// box; E27 M5 T3a).
     pub asked: Option<u16>,
     /// The dialog closed by Return's or Save's click, with its id.
     pub closed: Option<u16>,

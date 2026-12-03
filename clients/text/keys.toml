@@ -4143,12 +4143,8 @@ id = "shell.stub.loaded"
 [[key]]
 id = "shell.stub.load-refused"
 
-# E27 M5 T1b (CLT-STUB-17, CLT-STUB-18): the dialogs play hosts over the map until they are built,
-# in the viewing player's colours: the system options' Load, Main Menu, Quit and Restart (their
-# questions and ends, until M5 T3), Save's screen's (until T4).
-[[key]]
-id = "shell.stub.system-options"
-
+# E27 M5 T1b (CLT-STUB-17): Save's screen in play until it is built (M5 T4), in the viewing
+# player's colours. (The system options' notice, CLT-STUB-18's, left at M5 T3a: their questions.)
 [[key]]
 id = "shell.stub.save"
 
@@ -4210,6 +4206,16 @@ original = [{ at = "GENRLTXT:578" }]
 [[key]]
 id = "shell.system.no-sound"
 original = [{ at = "GENRLTXT:151" }]
+
+# E27 M5 T3a: the questions of Load, Main Menu and Quit (system_options_proc's 0x5B328C switch) and
+# Restart's (system_options_open's, 0x41AC8D; asked inside the dialog, CLT-Q98), style 2.
+[[key]]
+id = "shell.system.question"
+original = [{ at = "GENRLTXT:579" }]
+
+[[key]]
+id = "shell.system.restart-question"
+original = [{ at = "GENRLTXT:68" }]
 
 # E27 M5 T2b2: the system options' help (`system_options_help` 0x6A7580's right-click field:
 # `Help.txt` 320 to 325 for Main Menu, Load, Save, Restart, Quit and Return, 326 + (id - 201) for
