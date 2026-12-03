@@ -5497,8 +5497,8 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     };
     assert_eq!(levels, &[0]);
     assert!(lay(None).is_empty());
-    // E24 M5 T8 (F3, R3-5): a visit whose box is not built (`MCL-STUB-17`: a Mercenary Camp's)
-    // with no level-up: live, what its events give the panels at once; a record's, nothing.
+    // E24 M5 T8 (F3, R3-5): a box not built (`MCL-STUB-17`: a Camp's gain on a class with no
+    // find) with no level-up: live, what it gives the panels at once; a record's, nothing.
     let camp = engine::Visit {
         events: vec![h3_protocol::wire::game::GameEvent::HeroChanged {
             player: 0,
