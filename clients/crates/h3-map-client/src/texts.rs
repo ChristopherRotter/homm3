@@ -275,6 +275,22 @@ pub fn traits(archives: &[LodArchive<'_>]) -> Result<Vec<Traits>, String> {
         .collect())
 }
 
+/// Every creature's hit points (its record's +0x4C: `CRTRAITS.TXT`'s Hit Points, column 13 of its
+/// non-blank record from record 2, as [`traits`]'; E24 M5 T9c3, the Sirens' experience) from
+/// `archives`, by its number; a field that is no number 0.
+pub fn health(archives: &[LodArchive<'_>]) -> Result<Vec<i32>, String> {
+    let name = "CRTRAITS.TXT";
+    let (_, bytes) = files::find(archives, name)?.ok_or_else(|| format!("no {name}"))?;
+    let table = TextTable::parse(&bytes).map_err(|e| format!("{name}: {e:?}"))?;
+    Ok(table
+        .records
+        .iter()
+        .skip(2)
+        .filter(|r| !r.iter().all(|f| f.trim().is_empty()))
+        .map(|r| r.get(13).and_then(|f| f.trim().parse().ok()).unwrap_or(0))
+        .collect())
+}
+
 /// The executable's string at file offset `at`: at most 256 bytes to a NUL, each printable ASCII,
 /// a space or (E24 M4 T2c: a level-up's caption, `%s\n%s` at 0x67FA38) a line break; none for any
 /// other or without the NUL.

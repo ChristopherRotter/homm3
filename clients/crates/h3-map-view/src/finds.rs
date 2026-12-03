@@ -137,8 +137,9 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99); since E24 M5 T6e2
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
-/// movement objects' ([`BONUSES`], the Fountain of Fortune's).
-pub const KEYS: [&str; 80] = [
+/// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
+/// Spring's, the Sirens' and the Stables'.
+pub const KEYS: [&str; 90] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -196,6 +197,16 @@ pub const KEYS: [&str; 80] = [
     "map.find.well",
     "map.find.well-again",
     "map.find.well-full",
+    "map.find.spring",
+    "map.find.spring-emptied",
+    "map.find.spring-full",
+    "map.find.sirens",
+    "map.find.sirens-visited",
+    "map.find.sirens-none",
+    "map.find.stables-none",
+    "map.find.stables",
+    "map.find.stables-upgrade",
+    "map.find.stables-both",
     "map.find.reward-experience",
     "map.find.reward-mana-lost",
     "map.find.reward-mana",
@@ -472,6 +483,42 @@ pub enum Find {
         /// The luck.
         luck: i8,
     },
+    /// A Magic Spring (48, E24 M5 T9c3, design §5.45: `visit_magic_spring` 0x4A3590): its
+    /// entrance emptied this week (the entrance word's bit 6 clear, tested first: ADVEVENT 75),
+    /// else the hero's spell points at twice their maximum or above (76), else doubled (74: the
+    /// points it gives, [`Find::spell_points`]); no picture in any.
+    Spring {
+        /// The entrance emptied.
+        emptied: bool,
+        /// The hero's spell points at twice their maximum or above.
+        full: bool,
+        /// The spell points it gives: twice the maximum less the hero's.
+        mana: i32,
+    },
+    /// The Sirens (92, E24 M5 T9c3: `visit_sirens` 0x4A5980): visited (the hero's mark held,
+    /// tested first: ADVEVENT 133), else the experience the creatures drowned give (132 with
+    /// it; 0: none lost, 134; [`Find::army`]), its slots that lost as they are after; no
+    /// picture in any.
+    Sirens {
+        /// Visited.
+        visited: bool,
+        /// The experience.
+        experience: i32,
+        /// The slots that lost, each as it is after the visit.
+        army: [Option<Stack>; 7],
+    },
+    /// The Stables (94, E24 M5 T9c3: `visit_stables` 0x4A60A0): the movement given (no week
+    /// mark held) and the Cavaliers upgraded to Champions (a Cavalier slot, at every visit),
+    /// each slot upgraded as it is after; ADVEVENT 136 neither, 137 the movement, 138 the
+    /// upgrade, 139 both, the last two with the Champions' picture.
+    Stables {
+        /// The movement given.
+        moves: bool,
+        /// The Cavaliers upgraded.
+        upgrades: bool,
+        /// The slots upgraded, each as it is after the visit.
+        army: [Option<Stack>; 7],
+    },
     /// A Witch Hut (113): its skill (`visit_witch_hut` 0x4A8080: the word's bits 13 to 19,
     /// signed; none for −1), whether the hero has it (ADVEVENT 172, 0x4A814F) and whether it has
     /// eight skills (173, 0x4A8183).
@@ -590,10 +637,11 @@ pub struct Told {
 /// Shrine's three, a sign, the Temple, the Learning Stone, a Windmill, a Witch Hut; since E24 M5
 /// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
 /// Enlightenment and the Mercenary Camp; since T9c2 the luck, morale and movement objects,
-/// [`BONUSES`] and the Fountain of Fortune).
-pub const CLASSES: [u32; 26] = [
-    5, 11, 14, 23, 28, 30, 31, 32, 38, 41, 49, 51, 52, 56, 61, 64, 79, 88, 89, 90, 91, 96, 100,
-    110, 112, 113,
+/// [`BONUSES`] and the Fountain of Fortune; since T9c3 the Magic Spring, the Sirens and the
+/// Stables).
+pub const CLASSES: [u32; 29] = [
+    5, 11, 14, 23, 28, 30, 31, 32, 38, 41, 48, 49, 51, 52, 56, 61, 64, 79, 88, 89, 90, 91, 92, 94,
+    96, 100, 110, 112, 113,
 ];
 
 /// A luck, morale or movement object's box ([`Find::Bonus`], E24 M5 T9c2, design §5.44): its
@@ -652,6 +700,21 @@ pub const BONUSES: [(u32, &str, &str, i8, i8); 8] = [
 
 /// The Fountain of Fortune's class (30, E24 M5 T9c2).
 const FORTUNE: u32 = 30;
+
+/// The Magic Spring's, the Sirens' and the Stables' classes (48, 92, 94; E24 M5 T9c3).
+const SPRING: u32 = 48;
+const SIRENS: u32 = 92;
+const STABLES: u32 = 94;
+/// A Magic Spring's entrance holds water this week: its word's bit 6 (`setup_magic_spring`
+/// 0x4C17C9 sets it, `visit_magic_spring` 0x4A36FD clears it).
+const SPRING_FULL: u32 = 1 << 6;
+/// The Cavalier and the Champion (10, 11): the Stables' upgrade (`army_replace_type(10, 11)` at
+/// 0x4A6101), the Champions' picture its boxes show (type 21, subtype 11).
+const CAVALIER: u16 = 10;
+const CHAMPION: u16 = 11;
+/// The Sirens' share kept, the double nearest 0.7 (0x63E688, `sirens_losses` 0x527EC0): its
+/// mantissa with its leading bit, the value this times 2^−53.
+const SIRENS_KEEP: u128 = 0x16_6666_6666_6666;
 
 /// The primary-skill objects' classes by their skill (E24 M5 T9c1, [`Find::Primary`]): the
 /// Mercenary Camp (51), the Marletto Tower (23), the Star Axis (61), the Garden of Revelation
@@ -712,7 +775,9 @@ impl Find {
     /// its maximum ([`Find::full`] says otherwise); since E24 M5 T9c1 an Idol of Fortune's day the
     /// week's first ([`Find::on_day`] says otherwise) and the Library's hero admitted
     /// ([`Find::standing`] says otherwise); since E24 M5 T9c2 a Temple's day too, a Fountain of
-    /// Fortune's luck its word's.
+    /// Fortune's luck its word's; since E24 M5 T9c3 a Magic Spring's entrance emptied by its
+    /// word, its hero below its maximum ([`Find::spell_points`] says otherwise), the Sirens'
+    /// and the Stables' hero with no creature ([`Find::army`] says otherwise).
     #[must_use]
     pub fn of(
         [class, subclass]: [u32; 2],
@@ -801,6 +866,23 @@ impl Find {
             49 => Self::Well {
                 visited,
                 full: false,
+            },
+            // E24 M5 T9c3: each entrance its own word (`setup_magic_spring` 0x4C17C9).
+            SPRING => Self::Spring {
+                emptied: word? & SPRING_FULL == 0,
+                full: false,
+                mana: 0,
+            },
+            SIRENS => Self::Sirens {
+                visited,
+                experience: 0,
+                army: [None; 7],
+            },
+            // The week mark tested (0x4A60B0), then the army at every visit.
+            STABLES => Self::Stables {
+                moves: !visited,
+                upgrades: false,
+                army: [None; 7],
             },
             _ => return None,
         })
@@ -910,10 +992,88 @@ impl Find {
         }
     }
 
+    /// A Magic Spring's find for a hero whose spell points and maximum are `held` (E24 M5 T9c3:
+    /// the live part's, the maximum [`max_mana`]'s; none known: below it): at twice the maximum
+    /// or above full (`visit_magic_spring` 0x4A3690's `jl`), else the points that bring them
+    /// there; any other find as it is.
+    #[must_use]
+    pub fn spell_points(self, held: Option<(i32, i32)>) -> Self {
+        match (self, held) {
+            (Self::Spring { emptied, .. }, Some((mana, most))) => {
+                let twice = most.saturating_mul(2);
+                Self::Spring {
+                    emptied,
+                    full: mana >= twice,
+                    mana: twice.saturating_sub(mana).max(0),
+                }
+            }
+            (other, _) => other,
+        }
+    }
+
+    /// The Sirens' or the Stables' find for a hero whose army is `army` (E24 M5 T9c3: the live
+    /// part's status window), each creature's hit points `health`'s by its number: the Sirens'
+    /// slots of more than one creature each keeping [`sirens_keep`], the experience the lost
+    /// creatures' hit points summed (`sirens_losses` 0x527EC0; *provisional*: times the hero's
+    /// Learning, which the viewer does not know, so 1; the sum's f32 exact below 2^24); the
+    /// Stables' Cavalier slots made Champions (`army_count_type`, `army_replace_type` at
+    /// 0x4A60F2). A visited Sirens and any other find as it is.
+    #[must_use]
+    pub fn army(self, army: &[Option<Stack>; 7], health: &[i32]) -> Self {
+        match self {
+            Self::Sirens { visited: false, .. } => {
+                let mut after = [None; 7];
+                let mut experience = 0_i32;
+                for (now, stack) in after.iter_mut().zip(army) {
+                    let Some(stack) = stack.filter(|s| s.count > 1) else {
+                        continue;
+                    };
+                    let kept = sirens_keep(stack.count);
+                    let lost = stack.count.saturating_sub(kept);
+                    if lost > 0 {
+                        let hit_points = health
+                            .get(usize::from(stack.creature))
+                            .copied()
+                            .unwrap_or(0);
+                        experience = experience.saturating_add(lost.saturating_mul(hit_points));
+                        *now = Some(Stack {
+                            creature: stack.creature,
+                            count: kept,
+                        });
+                    }
+                }
+                Self::Sirens {
+                    visited: false,
+                    experience,
+                    army: after,
+                }
+            }
+            Self::Stables { moves, .. } => {
+                let mut after = [None; 7];
+                for (now, stack) in after.iter_mut().zip(army) {
+                    if let Some(stack) = stack.filter(|s| s.creature == CAVALIER && s.count > 0) {
+                        *now = Some(Stack {
+                            creature: CHAMPION,
+                            count: stack.count,
+                        });
+                    }
+                }
+                Self::Stables {
+                    moves,
+                    upgrades: after.iter().any(Option::is_some),
+                    army: after,
+                }
+            }
+            other => other,
+        }
+    }
+
     /// The find as its visit leaves it (*provisional*, the engine's in time): a Windmill emptied,
     /// the marks set, the skill and the spell known, a Well drunk from when below its maximum (a
     /// full hero takes no mark), the Library refused as it was (no mark); a sign, a pile and an
-    /// artifact as they were (the last two taken off the map).
+    /// artifact as they were (the last two taken off the map); since E24 M5 T9c3 a Magic
+    /// Spring's entrance emptied by a drink (a full hero's or an emptied one as it was), the
+    /// Sirens visited, the Stables' week mark held with no Cavalier left.
     #[must_use]
     pub fn visited(&self) -> Self {
         match self {
@@ -947,6 +1107,27 @@ impl Find {
                 visited: true,
                 luck: *luck,
             },
+            // A drink empties the entrance; a full hero leaves it full (E24 M5 T9c3).
+            Self::Spring {
+                emptied: false,
+                full: false,
+                ..
+            } => Self::Spring {
+                emptied: true,
+                full: false,
+                mana: 0,
+            },
+            Self::Sirens { .. } => Self::Sirens {
+                visited: true,
+                experience: 0,
+                army: [None; 7],
+            },
+            // The week's mark held, no Cavalier left.
+            Self::Stables { .. } => Self::Stables {
+                moves: false,
+                upgrades: false,
+                army: [None; 7],
+            },
             Self::WitchHut { skill, full, .. } => Self::WitchHut {
                 skill: *skill,
                 known: skill.is_some(),
@@ -972,6 +1153,7 @@ impl Find {
             | Self::Pile { .. }
             | Self::Artifact { .. }
             | Self::Well { .. }
+            | Self::Spring { .. }
             | Self::Mine { .. }
             | Self::Lighthouse
             | Self::Observatory { .. }
@@ -991,7 +1173,8 @@ impl Find {
     /// primary-skill object's skill (since E24 M5 T9c1 the Library's four, an Idol's luck or
     /// morale; since T9c2 a luck, morale or movement object's, a Fountain of Fortune's luck), a
     /// Temple's morale, a pile's resource, an artifact's primary skills
-    /// (`art`'s); since E24 M4 T2c the Learning Stone's experience (`art`'s, its levels after its
+    /// (`art`'s; since E24 M5 T9c3 a Magic Spring's spell points, the Sirens' experience and
+    /// losses, the Stables' Champions); since E24 M4 T2c the Learning Stone's experience (`art`'s, its levels after its
     /// box: `visit_learning_stone` 0x4A6330); nothing visited, nothing else (*provisional*: the
     /// Well's spell points not shown, the viewer knowing no maximum).
     #[must_use]
@@ -1053,6 +1236,32 @@ impl Find {
                 luck,
             } => Gain {
                 luck: *luck,
+                ..Gain::default()
+            },
+            // E24 M5 T9c3: the spell points after the Spring's box (0x4A36F9), the Sirens' losses
+            // and experience, the Stables' Champions (the status window after the box,
+            // `visit_and_update` 0x4AAAA0).
+            Self::Spring {
+                emptied: false,
+                full: false,
+                mana,
+            } => Gain {
+                mana: *mana,
+                ..Gain::default()
+            },
+            Self::Sirens {
+                visited: false,
+                experience,
+                army,
+            } => Gain {
+                experience: *experience,
+                army: *army,
+                slotted: true,
+                ..Gain::default()
+            },
+            Self::Stables { army, .. } => Gain {
+                army: *army,
+                slotted: true,
                 ..Gain::default()
             },
             Self::Artifact { artifact } => Gain {
@@ -1162,6 +1371,30 @@ impl Find {
                 "map.find.fortune",
                 (if *luck > 0 { GOOD_LUCK } else { BAD_LUCK }, 0),
             ),
+            // E24 M5 T9c3: emptied tested first (0x4A3603), then the points (0x4A3692); no picture.
+            Self::Spring { emptied: true, .. } => alone("map.find.spring-emptied"),
+            Self::Spring { full: true, .. } => alone("map.find.spring-full"),
+            Self::Spring { .. } => alone("map.find.spring"),
+            // Visited tested first (0x4A5987), then the experience (0x4A59E2); no picture.
+            Self::Sirens { visited: true, .. } => alone("map.find.sirens-visited"),
+            Self::Sirens { experience, .. } if *experience != 0 => Told {
+                text: texts.text(
+                    "map.find.sirens",
+                    &Args::new().number("experience", i64::from(*experience)),
+                ),
+                pictures: Vec::new(),
+            },
+            Self::Sirens { .. } => alone("map.find.sirens-none"),
+            // By the movement and the upgrade (0x4A6120's table): the Champions' picture with an
+            // upgrade (0x4A61A5's pushes: type 21, subtype 11).
+            Self::Stables {
+                moves, upgrades, ..
+            } => match (moves, upgrades) {
+                (false, false) => alone("map.find.stables-none"),
+                (true, false) => alone("map.find.stables"),
+                (false, true) => with("map.find.stables-upgrade", (CREATURE, i32::from(CHAMPION))),
+                (true, true) => with("map.find.stables-both", (CREATURE, i32::from(CHAMPION))),
+            },
             Self::WitchHut { skill: None, .. } => alone("map.find.witch-hut-empty"),
             Self::WitchHut {
                 skill: Some(skill),
@@ -1270,7 +1503,41 @@ fn primary_keys(skill: u8) -> (&'static str, &'static str) {
 /// Intelligence's factor; *provisional*: the viewer knows no hero's skills, so none).
 #[must_use]
 pub fn full_mana(mana: i32, knowledge: i8) -> bool {
-    mana >= 10 * i32::from(knowledge.clamp(1, 99))
+    mana >= max_mana(knowledge)
+}
+
+/// A hero's spell points' maximum by its Knowledge `knowledge` (as [`full_mana`]: 10 times the
+/// Knowledge clamped to 1 to 99; *provisional*: Intelligence's factor not known, so 1).
+#[must_use]
+pub fn max_mana(knowledge: i8) -> i32 {
+    10 * i32::from(knowledge.clamp(1, 99))
+}
+
+/// What a stack of `count` creatures keeps at the Sirens (E24 M5 T9c3: `sirens_losses`
+/// 0x527EC0): the product of the count and [`SIRENS_KEEP`] rounded to the nearest double (the
+/// x87's 53 bits there, ties to even), truncated, so 90 keeps 62 and 170 keeps 118; one creature
+/// or none keeps itself.
+#[must_use]
+pub fn sirens_keep(count: i32) -> i32 {
+    let Ok(n) = u128::try_from(count) else {
+        return count;
+    };
+    if n <= 1 {
+        return count;
+    }
+    // The exact product is `exact` times 2^−53; its nearest double keeps 53 significant bits.
+    let exact = n * SIRENS_KEEP;
+    let bits = u128::BITS - exact.leading_zeros();
+    let rounded = match bits.checked_sub(53) {
+        Some(shift) if shift > 0 => {
+            let (high, low) = (exact >> shift, exact & ((1 << shift) - 1));
+            let half = 1 << (shift - 1);
+            let up = low > half || (low == half && high & 1 == 1);
+            (high + u128::from(up)) << shift
+        }
+        _ => exact,
+    };
+    i32::try_from(rounded >> 53).unwrap_or(count)
 }
 
 /// One of an event's boxes (`grant_rewards` 0x49FA90's, shown by `message_box_pictures` 0x4F7690:

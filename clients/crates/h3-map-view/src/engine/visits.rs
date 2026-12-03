@@ -15,6 +15,10 @@
 //!   luck, morale and movement objects ([`crate::finds::BONUSES`]: their once-mark's morale or
 //!   luck gained), a Fountain of Fortune (30: its once-mark's luck, its picture by the sign) and
 //!   a Temple's seventh day (its morale +2: two pictures); each visited by a `NothingGained`.
+//!   Since E24 M5 T9c3 (design §5.45) a Magic Spring (48: its spell points set, else emptied or
+//!   full by a `NothingGained`), the Sirens (92: its once-mark with the experience and the slots
+//!   the `SirensLoss`es leave, else visited) and the Stables (94: its week mark, its
+//!   `CreaturesUpgraded`, else visited); the slots against the army the hero held.
 //! - **A question or a choice** ([`Told::Ask`], [`crate::asks::Ask`]) with the record's answer
 //!   ([`Answered`]): the Arena (4: the skill raised by the answer's gain), Pandora's Box (6: the
 //!   answer's gains as its rewards), a treasure chest (101: the part chosen by the answer's
@@ -103,6 +107,10 @@ const IDOL: u32 = 38;
 const LIBRARY: u32 = 41;
 /// A Fountain of Fortune's (E24 M5 T9c2).
 const FORTUNE: u32 = 30;
+/// A Magic Spring's, the Sirens' and the Stables' (E24 M5 T9c3).
+const SPRING: u32 = 48;
+const SIRENS: u32 = 92;
+const STABLES: u32 = 94;
 /// A Windmill's.
 const WINDMILL: u32 = 112;
 /// The Arena's.
@@ -248,7 +256,8 @@ pub enum Told {
     /// Live, a visit that tells nothing built but opens level-ups (E24 M5 T4b, design §5.27: the
     /// Tree of Knowledge's free level): no box, what the panels show, then its level-ups' dialogs
     /// (the engine holds them open). Since E24 M5 T8 (F3, R3-5) one with no level-up whose events
-    /// give the panels something (an object whose box is not built, `MCL-STUB-17`) the same.
+    /// give the panels something (an object whose box is not built: since E24 M5 T9c3 none of
+    /// the bonus visitables, `MCL-STUB-17` lifted; a Wagon's) the same.
     Levels {
         /// What the panels show.
         gain: Gain,
@@ -647,6 +656,48 @@ pub fn removed(events: &[GameEvent]) -> Option<Pos> {
     })
 }
 
+/// The slots of `visit`'s hero's army its `events` change by slot (E24 M5 T9c3, design §5.45):
+/// each one the Sirens took from (`SirensLoss`: its count less the loss) or the Stables upgraded
+/// (`CreaturesUpgraded`: the new creature, its count kept), as it is after, against the army the
+/// hero held as its walk began ([`Held::army`]); none for every other.
+fn slots_after(visit: &Visit, events: &[GameEvent]) -> [Option<Stack>; 7] {
+    let mut after = [None; 7];
+    for event in events {
+        let (slot, change) = match event {
+            GameEvent::Adventure {
+                event:
+                    AdventureEvent::SirensLoss {
+                        slot,
+                        creature,
+                        count,
+                        ..
+                    },
+            } => (
+                *slot,
+                (Some(*creature), i32::try_from(*count).unwrap_or(i32::MAX)),
+            ),
+            GameEvent::Adventure {
+                event: AdventureEvent::CreaturesUpgraded { slot, to, .. },
+            } => (*slot, (Some(*to), 0)),
+            _ => continue,
+        };
+        let slot = usize::from(slot);
+        let held = after
+            .get(slot)
+            .copied()
+            .flatten()
+            .or_else(|| visit.held.army.get(slot).copied().flatten());
+        if let (Some(now), Some(held), (Some(creature), lost)) = (after.get_mut(slot), held, change)
+        {
+            *now = Some(Stack {
+                creature,
+                count: held.count.saturating_sub(lost),
+            });
+        }
+    }
+    after
+}
+
 /// What [`told`] builds of `visit` beyond its flag alone.
 fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told> {
     let events = &visit.events;
@@ -742,6 +793,17 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: None,
         });
     }
+    // Why a visit gave nothing (E24 M5 T9c3: a Magic Spring's emptied or full).
+    let nothing = |why: NothingWhy| {
+        events.iter().any(|e| {
+            matches!(
+                e,
+                GameEvent::Adventure {
+                    event: AdventureEvent::NothingGained { why: w, .. }
+                } if *w == why
+            )
+        })
+    };
     // A luck, morale or movement object (E24 M5 T9c2): its once-mark's morale or luck gained,
     // or visited (`NothingGained`); its points the record's `MovementChanged`, not a box's.
     if Find::bonus(class).is_some() {
@@ -799,6 +861,94 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             luck: false,
             morale: false,
         }),
+        // A Magic Spring (E24 M5 T9c3): emptied or full as the engine tells it, else its spell
+        // points set (`SetSpellPoints`), the gain against what the hero held.
+        SPRING if nothing(NothingWhy::Emptied) || nothing(NothingWhy::Full) => find(Find::Spring {
+            emptied: nothing(NothingWhy::Emptied),
+            full: !nothing(NothingWhy::Emptied),
+            mana: 0,
+        }),
+        SPRING => {
+            let before = i32::from(visit.held.mana);
+            let mana = i32::from(held(visit.held, events).mana).saturating_sub(before);
+            (mana != 0).then(|| Told::Find {
+                find: Find::Spring {
+                    emptied: false,
+                    full: false,
+                    mana,
+                },
+                gain: Gain { mana, ..gained },
+                taken,
+                flag: None,
+            })
+        }
+        // The Sirens (E24 M5 T9c3): visited, else its once-mark (no morale, no luck) with the
+        // experience the losses gave (`SirensLoss`, its hero's slots after them).
+        SIRENS if visited => find(Find::Sirens {
+            visited: true,
+            experience: 0,
+            army: [None; 7],
+        }),
+        SIRENS => {
+            let marked = events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::OnceMarkChanged { held: true, .. }
+                    }
+                )
+            });
+            let army = slots_after(visit, events);
+            (marked || army.iter().any(Option::is_some)).then(|| Told::Find {
+                find: Find::Sirens {
+                    visited: false,
+                    experience: gained.experience,
+                    army,
+                },
+                gain: Gain {
+                    army,
+                    slotted: true,
+                    ..gained
+                },
+                taken,
+                flag: None,
+            })
+        }
+        // The Stables (E24 M5 T9c3): its week mark gained (the movement), its Cavaliers
+        // upgraded (`CreaturesUpgraded`), or neither (`NothingGained`, visited).
+        STABLES => {
+            let moves = events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::TimedMarkChanged { held: true, .. }
+                    }
+                )
+            });
+            let army = slots_after(visit, events);
+            let upgrades = events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::Adventure {
+                        event: AdventureEvent::CreaturesUpgraded { .. }
+                    }
+                )
+            });
+            (moves || upgrades || visited).then(|| Told::Find {
+                find: Find::Stables {
+                    moves,
+                    upgrades,
+                    army,
+                },
+                gain: Gain {
+                    army,
+                    slotted: true,
+                    ..gained
+                },
+                taken,
+                flag: None,
+            })
+        }
         OBSERVATORY | PILLAR if revealed => find(Find::Observatory {
             fire: class == PILLAR,
         }),
@@ -851,8 +1001,6 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
         // `crate::asks`' *Not built*), told as nothing.
         DWELLINGS => None,
-        // stub: MCL-STUB-17 (a bonus visitable's box: no find built for its class, T9c3's: the
-        // Magic Spring, the Sirens, the Stables; live its gain alone, `laid_live`)
         _ => None,
     }
 }
@@ -1288,7 +1436,7 @@ fn laid(
 /// ([`live`]), else what it tells ([`told`]), else its level-ups alone ([`Told::Levels`]), else at
 /// a town the town screen's notice (E24 M5 T4c: [`Told::Notice`]), else since E24 M5 T8 (F3,
 /// R3-5) what it gives the panels alone ([`Told::Levels`] with no level: an object whose box is
-/// not built, `MCL-STUB-17`, its facts the record's at once); a record's, what it tells.
+/// not built, a Wagon's, its facts the record's at once); a record's, what it tells.
 fn laid_live(
     visit: &Visit,
     open: Option<&[(usize, Decision)]>,

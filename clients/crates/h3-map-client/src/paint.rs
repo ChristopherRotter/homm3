@@ -2177,14 +2177,21 @@ impl<'a> Painter<'a> {
     /// Whether the selected hero's spell points are at their maximum (a Magic Well's facts;
     /// *provisional*: `finds::full_mana` by the status window's Knowledge, no Intelligence).
     fn full_mana(&self) -> bool {
+        self.held_mana().is_some_and(|(mana, most)| mana >= most)
+    }
+
+    /// The selected hero's spell points and their maximum (E24 M5 T9c3: a Magic Spring's facts;
+    /// *provisional*: `finds::max_mana` by the status window's Knowledge, no Intelligence); none
+    /// without a hero selected.
+    fn held_mana(&self) -> Option<(i32, i32)> {
         let kingdom = &self.live.kingdom;
         let mana = match kingdom.selected {
             Selected::Hero(i) => kingdom.heroes.get(i).map(|h| h.mana),
             _ => None,
         };
         match (&kingdom.status, mana) {
-            (Some(Status::Hero(hero)), Some(mana)) => finds::full_mana(mana, hero.skills[3]),
-            _ => false,
+            (Some(Status::Hero(hero)), Some(mana)) => Some((mana, finds::max_mana(hero.skills[3]))),
+            _ => None,
         }
     }
 
@@ -2207,6 +2214,14 @@ impl<'a> Painter<'a> {
         let size = u8::try_from(self.art.size).map_err(|_| "the map's size".to_owned())?;
         let levels = u8::try_from(self.art.levels).map_err(|_| "the map's levels".to_owned())?;
         let (hero, full) = (self.hero_name(), self.full_mana());
+        // E24 M5 T9c3: a Magic Spring's hero's spell points, the Sirens' and the Stables' army
+        // (the status window's), the Sirens' creatures' hit points read when one is met.
+        let held = self.held_mana();
+        let army = match &self.live.kingdom.status {
+            Some(Status::Hero(status)) => status.army,
+            _ => [None; 7],
+        };
+        let mut health: Option<Vec<i32>> = None;
         let mut out = Vec::new();
         for z in 0..levels {
             for y in 0..size {
@@ -2286,8 +2301,18 @@ impl<'a> Painter<'a> {
                     // Since E24 M5 T9c1 an Idol's day and the Library's hero's standing.
                     let find = find
                         .full(full)
+                        .spell_points(held)
                         .on_day(self.live.kingdom.date.day)
                         .standing(facts.standing);
+                    let find = if matches!(find, Find::Sirens { visited: false, .. }) {
+                        let health = match &mut health {
+                            Some(health) => health,
+                            empty => empty.insert(crate::texts::health(assets.archives)?),
+                        };
+                        find.army(&army, health)
+                    } else {
+                        find.army(&army, &[])
+                    };
                     let first = match find.told(art, texts) {
                         Some(told) => vec![(self.told(&told)?, Gain::default())],
                         None => Vec::new(),

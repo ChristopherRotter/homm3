@@ -66,7 +66,7 @@ use super::visits::winner;
 use super::{Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Facing, LiveBoat};
+use crate::live::{Facing, LiveBoat, Stack};
 use crate::timeline::{Move, Sea, Sighted};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
@@ -333,7 +333,8 @@ pub struct Visit {
 
 /// What a visit's hero held as its walk began (E24 M4 T6, the reviewer's R2-4): its spell points
 /// and the morale and luck no once-mark names (`Bonuses`), as the record's observation holds
-/// them.
+/// them; since E24 M5 T9c3 (design §5.45) its army by slot, its creatures by the original's
+/// numbers (the Sirens' losses and the Stables' upgrade are told by slot).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Held {
     /// The spell points.
@@ -342,6 +343,8 @@ pub struct Held {
     pub morale: i8,
     /// The luck.
     pub luck: i8,
+    /// The army's slots.
+    pub army: [Option<Stack>; 7],
 }
 
 /// The battle a visit began (E24 M4 T5b2, design §5.21, *provisional*): the record's number of
@@ -549,7 +552,8 @@ pub fn played(
                             })?;
                         visiting = match tiles.last() {
                             Some(&at) => {
-                                let (hero_type, held) = held(&observation, *hero);
+                                let (hero_type, held) =
+                                    held(&observation, *hero, &loaded.creatures);
                                 visits.push(Visit {
                                     at,
                                     walk: moves.len(),
@@ -600,7 +604,7 @@ pub fn played(
                             .find(|h| h.id == *hero)
                             .and_then(|h| tile(h.pos.x, h.pos.y, h.pos.level));
                         visiting = at.is_some_and(|at| {
-                            let (hero_type, held) = held(&observation, *hero);
+                            let (hero_type, held) = held(&observation, *hero, &loaded.creatures);
                             let before = visits.iter().filter(|v| v.walk >= REVISIT).count();
                             visits.push(Visit {
                                 at,
@@ -1228,25 +1232,36 @@ fn slots(observation: &GameObservation, viewer: u8) -> Vec<(u16, usize)> {
         .collect()
 }
 
-/// Hero `hero`'s type and what it holds in `observation` (E24 M4 T6, R2-4: [`Held`]); none and
-/// nothing for a hero without details or not on the map.
-fn held(observation: &GameObservation, hero: u16) -> (Option<u8>, Held) {
+/// Hero `hero`'s type and what it holds in `observation` (E24 M4 T6, R2-4: [`Held`]; since E24 M5
+/// T9c3 its army, numbered by `creatures`); none and nothing for a hero without details or not
+/// on the map.
+fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Option<u8>, Held) {
     let details = observation
         .heroes
         .iter()
         .find(|i| i.id == hero)
         .and_then(|i| i.details.as_ref());
-    let bonuses = observation
+    let own = observation
         .adventure
         .heroes
         .iter()
         .find(|h| h.id == hero)
-        .and_then(|h| h.own.as_ref())
-        .map(|o| &o.bonuses);
+        .and_then(|h| h.own.as_ref());
+    let bonuses = own.map(|o| &o.bonuses);
+    let mut army = [None; 7];
+    for stack in own.map_or(&[][..], |o| &o.army) {
+        if let Some(slot) = army.get_mut(usize::from(stack.slot)) {
+            *slot = Some(Stack {
+                creature: creatures.number(stack.creature),
+                count: i32::try_from(stack.count).unwrap_or(i32::MAX),
+            });
+        }
+    }
     let held = Held {
         mana: details.map_or(0, |d| d.mana),
         morale: bonuses.map_or(0, |b| b.morale),
         luck: bonuses.map_or(0, |b| b.luck),
+        army,
     };
     let hero_type = details.and_then(|d| u8::try_from(d.hero_type).ok());
     (hero_type, held)
