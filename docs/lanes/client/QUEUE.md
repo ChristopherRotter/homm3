@@ -27,7 +27,7 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
   (`replay_play` stops at it), the original's typing in play (a digit has no `h3_sdl::Key`: the
   replay's `type:T2 name`). **Acceptance:** exact against `scn-save`'s last seven shots (its
   map shots masked as `scn-save-none`'s `back`, measured first), the save loads; `CLT-STUB-17`
-  lifted. **Depends on:** T4a (#PR). **Status:** ready.
+  lifted. **Depends on:** T4a (#1353). **Status:** ready.
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
   `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
   exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
