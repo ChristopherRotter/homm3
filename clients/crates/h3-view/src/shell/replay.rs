@@ -656,13 +656,12 @@ impl Replay {
     ) {
         let hovers = self.front.as_ref().map(Front::hovers).unwrap_or_default();
         let ended = Ended::Play(PlayEnd::Request(request));
-        let ending = Ending::new(picture, ended, at.max(self.time), hovers, bugs);
-        self.front = Some(Front::Ending(Box::new(ending)));
+        let mut ending = Ending::new(picture, ended, at.max(self.time), hovers, bugs);
         self.time = self.time.max(time);
         self.pointer = pointer;
-        if let Some(ended) = self.front.as_mut().and_then(|f| f.clock(self.time).ended) {
-            self.end(ended);
-        }
+        // One reading steps the fade once at most: its black comes at a later step.
+        let _ = ending.clock(self.time);
+        self.front = Some(Front::Ending(Box::new(ending)));
     }
 
     /// Plays `step`, handing each moment to draw to `take` with the replay as it is then.

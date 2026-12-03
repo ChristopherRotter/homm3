@@ -1199,6 +1199,36 @@ Load, Main Menu, Quit; 68 for Restart) and the save's message (351); Return and 
 - **The harness:** in two of `opt-questions`' three recordings its second run was 10 ms late from
   its first in-play step on (the same pixels); the kept one's runs agreed.
 
+### 4.11 What the recordings add (E27 M5 T3b, `opt-quit`, `opt-restart`, `opt-restart-hot`)
+
+- **The fade's picture** (every end of play, §5.3's 0x602C50 (1, 4, 0)): the map as the close of
+  the dialog that ended play draws it whole (the status bar's hint hidden; Restart's question
+  over the map kept its hint, the close hides it), shifted 0 at the end's millisecond, 1 and 2
+  at the first readings 50 ms after the last step began, black at the next, where the next
+  screen shows (`opt-restart`'s `fade` clip: the question's OK at 1 000, 1 100 and 1 150, the
+  black at 1 200). The cursor stays over it unfaded (43 pixels at the pointer, the adventure
+  arrow `cradvntr.def` at the even x: the original's own cursor over the screen it fades).
+- **The arrow after play:** the default one (`crdeflt.def`) on the next screen: Load Game's menu
+  shows it (43 of 43 against the default arrow under a box at the same point), so the request
+  passes the menu loop's top (0x4EE8CC, `mouse_set_cursor(0, 0)`); §4.10's "another cursor's
+  DEF" was the shell's stale adventure arrow (CLT-Q137's), not the original's.
+- **The restart** (`opt-restart`): after the fade the loading screen and its fade (its bar in
+  real time, not kept) as a begin's (§32), the map at 1 450 as a begin's 300 ms after the black,
+  the day's timed event box again; the town and the hero as drawn, the random monsters drawn
+  anew (a new seed's draw reaches past the first game's masks: two widened).
+- **The hint after a restart** (CLT-Q183): the adventure screen's last hovered button outlives
+  the restart: the restarted game shows no hint when the mouse comes back to it (`opt-restart`'s
+  `closed`: Adventure Options hovered before and after), but shows another's (a check run
+  hovering System Options before the restart: Adventure Options' hint after it). Presumably a
+  static of the screen's mouse-over, so any later game too (not recorded).
+- **A hot seat's restart** (`opt-restart-hot`, §6.4; Ann Red, Bob Blue): the fade as a single
+  game's, then the first human's cover again ("Ann's turn.", Red's crest: the humans and their
+  names kept), its OK, the day's event box, the map (no hint, CLT-Q183's). Play stops at the
+  day's box (`MCL-STUB-8`) and waits 4 s after the cover (decision 90's (3)): compared once both
+  are in play.
+- **The harness:** a hot seat's Begin takes a `settle` as a single game's (without it one run of
+  two was 10 ms late from its first in-play step on).
+
 ## 5. The end of a scenario (M1 T1b3b, 2026-11-12)
 
 Read whole: `scenario_condition_met` 0x4F2CE0, `scenario_victory_test` 0x4F15E0,

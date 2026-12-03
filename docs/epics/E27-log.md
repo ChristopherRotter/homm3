@@ -2452,3 +2452,49 @@ prerequisites:
   `judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay` still fails on `master`'s
   pinned hash (the map-client lane's inbox since T2b1).
 - **Next:** T3b (play's end fade, Restart).
+
+## M5 T3b — play's end fade and Restart (2026-12-03)
+
+- **The task:** M5 T3b, taken whole by the user (decision 98, not the recommended cut into the
+  end fade and Restart). The PC's 64 files staged first (sums checked against the PC's
+  `sha256sum`); the VM restarted during the setup's baseline (at its doc tests): CI's green run
+  on `master` (ad9341e) stood in.
+- **Built** (the lane's): `h3_view::shell::play::Ending` and `Front::Ending`: play's last frame
+  faded (shifts 0, 1, 2, each 50 ms of the clock after the last began, the first reading at or
+  past it), play's request taken at the black; the arrow over the fade the one play left (the
+  adventure map's in the original's profile), the next screen's the default one (the menu loop's
+  top). The shell's window takes play's last frame from the window (`Window::shown`) after every
+  end of play, a restart's included; a restart's play is the loading screen and its fade as a
+  begin's (`Screen::Play { restart: true }` built, its stub's notice `shell.stub.play` as a
+  begin's), then the game again from the setup play handed back with a new seed. The shell's
+  replay: `Replay::play_ended` opens the fade from play's end (the window's clock) at the
+  replay's clock, keeps the game begun through a restart's request; `replay_play::Resume`
+  carries play's end, its last frame and a restart's setup, the next play's seed the last one's
+  plus one (*provisional*). `CLT-STUB-18` lifted.
+- **Built `cross-lane`** (decision 99, the user's consent; the map-client lane's inbox told):
+  play shows the close's whole redraw (its timeline's `close_dialog`) before an ending close
+  returns, uploaded whole (`texture.held = None`: the dialog's frames went past play's texture);
+  play's report names a restart's end instead of printing its setup. `h3_sdl::Window::shown`
+  (additive, the foundation): the frame shown last, a display's kept as a copy.
+- **Found under Wine** (design §4.11): the fade's picture is the map as the close draws it, the
+  cursor over it unfaded (the adventure arrow at the even x); after play the next screen shows
+  the default arrow (Load Game's menu: 43 of 43 against the default arrow under a box; §4.10's
+  "to be checked" settled); the original keeps the adventure screen's last hovered button
+  across a restart, no hint for it again (CLT-Q183, a check run hovering another button first;
+  the user: (a), the map-client lane's, masked meanwhile); a hot seat's restart shows the first
+  human's cover again, its names kept.
+- **Recorded under Wine:** `opt-quit` (masked as `opt-first`'s `map`), `opt-restart` (the
+  question as `opt-questions`' `restart-question`, the fade as `opt-first`'s `map`, the restarted
+  map with two masks widened for a new seed's monsters, `closed`'s status bar), new
+  `opt-restart-hot` (§6.4; a `settle` before its Begin: without it one run was 10 ms late from
+  the question on). `opt-load` as kept (one run 10 ms late once, the harness's).
+- **Compared:** `opt-questions` 22 of 22 (its `main-menu` at the original's 3 900), `opt-load` 2
+  of 2 (its `menu` at 1 200 with the default arrow), `opt-quit` 1 of 1, `opt-restart` 3 of 4
+  (its `map` shows the restarted day's event box, which play does not show yet: `MCL-STUB-8`);
+  `opt-restart-hot` stops at the day's box after the first cover (`MCL-STUB-8`; its cover's wait
+  decision 90's (3)), as `end-score-press`. The four groups: 74 recipes, 616 exact of 627 drawn
+  (588 at T2b2), the rest as recorded; `drawn.txt` recorded.
+- **Checked by hand** (Xvfb, the software renderer, the release client): Begin, play, Restart's
+  OK (the client's profile: its question inside the dialog), the fade, the loading screen and
+  its fade, play again, Quit's OK, the fade and the program's end.
+- **Next:** T4 (Save from play).

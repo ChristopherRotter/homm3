@@ -887,6 +887,9 @@ fn the_scenario_screen_is_a_stub_over_its_game_type_menu() {
         "scenario"
     );
     assert_eq!(stub_name(Screen::Tutorial), "tutorial");
+    // Play's, a restart's too (E27 M5 T3b): one notice, `shell.stub.play`.
+    assert_eq!(stub_name(Screen::Play { restart: true }), "play");
+    assert_eq!(stub_name(Screen::Play { restart: false }), "play");
     assert_eq!(
         super::scenario(Game::Load, ScenarioKind::Campaign),
         STUBS[2]
