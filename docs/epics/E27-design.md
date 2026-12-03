@@ -4490,11 +4490,11 @@ exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play sh
   game's +0x1F636 clear and `player_id_is_human`, 0x41819E), the default arrow
   (`mouse_set_cursor(0, 1)`), `save_extension` `.GM<n>` (`.CGM` in a campaign); the screen run and
   destroyed; then, Back or Save, the adventure screen redrawn whole (`adventure_full_update(1,
-  0)`, 0x418243); with `save_name` set: the extension appended, 0x697774 set, in a network game the
-  viewing player made current, `game_save` 0x4BEEA0 inside a busy cursor's scope (0x557F80,
-  0x557FC0), the current player back; on success `save_name` cut at its first full stop and
-  GENRLTXT 351 (`%s saved successfully.`) with it in a message box of style 1 (0x41835A), then
-  0x41A3A0. A failed save shows nothing.
+  0)`, 0x418243); with `save_name` set: the extension appended, a global flag set (not read),
+  in a network game the viewing player made current, `game_save` 0x4BEEA0 inside a scope two
+  calls open and close (not read), the current player back; on success `save_name` cut at its
+  first full stop and GENRLTXT 351 with it in a message box of style 1 (0x41835A), then the adventure manager's
+  call after it (not read). A failed save shows nothing.
 - **`save_name_confirm`** 0x577360 (the end): OK, or no file of the name, copies the name to
   `save_name` and the name **with** `save_extension` to `scenario_last_save` (0x5774DE), then
   the busy cursor and the close. The free space (`free_disk_space` 0x50C7A0) is asked first,
@@ -4503,7 +4503,7 @@ exact `scn-sort`'s ties, decision 12; the options', end's and the loads' play sh
   `scenario_last_save` and cuts it at its first full stop in place (`strtok`, 0x5856A6); a
   select of none (−1) there gives the game its own record and description (`scenario_to_game`,
   the game's +0x1FB50) and leaves `scenario_last_save` alone (0x585597 to 0x585634).
-- **The save name's own key** (`sub_57D0B0`, +0x3C of the edit's second vtable 0x641C60, the item's
+- **The save name's own key** (`scenario_save_name_key` 0x57D0B0, +0x3C of the edit's vtable 0x641C60, the item's
   procedure calling it for every key while shown): `edit_key`, then the edit's text against
   `scenario_last_save` (`strcmpi`); unequal with a row selected, `scenario_select(-1, 1)`.
 
