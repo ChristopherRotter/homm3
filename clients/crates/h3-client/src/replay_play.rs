@@ -451,9 +451,7 @@ impl Steps {
             };
             self.run.borrow_mut().next = k + 1;
             let stub = self.run.borrow().stub.get();
-            let stubbed = || {
-                String::from("stub play (the client's notice: CLT-STUB-17; M5 T4)")
-            };
+            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17; M5 T4)");
             let ms = now / MS;
             match step {
                 Step::Shot(name) => {

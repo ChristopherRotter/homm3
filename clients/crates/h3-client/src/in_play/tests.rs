@@ -39,7 +39,8 @@ fn staged() -> Option<(ShellLayout, Batch)> {
 }
 
 fn words() -> Words {
-    let pack = r#"{ "shell": { "system": { "question": "Sure?", "restart-question": "Again?" } } }"#;
+    let pack =
+        r#"{ "shell": { "system": { "question": "Sure?", "restart-question": "Again?" } } }"#;
     let catalogue = h3_ui::text::Catalogue {
         packs: vec![h3_ui::text::pack::Pack::from_json("en", pack).unwrap()],
     };
@@ -48,6 +49,9 @@ fn words() -> Words {
         save: String::from("{Save Game}\n\nSave."),
     }
 }
+
+/// A way to ask a question of the system options (a click, a key).
+type Ask<'a> = &'a dyn Fn(&mut dyn Dialog);
 
 /// A key's press and release.
 fn tap(dialog: &mut dyn Dialog, k: Key) {
@@ -192,6 +196,7 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
     assert!(!dialog.boxed());
     click(dialog.as_mut(), (455, 378));
     assert!(!stub.get() && dialog.changed() && dialog.boxed());
+    assert_eq!(dialog.sounds().len(), 1);
     dialog.draw(&mut screen).unwrap();
     // Escape is the question's Cancel: the box gone, the dialog open; its key down sounds.
     dialog.input(&key(Key::Escape), 0);
@@ -245,7 +250,7 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             None,
         );
         // By click (Load, Main Menu, Quit), by key (L, M, Q, R), and Restart's click.
-        let asked: [(&dyn Fn(&mut dyn Dialog), Closed); 8] = [
+        let asked: [(Ask<'_>, Closed); 8] = [
             (&|d: &mut dyn Dialog| click(d, (455, 378)), Closed::Load),
             (&|d: &mut dyn Dialog| click(d, (566, 437)), Closed::MainMenu),
             (&|d: &mut dyn Dialog| click(d, (455, 495)), Closed::Quit),
@@ -377,8 +382,8 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
         0,
     );
     assert!(dialog.sounds().is_empty());
-    // A box, Low (a DEF button among 235 to 242: once), a bar (none), Load (its stub's notice,
-    // whose OK sounds as it goes down).
+    // A box, Low (a DEF button among 235 to 242: once), a bar (none), Load (its question, whose
+    // Cancel sounds as it goes down: E27 M5 T3a).
     click(dialog.as_mut(), (421, 155));
     click(dialog.as_mut(), (330, 348));
     click(dialog.as_mut(), (254, 433));
@@ -386,9 +391,9 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
     assert!(dialog.sounds().is_empty());
     click(dialog.as_mut(), (455, 378));
     assert_eq!(dialog.sounds(), ["button.wav"]);
-    dialog.input(&key(Key::Return), 0);
+    dialog.input(&key(Key::Escape), 0);
     assert_eq!(dialog.sounds(), ["button.wav"]);
-    dialog.input(&event(Event::KeyUp(Key::Return)), 0);
+    dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
     dialog.input(&key(Key::Escape), 0);
     dialog.input(&event(Event::KeyUp(Key::Escape)), 0);
     assert_eq!(dialog.closed(), Some(Closed::Return));

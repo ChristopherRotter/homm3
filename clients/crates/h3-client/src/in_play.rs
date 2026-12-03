@@ -343,7 +343,12 @@ impl SystemOptions<'_> {
     /// The box of `text` in `style` opened over the dialog as `over`.
     fn over(&mut self, text: &str, style: Style, over: Over) {
         // The fonts were checked at the opening.
-        if let Ok(open) = laid_as(self.layout, self.batch, text, (style, self.colour, self.bugs)) {
+        if let Ok(open) = laid_as(
+            self.layout,
+            self.batch,
+            text,
+            (style, self.colour, self.bugs),
+        ) {
             self.over = Some((open, over));
             self.changed = true;
         }

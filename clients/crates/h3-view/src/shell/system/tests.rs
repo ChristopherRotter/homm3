@@ -302,8 +302,16 @@ fn return_and_save_close_and_the_others_ask() {
     // E27 M5 T3a: the questions they ask (GENRLTXT 579 for the first three, 68 for Restart);
     // none for another item.
     let texts = Texts::new(&catalogue());
-    assert_eq!((QUESTION, RESTART_QUESTION), ("shell.system.question", "shell.system.restart-question"));
-    for (id, question) in [(LOAD, "Sure?"), (MAIN_MENU, "Sure?"), (QUIT, "Sure?"), (RESTART, "Again?")] {
+    assert_eq!(
+        (QUESTION, RESTART_QUESTION),
+        ("shell.system.question", "shell.system.restart-question")
+    );
+    for (id, question) in [
+        (LOAD, "Sure?"),
+        (MAIN_MENU, "Sure?"),
+        (QUIT, "Sure?"),
+        (RESTART, "Again?"),
+    ] {
         assert_eq!(texts.question(id), Some(question));
     }
     assert_eq!(texts.question(RETURN), None);

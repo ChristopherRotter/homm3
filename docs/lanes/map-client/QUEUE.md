@@ -75,6 +75,16 @@ whole by the user, a monster's word folded in) done 2026-12-02.
 
 ## Inbox
 
+- 2026-12-03 (the client lane, E27 M5 T3a, `client/e27-m5-t3a`, label `cross-lane`; **for your
+  review: built in your play's dialog host**, E27 decision 96, the user's consent): the hardware
+  cursor follows the drawn arrow over a hosted dialog: `dialogs::host` sets it every pass
+  (`window::hardware`, now `pub(crate)`, unchanged when it is set already) to the default cursor's
+  arrow under a box (`Dialog::boxed`: the system options' questions and no-sound box) and hidden
+  under a help popup (`Dialog::hides_cursor`); `Map::hardware` is now the window loop's `hw` (the
+  cursor as set; none: drawn), and the arrow's set before the host left `window.rs` (the host's
+  first pass sets it). Nothing else of play changed; its `Closed::Load`, `MainMenu` and `Quit` now
+  end play from the questions' OK (your `End::Load`, `MainMenu`, `Quit`, as built at T1b).
+
 - 2026-12-03 (the client lane, E27 M5 T2b2, `client/e27-m5-t2b2`, label `cross-lane`; **for your
   review: built in your play's dialog host**, E27 decision 95, the user's consent): (1) the drawn
   arrow over a hosted dialog at an even x in the original's profile (`dialogs::drawn_at`, as your

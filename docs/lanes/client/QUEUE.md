@@ -11,31 +11,24 @@ CLT-Q177; T1 cut in three at its start, decision 84; T1a done, T1b done 2026-12-
 86; T1c cut in two, decision 87, T1c1 done 2026-12-02, decision 88; T1c2 done 2026-12-02,
 decisions 89, 90; T2 cut in two, decision 91, T2a done 2026-12-02; T2b cut in two, decision 92,
 T2b1 done 2026-12-02, decision 93; T2b2 done 2026-12-03 whole, decisions 94, 95; T3 cut in two,
-decisions 96, 97): the epic's M5
+decisions 96, 97, T3a done 2026-12-03): the epic's M5
 section has each task's full scope and recipes; the tasks in order. The
 original files: stage them from the user's `original-data/` (one large file per staging call; the
 user's computer must be online; the HANDOFF's list); never from the installation. The client's
 gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p h3-battle-client -- gate`
 from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T3a, the dialog's questions and ends** (decision 96; §4.2, §4.3; CLT-Q98). **Scope:**
-  GENRLTXT 579 for Load, Main Menu and Quit (buttons, hotkeys, OK, Cancel, Escape), Restart's 68
-  inside the dialog (the original's order for the comparisons: the dialog gone, Cancel back to
-  the map), their ends (Load Game's menu, the main menu, the program's end; Restart's OK T1a's
-  restart at once); `cross-lane` in play's host (the user's consent): the hardware cursor under a
-  box over the dialog and hidden under a help popup (decisions 93, 95); the shell's replay going
-  on after play's end. **Acceptance:** exact against `opt-questions`' in-play shots and `opt-load`'s
-  question (decision 97); `CLT-STUB-18` narrowed to Restart's loading screen and fade. **Depends
-  on:** nothing. **Status:** in progress (2026-12-03,
-  `client/e27-m5-t3a`).
 - **M5 T3b, play's end fade and Restart** (decisions 96, 97; §4.3, §4.6, §5.3; CLT-Q97,
   CLT-Q178). **Acceptance:** exact against `opt-restart` (a hot-seat restart recorded, §6.4) and
   the shots after play (`opt-questions`' `main-menu`, `opt-load`'s `menu`, `opt-quit`'s `ending`):
   the fade after every end of play (`screen_fade_out`'s shifts 0, 1, 2 at 50 ms, then black; play's
   last frame to the shell, an additive `h3-sdl` change); the loading screen and its fade,
   each Random town as drawn, a new seed (play's provisional `End::Restart` replaced, its setup
-  `HotSeat::restarted`'s, T1a); `CLT-STUB-18` lifted. **Depends on:** T3a. **Status:** waiting
-  (T3a).
+  `HotSeat::restarted`'s, T1a); `CLT-STUB-18` lifted. Found at T3a (design §4.10): the shell's
+  replay goes on after play's end already (`Replay::play_ended`); without the fade `opt-questions`'
+  `main-menu` is the original's pixels 110 ms early and `opt-load`'s `menu` differs only in its
+  arrow's colours (another cursor's DEF after play: the adventure arrow kept, to be checked).
+  **Depends on:** nothing. **Status:** ready.
 - **M5 T4, Save from play** (§3.6, §4.4; CLT-Q169 (b)). **Acceptance:** exact against
   `scn-save`, `scn-save-none`; the save loads. **Depends on:** T3b. **Status:** waiting (T3b).
 - **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
