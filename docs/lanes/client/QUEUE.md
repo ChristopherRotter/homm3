@@ -47,6 +47,7 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   next: the same battle drew a dead stack alive (the record's Beholders dead at a good-morale
   second strike, still drawn with their first count); its fix may land in the battle element (a
   `cross-lane` pull request with the user's consent, or a note here).
+
 - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
   consent; **yours: the score for M5 T6, `CLT-STUB-16`**): the engine scores a won game
   (GAM-SCO-001, -002; E10 design note §32): `h3_game::GameState::score(player) -> Option<Score>`
