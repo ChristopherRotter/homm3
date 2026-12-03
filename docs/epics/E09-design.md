@@ -4474,6 +4474,18 @@ reveal were re-recorded (hash lines only).
 - **Told:** each team the tiles it lost (a new adventure event, `TilesHidden`), the reveals as
   E08's; the protocol's fold and the server's projection follow (ADR-0016's amendment, `docs/06-security.md`).
 
+*As built (T69b, decision 266):* `town::cover::covers` (the towns with a standing Cover,
+`h3_towns::cover_radius`; every town's `h3_towns::sight_radius` for the re-reveal: a Grail's whole
+map only at the start and a capture, as the original's `reveal_owned` on date (1, 1, 1) alone)
+feeds `AdventureState::hide_covered` from `advance_day` after `town::start_day`: each team's grid
+but the owner's loses the disc (`fog::hide`), then `reveal_all_owned` (the start's reveals: the
+map's heroes by their radius, the owned objects; a garrison hero, off the map, reveals nothing of
+its own, as at the start), then each team with a net loss (`BitGrid::lost_in`) is told the count
+(`TilesHidden { count }`; the tiles' views come with the server's reveal). The reveal answers what
+the viewer lost (`LostSight`: heroes, objects, empty boats, towns; the game's lost map garrisons),
+on the wire `GameReveal::lost` (protocol v98), which the fold drops; what it learned by visits
+stays. No state field or hash version (the grids were hashed).
+
 ### 130. The Necromancy's towns part (TWN-NEC-001; decisions 243, 245 (8), 249)
 
 `h3_heroes::necromancy` takes a derived input, **the towns' basis points**: h3-game sums the

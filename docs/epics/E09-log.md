@@ -8138,3 +8138,68 @@ setup's baseline (at its `test` step), and CI's green run on `master` b01b7d0 st
   lane told.
 - **The goldens:** of the 152 adventure replays only `builds-s262-d14`, `-s271-d14` and
   `-s290-d14` moved (their builds reveal), the checkpoints and final hashes alone.
+
+### T69b — the Cover of Darkness (2026-12-03)
+
+One session, the user present at the start; branch `town/e09-t69b`, `cross-lane` (the adventure
+lane's `h3-adventure` `fog.rs`, `persistent.rs`, `command.rs`, `observe.rs`, `observe/reveal.rs`,
+`state.rs` and their tests, `state/tests/towns.rs`; `h3-game`'s `observe.rs`, `garrisons.rs`,
+`state/day.rs`; `h3-map`'s `tests/view.rs` and `tests/play.rs`; the server lane's `h3-protocol`;
+the map-client lane's `h3-map-view` tests; the adventure catalog's ADV-OWN-002). **T69b whole**
+(decision 266; the agent had recommended the engine first, then the projection and the fold).
+10 files staged from the PC at the start (the executable, the four LODs, the text tables, the
+maps, three saves); `master` had moved past the PC's copy (T69a's #1354 merged); the VM restarted
+during the setup's baseline (at its coverage step, every earlier step passed).
+
+- **The town part** (`h3-towns` `cover.rs`): `cover_radius` (a standing building of role `cover`,
+  an ever-built one of the part's derived `covers` sets looked for first, as the Lighthouses');
+  `sight_radius` (the part's `reveal_radius` or the largest radius of a building ever built; a
+  reveal of all counts only at the start and a capture: the original's `reveal_owned` reveals the
+  Grail's whole map on date (1, 1, 1) alone, 0x4C7D44 to 0x4C7DFD).
+- **The adventure** (the town lane's `town/cover.rs`): `AdventureState::hide_covered` hides each
+  Cover's disc (`fog::hide`, the reveal's disc cleared; the original's `hide_disk` tests the same
+  √(dx² + dy²) ≤ r + 0.5) around its town's entrance (its anchor for a town visited from no tile)
+  from every team's grid but the owner's (every team's for a neutral town), then once
+  `reveal_all_owned` (the start's reveals: the map's heroes by their radius, the owned objects
+  by the flag radius, the towns by the game's `sight_radius`), then tells each team with a net
+  loss `TilesHidden { count }` (`BitGrid::lost_in`: the tiles of the grid before that the grid
+  after lacks, a shared leaf skipped by pointer), in team order. Nothing without a Cover.
+- **The game** (`town/cover.rs`): `covers` (the towns with a standing Cover and every town's
+  sight; none when no Cover stands) from `advance_day` right after `town::start_day`, before the
+  income; never on day 1 (no day change starts it).
+- **The projection and the fold:** `AdventureState::reveal` answers what the viewer saw through
+  `since` and no longer sees (`AdventureReveal::lost`, `LostSight`: the heroes, typed objects,
+  empty boats and towns, read through the two grids the other way round, only when a tile left the
+  sight); `h3_game::GameReveal::lost_garrisons` (the map garrisons a tile of which it had explored
+  and has none now); on the wire `GameReveal::lost` (`LostView`, protocol v98) and
+  `AdventureEvent::TilesHidden { count }`; `GameObservation::reveal` drops the lost after the
+  tiles (no retiling: the tiles come whole; `known` stays). The session compared grids already.
+- **Agent's calls (change freely):** `TilesHidden` carries the count, as `TilesRevealed`, told
+  after the re-reveal (the net loss) and only to a team that lost tiles; the tiles' views come
+  with the reveal. One `lost` field on the wire's `GameReveal` (the clients' literals take one
+  line). A garrison hero (off the map in the engine) reveals nothing of its own, as at the start
+  (the original's hero records: a garrison hero's tile not read); its town's radius covers its
+  entrance. The checked kinds (survey §6.2): heroes, towns, mines and Lighthouses, dwellings,
+  garrisons, Shipyards, the ownable objects of `reveal_owned`.
+- **Rules:** TWN-COV-001 entered `verified` (the reading and batch TWN-7's TWN-7-7);
+  ADV-OWN-002's summary amended. Design note §129 "As built".
+- **Tests:** `h3-towns`' standing Cover and sight radius; `h3-adventure`'s hide (a property
+  against the disc model and the lost count), `lost_in` (shared, cleared, emptied, other
+  dimensions), the hide of two Covers on the towns' map (each team's grid against the start's
+  reveals and the discs, the told counts, nothing without a Cover, nothing more the next time) and
+  the reveal's lost parts (against the oracle through `since`, both profiles); `h3-game`'s Cover
+  from day 2 (the Grail's whole map lost but the town's radius and the hero's, blue nothing, told
+  to red alone between `DayStarted` and the income, the same the next day) and no Cover nothing;
+  `h3-protocol`'s mapping round trip, the event's, the JSON form, a fold test of the drop.
+  `h3-map`'s `check_told` and the other players' check: a `TilesHidden` lets a tile, hero, boat,
+  object, town or garrison leave the view, and the tiles a team lost are exactly the told count
+  (the plans met Covers: four properties failed before).
+- **The bench:** the daily scan of the towns for a Cover (inlined into `advance_day`):
+  `day-start-builds-36` +0.24 %, `day-start-towns-36` +0.18 %, `day-start-xl-144` +0.16 % on
+  `master` built in the same sandbox (3 137 690, 3 193 833, 1 480 717), the same functions; no
+  game of the workloads builds a Cover. A Cover's day on a 144 × 144 two-level map with eight
+  teams and two Covers (a scratch measure, not committed): 271 000 Ir (`fog::hide` 185 000 for its
+  14 discs, `reveal_owned` 49 000, `lost_in` 23 000), about five XL day starts, only on the days a
+  Cover stands.
+- **The goldens:** none moved (no golden replay meets a Cover; T71's map will, and the fold gate
+  then meets `GameReveal::lost`).

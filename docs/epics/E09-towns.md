@@ -85,6 +85,7 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 263. **The hygiene property's guild flake fixed in #1345** (the user, after its second CI run failed on it, `AskUserQuestion`; recommended): `h3-map`'s `view.rs` gives the hygiene test's map no Mage Guild (`guildless`), the inbox's seeds added as regression cases; `cross-lane` (the adventure lane's test file). Not chosen: the same fix in a pull request of its own first; re-running the job.
 264. **T69 in two, T69a this session** (the user at T69's start, `AskUserQuestion`; recommended): T69a the Lookout's reveal at the build (TWN-SGT-001) and the Necromancy's towns part (TWN-NEC-001), two small derived reads in one pull request, `cross-lane` (the adventure's reveal, `h3_heroes::necromancy`, the battle's end, the computer's reads); T69b the Cover of Darkness whole (TWN-COV-001: the fog's hide, `TilesHidden`, the re-reveal, the protocol's fold and the server's projection, the bench) in a later session, cut again at its start if it needs it. Not chosen: the Lookout with the Cover (the vision part) first; three pull requests; T69 whole.
 265. **The computer's artifact values read the towns' part too** (the user at T69's start, `AskUserQuestion`; recommended): the original's `hero_necromancy_power` adds the towns for every caller, so the computer's Necromancy room (`computer/artifacts.rs`, the AI lane's) takes them with the battle's end and the fight's estimate (design §130 named only those two); the AI lane told in its inbox. Not chosen: 0 there, left to the AI lane.
+266. **T69b whole, one pull request** (the user at T69b's start, `AskUserQuestion`; the agent recommended two): the town part's Cover and sight radii, the adventure's hide and re-reveal with `TilesHidden` (a count, to the team), the new-day hook, the reveal's lost parts and the fold's drop on the wire (protocol v98), the bench, `cross-lane`; T70 next. Not chosen: T69b1 the engine with the event mapped, then T69b2 the projection and the fold; three pull requests.
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
@@ -101,7 +102,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T68b** the Pond. Done 2026-12-02 (decision 261; `E09-log.md`; TWN-PND-001 `verified`; town state hash v5, game state hash v45, protocol v97).
 - **T68c** the Lighthouse. Done 2026-12-03 (decision 262; `E09-log.md`; TWN-LHT-001 `verified`; `TWN-QUIRK-24` entered; adventure state hash v32).
 - **T69a** the Lookout's reveal at the build, the Necromancy's towns part. Done 2026-12-03 (decisions 264, 265; `E09-log.md`; TWN-SGT-001 `implemented`, TWN-NEC-001 `verified`; no state version).
-- **T69b** the Cover of Darkness (decision 264). **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T69b** the Cover of Darkness. Done 2026-12-03 (decision 266; `E09-log.md`; TWN-COV-001 `verified`; protocol v98; no state version).
+- **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 

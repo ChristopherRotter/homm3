@@ -41,6 +41,16 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
+  E09 decision 266; **in your paths, for your review; nothing to do**): the fog may lose tiles
+  (TWN-COV-001, ADR-0016 point 5): `fog::hide` (the reveal's disc cleared), `BitGrid::lost_in`
+  (`persistent.rs`: the tiles a later grid cleared, shared leaves skipped by pointer),
+  `AdventureEventKind::TilesHidden { count }`, `AdventureState::explored_layers` and
+  `reveal_all_owned` (`state.rs`, for the town lane's `town/cover.rs`); `AdventureState::reveal`
+  answers what the viewer saw through `since` and no longer sees (`AdventureReveal::lost`,
+  `LostSight`, computed only when a tile left the sight); ADV-OWN-002's summary amended. `h3-map`'s
+  `view.rs` and `play.rs` oracles: a `TilesHidden` lets a tile, hero, boat, object, town or
+  garrison leave the view, and the tiles a player's team lost are exactly the told count.
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decision 264; **in your paths, for your review; nothing to do**): (1) `h3_heroes::necromancy`
   gained a third argument, the towns' part (`impl IntoIterator<Item = u16>`: each Necromancy

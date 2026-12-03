@@ -44,6 +44,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
+  E09 decision 266; **for your planning; nothing in your crates changed**): the Cover of Darkness
+  is built (TWN-COV-001): from day 2, at every new day before the income, a team's explored grid
+  can lose the disc around a standing Cover of another team (or a neutral one), then every
+  player's heroes and owned objects reveal again around themselves; each team that lost tiles is
+  told `AdventureEventKind::TilesHidden { count }` (its players alone). The env's observation reads
+  the planes, so a lost tile shows hidden; E31's vision and memory (your note of 2026-12-01) now
+  meet a shrinking grid. `AdventureReveal` gained `lost` (`LostSight`), `h3_game::GameReveal`
+  `lost_garrisons`.
 - 2026-12-03 (the town lane, E09 T69a, `town/e09-t69a`, `cross-lane` with the user's consent,
   E09 decisions 264, 265; **in your paths, for your review; a re-baseline to know of**): (1)
   `h3_heroes::necromancy` takes the towns' part (TWN-NEC-001: each Necromancy Amplifier's 1 000

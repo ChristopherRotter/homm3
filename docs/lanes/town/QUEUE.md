@@ -11,16 +11,11 @@ are increment 8, decision 197); done tasks in `E09-log.md`; increments 1 to 6 (c
 T20, T30, T41, T51 and T61) in `E09-archive.md`. Each task's cut confirmed at its start; every
 entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E09 T69b** (queued; `cross-lane`; T69a done, decision 264): the Cover of Darkness
-(TWN-COV-001, design §129: the fog's hide, `TilesHidden`, the re-reveal with the heroes' scouting
-radius, the protocol's fold and the server's projection of a lost tile, the bench of the daily
-hide). Large: confirm its cut with the user at the start (a seam: the engine's hide and re-reveal
-with the event mapped, then the server's projection, if the fold gate allows it).
-
 **E09 T70** (queued; `cross-lane`): `TownCommand::Upgrade` (TWN-UPG-001, `TWN-QUIRK-26`,
 `TWN-STUB-23`): the command, the listing, the env's 14 entries (v27), the wire, the word.
 
-**E09 T71** (queued): the hero buildings' map and its scripted replays, the census, the plans'
+**E09 T71** (queued): the hero buildings' map and its scripted replays (one with a Cover's hide,
+so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b), the census, the plans'
 properties (with the war machines' count, T61's note), the benchmarks, `--with-original-data`
 (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
 (travel and the Grail) refined.
