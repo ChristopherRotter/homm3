@@ -346,10 +346,7 @@ fn the_rewards_are_written_as_the_generators_writers_write_them() {
         creature: 141,
         count: 7,
     };
-    assert_eq!(
-        pandora(&creature).map(|r| r.creatures),
-        Some(vec![stack])
-    );
+    assert_eq!(pandora(&creature).map(|r| r.creatures), Some(vec![stack]));
     assert_eq!(
         pandora(&Reward::Experience(5000)).map(|r| r.experience),
         Some(5000)
