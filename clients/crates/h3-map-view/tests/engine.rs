@@ -4432,6 +4432,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
             heroes: Vec::new(),
             towns: Vec::new(),
             garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
         },
     };
     let record = text(
@@ -4543,6 +4544,7 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
             heroes: Vec::new(),
             towns: Vec::new(),
             garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
         },
     };
     let walk = AdventureCommand::MoveHero {
@@ -4649,6 +4651,7 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
             heroes: Vec::new(),
             towns: Vec::new(),
             garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
         },
     };
     let answer = accepted(GameCommand::Answer {
@@ -4766,6 +4769,7 @@ fn a_record_s_boats() {
             heroes: Vec::new(),
             towns: Vec::new(),
             garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
         },
     };
     let record = text(

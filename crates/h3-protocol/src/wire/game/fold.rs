@@ -32,9 +32,9 @@ use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, Artifact,
     ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, GameEvent, GameObservation,
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards, HeroChange, HeroDetails, HeroInfo,
-    HiredPart, Known, KnownObject, KnownPart, LevelUp, MapGarrison, MapHero, MeetingPart, Monster,
-    Object, ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea, RevealedView,
-    SkillLevel, TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
+    HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart,
+    Monster, Object, ObjectRef, OfferLevels, OwnMapHero, Pos, PrimarySkill, RevealedArea,
+    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -558,6 +558,9 @@ impl GameObservation {
             // Its tiles' content, as a step's reveal, comes after the events
             // (`GameObservation::reveal`, SRV-Q26 (a)).
             AdventureEvent::TilesRevealed { .. } => {}
+            // E09 T69b: the tiles a team lost, as their views, and what it no longer sees come
+            // with the reveal after the events (`GameObservation::reveal`, [`LostView`]).
+            AdventureEvent::TilesHidden { .. } => {}
             AdventureEvent::KeyGained { key } => {
                 self.adventure.keys |= 1_u8.checked_shl(u32::from(key)).unwrap_or(0);
             }
@@ -918,6 +921,7 @@ impl GameObservation {
             heroes,
             towns,
             garrisons,
+            lost,
         } = reveal;
         self.adventure.reveal(adventure);
         for info in heroes {
@@ -929,6 +933,36 @@ impl GameObservation {
         for view in garrisons {
             put_garrison(&mut self.garrisons, view.clone());
         }
+        self.lose(lost);
+    }
+
+    /// Drops what the viewer no longer sees (E09 T69b, TWN-COV-001: a Cover of Darkness's hide;
+    /// [`LostView`]), after the reveal's tiles took their views: a lost tile as one never
+    /// explored. What it learned by visits stays.
+    fn lose(&mut self, lost: &LostView) {
+        let LostView {
+            heroes,
+            objects,
+            boats,
+            towns,
+            garrisons,
+        } = lost;
+        for &hero in heroes {
+            self.remove_hero(hero);
+        }
+        let adventure = &mut self.adventure;
+        adventure.objects.retain(|object| {
+            !objects
+                .iter()
+                .any(|at| (object.object_type, object.anchor) == (at.object_type, at.anchor))
+        });
+        adventure.boats.retain(|boat| !boats.contains(&boat.tile));
+        self.towns.retain(|view| !towns.contains(&view.town));
+        self.garrisons.retain(|view| {
+            !garrisons
+                .iter()
+                .any(|at| (view.object_type, view.anchor) == (at.object_type, at.anchor))
+        });
     }
 
     /// Whether `player`'s turn is running.

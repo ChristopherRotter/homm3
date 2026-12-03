@@ -382,8 +382,10 @@ original's frames and a clip of the map's animation on both sides before its mas
 a mask hides a dialog drawn over it too (`unmask` before the dialog's shots). Play fades a
 single game's map in from the black (E27 M5 T2a): `until:adventure` matches at the fade's end, as
 the original's; play's objects' redraws run from there, the original's from the first box's close
-(passed over, `MCL-STUB-8`; masked as the objects). A viewer's clip begun before the black keeps
-no frame past the black's: begin an in-play clip at the black or later (`step` to it). Play's
+(passed over, `MCL-STUB-8`; masked as the objects). A viewer's `clip` of a fixed length begun before
+the black keeps no frame past the black's: begin an in-play clip at the black or later (`step` to
+it); a `clip-until` for play's screen crosses it (E27 M5 T5a: the shell's frames to the black,
+play's from it, play's first frame always kept and checked for the screen, `Start::going_on`). Play's
 end fade (E27 M5 T3b) fades the window's last frame (`h3_sdl::Window::shown`): a frame play shows
 after a hosted dialog must go up whole (`texture.held = None`), or a partial upload leaves the
 dialog under the map's changed patches (the dialog's frames went past play's texture). A recipe on the adventure map parks

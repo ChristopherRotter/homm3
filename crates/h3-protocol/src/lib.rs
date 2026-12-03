@@ -339,8 +339,14 @@ pub mod wire;
 /// v98 (E10 T10b2, the adventure lane's, `cross-lane`; E10's increment 2's design note §30,
 /// §33): the dismissal's refusal `ManageReject::Critical` (the hero the scenario's loss condition
 /// names, GAM-LOS-002).
+/// v99 (E09 T69b, the town lane's, `cross-lane`; E09's increment 7's design note §129, §133): the
+/// Cover of Darkness, `AdventureEvent::TilesHidden` (how many tiles a team lost, to its players
+/// alone, TWN-COV-001; folded as nothing: the tiles come with the reveal) and
+/// `GameReveal::lost` (`wire::game::LostView`: the heroes, objects, empty boats, towns and map
+/// garrisons a viewer saw and no longer sees, which the fold drops: a lost tile as one never
+/// explored).
 /// v100 (E10 T10c, the adventure lane's, `cross-lane`; E10's increment 2's design note §32, §33;
-/// v99 the town lane's E09 T69b, opened first):
+/// merged after v99, which it had taken):
 /// a won game's score (GAM-SCO-001, -002), `wire::game::Score` (the base and the total),
 /// `GameObservation::score` and `GameEvent::GameOver`'s `score` (the viewer's own, which the
 /// session adds to its projection: `map::game::scored`), folded with the result.

@@ -610,6 +610,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             object_type: object_type.raw(),
             count,
         },
+        K::TilesHidden { count } => AdventureEvent::TilesHidden { count },
         K::KeyGained { key } => AdventureEvent::KeyGained { key },
         K::HeroRemoved { hero, pos: p } => AdventureEvent::HeroRemoved {
             hero: hero.raw(),

@@ -3,7 +3,7 @@
 Status: **refined** (2026-11-12, M0, with the user); **M1 to M4 closed** (2026-11-13, -17, -19,
 -21; `E27-archive.md`); the shell's own crate and Begin calling play done (2026-12-01); **M5
 refined** (2026-12-01, M5 T0, decisions 79 to 100); M5 T1a, T1b, T1c1, T1c2, T2a, T2b1, T2b2,
-T3a, T3b, T4a and T4b done (T3 and T4 cut in two, decisions 96 to 104); next **M5 T5**
+T3a, T3b, T4a, T4b and T5a done (T3, T4 and T5 cut in two, decisions 96 to 106); next **M5 T5b**
 (`docs/lanes/client/QUEUE.md`).
 Lane: **client** (E17 closed 2026-11-12; E24's hot seat, M5, consumes the scenario setup; the
 map-client lane is consulted). Follows E17 (the battle client: its compositor, SDL adapter, string
@@ -146,6 +146,24 @@ The user, 2026-12-03 (M5 T4b's start):
     351's box (the original's full update empties it) and the hint after it with no move are
     play's: masked in `scn-save`'s four map shots, the map-client lane's inbox (decision 90's
     way).
+
+The user, 2026-12-03 (M5 T5's start):
+
+105. **T5 cut in two** (as recommended, the user at its start): T5a the load played (the window:
+    a load that keeps the save's humans restored into play, its seed the save's, a load's
+    restart; the notice kept for a load whose names change them, `CLT-STUB-13` narrowed; the
+    replay: a load's play at the black; `scn-load`'s `load` clip and `map` drawn and measured);
+    T5b the comparisons (`scn-load`'s `load` clip and `map` masked as `opt-first`'s `map`,
+    re-recorded under Wine, exact). Not chosen: T5 whole.
+106. **A clip across play's start; a hot seat's load's names** (the agent's, *provisional*, M5's
+    review list; found at T5a's first measure): a `clip-until` for a screen of play's begun on the
+    loading screen keeps the shell's frames up to the fade's black, where play goes on with the
+    step (its first frame the black's, checked for the screen as the original's check after the
+    tick that reached the black): every such clip at the original's frame count and times
+    (`scn-load`'s `load` 5 800 to 6 000; `adv-begin`'s, `scn-begin-filter`'s;
+    `adv-hotseat-begin`'s `load` and `turn` exact). A hot seat's load that keeps the save's
+    humans plays under the screen's names (the original's records take them, CLT-Q160 (a)), a
+    restart under them too.
 
 E17's binding decisions hold here as in E24 (`docs/epics/E17-clients.md`, "Decisions"):
 exhaustive, automated diffs against the original's captures under Wine; the original's drawing
@@ -290,8 +308,9 @@ another colour than Red, the hotkeys' press frames, a hot-seat restart, a 40-cha
 | T3b | Play's end fade and Restart (decisions 96 to 100; §4.3, §4.6, §4.11, §5.3; CLT-Q97, CLT-Q178, CLT-Q183): play's last frame faded after every end of play (`Ending`; `cross-lane`: play shows the close's redraw first, `h3_sdl::Window::shown`), the next screen's default arrow; a restart's loading screen and fade, the game again from play's setup, a new seed (`CLT-STUB-18` lifted); `opt-quit` and `opt-restart` masked and exact (but `opt-restart`'s `map`: `MCL-STUB-8`), `opt-questions`' `main-menu` and `opt-load`'s `menu` exact; `opt-restart-hot` recorded (§6.4) | done 2026-12-03 |
 | T4a | Save's screen over play (decisions 101, 102; §3.1 to §3.6, §45; CLT-Q108 (b)): the scenario screen's save mode (`h3_view::shell::scenario::save`: 16 rows, the name's strip and edit, Save, no flags, the game's panel with no save selected), rows to the name, the keys (the edit's; Up and Down nothing), Delete the edit's, the overwrite question (GENRLTXT 494) both ways, a new name, Back; hosted by play (`h3_client::in_play::save`), the name confirmed the client's notice (`CLT-STUB-17` narrowed to the write); `scn-save` over the made saves, both recipes parked at (700, 300) and re-recorded; exact against `scn-save`'s first ten shots, `scn-save-none` (3 of 3) | done 2026-12-03 |
 | T4b | The save written (decisions 103, 104; §3.6, §4.4, §46; CLT-Q169 (b)): play's game recorded by the engine at Save's opening and written as the client's save (`<name>.GM<n>`: the humans at the begin, the original's profile those still playing; the begin's bonuses and handicaps), GENRLTXT 351 over the map, back to play; no room GENRLTXT 709 over the screen (*provisional*); the kept save (`scenario_last_save`) the load mode's and Save's, a save let go when the edited name no longer names it (`sub_57D0B0`); `games-time` and the original's typing in play; `scn-save` 17 of 17 exact (its four map shots masked, the status bar play's), the save loads; `CLT-STUB-17` lifted | done 2026-12-03 |
-| T5 | A loaded game played (decision 82; CLT-Q160 (a), CLT-Q170 (a)): Load Game's load into play through T1's entry (the loading screen and fade as a begin's), the humans as saved; a load whose names change the humans the notice until the engine's step (`CLT-STUB-13` narrowed); Load from play (T3) into it; exact against `scn-load`'s `load` clip and `map` | after T4b |
-| T6 | The end of a scenario after play (§5.3 to §5.6; decisions 80, 81; CLT-Q99, Q100, Q105, Q106): from play's end with its result (`End::Over`, T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`, 2026-12-01), the lost screen (`LOSEGAME.SMK`, `UltimateLose`, the skip after 1.5 s), the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen; the score `CLT-STUB-16` until E10 increment 2), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row; the viewer driven by each recipe's end facts (the recipes poke the original's state, which the engine's game cannot take); exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`, `end-week`, `end-lost-week`, `end-lost-skip` | after T5 |
+| T5a | A loaded game played (decisions 82, 105, 106; CLT-Q160 (a), CLT-Q170 (a)): Load Game's load into play through T1's entry (the loading screen and fade as a begin's; `save::Loaded::played_as`: the humans as saved, its seed the save's, a hot seat's names), a load's restart; a load whose names change the humans the notice until the engine's step (`CLT-STUB-13` narrowed); Load from play (T3) into it; the replay's load into play and a clip across play's start; `scn-load` 25 of 25 drawn (the `load` clip at the original's five times, the `map`), the begin recipes' in-play clips and maps drawn (`adv-hotseat-begin`'s `load` and `turn` exact) | done 2026-12-03 |
+| T5b | The in-play maps' comparisons (decision 105): `scn-load`'s `load` clip and `map`, and the begins' drawn since T5a (`adv-begin`'s and `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s `map`) masked (the engine's draws against the original's: the heroes, the towns, the objects' phases), re-recorded under Wine, exact; play's own differences the map-client lane's | after T5a |
+| T6 | The end of a scenario after play (§5.3 to §5.6; decisions 80, 81; CLT-Q99, Q100, Q105, Q106): from play's end with its result (`End::Over`, T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`, 2026-12-01), the lost screen (`LOSEGAME.SMK`, `UltimateLose`, the skip after 1.5 s), the won screen (`hsAnim` and `hsloop`, Win Scenario, the score screen; the score `CLT-STUB-16` until E10 increment 2), the entry (the name, OK and Enter, an empty name), High Scores with the new row and the eleventh row; the viewer driven by each recipe's end facts (the recipes poke the original's state, which the engine's game cannot take); exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`, `end-week`, `end-lost-week`, `end-lost-skip` | after T5b |
 | T7 | M5's closure and E27's: fresh reviewers, M5's review list, every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows (`shared/`); what stays stubbed named (`CLT-STUB-16`, `CLT-STUB-13` narrowed, `CLT-STUB-9`, `-10`, `-12`) | after T6 |
 
 A task that grows is cut at a seam agreed with the user at its start.

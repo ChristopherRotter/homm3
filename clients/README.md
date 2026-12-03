@@ -97,9 +97,10 @@ search the parent directories).
   <file>`, else `scores.toml` in the working directory; never the installation's `HiScore.dat`).
   Since E27's "Begin calls play" (2026-12-01) the window plays a game begun from the scenario
   screen: at the loading screen's black the map client's play takes the window and the sound
-  (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); a load
-  still ends at the client's notice (`CLT-STUB-13`), and the replay stops at play. Since E27 M5
-  T1b the shell lends play its dialogs (`h3_map_client::play::Dialogs`): the System Options
+  (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); since
+  E27 M5 T5a a saved game loaded is played the same way, restored from its commands, but a load
+  whose names change the save's humans ends at the client's notice (`CLT-STUB-13`, narrowed);
+  the replay plays on into play (M5 T1c1). Since E27 M5 T1b the shell lends play its dialogs (`h3_map_client::play::Dialogs`): the System Options
   button and O open them over the running map: the system options (M5 T2b, T3) and Save's
   screen, which writes the game (M5 T4a, T4b).
 - **A look at the drawers:** `cargo run --release -p h3-battle-client -- sprite CPKMAN.DEF --group 2

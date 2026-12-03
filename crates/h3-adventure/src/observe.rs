@@ -41,7 +41,7 @@ use crate::state::{
 
 mod reveal;
 
-pub use reveal::{AdventureReveal, RevealedTile};
+pub use reveal::{AdventureReveal, LostSight, RevealedTile};
 
 /// What one player may know of the adventure map.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -835,6 +835,7 @@ impl AdventureEvent {
                 }
                 AdventureEventKind::ObjectRemoved { .. }
                 | AdventureEventKind::TilesRevealed { .. }
+                | AdventureEventKind::TilesHidden { .. }
                 | AdventureEventKind::KeyGained { .. }
                 | AdventureEventKind::MovementChanged { .. }
                 | AdventureEventKind::DaySpellsChanged { .. }

@@ -14229,15 +14229,29 @@ fn check_isolation(
             }) if seen_by.contains(player))
         })
     };
-    let kept = |was: &h3_adventure::BitGrid, is: &h3_adventure::BitGrid| {
-        (0..was.levels()).all(|z| {
-            (0..was.height()).all(|y| {
-                (0..was.width()).all(|x| {
-                    let pos = TilePos::new(x, y, z);
-                    !was.get(pos) || is.get(pos)
-                })
+    // The tiles explored in `was` and not in `is`: none but by a Cover's hide (E09 T69b,
+    // TWN-COV-001), whose `TilesHidden` tells the player's team how many.
+    let lost = |was: &h3_adventure::BitGrid, is: &h3_adventure::BitGrid| {
+        (0..was.levels())
+            .flat_map(|z| {
+                (0..was.height()).flat_map(move |y| (0..was.width()).map(move |x| (x, y, z)))
             })
-        })
+            .filter(|&(x, y, z)| {
+                let pos = TilePos::new(x, y, z);
+                was.get(pos) && !is.get(pos)
+            })
+            .count()
+    };
+    let hidden = |player: PlayerId| -> usize {
+        (events.iter())
+            .filter_map(|e| match e {
+                GameEvent::Adventure(AdventureEvent {
+                    kind: AdventureEventKind::TilesHidden { count },
+                    seen_by,
+                }) if seen_by.contains(player) => usize::try_from(*count).ok(),
+                _ => None,
+            })
+            .sum()
     };
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         if player != actor {
@@ -14249,7 +14263,7 @@ fn check_isolation(
                 (Some(was), Some(is))
                     if new_day || captors.contains(&player) || revealed(player) =>
                 {
-                    prop_assert!(kept(was, is));
+                    prop_assert_eq!(lost(was, is), hidden(player));
                 }
                 _ => prop_assert!(was == is),
             }

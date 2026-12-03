@@ -41,6 +41,7 @@ pub(crate) mod build;
 pub(crate) mod buildings;
 pub(crate) mod capture;
 pub(crate) mod command;
+pub(crate) mod cover;
 pub(crate) mod day;
 pub(crate) mod events;
 pub(crate) mod garrison;

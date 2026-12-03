@@ -518,8 +518,9 @@ pub struct Loaded {
     pub played: Vec<(Actor, GameCommand)>,
 }
 
-/// Who is human in a loaded game, as the scenario screen's Load hands it on (E27 M4 T6), for E24
-/// M5 to apply over the loaded game (a step the engine has not got yet: CLT-STUB-13's).
+/// Who is human in a loaded game, as the scenario screen's Load hands it on (E27 M4 T6): the
+/// save's humans played (E27 M5 T5a: [`Loaded::played_as`]); others wait for the engine's step
+/// that sets a loaded game's humans (`CLT-STUB-13`, narrowed).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Humans {
     /// The hot seat's load (E27 M4 T5b1, CLT-Q160 (a)): the names by the colour each holds, red
@@ -536,13 +537,51 @@ impl Loaded {
     /// with its commands, [`h3_map_client::play::Game::played`]): the map the installation copy
     /// `install` holds, the save's setup (its humans the save's), names, turn's duration and seed,
     /// and its commands, which play re-runs before it goes on. A load whose names change the
-    /// humans waits for the engine's step (`CLT-STUB-13`, narrowed; Load Game plays it at T5).
+    /// humans waits for the engine's step (`CLT-STUB-13`, narrowed: [`Loaded::played_as`]).
     #[must_use]
     pub fn for_play(&self, install: &Path) -> h3_map_client::play::Game {
         h3_map_client::play::Game {
             played: self.played.clone(),
             ..self.game.for_play(install, self.seed)
         }
+    }
+
+    /// The loaded game as play takes it ([`Loaded::for_play`]) when the load's `humans` are the
+    /// save's (E27 M5 T5a, decision 82): the colours a human holds after the load ([`Humans`]:
+    /// the hot seat's names' colours, a single load's current player alone) exactly the setup's
+    /// humans; a hot seat's names then the game's (the original's records take the screen's
+    /// names, CLT-Q160 (a); *provisional*). None where the load changes them (a hot-seat save
+    /// loaded single, fewer or more names than its humans): the engine has no step that sets a
+    /// loaded game's humans (`CLT-STUB-13`, narrowed). No humans told (no player's turn runs in
+    /// the loaded game) play it as saved.
+    #[must_use]
+    pub fn played_as(
+        &self,
+        install: &Path,
+        humans: Option<&Humans>,
+    ) -> Option<h3_map_client::play::Game> {
+        let saved = self
+            .game
+            .setup
+            .players
+            .iter()
+            .filter(|p| p.human)
+            .fold(0u8, |set, p| set | 1 << (p.colour & 7));
+        let names = match humans {
+            None => None,
+            Some(Humans::Alone(colour)) => (saved == 1 << (colour & 7)).then_some(None)?,
+            Some(Humans::Named(names)) => {
+                let held = (0..8u8)
+                    .filter(|&c| names[usize::from(c)].is_some())
+                    .fold(0u8, |set, c| set | 1 << c);
+                (saved == held).then(|| Some(names.clone()))?
+            }
+        };
+        let mut game = self.for_play(install);
+        if let Some(names) = names {
+            game.names = names;
+        }
+        Some(game)
     }
 
     /// Who is human after the load: the hot seat's `names` where its Load handed them on, else

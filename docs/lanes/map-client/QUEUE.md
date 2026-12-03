@@ -57,6 +57,14 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
+  E09 decision 266; **yours: the fog taking tiles back**): protocol v99. A team's explored tiles
+  can now be lost at a new day (the Cover of Darkness, TWN-COV-001): `AdventureEvent::TilesHidden
+  { count }` (to the team's players; the fold does nothing with it), then the `GameReveal` brings
+  the lost tiles' views (hidden) and `GameReveal::lost` (`LostView`: the heroes, objects, empty
+  boats, towns and map garrisons the viewer no longer sees), which `GameObservation::reveal`
+  drops. `h3-map-view`'s tests' four `GameReveal` literals took `lost: LostView::default()` in this
+  pull request; a view that keeps its own copy of the fog or the objects drops them too.
 - 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the
   user's consent; **for your hero screen, when you draw the dismissal**): **protocol v98**:
   `wire::game::ManageReject::Critical {}`, the dismissal refused for the hero the scenario's loss

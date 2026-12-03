@@ -112,6 +112,36 @@ proptest! {
     }
 }
 
+proptest! {
+    // covers: TWN-COV-001
+    #[test]
+    fn the_hide_clears_the_disk_and_nothing_else(
+        width in 1u16..80,
+        height in 1u16..80,
+        levels in 1u8..3,
+        x in 0u16..100,
+        y in 0u16..100,
+        level in 0u8..3,
+        radius in 0u8..24,
+        set in prop_vec((0u16..80, 0u16..80, 0u8..3, 0u8..30), 0..5),
+    ) {
+        let mut grid: BitGrid = BitGrid::new(width, height, levels);
+        for (sx, sy, sl, r) in set {
+            reveal(&mut grid, p(sx, sy, sl), r);
+        }
+        let before = set_tiles(&grid);
+        let disk = model(&grid, p(x, y, level), radius);
+        let lost = before.iter().filter(|pos| disk.contains(pos)).count();
+        let kept: Vec<Pos> = before.iter().copied().filter(|pos| !disk.contains(pos)).collect();
+        let old = grid.clone();
+        hide(&mut grid, p(x, y, level), radius);
+        prop_assert_eq!(set_tiles(&grid), kept);
+        // The tiles lost, counted against the grid before, whatever leaves the two share.
+        prop_assert_eq!(old.lost_in(&grid), u32::try_from(lost).unwrap());
+        prop_assert_eq!(grid.lost_in(&old), 0);
+    }
+}
+
 /// Whether `pos` is on the fringe of `grid`, tile by tile: on the map, not explored, and one of
 /// the tiles with |dx| ≤ 1 and |dy| ≤ 1 on its level explored.
 fn fringe_model(grid: &BitGrid, pos: Pos) -> bool {
