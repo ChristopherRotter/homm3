@@ -24,3 +24,10 @@ s1-3p-2sm2i2 seed=1350000003 template="2SM2i(2)" format=0x1C size=36 levels=1 by
 s1-2p-2sm0k seed=1350000000 template="2SM0k" format=0x1C size=36 levels=1 bytes=25313 head=477f8d90512ec998 h3m=0982fa3637f01e6c gz=df044b6911e0d3d9
 s1-1p-c1-2sm0k seed=1450000002 template="2SM0k" format=0x1C size=36 levels=1 bytes=26204 head=1ae943afe857db64 h3m=6be4e016ca20440b gz=640ba4029fae3390
 m1-2p-ready seed=2120000037 template="Ready \nor Not" format=0x1C size=72 levels=1 bytes=72695 head=ddad11350b133a11 h3m=43174a643c9cb3d3 gz=641330bafdd78a23
+s1-2p-roe seed=1010000002 template="2SM2a" format=0xE size=36 levels=1 bytes=22573 head=4b1f0df2e460cb1b h3m=f89847d03a83dea6 gz=91c12c530218fc7d
+m2-4p-roe-dry seed=1020000002 template="4SM4e" format=0xE size=72 levels=2 bytes=118918 head=73196d4637110fd0 h3m=f0b29596e81abd7d gz=a85c6f8003b54921
+l1-3p-c2-roe-islands seed=1030000001 template="5SB0a" format=0xE size=108 levels=1 bytes=127814 head=673f619af0d7247a h3m=3cc64443e5b50334 gz=a59971ec36e5e78f
+s2-2p-ab-islands seed=1040000001 template="2SM2h" format=0x15 size=36 levels=2 bytes=27278 head=3881c67242ac1387 h3m=ee7d5bf314c1f27d gz=06a46dc43c14fa39
+m1-4p-t2-ab seed=1050000002 template="4SM3i" format=0x15 size=72 levels=1 bytes=78149 head=4206b8232e698c62 h3m=79e8b499c148748d gz=88a623ee652bc3b7
+xl1-4p-c2-ab-dry seed=1060000002 template="6LM10" format=0x15 size=144 levels=1 bytes=259819 head=9509206ce3e3f2c9 h3m=6f3b0a8075a443ed gz=8a566a87122f7cef
+m1-2p-roe-conflux seed=1070000000 template="8MM0e" format=0xE size=72 levels=1 bytes=74689 head=37efe3906ac0b6cf h3m=1ce27723df62f9c4 gz=1625ad7e2c55fd91

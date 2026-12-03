@@ -2655,3 +2655,50 @@ prerequisites:
   `MCL-STUB-8`); every other recipe as recorded.
 - **Gates:** see the pull request.
 - **Next:** T6 (the end of a scenario after play).
+
+## M5 T6a — the end's path and the lost screen (2026-12-03)
+
+- **The task:** T6 cut in two by the user at its start (decision 109; the agent had proposed
+  three). The PC's 64 files staged first (SHA-256 checked against the PC's `sha256sum`); the
+  setup's baseline stopped for the captures (CI's green Clients run on `master`, 5e2f90e, stood
+  in).
+- **Read** (`scenario_lose_screen` 0x4EE2B0 whole, `video_play_in_dialog` 0x597570,
+  `screen_fade_out` 0x6030E0, `wait_until` 0x4F82F0, the end's path 0x4EF840): as design §5.4 has
+  it. `LOSEGAME.SMK` decoded by `smackprobe frames`: frames 0 to 5 and 117 to 125 are black, so
+  §6.3's "first frame 700 ms before the second" was the open's black and frame 0's; frame k
+  shows at 1 110 + 100 k in `end-lost-week` (the first wait at 1 010), the last decoded at 13 610,
+  the fade from it, the main menu at 13 760.
+- **Measured** (a scratch recipe at 5 ms steps, then `run --record` of both recipes at 5 ms): the
+  end fade's black is due at 1 000 (its third step at 950, `screen_fade_out`'s reading), yet the
+  10 ms runs show the third step until 1 010 and the clip's first wait reads 1 010; at 5 ms one
+  run of four showed the black and the first wait at 1 000, three at 1 005. So the harness takes
+  the game for idle during the lose screen's 1.5 s of `Sleep` (its `music_service` reads the
+  clock), keeps the screen Wine has not redrawn yet and moves the clock on a step (TRAPS). The
+  5 ms recipes were not kept (not stable); the 10 ms recipes and their kept lines stand, and the
+  replay takes the frozen clock's sleep as ending at the next reading (decision 110).
+- **Built:** `h3_view::shell::lost::Lost` (the open, the sleep on either clock, the clip ticked as
+  the start's with `smack_wait` or `SmackSound`, the skips, the end's fade, the wait for the
+  music), `Front::Lost`, `Menus::lost`, `Screen::Lost` built; `start::Part::Lose` (clip 34) and
+  `Picture::lose` (the clip at (0, 0) through the start's picture); the replay's `Step::Over`
+  (`over:lost:<x>,<y>`), `Replay::play_ended` taking a `PlayEnd`, the lost screen opened at the
+  end fade's black's reading; `h3_client::replay_play`'s passing over to the end facts (a `pass`
+  line each step, a passed press moving play's pointer to the facts' point so that play draws its
+  cursor there in the step, play closed at the facts with `Resume::end` the game lost); the
+  window: `play_ended` with `lost_by` (no team won, or the winning team holds none of the named
+  humans; the setup's humans without names), the clip's picture and sound, `UltimateLose` once
+  (decoded beside the window), the wait for it after a clip that ran out; the harness: `over` a
+  step of the viewer's alone (`h3shell.py`).
+- **Recipes:** `end-lost-week` and `end-lost-skip` gained their facts (the OK's middle from the
+  original's box shots: (400, 382) and (400, 350)) and their clip split in two: `fade` (900 to
+  1 010, masked as `opt-first`'s `map`: its twelve boxes, the hero list's box from x 610 for the
+  movement bar, and the hint bar's text (248, 559) to (358, 572), where play hints the map under
+  the pointer and the original's mouse moved over the box) and `lost` from 1 010, unmasked.
+  Re-recorded under Wine (`run --record`, both the same in both runs); `drawn --record`: 7 of 7
+  drawn exact (the box shots `red-8` and `red-96` the map client's); every other recipe as
+  recorded (104 recipes).
+- **Found:** `begin_shows_the_full_bar_fading_then_play_s_notice_stops_the_replay`'s debug frame
+  is 1.3 MB (a `Replay` is 45 KB, each temporary its own slot): with the lost path's assertions
+  in it the test overflowed the test thread's 2 MiB stack; they moved into a test of their own
+  (TRAPS).
+- **Gates:** see the pull request.
+- **Next:** T6b (the won screen, its score, the entry and High Scores).

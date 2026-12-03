@@ -245,6 +245,13 @@ adv-begin load clip 4@1190-1300 c4cf904f9cb7acaa
 adv-begin map t1300 70a9302d2fef8eea
 end-score-press turn t1000 0509d41fd6ff7e44
 end-score-press message t1100 e829cc7978227546
+end-lost-week fade clip 3@900-1010 a657557098166584
+end-lost-week lost clip 114@1010-13760 572077fc163c7832
+end-lost-week menu t13760 a31b5d9fca864a1b
+end-lost-skip fade clip 3@900-1010 54a4b5090ea8869a
+end-lost-skip lost clip 3@1010-1810 120c0ac8e7ab2946
+end-lost-skip skipped clip 3@2000-2100 42de4a9b57ef80d6
+end-lost-skip menu t2100 9199c6a1ed8bc7a9
 menu-main menu t0 e62581b7ce362971
 menu-main new-hover t100 6e8f0ea5816c0deb
 menu-main new-press t200 a90db9abb661b7f0

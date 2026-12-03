@@ -36,6 +36,9 @@ const FACTIONS: [&str; 9] = [
 /// An RoE-format map's eight factions' bits (decision 14: all set also allow Conflux).
 const ROE_FACTIONS: u16 = 0xFF;
 
+/// Conflux's town code, the one RoE's eight bits cannot name.
+const CONFLUX: u32 = 8;
+
 /// The hero type codes an RoE-format map's allowed set gives besides its 128 bits when the
 /// ruleset has them: the 16 Conflux heroes (survey §4.2, `map_header_read` 0x4C48EF); never the 12
 /// campaign heroes after them.
@@ -56,10 +59,13 @@ const COLOURS: u8 = 8;
 
 /// Each playing colour's start (TWN-SET-001's import; design note §7): its factions the map's
 /// allowed towns the ruleset has as factions with a town record (an RoE-format map's player
-/// whose eight bits are all set also Conflux when the ruleset has it, E09 decision 14), its
-/// choice `Fixed` with exactly one, else `Random`; no pick; its main town the town whose entrance
-/// is the header's position (survey finding 3), generating a hero by the map's flag (an RoE map's
-/// always); its random-hero flag. `towns` are the towns' footprints in `TownId` order.
+/// whose eight bits are all set also Conflux when the ruleset has it, E09 decision 14; since E14
+/// T7e also one whose main town is a Conflux town, which those bits cannot name: the original
+/// random map generator writes one from a colour's Conflux choice, RMG-QUIRK-32), its choice
+/// `Fixed` with exactly one, else `Random`; no pick; its main town the town whose entrance is the
+/// header's position (survey finding 3), generating a hero by the map's flag (an RoE map's
+/// always); its random-hero flag. `towns` are the towns' footprints in `TownId` order, `objects`
+/// the towns themselves in the same order.
 ///
 /// # Errors
 ///
@@ -71,6 +77,7 @@ pub(super) fn starts(
     rules: &GameRuleset,
     players: &mut [PlayerSetup],
     towns: &[ObjectSetup],
+    objects: &[(usize, &Object, &Template)],
 ) -> Result<(), ImportError> {
     for player in players {
         let Some(details) = map
@@ -79,22 +86,6 @@ pub(super) fn starts(
             .and_then(|p| p.details.as_ref())
         else {
             continue;
-        };
-        let mut allowed = details.allowed_towns;
-        if map.header.version == Version::RoE && allowed & ROE_FACTIONS == ROE_FACTIONS {
-            allowed |= 1 << (FACTIONS.len() - 1);
-        }
-        let factions = FACTIONS
-            .iter()
-            .zip(0u8..)
-            .filter(|&(_, bit)| allowed >> bit & 1 == 1)
-            .filter_map(|(&key, _)| rules.core().faction_by_key(key))
-            .filter(|&faction| rules.towns().town(faction).is_some())
-            .fold(FactionSet::EMPTY, FactionSet::with);
-        let mut only = factions.iter();
-        let choice = match (only.next(), only.next()) {
-            (Some(faction), None) => FactionChoice::Fixed(faction),
-            _ => FactionChoice::Random,
         };
         let main_town = details
             .main_town
@@ -111,6 +102,29 @@ pub(super) fn starts(
                     .ok_or(ImportError::MainTown(player.colour))
             })
             .transpose()?;
+        let conflux_main = main_town
+            .and_then(|main| objects.get(main.town.index()))
+            .is_some_and(|&(_, _, template)| {
+                template.class == super::TOWN && template.subclass == CONFLUX
+            });
+        let mut allowed = details.allowed_towns;
+        if map.header.version == Version::RoE
+            && (allowed & ROE_FACTIONS == ROE_FACTIONS || conflux_main)
+        {
+            allowed |= 1 << (FACTIONS.len() - 1);
+        }
+        let factions = FACTIONS
+            .iter()
+            .zip(0u8..)
+            .filter(|&(_, bit)| allowed >> bit & 1 == 1)
+            .filter_map(|(&key, _)| rules.core().faction_by_key(key))
+            .filter(|&faction| rules.towns().town(faction).is_some())
+            .fold(FactionSet::EMPTY, FactionSet::with);
+        let mut only = factions.iter();
+        let choice = match (only.next(), only.next()) {
+            (Some(faction), None) => FactionChoice::Fixed(faction),
+            _ => FactionChoice::Random,
+        };
         player.start.factions = factions;
         player.start.choice = Some(choice);
         player.start.main_town = main_town;

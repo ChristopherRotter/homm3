@@ -1958,7 +1958,12 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   a setting (design §4.5's addresses) is the shell's setting as play's next dialog opens; a
   `games-time` the time Save's screen in play lists the saves at (E27 M5 T4b; Save writes into
   the run's `--games`, where it lists them again).
-  It stops at a `game+` poke (the end's conditions, M5 T6), and at
+  It stops at a `game+` poke (the end's conditions) unless the recipe names its end facts after
+  the last box (E27 M5 T6a, `over:lost:<x>,<y>`, a step the harness passes over: the game over,
+  lost, the pointer where that box's OK left the original's): then play's steps from the poke to
+  the facts are passed over (`drawn` prints "passed over"; an input's step moves the clock, a
+  passed press moves play's pointer to the facts' point), and play ends there with the lost
+  screen after its fade. It stops at
   play's end by the game over or its refusal before the recipe's (`play-ended`, `play refused`;
   play's end by a request goes on in the shell's replay, E27 M5 T3a: after the fade of play's
   last frame, T3b, a restart's loading screen and the game begun again with the next seed). A single game's first
@@ -1978,7 +1983,9 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   these shots too: `drawn --group options,scenario,advanced,end` after one.
 - **Limits:** the loading bar's steps (`loadprog.def`), Restart's bar and the lost screen's 1.5 s
   wait run while the game reads no clock or by real time: a shot taken once it is idle shows the
-  bar full, and a key inside the wait cannot be timed. `Game.start` writes `Sound Volume` 0 after
+  bar full, and a key inside the wait cannot be timed. The lost screen's wait moves the clock on
+  a step while Wine has not drawn the end fade's black (E27 M5 T6a: at 10 ms steps every run, the
+  black and the clip's first wait at the next step; the viewer's replay takes the same). `Game.start` writes `Sound Volume` 0 after
   the recipe's settings (`sound_settings`; 5 with `sound`): a recipe that needs another writes the game's setting
   in memory. TCP/IP's stage 2 shows the machine's address, masked in its digests (`mask`).
   The recorded groups and what they cover: `docs/epics/E27-design.md` §6.
@@ -2008,10 +2015,13 @@ the log's `end` line after the map, keeps the log's and the dumps' digests in `r
 `phases` sets the logs against survey §2.6's sites per step. The memory record `rmg<g>.memory`
 (E14 T3a, T3c) adds the x87 control word, step 2's zone bytes (`rmg/zones.txt`) and the zone
 generators after each step (`rmg/layout.txt` keeps step 1's); `h3-pack-rmg`'s tests compare the
-port with `phases.txt` and `layout.txt`.
+port with `phases.txt` and `layout.txt`. Past the screen (E14 T7e, with or without `H3RMG`):
+`H3RMGVERSION` (0 RoE, 1 AB, 2 SoD) and `H3RMGTOWN` (`<colour>:<town>`, comma-separated) put
+`random_map_generate`'s call of `rmg_run` through a thunk that writes them into the parameters
+(the ack's eighteenth field one more); a case's `version` and `towns`, `one --version --towns`.
 
 ```
-python3 h3rmg.py one --seed <s> [--size M] [--levels 2] [--players 2] [--teams 0] [--computers 0] [--computer-teams 0] [--water normal] [--monsters normal] [--again] [--before "<step>;..."] [--phases]
+python3 h3rmg.py one --seed <s> [--size M] [--levels 2] [--players 2] [--teams 0] [--computers 0] [--computer-teams 0] [--water normal] [--monsters normal] [--version roe|ab|sod] [--towns <c>:<t>,...] [--again] [--before "<step>;..."] [--phases]
 python3 h3rmg.py corpus [--only <id>,...] [--twice] [--again] [--phases] [--record]   # rmg/corpus.toml against rmg/kept.txt (and rmg/phases.txt)
 python3 h3rmg.py phases [--only <id>,...] [--runs]                                     # the logs per step against survey §2.6
 python3 h3rmg.py read                                                                  # h3_map's reader over the corpus's maps

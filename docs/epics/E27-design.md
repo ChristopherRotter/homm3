@@ -1353,6 +1353,13 @@ T1b3b was kept whole (decision 16).
 
 - *Recorded (M1 T2, §6.3; a correction):* the 1.5 s wait is real time, not the game's clock; the
   clip shows its first frame 700 ms before the second.
+- *Read and recorded (M5 T6a; a correction of the line above):* `LOSEGAME.SMK`'s frames 0 to 5
+  and 117 to 125 are black; the "first frame" was the end fade's black, and the clip's frame k
+  shows 100 (k + 1) ms after its first wait, the first not black (6) 700 ms after it. On the
+  harness's frozen clock the 1.5 s of `Sleep` end at the next reading after the open, which shows
+  the black (Wine draws nothing while the game sleeps) and takes the first wait (every 10 ms run;
+  at 5 ms three runs of four): `h3_view::shell::lost`, decision 110. The last frame is decoded and
+  not shown, then the end's fade from it (as the start's); the main menu at the fade's black.
 
 ### 5.5 The won scenario (`scenario_win_screen` 0x4F3F60, `scenario_score_screen` 0x4F3AB0)
 
@@ -1567,7 +1574,8 @@ are 10 ms earlier (the Smacker copy's open fell inside a clock step; its kept li
 - **The requests** (§2.2): `adventure_key_down`'s 101, 102, 107, 108 and `adventure_command`'s
   107: M4 reads them with the map-client lane.
 - **The lost screen's first frame** (§5.4): shown 700 ms before the second, maybe the frozen clock
-  against the real-time 1.5 s sleep: M4 settles it before copying.
+  against the real-time 1.5 s sleep: M4 settles it before copying. *Settled at M5 T6a* (§5.4's
+  last note): frames 0 to 5 are black.
 - **`difficulty_names`' text source** (§5.5): M3.
 - **High Scores' creatures** (§2.8): "the map's last monster template" at the main menu: M4,
   captured after a played map.

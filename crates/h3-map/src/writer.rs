@@ -188,6 +188,8 @@ pub(super) struct Codes {
     creatures: u16,
     /// A hero's artifact slots.
     slots: usize,
+    /// A Conflux town held in RoE ([`Layout::roe_conflux`], E14 T7e).
+    roe_conflux: bool,
 }
 
 impl Codes {
@@ -202,6 +204,7 @@ impl Codes {
                 Format::Ab | Format::Sod => CREATURE_COUNT,
             },
             slots: v.artifact_slots(),
+            roe_conflux: false,
         }
     }
 
@@ -1063,7 +1066,10 @@ pub fn write_with_conditions(
     format: Format,
     conditions: Conditions,
 ) -> Result<Vec<u8>, WriteError> {
-    let codes = Codes::of(format);
+    let codes = Codes {
+        roe_conflux: layout.roe_conflux,
+        ..Codes::of(format)
+    };
     validate(map, &codes)?;
     extras::validate(map, extras, &codes)?;
     let plan = layout::plan(map, extras, layout, &codes)?;

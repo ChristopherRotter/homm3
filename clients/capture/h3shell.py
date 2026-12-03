@@ -184,6 +184,8 @@ STEPS = """The steps (strings `<verb>[:<arguments>]`):
                          shots' and clips' digests, the original's and the viewer's: what the
                          machine draws there (TCP/IP's address); `unmask` ends every mask
   unmask                 no box left out from here on
+  over:lost:<x>,<y>      the end facts (E27 M5 T6a), the viewer's alone: the game the pokes ended
+                         is over, lost, the pointer where the last box's OK left it; nothing here
 After each input the clock moves on by the recipe's `input_step` (default 100 ms: the game
 draws its cursor at the pointer only on a later tick) and the game is idle before the next step."""
 
@@ -788,6 +790,9 @@ class Run:
             self.masks = self.masks + [mask_box(arg)]
         elif verb == "unmask":
             self.masks = []
+        elif verb == "over":
+            # E27 M5 T6a: the end facts, the viewer's alone (its play ends there).
+            pass
         elif verb == "shot":
             self.shot(arg)
         elif verb == "clip":

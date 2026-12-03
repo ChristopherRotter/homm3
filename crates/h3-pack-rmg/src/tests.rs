@@ -1,8 +1,8 @@
 use h3_content::{PackManifest, Ruleset};
 use h3_pack::{SYNTHETIC_CORE, SYNTHETIC_EXT_CORE};
 use h3_rmg::{
-    GeneratorTables, GuardTables, ObjectSettings, RmgCompileError, RmgPack, RmgRuleset, Strength,
-    ZoneKind,
+    GeneratorTables, GuardCreature, GuardTables, MAX_TERRAINS, MAX_ZONES, ObjectSettings,
+    RmgCompileError, RmgPack, RmgRuleset, Strength, TOWN_TYPES, ZoneKind, guard_creatures,
 };
 
 use super::*;
@@ -19,11 +19,11 @@ depends = []
 
 [[profile]]
 id = "on"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true, "quirk.rmg.neutral_town_value" = true, "quirk.rmg.town_count_by_zone" = true, "quirk.rmg.pile_unguarded" = true, "quirk.rmg.pile_guard_shift" = true, "quirk.rmg.pile_way_in_other_zone" = true, "quirk.rmg.delta_bound" = true, "quirk.rmg.roads_one_way_monoliths" = true, "quirk.rmg.walled_sea_unkept" = true, "quirk.rmg.witch_hut_mask" = true }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = true, "quirk.rmg.roe_monster_town_byte" = true, "quirk.rmg.unowned_start_seventh" = true, "quirk.rmg.zone_memory_model" = true, "quirk.rmg.terrain_towns_count" = true, "quirk.rmg.partition_units" = true, "quirk.rmg.cosmetic" = true, "quirk.rmg.least_town_skipped" = true, "quirk.rmg.fill_start_on_border" = true, "quirk.rmg.border_guard_both_sides" = true, "quirk.rmg.underground_wide_walled" = true, "quirk.rmg.roe_guard_walk" = true, "quirk.rmg.shipyard_sites_repeated" = true, "quirk.rmg.monolith_channels_shared" = true, "quirk.rmg.keymaster_colour_unset" = true, "quirk.rmg.neutral_town_value" = true, "quirk.rmg.town_count_by_zone" = true, "quirk.rmg.pile_unguarded" = true, "quirk.rmg.pile_guard_shift" = true, "quirk.rmg.pile_way_in_other_zone" = true, "quirk.rmg.delta_bound" = true, "quirk.rmg.roads_one_way_monoliths" = true, "quirk.rmg.walled_sea_unkept" = true, "quirk.rmg.witch_hut_mask" = true, "quirk.rmg.format_content" = true, "quirk.rmg.edge_walk_chord" = true }
 
 [[profile]]
 id = "off"
-quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false, "quirk.rmg.neutral_town_value" = false, "quirk.rmg.town_count_by_zone" = false, "quirk.rmg.pile_unguarded" = false, "quirk.rmg.pile_guard_shift" = false, "quirk.rmg.pile_way_in_other_zone" = false, "quirk.rmg.delta_bound" = false, "quirk.rmg.roads_one_way_monoliths" = false, "quirk.rmg.walled_sea_unkept" = false, "quirk.rmg.witch_hut_mask" = false }
+quirks = { "quirk.content.rmg_8xm8_zone_ids" = false, "quirk.rmg.roe_monster_town_byte" = false, "quirk.rmg.unowned_start_seventh" = false, "quirk.rmg.zone_memory_model" = false, "quirk.rmg.terrain_towns_count" = false, "quirk.rmg.partition_units" = false, "quirk.rmg.cosmetic" = false, "quirk.rmg.least_town_skipped" = false, "quirk.rmg.fill_start_on_border" = false, "quirk.rmg.border_guard_both_sides" = false, "quirk.rmg.underground_wide_walled" = false, "quirk.rmg.roe_guard_walk" = false, "quirk.rmg.shipyard_sites_repeated" = false, "quirk.rmg.monolith_channels_shared" = false, "quirk.rmg.keymaster_colour_unset" = false, "quirk.rmg.neutral_town_value" = false, "quirk.rmg.town_count_by_zone" = false, "quirk.rmg.pile_unguarded" = false, "quirk.rmg.pile_guard_shift" = false, "quirk.rmg.pile_way_in_other_zone" = false, "quirk.rmg.delta_bound" = false, "quirk.rmg.roads_one_way_monoliths" = false, "quirk.rmg.walled_sea_unkept" = false, "quirk.rmg.witch_hut_mask" = false, "quirk.rmg.format_content" = false, "quirk.rmg.edge_walk_chord" = false }
 "#;
 
 /// An `objects.txt` line of `picture` with `extra` fields first (`before = 1, `).
@@ -963,6 +963,154 @@ fn references_must_be_of_the_table_and_the_closure() {
     );
 }
 
+/// A core pack after `synthetic` of `factions` factions and `terrains` terrains, without
+/// creatures.
+fn wide_core(factions: usize, terrains: usize) -> String {
+    let mut text = String::from("[pack]\nid = \"wide\"\nversion = \"0.1.0\"\ndepends = []\n");
+    for t in 0..terrains {
+        text += &format!("\n[[terrain]]\nid = \"t{t}\"\nname = \"T{t}\"\n");
+    }
+    for f in 0..factions {
+        text += &format!("\n[[faction]]\nid = \"f{f}\"\nname = \"F{f}\"\n");
+    }
+    text
+}
+
+/// E18's CT-86, CT-87 (factions) and CT-91, CT-92 (terrains): the generator's town masks, draws
+/// `% 9`, terrain marks and tables are SoD's (ADR-0031 O1), so a core of more than its nine town
+/// types or ten terrains (rock among them) is refused before the packs, not resized; SoD's counts
+/// compile (`synthetic` has one faction and two terrains).
+#[test]
+fn a_core_past_sods_factions_or_terrains_is_refused() {
+    let with = |factions, terrains| {
+        let wide = wide_core(factions, terrains);
+        compile(&[(SYNTHETIC_CORE, SYNTHETIC_RMG), (&wide, "")], PROFILE)
+    };
+    assert!(with(8, 8).is_ok());
+    assert_eq!(
+        with(9, 8),
+        Err(RmgPackError::Compile(RmgCompileError::Factions(10)))
+    );
+    assert_eq!(
+        with(8, 9),
+        Err(RmgPackError::Compile(RmgCompileError::Terrains(11)))
+    );
+    assert_eq!((usize::from(TOWN_TYPES), MAX_TERRAINS), (9, 10));
+    let (core, _) = compile_with_core(&ORIGINAL_PACKS, "base:faithful").unwrap();
+    assert_eq!((core.factions().len(), core.terrains().len()), (9, 10));
+}
+
+/// E18's CT-96 and CT-89: an `objects.txt` line of a class past the generator's 232, or among the
+/// monsters (class group 54) past the 145 creatures the guards read, is refused, naming the pack
+/// that gave it (the original files no line past 232 and faults on such a monster); the last of
+/// each compiles.
+#[test]
+fn object_lines_past_sods_classes_are_refused() {
+    let ext = |class: u32, subclass: u32| {
+        let line = line("", "x.def").replace(
+            "class = 5, subclass = 1",
+            &format!("class = {class}, subclass = {subclass}"),
+        );
+        compile(
+            &[
+                (SYNTHETIC_CORE, SYNTHETIC_RMG),
+                (SYNTHETIC_EXT_CORE, &format!("object_templates = [{line}]")),
+            ],
+            PROFILE,
+        )
+        .map(|_| ())
+    };
+    let refused = |e| Err(RmgPackError::Compile(e));
+    assert_eq!(ext(231, 9), Ok(()));
+    assert_eq!(ext(54, 144), Ok(()));
+    assert_eq!(
+        ext(232, 0),
+        refused(RmgCompileError::ObjectClass {
+            pack: String::from("synthetic-ext"),
+            picture: String::from("x.def"),
+            class: 232,
+        })
+    );
+    assert_eq!(
+        ext(54, 145),
+        refused(RmgCompileError::Monster {
+            pack: String::from("synthetic-ext"),
+            picture: String::from("x.def"),
+            subclass: 145,
+        })
+    );
+    // A monster past the creatures in the class's own group, without the generator's settings.
+    assert_eq!(
+        compile(
+            &[(
+                LONE_CORE,
+                &format!(
+                    "object_templates = [{}]",
+                    line("", "m.def")
+                        .replace("class = 5, subclass = 1", "class = 54, subclass = 200")
+                )
+            )],
+            "lone:on"
+        )
+        .map(|_| ()),
+        refused(RmgCompileError::Monster {
+            pack: String::from("lone"),
+            picture: String::from("m.def"),
+            subclass: 200,
+        })
+    );
+}
+
+/// E18's CT-95: a cell keeps its zone's index in a signed byte, so a template of more than 127
+/// zones is refused; one of 127 compiles.
+#[test]
+fn a_template_past_127_zones_is_refused() {
+    let zones = |n: usize| {
+        let one = template("Many", &[]);
+        let (head, rest) = one.split_once("zones = [").unwrap();
+        let (zone, tail) = rest.split_once("}]\n").unwrap();
+        let list: Vec<String> = (1..=n)
+            .map(|id| format!("{}}}", zone.replacen("id = 1,", &format!("id = {id},"), 1)))
+            .collect();
+        let text = format!("{head}zones = [{}]\n{tail}", list.join(", "));
+        compile(&[(LONE_CORE, &text)], "lone:on").map(|part| part.templates()[0].zones.len())
+    };
+    assert_eq!(zones(MAX_ZONES), Ok(127));
+    assert_eq!(
+        zones(128),
+        Err(RmgPackError::Compile(RmgCompileError::Zones {
+            pack: String::from("lone"),
+            template: String::from("Many"),
+        }))
+    );
+}
+
+// covers: RMG-CON-021
+/// E18's CT-90: the guards take a creature's town by its faction's key (Castle 0 to Conflux 8),
+/// not by the faction's handle; a faction without one is past Conflux (9), which no zone allows.
+#[test]
+fn the_guards_take_a_creatures_town_by_its_factions_key() {
+    let creature = |id: &str, faction: &str| {
+        format!(
+            "\n[[creature]]\nid = \"{id}\"\nname = \"C\"\nplural = \"Cs\"\nfaction = \"{faction}\"\n\
+             level = 1\nspeed = 4\ncost = {{ gold = 10 }}\ngrowth = 1\nfight_value = 1\nai_value = \
+             1\nadventure_count = [1, 2]\nflags = []\n"
+        )
+    };
+    let text = format!(
+        "[pack]\nid = \"base\"\nversion = \"0.1.0\"\ndepends = []\n\n[[resource]]\nid = \
+         \"gold\"\nname = \"Gold\"\n\n[[faction]]\nid = \"vale\"\nname = \"Vale\"\n\n[[faction]]\nid \
+         = \"rampart\"\nname = \"Rampart\"\n\n[[faction]]\nid = \"castle\"\nname = \
+         \"Castle\"\n{}{}{}\n[[profile]]\nid = \"p\"\nquirks = {{}}\n",
+        creature("pikeman", "castle"),
+        creature("halberdier", "vale"),
+        creature("archer", "rampart"),
+    );
+    let table = guard_creatures(&core(&[&text], "base:p"));
+    let towns: Vec<i32> = table[..4].iter().map(|c| c.faction).collect();
+    assert_eq!(towns, [0, 9, 1, GuardCreature::UNUSED.faction]);
+}
+
 #[test]
 fn every_error_has_a_message() {
     let pack = || String::from("p");
@@ -997,6 +1145,22 @@ fn every_error_has_a_message() {
             obstacle: 1,
         },
         RmgCompileError::GeneratorTables(pack()),
+        RmgCompileError::Factions(10),
+        RmgCompileError::Terrains(11),
+        RmgCompileError::ObjectClass {
+            pack: pack(),
+            picture: pack(),
+            class: 232,
+        },
+        RmgCompileError::Monster {
+            pack: pack(),
+            picture: pack(),
+            subclass: 145,
+        },
+        RmgCompileError::Zones {
+            pack: pack(),
+            template: pack(),
+        },
     ];
     for e in compile_errors.iter().cloned() {
         assert!(!e.to_string().is_empty());

@@ -120,6 +120,7 @@ pub(crate) fn menus(bugs: Bugs) -> Menus {
         load: crate::shell::scenario::tests::load(bugs),
         scores: crate::shell::scores::tests::scores(bugs),
         credits: crate::shell::credits::tests::credits(),
+        lost: crate::shell::lost::tests::lost(bugs),
     }
 }
 
