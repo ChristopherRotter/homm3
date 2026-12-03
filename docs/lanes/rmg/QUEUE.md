@@ -4,11 +4,17 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 6 closed, the last 2026-12-02, decision 32). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
+E14 is **done** (2026-12-03, decision 39; `docs/epics/E14-original-map-generator.md`, its archive
+and log). Next, the user's choice at E14's closure (decision 39):
 
-Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
-
-- **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: `ready` (T7e done 2026-12-03).
+- **E30's refinement** — the custom objective-driven generator (`docs/BACKLOG.md`'s E30 row, a
+  sketch) refined with the user: its input the user's existing generator project (named then: ask
+  the user to attach or point to it at the session's start), its base E14's `h3-rmg` (the template
+  model, the zone placement, the objects' values, the guards; ADR-0029's seam through
+  `h3_map::generated`), its aims (zone balance, few teleports, generated maps for E13's training);
+  the epic file `docs/epics/E30-…` (its paths join the lane in `lanes.toml`, a `shared/` change
+  then), the first increment refined and the rest sketched, an ADR draft if the design needs one.
+  Status: `ready` (the user brings the project).
 
 ## Inbox
 

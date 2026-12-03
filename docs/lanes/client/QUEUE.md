@@ -34,6 +34,30 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it:
+  CLT-STUB-12, the shell's Begin with a random map**): E14 is done. The engine has the original's
+  random map generator, ported to give the same map per template table, choices and seed (ADR-0029;
+  the whole `.h3m` equal to the original's on the oracle's 32 cases), so CLT-STUB-12's premise (no
+  generator, E27's non-goals) no longer holds; its reason in `docs/stubs.toml` is yours to rewrite
+  when you plan the lift with the user. **The engine's path**, as `h3-cli`'s `rmg::generate` runs it
+  (`crates/h3-cli/src/rmg/mod.rs`): `h3_pack_rmg::compile_with_core` (each pack's `core.toml` with
+  its `rmg.toml`, in `packs/ab` and `packs/sod`, and the profile) gives the core and the rmg part;
+  `h3_rmg::resolve_random(&Choices, &mut CrtRand::new(seed))` draws the tab's Random choices;
+  `h3_rmg::generate(&core, &part, &settings, seed, &mut NoTrace)` the map;
+  `h3_map::generated::write` its uncompressed bytes and `h3_map::writer::gzip` the file, which the
+  game reads as any map file (`h3 adventure run --map` plays one). The client workspace would add
+  `h3-rmg` and `h3-pack-rmg` as path dependencies. Refusals are typed: `h3_rmg::SettingsError`
+  (choices outside the tab's ranges) and `GenerateError` (among them `NoTemplate`, the original's
+  code 3, and the original's crashes, RMG-QUIRK-3 and -4, errors in every profile). **The original's
+  Begin** (survey `docs/rules/surveys/E14-generator.md` §1.1 to §1.3): `random_map_generate`
+  0x5860E0 draws the Random choices from the game's own `rand` (a state no port reproduces,
+  RMG-SET-001: the port draws them from a seed); the generator seeds `srand` with `time()` in
+  seconds (0x536148); the format follows the setup's edition (+0x1898: 1 AB, 2 or 3 SoD, else RoE);
+  the map is written gzipped into `random_maps\`; a progress window runs during the generation; the
+  codes 1 to 3 show GENRLTXT rows 750 to 752 (the file not opened, not written, no fitting
+  template). An extra-large two-level map takes about 0.3 to 0.7 s in release
+  (`benches/rmg/generate-xl.toml`). Questions to the rmg lane's inbox.
+
 - 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
   `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
   hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:
