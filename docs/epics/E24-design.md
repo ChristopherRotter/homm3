@@ -6894,3 +6894,48 @@ The user's hand test (`m5-notes.txt` part 1: "Visiting Idol of Fortune did nothi
 - **Left** (`MCL-STUB-17`): T9c3's classes, the Magic Spring, the Sirens, the Stables. Play's
   bar during a movement object's box shows the points after the visit (the engine's walk's
   last `MovementChanged`, MCL-Q39), where the original's shows them at the box's close.
+
+### 5.45 The Magic Spring's, the Sirens' and the Stables' boxes (M5 T9c3)
+
+`MCL-STUB-17`'s last part (T9c cut in three by the user, 2026-12-03); the stub lifted.
+
+- **Read** (the handlers' human paths, `exe.py fn`; their rules read whole by E08 T108a2; the
+  address map's three entries): each an OK box. The Magic Spring (48, `visit_magic_spring`
+  0x4A3590): the entrance's word bit 6 clear (emptied this week, tested first) ADVEVENT 75 and
+  nothing after; spell points at twice the maximum or above 76; else 74, the points set to twice
+  the maximum after the box (0x4A36F9); after 76 and 74 `hero_list_update` (−1, 1, 1) and
+  `status_window_choose` (1, 1, 1); no picture in any. The Sirens (92, `visit_sirens` 0x4A5980):
+  visited 133; else `sirens_losses` first (each stack of more than one keeps trunc(count × 0.7) at
+  the double's precision), the experience 132 by `c_sprintf`, then `hero_gain_experience` with
+  the levels after the box; none lost 134; no picture in any. The Stables (94, `visit_stables`
+  0x4A60A0): without the week mark its points added and `hero_list_update` (−1, 1, 1) **before**
+  the box; the Cavaliers made Champions at every visit; by a jump table 136 neither, 137 the
+  movement, 138 the upgrade and 139 both with the Champions' picture (type 21, subtype 11).
+  `visit_and_update`'s redraw after the box shows the Sirens' losses and the Champions in the
+  status window.
+- **Built** (`finds`): `Find::Spring { emptied, full, mana }` (its word's bit 6;
+  `Find::spell_points` from the live part's mana and `max_mana`, *provisional*: no
+  Intelligence, as the Well's), `Find::Sirens { visited, experience, army }` and
+  `Find::Stables { moves, upgrades, army }` (`Find::army` from the status window's army: the
+  Sirens' slots by `sirens_keep`, the double product emulated in integers, the experience by
+  `CRTRAITS.TXT`'s hit points, `texts::health`, *provisional*: no Learning, as the Stone's; the
+  Stables' Cavalier slots made Champions); the gain's slots by slot (`Gain::slotted`), shown in
+  the status window at the box's close, the Spring's spell points there too. Ten catalogue
+  keys (ADVEVENT only). The record's and live play's (`engine::visits::shown`): the Spring's
+  `SetSpellPoints` against what the hero held (`Held::mana`), its emptied and full by
+  `NothingGained`; the Sirens' once-mark (no morale, no luck) with the `SirensLoss`es and the
+  experience, visited by `NothingGained`; the Stables' `TimedMarkChanged` and
+  `CreaturesUpgraded`, neither by `NothingGained`. Their slots against the army the hero held as
+  its walk began: `Held::army`, new (the observation's own army, numbered as the original's;
+  `Creatures::event` numbers the two new events). The Stables' points in play are the walk's last
+  `MovementChanged` (MCL-Q39), so its bar shows them under the box as the original's.
+- **Recorded** (seven, every frame exact): `find-spring` (the mana bar doubled at the box's
+  close), `find-spring-full` (the hero's mana written, the lists drawn again), `find-spring-again`
+  (the drink, the hero off and on again: 75), `find-sirens` (a boat's hero, its army written: 55
+  experience, the status window's 7, 2 and 1 after the box), `find-sirens-none` (three lone
+  creatures: 134), `find-stables` (the bar raised under the box), `find-stables-both` (four
+  Cavaliers: the Champions' picture, the Champions after the box).
+- **Left** (*provisional*): a level the Sirens' experience reaches shows its dialog with the
+  status window already redrawn (the original redraws it after the levels, at
+  `visit_and_update`); the box's experience under a scenario's level limit (MCL-Q93). Judgement
+  Day holds none of the three (its templates), so the window game is as before.

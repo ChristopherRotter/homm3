@@ -24,7 +24,11 @@ fn texts() -> Catalogue {
         r#""youth-visited": "YOUTH0", "mermaids": "MERMAIDS", "mermaids-visited": "MERMAIDS0", "#,
         r#""oasis": "OASIS", "oasis-visited": "OASIS0", "rally-flag": "RALLY", "#,
         r#""rally-flag-visited": "RALLY0", "watering-hole": "HOLE", "#,
-        r#""watering-hole-visited": "HOLE0", "#,
+        r#""watering-hole-visited": "HOLE0", "spring": "SPRING", "spring-emptied": "SPRING0", "#,
+        r#""spring-full": "SPRING2", "sirens": "SIRENS {{experience}}", "#,
+        r#""sirens-visited": "SIRENS0", "sirens-none": "SIRENS2", "stables-none": "STABLES0", "#,
+        r#""stables": "STABLES", "stables-upgrade": "STABLES UP", "#,
+        r#""stables-both": "STABLES BOTH", "#,
         r#""witch-hut": "HUT: {{skill}}", "witch-hut-known": "HUT KNOWN: {{skill}}", "#,
         r#""witch-hut-full": "HUT FULL: {{skill}}", "pile": "Some {{resource}} lies here.", "#,
         r#""well": "WELL", "well-again": "WELL2", "well-full": "WELL0", "#,
@@ -1017,4 +1021,154 @@ fn the_luck_morale_and_movement_objects() {
     assert_eq!(told(&seventh), told_text("TEMPLE", &[(14, 0), (14, 0)]));
     assert_eq!(told(&seventh.visited()), told_text("TEMPLE0", &[]));
     assert_eq!(seventh.clone().on_day(6), temple);
+}
+
+#[test]
+fn the_spring_the_sirens_and_the_stables() {
+    // E24 M5 T9c3 (design §5.45): no picture but the Stables' upgrade's (the Champions', 21 11).
+    let art = art();
+    let visited = Some(Visit {
+        known: true,
+        visited: Some(true),
+    });
+    let of = |class, word, visit| Find::of([class, 0], word, visit, None, (None, 0));
+    // A Magic Spring: its entrance's word bit 6 full; emptied tested first, then twice the
+    // maximum; a drink gives the points to it, then the entrance is emptied.
+    let spring = |word| of(48, Some(word), None).unwrap();
+    assert_eq!(
+        spring(0x45),
+        Find::Spring {
+            emptied: false,
+            full: false,
+            mana: 0
+        }
+    );
+    assert_eq!(
+        spring(0x05),
+        Find::Spring {
+            emptied: true,
+            full: false,
+            mana: 0
+        }
+    );
+    assert_eq!(of(48, None, None), None);
+    let drink = spring(0x40).spell_points(Some((5, 10)));
+    assert_eq!(
+        drink,
+        Find::Spring {
+            emptied: false,
+            full: false,
+            mana: 15
+        }
+    );
+    assert_eq!(told(&drink), told_text("SPRING", &[]));
+    assert_eq!(drink.gain(&art).mana, 15);
+    assert_eq!(told(&drink.visited()), told_text("SPRING0", &[]));
+    assert_eq!(drink.visited().gain(&art), Gain::default());
+    let full = spring(0x40).spell_points(Some((20, 10)));
+    assert_eq!(told(&full), told_text("SPRING2", &[]));
+    assert_eq!(full.gain(&art), Gain::default());
+    assert_eq!(full.visited(), full);
+    assert_eq!(
+        told(&spring(0).spell_points(Some((20, 10)))),
+        told_text("SPRING0", &[])
+    );
+    assert_eq!(spring(0x40).spell_points(None), spring(0x40));
+    assert_eq!((max_mana(0), max_mana(3), max_mana(127)), (10, 30, 990));
+    assert!(full_mana(30, 3) && !full_mana(29, 3));
+
+    // The Sirens: a stack of more than one keeps the double product of its count and 0.7; the
+    // lost creatures' hit points the experience; its box with it, else none lost; visited.
+    for (count, kept) in [
+        (-1, -1),
+        (0, 0),
+        (1, 1),
+        (2, 1),
+        (3, 2),
+        (10, 7),
+        (90, 62),
+        (100, 70),
+        (170, 118),
+        (1_000_000, 700_000),
+    ] {
+        assert_eq!(sirens_keep(count), kept, "{count}");
+    }
+    let stack = |creature, count| Some(Stack { creature, count });
+    let army = [
+        stack(0, 10),
+        stack(4, 1),
+        None,
+        stack(4, 3),
+        None,
+        None,
+        stack(9, 2),
+    ];
+    // Pikemen (10 hit points), Griffins (25); creature 9's hit points unknown: 0.
+    let health = [10, 10, 10, 10, 25];
+    let sirens = of(92, None, None).unwrap().army(&army, &health);
+    let after = [
+        stack(0, 7),
+        None,
+        None,
+        stack(4, 2),
+        None,
+        None,
+        stack(9, 1),
+    ];
+    assert_eq!(
+        sirens,
+        Find::Sirens {
+            visited: false,
+            experience: 55,
+            army: after
+        }
+    );
+    assert_eq!(told(&sirens), told_text("SIRENS 55", &[]));
+    let gain = sirens.gain(&art);
+    assert_eq!(
+        (gain.experience, gain.army, gain.slotted),
+        (55, after, true)
+    );
+    assert_eq!(told(&sirens.visited()), told_text("SIRENS0", &[]));
+    assert_eq!(sirens.visited().gain(&art), Gain::default());
+    let lone = of(92, None, None)
+        .unwrap()
+        .army(&[stack(4, 1), None, None, None, None, None, None], &health);
+    assert_eq!(told(&lone), told_text("SIRENS2", &[]));
+    assert_eq!(lone.gain(&art).experience, 0);
+    let again = of(92, None, visited).unwrap().army(&army, &health);
+    assert_eq!(told(&again), told_text("SIRENS0", &[]));
+
+    // The Stables: the movement without the week's mark, the Cavaliers made Champions at every
+    // visit (their picture), neither once visited with none.
+    let cavaliers = [
+        stack(10, 4),
+        stack(0, 2),
+        stack(10, 1),
+        None,
+        None,
+        None,
+        None,
+    ];
+    let champions = [stack(11, 4), None, stack(11, 1), None, None, None, None];
+    let stables = of(94, None, None).unwrap();
+    assert_eq!(
+        told(&stables.clone().army(&[None; 7], &[])),
+        told_text("STABLES", &[])
+    );
+    let both = stables.army(&cavaliers, &[]);
+    assert_eq!(told(&both), told_text("STABLES BOTH", &[(21, 11)]));
+    assert_eq!(
+        (both.gain(&art).army, both.gain(&art).slotted),
+        (champions, true)
+    );
+    let upgrade = of(94, None, visited).unwrap().army(&cavaliers, &[]);
+    assert_eq!(told(&upgrade), told_text("STABLES UP", &[(21, 11)]));
+    assert_eq!(told(&both.visited()), told_text("STABLES0", &[]));
+    assert_eq!(both.visited().gain(&art).army, [None; 7]);
+    // Each builder leaves the others' finds as they are.
+    assert_eq!(full.clone().army(&cavaliers, &health), full);
+    assert_eq!(sirens.clone().spell_points(Some((0, 10))), sirens);
+    assert_eq!(again.clone().army(&army, &health), again);
+    assert!([48, 92, 94].iter().all(|c| CLASSES.contains(c)));
 }

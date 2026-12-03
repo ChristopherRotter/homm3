@@ -1321,6 +1321,51 @@ original = [{ at = "ADVEVENT:78" }]
 id = "map.find.well-full"
 original = [{ at = "ADVEVENT:79" }]
 
+# E24 M5 T9c3 (design §5.45): the Magic Spring's (`visit_magic_spring` 0x4A3590: 74 the spell points
+# doubled, 75 emptied this week, 76 at twice the maximum), the Sirens' (`visit_sirens` 0x4A5980: 132
+# the creatures drowned and the experience, 133 visited, 134 none lost) and the Stables'
+# (`visit_stables` 0x4A60A0: 136 nothing, 137 the movement, 138 the Cavaliers upgraded, 139 both).
+[[key]]
+id = "map.find.spring"
+original = [{ at = "ADVEVENT:74" }]
+
+[[key]]
+id = "map.find.spring-emptied"
+original = [{ at = "ADVEVENT:75" }]
+
+[[key]]
+id = "map.find.spring-full"
+original = [{ at = "ADVEVENT:76" }]
+
+[[key]]
+id = "map.find.sirens"
+args = { experience = "number" }
+original = [{ at = "ADVEVENT:132", printf = ["experience"] }]
+
+[[key]]
+id = "map.find.sirens-visited"
+original = [{ at = "ADVEVENT:133" }]
+
+[[key]]
+id = "map.find.sirens-none"
+original = [{ at = "ADVEVENT:134" }]
+
+[[key]]
+id = "map.find.stables-none"
+original = [{ at = "ADVEVENT:136" }]
+
+[[key]]
+id = "map.find.stables"
+original = [{ at = "ADVEVENT:137" }]
+
+[[key]]
+id = "map.find.stables-upgrade"
+original = [{ at = "ADVEVENT:138" }]
+
+[[key]]
+id = "map.find.stables-both"
+original = [{ at = "ADVEVENT:139" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]

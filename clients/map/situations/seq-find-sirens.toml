@@ -1,0 +1,19 @@
+# A find told (E24 M5 T9c3; clients/map/sequences.toml `find-sirens`; E24 design §5.45):
+# the Sirens' losses (ADVEVENT 132 with the experience, no picture), from a boat.
+# As `seq-find-mermaids` with the Sirens (their entrance (7, 4), the tiles beside it the
+# object's); the Ranger's army written: 10 Pikemen keep 7 (3 of 10 hit points lost), 3 Griffins
+# keep 2 (one of 25), a lone Royal Griffin kept: 55 experience, no level.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [3, 0], to = [14, 5] }]
+heroes = [
+    { at = [7, 6], class = 2, walk = [[7, 5]], points = 1500, army = [[0, 10], [4, 3], [5, 1]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [7, 5], kind = 1 }]
+objects = [{ def = "AVXsirn0.def", at = [8, 4] }]
+select = { town = [16, 12] }
+reselect = [7, 5]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
