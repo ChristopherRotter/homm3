@@ -233,7 +233,7 @@ fn a_stack_is_upgraded_whole_for_the_cost_difference_times_its_count() {
     assert!(listed(&rules, &game).is_empty());
 }
 
-// covers: TWN-UPG-001, TWN-QUIRK-26
+// covers: TWN-UPG-001
 #[test]
 fn each_refusal_changes_nothing_in_its_order() {
     let rules = rules();

@@ -57,7 +57,7 @@ fn a_level_without_an_upgrade_and_a_faction_without_upgraded_dwellings_upgrade_n
 
 #[test]
 fn the_price_is_the_cost_difference_times_the_count_in_64_bits() {
-    // covers: TWN-UPG-001, TWN-QUIRK-26
+    // covers: TWN-UPG-001
     let core = upgrade_core();
     let price = |from: u16, to: u16, count: u32| -> Vec<(ResourceId, u32)> {
         upgrade_price(&core, (creature(from), creature(to)), count).collect()
