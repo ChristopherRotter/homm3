@@ -17,17 +17,19 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the mouse-over's, `MCL-STUB-23` narrowed) **done** 2026-12-03 (design §5.46); **T10c** (a seat's
   turn after its hero's cast paired again: the dead Beholders, the stuck cursor and the hover's 4
   were one fault; a corpse never stood up by the mouse) **done** 2026-12-03 (design §5.47,
-  `cross-lane` in the client lane's `h3-view`). **Next:** T10a (play's sounds: the lent menu music
-  under the first cover, MCL-Q90's fix, the music's fade under the day's sound; kept whole by the
-  user, 2026-12-03); then a short third hand test (a hero's cast in a hosted battle among its
-  checks), M5 archived and the README's E24 row (a `shared/` PR).
+  `cross-lane` in the client lane's `h3-view`); **T10a** (a cover's fade held through a regained
+  focus: the menu's music under the first cover came back at a focus blip; MCL-Q90's fix; the
+  single game's music fall is the computers' turns', `MCL-STUB-5`) **done** 2026-12-03 (design
+  §5.48). **Next:** a short third hand test (a kit: the first cover silent, a selection's day
+  sound, a hero's cast in a hosted battle, the battle's cursor), then M5 archived and the README's
+  E24 row (a `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T10c #1374 (`map-client/e24-m5-t10c`, `cross-lane`). The review branches
+- **Open pull requests** (2026-12-03): T10a #1376 (`map-client/e24-m5-t10a`; T10c's #1374 merged). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -53,14 +55,15 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-03, E24 M5 T10c** (the user's cut: T10c, then T10a, two pull requests; the fix
-  `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
+- **2026-12-03, E24 M5 T10c and T10a** (the user's cut: T10c, then T10a, two pull requests; T10c's
+  fix `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
   won. The PC's originals, MP3s, shell videos and the second kit's files staged first; the setup's
-  baseline stopped after fmt, clippy and the doc tests (`master`'s CI green). The record replayed
-  headless and by a probe as the seat grows it: the timeline right, the served turns wrong after
-  Blue's Shield (`seen`'s casts); fixed in `h3-view`, tested in both crates, the probe on the
-  record clean. Checks: the three crates' tests with the originals, clippy, fmt, the scoped verify
-  (`check-lane --cross-lane`); #1374. **In progress:** T10a next, on its own branch from `master`.
+  baseline stopped after fmt, clippy and the doc tests (`master`'s CI green). T10c: the record
+  replayed headless and by a probe as the seat grows it: the timeline right, the served turns
+  wrong after Blue's Shield (`seen`'s casts); fixed in `h3-view`, tested in both crates. T10a: the
+  menu's music and the music's fall were not what the cut assumed (a focus blip, the computers'
+  turns: design §5.48); the cover's fade and MCL-Q90 fixed in the client's profile. Checks: the
+  crates' tests with the originals, clippy, fmt, the scoped verify; #1374, #1376.
 
 - **2026-12-03, E24 M5 T10b and T10d** (the user's choice of the second hand test's cut).
   The PC's originals, MP3s, shell videos, `m5b-notes.txt`, `m5b.txt` and `m5b-out/` staged first;

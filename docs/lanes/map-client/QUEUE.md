@@ -57,24 +57,10 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
   `clients/out/win/`). **The second hand test** 2026-12-03 (the log's "M5's second hand test":
   `m5b-notes.txt`, staged; MCL-Q89 (a) and MCL-Q91 confirmed, MCL-Q90 answered): its findings
   cut by the user into T10a to T10d; T10b (the battle's cursor) and T10d (the mouse-over's
-  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46). **Next:** T10a,
-  T10c, then a short third hand test, then M5 archived.
-
-### E24 M5 T10a — play's sounds (the second hand test's)
-
-- **Scope:** (1) Begin's hot seat: the shell's lent music (`MAINMENU.MP3`) plays on under the
-  first cover until its OK (the user, part 1): stopped where the original stops it (read: the
-  load, or the cover's fade, `Cue::Fade`). (2) MCL-Q90 answered (the user: a sound slip, fixed as
-  the drawing slips are): the date's window sounds its `newday.wav`/`newweek` only where a turn's
-  start or a cover builds it, not where a selection or a key's step builds it again; the
-  original's in the original's profile (`--bugs original`) for the comparisons. (3) The music
-  under the day's and the week's sound: the original fades it in a single scenario and in the hot
-  seat (the user's part 4c), against design §5.42's reading (only the cover's fade): read again
-  (`status_window_date`, the day's sample's play, Miles' sample-and-music calls) and built as the
-  original does.
-- **Acceptance:** each by a test of play's cues (`--cues`); the sequences `drawn` unchanged (or
-  re-recorded where the reading changes them); the short third hand test hears them.
-- **Depends on:** nothing. **Status:** cut by the user 2026-12-03.
+  marks) **done** 2026-12-03 (the log's "M5 T10b", "M5 T10d", design §5.46), T10c and T10a
+  **done** 2026-12-03 (the log's "M5 T10c", "M5 T10a", design §5.47, §5.48). **Next:** a short
+  third hand test (the first cover silent, a selection's day sound, a hero's cast in a hosted
+  battle, the battle's cursor), then M5 archived.
 
 ## Inbox
 

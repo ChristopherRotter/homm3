@@ -4863,3 +4863,25 @@ The record's probe again with the fix: the turn after the cast counts it, every 
 Not committed: the record (a whole game's, 120 KB, its header's protocol 98: a fixture would
 break at every protocol change); the in-process test stands for it. The client lane's inbox
 told. The third hand test looks at a cast in a seat's battle again.
+
+### M5 T10a — play's sounds of the second hand test (2026-12-03)
+
+On `map-client/e24-m5-t10a` (kept whole by the user; the session's second task after T10c,
+#1374). **Read** (design §5.48): `game_main`'s play stops no music; the adventure manager's start
+asks the terrain's track (0x4075BB) before the first cover (0x40769D), whose `music_fade_out`
+waits on the music thread's lock. Play cues the same order; the music's model, run on it in a
+probe (`MainMenu` playing, the terrain asked, the cover's fade as a lost focus), fades the menu's
+track out and holds the terrain's: the user's `MAINMENU` came from a focus regained during that
+fade-out (the kit's log: a loss and a regain open every view the shell starts), which the model
+answers as `music_resume` does. The day's sound lowers nothing; the original's fall of the music
+in a single game is its computers' turns' music (inferred), which `MCL-STUB-5` makes an instant.
+**Built:** `audio::music_follows_focus` (a regain under a cover leaves the music faded in the
+client's profile; the original's resumes it), `Player`'s profile (`Player::over(host, bugs)`);
+`Loop::choose`'s forced build of the date's window already shown sounds `newday.wav` in the
+original's profile only (MCL-Q90 (b)); `MCL-STUB-5`'s note names the computers' music. **Tests:**
+`a_cover_s_fade_holds_through_a_regained_focus_in_the_client_s_profile`; the client's profile in
+`the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again` (the step at 700
+of play's start: silent, the original's one `newday.wav`, the same window). Recorded comparisons
+run in the original's profile: nothing moves. The client lane's inbox told of the focus's blip at
+play's start in the shell. The third hand test hears the first cover silent (with or without a
+switch of windows) and a selection in the day's first three seconds silent.
