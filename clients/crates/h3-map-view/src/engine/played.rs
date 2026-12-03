@@ -1248,15 +1248,14 @@ fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Opt
         .find(|h| h.id == hero)
         .and_then(|h| h.own.as_ref());
     let bonuses = own.map(|o| &o.bonuses);
-    let mut army = [None; 7];
-    for stack in own.map_or(&[][..], |o| &o.army) {
-        if let Some(slot) = army.get_mut(usize::from(stack.slot)) {
-            *slot = Some(Stack {
-                creature: creatures.number(stack.creature),
-                count: i32::try_from(stack.count).unwrap_or(i32::MAX),
-            });
-        }
-    }
+    let stacks = own.map_or(&[][..], |o| &o.army);
+    let army = core::array::from_fn(|slot| {
+        let stack = stacks.iter().find(|s| usize::from(s.slot) == slot)?;
+        Some(Stack {
+            creature: creatures.number(stack.creature),
+            count: i32::try_from(stack.count).unwrap_or(i32::MAX),
+        })
+    });
     let held = Held {
         mana: details.map_or(0, |d| d.mana),
         morale: bonuses.map_or(0, |b| b.morale),

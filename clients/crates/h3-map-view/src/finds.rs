@@ -1028,19 +1028,18 @@ impl Find {
                     let Some(stack) = stack.filter(|s| s.count > 1) else {
                         continue;
                     };
+                    // More than one keeps fewer (trunc(0.7 × count) < count).
                     let kept = sirens_keep(stack.count);
                     let lost = stack.count.saturating_sub(kept);
-                    if lost > 0 {
-                        let hit_points = health
-                            .get(usize::from(stack.creature))
-                            .copied()
-                            .unwrap_or(0);
-                        experience = experience.saturating_add(lost.saturating_mul(hit_points));
-                        *now = Some(Stack {
-                            creature: stack.creature,
-                            count: kept,
-                        });
-                    }
+                    let hit_points = health
+                        .get(usize::from(stack.creature))
+                        .copied()
+                        .unwrap_or(0);
+                    experience = experience.saturating_add(lost.saturating_mul(hit_points));
+                    *now = Some(Stack {
+                        creature: stack.creature,
+                        count: kept,
+                    });
                 }
                 Self::Sirens {
                     visited: false,

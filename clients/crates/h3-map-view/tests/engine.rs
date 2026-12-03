@@ -3254,10 +3254,12 @@ fn what_a_record_s_visits_tell() {
         held: true,
     });
     let drowned = [stack(0, 7), None, stack(10, 3), None, None, None, None];
+    // A slot the hero did not hold as its walk began changes nothing.
     let lost = vec![
         sirens_mark.clone(),
         loss(0, 0, 3),
         loss(2, 10, 1),
+        loss(5, 0, 1),
         changed(HeroChange::GainExperience { amount: 130 }),
     ];
     assert_eq!(
