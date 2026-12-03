@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc cae7e8a5980847927509feec928e8cdf4edc5237d06f8eaa2555ccb3f51b5f2d # shrinks to c = Choices { size: Small, two_levels: false, humans: [false, false, false, false, false, false, false, false], towns: [None, Some(0), Some(8), None, Some(3), None, None, Some(1)], players: None, teams: None, computers: None, computer_teams: None, water: None, monsters: None, format: AB }, draws = 171727742, seed = 0, fixed = false
+cc a2c1625d8aa5b82fb062bf7816fa36c13aa7e1323a6031d79a88c5ea58bc14a0 # shrinks to c = Choices { size: Small, two_levels: false, humans: [false, false, true, false, false, false, false, false], towns: [None, Some(0), Some(8), None, Some(3), None, None, Some(1)], players: None, teams: None, computers: None, computer_teams: None, water: None, monsters: None, format: RoE }, draws = 0, seed = 0, fixed = false
