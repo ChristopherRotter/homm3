@@ -3328,4 +3328,6 @@ the neutral main town is **RMG-QUIRK-23**, no flag (the original's map in every 
 lane's inbox holds the question whether `GameSetup::validate` accepts a main town of another owner
 as the original does (the hero generated on its entrance as the town's visitor, the town keeping its
 owner, the colour starting without a town). Until then a game on such a generated map is refused
-(1 of the 21).
+(1 of the 21). **Answered** (the user, 2026-12-03, T7d1): as the original; TWN-SET-001 accepts a
+neutral main town (another player's still refused), and all 25 corpus games are set up (96 main
+towns, one neutral).
