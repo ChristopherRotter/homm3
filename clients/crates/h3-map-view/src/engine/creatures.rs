@@ -227,7 +227,8 @@ impl Creatures {
 
     /// `event` as a visit keeps it (`engine::Visit`'s events): the creatures its readings name
     /// (`super::visits`: a hero's stack changed, an army dialog's stack, creatures joined, refused
-    /// for want of room, none to recruit) numbered; every other event as the record's.
+    /// for want of room, none to recruit; since E24 M5 T9c3 the Sirens' losses and the Stables'
+    /// upgrade) numbered; every other event as the record's.
     #[must_use]
     pub(super) fn event(&self, event: &GameEvent) -> GameEvent {
         let mut event = event.clone();
@@ -244,6 +245,16 @@ impl Creatures {
                     | AdventureEvent::JoinRefused { creature, .. }
                     | AdventureEvent::NoneToRecruit { creature, .. },
             } => *creature = self.number(*creature),
+            // E24 M5 T9c3: the Sirens' losses and the Stables' upgrade (the status window's).
+            GameEvent::Adventure {
+                event: AdventureEvent::SirensLoss { creature, .. },
+            } => *creature = self.number(*creature),
+            GameEvent::Adventure {
+                event: AdventureEvent::CreaturesUpgraded { from, to, .. },
+            } => {
+                *from = self.number(*from);
+                *to = self.number(*to);
+            }
             _ => {}
         }
         event

@@ -996,6 +996,8 @@ pub enum ManageReject {
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).
     InTown {},
+    /// The hero to dismiss is the one the scenario's loss condition names (GAM-LOS-002; v98).
+    Critical {},
     /// The hero to dismiss is the actor's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero {},
 }

@@ -1063,11 +1063,11 @@
 //!   end's no-human case is `towns-handover-s1`'s (the host's hand-over of the last human) and the
 //!   shipped maps' below (the last human's defeat).
 //!
-//! **Goals** (E10 T10b1a, T10b1b; increment 2's design note `E10-design.md` §26 to §31, §35), on the goal
-//! maps `fixtures/maps/e10-goal-*-36.h3m` and `e10-loss-time-36.h3m` (one map written by
+//! **Goals** (E10 T10b1a, T10b1b, T10b2; increment 2's design note `E10-design.md` §26 to §31,
+//! §35), on the goal maps `fixtures/maps/e10-goal-*-36.h3m` and `e10-loss-*-36.h3m` (one map written by
 //! `h3_map::writer` with a scenario condition each; `fixtures/maps/README.md`): Red human with a
 //! Castle and Orrin, Blue the computer's with a Rampart and Adela. Each replay ends by its
-//! condition (`GameOver` the last event, the winner Red's team for a goal, none for the time):
+//! condition (`GameOver` the last event, the winner Red's team for a goal, none for a loss):
 //!
 //! - `goal-artifact-s1`: Orrin carries the Centaur's Axe; Red's first End Turn meets the goal
 //!   (GAM-VIC-004, the turn's end's test).
@@ -1087,6 +1087,14 @@
 //!   a dwelling's flag), `goal-mines-s1` a neutral Sawmill beside Red's own (GAM-VIC-013, a
 //!   mine's flag), `goal-pickup-s1` picks up 500 gold, 20 500 the goal (GAM-VIC-006, the visit's
 //!   end).
+//! - Since E10 T10b2 the goals and losses of an event, on day 1: `goal-hero-s1` Orrin attacks
+//!   Adela (one Pikeman) on (8, 9), Red defends and Blue retreats: Adela defeated by Red
+//!   (GAM-VIC-009); `goal-capture-s1` Orrin enters Blue's undefended Rampart (moved to (10, 9))
+//!   (GAM-VIC-010); `goal-monster-s1` five Gnolls on (8, 9) offer to flee and Red lets them go
+//!   (GAM-VIC-011); `goal-transport-s1` Orrin carries the Centaur's Axe five steps north into
+//!   Red's Castle (GAM-VIC-014); `loss-town-s1` Red's End Turn, then Adela (below it) enters Red's
+//!   undefended Castle: `Lost` the town (GAM-LOS-001); `loss-hero-s1` Orrin attacks Adela on
+//!   (8, 9) and retreats: `Lost` the hero (GAM-LOS-002).
 //!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps
