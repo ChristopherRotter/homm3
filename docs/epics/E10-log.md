@@ -1099,3 +1099,10 @@ moments first: T10b2 whole.
 - **Residuals** (§39): a capture meeting both a human team's loss and a computer's goal (computers
   too) ends by the goal here, by the loss in the original (its check between them); a hero beaten
   by a heroless town garrison meets no goal 5.
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok): coverage (after three gaps closed: `Critical`'s text, the entry's moment
+  without a dead branch, a battle without an attacker's owner), determinism, `bench-check` of
+  every adventure workload, `original-data`. A first run's determinism did not start: a `cargo
+  xtask` run beside it relinked its binary (`TRAPS.md`). Apart: `cargo check --workspace
+  --all-targets`, `h3-cli`'s `adventure_replays` (155, the shipped maps' three too), `h3-protocol`'s
+  and `h3-server`'s replay tests.
