@@ -649,6 +649,37 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "CPU-ART-012"
+title    = "A computer hero's value as equipped"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_hero_equipped_value 0x433C60, for the hero and whether any of its owner's heroes wears the Angelic Alliance: per stack in slot order its AI value times its count (32 bits) times (1 + the value of its luck from 0, stored as a double) times (1 + the value of its morale from 0) (ai_luck_change, ai_morale_change: CPU-ART-003's change values, the slip as read), added to the sum and truncated at each stack; a stack's morale (army_stack_morale 0x44B100, no special ground, clamped) is 0 for a creature without morale (flag 0x20000), else the hero's own morale plus the army's base (CPU-ARM-001, the Alliance's factions with the flag), at least the creature's least morale (the Minotaurs' 1), 0 when positive and the hero wears the Spirit of Oppression (84), held to -3..3; its luck (army_stack_luck 0x44B3C0) the hero's own (0 with the Hourglass of the Evil Hour), at least the creature's least luck (the Halfling's 1), held to -3..3. The sum stored as a float times the attack and defense factor (hero_attack_defense_factor 0x4E5400: the root of (1 + 0.05 D)(1 + 0.05 A) as a float), truncated; plus the best values of its spells of the battle's AI kinds and of the map's (CPU-SPL-006 with the masks 0xF8000 and 0x100000, its caster record's); plus each worn artifact's value, worn and counted (CPU-ART-009). In 32 bits."
+numeric  = "float"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again whole at T3f with army_stack_morale 0x44B100, army_stack_luck 0x44B3C0 and stack_base_luck 0x44B2D0, never read before): 0x433C60 (the Alliance by player_hero_wears_artifact 0x433CCD, the stacks' loop 0x433C9D to 0x433D7F, the factor 0x433D87, the masks 0x433D9A and 0x433DAE, the 19 worn values 0x433DC7)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-ART-013"
+title    = "A computer hero's artifacts arranged after a gain"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_artifact_received 0x433B40 for a hero: first ai_hero_shed_artifacts 0x433BB0 (its value v as equipped, CPU-ART-012; with a full backpack, 64, nothing; per position 0 to 16 of the original's order, the book's 17 and SoD's fifth misc 18 never, the artifact taken off and left in the backpack when the value without it is above v, v then that, else put back; ends when the backpack fills); then each backpack artifact from the last place down offered to the hero (ai_artifact_offer 0x433E20 with no giver and a bar of 0): refused with a full backpack; per position walked that takes it once its own artifact is off (hero_can_replace_artifact) the gain is the value with it there less v; the largest gain above 0 wins, the first on ties, and the walk stops after the first empty position that takes it; the displaced artifact goes to the backpack's end; the offered one leaves the backpack. The port plays it on a copy of the hero's details and gives the human's artifact moves (Manage::Artifact, HER-ART-005) that leave each artifact where the original leaves it: a shed artifact to the backpack's end; a displaced one to the backpack's end, then the offered one from its place to the position. A war machine whose removal would raise the value stays (the original's backpack refuses it, and the machine is lost; never, its value is at least 0). Titan's Thunder tried on gives the original's hero a Spell Book its removal leaves (survey section 5.5 #85): not reproduced. Run after the Artifact Merchants' purchases (CPU-TWN-023); after the other gains not yet (AI-STUB-37)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again whole at T3f): ai_artifact_received 0x433B40, ai_hero_shed_artifacts 0x433BB0 (the count test 0x433BD7, the loop to 0x11 at 0x433C4B, hero_give_backpack_artifact with -1 at 0x433C2E), ai_artifact_offer 0x433E20 (the count test 0x433E37, hero_can_replace_artifact 0x433E69, the gain's comparison 0x433F29, the stop after an empty position 0x433F46, the displaced artifact's place 0x433F93 to 0x433FBC)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030 point 3: every change the human's command; the engine's artifact moves (HER-ART-005, h3_heroes::check_move)"
+  confidence = "high"
+
+[[rule]]
 id       = "CPU-STA-008"
 title    = "The artifacts' mean at the turn start"
 context  = "computer"
@@ -1048,7 +1079,7 @@ id       = "CPU-TWN-016"
 title    = "The computer's town visit"
 context  = "computer"
 status   = "implemented"
-summary  = "A computer hero visits a town (ai_town_visit 0x5253D0) at each of its turns (each pick) while it stands on the entrance of a town of its owner's, and when a walk's move enters one (its own or one it captured; an ally's with E10's teams), before the step's bookkeeping. Where a human works in the town screen it runs, in the original's order: the Grail carried (AI-STUB-32); in an own town the victory town's hold (AI-STUB-33), then with movement points left (the turn's overlay at the visit's start; nothing in the visit spends them) the recruits (the exchange with the upper bar, CPU-ARM-009, the formation, CPU-TWN-017) and the guild (CPU-TWN-018); in any town the spell book (CPU-TWN-019); in an own town with points left the upgrades and the building a hero visits once (AI-STUB-34), the Artifact Merchants and the artifact exchange (AI-STUB-35) and above Easy the war machines (CPU-TWN-020); in any town the Magic University (CPU-TWN-021); last the town's buildings visited by the garrison hero, then the visitor (town_visit_buildings 0x5BD8E0 at 0x525977 and 0x5259B1), as the human's opening of the town (TownCommand::Open, TWN-GLD-006, which also teaches both). Each purchase is the human's command; the visit is an errand of the frame (CPU-TRN-006). The engine gives a step's visit of the town's buildings when the step enters the town (TWN-ONC-001), before the visit's purchases; the original at the visit's end."
+summary  = "A computer hero visits a town (ai_town_visit 0x5253D0) at each of its turns (each pick) while it stands on the entrance of a town of its owner's, and when a walk's move enters one (its own or one it captured; an ally's with E10's teams), before the step's bookkeeping. Where a human works in the town screen it runs, in the original's order: the Grail carried (AI-STUB-32); in an own town the victory town's hold (AI-STUB-33), then with movement points left (the turn's overlay at the visit's start; nothing in the visit spends them) the recruits (the exchange with the upper bar, CPU-ARM-009, the formation, CPU-TWN-017) and the guild (CPU-TWN-018); in any town the spell book (CPU-TWN-019); in an own town with points left the upgrades and the building a hero visits once (AI-STUB-34), the Artifact Merchants (CPU-TWN-022), above Easy with a garrison hero the two heroes' artifact exchange both ways (not ported: the human's town screen moves no artifact between its two heroes, an asymmetry, AI-Q50, AI-STUB-36) and above Easy the war machines (CPU-TWN-020); in any town the Magic University (CPU-TWN-021); last the town's buildings visited by the garrison hero, then the visitor (town_visit_buildings 0x5BD8E0 at 0x525977 and 0x5259B1), as the human's opening of the town (TownCommand::Open, TWN-GLD-006, which also teaches both). Each purchase is the human's command; the visit is an errand of the frame (CPU-TRN-006). The engine gives a step's visit of the town's buildings when the step enters the town (TWN-ONC-001), before the visit's purchases; the original at the visit's end."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1119,6 +1150,37 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again at T3e): ai_university 0x524ED0 (the count +0x101 against 8 at 0x524EDE, the gold +0xB4 against 0x7D0 at 0x524EF0 and 0x524FA6, the class weight +0x18 at 0x524F2F, the skill +0xC9 at 0x524F37, ai_takes_new_secondary_skill 0x524F48, ai_secondary_skill_value 0x524F57 with its jl at 0x524F5E, hero_learn_secondary_skill at Basic 0x524F84, the 2 000 taken 0x524F94)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-022"
+title    = "The computer at a town's Artifact Merchants"
+context  = "computer"
+status   = "implemented"
+summary  = "At a visit of an own town with movement points left (ai_artifact_merchants_visit 0x5259E0), after the upgrades and the building a hero visits once: in a Tower or a Dungeon only (the original's towns 2 and 5; not the Conflux's merchants), with the Artifact Merchants (the original's 17) standing, their stock's purchases (CPU-TWN-023); else, when the town can buy them (not marked, buildable now) and the treasury covers their cost in every resource, they are bought (paid with trades first, as town_buy's computer hook) when the stock's worth reaches their cost's weighed worth: the sum of each stock entry's net (its value to the player, CPU-ART-011, less its price at its resource's weight, truncated), at least 0, whose price the resources left after the building pay, against each resource's cost at its weight added to the sum, truncated at each; then the purchases. The prices are the human's (CPU-TWN-023)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again whole at T3f): ai_artifact_merchants_visit 0x5259E0 (the factions 0x5259F1, the Marketplaces' count to 10 at 0x525A13 to 0x525A68, building 17 at 0x525A6E, town_can_buy 0x525A96, the resources left 0x525AC9, the stock's sum 0x525AE7 to 0x525B67, the cost's weighed worth 0x525B93, town_buy 0x525BC1, the purchases 0x525BD9)"
+  confidence = "high"
+
+[[rule]]
+id       = "CPU-TWN-023"
+title    = "The computer's purchases from the Artifact Merchants' stock"
+context  = "computer"
+status   = "implemented"
+summary  = "ai_buy_stock_artifacts 0x524400 with the merchants' stock and the owner's Marketplaces (at most 10): with a full backpack (64), nothing and no arrangement; else of the stock's entries whose price the treasury holds, the one of greatest net above 0 (its value to the player, CPU-ART-011, less its price at its resource's weight, truncated), the first on ties, is bought, its entry emptied, and again until none is left (then the hero's artifacts arranged, CPU-ART-013) or the backpack is full (no arrangement). A price is the artifact's in gold, then, for each other resource in order whose price the player holds, that one when its weighed cost is not above the cheapest so far (the later on ties). The original's price is its own (ai_artifact_market_price 0x524550: the same or one unit less than the human's, survey section 5.3 row 7, the town lane's to decide): until that lane builds it the policy plans and buys as a human, at the human's prices (MarketParams::artifact_price, ADV-MKT-002, at the trader's count, TWN-MKT-001), in the market window of the town (TownCommand::Market, MarketAnswer::Buy, then Leave). A bought part that completes a combination is not assembled (AI-STUB-37)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey section 3.3; E31 T1a3c, read again whole at T3f): ai_buy_stock_artifacts 0x524400 (the count test 0x524413, the net 0x524436 to 0x5244A2, the first best 0x5244A4, the payment 0x5244F9, hero_give_artifact 0x524511, the count again 0x524521, ai_artifact_received 0x52453B), ai_artifact_market_price 0x524550"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADR-0030's consequences: the policy plans as a human until the owning lane builds the rule (survey section 5.3 row 7)"
   confidence = "high"
 
 [[rule]]

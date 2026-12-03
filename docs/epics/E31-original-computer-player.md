@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3d done, T3e next); started after E25's increment
+increment 3 refined 2026-12-01 (AI-Q46: seven tasks; T3a to T3f done, T3g next); started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -166,6 +166,15 @@ the victory town's hold and the victory values (E10 increment 2).
   buildings E09, the artifacts T3f); §5.5 #84 (state: the University's ninth skill paid for, not
   reproduced; AI-Q49); `turn_bound` counts the visits; `POLICY_VERSION` 6, memory encoding v11.
   Record: `E31-log.md` T3e.
+- **T3f** (2026-12-03, whole, the user's choice over a proposed split, AI-Q50): the stacks' morale
+  and luck read whole (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0); a hero's value
+  as equipped (`computer/equip.rs`, CPU-ART-012) and the arrangement after a gain, the shed and
+  the offer as the human's artifact moves (CPU-ART-013); the visit's Artifact Merchants, their
+  building and their purchases at the human's prices (`computer/visit.rs`, CPU-TWN-022, -023;
+  AI-STUB-35 lifted); the visit's two-hero exchange an asymmetry, the town lane's (survey §5.3's
+  eleventh rule, AI-STUB-36; ported with `ai_meeting` in increment 4); the other gains'
+  arrangement and a part's combination AI-STUB-37; §5.5 #85 (Titan's Thunder's book on trial, an
+  exploit-fix); `POLICY_VERSION` 7, memory encoding v12. Record: `E31-log.md` T3f.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

@@ -14,16 +14,22 @@
 //!    (`ai_town_guild_buy` 0x42BEB0, CPU-TWN-018);
 //! 3. the spell book (0x5254C2 to 0x525531, CPU-TWN-019);
 //! 4. in an own town with points left: the upgrades and the building a hero visits once
-//!    (`AI-STUB-34`, E09 increment 7), the Artifact Merchants and the artifact exchange (T3f,
-//!    `AI-STUB-35`) and, above Easy, the war machines (`ai_buy_war_machine` 0x525CA0, CPU-TWN-020);
+//!    (`AI-STUB-34`, E09 increment 7), the Artifact Merchants (`ai_artifact_merchants_visit`
+//!    0x5259E0, CPU-TWN-022, since T3f: their building, their purchases, CPU-TWN-023, and the
+//!    hero's artifacts arranged after them, `super::equip`, CPU-ART-013), above Easy with a garrison
+//!    hero the two heroes' artifact exchange (`AI-STUB-36`: the human's town screen trades no
+//!    artifact between them, AI-Q50) and, above Easy, the war machines (`ai_buy_war_machine`
+//!    0x525CA0, CPU-TWN-020);
 //! 5. the Magic University (`ai_university` 0x524ED0, CPU-TWN-021);
 //! 6. the town's buildings visited by the garrison hero, then the visitor (`town_visit_buildings`
 //!    0x5BD8E0 at 0x525977 and 0x5259B1): the human's opening of the town (`TownCommand::Open`).
 //!
 //! Every purchase is the human's command: the recruits the town's hire dialog (`super::armies::run`),
-//! the buildings `TownCommand::Build` (the guild's and a missing Blacksmith's paid with trades
-//! first, `super::trades::Payment`), the book `BuySpellBook`, the machines `BuyWarMachine`, the
-//! skills the University's decision. The engine gives a step's visit of the town's buildings at the
+//! the buildings `TownCommand::Build` (the guild's, a missing Blacksmith's and the Artifact
+//! Merchants' paid with trades first, `super::trades::Payment`), the book `BuySpellBook`, the
+//! machines `BuyWarMachine`, the skills the University's decision, the artifacts the market
+//! window's purchases at the human's prices (survey §5.3 row 7: the computer's are one unit less
+//! at most, the town lane's to build), the arrangement the hero's artifact moves. The engine gives a step's visit of the town's buildings at the
 //! step that enters it (TWN-ONC-001, the town lane's), before the computer's purchases; the
 //! original at the visit's end.
 
@@ -33,9 +39,10 @@ mod tests;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{MAX_HERO_SKILLS, SkillId, SpellId};
+use h3_content::{ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
+use h3_kernel::arith::SignedX87;
 use h3_towns::{BuildingId, Town};
 
 use super::armies::arrange::Formation;
@@ -45,6 +52,7 @@ use super::armies::{Offer, Plan, creature_costs, short};
 use super::artifacts::{self, Valued};
 use super::build::{self, buildable_now, cost_of};
 use super::defence;
+use super::equip;
 use super::errand::{Ctx, Step};
 use super::fight::Fighter;
 use super::memory::Reader;
@@ -53,7 +61,7 @@ use super::spells;
 use super::towns::{self, Asked, wears_alliance};
 use super::trades::{Payment, read_ints, treasury, write_ints};
 use super::turn::{owner, primary_sum_of, towns_of};
-use crate::{Actor, legal_commands};
+use crate::{Actor, GameState, legal_commands};
 
 /// The levels of a Mage Guild the computer buys (0x42BEC5: up to the fifth).
 const GUILD_LEVELS: u8 = 5;
@@ -75,6 +83,13 @@ const DWELLINGS: core::ops::RangeInclusive<u8> = 30..=36;
 /// Blacksmith (16) and the Stronghold's Ballista Yard (22) (0x52590C, 0x52591F).
 const SMITHS: [u8; 2] = [16, 22];
 
+/// The towns whose Artifact Merchants the computer visits, the Tower and the Dungeon by the
+/// original's ids (0x5259F1: 2 and 5; not the Conflux's).
+const MERCHANT_TOWNS: [u16; 2] = [2, 5];
+
+/// The Artifact Merchants' original id (0x525A6E, 0x525A92: 17).
+const MERCHANTS: u8 = 17;
+
 /// The gold a University's skill costs the computer, and its loop's test (0x524EF0, 0x524F94).
 const UNIVERSITY_GOLD: i32 = 2000;
 
@@ -93,13 +108,21 @@ pub(super) struct Visit {
 }
 
 /// A building the visit buys through `town_buy` 0x5BF3C0's path (paid with trades first): its
-/// building, its cost by resource and, for a war machine's building, the smith's place in
-/// [`SMITHS`].
+/// building, its cost by resource and what follows its build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Purchase {
     building: BuildingId,
     cost: Vec<i32>,
-    smith: Option<u8>,
+    after: After,
+}
+
+/// What follows a [`Purchase`]: the book (the guild's), a war machine (a smith's building, its
+/// place in [`SMITHS`]) or the stock's purchases (the Artifact Merchants').
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum After {
+    Book,
+    Smith(u8),
+    Stock,
 }
 
 /// Where a [`Visit`] stands.
@@ -127,6 +150,12 @@ enum Stage {
     Buy(Purchase),
     /// The spell book.
     Book,
+    /// The Artifact Merchants' visit (CPU-TWN-022).
+    Merchants,
+    /// Their stock's purchases (CPU-TWN-023).
+    Stock,
+    /// The hero's artifacts arranged after them (CPU-ART-013).
+    Received,
     /// The war machine of the smith at this place of [`SMITHS`].
     Smith(u8),
     /// A smith's building built: its machine next.
@@ -230,21 +259,28 @@ impl Visit {
                     && !build::marked(state, ctx.kept, town)
                     && offered(ctx, town, purchase.building);
                 queue.extend(built.then_some(Step::Build(town, purchase.building)));
-                match purchase.smith {
-                    None => Stage::Book,
-                    Some(at) if built => Stage::Machine(at, purchase.building),
-                    Some(at) => Stage::Smith(at.wrapping_add(1)),
+                match purchase.after {
+                    After::Book => Stage::Book,
+                    After::Smith(at) if built => Stage::Machine(at, purchase.building),
+                    After::Smith(at) => Stage::Smith(at.wrapping_add(1)),
+                    After::Stock => Stage::Stock,
                 }
             }
             Stage::Book => {
                 queue.extend(book(ctx, (self.hero, town), record).then_some(Step::Book(town)));
                 // stub: AI-STUB-34
-                // stub: AI-STUB-35
-                if errands && state.adventure().difficulty() > 0 {
-                    Stage::Smith(0)
+                if errands {
+                    Stage::Merchants
                 } else {
                     Stage::University
                 }
+            }
+            Stage::Merchants => self.merchants(ctx, record),
+            Stage::Stock => self.stock(ctx, record, queue),
+            Stage::Received => {
+                let player = (ctx.player, &*ctx.record);
+                queue.extend(equip::received(state, ctx.rules, player, self.hero));
+                machines(state)
             }
             Stage::Smith(at) => self.smith(ctx, record, at, queue),
             Stage::Machine(at, building) => {
@@ -327,6 +363,96 @@ impl Visit {
         )
     }
 
+    /// The Artifact Merchants at the visit (`ai_artifact_merchants_visit` 0x5259E0; CPU-TWN-022): in
+    /// a Tower or a Dungeon only (the original's towns 2 and 5); with the merchants (the original's
+    /// 17) standing, their stock's purchases; else, when the town can buy them ([`can_buy`]) and the
+    /// treasury covers their cost, they are bought (paid with trades first, as `town_buy`'s) when
+    /// the stock's worth ([`worth`]: each entry's net, at least 0, that the resources left after the
+    /// building pay) is at least the cost's weighed worth (each resource's cost at its weight added
+    /// to the sum, truncated at each), then their purchases. Neither: the war machines.
+    // rule: CPU-TWN-022
+    fn merchants(&self, ctx: &mut Ctx<'_>, record: &Town) -> Stage {
+        let (state, rules, town) = (ctx.state, ctx.rules, self.town);
+        let faction = record.faction();
+        let Some(building) = merchants_of(rules, record) else {
+            return machines(state);
+        };
+        if record.built().contains(building) {
+            return Stage::Stock;
+        }
+        let cost = rules
+            .towns()
+            .town(faction)
+            .and_then(|r| r.building(building))
+            .map_or(Vec::new(), |b| {
+                cost_of((rules.core(), rules.towns()), faction, b)
+            });
+        let stock = treasury(state, ctx.player);
+        let left: Vec<i32> = (0..stock.len().max(cost.len()))
+            .map(|r| {
+                let at = |list: &[i32]| list.get(r).copied().unwrap_or(0);
+                at(&stock).wrapping_sub(at(&cost))
+            })
+            .collect();
+        if !can_buy(ctx, (town, record), building) || left.iter().any(|&l| l < 0) {
+            return machines(state);
+        }
+        let weights = ctx.record.weights(rules);
+        let weighed = cost.iter().zip(&weights).fold(0_i32, |sum, (&c, &weight)| {
+            SignedX87::int(c.into())
+                .times(weight)
+                .plus(SignedX87::int(sum.into()))
+                .ftol()
+        });
+        if worth(ctx, &left) < weighed {
+            return machines(state);
+        }
+        paid(
+            ctx,
+            Purchase {
+                building,
+                cost,
+                after: After::Stock,
+            },
+        )
+    }
+
+    /// The stock's next purchase (`ai_buy_stock_artifacts` 0x524400 with the merchants' stock and
+    /// the trader's count; CPU-TWN-023): with the backpack full, none and no arrangement (the
+    /// window left when open); else of the stock's entries ([`chosen`]) the one of greatest net
+    /// above 0, the first on ties, bought in the market window of the town (opened first) paying
+    /// in its resource; none: the window left when open, then the hero's artifacts arranged. The
+    /// game emptied its entry. Without the merchants standing (their build refused by the engine
+    /// after the original's tests passed) nothing is bought: the original's purchases do not test
+    /// the building. A part that completes a combination is not assembled (`AI-STUB-37`).
+    // rule: CPU-TWN-023
+    fn stock(&self, ctx: &Ctx<'_>, record: &Town, queue: &mut Vec<Step>) -> Stage {
+        let state = ctx.state;
+        let most = ctx
+            .rules
+            .core()
+            .hero_params()
+            .map_or(0, |p| usize::from(p.backpack));
+        let full = state
+            .hero(self.hero)
+            .is_some_and(|d| d.backpack.len() >= most);
+        let open = state.market(ctx.player).is_some();
+        let standing = merchants_of(ctx.rules, record).is_some_and(|b| record.built().contains(b));
+        let next = if full || !standing { None } else { chosen(ctx) };
+        // stub: AI-STUB-37
+        if let Some((entry, pay)) = next {
+            queue.extend((!open).then_some(Step::Market(self.town)));
+            queue.push(Step::Purchase(entry, pay));
+            return Stage::Stock;
+        }
+        queue.extend(open.then_some(Step::Leave));
+        if full {
+            machines(state)
+        } else {
+            Stage::Received
+        }
+    }
+
     /// A smith's war machine (`ai_buy_war_machine` 0x525CA0; CPU-TWN-020): the building of the
     /// original's id at `at` of [`SMITHS`] that sells a machine; nothing when the hero carries the
     /// machine, values it at 0 (`artifacts::hero_value` as a candidate, counted) or the treasury
@@ -383,7 +509,7 @@ impl Visit {
             Purchase {
                 building,
                 cost,
-                smith: Some(at),
+                after: After::Smith(at),
             },
         )
     }
@@ -391,8 +517,9 @@ impl Visit {
     /// The visit as the encoding writes it: the hero and the town (u16 each), the points flag
     /// (u8), then the stage (u8, the variants' order from 0) and its fields: an exchange
     /// (`Exchange::encode`), a formation (`Formation::encode`), a run (`Run::encode`), a purchase
-    /// (its building u8, its cost: its length u32 and each i32, its smith u8 0xFF for none) with
-    /// its payment (`Payment::encode`), a smith's place (u8) and a building (u8).
+    /// (its building u8, its cost: its length u32 and each i32, what follows it u8: a smith's place,
+    /// 0xFF the book, 0xFE the stock) with its payment (`Payment::encode`), a smith's place (u8) and
+    /// a building (u8).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         out.extend_from_slice(&self.town.raw().to_le_bytes());
@@ -400,7 +527,11 @@ impl Visit {
         let purchase = |out: &mut Vec<u8>, p: &Purchase| {
             out.push(p.building.raw());
             write_ints(out, &p.cost);
-            out.push(p.smith.unwrap_or(u8::MAX));
+            out.push(match p.after {
+                After::Book => u8::MAX,
+                After::Stock => u8::MAX - 1,
+                After::Smith(at) => at,
+            });
         };
         match &self.stage {
             Stage::Start => out.push(0),
@@ -433,12 +564,15 @@ impl Visit {
                 purchase(out, p);
             }
             Stage::Book => out.push(10),
-            Stage::Smith(at) => out.extend_from_slice(&[11, *at]),
-            Stage::Machine(at, building) => out.extend_from_slice(&[12, *at, building.raw()]),
-            Stage::University => out.push(13),
-            Stage::Learning => out.push(14),
-            Stage::Open => out.push(15),
-            Stage::Over => out.push(16),
+            Stage::Merchants => out.push(11),
+            Stage::Stock => out.push(12),
+            Stage::Received => out.push(13),
+            Stage::Smith(at) => out.extend_from_slice(&[14, *at]),
+            Stage::Machine(at, building) => out.extend_from_slice(&[15, *at, building.raw()]),
+            Stage::University => out.push(16),
+            Stage::Learning => out.push(17),
+            Stage::Open => out.push(18),
+            Stage::Over => out.push(19),
         }
     }
 
@@ -455,11 +589,16 @@ impl Visit {
         let purchase = |reader: &mut Reader<'_>| {
             let building = building(reader)?;
             let cost = read_ints(reader)?;
-            let [smith] = reader.take()?;
+            let [after] = reader.take()?;
+            let after = match after {
+                u8::MAX => After::Book,
+                0xFE => After::Stock,
+                at => After::Smith(at),
+            };
             Some(Purchase {
                 building,
                 cost,
-                smith: (smith != u8::MAX).then_some(smith),
+                after,
             })
         };
         let stage = match reader.take()? {
@@ -477,15 +616,18 @@ impl Visit {
             }
             [9] => Stage::Buy(purchase(reader)?),
             [10] => Stage::Book,
-            [11] => Stage::Smith(reader.take::<1>()?[0]),
-            [12] => {
+            [11] => Stage::Merchants,
+            [12] => Stage::Stock,
+            [13] => Stage::Received,
+            [14] => Stage::Smith(reader.take::<1>()?[0]),
+            [15] => {
                 let [at] = reader.take()?;
                 Stage::Machine(at, building(reader)?)
             }
-            [13] => Stage::University,
-            [14] => Stage::Learning,
-            [15] => Stage::Open,
-            [16] => Stage::Over,
+            [16] => Stage::University,
+            [17] => Stage::Learning,
+            [18] => Stage::Open,
+            [19] => Stage::Over,
             _ => return None,
         };
         Some(Self {
@@ -495,6 +637,134 @@ impl Visit {
             stage,
         })
     }
+}
+
+/// The Artifact Merchants' building of `record`'s faction (the original's 17) in a Tower or a
+/// Dungeon (the original's towns 2 and 5), none in another town.
+fn merchants_of(rules: &crate::GameRuleset, record: &Town) -> Option<BuildingId> {
+    let faction = record.faction();
+    rules
+        .towns()
+        .town(faction)
+        .and_then(|r| r.building_by_original_id(MERCHANTS))
+        .filter(|_| MERCHANT_TOWNS.contains(&faction.raw()))
+}
+
+/// The stage after the Artifact Merchants: above Easy the war machines, else the University. The
+/// two heroes' artifact exchange between them (`ai_heroes_artifact_exchange` 0x433FE0 both ways,
+/// above Easy with a garrison hero) is an asymmetry not ported (AI-Q50).
+fn machines(state: &GameState) -> Stage {
+    // stub: AI-STUB-36
+    if state.adventure().difficulty() > 0 {
+        Stage::Smith(0)
+    } else {
+        Stage::University
+    }
+}
+
+/// The price the computer pays for `artifact` at a market of `count` Marketplaces, as a human
+/// (`ai_artifact_market_price` 0x524550's choice on the human's prices, `MarketParams::
+/// artifact_price`, ADV-MKT-002; survey §5.3 row 7: the computer's own is one unit less at most,
+/// the town lane's to build; CPU-TWN-023): in gold (the market's cost resource) its price; then,
+/// for each other resource in order whose price the treasury `stock` holds, that one when its
+/// weighed worth is not above the cheapest so far (the later on ties). None without a price in
+/// gold (no market parameters, no cost).
+fn price(
+    ctx: &Ctx<'_>,
+    (artifact, count): (ArtifactTypeId, u8),
+    (stock, weights): (&[i32], &[SignedX87]),
+) -> Option<(i32, ResourceId)> {
+    let rules = ctx.rules;
+    rules.adventure().params().market().and_then(|market| {
+        let gold = market.cost();
+        let cost = rules
+            .core()
+            .artifact(artifact)
+            .and_then(|a| a.cost.iter().find(|&&(r, _)| r == gold))
+            .map_or(0, |&(_, c)| c);
+        let in_ = |resource: ResourceId| {
+            market
+                .artifact_price(count, cost, resource)
+                .map(|p| i32::try_from(p).unwrap_or(i32::MAX))
+        };
+        let weight = |resource: ResourceId| {
+            weights
+                .get(resource.index())
+                .copied()
+                .unwrap_or(SignedX87::ZERO)
+        };
+        let worth =
+            |amount: i32, resource| SignedX87::int(amount.into()).times(weight(resource)).ftol();
+        let p = in_(gold)?;
+        let start = (worth(p, gold), p, gold);
+        let resources = rules.core().resources().len();
+        let (_, price, resource) = (0..=u16::MAX)
+            .take(resources)
+            .map(ResourceId::from_raw)
+            .filter(|&r| r != gold)
+            .fold(start, |best, resource| {
+                let held = stock.get(resource.index()).copied().unwrap_or(0);
+                match in_(resource).filter(|&amount| amount <= held) {
+                    Some(amount) if worth(amount, resource) <= best.0 => {
+                        (worth(amount, resource), amount, resource)
+                    }
+                    _ => best,
+                }
+            });
+        Some((price, resource))
+    })
+}
+
+/// Each entry of the Artifact Merchants' stock with its price and its net to the player
+/// (CPU-TWN-022, -023): the price as a human pays it ([`price`]) at the trader's count; the
+/// net its value to the player (`ai_artifact_value_to_player` 0x433AA0, [`artifacts::value_to_player`])
+/// less the price at its resource's weight, truncated; none for an entry sold or without a price.
+fn nets(ctx: &Ctx<'_>) -> Vec<(u8, (i32, ResourceId), i32)> {
+    let (state, rules, player) = (ctx.state, ctx.rules, ctx.player);
+    let weights = ctx.record.weights(rules);
+    let stock = treasury(state, player);
+    let count = crate::town::market::count(state, rules, player);
+    let heroes = artifacts::players_heroes(state, rules, (ctx.record, &weights), (player, &[]));
+    (0..=u8::MAX)
+        .zip(state.adventure().merchants_stock())
+        .filter_map(|(entry, &artifact)| {
+            let artifact = artifact?;
+            let (amount, resource) = price(ctx, (artifact, count), (&stock, &weights))?;
+            let value = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
+            let weight = weights
+                .get(resource.index())
+                .copied()
+                .unwrap_or(SignedX87::ZERO);
+            let net = SignedX87::int(value.into())
+                .minus(SignedX87::int(amount.into()).times(weight))
+                .ftol();
+            Some((entry, (amount, resource), net))
+        })
+        .collect()
+}
+
+/// The stock's worth to the Artifact Merchants' building (CPU-TWN-022): the sum of each entry's
+/// net, at least 0, whose price the resources `left` after the building cover ([`nets`]).
+fn worth(ctx: &Ctx<'_>, left: &[i32]) -> i32 {
+    nets(ctx)
+        .into_iter()
+        .filter(|&(_, (amount, resource), _)| {
+            amount <= left.get(resource.index()).copied().unwrap_or(0)
+        })
+        .fold(0_i32, |sum, (_, _, net)| sum.wrapping_add(net.max(0)))
+}
+
+/// The stock's entry the next purchase takes and the resource it pays in (CPU-TWN-023): of the
+/// entries whose price the treasury covers ([`nets`]), the greatest net above 0, the first on ties.
+fn chosen(ctx: &Ctx<'_>) -> Option<(u8, ResourceId)> {
+    let stock = treasury(ctx.state, ctx.player);
+    nets(ctx)
+        .into_iter()
+        .filter(|&(_, (amount, resource), net)| {
+            net > 0 && amount <= stock.get(resource.index()).copied().unwrap_or(0)
+        })
+        .min_by_key(|&(_, _, net)| core::cmp::Reverse(net))
+        .map(|(entry, (_, resource), _)| (entry, resource))
 }
 
 /// The purchase paid with trades first (`ai_pay_with_trades` 0x42A470 with its count 1: the
@@ -687,7 +957,7 @@ fn guild(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Option
             Some(Purchase {
                 building,
                 cost,
-                smith: None,
+                after: After::Book,
             })
         })
 }

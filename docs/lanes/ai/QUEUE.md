@@ -33,11 +33,14 @@ resumes (the epic file); its tasks are cut then.
   the prospects, the allies' gifts, the middle whole; `POLICY_VERSION` 5, memory v10; AI-Q48;
   `E31-log.md` T3d). **T3e done** (2026-12-03: the town visit, the exchange carried out, the
   recruits and the dwelling, the guild, the book, the war machines, the University; `POLICY_VERSION`
-  6, memory v11; AI-Q49 for the checkpoint; `E31-log.md` T3e). **Next:** T3f the visit's
-  artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
-  Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
+  6, memory v11; AI-Q49 for the checkpoint; `E31-log.md` T3e). **T3f done** (2026-12-03: the
+  equipped value with the stacks' morale and luck read whole, the arrangement after a gain as the
+  human's artifact moves, the Artifact Merchants at the human's prices; the visit's two-hero
+  exchange an asymmetry stubbed, AI-Q50; `POLICY_VERSION` 7, memory v12; `E31-log.md` T3f).
+  **Next:** T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
   the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
-  buildings idle).
+  buildings idle, and no garrison hero beside a computer's visitor above Easy, AI-STUB-36), then
+  increment 3's checkpoint (AI-Q49).
 
 ## Inbox
 

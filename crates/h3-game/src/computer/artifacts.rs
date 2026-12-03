@@ -14,11 +14,10 @@
 //! original's too; its schools are in the base pack's order). Code 18's spell, whose handle is
 //! not the original's id (SoD appends Titan's Lightning Bolt), is the one its artifact grants.
 //!
-//! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped) goes with its
-//! callers, the artifact exchange of increment 3 (the user at T2f, AI-Q37); the victory
-//! condition's artifact (5 000 000, `AI-STUB-16`, E10); the hero's reads its owner's towns would
-//! change (the Grail structures' morale and luck, the Necromancy buildings; the share capped at
-//! 1.0: `AI-STUB-17`).
+//! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped), with the
+//! arrangements that ask it (E31 T3f, `super::equip`); the victory condition's artifact
+//! (5 000 000, `AI-STUB-16`, E10); the hero's reads its owner's towns would change (the Grail
+//! structures' morale and luck, the Necromancy buildings; the share capped at 1.0: `AI-STUB-17`).
 
 use alloc::vec::Vec;
 
@@ -39,7 +38,7 @@ use super::turn::{counted, primary_sum_of, towns_of};
 use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 /// The original's ids of the four artifacts `ai_hero_artifact_value` values itself (its
 /// switch's cases 1, 4, 5 and 6): the Spell Scroll, the Ballista, the Ammo Cart, the First Aid
@@ -461,6 +460,17 @@ impl<'a> Valued<'a> {
     fn power(&self) -> i32 {
         let [_, _, power, _] = h3_heroes::primary_skills(self.hero.details, self.rules.core());
         i32::from(counted(power, 1))
+    }
+
+    /// Its own morale (`hero_morale` 0x4E39B0 without the clamp; [`own_morale_and_luck`]).
+    pub(super) const fn morale(&self) -> i32 {
+        self.morale
+    }
+
+    /// Its own luck (`hero_luck` 0x4E36C0 without the clamp, 0 with a luck cap;
+    /// [`own_morale_and_luck`]).
+    pub(super) const fn luck(&self) -> i32 {
+        self.luck
     }
 
     /// Whether it has learned `spell` (+0x3EA).
