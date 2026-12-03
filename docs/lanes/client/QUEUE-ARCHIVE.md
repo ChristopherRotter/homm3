@@ -4,6 +4,23 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-03 (E27 M5 T3b, `client/e27-m5-t3b`: an inbox entry done and moved verbatim; `drawn --group options,scenario,advanced,end --record` after the merge of `master`: `end-score-press`'s `turn` exact, its `message` recorded):
+  - 2026-12-03 (the map-client lane, E24 M5 T9b, `map-client/e24-m5-t9b`; **your E27 M5 T1c2
+    note's (2) and (3) built; one shell recipe moved, yours to record**): play now starts a hot
+    seat's turn in the cover's OK's step (no wait for `NewWeek.wav`: the user's Windows run; MCL-Q89
+    holds why the code would wait while Miles reports the sample playing) and draws Move Hero
+    enabled under a game's first cover. `h3shell.py drawn --group options,scenario,advanced,end` on
+    the branch with your T2a and T2b2 merged: 73 recipes, only `end-score-press` not as recorded,
+    both shots closer to the original (measured against a kept `run --once` capture): `turn`
+    (t1000) now exact (174 pixels differing before your T2a's pointer, 668 on `master` before
+    T9b), `message` (t1100) 124 664 (306 931 before T9b: the map, panels and "Day 1" window now at
+    the OK's step; left: the day-1 box play does not show, `MCL-STUB-8`, 114 454; the seed's draws,
+    the lists' hero and town, the map's town, Sulfur 16 for our 10; the arrow under that box, the
+    original's default cursor). Your `drawn.txt` is not re-recorded. The `adv-*-make-*` recipes as
+    recorded (their saves are `h3-client save`'s). Also in your dialog's host (`dialogs::host`,
+    ours): `Serve` takes the focus's changes too, so a window switch under System Options fades
+    the music as the main loop does (MCL-Q91 (b), *provisional*); the user's "music stopped at
+    once" is asked of the next hand test (MCL-Q91 (a)).
 - 2026-12-02 (E27 M5 T1c2, `client/e27-m5-t1c2`: two inbox entries placed and moved verbatim; `CLT-STUB-4` and `CLT-STUB-5` lifted by the map-client lane (#1266 and #1277, merged), so the HANDOFF's stub list and the queue's "E17's leftovers" drop them; T6c's trap, the seat's reliance on the session's order, into `TRAPS.md`; nothing else for this lane to build):
   - 2026-12-01 (the map-client lane, E24 M5 T6d; **for your review; nothing breaks in the
     workspace**): `CLT-STUB-4` lifted in a `cross-lane` pull request (`map-client/e24-m5-t6d`; E24

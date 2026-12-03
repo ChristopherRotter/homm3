@@ -141,7 +141,7 @@ fn a_hill_forts_step_marks_its_kind_and_opens_its_window_at_every_visit() {
     let (outcome, events) = apply(&mut state, &step);
     let opened = AdventureOutcome {
         service: Some(ServiceVisit::HillFort(window(&rules))),
-        ..AdventureOutcome::default()
+        ..AdventureOutcome::visited(HERO)
     };
     assert_eq!(outcome, opened);
     // Entered: the move ends on the entrance; the team learns the kind once.

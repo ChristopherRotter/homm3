@@ -691,10 +691,14 @@ impl GameState {
     }
 
     /// Applies what the adventure left of a command of `player` or of its answer (ADR-0017
-    /// point 10): first the capture of the undefended town the step entered (TWN-CAP-001,
+    /// point 10): first, since E10 T10b1b, the scenario's tests of a visit's or an event's end
+    /// held as the visit's lowest rest (`Rest::Tests`, a game whose goal they may meet alone);
+    /// then the capture of the undefended town the step entered (TWN-CAP-001,
     /// TWN-CAP-002, E09 T8a2: [`town::capture`]), at once; after a visit that flagged a dwelling
     /// the player's empty Portals of Summoning drawn from its stream (TWN-GRO-007, E09 T26b:
-    /// `town::portal::on_flag`); then the visit of the entered object
+    /// `town::portal::on_flag`) and the dwellings goal's test, after a mine's or a Lighthouse's
+    /// flag the mines goal's (E10 T10b1b: `Moment::DwellingOwner`, `MineOwner`); then the visit
+    /// of the entered object
     /// whose tile's guard the outcome visits, held as a rest of the visit
     /// (`AdventureOutcome::visit_after`, ADV-MON-006, GAM-DEC-007; E08 T103d), so that it waits
     /// for whatever the guard's visit opens, a won guards' battle's reward
@@ -733,6 +737,15 @@ impl GameState {
     ) {
         let mut next = Some(outcome);
         while let Some(outcome) = next.take() {
+            // rule: GAM-VIC-005, GAM-VIC-006
+            // E10 T10b1b (increment 2's design note §26): a visit's or an event's tests are held
+            // below the rests and decisions its outcome opens, so they run at its end.
+            let moments = outcome.moments;
+            let tested = (moments.visit.map(|hero| (hero, false)))
+                .or(moments.event.map(|hero| (hero, true)));
+            if let Some((hero, event)) = tested.filter(|_| self.tests_visits()) {
+                self.hold(player, hero, Rest::Tests { event });
+            }
             // rule: TWN-CAP-001, TWN-CAP-002
             if let Some(captured) = outcome.capture {
                 town::capture(self, rules, (captured, player), sink);
@@ -747,6 +760,12 @@ impl GameState {
             // rule: TWN-GRO-007
             if outcome.flagged_dwelling {
                 town::portal::on_flag(self, rules, player, sink);
+                // rule: GAM-VIC-012
+                self.moment(rules, Moment::DwellingOwner, player);
+            }
+            // rule: GAM-VIC-013
+            if outcome.flagged_mine {
+                self.moment(rules, Moment::MineOwner, player);
             }
             if let Some(hero) = outcome.visit_after {
                 self.hold(player, hero, Rest::Visit);

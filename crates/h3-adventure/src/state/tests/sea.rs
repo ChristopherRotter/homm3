@@ -156,7 +156,7 @@ fn a_walker_boards_an_empty_boat_and_its_walk_ends_there() {
     let (outcome, events) = sail(&mut state, &rules, &[], &[p(3, 2)]).unwrap();
     // On the boat's tile in it, the sea's maximum (the table's first entry without details), no
     // points without free boarding (ADV-SEA-002); nothing else happens.
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(hero(&state), (p(3, 2), Some(0), 0, 1500));
     let boat = *state.boat(0).unwrap();
     assert_eq!(
@@ -225,7 +225,7 @@ fn no_guard_attacks_on_a_boat_s_tile_and_a_water_monster_attacks_a_boat_at_once(
     });
     assert_eq!(state.guard_of(&rules.1, p(3, 2)), Some(0));
     let (outcome, _) = sail(&mut state, &rules, &[], &[p(3, 2)]).unwrap();
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     // Leaving onto a guarded water tile: the monster attacks at once.
     state.heroes[0].movement = 1500;
     let (outcome, _) = sail(&mut state, &rules, &[], &[p(4, 2)]).unwrap();
@@ -567,7 +567,7 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
     // On land with the land's maximum and no points without free boarding (A-28 not
     // reproduced); the boat empty on the water tile behind, facing west (6), its owner and
     // captain kept.
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(hero(&state), (p(2, 2), None, 0, land));
     let boat = *state.boat(0).unwrap();
     assert_eq!(

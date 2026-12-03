@@ -405,7 +405,7 @@ impl GameState {
     ) {
         let owner = self.adventure.hero(ally).map(|on| on.owner);
         for change in changes {
-            self.change_hero(core, ally, owner, change, sink);
+            self.change_hero_untested(core, ally, owner, change, sink);
             sink.emit(GameEvent::HeroChanged {
                 player,
                 hero: ally,
@@ -414,7 +414,9 @@ impl GameState {
         }
     }
 
-    /// Applies `changes` to `hero`, checked in order by `h3-heroes`, each told to `player`.
+    /// Applies `changes` to `hero`, checked in order by `h3-heroes`, each told to `player`: the
+    /// hero screen's and a meeting's, which test no goal (E10 T10b1b: `hero_give_artifact`'s
+    /// third argument clear).
     fn change_all<S: Sink>(
         &mut self,
         core: &Ruleset,
@@ -424,7 +426,7 @@ impl GameState {
         sink: &mut S,
     ) {
         for change in changes {
-            self.change_hero(core, hero, Some(player), change, sink);
+            self.change_hero_untested(core, hero, Some(player), change, sink);
         }
     }
 }

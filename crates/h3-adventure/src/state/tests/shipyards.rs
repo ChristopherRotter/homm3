@@ -169,7 +169,7 @@ fn a_shipyard_s_visit_flags_it_then_offers_a_boat_on_its_tile() {
         )
         .unwrap();
     events.retain(|e| !matches!(e.kind, AdventureEventKind::HeroStepped { .. }));
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(
         events,
         [told(
@@ -205,7 +205,7 @@ fn a_shipyard_without_a_free_tile_tells_its_visitor_why() {
     )
     .unwrap();
     let (outcome, events) = visit(&rules, &mut land);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(land.owner(0), Some(RED));
     assert_eq!(events.len(), 3);
     assert_eq!(events[2], blocked(ShipyardBlock::NoTile));
@@ -218,7 +218,7 @@ fn a_shipyard_without_a_free_tile_tells_its_visitor_why() {
     s.put_aboard(HeroId::new(2), 0);
     assert!(!s.is_empty_boat(TILE));
     let (outcome, events) = visit(&rules, &mut s);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(events.last(), Some(&blocked(ShipyardBlock::Taken)));
 }
 

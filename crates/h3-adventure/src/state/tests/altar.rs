@@ -218,7 +218,7 @@ fn an_altars_step_marks_its_kind_and_opens_the_window_its_heros_faction_allows()
         let (outcome, events) = apply(&rules, &mut state, &heroes, &step);
         let opened = AdventureOutcome {
             service: Some(ServiceVisit::Altar(window(&rules))),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         };
         assert_eq!(outcome, opened);
         // Entered: the move ends on the entrance; the team learns the kind once.
@@ -236,7 +236,7 @@ fn an_altars_step_marks_its_kind_and_opens_the_window_its_heros_faction_allows()
     let mut state = at_altar(&rules, vec![stack(0, PEASANT, 1)]);
     let heroes = store(hero_details(&[]));
     let (outcome, _) = apply(&rules, &mut state, &heroes, &step);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert!(state.knows_kind(RED, altar));
 }
 
