@@ -8211,3 +8211,87 @@ during the setup's baseline (at its coverage step, every earlier step passed).
   46 uncovered regions (the lost towns and a still-seen object in the reveal, a lost map garrison,
   two fallbacks that cannot be reached, rewritten) fixed with tests; `check-lane` fails by design
   (`check-lane --cross-lane` passes); the rest passed.
+
+### T70 — the town's creature upgrade (2026-12-03)
+
+One session, the user present at the start; branch `town/e09-t70`, `cross-lane` (the server
+lane's `h3-protocol`; the AI lane's `h3-sim` `adventure/action.rs`, `mod.rs`, `tests.rs`,
+`tests/towns.rs`; the adventure lane's `h3-files` word and tests, `h3-sim`'s `adventure/replay.rs`
+and `tests/hiring.rs`, the 158 goldens' `format` lines, `benches/adventure/fork-towns-36.toml`).
+**T70 whole** (decision 267; the agent had recommended T70a, the command, the listing, the wire
+and the word, then T70b, the env's entries). 64 files staged from the PC at the start (the
+executables, the four LODs, the DLLs, both `.snd`, the videos, both tars, the three
+`sod-install` texts, the three saves, the 40 MP3s); `master` at b089bdf (T69b's #1363 merged; the
+setup's light gates only, CI's fingerprint on `master`'s code); E10 T10c's #1366 (protocol v100)
+merged during the session, `master` merged in (the version lines kept both).
+
+- **The town part** (`h3-towns` `upgrade.rs`): `TownUpgrades` (`town_upgrades`: the part's
+  derived `UpgradeRoles`, a record's upgraded dwellings by level, unhashed, against the town's
+  ever-built set; `target`, `level_target`, `record`) and `upgrade_price` (per resource of the
+  target's cost max(0, Δ) × count in 64 bits, saturated to 32: `TWN-QUIRK-26`);
+  `TownCommand::Upgrade { town, army, slot, target }`, `TownCommandError::NoUpgrade`;
+  `service_offers` reads the upgrades with the services (`town_with_offer_roles`: one lookup of
+  the record), `serves_garrison` (a Transformer in the record or an upgraded dwelling ever built)
+  in place of `may_transform`.
+- **The game** (`town/upgrade.rs`): `upgrade` (the town, the access, the army as §131: `NotOwner`
+  for an ally's upper bar and for a visitor row without the actor's visitor; `EmptySlot`;
+  `NoUpgrade`; `CannotPay`), then the price paid, `AdventureState::transform_stack` (the
+  Transformer's write), `StackChanged`, the town's views by `Told` (an ally sees `HeroStackSeen`);
+  `upgrading`, the listing's test. `town/services.rs`: the upgrades after the transformations,
+  the visitor's army first; `Services` holds `Option<Offered>` (none for a town that offers
+  nothing) with the transformations and the upgrades as bits (a `u16`; four bits a slot in a `u64`,
+  the level's place plus one) and the record for the targets, and folds without calling `next`
+  for an empty town.
+- **The wire** (protocol **v101**, after E10 T10c's v100): `TownCommand::Upgrade` both ways (the
+  army's mapping shared with `Transform`: `army_to_wire`, `army_to_engine`),
+  `TownReject::NoUpgrade` (187 rejections). **Replays:** the word `town upgrade <town>
+  visitor|garrison <slot> <creature>` (format **v34**; `army_word` shared with `town transform`);
+  the 155 goldens and the three shipped maps' `format` lines only, every hash reproduced (the
+  goldens hold their commands). **The env** (encoding **v27**): `TOWN_UPGRADE` (187) and its 13
+  next, the decode reading the target back (`upgrade_target`); `ENTRY_COUNT` 201; the layout
+  test, the masks' check, `an_upgrade_action_names_its_town_by_the_entrance_and_the_stack_by_its_entry`
+  (the town map's random town made a Castle with its upgraded level-1 dwelling and ten Pikemen).
+  The bot reports unchanged.
+- **The plans** (`h3-map`'s `play.rs`, the adventure lane's, `cross-lane`; the scoped verify's
+  coverage run failed two properties on the listing's oracle): `town_builds` probes an upgrade of
+  each army's stacks and one past them, the target the record's upgrade of the stack's level;
+  `check_town_upgrade` reads a listed one independently (the army's owner, the record's level and
+  an upgraded dwelling ever built, `upgrade_cost` from the core, the payments first, then the
+  stack in place, every other army unchanged); the payments' oracle takes the upgrade's price; a
+  listed upgrade is played in one step of sixteen (an `Enter`'s place, `n % 16 == 12`); the
+  refusals' probe names one. Their counts (how many the plans met) are T71's.
+- **Rules:** TWN-UPG-001 entered `verified` (the reading, VCMI, the wiki and batch TWN-7's
+  TWN-7-9); `TWN-QUIRK-26` (T-31) entered; `TWN-STUB-23` registered (a type-6 specialty's
+  target). Design note §131 "As built".
+- **Tests:** `h3-towns`' (`upgrade/tests.rs`: the upgraded dwelling's levels, the base dwelling
+  not tested, a level without an upgrade, other factions, the price with the survey's two
+  examples, a resource the upgrade costs less of, T-31's 64 bits and the saturation; the services'
+  `upgrades` and `serves_garrison`; the command), `h3-game`'s six (`town/tests/upgrade.rs`: a
+  stack upgraded whole with its price and no movement point, each refusal in order with
+  200 000 000 imps refused under a raised stack bound, the garrison hero's army as the upper bar;
+  `upgrade/ally.rs`: an ally's visitor pays itself at the host's dwellings, nothing without the
+  visitor nor at an enemy's, an ally's visitor never at an own town), the words' round trips and
+  seven refusals, the protocol's (both armies).
+- **The bench:** `legal-towns-36` on `master`'s games (the rollout made to skip the upgrades, a
+  scratch edit) against `master` built in the same sandbox (51 698 641, +0.99 % over the committed
+  count): the first build +2.08 % (a second record lookup per town, `town_upgrades`; the
+  iterator's state with a target per slot copied by `memcpy`; `next` outlined), +1.67 % with
+  `serves_garrison` and the upgrades read with the services, +1.08 % with the record in place of
+  the targets and the levels walked bit by bit, **+0.83 %** with `Services`' `fold` (inside the
+  gate, not re-baselined; the changed games' own run +0.39 % on `master`). The lane's workloads:
+  `fork-towns-36` -3.83 % (`master` 495 500 482 here: -4.27 %, the same code, the forked state's
+  heroes fewer: the random week draws upgrades), re-baselined; `week-start-taverns-36` +2.08 % on
+  its baseline, `master` +1.96 % here (+0.11 % on it), not re-baselined; the rest inside the gate.
+- *Agent's calls* (change freely): decision 267's list.
+
+**Verify:** `cargo xtask verify --scope town --summary --with-original-data`: fmt, clippy,
+check-arch, check-stubs, check-docs, check-exe-map, test, determinism (11 minutes) and doc-drift
+passed; check-rules (two `covers: TWN-QUIRK-26` markers: a quirk is no rule), coverage (first the
+two plans' properties above, then one region: `Services::next`'s early `?`, unreachable behind
+the fold's test, restructured as `take_command`) and original-data (two LODs the setup's copy had
+missed) fixed and passed again (`--only check-rules,coverage,original-data`; the last coverage by
+`cargo llvm-cov -p h3-game -p h3-towns`); `check-lane` fails by design (`--cross-lane` ok);
+bench-check's `week-start-taverns-36` +2.08 % on its baseline (`master` +1.96 % here: drift).
+`cargo clippy --workspace --all-targets` (one `cloned_ref_to_slice_refs` in `h3-sim`'s test,
+fixed), `cargo test -p h3-protocol -p h3-server` and `verify --scope server --only coverage`
+passed. No sub-agents.

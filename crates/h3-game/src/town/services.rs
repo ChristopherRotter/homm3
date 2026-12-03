@@ -191,50 +191,15 @@ impl Iterator for Services<'_> {
 
     fn next(&mut self) -> Option<TownCommand> {
         let town = self.town;
-        let offered = self.offered.as_mut()?;
-        if let Some(building) = offered.machines.iter().next() {
-            offered.machines = offered
-                .machines
-                .difference(BuildingSet::EMPTY.with(building));
-            return Some(TownCommand::BuyWarMachine { town, building });
-        }
-        // The boat once, after the machines.
-        if core::mem::take(&mut offered.boat) {
-            return Some(TownCommand::BuildBoat { town });
-        }
-        // Each student once, the visitor first.
-        if let Some(hero) = offered.students.iter_mut().find_map(Option::take) {
-            return Some(TownCommand::University { town, hero });
-        }
-        // Each changing slot once, the visitor's army first, in slot order.
-        if offered.transforms != 0 {
-            let bit = offered.transforms.trailing_zeros();
-            offered.transforms &= offered.transforms - 1;
-            let (army, slot) = army_slot(bit);
-            return Some(TownCommand::Transform { town, army, slot });
-        }
-        // Each upgraded slot once, in the same order, with its level's target (E09 T70).
-        if offered.upgrades != 0 {
-            let bit = offered.upgrades.trailing_zeros() / 4;
-            let level = (offered.upgrades >> (bit * 4)) & 0xF;
-            offered.upgrades &= !(0xF << (bit * 4));
-            let (army, slot) = army_slot(bit);
-            let at = usize::try_from(level - 1).unwrap_or(usize::MAX);
-            let target = offered
-                .record
-                .and_then(|record| record.creatures.get(at))
-                .and_then(|level| level.upgrade)
-                .unwrap_or(CreatureTypeId::from_raw(0));
-            return Some(TownCommand::Upgrade {
-                town,
-                army,
-                slot,
-                target,
-            });
-        }
+        let command = self
+            .offered
+            .as_mut()
+            .and_then(|offered| take_command(offered, town));
         // Nothing left: later calls end at once.
-        self.offered = None;
-        None
+        if command.is_none() {
+            self.offered = None;
+        }
+        command
     }
 
     /// The listing folds its chain (`legal_commands`): a town that offers nothing, most of them,
@@ -252,6 +217,52 @@ impl Iterator for Services<'_> {
         }
         acc
     }
+}
+
+/// The next command of `offered` at `town`, taken out of it ([`Services`]' order); none when it
+/// offers nothing more.
+fn take_command(offered: &mut Offered<'_>, town: TownId) -> Option<TownCommand> {
+    if let Some(building) = offered.machines.iter().next() {
+        offered.machines = offered
+            .machines
+            .difference(BuildingSet::EMPTY.with(building));
+        return Some(TownCommand::BuyWarMachine { town, building });
+    }
+    // The boat once, after the machines.
+    if core::mem::take(&mut offered.boat) {
+        return Some(TownCommand::BuildBoat { town });
+    }
+    // Each student once, the visitor first.
+    if let Some(hero) = offered.students.iter_mut().find_map(Option::take) {
+        return Some(TownCommand::University { town, hero });
+    }
+    // Each changing slot once, the visitor's army first, in slot order.
+    if offered.transforms != 0 {
+        let bit = offered.transforms.trailing_zeros();
+        offered.transforms &= offered.transforms - 1;
+        let (army, slot) = army_slot(bit);
+        return Some(TownCommand::Transform { town, army, slot });
+    }
+    // Each upgraded slot once, in the same order, with its level's target (E09 T70).
+    if offered.upgrades != 0 {
+        let bit = offered.upgrades.trailing_zeros() / 4;
+        let level = (offered.upgrades >> (bit * 4)) & 0xF;
+        offered.upgrades &= !(0xF << (bit * 4));
+        let (army, slot) = army_slot(bit);
+        let at = usize::try_from(level - 1).unwrap_or(usize::MAX);
+        let target = offered
+            .record
+            .and_then(|record| record.creatures.get(at))
+            .and_then(|level| level.upgrade)
+            .unwrap_or(CreatureTypeId::from_raw(0));
+        return Some(TownCommand::Upgrade {
+            town,
+            army,
+            slot,
+            target,
+        });
+    }
+    None
 }
 
 /// The army and slot of bit `bit` of [`Offered`]'s masks: the visitor's slots, then the upper

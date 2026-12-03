@@ -20,6 +20,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   `H3sprite.lod` and `H3ab_spr.lod` beside `docs/08-work-process.md`'s two, so staging only the
   census's files fails the step after its build. Stage the `homm3-sandbox-session` skill's list
   (each LOD in its own call); the step takes about 32 minutes, `h3-sim`'s computer games the most.
+  A LOD still landing when `sandbox-setup.sh` copies is left out (E09 T70: both sprite LODs): check
+  `ls original-data/install/Data` before the step, `cp -rn` the staged folder again if one lacks.
 - **The adventure lane's traps apply** to its crates (forks without deep copies, server-only RNG seeds, template masks, staging the shipped maps): its `TRAPS.md`.
 - **The scoped verify** `cargo xtask verify --scope town --summary` also runs the adventure lane's crates, replays and benchmark workloads (`verify_with`); its `check-lane` step fails by design on a `cross-lane` branch. It does not run the other lanes' tests (`h3-cli`'s ai census, E09 T8a1's CI failure): a change to the setup's checks or the static map also runs `cargo test --workspace --exclude xtask --all-targets`.
 - **A new game command, answer or event variant breaks matches in other lanes' crates** (E09
@@ -60,6 +62,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   T38a2, encoding v12) every game hires 10 to 16 heroes and spends its gold on them: a siege
   against a visitor with the garrison merged met 8 games of 399; search a few thousand seeds
   (400 games of 21 days about 50 s in release, without the masks' checks).
+- **A new listed town command needs the plans' oracle in the same pull request** (E09 T70):
+  `h3-map`'s `play.rs` lists what `apply` accepts of `town_builds`' candidates (add the command
+  there, in the listing's order), checks each listed one (`check_town_builds`' dispatch fails on
+  an unknown one) and every payment (`ResourcePaid ... without an offer`). The scoped verify runs
+  those properties only in its coverage step (about 40 minutes): run `cargo test --release -p
+  h3-map --lib tests::` with a `CARGO_TARGET_DIR` of its own (about 2 minutes) once the listing
+  works.
 - **A new golden adventure replay moves three counts in the server lane's tests** (E09 T29a's
   CI): `h3-protocol`'s `tests/game_fold.rs` (`golden`) and `tests/game_session.rs` (the
   restores), `h3-server`'s `tests/record.rs`; their fold, query and session gates also play every

@@ -14,8 +14,8 @@ entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 **E09 T71** (queued): the hero buildings' map and its scripted replays (one with a Cover's hide,
 so that the fold gate meets `TilesHidden` and `GameReveal::lost`, T69b; one with an upgrade of
 each army, T70), the census (the upgradable stacks), the plans' properties (with the war
-machines' count, T61's note; T70's upgrade: `h3-map`'s `play.rs` probes and plays it with an
-oracle, as T59b2's transformation), the benchmarks, `--with-original-data` (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
+machines' count, T61's note; T70's upgrade, which `play.rs` already probes, checks and plays: its
+count in `play/services.rs`' `Served`), the benchmarks, `--with-original-data` (§136). **E09 T72** (queued): the audit against §139's criteria; increment 7 closed; increment 8
 (travel and the Grail) refined.
 
 ## Inbox

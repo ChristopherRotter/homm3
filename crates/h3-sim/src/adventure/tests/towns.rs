@@ -736,7 +736,7 @@ fn an_upgrade_action_names_its_town_by_the_entrance_and_the_stack_by_its_entry()
         slot: 2,
         target: halberdier,
     });
-    assert_eq!(listed, [upper.clone()]);
+    assert_eq!(listed, core::slice::from_ref(&upper));
     let gate = town_tile(state, town).unwrap();
     let action = Action::town_upgrade(gate, 1, 2);
     assert_eq!(action::encode(state, rules, red, &upper), Some(action));
