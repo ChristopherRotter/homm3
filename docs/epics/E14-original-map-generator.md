@@ -223,6 +223,10 @@ objects' values and the guards' strengths read from the original rather than gue
 
 **Agent decisions** (change freely):
 
+- RMG-QUIRK-21's description fixed (`quirk.rmg.cosmetic` off, E14 T7c3): the humans are the
+  colours the setup marks human and the computers the rest of the players and the computers, so
+  the two add up to the players and computers as run (the ledger names only the humans' count).
+
 - The banned artifacts 127 and 128 that `rmg_write_header` sets besides the combinations
   (0x54A78D, 0x54A790) are a constant of `h3_map::generated`, as `h3_map::writer`'s format
   defaults are (E14 T7c1); the combinations come from the core's artifacts (their parts).
@@ -280,7 +284,7 @@ about one session; the oracle's set staged from the PC where a task runs or comp
 | T7b (done) | The writer's gaps closed in `h3_map::writer` and the town lane's `writer/town.rs` (`cross-lane`, decision 32): one object list in the caller's order, identifiers as given, the template table as given, a Seer's Hut's reward, the banned artifacts as a set, the AB and RoE layouts, the main town's type byte and owner, and T7a's additions (survey §3.3.3's final list: 8 the decorations past the edges in the list, 9 an unused colour's allowed towns); the adventure and town lanes' inbox notes closed | the writer's tests; nothing generated yet |
 | T7c1 (done) | The `shared/` edge `h3-map → h3-rmg` and the paths (#1335); `h3_map::generated::to_writer`: the header (RMG-WRT-001 to -003, -010; the colours' allowed and main towns, past position 7 refused, decision 33) and the cells (RMG-WRT-005), with the towns and prisons it names; the description's texts and the decoration flag +0xC harvested (decision 34) | the header and cells equal on 25 of 25 (`kept.txt`'s `head=`) |
 | T7c2 (done) | The objects (RMG-WRT-006 to -009): the template table as given (the first prototypes of 71 and 124, then those in use by settings group), the order (decorations first), every body with its identifier (survey §2.5 "The file" 3, §3.3.3's table) | the uncompressed `.h3m` equal on 25 of 25 (`kept.txt`'s `bytes`, `h3m`); RMG-STUB-1 closed |
-| T7c3 | The fixed sides: RMG-QUIRK-16 (`quirk.rmg.witch_hut_mask`: a registry position, the re-hash, the replays), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted) | both sides tested |
+| T7c3 (done) | The fixed sides: RMG-QUIRK-16 (`quirk.rmg.witch_hut_mask`: a registry position, the re-hash, the replays), RMG-QUIRK-21's description (`quirk.rmg.cosmetic` off: the chosen town's name, the humans counted) | both sides tested |
 | T7d | A game on a generated map: the bytes read and imported (`h3_map::read`, the import) for the 25, a `GameSetup` on a generated map through the CLI; RMG-QUIRK-23 (the neutral main town, the town lane's answer) | the 25 games set up; the CLI's command; a test of each |
 | T7e | The census: RoE and AB oracle cases (the format's layouts against the original's files; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, survey §3.3.3's T7c2 note), port-only runs over more seeds and choices in both profiles without a failure (`strict-fixed` among them), E18's counts-audit rows as T7a placed them (below), the benchmark (the generation's workload, `homm3-bench-regression`) | the census's cases in `kept.txt`, its runs' record, the bench workload |
 | T7f | The closure: the client lane's (the shell's Begin, CLT-STUB-12) and the server lane's (a game offered on a random map) inboxes, README and BACKLOG, increment 7's checkpoint and E14's | E14 done with the user |
@@ -351,3 +355,8 @@ increment 5's (T5a to T5e) and increment 6's (T6a to T6d2): `E14-archive.md`.
   run (`kept.txt`'s `bytes=`, `h3m=`); RMG-WRT-006 to -009 catalogued; RMG-STUB-1 closed; the
   property test writes and reads back every map, an RoE map with a Conflux refused by the
   writer's RoE layout (for T7e); log `## T7c2`.
+- T7c3 (2026-12-03, `cross-lane`, decision 34): `quirk.rmg.witch_hut_mask` at position 77
+  (RMG-QUIRK-16; off, 0x0FFFEFDF), `faithful`'s core hash `0x69e0e2d235178fc9` (142 replays'
+  `ruleset_hash` lines, `h3-server`'s pin, both bot reports' `core`); RMG-QUIRK-21's description
+  fixed with `quirk.rmg.cosmetic` off (the town chosen, the humans counted); both sides tested;
+  log `## T7c3`.

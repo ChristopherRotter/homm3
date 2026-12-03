@@ -165,6 +165,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.rmg.delta_bound",
     "quirk.rmg.roads_one_way_monoliths",
     "quirk.rmg.walled_sea_unkept",
+    "quirk.rmg.witch_hut_mask",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -625,6 +626,13 @@ pub const RMG_ROADS_ONE_WAY_MONOLITHS: QuirkFlag = QuirkFlag(75);
 /// water keeps bit 27. Read by step 6 (E14 T4c).
 pub const RMG_WALLED_SEA_UNKEPT: QuirkFlag = QuirkFlag(76);
 
+/// RMG-QUIRK-16 (survey `E14-generator.md` §2.5; registered at E14 T7c3, decision 34): every
+/// generated Witch Hut is written with the skill mask 0xEFDF (`rmg_witch_hut_object_write`
+/// 0x5340C0, the constant at 0x534141), skills 0 to 15 but Navigation and Necromancy, as if cut
+/// to 16 bits. Off: every skill but Navigation and Necromancy (0x0FFFEFDF). Read by the generated
+/// map's writer (`h3_map::generated`, E14 T7c2); RoE's huts carry no mask either way.
+pub const RMG_WITCH_HUT_MASK: QuirkFlag = QuirkFlag(77);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -667,7 +675,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 77);
+        assert_eq!(REGISTRY.len(), 78);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -702,6 +710,7 @@ mod tests {
                 "quirk.rmg.delta_bound",
                 "quirk.rmg.roads_one_way_monoliths",
                 "quirk.rmg.walled_sea_unkept",
+                "quirk.rmg.witch_hut_mask",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -737,6 +746,7 @@ mod tests {
                 RMG_DELTA_BOUND,
                 RMG_ROADS_ONE_WAY_MONOLITHS,
                 RMG_WALLED_SEA_UNKEPT,
+                RMG_WITCH_HUT_MASK,
             ]
             .map(Some)
         );
@@ -940,7 +950,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 77);
+        assert_eq!(REGISTRY.len(), 78);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -954,7 +964,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..77).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..78).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

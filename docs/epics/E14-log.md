@@ -1612,3 +1612,30 @@ One session, no worker; no oracle run (the corpus's digests are committed).
 - **Open for T7c3:** RMG-QUIRK-16's flag (the mask a constant of `h3_map::generated` now),
   RMG-QUIRK-21's description. **For T7e:** the RoE Conflux above; the AB and RoE bodies against
   the original's files (the corpus is SoD).
+
+## T7c3 — the fixed sides (2026-12-03)
+
+- **Sandbox:** a new chat; #1342 (T7c2) merged before it began; GitHub's taken. Staged the
+  oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked; no oracle run
+  needed). The setup's baseline passed every gate through `test`, stopped in coverage (CI's
+  `master` stands for it). T7c3 whole, one branch `shared/e14-t7c3` (`cross-lane`, decision 34's
+  re-hash).
+- **RMG-QUIRK-16's flag:** `quirk.rmg.witch_hut_mask` at registry position 77 (78 of 128 taken),
+  on in `faithful`, off in `strict-fixed`, in `packs/base/core.toml`, `h3-harvest`'s and
+  `h3-pack-rmg`'s synthetic cores (the comments' list now RMG-QUIRK-9 to -19). `h3_map::generated`
+  reads it from the core: on, the 16-bit mask 0xEFDF as read; off, every skill of the format's 28
+  but Navigation and Necromancy (0x0FFFEFDF); RoE's huts carry none either way. The corpus's two
+  phase-oracle tests write each map again with the `strict-fixed` core: its **40 generated Witch
+  Huts** (29 on land, 11 on the islands) carry 0xEFDF as read, the same huts 0x0FFFEFDF fixed.
+- **RMG-QUIRK-21's description** (`quirk.rmg.cosmetic` off; the flag existed, position 59): a town
+  choice names the town chosen, not the colour's index; the humans are the colours the setup marks
+  human and the computers the rest of the players and the computers (an agent decision, the epic:
+  the ledger names only the humans' count; as read the "humans" are the players as run). The
+  synthetic pack's description test checks both sides (two players as run, red alone human, its
+  choice the fourth town: on "players 2, computers 1 … keep", off "players 1, computers 2 … pit").
+- **The re-hash:** `faithful`'s core hash `0x9a8d4332e8ea5ca9` → `0x69e0e2d235178fc9`
+  (`strict-fixed`'s `0x0bd901a144728cc7` unchanged); the adventure replays re-recorded from their
+  commands (`h3 adventure run … --script <replay> --record`, release): 142 moved their
+  `ruleset_hash` line alone, the 7 `strict-fixed` ones unchanged; `h3-server`'s `record.rs` pin;
+  both bot reports regenerated (their `core` line alone); the adventure, ai and server inboxes'
+  T6d2 notes replaced. `RMG_RULESET_HASH_VERSION` stays 8 (the part's tables unchanged).
