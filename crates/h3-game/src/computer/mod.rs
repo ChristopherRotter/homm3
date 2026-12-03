@@ -10,8 +10,8 @@
 //! its own changes no choice. The design: ADR-0030 (`docs/adr/0030-original-computer-player.md`).
 //!
 //! Built so far (E31 increment 2): [`choose`] and [`Memory`] (ADR-0030 points 2, 5), the turn's
-//! frame (T2a: the passes, the order of heroes, a hero's turn with its garrison step); the rest
-//! of a turn is stubbed by `AI-STUB-4` to `-6` (`docs/stubs.toml`). The fight estimate (T2c,
+//! frame (T2a: the passes, the order of heroes, a hero's turn with its garrison step); what the
+//! engine or E31 has not built yet is stubbed (`docs/stubs.toml`). The fight estimate (T2c,
 //! `fight`) on the simulated combat, which lives in `h3_battle::estimate` (T2b and T2c, AI-Q34),
 //! asked by the values (T2h) and the danger map (T2i); the turn start's records (T2d, `start`); a
 //! hero's spell gains (T2e, `spells`, on `h3_battle::estimate`'s caster record, AI-Q36) and its
@@ -34,7 +34,10 @@
 //! builds (`build`, CPU-TWN-007 to -011: the excluded creatures, the buildings' values and
 //! scores, the day's build paid with trades as an errand, the computer-only team's two-day mark).
 //! Since T3d the middle's hire (`hire`, CPU-TWN-012 to -014: the offer, the town and the bar, the
-//! prospects on the policy's copies) and its gifts to its allies (`shares`, CPU-TWN-015).
+//! prospects on the policy's copies) and its gifts to its allies (`shares`, CPU-TWN-015). Since
+//! T3e the town visit (`visit`, CPU-TWN-016 to -021: at a hero's turn on its town's entrance and a
+//! walk's entry into one; the exchange carried out, `armies::exchange`, CPU-ARM-009; the recruits
+//! and the visit's dwelling, the guild, the book, the war machines, the University, the opening).
 //!
 //! [`GameCommand`]: crate::GameCommand
 

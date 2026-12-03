@@ -53,6 +53,7 @@ use super::spells;
 use super::towns::{self, Asked, wears_alliance};
 use super::trades::{Payment, read_ints, treasury, write_ints};
 use super::turn::{owner, primary_sum_of, towns_of};
+use crate::{Actor, legal_commands};
 
 /// The levels of a Mage Guild the computer buys (0x42BEC5: up to the fifth).
 const GUILD_LEVELS: u8 = 5;
@@ -261,10 +262,13 @@ impl Visit {
             }
             Stage::Learning => {
                 let open = ctx.state.university(ctx.player);
+                let legal = legal_commands(ctx.state, ctx.rules, Actor::Player(ctx.player));
                 let chosen = open
                     .zip(learned(ctx, self.hero))
                     .and_then(|(open, skill)| open.skills.iter().position(|&s| s == skill))
-                    .and_then(|slot| u8::try_from(slot).ok());
+                    .and_then(|slot| u8::try_from(slot).ok())
+                    // §5.5 #84: a ninth skill the engine refuses (no slot open) ends it.
+                    .filter(|&slot| legal.contains(&Step::Learn(slot).command()));
                 queue.push(chosen.map_or(Step::Graduate, Step::Learn));
                 if chosen.is_some() {
                     Stage::Learning
@@ -587,14 +591,10 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
     let join = super::armies::joined(&factions, wears_alliance(state, player));
     let morale = hero_morale(ctx, hero);
     let stock = treasury(state, player);
-    let mut best = (0_i32, None);
     let parts = rules.towns().town(record.faction());
-    for ((level, original), part) in DWELLINGS.enumerate().zip(core::iter::repeat_n(parts, 7)) {
-        let Some((part, building)) =
-            part.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))
-        else {
-            continue;
-        };
+    let valued = DWELLINGS.enumerate().filter_map(|(level, original)| {
+        let (part, building) =
+            parts.and_then(|p| p.building_by_original_id(original).map(|b| (p, b)))?;
         let creature = part.creatures.get(level).map(|c| c.base);
         let info = creature.and_then(|c| rules.core().creature(c).map(|i| (c, i.growth)));
         let cost = part.building(building).map_or(Vec::new(), |b| {
@@ -606,11 +606,9 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
                 held.wrapping_sub(cost.get(r).copied().unwrap_or(0))
             })
             .collect();
-        let Some((creature, growth)) = info.filter(|_| now.contains(building)) else {
-            continue;
-        };
+        let (creature, growth) = info.filter(|_| now.contains(building))?;
         if after.iter().any(|&left| left < 0) {
-            continue;
+            return None;
         }
         let offer = Offer {
             creature,
@@ -619,11 +617,13 @@ fn dwelling(ctx: &Ctx<'_>, (hero, town): (HeroId, TownId), record: &Town) -> Opt
         };
         let mut plan = Plan::new(rules, &[], vec![offer]).unweighed();
         let value = plan.purchase_value((army, Some(upper)), after, (join, morale));
-        if value > best.0 {
-            best = (value, Some(building));
-        }
-    }
-    best.1
+        Some((value, building))
+    });
+    // The first of the greatest above 0 (`min_by_key`'s first on ties).
+    valued
+        .filter(|&(value, _)| value > 0)
+        .min_by_key(|&(value, _)| core::cmp::Reverse(value))
+        .map(|(_, building)| building)
 }
 
 /// The guild's purchase (`ai_town_guild_buy` 0x42BEB0; CPU-TWN-018): the next level L (the town's
@@ -718,7 +718,10 @@ fn university(ctx: &Ctx<'_>, (hero, _): (HeroId, TownId), record: &Town) -> Opti
     learned(ctx, hero).filter(|_| stands && room)
 }
 
-/// The skill `ai_university` 0x524ED0's loop learns next (CPU-TWN-021): none while the treasury
+/// The skill `ai_university` 0x524ED0's loop learns next (CPU-TWN-021; the visit buys it only where
+/// the engine's University lists the purchase: the original's loop, its skill count tested once,
+/// pays 2 000 gold for a ninth skill `hero_learn_secondary_skill` 0x4E22D0 refuses, survey §5.5
+/// #84, which the human's University cannot): none while the treasury
 /// holds less than 2 000 gold; else of the part's four skills, in their order, those the hero's
 /// class may get (a weight above 0), it lacks and it would take (`computer_takes_new_skill`), the
 /// one of greatest value (`computer_skill_value`, the flag-set path's reads), at least 0, the last
