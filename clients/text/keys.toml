@@ -1116,6 +1116,54 @@ original = [{ at = "ADVEVENT:100" }]
 id = "map.find.axis-visited"
 original = [{ at = "ADVEVENT:101" }]
 
+# E24 M5 T9c1 (design §5.43): the other primary-skill objects', as the Star Axis': the Mercenary
+# Camp's (80, 81), the Marletto Tower's (39, 40), the Garden of Revelation's (59, 60); the Library
+# of Enlightenment's admitted (66), visited (67) and refused (68, the level); the Idol of
+# Fortune's (62, its pictures by the day) and visited (63).
+[[key]]
+id = "map.find.camp"
+original = [{ at = "ADVEVENT:80" }]
+
+[[key]]
+id = "map.find.camp-visited"
+original = [{ at = "ADVEVENT:81" }]
+
+[[key]]
+id = "map.find.marletto"
+original = [{ at = "ADVEVENT:39" }]
+
+[[key]]
+id = "map.find.marletto-visited"
+original = [{ at = "ADVEVENT:40" }]
+
+[[key]]
+id = "map.find.garden"
+original = [{ at = "ADVEVENT:59" }]
+
+[[key]]
+id = "map.find.garden-visited"
+original = [{ at = "ADVEVENT:60" }]
+
+[[key]]
+id = "map.find.library"
+original = [{ at = "ADVEVENT:66" }]
+
+[[key]]
+id = "map.find.library-visited"
+original = [{ at = "ADVEVENT:67" }]
+
+[[key]]
+id = "map.find.library-refused"
+original = [{ at = "ADVEVENT:68" }]
+
+[[key]]
+id = "map.find.idol"
+original = [{ at = "ADVEVENT:62" }]
+
+[[key]]
+id = "map.find.idol-visited"
+original = [{ at = "ADVEVENT:63" }]
+
 [[key]]
 id = "map.find.temple"
 original = [{ at = "ADVEVENT:140" }]

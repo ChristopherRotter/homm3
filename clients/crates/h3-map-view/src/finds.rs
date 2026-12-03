@@ -26,6 +26,12 @@
 //! event's guards and an event with a text and no reward (`event_fire` 0x4A0ED0 not read past
 //! `grant_rewards`).
 //!
+//! Since E24 M5 T9c1 (design §5.43) the Mercenary Camp's, the Marletto Tower's and the Garden of
+//! Revelation's boxes as the Star Axis' ([`Find::Primary`]), the Library of Enlightenment's
+//! (admitted, visited, refused by the selected hero's standing: the live part's `[hover]`
+//! `standing`) and an Idol of Fortune's (its pictures by the day of the week, the live part's
+//! date at 0).
+//!
 //! A flag raised (E24 M4 T2d1, design §5.6, *provisional*): a mine's and a Lighthouse's visit
 //! by a hero not of their owner's team ([`Find::flag_of`]: no guards) tells its box (MINEEVNT's
 //! record of the mine's resource with the resource's daily income, ADVEVENT 69), then the object
@@ -131,7 +137,7 @@ pub fn pickup(art: &FindArt, n: usize) -> Option<&str> {
 /// beaten (ADVEVENT 85); since E24 M5 T4c the observatories' (ADVEVENT 98, 99); since E24 M5 T6e2
 /// a creature bank's win (ADVEVENT 34, 45, the word for creatures; the hints' list words and a
 /// quest's count are `crate::hover::contents`' keys).
-pub const KEYS: [&str; 51] = [
+pub const KEYS: [&str; 62] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -143,6 +149,17 @@ pub const KEYS: [&str; 51] = [
     "map.find.stone-visited",
     "map.find.axis",
     "map.find.axis-visited",
+    "map.find.camp",
+    "map.find.camp-visited",
+    "map.find.marletto",
+    "map.find.marletto-visited",
+    "map.find.garden",
+    "map.find.garden-visited",
+    "map.find.library",
+    "map.find.library-visited",
+    "map.find.library-refused",
+    "map.find.idol",
+    "map.find.idol-visited",
     "map.find.temple",
     "map.find.temple-visited",
     "map.find.witch-hut",
@@ -201,10 +218,12 @@ const CREATURE: u32 = 21;
 const PRIMARY: core::ops::RangeInclusive<u32> = 31..=34;
 const SPELL_POINTS: u32 = 35;
 const GOLD: u32 = 36;
+/// Good luck, the Idol of Fortune's (type 11).
+const GOOD_LUCK: u32 = 11;
 /// Good morale, the Temple's (type 14).
 const GOOD_MORALE: u32 = 14;
-/// Spell Power, the Star Axis's (type 33).
-const SPELL_POWER: u32 = 33;
+/// Attack, the first primary skill's picture (type 31; Defense 32, Spell Power 33, Knowledge 34).
+const ATTACK: u32 = 31;
 /// The last creature a type 21's caption names (150).
 const LAST_CREATURE: i32 = 150;
 /// The subtype below which a resource's caption is its amount + 100 000 (−100 000).
@@ -372,10 +391,36 @@ pub enum Find {
         /// Visited.
         visited: bool,
     },
-    /// A Star Axis (61), visited by the hero or not.
-    Axis {
+    /// A primary-skill object (E24 M5 T9c1, design §5.43: `visit_marletto_tower` 0x4A2050, the
+    /// Garden's, the Mercenary Camp's and the Star Axis' the same code with their fields): its
+    /// skill (0 Attack, the Mercenary Camp's; 1 Defense, the Marletto Tower's; 2 Spell Power, the
+    /// Star Axis'; 3 Knowledge, the Garden of Revelation's: [`PRIMARY_CLASSES`]), visited by the
+    /// hero or not.
+    Primary {
+        /// The skill.
+        skill: u8,
         /// Visited.
         visited: bool,
+    },
+    /// The Library of Enlightenment (41, E24 M5 T9c1: `visit_library_of_enlightenment`
+    /// 0x4A3280): visited by the hero (tested first), else refused (its level plus twice its
+    /// Diplomacy's below [`LIBRARY_STANDING`], 0x4A32E5) or admitted.
+    Library {
+        /// Visited.
+        visited: bool,
+        /// Refused.
+        refused: bool,
+    },
+    /// An Idol of Fortune (38, E24 M5 T9c1: `visit_idol_of_fortune` 0x4A12F0): visited (its luck's
+    /// or its morale's mark held), else what it gives by the day of the week: its luck on odd
+    /// days, its morale on even ones, both on the seventh ([`Find::on_day`]).
+    Idol {
+        /// Visited.
+        visited: bool,
+        /// It gives luck.
+        luck: bool,
+        /// It gives morale.
+        morale: bool,
     },
     /// A Temple (96), visited by the hero or not.
     Temple {
@@ -497,8 +542,35 @@ pub struct Told {
 }
 
 /// The classes a find told is (an artifact, a Magic Well, a Star Axis, a resource pile, a
-/// Shrine's three, a sign, the Temple, the Learning Stone, a Windmill, a Witch Hut).
-pub const CLASSES: [u32; 12] = [5, 49, 61, 79, 88, 89, 90, 91, 96, 100, 112, 113];
+/// Shrine's three, a sign, the Temple, the Learning Stone, a Windmill, a Witch Hut; since E24 M5
+/// T9c1 the Marletto Tower, the Garden of Revelation, the Idol of Fortune, the Library of
+/// Enlightenment and the Mercenary Camp).
+pub const CLASSES: [u32; 17] = [
+    5, 23, 32, 38, 41, 49, 51, 61, 79, 88, 89, 90, 91, 96, 100, 112, 113,
+];
+
+/// The primary-skill objects' classes by their skill (E24 M5 T9c1, [`Find::Primary`]): the
+/// Mercenary Camp (51), the Marletto Tower (23), the Star Axis (61), the Garden of Revelation
+/// (32).
+pub const PRIMARY_CLASSES: [u32; 4] = [51, 23, 61, 32];
+
+/// The primary-skill objects' boxes by their skill, given and visited (ADVEVENT 80 and 81, 39
+/// and 40, 100 and 101, 59 and 60).
+const PRIMARY_KEYS: [(&str, &str); 4] = [
+    ("map.find.camp", "map.find.camp-visited"),
+    ("map.find.marletto", "map.find.marletto-visited"),
+    ("map.find.axis", "map.find.axis-visited"),
+    ("map.find.garden", "map.find.garden-visited"),
+];
+
+/// The Library of Enlightenment's admission: a hero's level plus twice its Diplomacy's level
+/// from this (`visit_library_of_enlightenment` 0x4A32E5's `cmp eax, 0xa`).
+pub const LIBRARY_STANDING: i32 = 10;
+
+/// The Library of Enlightenment's class (41).
+const LIBRARY: u32 = 41;
+/// The Idol of Fortune's class (38).
+const IDOL: u32 = 38;
 
 /// An event's class (26): told by [`rewards`].
 pub const EVENT: u32 = 26;
@@ -533,7 +605,9 @@ impl Find {
     /// an Axis's, a Temple's, a Well's), the `content` known (a Witch Hut's skill or a Shrine's
     /// spell the selected hero has), a sign's map `text` (empty: none) and its `column`. None for
     /// another class, or a word the find needs and the facts do not give. A Well's hero is below
-    /// its maximum ([`Find::full`] says otherwise).
+    /// its maximum ([`Find::full`] says otherwise); since E24 M5 T9c1 an Idol of Fortune's day the
+    /// week's first ([`Find::on_day`] says otherwise) and the Library's hero admitted
+    /// ([`Find::standing`] says otherwise).
     #[must_use]
     pub fn of(
         [class, subclass]: [u32; 2],
@@ -543,6 +617,9 @@ impl Find {
         (text, column): (Option<&str>, i32),
     ) -> Option<Self> {
         let visited = visit.and_then(|v| v.visited) == Some(true);
+        if let Some(skill) = Self::primary(class) {
+            return Some(Self::Primary { skill, visited });
+        }
         Some(match class {
             112 => {
                 let word = word?;
@@ -552,8 +629,16 @@ impl Find {
                 }
             }
             100 => Self::Stone { visited },
-            61 => Self::Axis { visited },
             96 => Self::Temple { visited },
+            LIBRARY => Self::Library {
+                visited,
+                refused: false,
+            },
+            IDOL => Self::Idol {
+                visited,
+                luck: true,
+                morale: false,
+            },
             113 => {
                 let skill = u8::try_from(signed(word?, 13, 7)).ok();
                 let known = match content {
@@ -641,6 +726,45 @@ impl Find {
         matches!(self, Self::Mine { .. } | Self::Lighthouse)
     }
 
+    /// The skill of a primary-skill object of `class` (E24 M5 T9c1, [`PRIMARY_CLASSES`]); none for
+    /// another class.
+    #[must_use]
+    pub fn primary(class: u32) -> Option<u8> {
+        PRIMARY_CLASSES
+            .iter()
+            .position(|&c| c == class)
+            .and_then(|skill| u8::try_from(skill).ok())
+    }
+
+    /// An Idol of Fortune's find on the week's `day` (1 to 7, the game's +0x1F63E; E24 M5 T9c1):
+    /// its luck on odd days, its morale on even ones, both on the seventh (0x4A131C, 0x4A1382);
+    /// any other find as it is.
+    #[must_use]
+    pub fn on_day(self, day: u16) -> Self {
+        match self {
+            Self::Idol { visited, .. } => Self::Idol {
+                visited,
+                luck: day == 7 || day % 2 == 1,
+                morale: day == 7 || day.is_multiple_of(2),
+            },
+            other => other,
+        }
+    }
+
+    /// The Library of Enlightenment's find for a hero whose level plus twice its Diplomacy's
+    /// level is `standing` (E24 M5 T9c1: the live part's `[hover]` facts; none known, admitted):
+    /// refused below [`LIBRARY_STANDING`]; any other find as it is.
+    #[must_use]
+    pub fn standing(self, standing: Option<i32>) -> Self {
+        match self {
+            Self::Library { visited, .. } => Self::Library {
+                visited,
+                refused: standing.is_some_and(|s| s < LIBRARY_STANDING),
+            },
+            other => other,
+        }
+    }
+
     /// A Magic Well's find with the hero's spell points `full` (at their maximum or above: the
     /// viewer's [`full_mana`]); any other find as it is.
     #[must_use]
@@ -653,8 +777,8 @@ impl Find {
 
     /// The find as its visit leaves it (*provisional*, the engine's in time): a Windmill emptied,
     /// the marks set, the skill and the spell known, a Well drunk from when below its maximum (a
-    /// full hero takes no mark); a sign, a pile and an artifact as they were (the last two taken
-    /// off the map).
+    /// full hero takes no mark), the Library refused as it was (no mark); a sign, a pile and an
+    /// artifact as they were (the last two taken off the map).
     #[must_use]
     pub fn visited(&self) -> Self {
         match self {
@@ -663,7 +787,19 @@ impl Find {
                 amount: 0,
             },
             Self::Stone { .. } => Self::Stone { visited: true },
-            Self::Axis { .. } => Self::Axis { visited: true },
+            Self::Primary { skill, .. } => Self::Primary {
+                skill: *skill,
+                visited: true,
+            },
+            Self::Library { refused: false, .. } => Self::Library {
+                visited: true,
+                refused: false,
+            },
+            Self::Idol { luck, morale, .. } => Self::Idol {
+                visited: true,
+                luck: *luck,
+                morale: *morale,
+            },
             Self::Temple { .. } => Self::Temple { visited: true },
             Self::WitchHut { skill, full, .. } => Self::WitchHut {
                 skill: *skill,
@@ -692,7 +828,8 @@ impl Find {
             | Self::Well { .. }
             | Self::Mine { .. }
             | Self::Lighthouse
-            | Self::Observatory { .. } => self.clone(),
+            | Self::Observatory { .. }
+            | Self::Library { .. } => self.clone(),
         }
     }
 
@@ -704,8 +841,9 @@ impl Find {
         matches!(self, Self::Pile { .. } | Self::Artifact { .. })
     }
 
-    /// What the visit gives that the panels show ([`Gain`]): a Windmill's resource, a Star
-    /// Axis's Spell Power, a Temple's morale, a pile's resource, an artifact's primary skills
+    /// What the visit gives that the panels show ([`Gain`]): a Windmill's resource, a
+    /// primary-skill object's skill (since E24 M5 T9c1 the Library's four, an Idol's luck or
+    /// morale), a Temple's morale, a pile's resource, an artifact's primary skills
     /// (`art`'s); since E24 M4 T2c the Learning Stone's experience (`art`'s, its levels after its
     /// box: `visit_learning_stone` 0x4A6330); nothing visited, nothing else (*provisional*: the
     /// Well's spell points not shown, the viewer knowing no maximum).
@@ -728,8 +866,27 @@ impl Find {
             Self::Windmill { resource, amount } | Self::Pile { resource, amount } => {
                 resources(*resource, *amount)
             }
-            Self::Axis { visited: false } => Gain {
-                skills: [0, 0, 1, 0],
+            Self::Primary {
+                skill,
+                visited: false,
+            } => Gain {
+                skills: core::array::from_fn(|s| i8::from(s == usize::from(*skill))),
+                ..Gain::default()
+            },
+            Self::Library {
+                visited: false,
+                refused: false,
+            } => Gain {
+                skills: [2; 4],
+                ..Gain::default()
+            },
+            Self::Idol {
+                visited: false,
+                luck,
+                morale,
+            } => Gain {
+                morale: [i8::from(*morale); 2],
+                luck: i8::from(*luck),
                 ..Gain::default()
             },
             Self::Temple { visited: false } => Gain {
@@ -794,8 +951,27 @@ impl Find {
             Self::Windmill { .. } => alone("map.find.windmill-empty"),
             Self::Stone { visited: true } => alone("map.find.stone-visited"),
             Self::Stone { visited: false } => with("map.find.stone", (EXPERIENCE, art.experience)),
-            Self::Axis { visited: true } => alone("map.find.axis-visited"),
-            Self::Axis { visited: false } => with("map.find.axis", (SPELL_POWER, 1)),
+            Self::Primary {
+                skill,
+                visited: true,
+            } => alone(primary_keys(*skill).1),
+            Self::Primary {
+                skill,
+                visited: false,
+            } => with(primary_keys(*skill).0, (ATTACK + u32::from(*skill), 1)),
+            // Visited tested first (0x4A3294), then the level (0x4A32E5); no picture in any.
+            Self::Library { visited: true, .. } => alone("map.find.library-visited"),
+            Self::Library { refused: true, .. } => alone("map.find.library-refused"),
+            Self::Library { .. } => alone("map.find.library"),
+            Self::Idol { visited: true, .. } => alone("map.find.idol-visited"),
+            // The luck's picture first, then the morale's (0x4A133C's pushes).
+            Self::Idol { luck, morale, .. } => Told {
+                text: plain("map.find.idol"),
+                pictures: [(*luck, (GOOD_LUCK, 0)), (*morale, (GOOD_MORALE, 0))]
+                    .into_iter()
+                    .filter_map(|(given, picture)| given.then_some(picture))
+                    .collect(),
+            },
             Self::Temple { visited: true } => alone("map.find.temple-visited"),
             Self::Temple { visited: false } => with("map.find.temple", (GOOD_MORALE, 1)),
             Self::WitchHut { skill: None, .. } => alone("map.find.witch-hut-empty"),
@@ -890,6 +1066,15 @@ impl Find {
             Self::Observatory { fire: true } => alone("map.find.pillar"),
         })
     }
+}
+
+/// The box and the visited box of a primary-skill object of `skill` (E24 M5 T9c1,
+/// [`PRIMARY_KEYS`]); none for another skill.
+fn primary_keys(skill: u8) -> (&'static str, &'static str) {
+    PRIMARY_KEYS
+        .get(usize::from(skill))
+        .copied()
+        .unwrap_or_default()
 }
 
 /// Whether a hero's spell points `mana` are at their maximum or above, its Knowledge `knowledge`
