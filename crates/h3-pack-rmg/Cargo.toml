@@ -20,6 +20,11 @@ toml.workspace = true
 workspace = true
 
 [dev-dependencies]
-# The corpus's written maps against the oracle's digests (E14 T7c).
+# The corpus's written maps against the oracle's digests (E14 T7c), and a game set up on each
+# (E14 T7d1): the game's rules bundle from the packs' adventure, battle and town parts.
 h3-map.workspace = true
+h3-game.workspace = true
+h3-pack-adventure.workspace = true
+h3-pack-battle.workspace = true
+h3-pack-towns.workspace = true
 proptest.workspace = true
