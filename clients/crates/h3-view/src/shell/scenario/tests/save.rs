@@ -211,6 +211,43 @@ fn the_original_s_edit_takes_every_key_but_enter_escape_and_tab() {
 }
 
 #[test]
+fn an_edit_that_no_longer_names_the_selected_save_lets_it_go() {
+    // E27 M5 T4b (the save name's own key, `sub_57D0B0`; recorded, `scn-save` name-cleared): the
+    // first Backspace over `AUTOSAVE` lets the row go, the panel the game's, the kept save as it
+    // was; keys that leave the name as it is keep the row (Delete at its end, Home).
+    let mut s = saving(Bugs::Original);
+    click(&mut s, [216, 160]);
+    assert_eq!((s.rows(), s.kept()), ((Some(1), 0), "AUTOSAVE.GM1"));
+    key(&mut s, Some(0x53), Some(Command::Delete), "Delete");
+    key(&mut s, Some(0x47), None, "Home");
+    assert_eq!(s.rows(), (Some(1), 0));
+    key(&mut s, Some(0x4F), None, "End");
+    assert!(key(&mut s, Some(0x0E), None, "BackSpace").changed);
+    assert_eq!(s.save_text(), Some("AUTOSAV"));
+    assert_eq!((s.rows(), s.kept()), ((None, 0), "AUTOSAVE.GM1"));
+    let draws = s.draws("");
+    assert_eq!(label(&draws, NAME).as_deref(), Some("Arrogance"));
+    assert_eq!(label(&draws, DATE).as_deref(), Some(""));
+    // Typed back, nothing selects it again; Save asks about the file all the same.
+    let scan = |c: u8| h3_ui::edit::scan_of(c).map(|s| s.code);
+    key(&mut s, scan(b'e'), None, "E");
+    assert_eq!((s.save_text(), s.rows()), (Some("AUTOSAVe"), (None, 0)));
+    // The client's profile: a typed character lets it go too.
+    let mut s = saving(Bugs::Fixed);
+    click(&mut s, [216, 160]);
+    assert!(s.typed('x').changed);
+    assert_eq!(s.rows(), (None, 0));
+    // Outside the save mode nothing is let go; a refusal before any Save keeps the kept save, a
+    // Save's end outside the save mode keeps nothing.
+    let mut new_game = scenario(Bugs::Fixed);
+    assert!(!new_game.save_edited());
+    assert_eq!(new_game.saved().ended, Some(Ended::Scenario(true)));
+    let mut s = saving(Bugs::Fixed);
+    s.refuse_save();
+    assert_eq!(s.kept(), KEPT_SAVE);
+}
+
+#[test]
 fn the_client_s_edit_takes_its_keys_and_the_typed_text() {
     let mut s = saving(Bugs::Fixed);
     assert_eq!(s.contexts(), [Context::Edit, Context::Scenario]);
