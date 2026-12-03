@@ -424,6 +424,19 @@ fn a_template_is_kept_by_its_range_and_its_zones_that_fit() {
         fit,
     );
     assert_eq!(kept, [1, 2]);
+    // RMG-QUIRK-24 (E14 T7e): a start without Ownership counts as read; fixed, only owned ones,
+    // so a human start or a computer start without it leaves too few.
+    let fixed = Fit {
+        unowned_starts: false,
+        ..fit
+    };
+    assert!(fixed.keeps(&template([4, 4], starts(), vec![])));
+    for k in [1, 2] {
+        let mut zones = starts();
+        zones[k].ownership = 0;
+        assert!(fit.keeps(&template([4, 4], zones.clone(), vec![])));
+        assert!(!fixed.keeps(&template([4, 4], zones, vec![])));
+    }
 }
 
 // covers: RMG-TPL-003, RMG-TPL-004

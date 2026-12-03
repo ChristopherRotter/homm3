@@ -56,7 +56,7 @@ use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
 /// The generator's version (ADR-0029 point 7): bumped whenever the same rmg part, profile,
 /// settings and seed can give another map (2: E14 T7e, `strict-fixed`'s maps: an RoE map's
 /// Conflux choice Random, RMG-QUIRK-32; a monolith's Border Guard marks no cell holding an object,
-/// RMG-QUIRK-27).
+/// RMG-QUIRK-27; the templates kept by their owned starts, RMG-QUIRK-24).
 pub const RMG_GENERATOR_VERSION: u32 = 2;
 
 /// The call site of water's Random draw (`rmg_generator_create`, `rmg_water_draw`).
@@ -421,13 +421,16 @@ pub fn generate<T: Trace>(
             _ => Water::Islands,
         };
     }
-    let fit = Fit::new(
-        run.size.side(),
-        1 + i32::from(run.two_levels),
-        run.water,
-        i32::from(run.players),
-        i32::from(run.computers),
-    );
+    let fit = Fit {
+        unowned_starts: quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
+        ..Fit::new(
+            run.size.side(),
+            1 + i32::from(run.two_levels),
+            run.water,
+            i32::from(run.players),
+            i32::from(run.computers),
+        )
+    };
     let kept = kept_templates(part.templates(), fit);
     if kept.is_empty() {
         return Err(GenerateError::NoTemplate);

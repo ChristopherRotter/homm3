@@ -23,6 +23,10 @@ pub struct Fit {
     pub players: i32,
     /// The players and the computers.
     pub total: i32,
+    /// Whether a start zone without Ownership counts among the starts: as read (RMG-QUIRK-24's
+    /// flag on, the default of [`Fit::new`]), whatever its Ownership; off, only an owned one, the
+    /// starts the positions can seat ([`positions`]: such a zone then marks none).
+    pub unowned_starts: bool,
 }
 
 impl Fit {
@@ -42,6 +46,7 @@ impl Fit {
             size,
             players,
             total: players + computers,
+            unowned_starts: true,
         }
     }
 
@@ -56,18 +61,18 @@ impl Fit {
     }
 
     /// Whether `template` is kept: its range holds the size, and of its zones that fit, the human
-    /// starts are at least the players and the human and computer starts at least the total.
+    /// starts are at least the players and the human and computer starts at least the total
+    /// (without [`Fit::unowned_starts`] only the owned ones: RMG-QUIRK-24 fixed, E14 T7e, so a
+    /// kept template's starts seat the players and computers).
     // rule: RMG-TPL-005
     pub fn keeps(self, template: &Template) -> bool {
         if self.size < template.sizes[0] || self.size > template.sizes[1] {
             return false;
         }
         let (mut humans, mut starts) = (0, 0);
-        for z in template
-            .zones
-            .iter()
-            .filter(|z| self.holds(z.humans, z.players))
-        {
+        for z in template.zones.iter().filter(|z| {
+            self.holds(z.humans, z.players) && (self.unowned_starts || z.ownership != 0)
+        }) {
             match z.kind {
                 ZoneKind::HumanStart => {
                     humans += 1;

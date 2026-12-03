@@ -566,9 +566,11 @@ fn a_monoliths_border_guard_gets_no_second_on_its_cell() {
     game::game_on("census-168", &bytes, 0);
 }
 
-// covers: RMG-TPL-008
+// covers: RMG-TPL-005, RMG-TPL-008
 /// RMG-QUIRK-24: AB's 2SM2i(2) with three players puts the third on position 7, which no zone
-/// has, with the flag; without it the starts run out; four run out with it too.
+/// has, with the flag; four run out with it too (RMG-QUIRK-4). Without it (E14 T7e) the template
+/// filter counts only owned starts: 2SM2i(2), two owned human starts, is not kept for three or
+/// four players, and the same seeds draw templates whose starts seat them.
 #[test]
 fn two_sm2i_2_gives_the_third_player_a_seventh_start() {
     let three = settings(&choices(MapSize::Small, 3, 0));
@@ -591,7 +593,6 @@ fn two_sm2i_2_gives_the_third_player_a_seventh_start() {
         map.positions,
         [Some(0), Some(1), None, None, None, None, None, Some(2)]
     );
-    let fixed = original("base:strict-fixed");
     let exhausted = |packs: &(Ruleset, RmgRuleset), s: &Settings, seed| {
         matches!(
             run(packs, s, seed).0,
@@ -601,9 +602,25 @@ fn two_sm2i_2_gives_the_third_player_a_seventh_start() {
             })
         )
     };
-    assert!(exhausted(fixed, &three, seed_for(fixed, &three)));
     let four = settings(&choices(MapSize::Small, 4, 0));
-    assert!(exhausted(faithful, &four, seed_for(faithful, &four)));
+    let four_seed = seed_for(faithful, &four);
+    assert!(exhausted(faithful, &four, four_seed));
+    let fixed = original("base:strict-fixed");
+    for (s, seed) in [(&three, seed), (&four, four_seed)] {
+        let owned = Fit {
+            unowned_starts: false,
+            ..Fit::new(36, 1, Water::Normal, i32::from(s.players), 0)
+        };
+        let kept = kept_templates(fixed.1.templates(), owned);
+        assert!(
+            kept.iter()
+                .all(|&i| fixed.1.templates()[i].name != "2SM2i(2)")
+        );
+        let map = run(fixed, s, seed).0.unwrap();
+        let mut colours: Vec<u8> = map.positions.iter().flatten().copied().collect();
+        colours.sort_unstable();
+        assert_eq!(colours, (0..s.players).collect::<Vec<_>>());
+    }
 }
 
 // covers: RMG-SET-004, RMG-TPL-008

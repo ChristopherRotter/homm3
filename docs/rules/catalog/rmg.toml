@@ -229,7 +229,8 @@ id       = "RMG-TPL-005"
 title    = "The templates kept"
 context  = "rmg"
 status   = "implemented"
-summary  = "The map's size index is width x height x levels / 1296 (a signed 32-bit division), halved towards zero for islands and raised to 1. A template is kept, in the table's row order, when its least and greatest size hold the index and, of its kept zones, the human starts are at least the players and the human and computer starts at least the players and computers; its zones' ids then become 0, 1, ... in row order. None kept: no map (the original's code 3)."
+summary  = "The map's size index is width x height x levels / 1296 (a signed 32-bit division), halved towards zero for islands and raised to 1. A template is kept, in the table's row order, when its least and greatest size hold the index and, of its kept zones, the human starts are at least the players and the human and computer starts at least the players and computers; its zones' ids then become 0, 1, ... in row order. None kept: no map (the original's code 3). A start zone counts whatever its Ownership as read; with quirk.rmg.unowned_start_seventh off (RMG-QUIRK-24's fixed side, E14 T7e, agent decision) only one with an Ownership, the starts the positions can seat (RMG-TPL-008)."
+quirks   = ["RMG-QUIRK-24"]
 numeric  = "integer"
 
   [[rule.source]]
