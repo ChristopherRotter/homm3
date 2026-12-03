@@ -23,9 +23,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Temple's seventh day, the visit's end's lists and buttons, the Buoy and the Mermaids from
   beside; `MCL-STUB-17` narrowed, MCL-Q92). **T9c3 done** 2026-12-03 (design §5.45: the Magic
   Spring's, the Sirens' and the Stables' boxes, a record's slots against the army held;
-  `MCL-STUB-17` lifted, MCL-Q93). **Next:** one kit and a second hand test of T9's fixes
-  (MCL-Q89 and MCL-Q91 ask the user to look again; the kit needs the user's PC), M5 archived and
-  the README's E24 row (a `shared/` PR).
+  `MCL-STUB-17` lifted, MCL-Q93). **The second kit built** 2026-12-03 (the log's "M5 T9's
+  kit": `m5b.cmd`, `m5b-notes.txt`, `m5b/` in the user's `clients/out/win/`, from 07fa306).
+  **Next:** the user's second hand test (MCL-Q89 and MCL-Q91 look again; the notes in
+  `m5b-notes.txt`, staged from the PC), its findings cut with the user, then M5 archived and the
+  README's E24 row (a `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q93 (none blocks; MCL-Q87 the
   walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused visit's
   event (widened at T9c1: the Library's refusal), MCL-Q83 a scripted computer,
@@ -33,7 +35,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T9c3's #1360 (`map-client/e24-m5-t9c3`). The review branches
+- **Open pull requests** (2026-12-03): the kit's docs #1362 (`map-client/e24-m5-kit2`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -59,6 +61,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-03, E24 M5 T9's kit** (the PC about to leave: everything staged first). GitHub's
+  `master` was ahead of the PC again (T9c3's #1360 merged): its commits won, so the session built
+  the second kit instead. `apt` over `http://` timed out (TRAPS: `https://`). Built both exes of
+  07fa306 for Windows, the kit's data and packs beside them; the zip put into the user's
+  `clients/out/win/` and unpacked there through the PC's shell, attached to the chat too. The
+  sheet's four parts check T9's fixes against the first test's findings. No code changed.
+
 - **2026-12-03, E24 M5 T9c3** (kept whole: three objects). GitHub's `master` was ahead of the
   user's PC (T9c2's #1355 merged): its commits won. The PC's originals, MP3s, shell videos and
   hand-test notes staged first (the PC left mid-session); the setup's baseline stopped
@@ -78,11 +87,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the window game had stalled since T9c1 (its Idols' and Camp's boxes unanswered): an Enter
   each, 16 views exact. Checks: `drawn` all the same but the eleven new, `check.sh` and the
   verify green.
-
-- **2026-12-03, E24 M5 T9c1** (T9c cut in three by the user at its start; the kit after all
-  three). The PC's originals and MP3s staged first; the setup's baseline stopped (`master`'s CI
-  stood for it). Read the five handlers' boxes; built `Find::Primary` (the Star Axis' find by
-  skill), `Find::Library`, `Find::Idol`, the live part's `standing`; seven `find-*` sequences
-  recorded, every frame exact. The once-per-hero objects' visited boxes and the Library's refusal
-  wait for the engine's event (MCL-Q42 widened, the adventure lane told). Checks: `drawn` all the
-  same but the seven new, `check.sh` and the verify green.

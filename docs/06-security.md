@@ -385,7 +385,7 @@ gate checks that every change is told.
   (`TilesHidden`, a count: neither the town nor the tiles), never another team's; the lost tiles'
   views and the re-reveal around the owned objects come with the server's reveal by the viewer's
   grid, as a step's reveal. The server's reveal also names what the viewer saw and no longer sees
-  (`GameReveal::lost`: heroes, objects, empty boats, towns' and map garrisons' views; protocol v98,
+  (`GameReveal::lost`: heroes, objects, empty boats, towns' and map garrisons' views; protocol v99,
   E09 T69b) and the protocol's fold drops it, so a lost tile is shown as one never explored until
   it is explored again; what the viewer learned by its visits stays.
 - **What a building gives is derived, never named:** the visit's gains (the primary skill, the
