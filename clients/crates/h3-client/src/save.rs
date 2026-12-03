@@ -353,9 +353,143 @@ pub fn read_file(path: &Path) -> Result<Save, String> {
 /// # Errors
 /// The save's writer's, or the file does not write.
 pub fn write_file(path: &Path, save: &Save) -> Result<(), String> {
-    let text = save.write()?;
-    h3_battle_client::window::write_whole(path, &text)
-        .map_err(|e| format!("{}: {e}", path.display()))
+    write_save(path, save).map_err(|e| e.message)
+}
+
+/// Why a save was not written ([`write_save`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unwritten {
+    /// The drive had no room for it (the system's `StorageFull` or `QuotaExceeded`: E27 M5 T4b,
+    /// Save's GENRLTXT 709).
+    pub no_room: bool,
+    /// What went wrong, the file named.
+    pub message: String,
+}
+
+/// [`write_file`], telling a want of room apart (E27 M5 T4b: Save in play).
+///
+/// # Errors
+/// The save's writer's, or the file does not write ([`Unwritten::no_room`] when the drive is
+/// full).
+pub fn write_save(path: &Path, save: &Save) -> Result<(), Unwritten> {
+    let text = save.write().map_err(|message| Unwritten {
+        no_room: false,
+        message,
+    })?;
+    h3_battle_client::window::write_whole(path, &text).map_err(|e| Unwritten {
+        no_room: no_room(e.kind()),
+        message: format!("{}: {e}", path.display()),
+    })
+}
+
+/// Whether an error of `kind` is the drive's want of room.
+fn no_room(kind: std::io::ErrorKind) -> bool {
+    matches!(
+        kind,
+        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded
+    )
+}
+
+/// The checkpoints' spacing of a save made from play (the made saves', `crate::saves`).
+pub const CHECKPOINT_EVERY: u32 = 10;
+
+/// Play's game recorded at a save (E27 M5 T4b): its engine's replay and its state after the
+/// commands it played.
+#[derive(Debug)]
+pub struct Recorded {
+    /// The replay: the map by its file in the installation's `Maps`, the setup's choices, the
+    /// seed and the commands, recorded by the engine (`Replay::record_commands`).
+    pub replay: Replay,
+    /// The state after the commands, as a load replays them ([`load`]'s checks).
+    pub state: GameState,
+    /// The map's file in the installation's `Maps`.
+    pub file: String,
+}
+
+/// Play's game `game` (its setup, seed and the commands it played: play's `Game` at Save,
+/// `HotSeat::saved`) recorded over the installation `install`'s map under `rules`: the engine's
+/// replay of it, then its commands replayed as a load replays them, so a save of it loads.
+///
+/// # Errors
+/// The map is not one of the installation's `Maps` or does not read, the engine refuses the
+/// setup or a command, or the replay does not check (as [`load`]'s).
+pub fn recorded(
+    game: &h3_map_client::play::Game,
+    install: &Path,
+    rules: &GameRuleset,
+) -> Result<Recorded, String> {
+    let maps = install.join(h3_battle_client::maps::MAPS);
+    let file = game
+        .map
+        .strip_prefix(&maps)
+        .ok()
+        .and_then(Path::to_str)
+        .ok_or_else(|| format!("{}: not a map of {}", game.map.display(), maps.display()))?
+        .to_owned();
+    let map_ref = map(install, &file)?;
+    let (replay, state) = engine(game, map_ref, rules).map_err(|e| format!("{file}: {e}"))?;
+    Ok(Recorded {
+        replay,
+        state,
+        file,
+    })
+}
+
+/// Play's game `game` on the map `map_ref` recorded by the engine under `rules`, then replayed
+/// ([`recorded`]).
+///
+/// # Errors
+/// The engine refuses the setup or a command, or the replay does not check.
+fn engine(
+    game: &h3_map_client::play::Game,
+    map_ref: MapRef,
+    rules: &GameRuleset,
+) -> Result<(Replay, GameState), Box<dyn std::error::Error>> {
+    let replay = Replay::record_commands(
+        rules,
+        (&game.setup, map_ref),
+        game.seed,
+        game.played.clone(),
+        CHECKPOINT_EVERY,
+    )?;
+    let state = replayed(&replay, rules, &game.setup)?;
+    Ok((replay, state))
+}
+
+impl Recorded {
+    /// The humans still playing (`game_save_dialog` 0x41819E: a player not out, +0x1F636, and
+    /// human), the original's `.GM<n>` (CLT-Q169 (b): its profile's; the client's counts the
+    /// humans at the begin).
+    #[must_use]
+    pub fn humans_playing(&self) -> usize {
+        let state = &self.state;
+        (0..=u8::MAX)
+            .take(state.players())
+            .map(PlayerId::new)
+            .filter(|&p| state.human(p) == Some(true) && state.defeated(p).is_none())
+            .count()
+    }
+
+    /// The save named `name` of play's game `game` so recorded, each colour's starting bonus and
+    /// handicap `table`'s (the begin's: play has no field for them, `CLT-STUB-9`, `CLT-STUB-10`),
+    /// the draws its state shows ([`drawn`]).
+    #[must_use]
+    pub fn save(
+        &self,
+        name: &str,
+        game: &h3_map_client::play::Game,
+        (bonuses, handicaps): ([Bonus; 8], [u8; 8]),
+    ) -> Save {
+        let begun = Game {
+            file: self.file.clone(),
+            setup: game.setup.clone(),
+            names: game.names.clone(),
+            bonuses,
+            handicaps,
+            duration: game.duration,
+        };
+        Save::of(name, &begun, self.replay.clone()).with_drawn(drawn(&game.setup, &self.state))
+    }
 }
 
 /// How a save's replay names the installation's map `file` (the file's name in `Maps`, the folder

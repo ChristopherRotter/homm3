@@ -688,6 +688,9 @@ pub struct Texts {
     /// The save mode's overwrite question (E27 M5 T4a: GENRLTXT 494 with the name, style 2; none:
     /// Save over an existing file saves at once).
     pub overwrite: Option<Asking>,
+    /// The save mode's box when the save finds no room (E27 M5 T4b: GENRLTXT 709 in an OK box,
+    /// [`Scenario::refuse_save`]; none: the screen stays as it was).
+    pub no_room: Option<MessageBox>,
 }
 
 /// The teams' dialog's look (`scenario_teams_dialog` 0x576540; the layout's `[scenario.teams]`):
@@ -1015,6 +1018,23 @@ impl Scenario {
     pub fn with_random_offers(mut self, offers: [Vec<u8>; 9]) -> Self {
         self.random_offers = offers;
         self
+    }
+
+    /// The file kept for the next opening (`scenario_last_map` in a new game's screen,
+    /// `scenario_last_save` in the load and save modes: E27 M5 T4b, the save mode's next visit and
+    /// the load mode's after play).
+    #[must_use]
+    pub fn kept(&self) -> &str {
+        &self.kept
+    }
+
+    /// The load mode's kept save's file set to `file` (E27 M5 T4b: the one static the save mode in
+    /// play shares with it, `scenario_last_save` 0x68333C), for its next opening; a new game's
+    /// screen keeps its map.
+    pub fn keep_save(&mut self, file: &str) {
+        if self.loading.is_some() {
+            self.kept = String::from(file);
+        }
     }
 
     /// The map `left` kept, for the screen's next opening (E27 M3 T2c: `scenario_last_map`

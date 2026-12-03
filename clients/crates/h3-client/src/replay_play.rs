@@ -27,9 +27,9 @@
 //!   (*provisional*).
 //! - **What stops it** (a `stop` line, play then quit by the window's close): a screen or a button
 //!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
-//!   setting, the client's notice in place of a dialog (`CLT-STUB-17`: a shot, a
-//!   clip, an `until` or an input but a move under it, as under the shell's stubs), play's end
-//!   before the recipe's by the game over (the screens after play, M5 T6).
+//!   setting and `games-time` (E27 M5 T4b: the saves' times Save's screen lists them at, the
+//!   dialogs' [`Times`]), play's end before the recipe's by the game over (the screens after
+//!   play, M5 T6).
 //! - **What goes on in the shell** (E27 M5 T3a, T3b): play's end before the recipe's by a request
 //!   (the system options' Load, Main Menu, Quit, Restart) is the shell's replay's again
 //!   ([`Played::resume`]): play's end at the window's clock with its last frame (the shell fades
@@ -43,7 +43,7 @@
 //! *Provisional* (the agent's, M5's review list): the seed of every replayed game
 //! ([`REPLAY_SEED`]); the wait for a due frame.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -57,7 +57,7 @@ use h3_view::shell::keys;
 use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP};
 use h3_view::shell::{Request, system};
 
-use crate::in_play::{self, InPlay};
+use crate::in_play::{self, InPlay, Times};
 
 /// The seed of every game a replay plays (*provisional*: the original's draws are its own, so a
 /// replayed map's random things are the engine's; T1c2 masks what differs).
@@ -251,7 +251,7 @@ pub fn poked(settings: system::Settings, step: &str) -> Option<system::Settings>
 }
 
 /// What the steps and the dialogs share while play runs: the listing's lines, the stop, the
-/// next step, the pokes of settings not yet the host's, and whether a stub's notice shows.
+/// next step, the pokes of settings not yet the host's, the saves' times.
 #[derive(Debug, Default)]
 struct Run {
     lines: Vec<String>,
@@ -262,8 +262,9 @@ struct Run {
     next: usize,
     /// The pokes of settings given since the last dialog opened, in order.
     pokes: Vec<String>,
-    /// The client's notice shows in place of a dialog (`CLT-STUB-17`): the host's.
-    stub: Rc<Cell<bool>>,
+    /// The saves' times Save's screen lists them at (E27 M5 T4b: `games-time` taken in play), the
+    /// host's; none: the step stops the replay.
+    times: Option<Rc<RefCell<Times>>>,
     /// The last input's next step: its clock (ns) and the pointer there (E27 M5 T3a: where the
     /// shell's replay goes on after play's end).
     after: Option<(u64, [i32; 2])>,
@@ -452,14 +453,9 @@ impl Steps {
                 return self.close(now);
             };
             self.run.borrow_mut().next = k + 1;
-            let stub = self.run.borrow().stub.get();
-            let stubbed = || String::from("stub play (the client's notice: CLT-STUB-17; M5 T4b)");
             let ms = now / MS;
             match step {
                 Step::Shot(name) => {
-                    if stub {
-                        return self.stop(k, stubbed(), now);
-                    }
                     if let Err(e) = self.write(&format!("{name}.565"), frame) {
                         return self.stop(k, e, now);
                     }
@@ -469,9 +465,6 @@ impl Steps {
                         .push(format!("shot {name} t{ms}"));
                 }
                 Step::Until { screens, limit } => {
-                    if stub {
-                        return self.stop(k, stubbed(), now);
-                    }
                     self.active = Some(Active::Until {
                         screens,
                         left: limit / UNTIL_STEP + 1,
@@ -488,9 +481,6 @@ impl Steps {
                 }
                 Step::Pause => {}
                 Step::Input(input) => {
-                    if stub && !matches!(input, replay::Input::Move(_)) {
-                        return self.stop(k, stubbed(), now);
-                    }
                     return self.give(&input, now, typing);
                 }
                 Step::Button {
@@ -512,7 +502,6 @@ impl Steps {
                         return pass(self.due);
                     }
                     Ok(None) => return self.stop(k, format!("no-button {name}"), now),
-                    Ok(Some(_)) if stub && press => return self.stop(k, stubbed(), now),
                     Ok(Some(at)) => {
                         let input = if press {
                             replay::Input::Click(at)
@@ -529,9 +518,6 @@ impl Steps {
                     });
                 }
                 Step::Clip { name, end, step } => {
-                    if stub {
-                        return self.stop(k, stubbed(), now);
-                    }
                     if let Err(e) = self.write(&format!("{name}/t{ms}.565"), frame) {
                         return self.stop(k, e, now);
                     }
@@ -553,8 +539,11 @@ impl Steps {
                     self.due = now + u64::from(step) * MS;
                     return pass(self.due);
                 }
-                Step::GamesTime { .. } => {
-                    return self.stop(k, String::from("harness games-time"), now);
+                Step::GamesTime { time, file } => {
+                    let Some(times) = self.run.borrow().times.clone() else {
+                        return self.stop(k, String::from("harness games-time"), now);
+                    };
+                    times.borrow_mut().set(file.as_deref(), time);
                 }
                 Step::Harness(verb) => {
                     if poked(system::Settings::FIRST_RUN, &text).is_none() {
@@ -767,6 +756,9 @@ pub(crate) struct Played {
     pub lines: Vec<String>,
     pub resume: Option<Resume>,
     pub seed: u64,
+    /// The kept save Save's screens left (E27 M5 T4b), none without them: the shell's load
+    /// mode's again.
+    pub kept: Option<String>,
 }
 
 /// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
@@ -784,7 +776,7 @@ pub(crate) fn played(
 ) -> Played {
     let run = Rc::new(RefCell::new(Run {
         next: first,
-        stub: Rc::clone(&dialogs.stub),
+        times: dialogs.times(),
         ..Run::default()
     }));
     let start = u64::from(from.time) * MS;
@@ -842,6 +834,7 @@ pub(crate) fn played(
         lines,
         resume,
         seed: REPLAY_SEED,
+        kept: None,
     }
 }
 
