@@ -151,6 +151,7 @@ struct Peaks(
     Guilds,
     Increment15,
     TownTrades,
+    HeroBuildings,
 );
 
 /// The census of the channels the game's build gives (E08 T104, [`built_channels`]; ADV-TEL-002,
@@ -716,6 +717,20 @@ fn main() -> ExitCode {
     failures += guild_differences(&peaks.16);
     failures += increment_15_differences(&peaks.17);
     failures += trade_differences(&peaks.18);
+    failures += hero_building_differences(&peaks.19);
+    // E09 T71a (survey `E09-hero-buildings.md` §1.7; TWN-SET-010, `TWN-QUIRK-25`): no shipped
+    // map places a hero on another team's town's entrance, so the import refuses none for it.
+    let t29 = format!(
+        "not supported: {}",
+        h3_map::Unsupported::HeroAtEnemyTown(0).reason()
+    );
+    if let Some(maps) = imports.get(&t29) {
+        println!(
+            "h3-map: refused as T-29's (survey §1.7: none): {}",
+            maps.join(", ")
+        );
+        failures += 1;
+    }
     for (what, census) in SURVEY_TEAMS
         .into_iter()
         .chain(SURVEY_CONDITIONS)
@@ -956,6 +971,10 @@ fn check(
                 .map_err(|e| format!("trades: {e}"))?;
             played_stock(&setup, played(&game), rules, name, &mut peaks.18)
                 .map_err(|e| format!("the stock: {e}"))?;
+            // E09 T71a: the buildings for heroes and the upgradable stacks at the start
+            // (increment 7's design §136, "the census").
+            built_hero_buildings(&setup, &game, rules, name, &mut peaks.19)
+                .map_err(|e| format!("hero buildings: {e}"))?;
             // E08 T133a1: the stocks again under the map's bans (GAM-SET-003).
             let banned = (&setup.banned_artifacts[..], MARKETS_IMPORTED);
             built_markets(&game, rules, banned, &mut peaks.5)?;
@@ -6541,6 +6560,469 @@ fn trade_differences(census: &TownTrades) -> usize {
     }
     let mut differences = 0;
     for (what, expected, on) in SURVEY_TOWN_TRADES {
+        let found = census.0.get(what).copied().unwrap_or(0);
+        if found != expected || on.is_some_and(|on| on != maps(what)) {
+            let survey = on.map_or_else(String::new, |on| format!(" on {on} maps"));
+            println!(
+                "h3-map: the census's {what} ({found} on {} maps) is not the survey's \
+                 ({expected}{survey})",
+                maps(what)
+            );
+            differences += 1;
+        }
+    }
+    differences
+}
+
+/// E09 T71a (increment 7's design note §136, "the census"; exit criterion 12): the buildings for
+/// heroes and the town's creature upgrade in the built games at the start, counted with the maps
+/// each count is on ([`built_hero_buildings`]); its keys are the census's labels.
+#[derive(Default)]
+struct HeroBuildings(BTreeMap<String, usize>, BTreeMap<String, BTreeSet<String>>);
+
+impl HeroBuildings {
+    /// `n` more of `what`, on `map` when `n` is above 0.
+    fn add(&mut self, what: impl Into<String>, n: usize, map: &str) {
+        let what = what.into();
+        if n > 0 {
+            (self.1.entry(what.clone()).or_default()).insert(map.to_owned());
+        }
+        *self.0.entry(what).or_default() += n;
+    }
+}
+
+/// Increment 7's twelve buildings (survey `E09-hero-buildings.md` §1.2) by their base pack keys,
+/// with the census's names: the Castle's Stables and Lighthouse, the Rampart's Mystic Pond and
+/// Treasury, the Tower's Lookout Tower and Wall of Knowledge, the Inferno's Order of Fire, the
+/// Necropolis's Cover of Darkness and Necromancy Amplifier, the Stronghold's Academy of Battle
+/// Scholars and Hall of Valhalla, the Fortress's Cage of Warlords.
+const TWELVE: [(&str, &str); 12] = [
+    ("stables", "the Stables"),
+    ("lighthouse", "the Lighthouse"),
+    ("mystic_pond", "the Mystic Pond"),
+    ("treasury", "the Treasury"),
+    ("lookout_tower", "the Lookout Tower"),
+    ("wall_of_knowledge", "the Wall of Knowledge"),
+    ("order_of_fire", "the Order of Fire"),
+    ("cover_of_darkness", "the Cover of Darkness"),
+    ("necromancy_amplifier", "the Necromancy Amplifier"),
+    ("battle_scholar_academy", "the Academy of Battle Scholars"),
+    ("hall_of_valhalla", "the Hall of Valhalla"),
+    ("cage_of_warlords", "the Cage of Warlords"),
+];
+
+/// The five buildings a hero visits once (TWN-ONC-001), by key.
+const ONCE: [&str; 5] = [
+    "wall_of_knowledge",
+    "order_of_fire",
+    "battle_scholar_academy",
+    "hall_of_valhalla",
+    "cage_of_warlords",
+];
+
+const HB_TOWNS: &str = "towns with one of the twelve at the start";
+const HB_TOWNS_NEUTRAL: &str = "towns with one of the twelve at the start, neutral";
+const HB_HEROES_VISITED: &str =
+    "heroes at the start in a town with the Stables or a building visited once";
+const HB_HEROES_TWELVE: &str = "heroes at the start in a town with one of the twelve";
+const HB_GARRISON_HEROES: &str = "garrison heroes at the start";
+const HB_AFLOAT: &str = "heroes in a boat at the start";
+const HB_ENTRANCE_OWN: &str = "heroes on a town's entrance at the start: their own player's";
+const HB_ENTRANCE_ALLY: &str = "heroes on a town's entrance at the start: an ally's (T-29)";
+const HB_ENTRANCE_ENEMY: &str = "heroes on a town's entrance at the start: another team's (T-29)";
+const HB_ENTRANCE_NEUTRAL: &str = "heroes on a town's entrance at the start: a neutral town's";
+const HB_UPGRADED: &str = "towns with an upgraded dwelling at the start";
+const HB_UPGRADED_OWNED: &str = "towns with an upgraded dwelling at the start, owned";
+const HB_UPGRADED_LEVELS: [[&str; 7]; 2] = [
+    [
+        "owned towns with the upgraded dwelling of level 1",
+        "owned towns with the upgraded dwelling of level 2",
+        "owned towns with the upgraded dwelling of level 3",
+        "owned towns with the upgraded dwelling of level 4",
+        "owned towns with the upgraded dwelling of level 5",
+        "owned towns with the upgraded dwelling of level 6",
+        "owned towns with the upgraded dwelling of level 7",
+    ],
+    [
+        "neutral towns with the upgraded dwelling of level 1",
+        "neutral towns with the upgraded dwelling of level 2",
+        "neutral towns with the upgraded dwelling of level 3",
+        "neutral towns with the upgraded dwelling of level 4",
+        "neutral towns with the upgraded dwelling of level 5",
+        "neutral towns with the upgraded dwelling of level 6",
+        "neutral towns with the upgraded dwelling of level 7",
+    ],
+];
+const HB_UPGRADABLE_OWNED: &str = "owned towns holding an upgradable stack at the start";
+const HB_UPGRADABLE_NEUTRAL: &str = "neutral towns holding an upgradable stack at the start";
+const HB_STACKS_VISITOR: &str = "upgradable stacks at the start: a visitor's";
+const HB_STACKS_GARRISON: &str = "upgradable stacks at the start: a garrison's";
+const HB_NECROPOLIS: &str = "Necropolis towns";
+const HB_NECROPOLIS_OWNED: &str = "Necropolis towns, owned";
+const HB_COVER_OWNED: &str = "owned Necropolis towns with the Cover at the start";
+const HB_COVER_ABLE: &str = "owned Necropolis towns without the Cover, not forbidden";
+const HB_CASTLE_SPOTS: &str = "Castle towns with a boat spot";
+const HB_CASTLE_SPOTS_OWNED: &str = "Castle towns with a boat spot, owned";
+const HB_CASTLE_SHIPYARDS: &str = "Castle towns with a Shipyard at the start";
+const HB_CASTLE_SHIPYARDS_OWNED: &str = "Castle towns with a Shipyard at the start, owned";
+const HB_FORTRESS_SHIPYARDS: &str = "Fortress towns with a Shipyard at the start";
+
+/// Survey `E09-hero-buildings.md`'s census (§1.2 to §1.7; seed 0 where a random town, a main
+/// town's hero or a random hero is involved), each count with the maps it is on where the survey
+/// names them; [`hero_building_differences`] checks the built games' against them. Each of the
+/// twelve's counts the survey's §1.2 gives: built at the start (and neutral), forbidden by the
+/// map, built by a town event (and already standing). Three differ from the survey's text (its
+/// notes since T71a): the twelve stand in **27** towns, not 26 (§1.2's own rows: Pandora's Box
+/// #26, Valleys of War #3, the four Lookout towns and the three Cover towns each hold two, 36
+/// less 9); the 13 neutral towns with an upgradable stack are on **12** maps, not 11 (§1.4); and
+/// §1.6's "28 owned Necropolis towns that can build the Cover on 20 maps" are all 28 owned ones
+/// (§1.1: 18 fixed, 10 random), on 27 maps, of which **27 on 26** can (Knee Deep in the Dead's
+/// stands).
+const SURVEY_HERO_BUILDINGS: [(&str, usize, Option<usize>); 76] = [
+    ("the Stables: built at the start", 5, Some(4)),
+    ("the Stables: built at the start, neutral", 5, Some(4)),
+    ("the Stables: forbidden", 1, Some(1)),
+    ("the Stables: built by a town event", 0, None),
+    ("the Lighthouse: built at the start", 1, Some(1)),
+    ("the Lighthouse: built at the start, neutral", 1, Some(1)),
+    ("the Lighthouse: forbidden", 0, None),
+    ("the Lighthouse: built by a town event", 0, None),
+    ("the Mystic Pond: built at the start", 5, Some(5)),
+    ("the Mystic Pond: built at the start, neutral", 5, Some(5)),
+    ("the Mystic Pond: forbidden", 0, None),
+    ("the Mystic Pond: built by a town event", 0, None),
+    ("the Treasury: built at the start", 3, Some(3)),
+    ("the Treasury: built at the start, neutral", 3, Some(3)),
+    ("the Treasury: forbidden", 4, Some(1)),
+    ("the Treasury: built by a town event", 0, None),
+    ("the Lookout Tower: built at the start", 4, Some(4)),
+    ("the Lookout Tower: built at the start, neutral", 4, Some(4)),
+    ("the Lookout Tower: forbidden", 0, None),
+    ("the Lookout Tower: built by a town event", 0, None),
+    ("the Wall of Knowledge: built at the start", 5, Some(5)),
+    (
+        "the Wall of Knowledge: built at the start, neutral",
+        5,
+        Some(5),
+    ),
+    ("the Wall of Knowledge: forbidden", 0, None),
+    ("the Wall of Knowledge: built by a town event", 0, None),
+    ("the Order of Fire: built at the start", 1, Some(1)),
+    ("the Order of Fire: built at the start, neutral", 1, Some(1)),
+    ("the Order of Fire: forbidden", 0, None),
+    ("the Order of Fire: built by a town event", 0, None),
+    ("the Cover of Darkness: built at the start", 3, Some(3)),
+    (
+        "the Cover of Darkness: built at the start, neutral",
+        2,
+        Some(2),
+    ),
+    ("the Cover of Darkness: forbidden", 0, None),
+    ("the Cover of Darkness: built by a town event", 2, Some(2)),
+    (
+        "the Cover of Darkness: built by a town event, already standing",
+        2,
+        Some(2),
+    ),
+    ("the Necromancy Amplifier: built at the start", 4, Some(4)),
+    (
+        "the Necromancy Amplifier: built at the start, neutral",
+        2,
+        Some(2),
+    ),
+    ("the Necromancy Amplifier: forbidden", 2, Some(2)),
+    ("the Necromancy Amplifier: built by a town event", 0, None),
+    (
+        "the Academy of Battle Scholars: built at the start",
+        1,
+        Some(1),
+    ),
+    (
+        "the Academy of Battle Scholars: built at the start, neutral",
+        1,
+        Some(1),
+    ),
+    ("the Academy of Battle Scholars: forbidden", 0, None),
+    (
+        "the Academy of Battle Scholars: built by a town event",
+        0,
+        None,
+    ),
+    ("the Hall of Valhalla: built at the start", 2, Some(2)),
+    ("the Hall of Valhalla: built at the start, neutral", 0, None),
+    ("the Hall of Valhalla: forbidden", 0, None),
+    ("the Hall of Valhalla: built by a town event", 0, None),
+    ("the Cage of Warlords: built at the start", 2, Some(2)),
+    (
+        "the Cage of Warlords: built at the start, neutral",
+        1,
+        Some(1),
+    ),
+    ("the Cage of Warlords: forbidden", 2, Some(2)),
+    ("the Cage of Warlords: built by a town event", 0, None),
+    (HB_TOWNS, 27, Some(18)),
+    (HB_TOWNS_NEUTRAL, 22, None),
+    (HB_HEROES_VISITED, 0, None),
+    (HB_HEROES_TWELVE, 1, Some(1)),
+    (HB_GARRISON_HEROES, 0, None),
+    (HB_AFLOAT, 0, None),
+    (HB_ENTRANCE_OWN, 561, None),
+    (HB_ENTRANCE_ALLY, 0, None),
+    (HB_ENTRANCE_ENEMY, 0, None),
+    (HB_ENTRANCE_NEUTRAL, 0, None),
+    (HB_UPGRADED, 93, Some(36)),
+    (HB_UPGRADED_OWNED, 50, None),
+    (HB_UPGRADABLE_OWNED, 13, Some(7)),
+    (HB_UPGRADABLE_NEUTRAL, 13, Some(12)),
+    (HB_STACKS_VISITOR, 24, None),
+    (HB_STACKS_GARRISON, 20, None),
+    (HB_NECROPOLIS, 75, Some(50)),
+    (HB_NECROPOLIS_OWNED, 28, Some(27)),
+    (HB_COVER_OWNED, 1, Some(1)),
+    (HB_COVER_ABLE, 27, Some(26)),
+    (HB_CASTLE_SPOTS, 24, None),
+    (HB_CASTLE_SPOTS_OWNED, 12, None),
+    (HB_CASTLE_SHIPYARDS, 7, None),
+    (HB_CASTLE_SHIPYARDS_OWNED, 1, Some(1)),
+    (HB_FORTRESS_SHIPYARDS, 2, None),
+    ("the Cover of Darkness: forbidden, owned", 0, None),
+    ("the Treasury: forbidden, owned", 4, Some(1)),
+];
+
+/// Survey §1.4's towns with an upgraded dwelling at the start by level, owned and neutral.
+const SURVEY_UPGRADED_LEVELS: [[usize; 7]; 2] =
+    [[48, 27, 24, 10, 4, 4, 4], [36, 37, 30, 24, 25, 16, 18]];
+
+/// E09 T71a: a built game's buildings for heroes and upgradable stacks at the start (TWN-HBL-001,
+/// TWN-ONC-001, TWN-STB-001, TWN-TRS-001, TWN-PND-001, TWN-LHT-001, TWN-COV-001, TWN-UPG-001,
+/// TWN-SET-010; survey `E09-hero-buildings.md` §1.2 to §1.7): each of the twelve built at the
+/// start (by the census's reading of its key), forbidden and built by a town event; the heroes in
+/// such towns, in garrisons, in boats and on towns' entrances by the town's owner; the towns with
+/// an upgraded dwelling by level and the stacks of their armies the town upgrades, by the
+/// census's reading of the record (the faction's base creature of a level whose upgraded dwelling
+/// stands, with an upgrade); the Necropolis towns with the Cover and those that may build it; the
+/// Castle towns with a boat spot and a Shipyard. Checked (an error fails the map): the engine's
+/// readings against the census's, `h3_towns::building_visit`'s Stables and building visited once,
+/// `has_pond`, `treasury_gold`, `cover_radius`, `has_lighthouse` and each stack's
+/// `town_upgrades` target.
+fn built_hero_buildings(
+    setup: &GameSetup,
+    game: &GameState,
+    rules: &GameRuleset,
+    name: &str,
+    census: &mut HeroBuildings,
+) -> Result<(), String> {
+    let adventure = game.adventure();
+    let map = adventure.map();
+    let part = rules.towns();
+    census.add(HB_GARRISON_HEROES, adventure.town_heroes().len(), name);
+    let afloat = adventure
+        .heroes()
+        .iter()
+        .filter(|h| h.boat.is_some())
+        .count();
+    census.add(HB_AFLOAT, afloat, name);
+    for index in 0..setup.towns.len() {
+        let id = TownId::new(u16::try_from(index).map_err(|_| "too many towns")?);
+        let town = (game.towns().get(id)).ok_or_else(|| format!("town {index}: no record"))?;
+        let statics = (game.towns().town_static(id))
+            .ok_or_else(|| format!("town {index}: no static part"))?;
+        let object = (map.town_object(id)).ok_or_else(|| format!("town {index}: no object"))?;
+        let record = (part.town(town.faction()))
+            .ok_or_else(|| format!("town {index}: no record of its faction"))?;
+        let owner = adventure.owner(object);
+        let neutral = owner.is_none();
+        let holds = |key: &str| town_holds(rules, town, key);
+        let mut any = false;
+        for (key, label) in TWELVE {
+            let Some(building) = record.building_by_key(key) else {
+                continue;
+            };
+            let built = town.built().contains(building);
+            any |= built;
+            census.add(
+                format!("{label}: built at the start"),
+                usize::from(built),
+                name,
+            );
+            let what = format!("{label}: built at the start, neutral");
+            census.add(what, usize::from(built && neutral), name);
+            let forbidden = town.forbidden().contains(building);
+            census.add(format!("{label}: forbidden"), usize::from(forbidden), name);
+            let what = format!("{label}: forbidden, owned");
+            census.add(what, usize::from(forbidden && !neutral), name);
+            let events = (statics.events.iter())
+                .filter(|event| event.buildings.contains(building))
+                .count();
+            census.add(format!("{label}: built by a town event"), events, name);
+            let what = format!("{label}: built by a town event, already standing");
+            census.add(what, events * usize::from(built), name);
+        }
+        census.add(HB_TOWNS, usize::from(any), name);
+        census.add(HB_TOWNS_NEUTRAL, usize::from(any && neutral), name);
+        // The engine's roles against the census's keys (TWN-HBL-001).
+        let visit = h3_towns::building_visit(town, part);
+        let once = ONCE.iter().any(|key| holds(key));
+        let read = [
+            ("the Stables' visit", visit.stables, holds("stables")),
+            ("the visit once", visit.once.is_some(), once),
+            (
+                "the Pond",
+                h3_towns::has_pond(town, part),
+                holds("mystic_pond"),
+            ),
+            (
+                "the Treasury",
+                h3_towns::treasury_gold(town, part, 1_000) > 0,
+                holds("treasury"),
+            ),
+            (
+                "the Cover",
+                h3_towns::cover_radius(town, part).is_some(),
+                holds("cover_of_darkness"),
+            ),
+            (
+                "the Lighthouse",
+                h3_towns::has_lighthouse(town, part),
+                holds("lighthouse"),
+            ),
+        ];
+        if let Some((what, engine, _)) = read.iter().find(|(_, engine, own)| engine != own) {
+            return Err(format!("town {index}: the engine reads {what} as {engine}"));
+        }
+        // The heroes in the town (survey §1.3) and on its entrance (§1.7, T-29).
+        let visitor = adventure
+            .town_visitor(id)
+            .and_then(|hero| adventure.hero(hero));
+        let garrison = adventure.town_hero(id);
+        let heroes = usize::from(visitor.is_some()) + usize::from(garrison.is_some());
+        let visited = holds("stables") || once;
+        census.add(HB_HEROES_VISITED, heroes * usize::from(visited), name);
+        census.add(HB_HEROES_TWELVE, heroes * usize::from(any), name);
+        if let Some(entrance) = map.town_entrance(id) {
+            for hero in adventure.heroes().iter().filter(|h| h.pos == entrance) {
+                let what = match owner {
+                    None => HB_ENTRANCE_NEUTRAL,
+                    Some(owner) if owner == hero.owner => HB_ENTRANCE_OWN,
+                    Some(owner) if adventure.allied(owner, hero.owner) => HB_ENTRANCE_ALLY,
+                    Some(_) => HB_ENTRANCE_ENEMY,
+                };
+                census.add(what, 1, name);
+            }
+        }
+        // The upgrade (survey §1.4; TWN-UPG-001): the census's reading of the record.
+        let mut levels = [false; 7];
+        for (at, building) in record.buildings.iter().enumerate() {
+            let Some(dwelling) = building.roles.dwelling.filter(|d| d.upgraded) else {
+                continue;
+            };
+            let id = (h3_towns::BuildingId::from_index(at)).ok_or("a building's index")?;
+            if let Some(level) = (levels.get_mut(usize::from(dwelling.level) - 1))
+                .filter(|_| town.built().contains(id))
+            {
+                *level = true;
+            }
+        }
+        if levels.iter().any(|&level| level) {
+            census.add(HB_UPGRADED, 1, name);
+            census.add(HB_UPGRADED_OWNED, usize::from(!neutral), name);
+            for (level, &built) in levels.iter().enumerate() {
+                let what = HB_UPGRADED_LEVELS[usize::from(neutral)][level];
+                census.add(what, usize::from(built), name);
+            }
+        }
+        let upgrades = h3_towns::town_upgrades(town, part);
+        let target = |creature: CreatureTypeId| {
+            (record.creatures.iter().zip(levels))
+                .find(|(level, built)| *built && level.base == creature)
+                .and_then(|(level, _)| level.upgrade)
+        };
+        let armies = [
+            (
+                HB_STACKS_VISITOR,
+                visitor.map_or(&[][..], |hero| &hero.army[..]),
+            ),
+            (
+                HB_STACKS_GARRISON,
+                adventure.town_garrison(object).unwrap_or_default(),
+            ),
+        ];
+        let mut upgradable = false;
+        for (what, army) in armies {
+            for stack in army {
+                let own = target(stack.creature);
+                let engine = upgrades.target(stack.creature);
+                if engine != own {
+                    return Err(format!(
+                        "town {index}: the engine upgrades {:?} into {engine:?}, the census {own:?}",
+                        stack.creature
+                    ));
+                }
+                census.add(what, usize::from(own.is_some()), name);
+                upgradable |= own.is_some();
+            }
+        }
+        let what = if neutral {
+            HB_UPGRADABLE_NEUTRAL
+        } else {
+            HB_UPGRADABLE_OWNED
+        };
+        census.add(what, usize::from(upgradable), name);
+        // The Cover's and the Lighthouse's towns (survey §1.6).
+        // The original packs' order (Castle 0, Necropolis 4, Fortress 7), as [`built_trades`].
+        let faction = town.faction().index();
+        if faction == 4 {
+            census.add(HB_NECROPOLIS, 1, name);
+            census.add(HB_NECROPOLIS_OWNED, usize::from(!neutral), name);
+            let cover = record.building_by_key("cover_of_darkness");
+            let built = cover.is_some_and(|b| town.built().contains(b));
+            let forbidden = cover.is_some_and(|b| town.forbidden().contains(b));
+            census.add(HB_COVER_OWNED, usize::from(built && !neutral), name);
+            let able = !built && !forbidden && !neutral;
+            census.add(HB_COVER_ABLE, usize::from(able), name);
+        }
+        let shipyard = holds("shipyard");
+        if faction == 0 {
+            let spot = usize::from(map.town_boat_spot(id).is_some());
+            census.add(HB_CASTLE_SPOTS, spot, name);
+            census.add(HB_CASTLE_SPOTS_OWNED, spot * usize::from(!neutral), name);
+            census.add(HB_CASTLE_SHIPYARDS, usize::from(shipyard), name);
+            let owned = shipyard && !neutral;
+            census.add(HB_CASTLE_SHIPYARDS_OWNED, usize::from(owned), name);
+        }
+        if faction == 7 {
+            census.add(HB_FORTRESS_SHIPYARDS, usize::from(shipyard), name);
+        }
+    }
+    Ok(())
+}
+
+/// E09 T71a: the buildings for heroes' census printed and checked against the survey's
+/// ([`SURVEY_HERO_BUILDINGS`], [`SURVEY_UPGRADED_LEVELS`]); the number of differences.
+fn hero_building_differences(census: &HeroBuildings) -> usize {
+    println!(
+        "  the buildings for heroes and the town's upgrade at the start (seed {SEED}), checked:"
+    );
+    let maps = |what: &str| census.1.get(what).map_or(0, BTreeSet::len);
+    for (what, n) in &census.0 {
+        println!("    {what}: {n} ({} maps)", maps(what));
+    }
+    for what in [
+        HB_HEROES_TWELVE,
+        HB_UPGRADABLE_OWNED,
+        HB_UPGRADABLE_NEUTRAL,
+        HB_COVER_OWNED,
+    ] {
+        if let Some(on) = census.1.get(what) {
+            let names: Vec<&str> = on.iter().map(String::as_str).collect();
+            println!("      {what}: {}", names.join(", "));
+        }
+    }
+    let levels = (HB_UPGRADED_LEVELS.iter().flatten())
+        .zip(SURVEY_UPGRADED_LEVELS.iter().flatten())
+        .map(|(&what, &expected)| (what, expected, None));
+    let mut differences = 0;
+    for (what, expected, on) in SURVEY_HERO_BUILDINGS.into_iter().chain(levels) {
         let found = census.0.get(what).copied().unwrap_or(0);
         if found != expected || on.is_some_and(|on| on != maps(what)) {
             let survey = on.map_or_else(String::new, |on| format!(" on {on} maps"));
