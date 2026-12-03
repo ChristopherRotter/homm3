@@ -1209,7 +1209,7 @@ fn harbour_of(rules: GameRuleset, built: bool, gold: u32) -> (GameRuleset, GameS
 }
 
 /// The town's T0.
-const T0: h3_contracts::TownId = h3_contracts::TownId::new(0);
+const T0: TownId = TownId::new(0);
 
 // covers: CPU-WLK-007
 #[test]
@@ -1732,7 +1732,7 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
     crate::apply(
         &mut state,
         &rules,
-        crate::Actor::Player(RED),
+        Actor::Player(RED),
         first,
         &mut events,
     )
@@ -1743,7 +1743,7 @@ fn a_move_into_its_own_town_visits_it_before_the_steps_bookkeeping() {
     crate::apply(
         &mut state,
         &rules,
-        crate::Actor::Player(RED),
+        Actor::Player(RED),
         second.unwrap(),
         &mut events,
     )

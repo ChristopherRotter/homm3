@@ -1447,3 +1447,69 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `cargo xtask` call during the run replaced the binary its determinism step starts: the last four
   steps were run again with `--only`.
 
+
+## T3e — the town visit (2026-12-03, increment 3)
+
+- **Whole, one session**: the main session proposed a split at the army (the frame, the
+  triggers, the exchange, the recruits and the dwelling) and the buys (the guild, the book, the war
+  machines, the University); the user took it whole. A cloud clone; the PC's engine set staged at
+  the start (the executable, the four LODs, `maps.tar`, `extracted.tar`; no Wine set). T3d had
+  merged (#1333) before the session. The setup's full baseline duplicated CI's run on `master`'s
+  head and was stopped; the VM restarted once (files kept, nothing running lost). The main
+  session read and built it.
+- **The readings** (main session, `scripts/exe.py`): `ai_town_visit` 0x5253D0 whole (the six
+  steps; the University's step reached from both the own and the other paths; step 6's
+  `town_visit_buildings` for the garrison hero, then the town's visitor +0x10, the inline −1 test
+  dead), `ai_hero_turn` 0x5261F0's start (`town_at_entrance` at every call, so every pick of a hero
+  on an entrance visits), `ai_town_visit_recruit` 0x42BA60 whole (the plan's +0x28 set by the init
+  and cleared before the first run; the advantage's word; `hero_morale` read again for the run and
+  the dwellings; the Easy test over the current player's team; the dwellings 30 to 36, the creature
+  +0x44 growth, the resources less the cost with any negative refusing; the build and the cost
+  taken directly; the counts listed again for the second run; the Alliance flag stored as a byte,
+  so the dword pushed with the town pointer's upper bytes reads right, checked in 0x42D690 and
+  0x42D780), `ai_town_guild_buy` 0x42BEB0 whole (the payment before the mark's second test;
+  `town_can_buy` reads the mark), `ai_buy_war_machine` 0x525CA0 whole (its value test is for 0:
+  the survey's "above 0" corrected; `town_buy` with its computer hook's payment), `ai_university`
+  0x524ED0 whole (the skill count tested once, before the loop; the best at least 0, the last on
+  ties) and `hero_learn_secondary_skill` 0x4E22D0's summary (a ninth refused silently).
+- **Found:** §5.5 #84 (state): the University's loop pays 2 000 gold for a ninth skill the hero
+  cannot learn, until the gold falls below 2 000; the human's University refuses the purchase, so
+  the port leaves (CPU-TWN-021). AI-Q49 asks the user at increment 3's checkpoint.
+- **Built** (`crates/h3-game/src/computer/`): `visit.rs` (CPU-TWN-016: `Visit`, its stages in the
+  original's order, the stubs; CPU-TWN-017: the recruits' runs and `dwelling`; CPU-TWN-018:
+  `guild`; CPU-TWN-019: `book`; CPU-TWN-020: `Visit::smith` and the machine after a smith's
+  build; CPU-TWN-021: `university`, `learned`; the opening last), `armies/exchange.rs` (CPU-ARM-009:
+  `Exchange`, the merges and the shed as moves, each transfer by `transfer_steps`, the armies read
+  again from the game each call), `armies.rs` (`Plan::transfer`, the exchange step's move made
+  visible; `Plan::unweighed`), `turn.rs` (the visit at each pick on an own entrance, `Turn::visit`
+  keeping the hero whose turn goes on; the walk's `Resumed::Visit` starting it; `visit`), `walk.rs`
+  (`Phase::Visited`, `Resumed::Visit`: a stretch ending at an object that is the hero's own town's
+  entrance visits before the step's bookkeeping), `errand.rs` (routine 7, steps 13 to 18: the
+  book, the machine, the University, its purchase and leaving, the opening), `memory.rs` (the visit
+  continuation after the hero sent out; encoding v11; `Reader`'s bytes visible to the routines'
+  tests), `mod.rs` (`POLICY_VERSION` 6). `h3_sim::computer::turn_bound` counts each hero's visits
+  (twice its points and two, `VISIT` commands each).
+- **Agent's decisions** (change freely): step 6 is the human's opening at every visit (at a walk's
+  entry the engine visited the buildings at the step already, so it changes nothing there; at a
+  turn's start it gives what the original's step 6 gives, and teaches the garrison hero too); the
+  visit's points are read once at its start (nothing in it spends them while the victory hold is
+  stubbed); the exchange's transfer lands in the hero's first free slot before a displaced stack
+  leaves (the engine refuses a hero's last stack leaving it), the original moves both at once; the
+  University opens only when its first purchase would take a skill, and buys only what the engine
+  lists (§5.5 #84); the war machines are read from the smiths' records (the original's 16 and 22
+  with a `war_machine`), which for the shipped data are the original's table and the Stronghold's
+  Ballista.
+- **Stubs:** AI-STUB-4 lifted; AI-STUB-32 (the Grail at the visit, E09), AI-STUB-33 (the victory
+  town's hold, E10), AI-STUB-34 (the upgrades and the building a hero visits once, E09 increment
+  7), AI-STUB-35 (the Artifact Merchants and the artifact exchange, T3f). AI-STUB-29's reason: the
+  purchase into a visitor with a full upper bar is dropped since T3e, its caller.
+- **Tests** (`visit/tests.rs`, 5; `armies/exchange/tests.rs`, 3; one new walk test): the whole
+  visit's commands worked by hand from the reading (the lone stack's swap, the split of all but one,
+  the formation, the run, the gogs' dwelling and the second run, the book, the University's skill
+  and leaving, the opening); the dwelling's mark, cost and Easy tests; the guild's levels, its
+  payment with trades, the Wisdom limit and a higher guild elsewhere; the war machines with and
+  without their smith, carried, on Easy, the smith unaffordable; each visit's errand encoded and
+  every prefix refused after each call; the exchanges against `Plan::exchange_value` on copies,
+  slot for slot; a walk's entry visiting before the bookkeeping; the frame's and the memory's tests
+  follow the visit (the frame's tests with a hero on T0's entrance now see its formation and
+  opening). Coverage of the touched files 100 % from `h3-game`'s own tests (`cargo llvm-cov`).
