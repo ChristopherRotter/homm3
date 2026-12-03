@@ -325,7 +325,11 @@ pub mod wire;
 /// `SystemCommand::HandOver` (a human player's colour to the computer), its refusal
 /// `GameReject::NotHuman` and `GameEvent::PlayerHandedOver` (public, folded into
 /// `Player::human`).
-pub const PROTOCOL_VERSION: u32 = 94;
+/// v95 (E10 T10a2b, the adventure lane's, `cross-lane`; E10's increment 2's design note §25,
+/// §33): the scenario's conditions (GAM-VIC-001), `GameObservation::conditions`
+/// (`wire::game::Conditions`, `Victory`, `Goal`, `Loss`; public, a hero by its type, a goal's
+/// monster by nothing); no event (the fold keeps the snapshot's).
+pub const PROTOCOL_VERSION: u32 = 95;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

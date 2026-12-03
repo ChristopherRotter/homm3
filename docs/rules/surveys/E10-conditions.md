@@ -308,6 +308,10 @@ both (§1.3).
   (VCMI's rule), a computer's or a monster's never; the standard victory decides then.
 - **A-63** the score's Hard factor below 1.3 (§3): harmless and accepted (the shell shows the
   original's number).
+- **A-64** (read before T10b1, 2026-12-02; classed by E10 decision 46): §1.3's new-day test of
+  goal 2 (`new_day` 0x4C8227) runs with current player 8, so its defeated byte is the day and it
+  never meets; the turn start's test (before the timed events) finds the income instead. Accepted,
+  the original's (no engine moment). The other sites as pinned: design note §26, "As read".
 
 Rules, not quirks (recommended): the losses dropped with two or more human teams (D-89), a goal 6
 dropped when a human's team owns its town at the start, the transport's and the capture's credit

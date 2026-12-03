@@ -12,6 +12,16 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`, `cross-lane` with the
+  user's consent, E10 decisions 42, 44; **in your paths, mapped; for your review**): **protocol
+  v95** (`lib.rs`' line): `GameObservation::conditions` (`wire::game::Conditions { victory, loss }`
+  with `Victory`, `Goal`, `Loss`; GAM-VIC-001): the scenario's settled victory and loss, public, a
+  hero by its type's handle, a goal's monster by nothing; `map::game::conditions_view`. No event:
+  the conditions never change after the build, so the fold keeps the snapshot's
+  (`tests/game_fold.rs`' part "the conditions"). Tests: `tests/game.rs`
+  (`the_conditions_map_back_and_round_trip`, the JSON's form). Next on your wire from this
+  increment: `EndReason`'s new reasons (T10b1), `ManageError::Critical` (T10b2), the score (T10c).
+
 - 2026-12-02 (the adventure lane, E10 T10a2a, `adventure/e10-t10a2a`, `cross-lane` with the
   user's consent; **informational, nothing to do**): the game state hash v44 (the scenario's
   settled conditions and their latches) rehashed every golden adventure replay; your
