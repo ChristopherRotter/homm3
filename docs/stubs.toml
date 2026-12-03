@@ -195,8 +195,8 @@ epic   = "E16"
 #
 # [[stub]]
 # id     = "CLT-STUB-18"
-# where  = "clients/crates/h3-client/src/in_play.rs::SystemOptions::input"
-# reason = "The system options' Load, Main Menu, Quit and Restart (E27 design section 4.2, 4.3: GENRLTXT 579, Restart's 68 inside the dialog, CLT-Q98; play's ends) show the client's notice over the dialog, its OK back to it, and end nothing (E27 M5 T2b1). Lifted at E27 M5 T3; play's ends (End::Load, MainMenu, Restart, Quit) are built"
+# where  = "clients/crates/h3-client/src/shell.rs::in_window"
+# reason = "Restart's OK (the system options' question, E27 M5 T3a) begins the scenario again as the shell's provisional restart does (E27 M5 T1a: the setup play hands back, a new seed), not as the original's restart (E27 design section 4.6: its loading screen and fade). Narrowed at E27 M5 T3a (the questions and the other ends built; until then the notice over the dialog); lifted at E27 M5 T3b"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
