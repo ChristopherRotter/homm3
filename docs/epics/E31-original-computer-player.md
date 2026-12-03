@@ -2,7 +2,7 @@
 
 Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
-increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 next, to refine; started after E25's increment
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 refined 2026-12-03 (AI-Q52), T4a next; started after E25's increment
 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
@@ -88,6 +88,27 @@ Each increment is refined (its tasks cut by size) at its start.
    blind-confirmed first). **Exit:** every open decision answered by the policy on the shipped
    maps (`default_answer` only behind a stub); trace T-A to day 7 equal, its fights included; each
    slip built tested both ways.
+
+   **Increment 4's tasks** (refined 2026-12-03, AI-Q52; the record `E31-log.md` T4). The ported
+   code is small, about 2.5 KB, 920 instructions (an eighth of increment 3's), with the game's
+   computer branches of the dialogs §3.4 does not name; the weight is in the two seams, the slips
+   and the trace. **The user:** every slip in this increment (49 rows of §5.5, each blind re-read
+   first, Q30, its fixed side and a test of each side); ADV-STUB-8 and ADV-STUB-9 built by the ai
+   lane `cross-lane`, the adventure lane told; the trace's guards one-sided. The Seer stays
+   stubbed (no quests before E12), the defender's split is §3.6 row 8's (the battle and adventure
+   lanes'). Each task as increment 3's (its `CPU-` ids, tests, coverage at 100 %, gaps as
+   `AI-STUB`s, values in `X87`, every answer a validated command of the human's).
+
+   | Task | Content | Functions (§) | ≈ instructions |
+   |---|---|---|---|
+   | T4a | **The yes or no and the picks**: the offers and choices of a computer by their object: `ai_fight_answer` 0x52BD10 (the object value above 0: the guarded piles, artifact and scroll, Pandora's Box, the banks, the Pyramid, a dwelling's and a mine's guards, the fleeing monster pursued), the free join accepted, `ai_gold_offer_answer` 0x527F60, `ai_gold_or_experience` 0x527FE0 (a chest, the Tree, the School of War), `ai_magic_school_choice` 0x527CD0, the Arena's lower of the two; the game's computer branches read where unread (the Cartographer, the border guard, the Warrior's Tomb, the Tree's price, a Shipyard's boat; the map's Tavern, Trading Post, Freelancer's Guild and Altar left); the inbox's visit-here loop | 4 and the branches (§3.4) | 95 and the reading |
+   | T4b | **The purchases, the exchanges, the level-up**: `ai_dwelling_visit` 0x527B00 and `ai_refugee_camp_hire` 0x527E10 over T3a's run, `ai_war_machine_factory_visit` 0x524FC0, `ai_hill_fort_visit` 0x527BB0, `ai_black_market_visit` 0x5243F0 over T3f's buy (row 5); `ai_garrison_visit` 0x524370 and `ai_meeting` 0x525DC0 over T3e's exchange (an ally's hero too); `ai_level_up_choice` 0x52BBD0; ADV-STUB-8 lifted `cross-lane` (`default_answer`'s level-up reads the computer's army worth) | 8 (§3.4, §3.5) | 520 |
+   | T4c | **The fights** (ADR-0030 point 7): ADV-STUB-9 lifted `cross-lane` (`start_battle`: a computer hero's `RetreatFacts`, its side marked for the leave question, BAT-Q65 (b)); the attacker's split `ai_battle_army_split` 0x42DB20 with `ai_army_split_into_free_slots` 0x42DD70 as the hero's splits and merges before the attacking move, against a human side only, as read | 2 and the facts (§3.5) | 300 |
+   | T4d1 | **AI-QUIRK-1 and the values' slips**: `quirk.computer.original_ai_slips` registered (`h3-content`'s registry and the packs' profiles: a `shared/` pull request first), its ledger entry, the policy reading it; §5.5 #3 to #6, #13, #14, #17, #18, #20, #40 to #42, #44, #46 to #50, #52, #67 to #73 | 26 slips | — |
+   | T4d2 | **The towns' and the answers' slips**: #16, #19, #22 to #26, #28, #30 to #32, #35, #80, and those T4a to T4c find | 13 slips and the new | — |
+   | T4d3 | **The planning's and the search's slips**: #1, #2, #34, #56, #58, #74 to #76, #78, #79 (the search's in `h3_adventure::search`, `cross-lane`) | 10 slips | — |
+   | T4e | **Trace T-A to day 7** with its fights (the guards one-sided: the heroes win without losses in both, AI-Q52), the shipped maps' sweep (`default_answer` only behind a stub, AI-STUB-6 lifted), the exit | the harness | — |
+
 5. **Whole games to a day limit.** Every shipped map with computer players only to a day limit
    (28 days), the env's and the server's computer seats (their lanes' inboxes), the budget set at
    its checkpoint (the draft's point 13), T-B and experiments X1 and X2, the stubs' list current.
