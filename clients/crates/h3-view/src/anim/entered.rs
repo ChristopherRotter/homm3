@@ -60,6 +60,13 @@ impl Timeline {
                 .flatten()
                 .max_by_key(|(at, _)| *at)
                 .map_or(member.start, |(_, pose)| pose);
+            // A corpse is no stack the mouse marks (`battle_mouse_stack` takes the living stack
+            // on the hex): an entry the timeline shows dead by then neither stands it up nor
+            // fidgets it (E24 M5 T10c: a seat's pointer that read a stale battle stood the dead
+            // Beholders up).
+            if now.dead() {
+                continue;
+            }
             let key = |drawn: u32, shown: u32, pose: Pose| Key {
                 stack,
                 drawn,

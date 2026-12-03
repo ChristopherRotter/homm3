@@ -10,8 +10,10 @@ use crate::anim::Timeline;
 
 /// The battle as the seat sees it at `t` of its `timeline`: the record's opening `snapshot` (the
 /// seat's own view) with the `events` since applied as far as the mouse, the panel and the book
-/// read them. The turn's active stack, the round, its wait phase, the heroes' casts this round and
-/// the tactics phase as the panel's turns fold them ([`crate::panel::turns`]); the stacks the
+/// read them. The turn's active stack, the round, its wait phase and the tactics phase as the
+/// panel's turns fold them ([`crate::panel::turns`]); the heroes' casts this round by every event
+/// (E24 M5 T10c: a hero's cast starts no turn, so the turn served again after it counts it, as the
+/// panel's turns fold it only at the next turn's start); the stacks the
 /// battle created, as the timeline shows them by `t`; each stack's hex by its moves and teleports
 /// and where it was created, in order; its count and its life as the timeline shows them at `t`;
 /// the heroes' mana by their casts (`cost` of a side's spell), and the mana channelled and drained;
@@ -30,9 +32,11 @@ pub fn seen(
         .unwrap_or_else(|| snapshot.clone());
     let mut hexes = BTreeMap::new();
     let mut mana = [0i32; 2];
+    let mut casts = snapshot.sides.each_ref().map(|s| s.hero.map(|h| h.casts));
     let side = |side: Side| usize::from(side == Side::Defender);
     for event in events {
         match *event {
+            Event::RoundStarted { .. } => casts.iter_mut().flatten().for_each(|c| *c = 0),
             Event::Moved { stack, to, .. } | Event::Teleported { stack, to, .. } => {
                 hexes.insert(stack, to);
             }
@@ -46,6 +50,9 @@ pub fn seen(
             } => {
                 let at = side(by);
                 mana[at] = mana[at].saturating_sub(i32::from(cost(by, spell)));
+                if let Some(c) = casts[at].as_mut() {
+                    *c = c.saturating_add(1);
+                }
             }
             Event::ManaChanneled { side: to, mana: m } => {
                 let at = side(to);
@@ -67,12 +74,13 @@ pub fn seen(
             _ => {}
         }
     }
-    for (view, change) in now.sides.iter_mut().zip(mana) {
+    for (view, (change, cast)) in now.sides.iter_mut().zip(mana.into_iter().zip(casts)) {
         if let Some(hero) = view.hero.as_mut() {
             let left = i32::from(hero.mana)
                 .saturating_add(change)
                 .clamp(0, i32::from(u16::MAX));
             hero.mana = u16::try_from(left).unwrap_or(0);
+            hero.casts = cast.unwrap_or(hero.casts);
         }
     }
     for (id, stack) in timeline.created_at(t) {
