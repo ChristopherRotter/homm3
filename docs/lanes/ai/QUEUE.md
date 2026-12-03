@@ -21,9 +21,18 @@ resumes (the epic file); its tasks are cut then.
 2026-12-01** (T2k, AI-Q44, AI-Q45), **increment 3 closed 2026-12-03** (T3g, AI-Q51; AI-Q49 not
 reproduced); their tasks in `QUEUE-ARCHIVE.md`, their records in `E31-log.md`.
 
-- **Next: E31 increment 4's refinement** with the user (the epic file's "Increments 4 to 7":
-  the answers and the fights; its tasks cut by size at its start, as increment 3's at T3). Then
-  its tasks; the inbox's visit-here loop is due before increment 5's whole games.
+- **E31 increment 4** (refined 2026-12-03, AI-Q52; the task table under the epic file's
+  increment 4, the record `E31-log.md` T4), in order, about one session each:
+  - **T4a** — the yes or no and the picks (the fight answer, the joins, the gold or experience,
+    the Schools, the Arena; the game's computer branches of the other dialogs), and the inbox's
+    visit-here loop below (likely the declined dialogs: check it here). **Next.**
+  - **T4b** — the visits' purchases, the exchanges, the level-up; ADV-STUB-8 `cross-lane`.
+  - **T4c** — the fights: ADV-STUB-9 `cross-lane` (the retreat facts, the leave question), the
+    attacker's split.
+  - **T4d1** — AI-QUIRK-1 registered (a `shared/` pull request for the registry and the
+    profiles first) and the values' 26 slips; **T4d2** the towns' and the answers' 13 and the new;
+    **T4d3** the planning's and the search's 10 (`h3_adventure::search` `cross-lane`).
+  - **T4e** — trace T-A to day 7 with one-sided guards, the shipped maps' sweep, the checkpoint.
 
 ## Inbox
 
