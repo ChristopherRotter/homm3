@@ -71,6 +71,47 @@ fn hygienic_town(town: &mut TownPlan) {
     }
 }
 
+/// The Mage Guild's five levels' bits in a town's sets (11 to 15, the second byte's top five;
+/// `docs/formats/h3m.md`, "Town buildings").
+const GUILD_BITS: u8 = 0b1111_1000;
+
+/// The hygiene's map without a Mage Guild in any town (E09 T68c, decision 263; the town lane's
+/// `TRAPS.md`, "A public draw under the hygiene property"): every town's guild is drawn at the
+/// game's build from the towns' stream (TWN-GLD-002), which the other game's seed and an unseen
+/// town's change move, and its spells show wherever a guild stands (its town's view, a hero's
+/// learning, the opening's listing). So every town's set becomes a custom one with the five levels
+/// forbidden and none built, a standard set as its custom equal (TWN-SET-003: an owned town's
+/// Tavern, bit 6, a neutral town's level-1 and level-2 dwellings, bits 22 and 25, each with the
+/// Fort, bit 3, where its flag is), and no town event builds one (TWN-EVT-003 builds a forbidden
+/// building).
+fn guildless(m: &mut RawMap) {
+    for o in &mut m.objects {
+        let Body::Town(town) = &mut o.body else {
+            continue;
+        };
+        let (mut built, mut forbidden) = match town.buildings {
+            Buildings::Custom { built, forbidden } => (built, forbidden),
+            Buildings::Standard { fort } => {
+                let mut built = [0; 6];
+                built[0] = u8::from(fort) << 3;
+                if town.owner == u8::MAX {
+                    built[2] = 1 << 6;
+                    built[3] = 1 << 1;
+                } else {
+                    built[0] |= 1 << 6;
+                }
+                (built, [0; 6])
+            }
+        };
+        built[1] &= !GUILD_BITS;
+        forbidden[1] |= GUILD_BITS;
+        town.buildings = Buildings::Custom { built, forbidden };
+        for event in &mut town.events {
+            event.buildings[1] &= !GUILD_BITS;
+        }
+    }
+}
+
 /// What the hygiene test changes of a game where the viewer cannot see it, drawn as the plan is.
 #[derive(Debug, Clone)]
 struct Unseen {
@@ -3574,6 +3615,8 @@ proptest! {
     ) {
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let mut m = lay_out(&plan);
+        // E09 T68c: no town's seeded guild shows ([`guildless`]).
+        guildless(&mut m);
         let game = start_on(&m, rules, seed);
         let viewer = PlayerId::new(viewer % u8::try_from(game.players()).unwrap());
         let colour = game.colour(viewer).unwrap();

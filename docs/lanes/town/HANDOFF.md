@@ -11,12 +11,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   v11 at T66, T67a the visit (TWN-ONC-001, TWN-STB-001), T67b T-29's refusal and fallback
   (`TWN-QUIRK-25`, map import v31) and the Thieves' Guild's tie, **T67c** the view oracles' waiting
   level-ups (decision 260: T68 in three), **T68a** the Treasury (TWN-TRS-001, `TWN-QUIRK-27`),
-  **T68b** the Pond (TWN-PND-001, decision 261). **Next T68c** (the Lighthouse), then T69 to T72
-  (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
-  work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
+  **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
+  `TWN-QUIRK-24`, decision 262). **Next T69** (the Lookout's reveal, the Cover, the Necromancy's
+  towns part; cut at its start), then T70 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
+  work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
-- **Open pull requests:** T68b's **#1338** (`town/e09-t68b`, `cross-lane`): watch it until it merges.
+- **Open pull requests:** T68c's **#1345** (`town/e09-t68c`, `cross-lane`): watch it until it merges.
 - **Ownership** (`lanes.toml`, decision 3): `h3-towns`, `h3-pack-towns`, each pack's `towns.toml`,
   the town modules `src/town*` of `h3-adventure` and `h3-game`, `src/import/town*` and
   `src/writer/town*` of `h3-map`, `town.toml`, `quirks-town.md`, E09's epic, surveys and
@@ -26,13 +27,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the town ruleset part (`TOWN_RULESET_HASH_VERSION`, **v11**: T66; the goldens' town hash
   0x6aa94436113460aa), both in `h3-towns`; the adventure lane's (game state hash **v45** since
   T68b, replay format v33 since E10 T6, map import v32 since E10 T10a1, adventure part v27,
-  adventure state hash v31), the env's action encoding (v26 by T59b2) and the protocol's (**v97**
+  adventure state hash **v32** since T68c), the env's action encoding (v26 by T59b2) and the protocol's (**v97**
   since T68b) are bumped `cross-lane`.
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
-  quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans adventure state v32
-  (T68c), encoding v27 (T70; design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 262; quirks `TWN-QUIRK-28` (`-24`'s flag
-  registered, its ledger entry T68c's; `-26` reserved for T70; `-25`, `-27` entered); stubs
+  quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
+  design §135).
+- **Ids** (next): questions `TWN-Q42`; decisions 264; quirks `TWN-QUIRK-28` (`-26` reserved for
+  T70; `-24`, `-25`, `-27` entered); stubs
   `TWN-STUB-25` (`-23` reserved for T70; `-24` registered by T68a); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
   TWN-GLD-007.
@@ -44,6 +45,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 In `TRAPS.md`.
 
 ## Recent sessions
+
+### 2026-12-03 — T68c: the Lighthouse's towns
+
+Baseline 974aea3 (#1339; the setup's baseline stopped at coverage for the disk, every earlier step
+passed; CI's run on `master`). 14 files staged from the PC at the start. Decision 262 (T68c whole).
+Built: `h3_towns::has_lighthouse`, the towns' sea points in the `Merchants` block (a field of its
+own cost the forks, a trap), counted by `town::lighthouse` at the new game, a build and a capture,
+read by `lighthouse_points`; adventure state v32, the goldens re-recorded (hash lines only).
+TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI: an rmg property case `master` fails too (the
+rmg lane's inbox), then the hygiene guild flake, fixed (decision 263: `guildless`). No sub-agents.
 
 ### 2026-12-02 — T68b: the Mystic Pond
 
@@ -61,11 +72,3 @@ PC at the start. Decision 260 (T67c, then T68 in three; T68a this session, its o
 commands, `check_progression` passes a waiting one; the seed added. T68a: `h3_towns::treasury_gold`
 in `town::add_income` on a week's first day (TWN-TRS-001 `verified`, `TWN-QUIRK-27` entered,
 `TWN-STUB-24` registered). No sub-agents.
-
-### 2026-12-02 — T67b: T-29's refusal and fallback, the Thieves' Guild's tie
-
-Baseline cc0f1f0 (#1310 merged; the setup's gates and tests passed, its coverage stopped; CI's run
-on `master`). 13 files staged from the PC at the start. Decision 259 (T67b whole). Built: the
-import's refusal (`HeroAtEnemyTown`, map import v31; the goldens' `import_version` line), the
-fallback (`AdventureState::visits_town` in `town_visitor`, `besieges`, `town_visit`: no visitor,
-a field battle), the best hero in the hero list's order. `TWN-QUIRK-25` entered. No sub-agents.
