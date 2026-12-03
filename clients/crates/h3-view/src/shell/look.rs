@@ -247,6 +247,9 @@ pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Opti
         // Play's start (E27 M3 T6): the loading screen, its bar and the fade's step, no cursor;
         // then the stub's menu under its notice.
         Front::Play(play) if play.noticing() => (play.menu(), None),
+        // Play's end (E27 M5 T3b): play's last frame faded, not the layout's (the adapter draws
+        // [`super::play::Ending::frame`]).
+        Front::Ending(_) => return None,
         Front::Play(play) => {
             return matches!(screen, Screen::Play { .. }).then(|| Look {
                 background: layout.loading.background.clone(),

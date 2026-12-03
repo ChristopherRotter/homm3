@@ -91,7 +91,7 @@ fn a_visit_flags_a_mine_without_guards_and_reveals_around_it() {
     let mut s = game(&rules, mine(&rules, "t:sawmill", None));
     let before = s.clone();
     let (outcome, events) = visit(&rules, &mut s);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::mine_flagged(Some(HERO)));
     // Entered: the walk ends on the entrance; the owner written, told, then the reveal of radius
     // 8 around the entrance, told to red with the number of tiles it had not explored.
     assert_eq!(s.hero(HERO).unwrap().pos, ENTRANCE);
@@ -141,7 +141,7 @@ fn another_player_s_mine_without_guards_is_flagged_and_an_own_one_opens_leave_gu
     // Blue's: flagged for red at once, blue told as it sees its own mine.
     let mut s = game(&rules, mine(&rules, "t:sawmill", Some(1)));
     let (outcome, events) = visit(&rules, &mut s);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::mine_flagged(Some(HERO)));
     assert_eq!(s.owner(0), Some(RED));
     let flagged = events
         .iter()
@@ -162,7 +162,7 @@ fn another_player_s_mine_without_guards_is_flagged_and_an_own_one_opens_leave_gu
         outcome,
         AdventureOutcome {
             garrison: Some(dialog.clone()),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     assert!(after_steps(&events).is_empty());
@@ -192,7 +192,7 @@ fn an_ally_s_mine_or_lighthouse_is_not_flagged_and_its_leave_guards_is_its_owner
         let mut s = allied_game(&rules, mine(&rules, "t:sawmill", Some(1)));
         s.set_army_left(0, guards.clone());
         let (outcome, events) = visit(&rules, &mut s);
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HERO));
         assert_eq!(after_steps(&events), []);
         assert_eq!(s.hero(HERO).unwrap().pos, ENTRANCE);
         assert_eq!(
@@ -203,7 +203,7 @@ fn an_ally_s_mine_or_lighthouse_is_not_flagged_and_its_leave_guards_is_its_owner
     }
     let mut lighthouse = allied_game(&rules, mine(&rules, "t:lighthouse", Some(1)));
     let (outcome, events) = visit(&rules, &mut lighthouse);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(after_steps(&events), []);
     assert_eq!(lighthouse.owner(0), Some(BLUE));
 }
@@ -303,7 +303,7 @@ fn another_s_guards_are_asked_then_fought_as_a_monster_guards_or_their_owner_s_s
         outcome,
         AdventureOutcome {
             offer: Some(ask.clone()),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     assert!(after_steps(&events).is_empty());
@@ -357,7 +357,7 @@ fn another_s_guards_are_asked_then_fought_as_a_monster_guards_or_their_owner_s_s
     // The guards gone while the question was open: accepted, the mine is flagged at once.
     blue.set_army_left(0, vec![]);
     let accepted = blue.accept_offer(parts, RED, &ask, &mut events);
-    assert_eq!(accepted, AdventureOutcome::default());
+    assert_eq!(accepted, AdventureOutcome::mine_flagged(None));
     assert_eq!(blue.owner(0), Some(RED));
     assert!(
         events
@@ -441,7 +441,7 @@ fn a_mine_battle_s_end_keeps_the_survivors_or_flags_the_mine_after_the_levels() 
     ));
     events.clear();
     let given = s.give_won(parts, (HERO, ENTRANCE), &mut events);
-    assert_eq!(given, AdventureOutcome::default());
+    assert_eq!(given, AdventureOutcome::mine_flagged(None));
     assert_eq!(s.owner(0), Some(RED));
     assert!(matches!(
         events[0].kind,
@@ -473,7 +473,7 @@ fn a_lighthouse_is_flagged_unless_its_team_s_and_asks_nothing() {
     // walk ends on it.
     let mut s = game(&rules, mine(&rules, "t:lighthouse", None));
     let (outcome, events) = visit(&rules, &mut s);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::mine_flagged(Some(HERO)));
     assert_eq!(s.hero(HERO).unwrap().pos, ENTRANCE);
     assert_eq!(s.owner(0), Some(RED));
     let told = after_steps(&events);
@@ -494,7 +494,7 @@ fn a_lighthouse_is_flagged_unless_its_team_s_and_asks_nothing() {
     // Red's own: nothing done, nothing told.
     let mut own = game(&rules, mine(&rules, "t:lighthouse", Some(0)));
     let (outcome, events) = visit(&rules, &mut own);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HERO));
     assert_eq!(after_steps(&events), []);
     assert_eq!(own.owner(0), Some(RED));
     // Blue's: flagged for red, blue told as it sees its own Lighthouse.

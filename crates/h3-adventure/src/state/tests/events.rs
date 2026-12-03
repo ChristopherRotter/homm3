@@ -14,7 +14,7 @@ use h3_heroes::HeroDetails;
 use super::draws::object;
 use super::rewards::{GOLD, HERO, RED, Rules, hero, rules, store};
 use super::*;
-use crate::command::{AdventureCommand, AdventureCommandError, Defender};
+use crate::command::{AdventureCommand, AdventureCommandError, Defender, Moments};
 use crate::setup::{EventSetup, Guards, Holds, MonsterSetup, RewardRecord, Seat};
 use crate::testing::{
     FLYING, MONSTER, PEASANT, PIKEMAN, hero_at, hero_details, started, stream, world,
@@ -121,8 +121,14 @@ fn an_event_fires_on_the_step_onto_its_tile_and_ends_the_move_there() {
     let heroes = store(hero());
     let mut s = map(&rules, vec![event(&rules, 4, RED_ONLY, false, true)], true);
     let (outcome, events) = walk(&rules, &mut s, &heroes, &row(2..=6));
-    // The record, the rest of the path dropped, the event gone.
+    // The record, the rest of the path dropped, the event gone; its test moment the event's,
+    // no visit (E10 T10b1b).
     assert_eq!((outcome.gains, outcome.dropped), (vec![(GOLD, 100)], 2));
+    let moments = Moments {
+        visit: None,
+        event: Some(HERO),
+    };
+    assert_eq!(outcome.moments, moments);
     assert!(s.is_removed(0));
     // The hero stands on its tile with the points a move to it leaves.
     let mut plain = map(&rules, vec![], true);
@@ -216,7 +222,9 @@ fn an_events_guards_fight_at_once_and_its_record_follows_a_win() {
     let mut s = map(&rules, vec![guarded], true);
     let tile = Pos::new(3, 1, 0);
     let (outcome, events) = walk(&rules, &mut s, &heroes, &row(2..=4));
-    // Announced, not asked: the battle against the guards at the event's tile.
+    // Announced, not asked: the battle against the guards at the event's tile, no test moment
+    // (E10 T10b1b: the record after a win is).
+    assert_eq!(outcome.moments, Moments::default());
     let battle = outcome.battle.unwrap();
     assert_eq!(
         (battle.defender, battle.tile, outcome.dropped, outcome.gains),
@@ -244,9 +252,10 @@ fn an_events_guards_fight_at_once_and_its_record_follows_a_win() {
     };
     assert_eq!(ended(&mut s, &[], true), after);
     let parts = (&rules.0, &rules.1, &heroes[..]);
+    let given = s.give_won(parts, (HERO, tile), &mut Vec::new());
     assert_eq!(
-        s.give_won(parts, (HERO, tile), &mut Vec::new()).gains,
-        [(GOLD, 100)]
+        (given.gains, given.moments.event),
+        (vec![(GOLD, 100)], Some(HERO))
     );
     assert!(s.guards_left(0).is_empty() && !s.is_removed(0));
     walk(&rules, &mut s, &heroes, &row(4..=4));

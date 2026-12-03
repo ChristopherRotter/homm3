@@ -59,7 +59,7 @@ fn a_revisit_jumps_through_a_gate_and_back_at_0_points_without_a_step() {
     let mut draws = stream();
     for (from, to) in [(pair, gate), (gate, pair), (pair, gate)] {
         let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut draws).unwrap();
-        assert_eq!(outcome, AdventureOutcome::default());
+        assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
         assert_eq!(jumps(&events), [(Some(from), Some(to))]);
         assert_eq!(events.len(), 1);
         assert_eq!(red(&state), (to, 0, max));
@@ -107,7 +107,7 @@ fn a_revisit_tests_no_guard() {
     assert_eq!(red(&state).0, exit);
     assert!(state.guard_of(&rules.1, exit).is_some());
     let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut stream()).unwrap();
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let nowhere = AdventureEvent {
         kind: AdventureEventKind::LeadsNowhere {
             hero: HERO,
@@ -143,7 +143,7 @@ fn a_revisit_in_a_whirlpool_takes_its_loss_and_draws_its_exit_again() {
     let mut expected = draws.clone();
     let place = usize::try_from(expected.below(4)).unwrap();
     let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut draws).unwrap();
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(draws, expected);
     assert_eq!(losses(&events), [(HERO, 0, PIKEMAN, 2)]);
     let w1 = [p(2, 0), p(3, 0), p(2, 1), p(3, 1)];
@@ -191,7 +191,7 @@ fn nothing_to_revisit_but_an_entered_object_whose_visit_is_built() {
     assert_eq!(revisitable(&state, &rules, RED), [HERO]);
     let tower = rules.1.object_type_by_key("t:tower").unwrap();
     let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut draws).unwrap();
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let revealed = AdventureEventKind::TilesRevealed {
         object_type: tower,
         count: 0,
@@ -205,7 +205,10 @@ fn nothing_to_revisit_but_an_entered_object_whose_visit_is_built() {
     walk(&mut state, &rules, &path, &mut draws).unwrap();
     assert!(state.has_key(RED, 0));
     let (outcome, events) = revisit(&mut state, &rules, (RED, HERO), &mut draws).unwrap();
-    assert_eq!((outcome, events), (AdventureOutcome::default(), Vec::new()));
+    assert_eq!(
+        (outcome, events),
+        (AdventureOutcome::visited(HeroId::new(1)), Vec::new())
+    );
     // On the border gate, crossed with the key (ADV-VIS-005): nothing to revisit.
     walk(&mut state, &rules, &[p(7, 1), p(8, 1)], &mut draws).unwrap();
     assert_eq!(red(&state).0, p(8, 1));

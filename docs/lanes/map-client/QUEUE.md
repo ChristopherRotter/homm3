@@ -70,6 +70,24 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the client lane, E27 M5 T3b, `client/e27-m5-t3b`, label `cross-lane`; **for your
+  review: built in your play's window loop**, E27 decision 99, the user's consent; **and one
+  difference of play's for you**, decision 100): (1) when a hosted dialog's close ends play
+  (Load, Main Menu, Quit, Restart), play now shows the close's whole redraw once before it
+  returns (`window.rs`: `replay.at` the close's millisecond after `close_dialog`, the hardware
+  cursor set to it, uploaded whole with `texture.held = None` since the dialog's frames went past
+  your texture): the original fades out exactly that screen (the hint hidden), and the shell
+  fades the window's last frame (`h3_sdl::Window::shown`, new, additive). Play's report names a
+  restart's end (`Restart`) instead of printing its whole setup. (2) **CLT-Q183 (a), yours:** the
+  original keeps the adventure screen's last hovered button across a restart (likely any new
+  game): the restarted game shows no status-bar hint when the mouse comes back to it, another
+  button's as usual (recorded under Wine: `opt-restart`'s `closed`, and a check run hovering
+  System Options first; E27 design §4.11). Play shows the hint. Fix it (the original's for the
+  comparisons only) or copy it as you decide; `opt-restart`'s `closed` masks the status bar
+  meanwhile. (3) For your cover fixes (decision 90's (2), (3)) and `MCL-STUB-8`: the new
+  `opt-restart-hot` records a hot seat's restart (Ann's cover again, the day's event box, the
+  map); the shell's replay stops at its day's box, as `end-score-press`'s.
+
 - 2026-12-03 (the client lane, E27 M5 T3a, `client/e27-m5-t3a`, label `cross-lane`; **for your
   review: built in your play's dialog host**, E27 decision 96, the user's consent): the hardware
   cursor follows the drawn arrow over a hosted dialog: `dialogs::host` sets it every pass

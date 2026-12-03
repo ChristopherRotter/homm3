@@ -60,17 +60,21 @@
 //! ([`Replay::play_ended`]): the shell's menu loop takes it at the adapter's clock and pointer, the
 //! steps after it played on the screen it opens.
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
+use h3_render::screen::Screen as Pixels;
 use h3_ui::keys::Keys;
 
 use h3_ui::edit::{self, Scan};
 
 use super::keys::{self, Command};
 use super::menu::{Did, Front, Menus};
+use super::play::Ending;
 use super::samples::{Played, Samples};
 use super::scenario::Begun;
 use super::start::{Op, Start};
@@ -636,14 +640,28 @@ impl Replay {
         self.shell.screen()
     }
 
-    /// Play's end taken (E27 M5 T3a): the adapter's play ended with `request` (the system
-    /// options' Load, Main Menu or Quit, design §4.3) at its clock `time` (ms; never before the
-    /// replay's) with the pointer at `pointer`; the replay goes on from there on the screen the
-    /// shell's menu loop takes the request to (Load Game's menu, the main menu, the end).
-    pub fn play_ended(&mut self, request: Request, time: u32, pointer: [i32; 2]) {
+    /// Play's end taken (E27 M5 T3a, T3b): the adapter's play ended with `request` (the system
+    /// options' Load, Main Menu, Quit or Restart, design §4.3) at its clock `at` (ms), its last
+    /// frame `picture`; the replay's clock is `time` (ms; never before the replay's), the pointer
+    /// at `pointer`. The screen fades out from `at` ([`Ending`]: the arrow play left in `bugs`'
+    /// original profile), then the replay goes on on the screen the shell's menu loop takes the
+    /// request to at the black (Load Game's menu, the main menu, the end, the restart's loading
+    /// screen with the game begun kept).
+    pub fn play_ended(
+        &mut self,
+        request: Request,
+        (picture, bugs): (Pixels, Bugs),
+        [at, time]: [u32; 2],
+        pointer: [i32; 2],
+    ) {
+        let hovers = self.front.as_ref().map(Front::hovers).unwrap_or_default();
+        let ended = Ended::Play(PlayEnd::Request(request));
+        let mut ending = Ending::new(picture, ended, at.max(self.time), hovers, bugs);
         self.time = self.time.max(time);
         self.pointer = pointer;
-        self.end(Ended::Play(PlayEnd::Request(request)));
+        // One reading steps the fade once at most: its black comes at a later step.
+        let _ = ending.clock(self.time);
+        self.front = Some(Front::Ending(Box::new(ending)));
     }
 
     /// Plays `step`, handing each moment to draw to `take` with the replay as it is then.
@@ -792,6 +810,9 @@ impl Replay {
         // screen shows, the next screen's end letting it go.
         self.begun = match (ended, previous.as_ref()) {
             (Ended::Scenario(true), Some(Front::Scenario(s))) => s.begun(),
+            // A restart's (E27 M5 T3b, §4.6): the game begun kept for its loading screen, the
+            // adapter playing it again from the setup play handed back.
+            (Ended::Play(PlayEnd::Request(Request::Restart)), _) => self.begun.take(),
             _ => None,
         };
         let screen = self.screen();
