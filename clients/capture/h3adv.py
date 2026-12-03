@@ -2850,11 +2850,12 @@ def tile_name(tile):
 
 
 def own_texts(spec):
-    """The messages a spec's map shows that are its own (E08 T79b): its timed events' and
-    events' `message`s."""
+    """The messages a spec's map shows that are its own (E08 T79b): its timed events'
+    `message`s and its events' `text`s (`h3-experiment`'s fields; E10 T11: an event's own box
+    was labelled by the nearest GENRLTXT record while only `message` was read)."""
     found = tomllib.loads(Path(spec).read_text()).get("map", {})
-    return [e["message"] for kind in ("timed_event", "event") for e in found.get(kind, [])
-            if e.get("message")]
+    return [e.get("message") or e.get("text") for kind in ("timed_event", "event")
+            for e in found.get(kind, []) if e.get("message") or e.get("text")]
 
 
 def picture_text(mem, picture):

@@ -787,7 +787,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Intended/expected behavior: the engine drops goal 5 when the hero's owner's own team holds a human (one of its players human), as the original means and does on every map without teams.
 - Impact: none on the shipped maps (goal 5's heroes all belong to computer-only colours; Thousand Islands (allies)' Teal has no team 5); a setup with teams (an edited map, a hosted game) keeps or drops the goal by the right team.
 - Community status: not documented.
-- Sources: code reading, survey `E10-conditions.md` §1.2 and §6 (A-59); VCMI checks the owner's team.
+- Sources: code reading, survey `E10-conditions.md` §1.2 and §6 (A-59); VCMI checks the owner's team; confirmed by batch GAM-2's row 3 (E10 T11, `experiments/results/E10-batch-GAM-2f.md`: Red human on team 1, the hero Blue's on team 0, the goal dropped; `-2g.md`: the teams swapped, kept).
 - Flag: none (a reading with no engine counterpart: the engine has no team byte to compare with a colour)
 - Defaults: the engine's in every profile
 - Regression test: `crates/h3-game/src/tests/conditions.rs`, `the_build_drops_the_goals_and_losses_the_original_drops` (the `crossed` seats)
@@ -816,7 +816,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Intended/expected behavior: the engine's verdict counts goal 5 for the met player's team when that team holds a human; otherwise it clears the latch and goes on (the standard victory, which goal 5 always has, decides).
 - Impact: a hot seat's end no longer depends on who viewed last; the single player game is unchanged.
 - Community status: the client lane's note of 2026-11-13; VCMI counts it for any human's team.
-- Sources: code reading, survey `E10-conditions.md` §1.3, §1.4 and §6 (A-62).
+- Sources: code reading, survey `E10-conditions.md` §1.3, §1.4 and §6 (A-62); confirmed by batch GAM-2's row 4 (E10 T11, `experiments/results/E10-batch-GAM-2h.md`: Blue's computer beat Tan's goal hero, the condition met by Blue, nothing ended; the game ended later by conquest).
 - Flag: none (a reading with no engine counterpart: the engine has no viewing player)
 - Defaults: the engine's in every profile
 - Regression test: `crates/h3-game/src/tests/goals.rs`, `a_hero_goal_counts_only_for_a_team_holding_a_human` (the latch set directly until T10b2 tests goal 5 in play)
@@ -829,7 +829,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Intended/expected behavior: the original's number: the engine multiplies by the `f32` factor exactly, as an integer over its power of two.
 - Impact: a won game's score on Hard is one point lower for a base that is a multiple of 10; the shell shows the original's number.
 - Community status: not documented (the wiki and the players' formula give 1.3 without rounding).
-- Sources: code reading, survey `E10-conditions.md` §3 and §6 (A-63); the factors read from `Heroes3.exe` at E10 T10c.
+- Sources: code reading, survey `E10-conditions.md` §3 and §6 (A-63); the factors read from `Heroes3.exe` at E10 T10c; confirmed by batch GAM-2's row 9 (E10 T11, `experiments/results/E10-batch-GAM-2l.md`: Hard, the base 220 scored 285).
 - Flag: none (the original's arithmetic, harmless)
 - Defaults: the original's in every profile
 - Regression test: `crates/h3-game/src/tests/score.rs`, `the_total_is_the_base_times_the_difficultys_f32_factor_truncated` and the property `the_total_equals_the_f32_product`

@@ -1846,7 +1846,7 @@ numeric  = "integer"
 id       = "GAM-VIC-001"
 title    = "The scenario's victory and loss come from the map, their objects resolved"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The game's setup carries the map's victory (standard, or one of the eleven special goals with the file's flags \"standard also\" and \"computers too\") and loss (standard, a town, a hero or the days): `GameSetup::victory`, `loss` (`h3_game::Victory`, `Goal`, `Loss`). The import resolves each tile as the original's start finds it: a town (goals 3, 4 with a tile, 6, 10; loss 0) by the town whose entrance the tile is (the anchor less two columns), named by its `TownId`; a hero (goal 5, loss 1) by the placed hero standing on it after a hero right of a town's entrance moved onto it (TWN-SET-010: Wings of War's), a random hero included (Thousand Islands'), named by its index among the setup's heroes (its `HeroId` at the build); a monster (goal 7) by the first wandering monster in object order anchored on it (a random monster included, drawn in place at the build), named by its index among the static map's objects; a hero or monster the tile does not name is `None` (the build drops the goal). The Grail goal's `0xFF` column names any town. Refused (*agent's calls*, increment 2's design note section 23; none of the shipped maps has one): a town condition whose tile is no town's entrance (`ImportError::VictoryTown`, `LossTown`: the original crashes on goal 6 and loss 0 and never meets 3 or 10), a negative count or amount (`VictoryAmount`: the original's u32 is never reached), a resource code past the seven; the reader refuses codes 11 and 12 (the campaigns' and HotA's: E20, E34). The setup's check refuses a condition naming an artifact, creature or resource not the ruleset's, a town past the setup's, a hero past its placed heroes or a monster that is no wandering monster (`GameSetupError::Condition`). The shipped maps: 52 special victories and 19 special losses, every hero and monster found (h3-map's original-data census). A hero is named by its `HeroId` (its index among the setup's heroes: the record the build places or draws, which a defeat and a re-hire keep, the original's \"by type\"). **The build settles them** once the heroes are placed and drawn, on the towns' owners as built, and the state keeps them (`GameState::victory`, `loss`; game state hash v44): after the standard flag's rewrite (GAM-VIC-002), each drop to the standard one in the original's order: goal 5 when its tile names no placed hero or the hero's owner's team holds a human (`ADV-QUIRK-63`: the original compares a human's team with the owner's colour number; fixed); goal 7 when its tile names no monster; goal 6 when its town's owner's team holds a human; loss 1 when its tile names no placed hero, when two or more teams hold a human (D-89, the original's; VCMI keeps it per human) or when the hero's owner's team holds none; loss 0 when two or more teams hold a human, when the town is unowned or when its owner's team holds none. A team holds a human when one of its players is human. The shipped maps (every colour a human may play human): no drop fires (h3-map's original-data census). **Every viewer sees them as settled** (`GameObservation::conditions`, `h3_game::ConditionsView`; protocol v95), as the original's scenario information shows them to every player: the goal's kind and flags, its artifact, creature and count, resource and amount, its town's `TownId`; a hero by its type (a drawn random hero's as drawn, *agent's call*); a goal's monster by nothing (no object index, no tile); the latches never (`docs/06-security.md`). The shipped maps: the first player's view names each of the seven settled heroes by its record's type (h3-map's original-data census). E10 T10a1 (`h3_map::import` `conditions.rs`, map import v32; `h3_game::conditions::check`), T10a2 (`Conditions::settle`), T10a2b (`h3_game::conditions::view`)."
 numeric  = "integer"
 
@@ -1871,6 +1871,12 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E10 decision 39 (A-59 fixed, ADV-QUIRK-63; D-89 the original's); E10-design.md sections 23 and 24 (as built by T10a2: the hero by its HeroId) and 25 (the view, T10a2b)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2f.md and -run2.md, GAM-2-3 (stamp 78a62a48, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): teams Red 1 (human) and Blue 0, goal 5 on Blue's hero: the victory read 255 (the standard alone) from the start, the scenario information's mark scnrvict.def frame 11 and GENRLTXT 235, the hero beaten with no box and no end (A-59: the original compares Red's team byte with Blue's colour; the engine keeps the goal, ADV-QUIRK-63 fixed); -2g.md and -run2.md (stamp bfa8a727), the teams swapped (Red 0, Blue 1): kept (frame 5, GENRLTXT 230); -2i.md and -run2.md, GAM-2-5 (stamp 3868a4b5, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): loss 1 on Red's hero, in a hot seat of Red and Blue on two teams the loss read 255 from the start (D-89), with one human kept"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -1920,7 +1926,7 @@ numeric  = "integer"
 id       = "GAM-VIC-003"
 title    = "A goal is tested only at the original's moments, for the current player, with the human test"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "Each special goal is tested only where the original calls its test (E10 decision 36, increment 2's design note section 26), for the current player: the outgoing one at a turn's end (`next_player_turn`: goals 0 to 4), the incoming human at its turn start before its check and the day's timed events (`player_turn_start`: goal 2), never at the game's first turn (A-57); T10b1b adds the moments inside play. Every test first requires the current player not defeated. Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (one of its players' `human` flags as they stand: a handed-over colour no longer counts) or the goal's computers-too flag is set; goals 3, 4, 5 and 7 never test it (A-61 accepted, `ADV-QUIRK-65`: the editor sets the flag for 3, 4 and 7 on every map, goal 5 is the verdict's). A test met latches its player (`victory_met`) unless a latch is set, until the verdict reads it (GAM-VIC-015); it changes nothing else and tells nothing (`docs/06-security.md`). A game with the standard victory and loss tests nothing. E10 T10b1a (`h3_game::state::goals`, `GameState::moment`)."
 
   [[rule.source]]
@@ -1938,6 +1944,12 @@ summary  = "Each special goal is tested only where the original calls its test (
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "batch GAM-2 (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): the goals tested at the original's moments only, rows GAM-2-1 (-2a: no test at a garrison move or a town screen's close; the turn's end), GAM-2-2 (-2b: the mine's and the Lighthouse's flag), GAM-2-7 (-2d: the town's visit, not the turn's end or start), GAM-2-11 (-2e: the turn's end, not a town screen's trade); the human test, GAM-2-8 (-2j, stamp 6e80e518: goal 6 without computers, Blue's computer captured the town: nothing met)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2055,7 +2067,7 @@ summary  = "The Grail goal is met when a town of the current player's team (the 
 id       = "GAM-VIC-009"
 title    = "Goal 5: the hero defeated in a battle between heroes, by the other side's owner"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The hero goal is met at a battle's settle between two heroes, for each hero that left its player (lost, retreated, surrendered; both in a battle both lost): by the other side's owner when the hero is the settled `HeroId` (the record a re-hire keeps, the original's by type). No human test here: the verdict counts it only for a team holding a human (GAM-VIC-015, A-62 fixed). A hero lost to a monster, a bank, a garrison or a neutral town meets nothing. Tested for the attacker's owner, the current player (who must not be defeated). The battle's setup marks the goal's hero `wanted` in its side's retreat facts whatever the flags (the battle's computer reads it; `ADV-STUB-9`'s other facts E31's). E10 T10b2 (`end_battle`'s `battle_moments`, `start_battle`)."
 
   [[rule.source]]
@@ -2068,11 +2080,17 @@ summary  = "The hero goal is met at a battle's settle between two heroes, for ea
   ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2g.md and -run2.md, GAM-2-3's control (stamp bfa8a727, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): Red beat goal 5's hero: GENRLTXT 253, the condition met by Red, won (result 1); -2h.md and -run2.md, GAM-2-4 (stamp 74327069): Blue's computer beat Tan's goal hero in its turn: the condition met by Blue, GENRLTXT 6 for Tan, nothing ended (A-62, ADV-QUIRK-66: the engine clears a computer team's latch)"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "GAM-VIC-010"
 title    = "Goal 6: the town captured by the current player"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The capture goal is met when the condition's town is captured, by the new owner, the current player, with the human test (GAM-VIC-003): an undefended town's entry and a siege's capture alike (`town::capture` from the game's `settle_outcome`). The build drops the goal when the town's owner's team holds a human (GAM-VIC-002). E10 T10b2."
 
   [[rule.source]]
@@ -2083,6 +2101,12 @@ summary  = "The capture goal is met when the condition's town is captured, by th
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2j.md and -run2.md, GAM-2-8 (stamp 6e80e518, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): goal 6 with the standard and the computers off, a neutral town captured by Blue's computer on day 1: not met, nothing through day 3"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2182,7 +2206,7 @@ summary  = "The transport goal is met when a hero of the current player enters t
 id       = "GAM-VIC-015"
 title    = "The verdict: the goal, the loss, the conquest only with the standard, no human left"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "After a check's eliminations the verdict reads the latches (GAM-VIC-003) and clears them: (1) a goal met by a player ends the game, `GameResult { winner: its team, why: Goal { goal, player } }` (a computer's team too: the humans then lose); goal 5 only for a team holding a human, else its latch is cleared and the verdict goes on (A-62 fixed, `ADV-QUIRK-66`, E10 decision 38); (2) a loss met is a pending end without a winner: the time's (`TimeOut`), or a town's or hero's for a team holding a human (`Lost { loss, player }`), a team without one's cleared; (3) the conquest (GAM-END-004) only when the victory is the standard one or allows it, overriding a pending loss (the original overwrites it in the same check): a game of one team with a goal without the standard plays on (Island of Fire to its monster or its 112 days; the shipped maps' only such game, h3-map's original-data census); (4) the pending loss; (5) no human left (GAM-END-005). `EndReason` tags 2, 3, 4 (protocol v96); `GameOver` last (E10 decision 31). The fixtures' switch latches but never ends. E10 T10b1a (`state/end.rs` `verdict`)."
 
   [[rule.source]]
@@ -2200,6 +2224,12 @@ summary  = "After a check's eliminations the verdict reads the latches (GAM-VIC-
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2h.md and -run2.md, GAM-2-4 (stamp 74327069, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): goal 5's hero beaten by a computer ended nothing; the last enemy out (GENRLTXT 9), then GENRLTXT 660, won by conquest (the standard also); -2k.md and -run2.md, GAM-2-8 (stamp 464ad5e4): goal 6 without the standard, Red beat the only enemy's only hero: GENRLTXT 6, Blue out, the conquest flag 0, play went on through day 3; -2i.md and -run2.md, GAM-2-5 (stamp 3868a4b5): loss 1 met with one human: GENRLTXT 254, lost (result 0)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2223,7 +2253,7 @@ summary  = "The town loss is met when the condition's town is captured (an undef
 id       = "GAM-LOS-002"
 title    = "Loss 1: the hero gone from its player, for its former owner; its dismissal refused"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The hero loss is met when the condition's hero (its `HeroId`) leaves its player: lost, retreated or surrendered in any battle (a monster's too), or as the stackless garrison hero (`TWN-QUIRK-11`) of its town an enemy entered, released before the town's own tests; for its former owner. The verdict as the town loss's. The hero cannot be dismissed (`ManageError::Critical`, after `InTown`, before `LastHero`; not listed). E10 T10b2 (`battle_moments`, the capture's moments; `check_dismissal`, decision 40, `TWN-STUB-16` lifted)."
 
   [[rule.source]]
@@ -2234,6 +2264,12 @@ summary  = "The hero loss is met when the condition's hero (its `HeroId`) leaves
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26, 29, 30 and 34 (T8b; the readings before T10b1, decisions 45, 46; built by T10b2, decision 49)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2i.md and -run2.md, GAM-2-5 (stamp 3868a4b5, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, Easy, 2026-12-03; scored in survey E10-conditions.md section 8.1): Red's loss hero lost to 20 Archangels: in a hot seat of Red and Blue on two teams nothing (the loss dropped at the start, D-89), End Turn passed to Blue; in a single scenario GENRLTXT 254, the loss met by Red, the lost screen (result 0)"
+  retrieved  = "2026-12-03"
   confidence = "high"
 
 [[rule]]
@@ -2264,7 +2300,7 @@ summary  = "The time loss is met at a human player's turn start (before its chec
 id       = "GAM-SCO-001"
 title    = "A won game's base score"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "Once the game is over, each human player of the winning team not defeated has a base score: 200 - (day + 10) / (its own towns at the end + 5), the division toward zero, the day from 1; + 25 when it is the Grail's finder (the human whose dig found it last; never set until E09's increment 8, ADV-STUB-23); + 25 when the game ended by conquest. A long game gives a negative base. No score for a loss, the time, a computer, a defeated player or another team. Not state: it follows from the ended game (GameState::score, the observation's viewer's own). E10 T10c."
 
   [[rule.source]]
@@ -2284,11 +2320,17 @@ summary  = "Once the game is over, each human player of the winning team not def
   ref        = "E10-design.md sections 32 and 35 (T8b; built by T10c, decision 50)"
   confidence = "high"
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2l.md and -run2.md, GAM-2-9 and GAM-2-10 (stamp fda386d9, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Hard, 2026-12-03; scored in survey E10-conditions.md section 8.1; the base read from the score screen's dump): day 22, one town, the conquest: 220 (195 + 25); day 1, one town, the conquest, the Grail dug up by Red and kept: 249 (199 + 25 + 25; the finder Red); the Grail given by a map event and built: 224 (the finder none, D-88 the code's); -2h.md (stamp 74327069, Easy): day 8, one town, the conquest: 222. The engine's Grail term waits for ADV-STUB-23"
+  retrieved  = "2026-12-03"
+  confidence = "high"
+
 [[rule]]
 id       = "GAM-SCO-002"
 title    = "The final score: the base times the difficulty's f32 factor, truncated"
 context  = "game"
-status   = "implemented"
+status   = "verified"
 summary  = "The final score is the base times the game's difficulty's factor, truncated toward zero: the original's f32 0.8, 1.0, 1.3, 1.6, 2.0, exactly 13 421 773 / 2^24, 1, 10 905 190 / 2^23, 13 421 773 / 2^23, 2 (an i64 product divided toward zero; no float). On Hard a base that is a multiple of 10 scores one nearer zero than 13 x base / 10 (200 -> 259, -130 -> -168; A-63 accepted, ADV-QUIRK-67). A difficulty past the original's five scores with Normal's factor. E10 T10c."
 
   [[rule.source]]
@@ -2306,4 +2348,10 @@ summary  = "The final score is the base times the game's difficulty's factor, tr
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 32 and 35 (T8b; A-63 accepted at ADV-Q66; built by T10c, decision 50)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E10-batch-GAM-2l.md and -run2.md, GAM-2-9 (stamp fda386d9, the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, a single scenario, Hard, 2026-12-03; scored in survey E10-conditions.md section 8.1): the base 220 scored 285, not 286 (A-63, ADV-QUIRK-67); 249 scored 323 and 224 scored 291 (GAM-2-10); -2h.md (stamp 74327069, Easy): 222 scored 177"
+  retrieved  = "2026-12-03"
   confidence = "high"

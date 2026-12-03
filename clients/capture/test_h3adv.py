@@ -4,7 +4,9 @@ creature dialog's buttons and offer, the question's pictures, the town screen's 
 Kingdom Overview's stacks, a template's repeated field) on records and memory written here,
 without the game: `python3 -m unittest test_h3adv` from clients/capture."""
 
+import os
 import struct
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -405,6 +407,17 @@ class Conditions(unittest.TestCase):
         self.assertEqual(h3adv.new_game_recipe(recipe, {"new_game": True, "players": ["Red"]}),
                          {**recipe, "players": ["Red"]})
 
+
+class OwnTexts(unittest.TestCase):
+    def test_a_timed_event_s_message_and_an_event_s_text(self):
+        # E10 T11: the map events' field is `text` (`h3-experiment`'s `EventSpec`).
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
+            f.write('[map]\n[[map.timed_event]]\nmessage = "a"\n[[map.event]]\ntext = "b"\n'
+                    '[[map.event]]\nat = [1, 1]\n')
+        try:
+            self.assertEqual(h3adv.own_texts(f.name), ["a", "b"])
+        finally:
+            os.unlink(f.name)
 
 if __name__ == "__main__":
     unittest.main()
