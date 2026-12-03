@@ -1541,7 +1541,7 @@ fn a_won_game_over_shows_the_won_screen_the_entry_then_high_scores() {
         panic!("not High Scores");
     };
     let row = &s.tables().of(crate::shell::scores::Tab::Scenarios)[0];
-    assert_eq!((row.player.as_str(), row.score), ("t2", 224));
+    assert_eq!((row.player.as_str(), row.score), ("T2", 224));
 }
 
 #[test]
