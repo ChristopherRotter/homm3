@@ -2740,3 +2740,74 @@ numeric  = "integer"
   kind       = "design"
   ref        = "docs/epics/E09-design.md sections 121 (calls 3 and 4) and 127; E09 decisions 241, 245 (6) and 262"
   confidence = "high"
+
+[[rule]]
+id       = "TWN-SGT-001"
+title    = "The Lookout's reveal at the build"
+context  = "town"
+status   = "implemented"
+summary  = "The build of a building with a reveal role (TWN-HBL-001: the Tower's Lookout Tower, 21, radius 20; a reveal of all for a Grail that has one) reveals at once, for the town's owner's team, what the building's own reveal shows around the town's entrance (its anchor for a town visited from no tile): the tiles of its level within dx² + dy² ≤ r² + r (TWN-CAP-001's disc; every tile of every level for a reveal of all). A command's build and a town event's alike (every builder included). Told as the capture's reveal: TilesRevealed with the town's object type and the count the team had not explored, to the owner alone, right after TownBuilt and the scenario's build moment, before the build's told views, the guild's teaching and the building's visit. A building without one reveals nothing. The start's reveal (ADV-OWN-002) and the capture's (TWN-CAP-001) stay the town's largest reveal; no reveal of its own on a new day. E09 T69a: h3_game's town::build::build_reveal in build_told; AdventureState::reveal_town."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 6.1): town_build_effects 0x5BEDE0, 0x5BF0E3 to 0x5BF10C: a Tower's 21 reveals at 20 for every builder, after the goal test 0x5BF0C9 and before the building's visit 0x5BF1B1; reveal_disk 0x49D160 for the owner and its team, sqrt(dx² + dy²) ≤ r + 0.5 on the town's level; no message; reveal_owned's town loop 0x4C7CC0 to 0x4C7E14 for the start (5, or 20 with 21)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12: the Lookout Tower's sight, 5 + 15, the same disc, revealed at the build"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Lookout Tower (survey E09-hero-buildings.md section 12): radius 20, 'at each of the owner's turns' (the same visible result: tiles once revealed stay unless a Cover hides them)"
+  url        = "https://heroes.thelazy.net/index.php/Lookout_Tower"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 128; E09 decision 264"
+  confidence = "high"
+
+[[rule]]
+id       = "TWN-NEC-001"
+title    = "The Necromancy's towns part"
+context  = "town"
+status   = "verified"
+summary  = "A hero's Necromancy share (HER-NEC-001) adds the basis points of each building of role necromancy ever built (TWN-HBL-001: the Necropolis's Necromancy Amplifier, 21, 1 000; its Soul Prison, 26, 2 000) in every town its owner holds, an ally's not (the original reads its owner's town list), town by town in TownId order (the engine's order of a player's towns for the original's town list, as the upper bars') and in each town in the record's order, with no limit on the count, after the skill and the artifacts and before the cap (10 000). Only when one of the hero's secondary skills gives it a share: without the skill the Cloak's own 3 000 stays alone (TD-36, E09 decision 243), and nothing at all without it. Under Q-0005 each building's value is added and stored in single precision one by one, so the order can move the share's last bit (0.3 + 0.1 + 0.2 + 0.1 is a step above f32(0.7)). Read wherever the share is: a battle's end (GAM-BAT-006, the winner's owner's towns), the computer's fight estimate (CPU-SIM-012) and its artifacts' Necromancy room (E09 decision 265: the original's hero_necromancy_power adds the towns for every caller). Nothing is stored or told. E09 T69a: h3_towns::necromancy_points and the part's derived set; h3_heroes::necromancy's towns argument; h3_game's town::necromancy::points."
+numeric  = "float"
+quirks   = ["Q-0005"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T62; survey E09-hero-buildings.md section 7): hero_necromancy_power 0x4E3CD0 read whole, its towns 0x4E3E41 to 0x4E3EBC: for each town of the hero's owner's list (player +0x40) that is a Necropolis, +0.10 for 21 and +0.20 for 26 in its every-built set, each stored as f32; reached only with the skill (+0xD5); without it the Cloak (130) +0.30 alone; capped at the argument (1.0 at the battle's end 0x4775A1 and the simulation's 0x426DFE, 0 for the computer's artifact values)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7d.md and E09-batch-7d-run2.md, batch TWN-7 row TWN-7-8 (the capture harness under Wine, 2026-12-01, E09 T64): a hero without Necromancy wearing the Cloak, its owner with an Amplifier: 30 Skeletons from 100 Gnolls (0.30); TWN-7-8b, Basic Necromancy and two Necropolises each with the Amplifier: 30 Skeletons (0.10 + 2 x 0.10)"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12 (CGHeroInstance::calculateNecromancy): the Amplifier and the Soul Prison per Necropolis of the owner, the cap 1.0; but the Cloak with the Amplifier 0.40 without the skill (TD-36, not followed)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Necromancy Amplifier (survey E09-hero-buildings.md section 12): +10 % per Amplifier, the Soul Prison +20 %, the owner's heroes only"
+  url        = "https://heroes.thelazy.net/index.php/Necromancy_Amplifier"
+  retrieved  = "2026-12-01"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "docs/epics/E09-design.md sections 121 and 130; E09 decisions 243, 249, 264 and 265"
+  confidence = "high"

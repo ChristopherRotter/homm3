@@ -4453,6 +4453,13 @@ A build of a building with a `reveal` role reveals at once, for the owner's team
 build too (E08's `reveal_owned` stays the new game's, `capture_town` the capture's). Told as the
 capture's reveal is.
 
+*As built (T69a, decision 264):* `build_told` reveals the built building's **own** `reveal` role
+(`town::build::build_reveal`; the original reveals that building's 20, not the town's largest),
+right after `TownBuilt` and the scenario's build moment (0x5BF0C9 before 0x5BF0E3), through the
+town lane's `AdventureState::reveal_town` (`h3-adventure`'s `town/reveal.rs`, the capture's reveal
+shared with `capture_town`); a town event's build too. No state version: the goldens whose builds
+reveal were re-recorded (hash lines only).
+
 ### 129. The Cover of Darkness (TWN-COV-001; decisions 242, 245 (7), 247)
 
 - **When:** on every new day (never day 1, which starts with no day change; T69 checks the engine's), after the
@@ -4474,6 +4481,14 @@ capture's reveal is.
 adds it only when the hero has the Necromancy skill (the Cloak alone stays 0.30: TD-36), before the
 cap (10 000). Read at a battle's end (`state/battle.rs`) and by the computer's estimate
 (`computer/fight.rs`), both `cross-lane`.
+
+*As built (T69a, decisions 264, 265):* the input is each building's points, not their sum
+(`h3_towns::necromancy_points`, the record's order; `h3_game`'s `town::necromancy::points`, the
+owner's towns in `TownId` order): under Q-0005 the original adds and stores each as an f32, and
+the order moves the share's last bit in about one multi-town case in eight. "The skill" is a
+secondary skill with a Necromancy share at its level (`h3_heroes`' `raises_by_skill`), asked only
+when some town gives a part. The computer's artifacts' Necromancy room reads it too (decision
+265).
 
 ### 131. The upgrade (TWN-UPG-001; `TownCommand::Upgrade { town, army, slot, target }`; decisions 245 (9a, 9b), 248; `TWN-QUIRK-26`)
 
