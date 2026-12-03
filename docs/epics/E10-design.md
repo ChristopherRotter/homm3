@@ -883,7 +883,7 @@ still playing); a difficulty past the five scores with Normal's factor. The find
 the state (`NO_GRAIL_FINDER`, the original's −1): an `Option<PlayerId>` grew `GameState` from 600
 to 608 bytes (the fork gate, `TRAPS.md`), the byte stays in its padding. It is hashed only when
 set (the fixtures' switch's byte's bit 1, the id after it): v45's encoding extended, no golden
-replay moved. The wire (protocol v99): `wire::game::Score`, `GameObservation::score`, and
+replay moved. The wire (protocol v100): `wire::game::Score`, `GameObservation::score`, and
 `GameEvent::GameOver`'s `score`, which the engine's public `GameOver` does not carry: the session
 adds the viewer's own to its projection (`map::game::scored`), and the fold sets it with the
 result.

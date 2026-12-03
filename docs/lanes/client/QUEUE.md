@@ -45,7 +45,7 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   and `GameObservation::score` (`Score { base, total }`), for each human player of the winning
   team not defeated, none otherwise; the total exact on every difficulty (on Hard a base that is a
   multiple of 10 scores 13·base/10 − 1, A-63). The Grail's + 25 waits for E09's dig
-  (`ADV-STUB-23`). On the wire **protocol v99**: `wire::game::Score`, `GameObservation::score`
+  (`ADV-STUB-23`). On the wire **protocol v100**: `wire::game::Score`, `GameObservation::score`
   and `GameEvent::GameOver { result, score }` (the viewer's own, the session's projection);
   `h3-view`'s `game_record/tests.rs` snapshot gained `score: None`. CLT-Q105's day and difficulty
   are the game's (`GameObservation::day`, the setup's difficulty).

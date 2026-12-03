@@ -179,7 +179,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     }
 }
 
-/// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v99).
+/// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v100).
 pub(super) const fn score_wire(h3_game::Score { base, total }: h3_game::Score) -> Score {
     Score { base, total }
 }

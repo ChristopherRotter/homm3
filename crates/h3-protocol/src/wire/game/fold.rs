@@ -515,7 +515,7 @@ impl GameObservation {
             }
             // E10 T4 (v92, GAM-END-007): the result; the check that ended the game ended the
             // acting players' turns and dropped every open decision without their events.
-            // E10 T10c (v99, GAM-SCO-001, -002): the viewer's score with it.
+            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it.
             GameEvent::GameOver { result, score } => {
                 self.result = Some(result);
                 self.score = score;

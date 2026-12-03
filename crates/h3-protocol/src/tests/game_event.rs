@@ -2442,7 +2442,7 @@ fn a_played_games_events_map_back_for_every_viewer() {
     assert!(met.len() >= 25, "{met:?}");
 }
 
-/// E10 T10c (v99, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
+/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
 /// game's end alone (the engine's `GameOver` maps without one), and none for a viewer without one.
 #[test]
 fn the_viewers_score_is_told_with_the_games_end() {

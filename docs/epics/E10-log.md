@@ -1132,7 +1132,7 @@ whole; the finder hashed only when set, as proposed.
   the byte stays in the padding (600). Hashed only when set: the fixtures' switch's byte's bit 1,
   the id after it (v45's encoding extended; no golden moved). `GameObservation::score`, the
   viewer's own.
-- **Built, the wire** (`h3-protocol`, the server lane's, `cross-lane`): protocol v99,
+- **Built, the wire** (`h3-protocol`, the server lane's, `cross-lane`): protocol v100,
   `wire::game::Score`, `GameObservation::score`, `GameEvent::GameOver { result, score }`; the
   engine's `GameOver` is public, so `map::game::events` maps it without a score and
   `map::game::scored` adds the viewer's own, which the session's `tell` does for each viewer; the

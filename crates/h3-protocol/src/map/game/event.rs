@@ -38,7 +38,7 @@ pub fn events(events: &[EngineEvent], viewer: Viewer) -> Vec<GameEvent> {
 }
 
 /// `events` with the viewer's `score` told with the game's end (GAM-SCO-001, -002; E10 T10c,
-/// v99): the engine's `GameOver` is public and carries no score, which is the viewer's own
+/// v100): the engine's `GameOver` is public and carries no score, which is the viewer's own
 /// (`h3_game::GameState::score`), so the session adds it to the viewer's projection.
 pub fn scored(mut events: Vec<GameEvent>, score: Option<h3_game::Score>) -> Vec<GameEvent> {
     for event in &mut events {
@@ -571,7 +571,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
             why: defeat_reason(why),
         },
-        // E10 T10c (v99): the viewer's score is the session's to add ([`scored`]).
+        // E10 T10c (v100): the viewer's score is the session's to add ([`scored`]).
         EngineEvent::GameOver { result } => GameEvent::GameOver {
             result: game_result(result),
             score: None,

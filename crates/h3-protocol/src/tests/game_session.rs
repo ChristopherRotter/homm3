@@ -427,7 +427,7 @@ fn the_golden_replays_run_through_the_session() {
                     &messages,
                     &mut next[player.index()],
                     echo,
-                    // E10 T10c (v99): the viewer's score with the game's end.
+                    // E10 T10c (v100): the viewer's score with the game's end.
                     (
                         scored(
                             events(&kept.events, Viewer::Player(player)),

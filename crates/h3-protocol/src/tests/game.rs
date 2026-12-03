@@ -1936,7 +1936,7 @@ pub(super) fn every_game_part(
             },
             loss: LossView::Time { days: 90 },
         },
-        // E10 T10c (v99): the viewer's score of the conquest.
+        // E10 T10c (v100): the viewer's score of the conquest.
         score: Some(h3_game::Score {
             base: 224,
             total: 291,

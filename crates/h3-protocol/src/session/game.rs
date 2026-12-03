@@ -1915,7 +1915,7 @@ impl<'r> GameSession<'r> {
         let Told { events, ended, .. } = told;
         for (player, viewer) in players().zip(&mut self.viewers) {
             let engine_viewer = EngineViewer::Player(player);
-            // E10 T10c (v99): the viewer's score with the game's end.
+            // E10 T10c (v100): the viewer's score with the game's end.
             let score = self.state.score(player);
             let events = map::game::scored(map::game::events(&events, engine_viewer), score);
             let started = events

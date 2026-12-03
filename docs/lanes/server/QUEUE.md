@@ -13,7 +13,7 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 ## Inbox
 
 - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
-  consent, E10 decision 50; **in your paths, mapped; for your review**): **protocol v99**
+  consent, E10 decision 50; **in your paths, mapped; for your review**): **protocol v100**
   (`lib.rs`' line): `wire::game::Score { base, total }` (GAM-SCO-001, -002), `GameObservation::
   score` (the viewer's own) and `GameEvent::GameOver { result, score }`. The engine's
   `GameOver` is public and carries no score, so `map::game::events` maps it with `score: None`

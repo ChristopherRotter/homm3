@@ -142,7 +142,7 @@ const PARTS: &[Part] = &[
         agree: |a, b| (&a.players, &a.turn_group) == (&b.players, &b.turn_group),
     },
     // E10 T4 (v92): the viewer's days without a town and the game's result (each player's defeat
-    // is among the turns'); E10 T10c (v99): the viewer's score, told with the result.
+    // is among the turns'); E10 T10c (v100): the viewer's score, told with the result.
     Part {
         name: "the end",
         stubs: &[],
@@ -555,7 +555,7 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
             for ((&viewer, view), grid) in viewers.iter().zip(&mut views).zip(&mut grids) {
-                // E10 T10c (v99): the viewer's score with the end, as the session tells it.
+                // E10 T10c (v100): the viewer's score with the end, as the session tells it.
                 let Viewer::Player(player) = viewer;
                 let told = scored(events(&told, viewer), state.score(player));
                 for event in &told {

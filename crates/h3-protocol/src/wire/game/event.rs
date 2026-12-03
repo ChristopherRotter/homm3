@@ -362,7 +362,7 @@ pub enum GameEvent {
     },
     GameOver {
         result: GameResult,
-        /// The viewer's score (GAM-SCO-001, -002; v99, E10 T10c): its own, which the session
+        /// The viewer's score (GAM-SCO-001, -002; v100, E10 T10c): its own, which the session
         /// adds to its projection (`map::game::scored`); none for a viewer without one.
         score: Option<Score>,
     },

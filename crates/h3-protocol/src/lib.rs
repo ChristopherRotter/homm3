@@ -339,11 +339,12 @@ pub mod wire;
 /// v98 (E10 T10b2, the adventure lane's, `cross-lane`; E10's increment 2's design note §30,
 /// §33): the dismissal's refusal `ManageReject::Critical` (the hero the scenario's loss condition
 /// names, GAM-LOS-002).
-/// v99 (E10 T10c, the adventure lane's, `cross-lane`; E10's increment 2's design note §32, §33):
+/// v100 (E10 T10c, the adventure lane's, `cross-lane`; E10's increment 2's design note §32, §33;
+/// v99 the town lane's E09 T69b, opened first):
 /// a won game's score (GAM-SCO-001, -002), `wire::game::Score` (the base and the total),
 /// `GameObservation::score` and `GameEvent::GameOver`'s `score` (the viewer's own, which the
 /// session adds to its projection: `map::game::scored`), folded with the result.
-pub const PROTOCOL_VERSION: u32 = 99;
+pub const PROTOCOL_VERSION: u32 = 100;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

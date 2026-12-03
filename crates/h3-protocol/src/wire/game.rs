@@ -540,7 +540,7 @@ pub struct GameObservation {
     /// changes them: the fold keeps the snapshot's.
     pub conditions: Conditions,
     /// The viewer's score once the game is over, when it is a human player of the winning team
-    /// (GAM-SCO-001, -002; v99, E10 T10c): its own, never another player's; told with the end
+    /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
 }
@@ -628,7 +628,7 @@ pub struct GameResult {
 }
 
 /// A won game's score for one human player of the winning team (`h3_game::Score`, GAM-SCO-001,
-/// -002; v99, E10 T10c).
+/// -002; v100, E10 T10c).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Score {
