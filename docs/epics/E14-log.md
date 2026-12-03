@@ -1566,3 +1566,49 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   whole `h3m=` compares; `to_writer`'s `Object` and `MainTown` errors untested (no corpus case
   reaches them).
 
+
+## T7c2 — the objects (2026-12-03)
+
+- **Sandbox:** a new chat; the PC's repo folder behind GitHub (#1331 and #1337 had merged):
+  GitHub's state taken. Staged the oracle's set from the PC (67 files and ERA's `CHANGELOG.md`,
+  58 sums checked). The setup's baseline passed every gate through `test`, stopped in coverage
+  (CI's `master` run). One oracle run, `corpus` (a 1.9 GB ballast for the game's disk check): the
+  25 maps reproduced every kept digest, kept in `clients/out/rmg/` to diff against.
+- **Read again** (`rmg_write_map` 0x54ABF0): the numbering loop 0x54AC75 to 0x54ACBB (the
+  prototypes in use over the 232 class groups at +0x38, 0x10 bytes each, from 2), the first two
+  entries from +0x4A8 and +0x7F8 (groups 71 and 124), the table 0x54ACF2 to 0x54AD33 in the same
+  order; the two object passes 0x54AD64 and 0x54ADA9 (the object's +0x4, its prototype's template
+  +0x1C, the settings' +0xC). A body is its object's kind's (the vtable), not its class's.
+- **`h3_map::generated`** (`objects`, `bodies`, `order`, `template_table`): each placed object's
+  kind from the steps' records (the towns; the guards of steps 6, 8 and 10; the mines; step 10's
+  treasures by their content, a seer hut's quest artifact an artifact; the seer huts with their
+  artifact's reward), else by class (87 a shipyard's owner, 79 step 8's resource, the rest the
+  header alone); a record naming an object twice refused. Typed objects where the generator's body
+  is not the map editor's default (`AnyTown`, `Monster` with disposition 3 and the count's low
+  word, `Prison`, `RewardObject`'s Pandora, scroll and Witch Hut: 0xEFDF from AB on, RMG-QUIRK-16
+  as read), extra objects otherwise (`editor_body_fits` checks the default body against the
+  kind; the seer huts' quests and rewards as `Extras::quests` and `Layout::rewards`); the serials
+  as `Slot` identifiers; the order decorations first, then the rest; the table as read, two equal
+  entries or a missing first prototype refused (`GeneratedError::Templates`). RoE's allowed towns
+  the mask's low byte (the original's u8).
+- **Measured:** the whole uncompressed map equal on 25 of 25 at the first run (`bytes=`, `h3m=`).
+  A first scratch dump differed on `l1-4p-b` and `xl2-4p-seed0` from the header on: it ran
+  without the measured step-2 bytes (`TRAPS.md`); with them, equal.
+- **The property test** writes and reads back every generated map (64 cases, the three formats,
+  both profiles): every map writes but **an RoE map with a Conflux** (rough's town row and a
+  human's choice place one in RoE too): the original writes the town as it is (class 98, subclass
+  8), the writer's RoE layout (eight factions, the town lane's `writer/town.rs`) refuses it. Not
+  T7c2's (the corpus is SoD): the test pins the refusal (`WriteError::OutOfRange`, "town in an RoE
+  map"), the proptest regression file keeps the case; a candidate for T7e's RoE census, asked
+  with the user (survey §3.3.3's T7c2 note).
+- **Tests:** `h3-pack-rmg`'s two whole-run tests compare `head=`, `bytes=` and `h3m=` (`maps`: 21
+  and 4); `a_generated_map_is_written_with_its_packs_texts` with the random monster's and the
+  hole's templates added to the synthetic pack (the table's first two entries, the order; without
+  them `GeneratedError::Templates`); the property test above; `h3-map`'s `generated::tests` (the
+  treasures' bodies, one record per object, the editor's default bodies by kind, the rewards'
+  conversions, a guard's low word).
+- **Docs:** RMG-WRT-006 to -009 catalogued (implemented); RMG-STUB-1 closed; RMG-QUIRK-16's
+  `faithful` side tested; survey §3.3.3's T7c2 note; ORACLE.md (what the corpus tests compare).
+- **Open for T7c3:** RMG-QUIRK-16's flag (the mask a constant of `h3_map::generated` now),
+  RMG-QUIRK-21's description. **For T7e:** the RoE Conflux above; the AB and RoE bodies against
+  the original's files (the corpus is SoD).

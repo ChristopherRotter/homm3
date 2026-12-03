@@ -1539,7 +1539,8 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 // covers: RMG-OBS-007, RMG-RDR-001, RMG-RDR-002, RMG-RDR-003, RMG-RDR-004, RMG-RDR-010
 // covers: RMG-RDR-011, RMG-RDR-012, RMG-RDR-013, RMG-RDR-014
 // covers: RMG-RDR-005, RMG-RDR-006, RMG-RDR-007, RMG-RDR-008, RMG-RDR-009, RMG-WRT-004
-// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-010
+// covers: RMG-WRT-001, RMG-WRT-002, RMG-WRT-003, RMG-WRT-005, RMG-WRT-006, RMG-WRT-007
+// covers: RMG-WRT-008, RMG-WRT-009, RMG-WRT-010
 // covers: RMG-SET-006, RMG-TPL-005, RMG-TPL-007, RMG-ZON-010, RMG-ZON-011
 /// The comparison seam (ADR-0029 point 8) over the oracle's corpus (the 21 cases on land here,
 /// the four on islands in `the_islands_draw_and_dump_as_the_phase_oracle_to_the_end`: each half
@@ -1594,7 +1595,10 @@ fn whole_log(seed: u32, log: &Log, map: &GeneratedMap) -> String {
 /// `xl1-6p-c2` here), and every case's whole stream, the draws logged and the log's digest
 /// (`draws=`, `log=`: the harness's log rebuilt from the port's draws), equals the oracle's; the
 /// written map's header and cells (E14 T7c1: `h3_map::generated`) equal the oracle's map's before
-/// its template table in every case (`kept.txt`'s `head=`). No
+/// its template table in every case (`kept.txt`'s `head=`), and the whole uncompressed map (E14
+/// T7c2: the template table, the objects decorations first with their serials and bodies, the
+/// end) equals it byte for byte (`bytes=`, `h3m=`; the corpus's 25 maps, 22 689 to 438 813
+/// bytes). No
 /// prototype of the generators valued by a
 /// town type (creature rewards, dwellings, seer huts' creatures) stands on water
 /// (`the_oracle_models_own_bytes_give_the_whole_stream_on_all_but_two`).

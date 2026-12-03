@@ -241,10 +241,12 @@ pub fn to_writer(
     })
 }
 
-/// The generated map's uncompressed `.h3m` ([`to_writer`], then [`write_laid_out`]).
+/// The generated map's uncompressed `.h3m` ([`to_writer`], then [`write_laid_out`]): ending as
+/// `rmg_write_map` ends it, with the timed events' count 0 and no padding (RMG-WRT-009).
 ///
 /// # Errors
 /// As [`to_writer`] and [`write_laid_out`].
+// rule: RMG-WRT-009
 pub fn write(
     generated: &GeneratedMap,
     core: &Ruleset,

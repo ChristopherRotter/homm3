@@ -2330,6 +2330,79 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "RMG-WRT-006"
+title    = "The writer: the template table"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_map 0x54AC75 to 0x54AD33: the prototypes in use (+0x8 above 0) numbered from 2 (+0xC) over the class groups 0 to 231 (the vectors +0x38, 0x10 bytes each), each group in its order; the count (those + 2); the first prototype's template of group 71 (the random monster, +0x4A8) and of group 124 (the hole, +0x7F8), which no object names; then each prototype in use in the same order, through rmg_write_template 0x54AE30 (its name, the masks +0x4 and +0xC repacked, the terrain sets +0x14 and +0x18, class, subclass, the bytes +0x24 and +0x28, 16 zero bytes). An object names its prototype's entry. The port: h3_map::generated gives the table to the writer's Layout, which names an object's template by the first equal entry: two equal entries, or a group 71 or 124 without a prototype, are refused (GeneratedError::Templates; none in SoD's and AB's tables, whose 1 328 lines all differ)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a, T7c2): rmg_write_map 0x54ABF0 (0x54AC75 to 0x54ACBB the numbering, 0x54ACD0 and 0x54ACE1 the first two, 0x54ACF2 to 0x54AD33 the rest), rmg_write_template 0x54AE30; survey E14-generator.md §2.5 (\"The file\" 3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c2, kept.txt's bytes= and h3m=): the whole uncompressed map equal on the 25 corpus cases"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-007"
+title    = "The writer: the objects' order and positions"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_map 0x54AD35 to 0x54ADEA: the placed objects' count (+0xEC8's vector), then two passes over them in placing order across both levels: first those whose template's own class (+0x1C, not its settings group) has the decoration flag (object settings +0xC: object_classes_decoration 0x63A854, classes 114-161 and 165-211; 0x54AD93), then the rest (0x54ADD8); each through its vtable's slot 3 with the version: x, y, z (a decoration may lie up to 6 columns right of and 3 rows below the map, never wholly off it: as read, E14 decision 33), the template index (RMG-WRT-006), 5 zero bytes, its body (RMG-WRT-008). A town's, guard monster's and prison's identifier is the generator's serial (+0xF44) taken at its creation, with gaps, not its written index. The port: h3_map::generated's Layout order, the typed objects (towns, guards, prisons, Pandora's Boxes, scrolls, Witch Huts) and the extra objects (the rest, past the edges allowed) each named once, with the serials as identifiers."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a, T7c2): rmg_write_map 0x54ABF0 (0x54AD64 to 0x54ADA5 the decorations, 0x54ADA9 to 0x54ADEA the rest), the objects' vtables' slot 3 (rmg_object_write 0x533170: the header); survey E14-generator.md §2.5 (\"The file\" 3), §3.3.1 (\"Order and identifiers\")"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c2, kept.txt's bytes= and h3m=): the whole uncompressed map equal on the 25 corpus cases"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-008"
+title    = "The writer: the objects' bodies"
+context  = "rmg"
+status   = "implemented"
+summary  = "Each placed object's body by its object's kind (the vtable whose slot 3 writes it), not by its class: a town (rmg_town_object_write 0x5332F0: AB on the serial, the owner or 0xFF, no name or garrison, formation 0, no building list, a fort for a castle, AB on 9 + 9 zero spell bytes, no events, SoD's 0xFF, 3 zero bytes); a guard monster (0x5331F0: AB on the serial, the count's low 16 bits, disposition 3, no treasure, may flee, grows, 2 zero bytes); a mine, dwelling or shipyard (0x533460: owner 0xFF); a random or quest artifact (0x533500: no message); a resource, random or not (0x5335C0: no message, amount 0, 4 zero bytes); a Pandora's Box (0x5336F0: its experience, gold as the seventh resource, spells in the generator's order or one creature); a seer hut (0x533A90: RoE its quest artifact's byte, AB on a one-artifact quest with no deadline and empty texts; the reward: experience when positive, else its creature, else its resource, gold; 2 zero bytes); a prison (0x533C80: AB on the serial, its hero and experience); a Scholar (0x533E70: a random bonus); a shrine (0x533F40: spell 0xFF); a scroll (0x533FF0: its spell); a Witch Hut (0x5340C0: from AB on the skills 0xEFDF, RMG-QUIRK-16 as read); the plain objects, Keymaster's Tents, gates, monoliths, Border Guards, obstacles and river deltas the header alone. The port: the steps' records name each object's kind (step 6's shipyards and step 8's resources by their class); an extra object's map editor default body must be its kind's, else the object is refused (GeneratedError::Object). RoE's allowed towns are the mask's low byte (RMG-WRT-002); an RoE map with a Conflux, which the original writes as it is, is refused by the writer's RoE layout until E14 T7e."
+quirks   = ["RMG-QUIRK-16"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a): the 13 object vtables' slot 3 (rmg_object_write 0x533170 to rmg_witch_hut_object_write 0x5340C0), docs/exe/map.toml's summaries; survey E14-generator.md §2.5 (\"The file\" 3), §3.3.1"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c2, kept.txt's bytes= and h3m=): the whole uncompressed map equal on the 25 corpus cases (every kind the corpus places, survey §3.3.1's table: seer huts with their three rewards, Pandora's Boxes of the four kinds, prisons with and without experience among them)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-WRT-009"
+title    = "The writer: the file's end"
+context  = "rmg"
+status   = "implemented"
+summary  = "rmg_write_map 0x54ADEC to 0x54AE22: after the objects the progress report 0x7D0 (+0xED4), then the timed events' count u32 0; no 124 padding bytes (the HD mod's maps have them); true when that last write took 4 bytes. The port: the writer's input has no events and the writer no padding."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2, T7a): rmg_write_map 0x54ABF0 (0x54ADEC to 0x54AE22); survey E14-generator.md §2.5 (\"The file\" 3)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "The oracle (E14 T7c2, kept.txt's bytes=): every corpus map's length equal"
+  confidence = "high"
+
+[[rule]]
 id       = "RMG-WRT-010"
 title    = "The writer: the description"
 context  = "rmg"
