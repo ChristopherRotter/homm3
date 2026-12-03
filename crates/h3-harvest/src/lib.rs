@@ -120,6 +120,8 @@ impl Inputs {
             guard_tables: rmg_limits.guard_tables,
             generators: h3_formats::exe::rmg_generators(&exe_bytes)
                 .map_err(|e| format!("Heroes3.exe: {e}"))?,
+            texts: h3_formats::exe::rmg_texts(&exe_bytes)
+                .map_err(|e| format!("Heroes3.exe: {e}"))?,
         };
         let obstacles =
             h3_formats::exe::obstacle_data(&exe_bytes).map_err(|e| format!("Heroes3.exe: {e}"))?;

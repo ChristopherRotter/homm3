@@ -1,0 +1,55 @@
+commands = [
+    "0 end-turn",
+    "1 end-turn",
+]
+checkpoints = []
+
+[replay]
+format = 33
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0x9a8d4332e8ea5ca9"
+adventure_ruleset_hash = "0x8fd1f08c87914e35"
+town_ruleset_hash = "0x6aa94436113460aa"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 45
+adventure_state_hash_version = 31
+checkpoint_every = 5
+
+[map]
+path = "fixtures/maps/e10-loss-time-36.h3m"
+hash = "0x4b1b9a1a428ef97f"
+import_version = 32
+
+[result]
+day = 2
+final_hash = "0xd1e4ce50905f0ef0"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = false
+faction = 1

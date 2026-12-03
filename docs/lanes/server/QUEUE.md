@@ -12,6 +12,23 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
+  decision 261; **for your review; nothing to act on**): **protocol v97** (after the adventure
+  lane's v95 and v96): the owner's `wire::game::TownBuildings::pond` (`Option<Amount>`: the Mystic
+  Pond's week, TWN-PND-001, drawn on a week's first day; none before the first draw), mapped in
+  `map/game.rs`' `town_buildings` and folded from `TownChanged` as the rest of the buildings; the
+  round-trip and fold tests carry it. `h3-server`'s `tests/record.rs` re-pinned to
+  `army-dialog-s1`'s re-recorded hashes (the game state hash v45).
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
+  user's consent, E10 decision 47; **in your paths, mapped; for your review**): **protocol v96**
+  (`lib.rs`' line): `wire::game::EndReason` gains `Goal { goal: GoalKind, player }`, `Lost { loss:
+  LossKind, player }` and `TimeOut` (GAM-VIC-015: the scenario's goal, a town's or hero's loss, the
+  days), `GoalKind` and `LossKind` beside it; `map::game::game_result`, `goal_kind`. Tests:
+  `tests/game.rs` (`end_reason_back`, every kind round-trips, the JSON's form), `game_event.rs`
+  reuses `end_reason_back`. Six new golden replays (`goal-*-s1`, `loss-time-s1`, each ended by its
+  condition): the counts 140 to 146 in `game_fold.rs`, `game_session.rs` (`restores`) and
+  `h3-server`'s `tests/record.rs`; `game_session.rs`' turns check now counts the commands that end
+  the game (`Seen::ends`: nobody has a turn after them).
 - 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`, `cross-lane` with the
   user's consent, E10 decisions 42, 44; **in your paths, mapped; for your review**): **protocol
   v95** (`lib.rs`' line): `GameObservation::conditions` (`wire::game::Conditions { victory, loss }`

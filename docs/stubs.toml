@@ -369,7 +369,7 @@ epic   = "E09"
 [[stub]]
 id     = "TWN-STUB-24"
 where  = "crates/h3-game/src/town/income.rs::add_income"
-reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and, from T68b, the Mystic Pond's resource (TWN-PND-001) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
+reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and the Mystic Pond's resource (TWN-PND-001; E09 T68b) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
 epic   = "E09"
 
 # --- ai (AI-STUB-<n>) ---
@@ -420,8 +420,8 @@ epic   = "E31"
 
 [[stub]]
 id     = "RMG-STUB-1"
-where  = "crates/h3-rmg/src/generate.rs::generate"
-reason = "generate stops after step 15 (the frame, E14 T2c: the settings as run, the seed, water's Random, the templates kept and drawn, the banned heroes, the positions; E14 T3c: the generator's map reset and step 1's zone generators; E14 T3d: step 2's zone cells, water zones, polygons and water connections; E14 T3e: step 3's boxes, centroids, islands and terrain; E14 T4b: steps 4 and 5's towns and road targets; E14 T4c: step 6's plan, the lanes, the zone walls, the cells of no zone, the islets, the joining and the shores' seal; E14 T4d1: step 6's connections by land, by a shipyard, by gates and by monoliths, with their guard monsters, step 6 ended; E14 T4d2: step 6's Border Guards, their Keymaster's Tents and rings, the monoliths' joining again and the carve's pending Border Guards; E14 T4e: step 7's junction zones made full and their passage points joined; E14 T5b: step 8's mines, their guards and resources, the towns counted and step 9's joining again with the carves' pending Border Guards; E14 T5c: the object generators built, valued and creating; E14 T5d: step 10's bands, piles, guards, placing and commit; E14 T5e: step 10's placed hooks, the seer huts and the Keymaster's Tents' guarded piles in near zones; E14 T6b: step 11's underground rock, step 12's shores and step 13's obstacles; E14 T6c: step 14's roads; E14 T6d1: step 15's rivers and deltas; E14 T6d2: the teams' draw, the write phase's draws, with the header's colours): the writer's content (the header, players, tiles, objects) comes with increment 7"
+where  = "crates/h3-map/src/generated.rs::to_writer"
+reason = "the writer's input holds the header, the cells, the towns and the prisons (E14 T7c1: the header and cells equal the oracle's on the 25 corpus cases, kept.txt's head=); the other objects with their bodies, the template table as given and the objects' order (decorations first) come with E14 T7c2 (generate ends after step 15 and the teams' draw since E14 T6d2, its writer's content in h3_map::generated)"
 epic   = "E14"
 
 [[stub]]

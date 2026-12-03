@@ -177,6 +177,66 @@ def header(raw):
     return fmt, size, levels + 1, texts[0], texts[1]
 
 
+def head_end(raw):
+    """Where a generated map's template table starts: after its header and its cells (survey
+    `docs/rules/surveys/E14-generator.md` §2.5, "The file"; E14 T7c1). `kept.txt`'s `head=` digests
+    the bytes before it. Refuses what the generator never writes (a victory or loss condition, a
+    placeholder, disposed hero, rumour or customised hero)."""
+    fmt, _, size, levels = struct.unpack_from("<IBIB", raw, 0)
+    ab, sod = fmt >= 0x15, fmt >= 0x1C
+    at = 10
+    for _ in range(2):  # the name and the description
+        (n,) = struct.unpack_from("<I", raw, at)
+        at += 4 + n
+    at += 1 + ab  # the difficulty, AB's level limit
+    for _ in range(8):
+        human, computer = raw[at], raw[at + 1]
+        at += 2
+        if not (human or computer):
+            at += 13 if sod else 12 if ab else 6
+            continue
+        at += 1 + sod + (2 if ab else 1) + 1  # the tactic, SoD's town choice, the towns, random
+        has_main = raw[at]
+        at += 1
+        if has_main:
+            at += 2 * ab + 3  # AB's generate-hero and type bytes, the position
+        at += 1  # a random hero
+        hero = raw[at]
+        at += 1
+        if hero != 0xFF:
+            at += 1
+            (n,) = struct.unpack_from("<I", raw, at)
+            at += 4 + n
+        if ab:
+            (heroes,) = struct.unpack_from("<I", raw, at + 1)
+            if heroes:
+                raise RuntimeError("a generated map's colour with heroes")
+            at += 5
+    if raw[at] != 0xFF or raw[at + 1] != 0xFF:
+        raise RuntimeError("a generated map with a victory or loss condition")
+    at += 2
+    teams = raw[at]
+    at += 1 + (8 if teams else 0)
+    at += 20 if ab else 16  # the allowed heroes
+    if ab:
+        if struct.unpack_from("<I", raw, at)[0]:
+            raise RuntimeError("a generated map with hero placeholders")
+        at += 4
+    if sod:
+        if raw[at]:
+            raise RuntimeError("a generated map with disposed heroes")
+        at += 1
+    at += 31 + (18 if sod else 17 if ab else 0) + (13 if sod else 0)
+    if struct.unpack_from("<I", raw, at)[0]:
+        raise RuntimeError("a generated map with rumours")
+    at += 4
+    if sod:
+        if any(raw[at:at + 156]):
+            raise RuntimeError("a generated map with customised heroes")
+        at += 156
+    return at + size * size * (levels + 1) * 7
+
+
 def described(description):
     """The template and seed a generated map's description names (survey §1.6: "Template was
     <name>, Random seed was <seed>, ...")."""
@@ -315,7 +375,8 @@ def facts(path, seed, choices):
     if told != wanted:
         raise RuntimeError(f"{path}: the description gives {told}, the case {wanted}")
     return {"template": template, "seed": said, "format": fmt, "size": size, "levels": levels,
-            "bytes": len(raw), "h3m": hashlib.sha256(raw).hexdigest()[:16],
+            "bytes": len(raw), "head": hashlib.sha256(raw[:head_end(raw)]).hexdigest()[:16],
+            "h3m": hashlib.sha256(raw).hexdigest()[:16],
             "gz": hashlib.sha256(gz).hexdigest()[:16]}
 
 
@@ -324,7 +385,7 @@ def kept_line(ident, f):
     # break ("Meeting \nin Muzgob").
     return (f"{ident} seed={f['seed']} template={json.dumps(f['template'])} "
             f"format=0x{f['format']:X} size={f['size']} levels={f['levels']} bytes={f['bytes']} "
-            f"h3m={f['h3m']} gz={f['gz']}")
+            f"head={f['head']} h3m={f['h3m']} gz={f['gz']}")
 
 
 # -- the phase oracle (E14 T1b2; ORACLE.md, "The phase oracle") ----------------------------------

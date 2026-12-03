@@ -242,11 +242,13 @@ picture_sets = [
 rock_pictures = [[0, 0, 0, 8], [8, 0, 0, 2], [8, 1, 0, 2], [8, 0, 1, 2], [8, 1, 1, 2], [9, 0, 0, 2], [9, 1, 0, 2], [10, 0, 0, 2], [10, 0, 1, 2], [11, 0, 0, 2], [11, 1, 0, 2], [11, 0, 1, 2], [11, 1, 1, 2], [12, 0, 0, 2], [12, 1, 0, 2], [12, 0, 1, 2], [12, 1, 1, 2], [13, 0, 0, 2], [13, 1, 0, 2], [13, 0, 1, 2], [13, 1, 1, 2]]
 # The object settings by class (object_settings_init 0x41B500; E14 T4b), one mark per class from 0:
 # +0x0 (visited from a neighbouring tile, not entered), +0x1 (entered from above), +0x2
-# (removable); the classes whose +0x8, the class their templates are filed among
-# (rmg_objects_read 0x536200), is not their own, as class and group.
+# (removable), +0xC (a decoration: the writer writes its objects first, E14 T7c1); the classes
+# whose +0x8, the class their templates are filed among (rmg_objects_read 0x536200), is not
+# their own, as class and group.
 object_not_entered = "0001011011011000000000100010010000101000000000000000101000010010011111111111100101100110000011010000010000000000000000000000000000000000000000000000000000000000001110000000000000000000000000000000000000000000000000110000000000000000"
 object_from_above = "0001011011011000000000100010010001101000000000000000001000010000011111111111100101100110000001000000010000000001000000000000000000000000000000000000000000000000001110000000000000000000000000000000000000000000000010110001000000000000"
 object_removable = "0000011001001000000000000010010000100000000000000000001000010010011111111111100101100010000001000000010000000000000000000000000000000000000000000000000000000000001110000000000000000000000000000000000000000000000010110000000000000000"
+object_decoration = "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111111100000000000000000000"
 object_class_groups = [[165, 114], [166, 115], [167, 116], [168, 117], [169, 118], [170, 119], [171, 120], [172, 121], [173, 122], [174, 123], [175, 124], [176, 125], [177, 126], [178, 127], [179, 128], [180, 129], [181, 130], [182, 131], [183, 132], [184, 133], [185, 134], [186, 135], [187, 136], [188, 137], [189, 138], [190, 143], [191, 147], [192, 148], [193, 149], [194, 150], [195, 151], [196, 152], [197, 153], [198, 154], [199, 155], [200, 156], [201, 157], [202, 158], [203, 159], [204, 160], [205, 161], [219, 33], [220, 53], [221, 99], [223, 21], [230, 46]]
 # The connections' guard value tables by monster strength 0 to 5 (RMG-CON-018; E14 T4d2): the low
 # and high thresholds (rmg_guard_threshold_low 0x6823F0, rmg_guard_threshold_high 0x682408) and
@@ -401,3 +403,17 @@ reward_creatures = [118, 145]
 dwelling_subtypes = [58, 80]
 prison_heroes = [128, 145]
 dwelling_creatures = [106, 96, 74, 66, 68, 10, 14, 112, 12, 94, 54, 104, 16, 113, 52, 18, 114, 30, 36, 86, 98, 84, 44, 102, 26, 4, 72, 46, 110, 42, 100, 34, 80, 76, 78, 8, 38, 48, 90, 88, 50, 82, 92, 28, 40, 22, 70, 115, 60, 108, 20, 24, 64, 62, 56, 58, 0, 2, 6, 118, 120, 130, 132, 133, 134, 135, 136, 137, 24, 112, 113, 114, 115, 138, 139, 140, 141, 142, 143, 144]
+# The writer's texts (rmg_write_header 0x549CB0; E14 T7c1): the map's name (0x682900);
+# the description's c_sprintf format (0x68286C) and the suffixes its version appends (0x68282C,
+# 0x68283C, 0x682854); per colour the text before its name (0x66032C), after a human colour's
+# (0x682820) and before its town choice's (0x68280C); the colours' (rmg_colour_names 0x68270C),
+# town types' (rmg_town_names 0x68272C) and water settings' names (rmg_water_names 0x682700).
+map_name = "Random Map"
+description = "Map created by the Random Map Generator.  Template was %s, Random seed was %i, size %i, levels %i, humans %i, computers %i, water %s, monsters %i"
+description_versions = [", original map", ", first expansion map", ", second expansion map"]
+description_separator = ", "
+description_human = " is human"
+description_town_choice = " town choice is "
+colour_names = ["red", "blue", "tan", "green", "orange", "purple", "teal", "pink"]
+town_names = ["castle", "rampart", "tower", "inferno", "necropolis", "dungeon", "stronghold", "fortress", "conflux"]
+water_names = ["None", "normal", "islands"]

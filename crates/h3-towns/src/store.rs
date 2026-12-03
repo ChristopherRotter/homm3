@@ -6,13 +6,14 @@ use alloc::vec::Vec;
 
 use h3_content::Ruleset;
 use h3_contracts::{FortLevel, TownId};
-use h3_kernel::{CanonicalHash, StateHasher};
+use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use crate::TOWN_STATE_HASH_VERSION;
 use crate::build::built_with;
 use crate::building::BuildingId;
 use crate::capture::{capitol_limit, standing_capitol};
 use crate::growth::first_creatures;
+use crate::pond::PondDraw;
 use crate::record::{CREATURE_INDEXES, Summoned, Town, TownEvent, TownStatic};
 use crate::ruleset::TownRuleset;
 use crate::siege::fort_level;
@@ -249,6 +250,28 @@ impl Towns {
             });
     }
 
+    /// The Mystic Ponds' week (TWN-PND-001; E09 T68b, design §126; the original's `new_day`
+    /// 0x4C8111 to 0x4C81D6): every town in `TownId` order, neutral ones too, draws its Pond's week
+    /// with [`crate::draw_pond`] from `rng` (a town with a Pond ever built: two draws), every
+    /// other town's cleared. Only the towns whose week changes are written; a store without a Pond
+    /// copies nothing.
+    // rule: TWN-PND-001
+    pub fn draw_ponds(&mut self, part: &TownRuleset, rng: &mut Rng) {
+        let weeks: Vec<(TownId, Option<PondDraw>)> = self
+            .parts()
+            .0
+            .iter()
+            .zip((0..=u16::MAX).map(TownId::new))
+            .filter_map(|(record, town)| {
+                let pond = crate::draw_pond(record, part, rng);
+                (pond != record.pond()).then_some((town, pond))
+            })
+            .collect();
+        for (town, pond) in weeks {
+            self.update(town, |t| t.with_pond(pond));
+        }
+    }
+
     /// Clears `town`'s Mana Vortex flag (E09 design §86, §93: a hero's spell points doubled there
     /// this week); whether it was set. A town the store lacks or whose flag is clear changes
     /// nothing; otherwise copies only the one town.
@@ -287,12 +310,13 @@ impl Towns {
 }
 
 impl CanonicalHash for Towns {
-    /// Encoding v4 (E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first): version; the
-    /// number of towns; each town in `TownId` order: its faction's handle, the bits of its
-    /// ever-built and forbidden sets, its day's mark (v2), its fourteen available counts and its
-    /// Portal (0 empty, else 1, the creature's handle and the count; v3), its guild's thirty slots
-    /// by level then slot (each 0 empty, else 1 and the spell's handle) and its Mana Vortex's flag
-    /// (v4); then each town's static part in `TownId` order: its name (0 for none, else 1 and the
+    /// Encoding v5 (E09 T68b; v4 E09 T47a2; v3 E09 T25a; v2 E09 T17a; v1 E09 T6a, the first):
+    /// version; the number of towns; each town in `TownId` order: its faction's handle, the bits
+    /// of its ever-built and forbidden sets, its day's mark (v2), its fourteen available counts and
+    /// its Portal (0 empty, else 1, the creature's handle and the count; v3), its guild's thirty
+    /// slots by level then slot (each 0 empty, else 1 and the spell's handle) and its Mana Vortex's
+    /// flag (v4), its Mystic Pond's week (0 none, else 1, the resource's handle and the amount;
+    /// v5); then each town's static part in `TownId` order: its name (0 for none, else 1 and the
     /// text), its events (length, then each: `hash_event`), its Aurora set's sixteen bytes (its
     /// bits, little-endian; v4).
     fn hash_into(&self, h: &mut StateHasher) {
@@ -323,6 +347,14 @@ impl CanonicalHash for Towns {
                 }
             }
             h.write_bool(town.vortex());
+            match town.pond() {
+                None => h.write_u8(0),
+                Some(pond) => {
+                    h.write_u8(1);
+                    pond.resource.hash_into(h);
+                    h.write_u8(pond.amount);
+                }
+            }
         }
         for part in statics {
             match &part.name {
@@ -378,8 +410,9 @@ mod tests {
     use super::*;
     use crate::building::{BuildingId, BuildingSet};
     use crate::fixture::{
-        CAPITOL, CASTLE, CITADEL, CITY_HALL, DWELLING_1, DWELLING_2, FORT, GOLD, KEEP, ORE, SILO,
-        TAVERN, TOWN_HALL, UPG_DWELLING_1, VILLAGE_HALL, WILD, WOOD, core, part, town, town_of,
+        CAPITOL, CASTLE, CITADEL, CITY_HALL, DWELLING_1, DWELLING_2, FORT, GOLD, KEEP, MYSTIC_POND,
+        ORE, SILO, TAVERN, TOWN_HALL, UPG_DWELLING_1, VILLAGE_HALL, WILD, WOOD, core, part,
+        part_with_keep, town, town_of,
     };
     use crate::guild::{GuildSlots, SpellSet};
     use crate::{MAX_AVAILABLE, MAX_GUILD_SLOTS};
@@ -453,6 +486,33 @@ mod tests {
     }
 
     #[test]
+    fn the_ponds_week_draws_for_every_pond_town_and_clears_the_others() {
+        // covers: TWN-PND-001
+        let part = part_with_keep(|keep| keep.buildings[MYSTIC_POND].roles.pond = true);
+        let built = |at: usize| town(&[at]);
+        let (pond_town, hall) = (MYSTIC_POND, VILLAGE_HALL);
+        // A Pond town, a town without one, a town whose old week the store clears.
+        let stale = built(hall).with_pond(Some(pond(0, 3)));
+        let parts = [built(pond_town), built(hall), stale]
+            .map(|town| (town, TownStatic::default()))
+            .to_vec();
+        let mut store = Towns::new(parts).unwrap();
+        let (mut rng, mut expected) = (Rng::from_seed(9), Rng::from_seed(9));
+        store.draw_ponds(&part, &mut rng);
+        let first = crate::draw_pond(&built(pond_town), &part, &mut expected);
+        assert!(first.is_some());
+        assert_eq!(rng, expected, "the Pond town's two draws alone");
+        let weeks = [0, 1, 2].map(|i| store.get(TownId::new(i)).and_then(Town::pond));
+        assert_eq!(weeks, [first, None, None]);
+        // A store without a Pond's week to change copies nothing.
+        let quiet = Towns::new(vec![(built(hall), TownStatic::default())]).unwrap();
+        let mut week = quiet.clone();
+        week.draw_ponds(&part, &mut rng);
+        assert!(matches!((&quiet.0, &week.0), (Some(a), Some(b)) if Arc::ptr_eq(a, b)));
+        assert_eq!(rng, expected, "nothing drawn");
+    }
+
+    #[test]
     fn a_fork_shares_the_store() {
         let store = Towns::new(towns()).unwrap();
         let fork = store.clone();
@@ -464,12 +524,14 @@ mod tests {
     fn the_hash_covers_every_town_and_static_part() {
         let base = hash_of(&Towns::new(towns()).unwrap());
         // Pinned: a change of the encoding bumps `TOWN_STATE_HASH_VERSION` and this value.
-        assert_eq!(base, 0x79C0_7378_D0E0_4452);
+        assert_eq!(base, 0x7F59_2D51_2210_C18F);
         assert_eq!(
             hash_of(&Towns::default()),
             hash_of(&Towns::new(Vec::new()).unwrap())
         );
-        let changed: [fn(&mut Parts); 26] = [
+        let changed: [fn(&mut Parts); 27] = [
+            // The Mystic Pond's week (v5).
+            |t| t[0].0 = t[0].0.with_pond(Some(pond(0, 1))),
             // The guild's slots, the Vortex's flag and the Aurora set (v4).
             |t| t[1].0 = t[1].0.with_guild(guild(&[(0, 0, 3)])),
             |t| t[0].0 = t[0].0.with_guild(guild(&[(4, 1, 69)])),
@@ -516,6 +578,24 @@ mod tests {
         let portals = [None, Some(imp(4, 1)), Some(imp(4, 2)), Some(imp(5, 1))].map(with);
         for (i, a) in portals.iter().enumerate() {
             assert!(portals[i + 1..].iter().all(|b| b != a), "portal {i}");
+        }
+        // The Pond's resource and amount each.
+        let with = |week| {
+            let mut t = towns();
+            t[1].0 = t[1].0.with_pond(week);
+            hash_of(&Towns::new(t).unwrap())
+        };
+        let weeks = [None, Some(pond(0, 1)), Some(pond(0, 2)), Some(pond(1, 1))].map(with);
+        for (i, a) in weeks.iter().enumerate() {
+            assert!(weeks[i + 1..].iter().all(|b| b != a), "pond {i}");
+        }
+    }
+
+    /// A Mystic Pond's week of `amount` of the resource of handle `raw`.
+    const fn pond(raw: u16, amount: u8) -> PondDraw {
+        PondDraw {
+            resource: ResourceId::from_raw(raw),
+            amount,
         }
     }
 

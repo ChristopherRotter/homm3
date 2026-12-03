@@ -41,6 +41,16 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
+  **informational, nothing to build**): the game now ends by the scenario's conditions
+  (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a
+  computer's too, the humans then losing), `Lost { loss, player }` and `TimeOut` (no winner); the
+  conquest counts only when the victory allows the standard (Island of Fire plays on). The env's
+  `StepResult::result` passes them through unchanged (`h3-sim` and `h3-ffi` build as they were);
+  a reward or report reading only `winner` keeps working, one matching on `why` meets the three
+  new reasons. Goals are tested at a turn's end and a human's turn start now (T10b1b adds the
+  moments inside play), so a computer's seat meets a goal only with the map's computers-too flag
+  or goals 3 and 4 (GAM-VIC-003).
 - 2026-12-03 (E31 T3e's original-data sweep; **yours, before increment 5's whole games**): the
   walk's visit here loops. On `Buried Treasure.h3m` at difficulty 3, seed 4 (`h3 ai computer
   --map <it> --games 1 --days 7 --seed 4 --difficulty 3`), blue's hero 6 steps back onto

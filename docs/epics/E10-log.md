@@ -922,3 +922,73 @@ every condition test, then the sites read in their functions.
   moment, §39). Six site entries in `docs/exe/map.toml` (`scripts/exe.py check` and
   `check-exe-map` pass); the survey's A-64; T10b1's and T10b2's queue entries need no exe reading.
 
+### Increment 2, round 4: T10b1a, the goals of a state at the turn's moments, the verdict (2026-12-03, `adventure/e10-t10b1a`, `cross-lane`)
+
+**Baseline:** `master` 453f07c (T10a2b's #1334 merged; CI ran on it). The user's computer was
+connected at the start: staged `Heroes3.exe` (SHA-256 `aac39e8c…`, equal), `h3maped.exe`, the
+four LODs, `maps.tar`, `extracted.tar`, both `Objects.txt`. The setup's baseline stopped after its
+test step (its full coverage would have filled the disk; CI's run on `master` stands). **The
+user (decision 47)**, asked at the start over decision 45's one pull request: T10b1 cut at the
+adventure's boundary (T10b1a now, T10b1b next); the writer's conditions pulled from T10c so that
+the goals' maps and replays exist. `cross-lane` for `h3-protocol` (the wire, the golden counts)
+and `h3-server`'s count.
+
+- **Built** (`h3_game::state::goals`): `Moment` (`TurnEnd`, `HumanTurnStart`) and
+  `GameState::moment`: nothing on a game without a special condition or for a defeated player;
+  the goal's test where the moment tests it, then the time's, each latching its player unless a
+  latch is set (an `Arc::make_mut` of the calendar's block). Marked in `end_turn` after
+  `TurnEnded` and in `start_group` before a human's check (never the first turn). The human test
+  (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`); goal 0 by worn and backpack artifacts of the
+  player's heroes and garrison heroes, a combination's parts on one hero (GAM-VIC-004); goal 1
+  over the heroes on the map and `upper_bars` (A-60 fixed, `ADV-QUIRK-64`, GAM-VIC-005); goal 2
+  by the treasury (GAM-VIC-006; A-64 accepted, `ADV-QUIRK-68`: no new-day moment); goals 3 and 4
+  by the every-built set through the pack's roles (GAM-VIC-007, -008; *agent's call*: hall level
+  code + 2, fort level code + 1, the `grail` role, the original's ids being those buildings in
+  every faction; goal 4's owner the lowest colour's when several meet it); the time at a human's
+  turn start (GAM-LOS-003).
+- **The verdict** (`state/end.rs`, GAM-VIC-015, GAM-END-004 amended): the goal (goal 5 only for a
+  team holding a human, A-62 fixed, `ADV-QUIRK-66`, tested with the latch set directly until
+  T10b2), the loss (pending, cleared for a team without a human), the conquest only with the
+  standard (overriding the pending loss), the pending loss, no human left; the latches it reads
+  cleared. `EndReason::Goal { goal: GoalKind, player }`, `Lost { loss: LossKind, player }`,
+  `TimeOut` (tags 2 to 4), `GoalKind`, `LossKind` with their codes; the result's hash extended
+  (game state hash v44 kept: no earlier result hashes otherwise). **Measured:** the payloads grew
+  `Option<GameResult>` from 3 to 5 bytes and `GameState` from 600 to 608: `fork-xl-144` and
+  `fork-meeting-xl-144` at +2.01 % (gate 2 %; `master` +1.7 %). Fixed by design, not re-baselined:
+  the state keeps the result packed in two bytes (`end::Ended`: the winner, the tag, the kind's
+  code, the player), `GameState::result` unpacks it (no longer `const`): both at +1.64 %.
+- **The wire** (protocol **v96**): `wire::game::EndReason`'s three variants, `GoalKind`, `LossKind`;
+  `map::game::game_result`, `goal_kind`; the tests' `end_reason_back` (shared with
+  `game_event.rs`), every kind round-trips, the JSON's form.
+- **The writer** (decision 47): `writer::Conditions { victory, loss }` (`h3_map::model`'s types,
+  the standard by default) and `write_with_conditions`; `write_laid_out` (and so `write`,
+  `write_with`, `write_in`) writes the standard ones, so every fixture's bytes stay. `write_victory`,
+  `write_loss` as the reader reads them; refused: an artifact or creature code past the format's,
+  a resource past seven, a negative count or amount. Tests: every goal and loss round-trips in RoE,
+  AB and SoD; the refusals. *Found by CI's Clients workflow:* the first cut put the conditions
+  into `Extras`, which the map client lane's `h3-map-view` builds field by field (six literals),
+  and `Layout` the generator lane's `h3-rmg` the same: a function of their own breaks no other
+  lane.
+- **The goal maps and replays** (`h3-map`'s `goals_map.rs`): one map, a condition each, six files
+  `e10-goal-{artifact,creatures,resources,upgrade,grail}-36.h3m`, `e10-loss-time-36.h3m`, and six
+  golden replays ended by them (`goal-resources-s1` at the human's day-2 turn start, after its
+  income; `goal-upgrade-s1` after a Town Hall built; `loss-time-s1` `TimeOut` on day 2). The
+  server lane's counts 140 to 146; `game_session.rs` counts the commands that end the game
+  (`Seen::ends`), after which nobody has a turn.
+- **The census** (`h3-map`'s `original_data`, `first_end_turn`): every shipped game's first End
+  Turn: Island of Fire, the one game of one team (its goal without the standard), plays on; no
+  other game ends there.
+- **Tests** (`h3-game`'s `tests/goals.rs`, 13): each goal's test, the human test, a defeated
+  player, a set latch kept, a test changing nothing but its latch, the turn's end and a human's
+  turn start in play, the verdict's order (the conquest with and without the standard, over a
+  pending loss, the goal before the loss, goal 5 and the losses for a team with and without a
+  human), one team playing on, the fixtures' switch latching without an end, a standard game
+  testing nothing.
+- **Verify** (`--scope adventure --summary --with-original-data`): every step but `check-lane`
+  (`--cross-lane` ok) on the first build; then, after the coverage gaps (the kinds' codes, the new
+  tags and hashes, two `?` branches no caller reaches, a match arm behind an early return) and
+  the packed result: coverage ok (175 files, no exclusion), `clippy`, the golden replays
+  (`h3-cli`'s `adventure_replays`, the original data staged), `h3-protocol`'s `tests::game`,
+  `bench-check` of both XL fork workloads (+1.64 %), `cargo check --workspace --all-targets`,
+  `check-rules`, `check-docs`. Determinism and the original-data census ran on the first build
+  (the packing changes no hash).

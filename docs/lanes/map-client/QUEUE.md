@@ -75,6 +75,12 @@ whole by the user, a monster's word folded in) done 2026-12-02.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
+  user's consent; **for your end of a hot seat**): **protocol v96**: `wire::game::EndReason` gains
+  `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`),
+  `Lost { loss: LossKind, player }` and `TimeOut` (no winner); `play.rs` re-exports `EndReason`, so
+  a `match` on it meets the three. Six goal maps (`fixtures/maps/e10-goal-*-36.h3m`,
+  `e10-loss-time-36.h3m`) end at their first or second command, if a hand test wants them.
 - 2026-12-03 (the client lane, E27 M5 T2b2, `client/e27-m5-t2b2`, label `cross-lane`; **for your
   review: built in your play's dialog host**, E27 decision 95, the user's consent): (1) the drawn
   arrow over a hosted dialog at an even x in the original's profile (`dialogs::drawn_at`, as your

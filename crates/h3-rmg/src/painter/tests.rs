@@ -62,6 +62,7 @@ pub(crate) fn tables() -> GeneratorTables {
         object_settings: Vec::new(),
         guards: crate::guards::tests::TABLES,
         objects: crate::part::ObjectGeneratorTables::default(),
+        texts: crate::part::WriterTexts::default(),
     }
 }
 

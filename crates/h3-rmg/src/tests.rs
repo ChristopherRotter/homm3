@@ -561,6 +561,47 @@ fn positions_outside_the_arrays_are_refused() {
     }
 }
 
+/// The writer's texts (invented): a name per colour, town type and water setting.
+pub(crate) fn texts() -> WriterTexts {
+    WriterTexts {
+        map_name: "Map".into(),
+        description: "Made %s; %i, %i, %i, %i, %i, %s, %i (100%%)".into(),
+        versions: ["; a".into(), "; b".into(), "; c".into()],
+        separator: "; ".into(),
+        human: " plays".into(),
+        town_choice: " takes ".into(),
+        colours: (0..8).map(|c| alloc::format!("c{c}")).collect(),
+        towns: (0..9).map(|t| alloc::format!("t{t}")).collect(),
+        waters: vec!["dry".into(), "wet".into(), "isles".into()],
+    }
+}
+
+// covers: RMG-WRT-010
+#[test]
+fn the_writers_texts_fit_its_conversions_and_names() {
+    let t = texts();
+    assert!(t.fit());
+    // Too few conversions, a text for a number, another conversion, a lone percent sign.
+    for description in [
+        "%s %i",
+        "%s %i %i %i %i %i %s %s",
+        "%s %i %i %i %i %i %s %i %d",
+        "%s %i %i %i %i %i %s %i %",
+    ] {
+        let given = WriterTexts {
+            description: description.into(),
+            ..t.clone()
+        };
+        assert!(!given.fit(), "{description}");
+    }
+    // A name missing from each list.
+    for list in 0..3 {
+        let mut given = t.clone();
+        [&mut given.colours, &mut given.towns, &mut given.waters][list].pop();
+        assert!(!given.fit(), "{list}");
+    }
+}
+
 fn tables() -> GeneratorTables {
     GeneratorTables {
         heroes_roe: vec![true, true, false, true],
@@ -579,11 +620,13 @@ fn tables() -> GeneratorTables {
                 not_entered: class_group == 3,
                 from_above: false,
                 removable: false,
+                decoration: class_group == 114,
                 class_group,
             })
             .collect(),
         guards: guards::tests::TABLES,
         objects: ObjectGeneratorTables::default(),
+        texts: texts(),
     }
 }
 

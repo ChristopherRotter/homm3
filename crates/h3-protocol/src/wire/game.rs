@@ -623,13 +623,66 @@ pub struct GameResult {
     pub why: EndReason,
 }
 
-/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4).
+/// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
+/// conditions since v96, E10 T10b1a, GAM-VIC-015).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EndReason {
     /// One team is left and a human is among its players.
     Conquest,
     /// No human is left among the players not defeated.
     NoHumanLeft,
+    /// The special goal met by `player` (v96): its team wins.
+    Goal {
+        /// The goal's kind ([`Conditions::victory`] gives the rest).
+        goal: GoalKind,
+        /// The player whose test met it.
+        player: u8,
+    },
+    /// The special town or hero loss met by `player` (v96): no winner.
+    Lost {
+        /// The loss's kind.
+        loss: LossKind,
+        /// The player who lost the town or the hero.
+        player: u8,
+    },
+    /// The scenario's days ran out (v96): no winner.
+    TimeOut,
+}
+
+/// A special victory goal's kind (`h3_game::GoalKind`; v96), the file's codes 0 to 10 in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GoalKind {
+    /// 0: acquire the artifact.
+    Artifact,
+    /// 1: accumulate creatures.
+    Creatures,
+    /// 2: accumulate a resource.
+    Resources,
+    /// 3: upgrade a town.
+    Upgrade,
+    /// 4: build the Grail's building.
+    Grail,
+    /// 5: defeat a hero.
+    Hero,
+    /// 6: capture the town.
+    Capture,
+    /// 7: defeat a monster.
+    Monster,
+    /// 8: flag every creature dwelling.
+    Dwellings,
+    /// 9: flag every mine.
+    Mines,
+    /// 10: carry an artifact to a town.
+    Transport,
+}
+
+/// A special loss's kind beside the time's (`h3_game::LossKind`; v96).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LossKind {
+    /// 0: the town lost.
+    Town,
+    /// 1: the hero lost.
+    Hero,
 }
 
 /// The scenario's conditions as every viewer sees them (`h3_game::ConditionsView`, GAM-VIC-001;
@@ -1738,7 +1791,7 @@ pub struct Town {
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
 /// mage guild's shown spells, the Aurora's mark and the Mana Vortex's week flag, the guild
-/// window's.
+/// window's; since v97 (E09 T68b) its Mystic Pond's week, the Pond's description's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownBuildings {
@@ -1760,6 +1813,9 @@ pub struct TownBuildings {
     /// Its Mana Vortex's week flag (TWN-GLD-009), kept in every town; it matters only where a
     /// Mana Vortex stands.
     pub vortex: bool,
+    /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
+    /// the week's first day; none before its first week's draw and in a town without a Pond.
+    pub pond: Option<Amount>,
 }
 
 /// What a Portal of Summoning holds (TWN-GRO-007): a creature of one of its owner's dwellings.
