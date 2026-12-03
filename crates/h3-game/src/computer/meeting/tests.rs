@@ -148,10 +148,29 @@ fn the_hero_of_the_larger_primary_sum_takes_the_others_army() {
 /// The game with a garrison of `owner`'s holding 5 gogs at [`AT`], `removable` or not, red's
 /// hero stepped onto it.
 fn garrisoned(rules: &GameRuleset, owner: PlayerId, removable: bool) -> GameState {
+    garrison_of(rules, owner, (&[(GOG, 5)], removable))
+}
+
+/// [`garrisoned`] with `stacks`, removable.
+fn garrisoned_with(
+    rules: &GameRuleset,
+    owner: PlayerId,
+    stacks: &[(CreatureTypeId, u32)],
+) -> GameState {
+    garrison_of(rules, owner, (stacks, true))
+}
+
+/// The game with a garrison of `owner`'s holding `stacks` at [`AT`], `removable` or not, red's
+/// hero stepped onto it.
+fn garrison_of(
+    rules: &GameRuleset,
+    owner: PlayerId,
+    (stacks, removable): (&[(CreatureTypeId, u32)], bool),
+) -> GameState {
     let mut garrison = object(rules, "t:garrison", AT);
     garrison.owner = Some(owner);
     garrison.holds = Holds::Garrison {
-        army: army(&[(GOG, 5)]),
+        army: army(stacks),
         removable,
     };
     let mut state = game(rules, vec![garrison], |_| {});
@@ -171,6 +190,11 @@ fn an_own_garrisons_troops_are_taken_and_a_fixed_ones_left() {
     assert_eq!(total(&army_of(&state, HERO), GOG), 4);
     let index = state.adventure().tile_index(AT).unwrap();
     assert_eq!(state.adventure().garrison_army(index), army(&[(GOG, 1)]));
+    // Two stacks: whole stacks taken (the garrison's moves listed with the exchange's hero).
+    let mut two = garrisoned_with(&rules, RED, &[(GOG, 5), (IMP, 3)]);
+    let commands = answered(&mut two, &rules);
+    assert_eq!(commands.last(), Some(&close()));
+    assert_eq!(total(&army_of(&two, HERO), GOG), 5);
     let mut fixed = garrisoned(&rules, RED, false);
     assert!(fixed.exchange(RED).is_some());
     assert_eq!(answered(&mut fixed, &rules), vec![close()]);
@@ -251,6 +275,22 @@ fn a_meeting_has_one_encoding_at_each_stage() {
             assert_eq!(Meeting::decode(&mut Reader(&out[..end])), None, "{end}");
         }
     }
+    // Over: the errand's end.
+    let mut record = Record::default();
+    let mut ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    let mut over = Meeting {
+        visitor: HERO,
+        met: Met::Hero(other),
+        stage: Stage::Over,
+    };
+    let mut queue = Vec::new();
+    assert!(!over.next(&mut ctx, &mut queue) && queue.is_empty());
     // A tag past the variants: what was met, the stage, an exchange's side.
     let start = Meeting::new(HERO, Met::Hero(other));
     let mut out = Vec::new();

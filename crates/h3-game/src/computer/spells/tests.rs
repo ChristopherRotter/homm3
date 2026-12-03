@@ -397,6 +397,21 @@ fn a_level_ups_choice_reads_the_hero_with_its_primary_skill_raised() {
         choice(PrimarySkill::Attack, Offers::Two(logistics, AIR)),
         new_first
     );
+    // A new skill the computer would not take: the advance, in either order.
+    let reads = skills::reads(&state, &rules, hero, &gains, &record);
+    let refused = (0..18)
+        .map(SkillId::from_raw)
+        .filter(|&skill| skill != AIR)
+        .find(|&skill| !h3_heroes::computer_takes_new_skill(&details, rules.core(), &reads, skill))
+        .unwrap();
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(AIR, refused)),
+        Choice::First
+    );
+    assert_eq!(
+        choice(PrimarySkill::Attack, Offers::Two(refused, AIR)),
+        Choice::Second
+    );
     // One offer or none: the first.
     assert_eq!(
         choice(PrimarySkill::Attack, Offers::One(wisdom)),

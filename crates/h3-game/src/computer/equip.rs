@@ -375,7 +375,7 @@ impl Arranger<'_> {
             let returned = back
                 .filter(|&(_, risen)| risen)
                 .zip(own)
-                .zip(pair.as_deref_mut().zip(giving.as_mut()));
+                .zip(pair.zip(giving.as_mut()));
             match returned {
                 Some((((with_g, _), own), (giver, (slot, w)))) => {
                     giver.details.worn[slot.0] = Some(own);

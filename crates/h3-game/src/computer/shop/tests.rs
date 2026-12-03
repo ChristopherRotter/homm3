@@ -217,7 +217,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let rules = rules();
     let mut state = visited(&rules, "t:black_market", leading(&BIG));
     state.set_resource(RED, GEMS, 20);
-    let open = state.market(RED).unwrap().clone();
+    let open = *state.market(RED).unwrap();
     // The purchase the stock's choice names (the human's prices, the original's resource).
     let mut memory = turn_memory(&state);
     let first = {
