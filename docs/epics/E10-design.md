@@ -674,6 +674,13 @@ inside the visit). The table's `Battle` and `TownVisit` rows fold into it for go
 the screen a human's visit opened closes, so a recruit or a trade in it counts at once; the engine
 tests at the entry, and such a purchase counts at the next moment (§39).
 
+*As built (T10b1a, decision 47):* `GameState::moment(rules, Moment, player)` in
+`h3_game::state::goals`, marked in `end_turn` after `TurnEnded` (`Moment::TurnEnd`) and in
+`start_group` before a human's check (`Moment::HumanTurnStart`, only with the check: never the
+game's first turn). A game whose calendar block holds no special condition returns at once (no
+block, or the standard pair); a latch's write copies the block (`Arc::make_mut`). The other
+moments are T10b1b's.
+
 ### 27. The human test (GAM-VIC-003; A-61 accepted, `ADV-QUIRK-65`)
 
 Goals 0, 1, 2, 6, 8, 9 and 10 count only when the current player's team holds a human (its
@@ -714,6 +721,14 @@ purchases and visits; **clear** for the battle's spoils (`battle_capture_artifac
 §26's table named them wrongly; the turn's end tests them), a meeting's swap, the hero screen's
 cursor and the start's gifts (the starting bonus's artifact 0x4C03AC tests: increment 3's, never
 the goal's, GAM-VIC-016).
+
+*As built (T10b1a):* goal 0 by worn and backpack artifacts of the player's heroes on the map
+and its garrison heroes, a combination's parts on one hero; goal 1 over the player's heroes on
+the map plus `AdventureState::upper_bars` (a garrison hero's army in its town's bar, the town's
+garrison empty under it: each army once); goal 2 by the treasury; goals 3 and 4 read the town's
+every-built set through the town pack's roles (*agent's call*: hall level code + 2, fort level
+code + 1, the `grail` role; the original's ids 7 to 9, 11 to 13, 26 are those buildings in every
+faction), goal 4's owner the lowest colour's, then the first town, when several meet it.
 
 ### 29. The goals of an event (GAM-VIC-009 to -011, -014)
 
@@ -780,6 +795,16 @@ After the eliminations (§10), with the latches:
 `TimeOut` (tags 2, 3, 4; *agent's call*); `GameResult` keeps its shape. The end and its refusals
 as §13, `GameOver` last (decision 31). The endless switch (decision 26) latches but never ends.
 
+*As built (T10b1a):* `verdict` (`state/end.rs`) as the five steps, each latch it reads cleared
+(`Arc::make_mut` on the calendar's block); `EndReason::Goal { goal: GoalKind, player }`, `Lost {
+loss: LossKind, player }`, `TimeOut` (tags 2, 3, 4; `GoalKind::code`, `LossKind::code`), the
+result's hash extended with the kind's code and the player (no earlier result hashes otherwise:
+game state hash v44 kept); protocol v96. The state keeps the result packed in two bytes
+(`end::Ended`): the payloads grew `Option<GameResult>` from 3 to 5 bytes and `GameState` from 600
+to 608, the XL fork workloads to +2.01 % (gate 2 %); packed, +1.64 % (`master` +1.7 %). Goal 5's and the losses' latches are tested by setting
+them directly until T10b2 sets them in play. The shipped maps: Island of Fire, the one game of
+one team, plays on past its first End Turn; no other game ends there (h3-map's census).
+
 ## Part G — the score, the wire, the stubs
 
 ### 32. The score (GAM-SCO-001, -002; A-63 accepted, `ADV-QUIRK-67`)
@@ -832,6 +857,14 @@ as §13, `GameOver` last (decision 31). The endless switch (decision 26) latches
   the `f32` product (in the test, against `f32` arithmetic).
 - **Benchmarks:** the moments sit on hot sites (each visit, battle, artifact); T10b1 measures the
   fixture workloads against `master` at its first build (skill `homm3-bench-regression`).
+
+*As built (T10b1a, decision 47):* the writer's record from `writer::Conditions` (`victory`,
+`loss`: `h3_map::model`'s raw types, the standard by default) through `write_with_conditions`;
+`write_laid_out` and the others write the standard ones, so every fixture's bytes stay (not
+`Extras` or `Layout`, which the map client and generator lanes build field by field); six maps
+(`goals_map.rs`: one map, a condition each) and six golden replays, `goal-artifact-s1`,
+`-creatures-s1`, `-resources-s1` (met at the human's day-2 turn start), `-upgrade-s1` (a Town
+Hall built, then End Turn), `-grail-s1` and `loss-time-s1`; the server lane's golden counts 146.
 
 ### 36. Versions, rule ids, quirks, stubs
 

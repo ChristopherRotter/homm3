@@ -1,15 +1,17 @@
 //! The teams' draw (`rmg_write_header` 0x549CB0's player block and teams, `rmg_teams_draw`
-//! 0x54AB40; survey `docs/rules/surveys/E14-generator.md` §1.6, §2.5 "The file" 2, §3.2.13,
-//! RMG-WRT-004; E14 T6d2): the writer's only draws, after every draw of the generation. The
-//! header's colours first ([`colours`]): a colour whose start zone holds a town plays human (a
-//! human start) or computer only (a computer start), the human starts beyond the players turned
-//! computer; the players and computers recounted from them; then the teams clamped and each
-//! flagged colour drawn a team among those with room left ([`teams`]).
+//! 0x54AB40; survey `docs/rules/surveys/E14-generator.md` §1.6, §2.5 "The file" 1 and 2,
+//! §3.2.13, RMG-WRT-002, RMG-WRT-004; E14 T6d2, T7c1): the writer's only draws, after every draw
+//! of the generation. The header's colours first ([`colours`]): a colour whose start zone holds a
+//! town plays human (a human start) or computer only (a computer start), the human starts beyond
+//! the players turned computer; its allowed towns and main town; the players and computers
+//! recounted from them; then the teams clamped and each flagged colour drawn a team among those
+//! with room left ([`teams`]).
 
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::ZoneGenerator;
 use crate::part::{Zone, ZoneKind};
 use crate::settings::{COLOURS, Settings};
+use crate::template::PositionError;
 
 /// The call site of a colour's team (`rmg_teams_draw`, `rmg_team_draw`): `rand() %` the teams
 /// with room left, per flagged colour 0 to 7, the players' group then the computers'.
@@ -26,6 +28,14 @@ pub struct Colours {
     /// Per colour: it plays computer only (the second bool): a computer start's zone with a town,
     /// or a human start beyond the players that the setup did not mark human.
     pub computer: [bool; COLOURS],
+    /// Per colour, its allowed towns as written (E14 T7c1): per zone generator with a town whose
+    /// zone's position has this colour, any kind of zone, its town type's bit (`1 << (type & 31)`
+    /// ORed into a word, its low 16 bits).
+    pub towns: [u16; COLOURS],
+    /// Per colour, its main town's entrance as the header names it (E14 T7c1): x, y and level of
+    /// the first town of the first human start's zone generator (+0x30) for this colour, then of
+    /// the first computer start's over it; `None` for a colour neither flags.
+    pub main_towns: [Option<[i32; 3]>; COLOURS],
 }
 
 /// The map's teams as the header writes them.
@@ -53,31 +63,53 @@ pub(crate) struct TeamsInput<'a> {
 }
 
 /// The header's colours (`rmg_write_header` 0x54A0A5 to 0x54A1BE): per zone generator with a
-/// town (+0x3C) whose zone's position (Ownership less 1) has a colour, that colour plays human
-/// for a human start and computer only for a computer start (other zones flag nothing; their
-/// allowed towns and main towns are the writer's, increment 7); then, by the human-flagged
-/// colours less the run's players, the human ones the setup did not mark human, colour 7 down,
-/// turned computer only.
-// rule: RMG-WRT-004
-pub(crate) fn colours(input: &TeamsInput<'_>) -> Colours {
+/// town (+0x3C) whose zone's position (Ownership less 1) has a colour, that colour's allowed towns
+/// gain its town type (+0x4), any kind of zone; a human start's flags the colour human, the first
+/// such (the colour not yet flagged) naming its town's entrance (+0x30) the colour's main town; a
+/// computer start's flags it computer only, the first such naming the main town over a human
+/// start's. Then, by the human-flagged colours less the run's players, the human ones the setup
+/// did not mark human, colour 7 down, turned computer only (their main towns kept).
+///
+/// # Errors
+///
+/// [`PositionError::Outside`] for a zone with a town whose position is past 7: the original reads
+/// the colours' array past its eight entries and indexes the stack's eight-entry arrays by what
+/// it finds (E14 decision 33; only a treasure or junction zone gets there, a start zone's is
+/// refused when the template is kept).
+// rule: RMG-WRT-002, RMG-WRT-004
+pub(crate) fn colours(input: &TeamsInput<'_>) -> Result<Colours, PositionError> {
     let mut out = Colours::default();
-    for generator in input.generators.iter().filter(|g| g.town.is_some()) {
+    for generator in input.generators {
         let zone = &input.zones[generator.zone];
-        let human = match zone.kind {
-            ZoneKind::HumanStart => true,
-            ZoneKind::ComputerStart => false,
-            ZoneKind::Treasure | ZoneKind::Junction => continue,
+        let Some(entrance) = generator.town else {
+            continue;
         };
-        let colour = usize::try_from(zone.ownership.wrapping_sub(1))
-            .ok()
-            .and_then(|p| input.positions.get(p).copied().flatten());
+        let position = zone.ownership.wrapping_sub(1);
+        let Ok(p) = usize::try_from(position) else {
+            continue;
+        };
+        let colour = input.positions.get(p).ok_or(PositionError::Outside {
+            zone: generator.zone,
+            position,
+        })?;
         // The positions hold colours 0 to 7 (`positions`).
-        if let Some(c) = colour.map(usize::from) {
-            if human {
+        let Some(c) = colour.map(usize::from) else {
+            continue;
+        };
+        match zone.kind {
+            ZoneKind::HumanStart if !out.human[c] => {
                 out.human[c] = true;
-            } else {
-                out.computer[c] = true;
+                out.main_towns[c] = Some(entrance);
             }
+            ZoneKind::ComputerStart if !out.computer[c] => {
+                out.computer[c] = true;
+                out.main_towns[c] = Some(entrance);
+            }
+            _ => {}
+        }
+        let bit = generator.town_type & 31;
+        if bit < 16 {
+            out.towns[c] |= 1u16 << bit;
         }
     }
     let humans = out.human.iter().filter(|&&h| h).count();
@@ -89,7 +121,7 @@ pub(crate) fn colours(input: &TeamsInput<'_>) -> Colours {
             beyond -= 1;
         }
     }
-    out
+    Ok(out)
 }
 
 /// The teams (`rmg_write_header` 0x54A3C3 to 0x54A526, `rmg_teams_draw` 0x54AB40): the players

@@ -536,6 +536,18 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`; **for your information; the env's games
+  move**): a town's buildings a hero visits now give their gains (TWN-ONC-001: the Wall of
+  Knowledge, the Order of Fire, Valhalla, the Cage, +1 of a primary skill; the Academy 1 000
+  experience times Learning, with its levels; once a hero and town, E08's object mark of the town;
+  TWN-STB-001: the Castle's Stables, the map's 400 points under its week mark), at the visit's
+  end, `TownCommand::Open`, every build and a hire, the garrison hero before the visitor. **The
+  opening (`TOWN_OPEN`) is listed also where they would give** (decision 175), so the random
+  agent's games with such towns change course (no encoding moved; `day-start-guild-36`'s games
+  did). For E31's increment 3: the original's `ai_town_visit` 0x5253D0 runs the same visit
+  (survey `E09-hero-buildings.md` §2.3); `h3_towns::building_visit` and
+  `AdventureState::holds_town_mark` and `takes_town_stables` are the reads. *(Used by E31 T3e, 2026-12-03: the visit's gains come at the step that enters the town; `computer/visit.rs` gives `TownCommand::Open` as the visit's last step.)*
+
 **Moved 2026-12-01** (E31 T3, increment 3's refinement: the notes absorbed, answered or for review only; the original-data step scoped in #1283, the two comments E10 T4 named updated in `ai/e31-t3`):
 
 - 2026-12-01 (the adventure lane, E10 T4, `adventure/e10-t4`, `cross-lane`; **in your paths, for

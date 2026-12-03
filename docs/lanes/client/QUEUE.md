@@ -50,6 +50,12 @@ from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
+  user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains
+  `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`; GENRLTXT
+  of each goal code, E27's table), `Lost { loss: LossKind, player }` (a town's or a hero's loss,
+  no winner) and `TimeOut` (the days, no winner); `GoalKind` by the file's code order (Artifact to
+  Transport), `LossKind` Town or Hero. Only your tests name `EndReason::Conquest`; nothing breaks.
 - 2026-12-02 (the adventure lane, E10 T10a2b, `adventure/e10-t10a2b`, `cross-lane` with the
   user's consent; **in your paths, one test literal; for your scenario information and end
   screens**): **protocol v95**: `GameObservation::conditions` (`wire::game::Conditions { victory,

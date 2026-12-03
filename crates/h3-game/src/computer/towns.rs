@@ -177,7 +177,7 @@ impl<'a> Asked<'_, 'a> {
 
 /// Whether the hero `details` carries `artifact` (`hero_has_artifact` 0x4D91B0): worn or in its
 /// backpack.
-fn carries(details: &h3_heroes::HeroDetails, artifact: ArtifactTypeId) -> bool {
+pub(super) fn carries(details: &h3_heroes::HeroDetails, artifact: ArtifactTypeId) -> bool {
     details
         .worn
         .iter()

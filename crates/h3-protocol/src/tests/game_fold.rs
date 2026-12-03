@@ -488,7 +488,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 140, "the golden adventure replays");
+    assert_eq!(files.len(), 146, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -2113,6 +2113,11 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
             guild: [vec![4, 1], vec![], vec![], vec![], vec![]],
             aurora: false,
             vortex: true,
+            // E09 T68b: the Pond's week folds as the rest of the buildings.
+            pond: Some(Amount {
+                resource: 2,
+                amount: 4,
+            }),
         }),
     }
 }
@@ -2202,6 +2207,10 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
                 guild: [vec![4, 1], vec![], vec![], vec![], vec![]],
                 aurora: false,
                 vortex: true,
+                pond: Some(Amount {
+                    resource: 2,
+                    amount: 4,
+                }),
             }),
         }
     );

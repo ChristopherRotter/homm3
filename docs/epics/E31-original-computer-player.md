@@ -155,6 +155,17 @@ the victory town's hold and the victory values (E10 increment 2).
   whole (AI-STUB-3 lifted); two reads `cross-lane` (AI-Q48: `GameState::away_hero`,
   `AdventureState::computer_search_as`); §5.5 #25 ported as read, #83 an exploit-fix
   (AI-QUIRK-5); `POLICY_VERSION` 5, memory encoding v10. Record: `E31-log.md` T3d.
+- **T3e** (2026-12-03, whole, the user's choice over a proposed split at the army and the buys):
+  the town visit (`computer/visit.rs`, CPU-TWN-016: at each pick of a hero on its own town's
+  entrance, the hero's turn going on after it, and at a walk's entry into its own town before the
+  step's bookkeeping; AI-STUB-4 lifted), the exchange carried out (`computer/armies/exchange.rs`,
+  CPU-ARM-009: the human's moves, a transfer landing in a free slot first), the recruits' runs and
+  the visit's dwelling (CPU-TWN-017), the guild (CPU-TWN-018), the book (CPU-TWN-019), the war
+  machines (CPU-TWN-020), the Conflux's University (CPU-TWN-021) and the opening as step 6;
+  AI-STUB-32 to -35 (the Grail E09, the victory hold E10, the upgrades and the visit-once
+  buildings E09, the artifacts T3f); §5.5 #84 (state: the University's ninth skill paid for, not
+  reproduced; AI-Q49); `turn_bound` counts the visits; `POLICY_VERSION` 6, memory encoding v11.
+  Record: `E31-log.md` T3e.
 
 ## Increments 4 to 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

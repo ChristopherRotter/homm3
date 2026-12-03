@@ -225,12 +225,13 @@ dev_external = ["proptest"]
 
 # .h3m reader and import into the setup types (ADR-0015 point 4; E08 T3). Map files are untrusted:
 # property-tested on arbitrary bytes. The experiment maps' writer (moved here from h3-formats with
-# the content split, R01a).
+# the content split, R01a). The map generation context's generated map to the writer
+# (`h3_map::generated`, the rmg lane's; ADR-0029 point 2, E14 T7c).
 # miniz_oxide: a map file is a gzip stream.
 [crate.h3-map]
 layer = "adapter"
 logic = false
-deps = ["h3-kernel", "h3-content", "h3-contracts", "h3-adventure", "h3-game"]
+deps = ["h3-kernel", "h3-content", "h3-contracts", "h3-adventure", "h3-game", "h3-rmg"]
 external = ["miniz_oxide"]
 # Dev: the rulesets of the packs for the import and play tests; the battle part (E08 T19a) for the
 # game's rules bundle, which battles need; the battle (E08 T19b2) for the play driver's hero casts,
@@ -261,13 +262,13 @@ dev_external = []
 
 # packs/*/rmg.toml -> the map generation context's tables (ADR-0029 point 5; E14), as
 # h3-pack-towns. Dev: proptest for the generator's property test over the packs' tables (E14's exit
-# criterion (d)).
+# criterion (d)); the map writer for the corpus's written maps against the oracle's (E14 T7c).
 [crate.h3-pack-rmg]
 layer = "adapter"
 logic = false
 deps = ["h3-kernel", "h3-content", "h3-rmg", "h3-pack"]
 external = ["serde", "toml"]
-dev_deps = []
+dev_deps = ["h3-map"]
 dev_external = ["proptest"]
 
 # packs/*/core.toml -> the core's definitions (R01 decision 6).

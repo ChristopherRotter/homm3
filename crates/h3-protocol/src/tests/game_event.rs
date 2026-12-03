@@ -984,6 +984,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                 guild: guild_back(&b.guild),
                 aurora: b.aurora,
                 vortex: b.vortex,
+                pond: b.pond.map(super::game::pond_back),
             }),
         },
         G::TownStackSeen {
@@ -1186,10 +1187,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         G::GameOver { result } => GameEvent::GameOver {
             result: GameResult {
                 winner: result.winner,
-                why: match result.why {
-                    w::EndReason::Conquest => EndReason::Conquest,
-                    w::EndReason::NoHumanLeft => EndReason::NoHumanLeft,
-                },
+                why: super::game::end_reason_back(result.why),
             },
         },
         G::PlayerHandedOver { player } => GameEvent::PlayerHandedOver { player: p(player) },
@@ -1562,6 +1560,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 guild: GuildSlots::EMPTY.with(2, 0, Handle::from_raw(41)),
                 aurora: false,
                 vortex: true,
+                pond: None,
             }),
         },
         GameEvent::TownStackSeen {

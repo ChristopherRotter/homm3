@@ -104,6 +104,7 @@ fn with(classes: &[(u32, [bool; 3])]) -> Vec<ObjectSettings> {
             not_entered,
             from_above,
             removable,
+            decoration: false,
             class_group: class as u8,
         };
     }

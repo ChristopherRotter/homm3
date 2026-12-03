@@ -4,19 +4,21 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 46 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1 whole and its readings, A-64), the next 47; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 47 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut), the next 48; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
-**E10 T10b1 — the moments, the goals of a state, the verdict** (round 4; §26 to §28, §30, §31)
+**E10 T10b1b — the moments inside play, goals 8 and 9** (round 4; §26, §28; decision 47)
 
-- One pull request (decision 45). The moments as pinned before it (design note §26's "As read":
-  `TurnEnd`, a visit's end, `Event`, `HumanTurnStart` before the timed events; no `NewDay`, A-64
-  accepted `ADV-QUIRK-68`, decision 46; the town visit's at the entry) marked at the engine's
-  sites, the outcome's `moments`; goal 0's gains as read (§28: not the battle's spoils); no exe
-  reading left; the human test (GAM-VIC-003, `ADV-QUIRK-65`); goals 0, 1 (A-60 fixed, `ADV-QUIRK-64`), 2, 3, 4 (on a state given building
-  26), 8, 9 (D-85); the time loss; the verdict's order (GAM-VIC-015, GAM-END-004 amended; Island
-  of Fire); `EndReason`'s reasons on the wire (`cross-lane`); measured at its first build (skill
-  `homm3-bench-regression`); a replay per goal kind.
-- **Depends on:** T10a2b merged. **Status:** next.
+- The moments T10b1a left (design note §26's "As read" and T10b1a's "As built"): `Visit` at a
+  visit's end (the move's step when it opens nothing, else the answer that closes its decision or
+  the settle of the battle it began; a town's at the entry, decision 46), `Event` after the
+  rewards, `Artifact` (`hero_give_artifact`'s set: the pickups, rewards and purchases, not the
+  battle's spoils, a meeting's swap or the start's gifts, §28), `Built(b)` (goals 3 and 4),
+  `DwellingOwner` (goal 8, GAM-VIC-012), `MineOwner` (goal 9 with the Lighthouses, D-85,
+  GAM-VIC-013: a new outcome flag); the outcome's `moments` (point 10's crossing, no adventure
+  state); goals 8 and 9's tests; measured at its first build on the hot sites (skill
+  `homm3-bench-regression`); a replay per goal kind met inside play (8, 9 and one visit's), the
+  goal maps' writer as T10b1a's (`goals_map.rs`, `writer::write_with_conditions`).
+- **Depends on:** T10b1a merged. **Status:** next.
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
@@ -26,14 +28,14 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
   tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
   the wire (`cross-lane`); a replay per event goal and loss.
-- **Depends on:** T10b1 merged. **Status:** queued.
+- **Depends on:** T10b1b merged. **Status:** queued.
 
-**E10 T10c — the score, the writer, the replays** (round 5; §32, §35)
+**E10 T10c — the score, the experiment's spec, the replays** (round 5; §32, §35)
 
 - `GameState::score` (GAM-SCO-001, -002; A-63 accepted, `ADV-QUIRK-67`), `grail_finder`
-  (`ADV-STUB-23`), `GameObservation::score` and its wire (`cross-lane`); `h3_map::writer` writes
-  the conditions, `h3-experiment`'s map spec with them (`cross-lane`, decision 42); the shipped
-  maps' end replays re-recorded where a condition changes their end, every golden replay rehashed
+  (`ADV-STUB-23`), `GameObservation::score` and its wire (`cross-lane`); `h3-experiment`'s map spec
+  with the conditions (`cross-lane`, decision 42; the writer writes them since T10b1a, decision
+  47); the shipped maps' end replays re-recorded where a condition changes their end, every golden replay rehashed
   (skill `homm3-rerecord-replays`).
 - **Depends on:** T10b2 merged. **Status:** queued.
 
@@ -52,6 +54,15 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
 - **Depends on:** T11 scored. **Status:** queued.
 
 ## Inbox
+
+- 2026-12-03 (the town lane, E09 T68b, `town/e09-t68b`, `cross-lane` with the user's consent, E09
+  decision 261; **for your review; nothing to act on**): the Mystic Pond's week in the town record
+  (town state hash v5) takes **game state hash v45**, merged after your E10 T10a2a's v44; the 143
+  goldens re-recorded on top of yours (hash lines and `game_state_hash_version` only). In your
+  files: `state/day.rs` (one call, `town::income::draw_ponds`, after `Towns::start_week`, from
+  the towns' stream, and the `advance_day` comment), `lib.rs` (`PondDraw` re-exported, the
+  version's line), `h3-map`'s `tests/view.rs` (the oracle's `TownBuildingsView::pond`) and
+  `tests/play.rs` (`check_towns`, `check_income`: the Pond's week and T68a's Treasury), the goldens.
 
 - 2026-12-02 (the ai lane, E31 T3d, `ai/e31-t3d`, `cross-lane` with the user's consent, AI-Q48;
   **in your paths, for your review; nothing to do**): the computer's search (`search.rs`, the ai

@@ -8449,10 +8449,13 @@ fn free_creatures(
 /// towns it owns (TWN-INC-001, -002: `h3_towns::daily_income` of each town's record), its heroes'
 /// `daily_income` (E09 T28b1: its garrison heroes' too, TWN-ROW-005), and on a week's first day
 /// each creature type with a weekly resource in its heroes' armies or the upper bars of its towns
-/// (a garrison hero's army, else the town's garrison) once.
+/// (a garrison hero's army, else the town's garrison) once, (E09 T68a) each of its towns'
+/// Treasury's share of its gold before the day (TWN-TRS-001) and (E09 T68b) each of its towns'
+/// Mystic Pond's week as the day drew it (TWN-PND-001: read `after` the day; `check_towns` checks
+/// the draw).
 fn check_income(
     rules: &GameRuleset,
-    before: &GameState,
+    (before, after): (&GameState, &GameState),
     day: &[GameEvent],
 ) -> Result<(), TestCaseError> {
     let gains: Vec<(PlayerId, ResourceId, u32)> = day
@@ -8489,6 +8492,16 @@ fn check_income(
                 let town = before.towns().get(town_id(place)).unwrap();
                 for (resource, amount) in h3_towns::daily_income(town, rules.towns()) {
                     income[resource.index()] += amount;
+                }
+                // E09 T68a, T68b: a week's first day's Treasury and Pond.
+                if let Some(params) = rules.towns().params().filter(|_| week) {
+                    let gold = params.gold.index();
+                    let held = before.treasury(player).unwrap()[gold];
+                    income[gold] += h3_towns::treasury_gold(town, rules.towns(), held);
+                }
+                let drawn = after.towns().get(town_id(place)).unwrap().pond();
+                if let Some(pond) = drawn.filter(|_| week) {
+                    income[pond.resource.index()] += u32::from(pond.amount);
                 }
             }
         }
@@ -9115,7 +9128,7 @@ fn check_conservation(
         })
         .collect();
     prop_assert_eq!(&gains, &contents, "{:?} {:?}", command, events);
-    check_income(rules, before, &events[day_at..turn_at])?;
+    check_income(rules, (before, after), &events[day_at..turn_at])?;
     check_timed(rules, before, (events, turn_at), after.day())?;
     let lost: Vec<(ResourceId, u32)> = events[..day_at]
         .iter()
@@ -10315,12 +10328,27 @@ fn check_towns(
                 prop_assert!(told, "{:?}'s Vortex flag moved untold to its owner", town);
             }
         }
+        // E09 T68b: the Mystic Pond's week (TWN-PND-001) moves only with a week's start, which
+        // draws it for every town with a Pond ever built and clears it for every other (unless a
+        // build of the command came after the draw), told to the town's owner.
+        if week && built.is_empty() {
+            let pond = h3_towns::has_pond(new, part);
+            prop_assert_eq!(new.pond().is_some(), pond, "{:?}'s Pond's week", town);
+        }
+        if old.pond() != new.pond() {
+            prop_assert!(week, "{:?}'s Pond's week moved without a week", town);
+            if let Some(owner) = now {
+                let told = changed.iter().any(|&(p, _)| p == owner);
+                prop_assert!(told, "{:?}'s Pond's week moved untold to its owner", town);
+            }
+        }
         let with_old_counts = (0..h3_towns::CREATURE_INDEXES)
             .fold(new.clone(), |t, index| {
                 t.with_available(index, old.available(index))
             })
             .with_portal(old.portal())
-            .with_vortex(old.vortex());
+            .with_vortex(old.vortex())
+            .with_pond(old.pond());
         if *old != with_old_counts {
             let cleared = day_started && old.built_today();
 

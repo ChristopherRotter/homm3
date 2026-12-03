@@ -22,16 +22,16 @@ use crate::computer::trades::tests::{
 };
 use crate::{GameCommand, GameRuleset, GameSetup, HeroArmy};
 
-const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
-const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
-const HERO: HeroId = HeroId::new(0);
-const ENTRANCE: Pos = Pos::new(1, 1, 0);
+pub(in crate::computer) const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
+pub(in crate::computer) const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
+pub(in crate::computer) const HERO: HeroId = HeroId::new(0);
+pub(in crate::computer) const ENTRANCE: Pos = Pos::new(1, 1, 0);
 
 /// A list of stacks: the slot, the creature, the count.
-type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
+pub(in crate::computer) type Stacks<'s> = &'s [(u8, CreatureTypeId, u32)];
 
 /// The town fixtures' rules (the gog's AI value `gog`) with armies of the original's seven slots.
-fn rules_with(gog: u32) -> GameRuleset {
+pub(in crate::computer) fn rules_with(gog: u32) -> GameRuleset {
     rules_edited(
         (gog, 4),
         |_, _| {},
@@ -47,7 +47,7 @@ fn dwelling(index: usize) -> BuildingId {
 }
 
 /// `stacks` as the game's.
-fn stacks(list: Stacks<'_>) -> Vec<ArmyStack> {
+pub(in crate::computer) fn stacks(list: Stacks<'_>) -> Vec<ArmyStack> {
     list.iter()
         .map(|&(slot, creature, count)| ArmyStack {
             slot,
@@ -69,7 +69,11 @@ fn garrison(setup: &mut GameSetup, list: Stacks<'_>) {
 
 /// The fixture's game on `rules` with 9 000 gold, T0's garrison `upper`, red's hero on T0's
 /// entrance with `visitor` when some.
-fn armies(rules: &GameRuleset, visitor: Option<Stacks<'_>>, upper: Stacks<'_>) -> GameState {
+pub(in crate::computer) fn armies(
+    rules: &GameRuleset,
+    visitor: Option<Stacks<'_>>,
+    upper: Stacks<'_>,
+) -> GameState {
     game(rules, 9_000, |setup| {
         garrison(setup, upper);
         visitor.into_iter().for_each(|list| {
@@ -286,7 +290,7 @@ fn run_on(
 }
 
 /// The upper bar's stacks and the visitor's as the game holds them.
-fn bars_of(state: &GameState) -> (Vec<ArmyStack>, Vec<ArmyStack>) {
+pub(in crate::computer) fn bars_of(state: &GameState) -> (Vec<ArmyStack>, Vec<ArmyStack>) {
     let adventure = state.adventure();
     let visitor = adventure.hero(HERO).unwrap().army.clone();
     (adventure.upper_bar(T0).to_vec(), visitor)

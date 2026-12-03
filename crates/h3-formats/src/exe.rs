@@ -44,6 +44,8 @@ pub struct KnownBuild {
     pub rmg: RmgTables,
     /// The map generator's object generators (E14 T5c).
     pub rmg_generators: RmgGeneratorTables,
+    /// The map generator's writer's texts (E14 T7c1).
+    pub rmg_texts: RmgTextTables,
 }
 
 /// Where a build keeps the map generator's limits by object type (`rmg_generator_create`
@@ -103,6 +105,11 @@ pub struct RmgTables {
     pub removable_va: u32,
     /// Number of those classes.
     pub removable: usize,
+    /// Virtual address of the classes whose settings get the decoration flag +0xC
+    /// (`object_classes_decoration`; E14 T7c1): the generator's writer writes their objects first.
+    pub decoration_va: u32,
+    /// Number of those classes.
+    pub decoration: usize,
     /// Virtual address of the connections' guard tables, [`RMG_GUARD_TABLES`] of
     /// [`RMG_GUARD_STRENGTHS`] `i32` each in a row (`rmg_guard_threshold_low`, then `_high`,
     /// `rmg_guard_factor_low`, `_high`; survey §2.3; E14 T4d2).
@@ -139,6 +146,9 @@ pub struct ObjectSettingsData {
     pub from_above: bool,
     /// +0x2: removable.
     pub removable: bool,
+    /// +0xC: a decoration (E14 T7c1): `rmg_write_map` writes the objects whose template's own class
+    /// has it before the others.
+    pub decoration: bool,
     /// +0x8: the class whose prototypes the generator files this class's among
     /// (`rmg_objects_read` 0x536200): the class itself unless a pair gives another.
     pub class_group: u8,
@@ -308,8 +318,8 @@ fn words_at(
 /// The object settings by class as `object_settings_init` 0x41B500 fills them (E14 T4b): every
 /// class first its own class as +0x8 and the flags clear (0x41B55E to 0x41B57D), then the pairs'
 /// values in the table's order (a class given twice keeps its last), then the classes of the
-/// three flag tables; a class or value outside `0..232` is refused (the code would write past the
-/// settings).
+/// four flag tables (the decoration flag's since E14 T7c1); a class or value outside `0..232` is
+/// refused (the code would write past the settings).
 fn object_settings(
     image: &PeImage<'_>,
     t: &RmgTables,
@@ -329,6 +339,7 @@ fn object_settings(
             not_entered: false,
             from_above: false,
             removable: false,
+            decoration: false,
             class_group,
         })
         .collect();
@@ -346,13 +357,15 @@ fn object_settings(
         (0, t.not_entered_va, t.not_entered),
         (1, t.from_above_va, t.from_above),
         (2, t.removable_va, t.removable),
+        (3, t.decoration_va, t.decoration),
     ] {
         for value in words_at(image, va, count, "rmg object settings' classes")? {
             let s = &mut out[usize::from(class(value, "rmg object settings' class")?)];
             match field {
                 0 => s.not_entered = true,
                 1 => s.from_above = true,
-                _ => s.removable = true,
+                2 => s.removable = true,
+                _ => s.decoration = true,
             }
         }
     }
@@ -491,6 +504,97 @@ pub fn rmg_data_at(image: &PeImage<'_>, t: &RmgTables) -> Result<RmgData, Format
         rock_pictures,
         object_settings: object_settings(image, t)?,
         guard_tables,
+    })
+}
+
+/// Where a build keeps the texts the map generator's writer puts into a map's name and description
+/// (`rmg_write_header` 0x549CB0; survey `docs/rules/surveys/E14-generator.md` §2.5; E14 T7c1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RmgTextTables {
+    /// Virtual address of the map's name.
+    pub name_va: u32,
+    /// Virtual address of the description's `c_sprintf` format (its `%s` and `%i`).
+    pub description_va: u32,
+    /// Virtual addresses of the suffixes the format's version appends: RoE's, AB's, SoD's.
+    pub versions_va: [u32; 3],
+    /// Virtual address of the text before a colour's name (`string_comma_space`).
+    pub separator_va: u32,
+    /// Virtual address of the text after a human colour's name.
+    pub human_va: u32,
+    /// Virtual address of the text between a colour's name and its town choice's.
+    pub town_choice_va: u32,
+    /// Virtual address of the colours' names, a pointer each (`rmg_colour_names`).
+    pub colours_va: u32,
+    /// Number of colours.
+    pub colours: usize,
+    /// Virtual address of the town types' names, a pointer each (`rmg_town_names`).
+    pub towns_va: u32,
+    /// Number of town types.
+    pub towns: usize,
+    /// Virtual address of the water settings' names, a pointer each (`rmg_water_names`).
+    pub waters_va: u32,
+    /// Number of water settings.
+    pub waters: usize,
+}
+
+/// The map generator's writer's texts (E14 T7c1), as [`RmgTextTables`] locates them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RmgTextData {
+    /// The map's name.
+    pub name: String,
+    /// The description's format.
+    pub description: String,
+    /// The version suffixes, RoE's, AB's, SoD's.
+    pub versions: [String; 3],
+    /// Before a colour's name.
+    pub separator: String,
+    /// After a human colour's name.
+    pub human: String,
+    /// Between a colour's name and its town choice's.
+    pub town_choice: String,
+    /// The colours' names, red first.
+    pub colours: Vec<String>,
+    /// The town types' names, Castle's first.
+    pub towns: Vec<String>,
+    /// The water settings' names: none, normal, islands.
+    pub waters: Vec<String>,
+}
+
+/// Reads the map generator's writer's texts of a known build (E14 T7c1).
+///
+/// # Errors
+/// [`FormatError`] if the build is unknown or a text is not a printable string.
+pub fn rmg_texts(data: &[u8]) -> Result<RmgTextData, FormatError> {
+    let (build, image) = identify(data)?;
+    rmg_texts_at(&image, &build.rmg_texts)
+}
+
+/// Reads the texts described by `t` (exposed for tests with synthetic images).
+///
+/// # Errors
+/// As [`rmg_texts`], without the build check; a pointer table not mapped.
+pub fn rmg_texts_at(image: &PeImage<'_>, t: &RmgTextTables) -> Result<RmgTextData, FormatError> {
+    let names = |va: u32, count: usize| -> Result<Vec<String>, FormatError> {
+        words_at(image, va, count, "rmg text table")?
+            .into_iter()
+            .map(|p| image.c_string(p.cast_unsigned()))
+            .collect()
+    };
+    let [roe, ab, sod] = t.versions_va;
+    Ok(RmgTextData {
+        name: image.c_string(t.name_va)?,
+        description: image.c_string(t.description_va)?,
+        versions: [
+            image.c_string(roe)?,
+            image.c_string(ab)?,
+            image.c_string(sod)?,
+        ],
+        separator: image.c_string(t.separator_va)?,
+        human: image.c_string(t.human_va)?,
+        town_choice: image.c_string(t.town_choice_va)?,
+        colours: names(t.colours_va, t.colours)?,
+        towns: names(t.towns_va, t.towns)?,
+        waters: names(t.waters_va, t.waters)?,
     })
 }
 
@@ -884,7 +988,23 @@ pub const KNOWN_BUILDS: &[KnownBuild] = &[KnownBuild {
         from_above: 42,
         removable_va: 0x0063_A9D0,
         removable: 34,
+        decoration_va: 0x0063_A854,
+        decoration: 95,
         guard_tables_va: 0x0068_23F0,
+    },
+    rmg_texts: RmgTextTables {
+        name_va: 0x0068_2900,
+        description_va: 0x0068_286C,
+        versions_va: [0x0068_282C, 0x0068_283C, 0x0068_2854],
+        separator_va: 0x0066_032C,
+        human_va: 0x0068_2820,
+        town_choice_va: 0x0068_280C,
+        colours_va: 0x0068_270C,
+        colours: 8,
+        towns_va: 0x0068_272C,
+        towns: 9,
+        waters_va: 0x0068_2700,
+        waters: 3,
     },
     rmg_generators: RmgGeneratorTables {
         create_va: 0x0053_8B10,
@@ -2073,6 +2193,83 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_rmg_texts_from_a_synthetic_image() {
+        // Strings at 0x00 to 0x7F, sixteen bytes each; the three pointer tables after them.
+        let texts = [
+            "Random Map",
+            "Made %s %i",
+            ", RoE",
+            ", AB",
+            ", SoD",
+            ", ",
+            " is human",
+            " picks ",
+        ];
+        let mut p = Vec::new();
+        for t in texts {
+            let mut b = t.as_bytes().to_vec();
+            b.resize(16, 0);
+            p.extend_from_slice(&b);
+        }
+        // Two colours (the separator's and the clause's texts), one town, one water.
+        for at in [0x50u32, 0x60, 0x70, 0x10] {
+            p.extend_from_slice(&(0x0040_1000 + at).to_le_bytes());
+        }
+        let img = build_test_image(1, &p);
+        let pe = PeImage::parse(&img).unwrap();
+        let va = |k: u32| 0x0040_1000 + 16 * k;
+        let t = RmgTextTables {
+            name_va: va(0),
+            description_va: va(1),
+            versions_va: [va(2), va(3), va(4)],
+            separator_va: va(5),
+            human_va: va(6),
+            town_choice_va: va(7),
+            colours_va: 0x0040_1080,
+            colours: 2,
+            towns_va: 0x0040_1088,
+            towns: 1,
+            waters_va: 0x0040_108C,
+            waters: 1,
+        };
+        assert_eq!(
+            rmg_texts_at(&pe, &t).unwrap(),
+            RmgTextData {
+                name: "Random Map".into(),
+                description: "Made %s %i".into(),
+                versions: [", RoE".into(), ", AB".into(), ", SoD".into()],
+                separator: ", ".into(),
+                human: " is human".into(),
+                town_choice: " picks ".into(),
+                colours: vec![", ".into(), " is human".into()],
+                towns: vec![" picks ".into()],
+                waters: vec!["Made %s %i".into()],
+            }
+        );
+        // An unmapped text, a version's, a table past the image, a pointer to nowhere.
+        for t in [
+            RmgTextTables { name_va: 0x10, ..t },
+            RmgTextTables {
+                versions_va: [va(2), 0x10, va(4)],
+                ..t
+            },
+            RmgTextTables {
+                waters_va: 0x0040_1090,
+                waters: 9999,
+                ..t
+            },
+            RmgTextTables {
+                towns_va: 0x0040_1000,
+                ..t
+            },
+        ] {
+            assert!(rmg_texts_at(&pe, &t).is_err());
+        }
+        // The plain build's are not this image's.
+        assert!(rmg_texts(&img).is_err());
+    }
+
+    #[test]
     fn reads_the_rmg_limits_from_a_synthetic_image() {
         // At the image's start two map pairs and one zone pair; then two cosines, two sines
         // (f64), one terrain's four town types and two native terrains.
@@ -2129,6 +2326,8 @@ mod tests {
             from_above: 1,
             removable_va: 0x0040_1098,
             removable: 1,
+            decoration_va: 0x0040_1094,
+            decoration: 1,
             guard_tables_va: 0x0040_109C,
         };
         let mut settings: Vec<ObjectSettingsData> = (0..232u8)
@@ -2136,12 +2335,14 @@ mod tests {
                 not_entered: false,
                 from_above: false,
                 removable: false,
+                decoration: false,
                 class_group,
             })
             .collect();
         settings[3].class_group = 2;
         settings[0].not_entered = true;
         settings[5].from_above = true;
+        settings[5].decoration = true;
         settings[231].removable = true;
         assert_eq!(
             rmg_data_at(&pe, &t).unwrap(),

@@ -31,7 +31,9 @@ resumes (the epic file); its tasks are cut then.
   buildable-now set and the Grail's slip cost, the two-day mark kept by the policy;
   `POLICY_VERSION` 4, memory v9; `E31-log.md` T3c). **T3d done** (2026-12-02: the hires with
   the prospects, the allies' gifts, the middle whole; `POLICY_VERSION` 5, memory v10; AI-Q48;
-  `E31-log.md` T3d). **Next:** T3e the town visit's order, army and buys (AI-STUB-4 lifted); T3f the visit's
+  `E31-log.md` T3d). **T3e done** (2026-12-03: the town visit, the exchange carried out, the
+  recruits and the dwelling, the guild, the book, the war machines, the University; `POLICY_VERSION`
+  6, memory v11; AI-Q49 for the checkpoint; `E31-log.md` T3e). **Next:** T3f the visit's
   artifacts (`ai_hero_equipped_value` 0x433C60 read whole first, AI-Q37) and the Artifact
   Merchants; T3g trace T-C (`E31-design.md` §1; the harness of T2k, `clients/capture/README.md`;
   the PC's Wine set staged again, the map keeping E09 increment 7's upgrades and visit-once
@@ -39,6 +41,25 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, E10 decision 47;
+  **informational, nothing to build**): the game now ends by the scenario's conditions
+  (GAM-VIC-015): `EndReason::Goal { goal, player }` (the goal's player's team the winner, a
+  computer's too, the humans then losing), `Lost { loss, player }` and `TimeOut` (no winner); the
+  conquest counts only when the victory allows the standard (Island of Fire plays on). The env's
+  `StepResult::result` passes them through unchanged (`h3-sim` and `h3-ffi` build as they were);
+  a reward or report reading only `winner` keeps working, one matching on `why` meets the three
+  new reasons. Goals are tested at a turn's end and a human's turn start now (T10b1b adds the
+  moments inside play), so a computer's seat meets a goal only with the map's computers-too flag
+  or goals 3 and 4 (GAM-VIC-003).
+- 2026-12-03 (E31 T3e's original-data sweep; **yours, before increment 5's whole games**): the
+  walk's visit here loops. On `Buried Treasure.h3m` at difficulty 3, seed 4 (`h3 ai computer
+  --map <it> --games 1 --days 7 --seed 4 --difficulty 3`), blue's hero 6 steps back onto
+  (55, 7) on day 7 and then gives `AdventureCommand::Revisit` about 990 times, one overlay point
+  each, until its points run out (the turn's 1 027 commands, within its bound). T2j's `VISIT_HERE`
+  path (`walk.rs`, `Walk::begin`, `visit_here`): the planning keeps choosing a destination whose
+  path starts with a visit of the object the hero stands on. Not seen before T3e only because the
+  visits change the games' course. Check the object at the tile and whether the original loops
+  as well.
 - 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
@@ -47,18 +68,6 @@ resumes (the epic file); its tasks are cut then.
   map carries its scenario's victory and loss; the build checks them now and settles and keeps
   them from E10 T10a2 (game state hash v44), and from T10b1 a special goal or loss can end an
   env's game (new `EndReason`s, ADR-0017 point 8).
-- 2026-12-02 (the town lane, E09 T67a, `town/e09-t67a`; **for your information; the env's games
-  move**): a town's buildings a hero visits now give their gains (TWN-ONC-001: the Wall of
-  Knowledge, the Order of Fire, Valhalla, the Cage, +1 of a primary skill; the Academy 1 000
-  experience times Learning, with its levels; once a hero and town, E08's object mark of the town;
-  TWN-STB-001: the Castle's Stables, the map's 400 points under its week mark), at the visit's
-  end, `TownCommand::Open`, every build and a hire, the garrison hero before the visitor. **The
-  opening (`TOWN_OPEN`) is listed also where they would give** (decision 175), so the random
-  agent's games with such towns change course (no encoding moved; `day-start-guild-36`'s games
-  did). For E31's increment 3: the original's `ai_town_visit` 0x5253D0 runs the same visit
-  (survey `E09-hero-buildings.md` §2.3); `h3_towns::building_visit` and
-  `AdventureState::holds_town_mark` and `takes_town_stables` are the reads.
-
 - 2026-12-01 (the adventure lane, E10 T6b, `adventure/e10-t6`, `cross-lane` with the user's
   consent, E10 decisions 26 and 28; **in your paths, for your review; the reward stays E13's**):
   the env's terminal (`h3_sim::adventure::env`). `AdventureEnv::new` builds its games **by the

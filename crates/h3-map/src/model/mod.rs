@@ -267,9 +267,10 @@ pub struct PlayerHero {
 }
 
 /// The map's victory condition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Victory {
     /// Defeat all enemies.
+    #[default]
     Standard,
     /// A special goal.
     Special {
@@ -349,9 +350,10 @@ pub enum VictoryGoal {
 }
 
 /// The map's loss condition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Loss {
     /// Lose all towns and heroes.
+    #[default]
     Standard,
     /// 0: lose a town.
     LoseTown {

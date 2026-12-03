@@ -85,6 +85,7 @@ fn turn_of(state: &GameState, record: Record) -> Turn {
         pass: Pass::Hire,
         flag: false,
         next: None,
+        visit: None,
         asleep: Vec::new(),
         record,
         selected: None,

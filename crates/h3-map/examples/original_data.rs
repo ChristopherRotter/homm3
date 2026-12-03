@@ -720,6 +720,7 @@ fn main() -> ExitCode {
         .into_iter()
         .chain(SURVEY_CONDITIONS)
         .chain(SETTLED_CONDITIONS)
+        .chain(FIRST_END_TURN)
     {
         let built = peaks.5.get(what).copied().unwrap_or(0);
         if built != census {
@@ -940,6 +941,8 @@ fn check(
             // E10 T10a2: the conditions the build settles (increment 2's exit criterion 2).
             built_conditions(&setup, (&game, rules), &mut peaks.5)
                 .map_err(|e| format!("conditions: {e}"))?;
+            // E10 T10b1a: the first End Turn's tests and verdict (increment 2's exit criterion 4).
+            first_end_turn(&game, rules, &mut peaks.5).map_err(|e| format!("verdict: {e}"))?;
             // E08 T144b: the prisoners in the store as their bodies say (ADV-PRI-001).
             built_prisoners(&map, &setup, &game, (rules, name), &mut peaks.17);
             // E09 T50: the spell sets as the map gives them, the guilds drawn and the start's
@@ -1348,6 +1351,60 @@ const SETTLED_STANDARD_ALSO: &str = "settled: a special victory with the standar
 const SETTLED_ARTIFACT_KEPT_OUT: &str = "settled: the victory's artifact out of the build's draws";
 const SETTLED_HEROES: &str = "settled: a goal's or a loss's hero with its type";
 const VIEWED_HEROES: &str = "viewed: a goal's or a loss's hero by its record's type";
+
+/// The first End Turn's census (E10 T10b1a, GAM-VIC-015; increment 2's exit criterion 4, design
+/// note §31, §35): the games that end at it, and those of one team, which end by the conquest
+/// only when their victory counts the standard (Island of Fire plays on).
+const FIRST_END_TURN: [(&str, usize); 3] = [
+    (FIRST_END_TURN_ENDS, 0),
+    (ONE_TEAM_PLAYS_ON, 1),
+    (ONE_TEAM_CONQUEST, 0),
+];
+
+const FIRST_END_TURN_ENDS: &str = "verdict: a game of teams over at its first End Turn";
+const ONE_TEAM_PLAYS_ON: &str = "verdict: a game of one team on past its first End Turn";
+const ONE_TEAM_CONQUEST: &str = "verdict: a game of one team won by the conquest at once";
+
+/// E10 T10b1a: the first player's End Turn on the built game (its turn's end's tests and the
+/// check after them): a game of one team is over by the conquest exactly when its victory counts
+/// the standard; another's end is counted ([`FIRST_END_TURN`]).
+fn first_end_turn(
+    game: &GameState,
+    rules: &GameRuleset,
+    counts: &mut BTreeMap<&'static str, usize>,
+) -> Result<(), String> {
+    let mut add = |what| *counts.entry(what).or_default() += 1;
+    let mut played = game.clone();
+    let player = played.turn_group()[0];
+    let actor = Actor::Player(player);
+    h3_game::apply(
+        &mut played,
+        rules,
+        actor,
+        GameCommand::EndTurn,
+        &mut Vec::new(),
+    )
+    .map_err(|e| format!("End Turn refused: {e:?}"))?;
+    let teams: Vec<_> = (0..=u8::MAX)
+        .take(game.players())
+        .map(|p| game.team(PlayerId::new(p)))
+        .collect();
+    let one_team = teams.iter().all(|&team| team == teams[0]);
+    let standard = match game.victory() {
+        Victory::Standard => true,
+        Victory::Special { standard_also, .. } => standard_also,
+    };
+    match (one_team, played.result()) {
+        (true, None) if !standard => add(ONE_TEAM_PLAYS_ON),
+        (true, Some(result)) if standard && result.why == h3_game::EndReason::Conquest => {
+            add(ONE_TEAM_CONQUEST);
+        }
+        (true, result) => return Err(format!("one team, the standard {standard}: {result:?}")),
+        (false, Some(_)) => add(FIRST_END_TURN_ENDS),
+        (false, None) => {}
+    }
+    Ok(())
+}
 
 /// E10 T10a2 (GAM-VIC-001, -002, -016): counts the built game's settled conditions
 /// ([`SETTLED_CONDITIONS`]): a goal or a loss the build dropped, the standard flag, the victory's
