@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
   original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
-  map-client lane's). Open pull request: M5 T4b's (`client/e27-m5-t4b`, the session entry); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  map-client lane's). Open pull request: M5 T4b's **#1359** (`client/e27-m5-t4b`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -67,7 +67,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-03, E27 M5 T4b (done; `client/e27-m5-t4b`).** The PC's 64 files staged first (sums
+- **2026-12-03, E27 M5 T4b (done; `client/e27-m5-t4b`, #1359).** The PC's 64 files staged first (sums
   checked); the VM restarted in the baseline (CI's Clients run on `master` stood in). Taken whole
   (decision 103). Built the save's write and its box, the kept save, `games-time` in play; read and
   built the save name's own key (a save let go once the name no longer names it). `scn-save` 17 of
