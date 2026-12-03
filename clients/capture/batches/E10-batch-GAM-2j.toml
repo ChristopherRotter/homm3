@@ -1,0 +1,29 @@
+# E10 batch GAM-2, part j, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2j.toml as steps, on Easy, a single scenario (one player's name:
+# Red human, Blue the computer's), Red's starting bonus Gold. Red's day 1: the reads, End Turn
+# (Blue's computer turn inside it: Blue should take the neutral XT); Red's day 2: the outcome; End
+# Turn again (day 3).
+#
+# The reads: `game:conditions` (E10 T11), `town:x,y:owner`, `player:<colour>`, `hero[<name>]:tile`,
+# `game:ended`, `date`, an end-turn step's `end_messages` and `messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2j.toml"
+players = ["Red"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-8"
+hero = "GAM-2-8"
+record = { "before: the conditions; XT's owner; Red's and Blue's records; ended?" = ["text:conditions: ", "game:conditions", "text:XT: ", "town:25,18:owner", "text:red: ", "player:red", "text:blue: ", "player:blue", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-8"
+end_turn = true
+record = { "day 1's End Turn: the boxes; Red's day 2: XT's owner; Blue's record; GAM-2-8b's tile; the conditions; ended?" = ["text:boxes: ", "end_messages", "text:Red's day 2: ", "messages", "text:XT: ", "town:25,18:owner", "text:blue: ", "player:blue", "text:GAM-2-8b: ", "hero[GAM-2-8b]:tile", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }
+
+[[step]]
+encounter = "GAM-2-8"
+end_turn = true
+record = { "day 2's End Turn: the boxes; XT's owner; ended?; the date" = ["text:boxes: ", "end_messages", "text:Red's day 3: ", "messages", "text:XT: ", "town:25,18:owner", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:date: ", "date"] }

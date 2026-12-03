@@ -955,7 +955,7 @@ moved, so none was re-recorded.
   hash, the ruleset parts, the replay format, the action encoding.
 - **Rule ids** (survey §10): `GAM-VIC-001` to `-016`, `GAM-LOS-001` to `-003`, `GAM-SCO-001`,
   `-002`, each written by its task; GAM-END-004 amended by T10b1.
-- **Quirks:** `ADV-QUIRK-63` (A-59, fixed), `-64` (A-60, fixed), `-65` (A-61, accepted), `-66`
+- **Quirks:** `ADV-QUIRK-63` (A-59, fixed), `-64` (A-60, fixed; withdrawn by T11, batch GAM-2 row 1), `-65` (A-61, accepted), `-66`
   (A-62, fixed), `-67` (A-63, accepted), `-68` (A-64, accepted, decision 46; T10b1), each written
   by the task that builds it; no profile flag
   (a fixed exploit or a reading with no engine counterpart, the viewing player).

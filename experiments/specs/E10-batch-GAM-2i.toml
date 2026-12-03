@@ -1,0 +1,103 @@
+# Experiment batch GAM-2, part i (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-5): the hero loss (loss 1) with two human
+# teams and with one human. Game 1 hot seat (Red and Blue human, no teams: two teams with a
+# human), game 2 a single scenario (Red human, Blue the computer's), both on Easy. Build:
+# docs/experiments/README.md. Predictions are for the agent who evaluates the results; the
+# template never shows them. "The reading" is the survey's code reading of Heroes3.exe (§1.2, 4:
+# the loss dropped at the start when two or more teams hold a human; §1.3: loss_hero_test after a
+# hero leaves the game by a battle). The rules it bears on: GAM-VIC-002 (the start's drops),
+# GAM-LOS-002 (the hero loss), GAM-VIC-015 (the verdict).
+#
+# | row     | settles      | the reading                                | otherwise                    |
+# | GAM-2-5 | D-89 (the    | game 1 (two human teams): the loss dropped | VCMI (D-89): kept per human: |
+# |         | hero loss    | (code 255): Red's named hero lost to a     | game 1 lost for Red at the   |
+# |         | with two or  | monster, nothing (Red keeps its town);     | hero's loss (a box, Red out  |
+# |         | more human   | game 2 (one human): kept, lost at the      | or the lost screen); game 2  |
+# |         | teams)       | battle: GENRLTXT 254, the lost screen      | as the reading               |
+#
+# **The map** (36 x 36, grass; no teams). Red's Castle RT (entrance (8, 8)) and Red's GAM-2-5 (one
+# Peasant), the loss's hero, at (12, 17); twenty Archangels (savage, never fleeing) at (13, 17),
+# east of it. Blue's Rampart BT (entrance (28, 30)) and Blue's GAM-2-5b (five Wood Elves) at (30,
+# 33): Blue has a hero so that the starting bonus Gold is offered as to Red (batch GAM-1a's trap).
+
+[map]
+name = "E10 batch GAM-2i"
+description = "Engine-generated experiment map (E10, batch GAM-2, part i): the hero loss with two human teams and with one human. Game 1 hot seat (Red and Blue human), game 2 single scenario (Red human), difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2i.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Game 1: start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Game 2: start it anew as a single scenario: *New Game → Single Scenario*, Red human (Blue the computer's), **Easy**, Red's starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "A battle: auto combat. Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2i.toml`, E10 T11): the scenario's conditions as the game holds them (game +0x1F89C to +0x1F90C: the loss's code, 255 none, its hero's type, met and by whom), the players' records, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.loss]
+kind = "hero"
+at = [12, 17]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's, far off
+entrance = [28, 30]
+faction = "rampart"
+owner = "blue"
+
+[[map.monster]]  # the Archangels GAM-2-5 attacks
+creature = "Archangel"
+count = 20
+at = [13, 17]
+
+# --- GAM-2-5: the hero loss with two human teams (game 1) and one human (game 2) ---------------------
+
+[[encounter]]
+id = "GAM-2-5"
+title = "The hero loss with two human teams (dropped) and with one human (D-89)"
+questions = ["GAM-2-5", "D-89", "GAM-VIC-002", "GAM-LOS-002"]
+procedure = [
+    "Game 1 (hot seat), Red's turn, day 1: note the conditions and Red's record.",
+    "GAM-2-5 at (12, 17) attacks the Archangels at (13, 17): auto combat; Red loses its hero. Note every box after the battle in order, the conditions, Red's record and whether the scenario ended (a lost box, the lost screen).",
+    "If Red's map stays: End Turn; note every box and whether the scenario ended before Blue's turn.",
+    "Game 2 (a single scenario): note the conditions; GAM-2-5 attacks the Archangels again (auto combat). Note every box after the battle in order and whether the scenario ended (its result, the screen).",
+]
+record = [
+    { field = "game 1, before: the conditions; Red's record; ended?" },
+    { field = "game 1, the battle: the winner; the boxes in order; the conditions; Red's record; ended? (its result, the screen)" },
+    { field = "game 1, End Turn (if played): the boxes; ended?; whose turn" },
+    { field = "game 2, before: the conditions; Red's and Blue's records; ended?" },
+    { field = "game 2, the battle: the winner; the boxes in order; the conditions; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.2, 4: `victory_standard_set` with 1 drops loss 1 when two or more teams
+  hold a human; §1.3: `loss_hero_test` after the hero leaves the game by a battle; §1.4: the loss
+  counts for a colour of the viewing player's team): **game 1** the conditions read `loss 255
+  (none)`; the battle lost, **nothing** (no GENRLTXT 254, Red keeps RT: not out); End Turn passes
+  to Blue's turn (GENRLTXT 14). **Game 2** `loss 1 (hero GAM-2-5)`; the battle lost: **GENRLTXT
+  254**, then the lost screen (result 0).
+- **VCMI** (D-89: the loss kept per human): game 1 lost for Red at the battle (a box of the
+  loss; Red out, Blue's game going on), game 2 as the reading.
+- **The engine** (GAM-VIC-002, GAM-LOS-002): the reading's (D-89 the original's).
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-5b"
+owner = "blue"
+at = [30, 33]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]

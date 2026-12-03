@@ -138,7 +138,7 @@ anyway; T1a's §4.1 lists the check's own moments.
 | Code | Test | Called | Human test | Met when | Met by |
 |---|---|---|---|---|---|
 | 0 artifact | `scenario_conditions_test` 0x5F1610 | the turn's end; every artifact a hero gains (`hero_give_artifact`) | yes | a hero of the current player holds it, or (a combination artifact) one hero holds every part of its set | current |
-| 1 creatures | `scenario_condition_test` 0x5F1B10 | the turn's end; after a battle, an event, a visit, a town's visit | yes | the type's count (its upgrade not counted) over the current player's heroes plus each of its towns' shown army ≥ the count; a garrison hero's army is the town's shown army, so it counts twice (A-60) | current |
+| 1 creatures | `scenario_condition_test` 0x5F1B10 | the turn's end; after a battle, an event, a visit, a town's visit | yes | the type's count (its upgrade not counted) over the current player's heroes plus each of its towns' shown army ≥ the count; a garrison hero's army is the town's shown army, so it would count twice (A-60) were the hero in the list; it is not (§8.1, row 1: once) | current |
 | 2 resources | `victory_resources_test` 0x5F1C80 | the turn's end, a human's turn start, the new day (its check only then), an event, a visit | yes | the current player's stock ≥ the amount | current |
 | 3 upgrade | `victory_upgrade_test` 0x5F1D40 | the turn's end; a building built | **no** | the town has an owner and its hall and fort codes are built | the town's owner |
 | 4 Grail | `victory_grail_test` 0x5F1EF0 | the turn's end; the Grail built (also by a computer's visit) | **no** | a town of the current player's team (the condition's, or any) has building 26 | the town's owner |
@@ -281,7 +281,7 @@ all mines", the score's formula without its rounding.
 | Id | Dispute | The original (code) | VCMI / wiki | Recommendation |
 |---|---|---|---|---|
 | D-85 | the mines goal's objects | every mines' record: mines (53), abandoned mines (220), Lighthouses (42) | VCMI class 53 alone; the wiki: Lighthouses count | the original (the wiki agrees); a batch row |
-| D-86 | the creatures' count | a garrison hero's army twice (A-60) | VCMI each army once | to the checkpoint with A-60 |
+| D-86 | the creatures' count | a garrison hero's army twice (A-60) | VCMI each army once | to the checkpoint with A-60; batch GAM-2 (§8.1): the original counts once too |
 | D-87 | one player alone | goals 0, 4, 10 lose the standard flag | VCMI every goal | the original (no shipped map differs) |
 | D-88 | the score's Grail bonus | the human who dug the Grail up | the wiki: who installed it in a town | the code; a batch row |
 | D-89 | the town and hero losses with two or more human teams | dropped at the start | VCMI keeps them, per human | the original |
@@ -299,6 +299,7 @@ both (§1.3).
 - **A-60** the creatures goal counts a garrison hero's army twice (§1.3): moving the hero into the
   garrison row doubles its count toward the goal, an exploit. Recommended: fixed (each army once,
   as VCMI); a batch row first confirms that a garrison hero is in its player's hero list.
+  **Refuted** by batch GAM-2's row 1 (§8.1): the hero leaves the list; `ADV-QUIRK-64` withdrawn.
 - **A-61** goals 3, 4, 5 and 7 ignore the computers-too flag. The editor sets it for 3, 4, 7 and
   never for 5; goal 5's verdict is the viewing team's anyway. Recommended: the original's for 3,
   4, 7 (accepted, no shipped map differs); goal 5 as A-62.
@@ -361,6 +362,38 @@ first:
 | GAM-2-8 | goal 6 std 0 ai 0, a computer captures the town; the human then beats every enemy | nothing at the capture, nothing at the conquest (no standard): play goes on | §1.3, §1.4 |
 | GAM-2-9 | Hard, a won game whose base is a multiple of 10 (a chosen day and towns) | the score screen's final score 13·base/10 − 1 | A-63 |
 | GAM-2-10 | a won game after Red dug the Grail up and did not build it; another after it built a Grail given by an event | +25 in the first, not in the second | D-88 (needs a Grail on the map: E09's increment 8's maps, or the original's dig on a shipped map) |
+
+### 8.1 The outcome (E10 T11, 2026-12-03)
+
+Run on the capture harness (Complete 4.0 `Heroes3.exe` under Wine, without HD; Easy but rows 9 and
+10, Hard; a hot seat or a single scenario as each row needs), twelve maps written by `h3-experiment`
+with `[map.victory]` and `[map.loss]` (parts a to l, specs `experiments/specs/E10-batch-GAM-2{a..l}.toml`,
+recipes `clients/capture/batches/`), two runs each: `experiments/results/E10-batch-GAM-2{a..l}.md`
+and `…-run2.md` (E10 decision 51: built and run by two worker sub-agents). The runs differ only in
+their draws (the starting bonus's gold and artifact, a monster's aggression, the week's creature);
+every reading below is the same in both. **Every row as read but row 1, where the reading's
+condition fails: A-60 refuted.**
+
+| Row | Part | Verdict | What the original did | Rules |
+|---|---|---|---|---|
+| GAM-2-1 | a | **the reading's condition fails** (A-60 refuted; the engine's count the original's) | the variant: the garrison empty, the goal 15 Pikemen, the hero's 10 (the survey's setup reaches N at the visit either way). Moved into the garrison row the hero left Red's hero list (heroes 0, the list empty): no win at the visit, the move, the screen's close or the turn's end (10, not 20). The control: five Pikemen hired into the garrison hero's army on day 2, won at Red's day-2 End Turn (GENRLTXT 277). Each army once (D-86 as VCMI): `ADV-QUIRK-64` withdrawn | GAM-VIC-005, -003 |
+| GAM-2-2 | b | as read (D-85) | a sawmill (MINEEVNT 0) and an ore pit (MINEEVNT 2) flagged: no win; the Lighthouse flagged: ADVEVENT 69, GENRLTXT 291, won | GAM-VIC-013 |
+| GAM-2-3 | f, g | as read (A-59) | single scenario, Red human on team 1, Blue on team 0, the goal hero Blue's: the victory 255 from the start, the scenario information's mark scnrvict.def frame 11 and GENRLTXT 235 (the standard's), the hero beaten with no box, nothing at the End Turn; the teams swapped (g): kept (frame 5, GENRLTXT 230), won at the battle (GENRLTXT 253). The engine keeps the goal in f (`ADV-QUIRK-63`, fixed) | GAM-VIC-001, -009 |
+| GAM-2-4 | h | as read (A-62), a variant | Blue's and Tan's computers walled in apart from Red (Blue's computer avoids a target Red can reach): Blue beat Tan's goal hero in its day-1 turn, the condition "met by Blue", GENRLTXT 6 for Tan, nothing ended; Blue, without a town, out at its day-7 turn's end: GENRLTXT 9, then 660 at Red's day-8 start, won (the score screen: base 222, final 177 on Easy). The variant: the last enemy out by the days, not by Red's battles (the same conquest) | GAM-VIC-009, -015; GAM-SCO-001, -002 |
+| GAM-2-5 | i | as read (D-89, §1.2) | game 1, a hot seat of Red and Blue (each its own team): the loss 255 from the start; Red's hero lost to 20 Archangels: no box, Red not out (its town), End Turn to Blue; game 2, a single scenario: the loss kept, GENRLTXT 254, the lost screen (result 0) | GAM-VIC-001, -015; GAM-LOS-002 |
+| GAM-2-6 | c | as read | Expert Diplomacy, ten friendly Peasants (the aggression held at 5 to 7 by restarts): the join for gold (ADVEVENT 89+90) accepted, 100 gold, GENRLTXT 287, won; in a second game declined and the flight (ADVEVENT 91) let go: GENRLTXT 287, won | GAM-VIC-011 |
+| GAM-2-7 | d | as read (D-90), a variant | the victory's artifact is barred from the draws (§1.2, GAM-VIC-016), so no Artifact Merchant sells it: the hero starts on the town's entrance holding it. No win on day 1, at either End Turn or Red's day-2 start, nor at the step out; at the step back in GENRLTXT 293 (no town screen), won | GAM-VIC-014 |
+| GAM-2-8 | j, k | as read, in two maps | a computer holding the goal's town can be beaten only by taking it, which meets the goal: j, goal 6 without the standard and the computers, Blue's computer took the neutral town on day 1: not met, nothing through day 3; k, the town left neutral, Red beat Blue's only hero: GENRLTXT 6, Blue out, the conquest flag 0, play went on through day 3 | GAM-VIC-010, -015, -003 |
+| GAM-2-9 | l (game 3) | as read (A-63) | Hard, the date written to day 22, one town, the conquest: the base 220, the final 285 (the high score's entry; 13 x 220 / 10 = 286) | GAM-SCO-001, -002 |
+| GAM-2-10 | l (games 1, 2) | as read (D-88), the original's half | Hard, day 1, one town, the conquest: game 1, the Grail's place written under Red's hero and dug up (the finder Red), kept: base 249, final 323; game 2, the Grail given by a map event and built (GENRLTXT 598 yes, building 26; the finder none): base 224, final 291. The +25 is the digger's. The engine's half: `ADV-STUB-23` (E09's increment 8) | GAM-SCO-001 |
+| GAM-2-11 | e | as read (decision 36) | the goal 31 wood, the town opened from the town list (no visit): one wood bought at its Marketplace (31), the Tavern built (26): no win in the window, at the screen's close, at either End Turn or Red's day-2 start; five wood bought on day 2 (31) and kept: won at Red's day-2 End Turn (GENRLTXT 279) | GAM-VIC-006 |
+
+E10 T11 marks the rules `verified` with these results as sources. The harness learned
+(`clients/capture/README.md`, "The goals' moments" and "The conditions, the scenario's information
+and the score"): the won and lost screens after an End Turn, a turn's boxes and a town step; a
+single scenario (`players = ["Red"]`) and a `new_game`'s own players, difficulty and bonus; the
+scenario information (`info`), the score screen and the high score's entry (`score`); the Grail's
+place written and a dig; `game:conditions`, `game:grail`; a monster's aggression required.
 
 ## 9. The interfaces' sketch (for T8b)
 

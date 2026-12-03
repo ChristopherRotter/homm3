@@ -1,0 +1,42 @@
+# E10 batch GAM-2, part b, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2b.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold. Red's day 1: GAM-2-2 flags the sawmill, the ore pit, then the Lighthouse (the
+# mines goal, code 9): a walk whose check ends the scenario passes its boxes and ends on the won
+# screen (`ended`, README "Players, eliminations and the game's end"); the steps after it read `not
+# played: the scenario ended` (E10 T11).
+#
+# The reads: `mine:x,y` a mine's or Lighthouse's record by its entrance (E08 T79a; the Lighthouse's
+# own tile), `game:ended` the scenario's end flag and result (E10 T5a), a walk's `messages` and
+# `order` (the boxes in order) and `ended`.
+
+spec = "experiments/specs/E10-batch-GAM-2b.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-2"
+hero = "GAM-2-2"
+record = { "before: the three owners; ended?" = ["text:sawmill: ", "mine:13,16", "text:ore pit: ", "mine:19,16", "text:Lighthouse: ", "mine:16,14", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-2"
+hero = "GAM-2-2"
+walk = [13, 16]
+expect = { battle = false }
+record = { "the sawmill flagged: the boxes; the three owners; ended?" = ["text:boxes: ", "order", "text:sawmill: ", "mine:13,16", "text:ore pit: ", "mine:19,16", "text:Lighthouse: ", "mine:16,14", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-2"
+hero = "GAM-2-2"
+walk = [19, 16]
+expect = { battle = false }
+record = { "the ore pit flagged (both mines Red's): the boxes; the three owners; ended? (its result, the screen)" = ["text:boxes: ", "order", "text:sawmill: ", "mine:13,16", "text:ore pit: ", "mine:19,16", "text:Lighthouse: ", "mine:16,14", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-2"
+hero = "GAM-2-2"
+walk = [16, 14]
+expect = { battle = false }
+record = { "the Lighthouse flagged: the boxes; the three owners; ended? (its result, the screen)" = ["text:boxes: ", "order", "text:sawmill: ", "mine:13,16", "text:ore pit: ", "mine:19,16", "text:Lighthouse: ", "mine:16,14", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
