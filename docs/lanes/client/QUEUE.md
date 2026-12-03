@@ -5,19 +5,25 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
-M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T4 done 2026-12-03 (the cuts and
-decisions 79 to 104: the epic's status line and M5 table; this header's longer history moved to
+M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T4 and T5a done 2026-12-03 (the cuts
+and decisions 79 to 106: the epic's status line and M5 table; this header's longer history moved to
 `QUEUE-ARCHIVE.md`, 2026-12-03). The epic's M5 section has each task's full scope and recipes;
 the tasks in order. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T5, a loaded game played** (decision 82; CLT-Q160 (a), CLT-Q170 (a); T1a's entry:
-  `save::Loaded::for_play`, play's `Game::played`). **Acceptance:**
-  exact against `scn-load`'s `load` clip and `map`; `CLT-STUB-13` narrowed to a load whose names
-  change the humans. Save's kept save (`scenario_last_save`) is the load mode's since T4b
-  (`Scenario::keep_save`, the load mode's prototype `NEWGAME` until a visit). **Depends on:** T4b
+- **M5 T5b, the in-play maps' comparisons** (decision 105; T5a's record: `E27-log.md`, "M5
+  T5a"). **Acceptance:** exact: `scn-load`'s `load` clip and `map` (the loaded `small.GM1`,
+  Arrogance on its first day), and the begins' in-play shots drawn since T5a: `adv-begin`'s and
+  `scn-begin-filter`'s `load` clip and `map`, `adv-hotseat-begin`'s `map` (its `load` and `turn`
+  exact). Each clip has the original's frame count and times already; they differ by the
+  engine's draws against the original's (the heroes' portraits, armies and stats, the towns, the
+  objects' random phases): measure the original's frames under Wine, mask as `opt-first`'s
+  `map` (TRAPS, "The shell's viewer side": every animated object, the clip of the map's
+  animation on both sides; a clip's fade-in frames take the same masks), re-record the four
+  recipes (`scn-load`'s makers first, two runs alike), then `drawn --record`; play's own
+  differences into the map-client lane's inbox (decision 90's way). **Depends on:** T5a
   (done). **Status:** ready.
 - **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81; play's
   `End::Over` with the result since T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`,
@@ -32,7 +38,7 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   the pass-over (a question) or wait for `MCL-STUB-8`. The map-client lane's two cover fixes
   (decision 90) are in (E24 M5 T9b: `end-score-press`'s `turn` exact); then masks as
   `opt-first`'s `map`'s.
-  **Depends on:** T5. **Status:** waiting (T5).
+  **Depends on:** T5b. **Status:** waiting (T5b).
 - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
   every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows
   (`shared/`). **Depends on:** T6. **Status:** waiting (T6).

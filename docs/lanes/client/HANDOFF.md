@@ -16,12 +16,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (decisions 84 to 100, in the archive: play's hooks, the headless replay into play, play's start,
   the system options `h3_view::shell::system` hosted by `h3_client::in_play`, its questions and
   ends, play's end fade, Restart; `cross-lane` in play's host each time; `opt-restart`'s `map` and
-  `opt-restart-hot` wait on `MCL-STUB-8`). **T4a, T4b done** 2026-12-03 (T4 cut in two, decisions 101 to 104): Save's
-  screen over play (`h3_view::shell::scenario::save` hosted by `h3_client::in_play::save`), the
-  game written as the client's save (`save::recorded`, `Recorded::save`), GENRLTXT 351 over the map,
-  the kept save shared with the load mode; `scn-save` 17 of 17 exact (its map shots masked: the
-  status bar play's, the map-client lane's inbox); `CLT-STUB-17` lifted. **Next: M5 T5** (a loaded
-  game played: the queue's entry), then T6, T7. Later: E28
+  `opt-restart-hot` wait on `MCL-STUB-8`). **T4a, T4b done** 2026-12-03 (T4 cut in two,
+  decisions 101 to 104): Save's screen over play, the game written as the client's save, the kept
+  save shared with the load mode; `CLT-STUB-17` lifted. **T5a done** 2026-12-03 (T5 cut in two,
+  decisions 105, 106): a load that keeps the save's humans played (`save::Loaded::played_as`),
+  `CLT-STUB-13` narrowed; the replay's load into play, a `clip-until` across play's start
+  (`Replay::crossing`, `replay_play::Start::going_on`). **Next: M5 T5b** (the in-play maps masked
+  and recorded under Wine: the queue's entry), then T6, T7. Later: E28
   (`BACKLOG.md`), E29 (refined 2026-11-30, after E27).
   Decisions to carry (the epic's pointer names them; all in the archive): the dialogs' input one
   implementation (20; `h3_ui::input`); the shell's code as the battle's (21); every pixel of a
@@ -32,7 +33,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)); the
   original keeps the adventure screen's last hovered button across a restart (CLT-Q183 (a): the
-  map-client lane's). Open pull request: M5 T4b's **#1359** (`client/e27-m5-t4b`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  map-client lane's). Open pull request: M5 T5a's (`client/e27-m5-t5a`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -45,7 +46,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   blocks nothing). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   and `CLT-STUB-6` (the Multiplayer dialog's network
-  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (Load Game does not hand play the loaded game yet: T5) are commented in `docs/stubs.toml` until
+  modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (a load whose names change the save's humans: the engine's step) are commented in `docs/stubs.toml` until
   `check-stubs` scans `clients/` (a `shared/` change). An engine change the lane needs goes as a
   small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q184, CLT-STUB-19; CLT-STUB-16 kept for the score (M5 T6).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
@@ -67,6 +68,13 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-03, E27 M5 T5a (done; `client/e27-m5-t5a`).** The PC's 64 files staged first (sums
+  checked); the VM restarted in the baseline (CI's Clients run on `master` stood in). T5 cut in
+  two by the user (decision 105). Built the load played at the black (`Loaded::played_as`), the
+  replay's load and a clip across play's start (decision 106; found: a clip going on in play
+  checks its first frame, `adv-hotseat-begin`'s `turn`). `drawn` 931 exact of 948; nine new
+  in-play lines recorded, all clips at the original's times; the maps' draws are T5b's. Record:
+  `E27-log.md`, "M5 T5a".
 - **2026-12-03, E27 M5 T4b (done; `client/e27-m5-t4b`, #1359).** The PC's 64 files staged first (sums
   checked); the VM restarted in the baseline (CI's Clients run on `master` stood in). Taken whole
   (decision 103). Built the save's write and its box, the kept save, `games-time` in play; read and
@@ -80,10 +88,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   the first measure: play edge-scrolls at (790, 300), the original under the harness does not
   (decision 102, TRAPS): `scn-save` (now over made saves) and `scn-save-none` parked at (700, 300)
   and re-recorded. 13 of 13 exact; the touched groups as recorded. Record: `E27-log.md`, "M5 T4a".
-- **2026-12-03, E27 M5 T3b (done; `client/e27-m5-t3b`, #1346, `cross-lane`).** The PC's 64 files staged
-  first (sums checked); the VM restarted in the baseline (CI's run on `master` stood in). Taken
-  whole (decision 98). Built play's end fade and Restart's loading screen; `cross-lane`: play
-  shows the close's redraw before an ending close (decision 99), `h3_sdl::Window::shown`. Found
-  under Wine: the default arrow after play, the hint kept off across a restart (CLT-Q183 (a),
-  decision 100), a hot seat's restart. Four groups 617 exact of 627 drawn (after `master`'s E24 T9b). Record: `E27-log.md`,
-  "M5 T3b".

@@ -2584,3 +2584,33 @@ prerequisites:
   `scn-save` (recorded): `scn-sort`'s 8 ties, `opt-restart`'s `map`, `end-score-press`'s stop as
   before. The status bar's two differences (decision 104) in the map-client lane's inbox.
 - **Next:** T5 (a loaded game played).
+
+## M5 T5a — a loaded game played (2026-12-03)
+
+- **The task:** T5 cut in two by the user at its start (decision 105: T5a the load played and
+  measured, T5b the comparisons). The PC's 64 files staged first (SHA-256 checked against the
+  PC's `sha256sum`); the VM restarted during the setup's baseline: CI's green Clients run on
+  `master` (c94e72f) stood in.
+- **Built** (the lane's; no `cross-lane`): `h3_client::save::Loaded::played_as` (play's game when
+  the load's humans are the save's: a hot seat's names on the save's human colours, under the
+  screen's names; a single save loaded single; none told; else none, `CLT-STUB-13`); the window
+  plays it at the loading screen's black (`restored` beside the begin's `game`: Save's table, a
+  restart's setup), its seed the save's, `hosted` taking play's game and the table; a load whose
+  humans change keeps the notice (`shell.stub.loaded`'s words narrowed). The replay
+  (`h3_view::shell::replay`): `ToLoad`, `Replay::loaded` (the save and the hot seat's names kept
+  like a begun game, a restart keeping it), `Stop::Play` at a load's black; a `clip-until` for
+  play's screen during the fade keeps the shell's frames to the black (`Replay::crossing`), and
+  the adapter's play goes on with it (`replay_play::Start::going_on`: its first frame checked,
+  found by `adv-hotseat-begin`'s `turn`, 10 ms late before); `replayed_play` loads the save from
+  the run's `--games` (a load whose humans change: the stub's stop line). `CLT-STUB-13` narrowed
+  (`docs/stubs.toml`, the code's marker).
+- **Compared:** `drawn` 104 recipes, 931 exact of 948 drawn (929 of 939 before); new lines recorded
+  (`drawn --record`): `scn-load`'s `load` clip (5@5 800-6 000, the original's frame count and
+  times) and `map` (`small.GM1`, Arrogance, Alamar's turn); `adv-begin`'s and
+  `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s `load` and `turn` (exact) and
+  `map` (at the original's t3100). The maps and their fade-in frames differ by the engine's draws
+  (T5b's masks); everything else as recorded.
+- **Gates:** `check.sh`, the client scope's verify with the original data.
+- **The agent's calls** (*provisional*, decision 106: M5's review list): the crossing clip; a hot
+  seat's load under the screen's names.
+- **Next:** T5b (the in-play maps masked and recorded under Wine).
