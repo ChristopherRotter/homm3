@@ -8,7 +8,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureCommand, Pos};
+use h3_adventure::{AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Pos};
 use h3_battle::BattleSide;
 use h3_content::CreatureTypeId;
 use h3_contracts::{
@@ -27,7 +27,7 @@ use super::start::{self, HeroValues, Record};
 use super::turn::{Pick, counted, next_hero};
 use super::*;
 use crate::town::tests::{towns_rules, towns_setup};
-use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, apply};
+use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Manage, apply};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -201,12 +201,29 @@ fn the_turns_flag_is_a_town_owned_above_easy() {
 // covers: CPU-TRN-004
 #[test]
 fn a_hero_done_on_its_town_goes_into_the_empty_garrison() {
+    // Its turn on its town's entrance visits the town first (CPU-TWN-016): the formation moves its
+    // stack into the first slot, the visit ends in the town's opening.
     let (rules, mut game) = town_game(|setup| setup.heroes[0].pos = ENTRANCE);
     let mut memory = Memory::new();
     let commands = turn(&mut game, &rules, &mut memory);
+    let formation = GameCommand::Manage(Manage::Army(ArmyCommand::Move {
+        from: ArmySlot {
+            army: ArmyRef::Hero(HeroId::new(0)),
+            slot: 1,
+        },
+        to: ArmySlot {
+            army: ArmyRef::Hero(HeroId::new(0)),
+            slot: 0,
+        },
+    }));
     assert_eq!(
         commands,
-        [heroes(TownHeroChange::Enter), GameCommand::EndTurn]
+        [
+            formation,
+            open(),
+            heroes(TownHeroChange::Enter),
+            GameCommand::EndTurn
+        ]
     );
     assert_eq!(
         game.adventure().town_hero(T0).map(|hero| hero.id),
@@ -245,9 +262,14 @@ fn an_entry_the_engine_refuses_is_no_step() {
     assert!(apply(&mut refused, &rules, Actor::Player(RED), enter, &mut events).is_err());
     assert_eq!(
         turn(&mut game, &rules, &mut Memory::new()),
-        [GameCommand::EndTurn]
+        [open(), GameCommand::EndTurn]
     );
     assert_eq!(game.adventure().town_hero(T0), None);
+}
+
+/// T0's opening, a visit's last command (CPU-TWN-016).
+fn open() -> GameCommand {
+    GameCommand::Town(TownCommand::Open { town: T0 })
 }
 
 /// Red's hero 2 (20 imps) in T0's garrison, red's hero 0 (9 imps) moved onto its entrance.
@@ -269,11 +291,20 @@ fn a_visitor_done_swaps_with_an_awake_garrison_hero_which_then_stays_out() {
     // it keeps the visitor's place: the hero now in the garrison is done, and its army is worth
     // no less (the test core's creatures are worth 0; `h3-sim`'s tests swap back on the
     // original packs' values).
+    // Each hero's turn on the entrance visits the town first (CPU-TWN-016): hero 0's formation and
+    // opening, then, swapped out, hero 2's opening.
     let (rules, mut game) = swap_game();
     let mut memory = Memory::new();
+    let commands = turn(&mut game, &rules, &mut memory);
+    assert_eq!(commands.len(), 5);
     assert_eq!(
-        turn(&mut game, &rules, &mut memory),
-        [heroes(TownHeroChange::Swap), GameCommand::EndTurn]
+        commands[1..],
+        [
+            open(),
+            heroes(TownHeroChange::Swap),
+            open(),
+            GameCommand::EndTurn
+        ]
     );
     assert_eq!(
         game.adventure().town_hero(T0).map(|hero| hero.id),
@@ -301,10 +332,11 @@ fn a_garrison_hero_is_sent_out_once_every_hero_is_done_and_plays_next() {
     assert_eq!(frame(&mut memory, 1).next, Some(HeroId::new(2)));
     assert_eq!(frame(&mut memory, 1).asleep, [HeroId::new(0)]);
     run(&mut game, &rules, RED, heroes(TownHeroChange::Leave));
-    // Done at once, on its town's entrance with the garrison empty: it goes back in.
+    // It visits the town (CPU-TWN-016); done at once, on its town's entrance with the garrison
+    // empty: it goes back in.
     assert_eq!(
         turn(&mut game, &rules, &mut memory),
-        [heroes(TownHeroChange::Enter), GameCommand::EndTurn]
+        [open(), heroes(TownHeroChange::Enter), GameCommand::EndTurn]
     );
     assert_eq!(frame(&mut memory, 1).next, None);
 }
@@ -632,13 +664,13 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [10, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [11, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
         flag: true,
         next: Some(HeroId::new(0x0506)),
-        visit: None,
+        visit: Some((HeroId::new(0x0708), true)),
         asleep: vec![HeroId::new(1), HeroId::new(0x0203)],
         record: sample_record(),
         selected: None,
@@ -653,8 +685,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     };
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
-    let frame: [u8; 22] = [
-        10, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 2, 0, 0, 0, 1, 0, 3, 2,
+    let frame: [u8; 26] = [
+        11, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     let record: [u8; 88] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
@@ -682,8 +714,9 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     assert_eq!((full.hash(), hash_of(&full)), (h.finish(), h.finish()));
     assert_ne!(full.hash(), empty.hash());
     // Every shorter prefix, a longer one and each value out of its range are refused: the tags,
-    // the pass, the flag, the done heroes' order, the rate's row (0 and 11), a threat of 0, a
-    // town's count of 0, the next day's marks' order, a must-go of 2 and the plans' heroes' order.
+    // the pass, the flag, the visited hero's tag and alone flag, the done heroes' order, the rate's
+    // row (0 and 11), a threat of 0, a town's count of 0, the next day's marks' order, a must-go of
+    // 2 and the plans' heroes' order.
     let malformed = Err(MemoryError::Malformed);
     for end in 0..bytes.len() {
         assert_eq!(Memory::decode(&bytes[..end]), malformed, "{end}");
@@ -691,19 +724,21 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut longer = bytes.clone();
     longer.push(0);
     assert_eq!(Memory::decode(&longer), malformed);
-    let edits: [(usize, &[u8]); 12] = [
+    let edits: [(usize, &[u8]); 14] = [
         (4, &[2]),
         (9, &[7]),
         (10, &[2]),
         (11, &[2]),
-        (19, &[3]),
-        (54, &[0]),
-        (54, &[11]),
-        (99, &[0, 0, 0, 0]),
-        (109, &[0]),
-        (130, &[1, 0]),
-        (145, &[2]),
-        (146, &[1, 0]),
+        (14, &[2]),
+        (17, &[2]),
+        (23, &[3]),
+        (58, &[0]),
+        (58, &[11]),
+        (103, &[0, 0, 0, 0]),
+        (113, &[0]),
+        (134, &[1, 0]),
+        (149, &[2]),
+        (150, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -743,7 +778,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 10);
+    assert_eq!(MEMORY_ENCODING_VERSION, 11);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

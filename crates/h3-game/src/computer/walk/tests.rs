@@ -1679,7 +1679,8 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     };
     assert_eq!(command, Some(GameCommand::Town(enter)));
     assert_eq!(frame(&mut memory).asleep, []);
-    // With points left: no step after the walk; the hero plans again, done, then steps in.
+    // With points left: no step after the walk; picked again on its town's entrance, the hero
+    // visits the town first (CPU-TWN-016: its formation), kept to go on after the visit.
     let mut fresh = holding(Turn {
         walk: Some(Walk {
             phase: Phase::Over,
@@ -1688,8 +1689,9 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
         ..turn()
     });
     let next = crate::computer::choose(&state, &rules, RED, &mut fresh, &mut stream());
-    assert_eq!(next, Some(GameCommand::Town(enter)));
-    assert_eq!(frame(&mut fresh).asleep, [HERO]);
+    assert!(matches!(next, Some(GameCommand::Manage(_))), "{next:?}");
+    assert_eq!(frame(&mut fresh).visit, Some((HERO, true)));
+    assert_eq!(frame(&mut fresh).asleep, []);
 }
 
 /// Red's hero's computer search (mode 4, no asks) within `bound`.

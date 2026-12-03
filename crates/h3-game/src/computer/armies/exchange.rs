@@ -4,8 +4,8 @@
 //! army the plan's, the town's upper bar (`town_garrison_army` 0x5C1460: its garrison hero's army,
 //! else its garrison) the other army. The original writes the armies as the plan goes; the engine
 //! takes the human's moves, so each of the plan's steps becomes a short batch ([`Step`]): the
-//! merges and the shed are moves, each transfer a move or a split with the moves and the dismissal
-//! that send a displaced stack where the plan sends it ([`transfer_steps`]). After each batch the
+//! merges and the shed are moves, each transfer a move or a split, after the move that sends a
+//! displaced stack where the plan sends it ([`transfer_steps`]). After each batch the
 //! game's armies are the plan's, slot for slot: each call reads them again from the game. The
 //! formation follows as its own errand (`super::arrange::Formation`).
 
@@ -72,7 +72,7 @@ impl Exchange {
     /// worthless stacks shed into the upper bar (`ai_army_plan_shed` 0x42C5B0, CPU-ARM-003); then
     /// each transfer (`ai_army_exchange_step` 0x42C280 while it gains, its flag the upper bar
     /// holding more than one stack) on the armies as the game holds them, as the moves of
-    /// [`transfer_steps`]; one the engine's moves cannot make (`AI-STUB-28`) ends it.
+    /// [`transfer_steps`]; none: its end.
     // rule: CPU-ARM-009
     pub(in crate::computer) fn next(&mut self, ctx: &mut Ctx<'_>, queue: &mut Vec<Step>) -> bool {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -106,8 +106,7 @@ impl Exchange {
         let several = plan.spare.is_some_and(|spare| spare.stacks() > 1);
         let steps = plan
             .transfer(several)
-            .and_then(|transfer| transfer_steps(&before, (own, up), transfer));
-        // stub: AI-STUB-28
+            .map(|transfer| transfer_steps(&before, (own, up), transfer));
         steps.is_some_and(|steps| {
             queue.extend(steps);
             true
@@ -145,19 +144,14 @@ impl Exchange {
 }
 
 /// The moves that carry out `transfer` (CPU-ARM-009) on the hero's `army` as it stood before it,
-/// `own` its bar and `up` the upper bar's: without a displaced
-/// stack the whole stack moved (into the slot or onto its creature's stack) or the count split off
-/// onto the slot (its total); with one, a whole stack taken from the slot the displaced one goes
-/// back into is one move (the two swap); else the displaced stack first moved where the plan sends
-/// it (onto its creature's stack or into an empty slot of the upper bar), or over the upper bar's
-/// stack the plan overwrites (dismissed first), or dismissed when lost, then the transfer into the
-/// emptied slot. None where the moves cannot make the plan's armies: a stack the plan overwrites in
-/// the slot the transfer leaves one creature in.
-fn transfer_steps(
-    army: &Army,
-    (own, up): (Bar, Bar),
-    transfer: Transfer,
-) -> Option<Vec<Step>> {
+/// `own` its bar and `up` the upper bar's: the whole stack moved (into the slot or onto its
+/// creature's stack) or the count split off onto the slot (its total there); a stack it displaces
+/// first moved where the plan sends it (onto its creature's stack or into an empty slot of the
+/// upper bar), but when it goes back into the slot a whole stack leaves: then the one move swaps
+/// the two. An exchange's displaced stack always finds room in the other army (a whole stack
+/// taken frees its slot, a part is taken only from a single stack), so never overwrites nor is
+/// lost (`Displaced::Over`, `Displaced::Lost`: the run's alone).
+fn transfer_steps(army: &Army, (own, up): (Bar, Bar), transfer: Transfer) -> Vec<Step> {
     let Transfer {
         from,
         taken,
@@ -168,24 +162,20 @@ fn transfer_steps(
     } = transfer;
     let mine = At(own, slot(into));
     let theirs = |at: usize| At(up, slot(at));
-    let have = army.0[into].map_or(0, |(_, n)| n);
+    let have = army.0[into]
+        .filter(|_| displaced.is_none())
+        .map_or(0, |(_, n)| n);
     let take = if whole {
         Step::Move(theirs(from), mine)
     } else {
-        let left = if displaced.is_some() { 0 } else { have };
-        Step::Split(
-            theirs(from),
-            mine,
-            u32::from_ne_bytes(left.wrapping_add(taken).to_ne_bytes()),
-        )
+        let total = have.wrapping_add(taken);
+        Step::Split(theirs(from), mine, u32::from_ne_bytes(total.to_ne_bytes()))
     };
     let evict = match displaced {
-        None => Vec::new(),
-        Some(Displaced::Into(back)) if whole && back == from => Vec::new(),
-        Some(Displaced::Into(back)) => vec![Step::Move(mine, theirs(back))],
-        Some(Displaced::Over(over)) if over == from => return None,
-        Some(Displaced::Over(over)) => vec![Step::Dismiss(theirs(over)), Step::Move(mine, theirs(over))],
-        Some(Displaced::Lost) => vec![Step::Dismiss(mine)],
+        Some(Displaced::Into(back)) if !(whole && back == from) => {
+            vec![Step::Move(mine, theirs(back))]
+        }
+        _ => Vec::new(),
     };
-    Some([evict, vec![take]].concat())
+    [evict, vec![take]].concat()
 }
