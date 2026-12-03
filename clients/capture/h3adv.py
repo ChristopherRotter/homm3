@@ -136,6 +136,8 @@ QUIET = 1.5  # seconds without a change: a walk or a visit is over
 AI_TURN_LIMIT = 240  # seconds a computer player's turn may take before the batch stops (E08 T90)
 STRANGE = 30  # seconds on an unknown screen without a dialog: the batch stops
 ENDED_QUIET = 3  # E10 T5a: seconds off the map once the scenario ended: the step ends there
+ENDED_SKIP = "not played: the scenario ended"  # E10 T11: the steps after the end (a new game's
+# step plays again)
 
 
 def stamp(spec_path):
@@ -173,17 +175,27 @@ def dismiss(game, quiet=1.5, limit=60.0, mem=None, events=None):
     turn's start) each message's record and pictures go into events["messages"] and
     events["message_pictures"] before its OK."""
     clicked, since, end = 0, time.monotonic(), time.monotonic() + limit
+    known = since  # E10 T11: the last time the map showed (scenario_over)
     while time.monotonic() < end:
         pix = game.settled()
         found = find_button(game, "ok", pix)
+        if found and events is not None and mem is not None and mem.scenario_end()[0] \
+                and screen_kind(mem) != "message":
+            found = None  # E10 T11: the shell's won or lost screen is not clicked
+        on_map = game.matches("adventure", pix)
+        if on_map:
+            known = time.monotonic()
         if found:
             if events is not None and mem.dialog():
                 events["messages"].append(message_record(mem))
                 events["message_pictures"].append(pictures_text(mem))
             click_button(game, "ok", found[0])
             clicked, since = clicked + 1, time.monotonic()
-        elif not game.matches("adventure", pix):
+        elif not on_map:
             since = time.monotonic()
+            # E10 T11 (batch GAM-2): a goal met at a turn's start ends the scenario there.
+            if events is not None and mem is not None and scenario_over(game, mem, events, known):
+                return clicked
         elif time.monotonic() - since >= quiet:
             return clicked
         time.sleep(0.1)
@@ -241,6 +253,40 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     dismiss(game)
 
 
+def scenario_over(game, mem, events, known):
+    """E10 T11 (batch GAM-2): the scenario's end outside a walk (an End Turn's, a turn start's, a
+    town step's), as a walk notes it (E10 T5a): the end flag 0x6972B8 set and the map gone for
+    ENDED_QUIET s since `known` (the last time it showed): the screen dumped (`ended.xwd`) and
+    events["ended"] noted (`result <n> (the display: …)`). Whether it ended."""
+    if time.monotonic() - known <= ENDED_QUIET or not mem.scenario_end()[0]:
+        return False
+    game.dump(game.out / "ended.xwd")
+    events["ended"] = f"result {mem.scenario_end()[1]} (the display: <out>/ended.xwd)"
+    return True
+
+
+def map_or_end(game, mem, events, limit=10.0):
+    """E10 T11 (batch GAM-2): after a screen closed outside a walk (a town step's): waits for the
+    adventure map; a box that comes is recorded (`messages`, `order`: pass_dialogs) and its OK
+    clicked; the scenario's end (scenario_over) ends the wait too. Whether it ended."""
+    end, known = time.monotonic() + limit, time.monotonic()
+    while time.monotonic() < end:
+        kind = screen_kind(mem)
+        if kind == "message":
+            pass_dialogs(game, mem, events, "no", None)
+            known = time.monotonic()
+            continue
+        if kind == "map" and game.matches("adventure", game.pixels()):
+            return False
+        if scenario_over(game, mem, events, known):
+            return True
+        time.sleep(0.1)
+    bad = game.out / "not-adventure.xwd"
+    game.dump(bad)
+    raise TimeoutError(f"neither the adventure map nor the scenario's end in {limit} s (the "
+                       f"display: {bad})")
+
+
 def end_turn(game, mem, events=None, battle=None):
     """Ends the current player's turn (key e) and passes the dialogs up to the next human's map;
     returns the new current player. With `events` (E08 T79b) the messages of the new turn's start
@@ -272,11 +318,22 @@ def end_turn(game, mem, events=None, battle=None):
     # computer's turn played inside, its colour never current): the date's change ends the wait.
     player, today = mem.current_player(), absolute_day(mem)
     game.key("e", 0.5)
-    end = time.monotonic() + 60
+    end, known = time.monotonic() + 60, time.monotonic()
     while mem.current_player() == player and absolute_day(mem) == today:
         if time.monotonic() > end:
             raise TimeoutError("the turn did not end")
-        if ok(game.pixels()):
+        pix = game.pixels()
+        # E10 T11 (batch GAM-2): a goal met at the turn's end ends the scenario there: its boxes
+        # passed (`end_messages`), the won or lost screen noted (`ended`, scenario_over); once
+        # the end flag is set only a message box's OK is clicked (never the shell's screens').
+        if game.matches("adventure", pix) or in_battle(game, pix):
+            known = time.monotonic()
+        elif events is not None and scenario_over(game, mem, events, known):
+            return mem.current_player()
+        if events is not None and mem.scenario_end()[0] and screen_kind(mem) != "message":
+            time.sleep(0.02)
+            continue
+        if ok(pix):
             end = time.monotonic() + 60
         time.sleep(0.02)
     # E08 T90 (batch E10a's Tan): a computer player's turn is played by the game, which can take
@@ -1349,7 +1406,8 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
                 events["actions"] = run_actions(game, mem, index, actions)
                 close_left(game, mem, index)  # E09 T34: the guild and the tavern too
             events["town_screen_closed"] = close_town_screen(game, mem)
-            if events["town_screen_closed"] == "open":
+            # E10 T11: a goal met in the town screen ends the scenario there (the loop notes it).
+            if events["town_screen_closed"] == "open" and not mem.scenario_end()[0]:
                 game.dump(game.out / "town-screen.xwd")
                 raise RuntimeError("the town screen does not close (its item 30720, "
                                    f"TOWN_SCREEN_KEY; the display: {game.out / 'town-screen.xwd'})")
@@ -3610,12 +3668,15 @@ def town_step(game, mem, entrance, actions):
     done = run_actions(game, mem, None, actions)
     close_left(game, mem, None)
     closed = close_town_screen(game, mem)
-    if closed == "open":
+    if closed == "open" and not mem.scenario_end()[0]:
         raise RuntimeError("the town screen does not close")
-    game.wait("adventure", 10)
+    # E10 T11 (batch GAM-2): a box after the close recorded, or the scenario's end noted
+    # (`ended`), instead of the map.
+    map_or_end(game, mem, opened)
     return {"town": entrance, "actions": done, "town_screen": True, "town_screen_closed": closed,
             "screens": ["town"], "messages": opened["messages"], "message_pictures": [],
-            "message_gains": opened.get("message_gains", []), "order": opened.get("order", [])}
+            "message_gains": opened.get("message_gains", []), "order": opened.get("order", []),
+            **({"ended": opened["ended"]} if "ended" in opened else {})}
 
 
 # E09 T34: what a town screen's actions may leave open, closed in this order before the town
@@ -4294,6 +4355,14 @@ def bank_text(mem, x, y, z=0, part=None):
     return (f"record {fields['index']}; guards {fields['guards']}; resources "
             f"{fields['resources']}; creature {fields['creature']}; artifacts "
             f"{fields['artifacts']}; {fields['bits']}{under}")
+
+
+def aggression_meets(found, bounds):
+    """E10 T11 (batch GAM-2c): whether a monster's tile record (h3mem.Mem.monster: its
+    `aggression`, -4 to 10) lies within `bounds` = [lowest, highest], both included; no monster
+    never does."""
+    lowest, highest = bounds
+    return found is not None and lowest <= found["aggression"] <= highest
 
 
 def bank_meets(mem, tile, need):
@@ -6133,8 +6202,17 @@ def unmet(recipe, mem):
             if not any(bank_meets(mem, t, need["bank"]) for t in need["any"]):
                 missing.append(need.get("what", f"{need['any']}: {need['bank']}"))
             continue
+        if "monster" in need:
+            # E10 T11 (batch GAM-2c): a monster's aggression in a range (its answer: a join for
+            # gold needs it above Sy + L + 1, survey E08-battles.md §3.2).
+            if set(need) - {"monster", "aggression", "what"}:
+                raise ValueError(f"`require = {need}`: monster, aggression and what")
+            if not aggression_meets(mem.monster(*[*need["monster"], 0][:3]), need["aggression"]):
+                missing.append(need.get("what", f"{need['monster']}: {need['aggression']}"))
+            continue
         if need.get("holds") != "artifact":
-            raise ValueError(f"`require = {need}`: only holds = \"artifact\" or a bank's")
+            raise ValueError(f"`require = {need}`: only holds = \"artifact\", a bank's or a "
+                             "monster's")
         if not any(held_artifact(mem.object_at(*t)) is not None for t in each_tiles(need["each"])):
             missing.append(need.get("what", str(need["each"])))
     return missing
@@ -6386,11 +6464,16 @@ def batch(recipe_path, map_path=None, out=None):
         # The generator reads `mem` at each step's expansion (a closure over this function's
         # variable, not its value at the start): after a `new_game` step the next steps expand
         # with the new game's memory (E09 T3b).
+        over = False  # E10 T11: a step ended the scenario (`ended`); none plays until a new game
         for step in (s for step in recipe["step"] for s in expand(step, mem)):
+            # E10 T11 (batch GAM-2): after the scenario's end (the won or lost screen) the steps
+            # up to the next `new_game` are not played (their fields `not played: the scenario
+            # ended`): a reading that ends the game earlier than another leaves them unplayed.
+            gone = over and not step.get("new_game")
             # E09 T23 (batch TWN-3): a step's forced draws (`rolls`, `roll`) and the date it
             # writes (`date = [month, week, day]`: game +0x1F63E) before it plays, and the draws
             # xdd.dll logs while it plays (`draws`); a new game's after it started.
-            if not step.get("new_game"):
+            if not step.get("new_game") and not gone:
                 force_draws(game, step.get("rolls"), step.get("roll"))
                 if "date" in step:
                     mem.write_date(*step["date"])
@@ -6398,7 +6481,9 @@ def batch(recipe_path, map_path=None, out=None):
             GAINS.clear()
             GAINS.update(primaries(mem))  # E09 T64: message_gains from the step's start
             drawn = len(logged_draws(game))
-            if step.get("new_game"):
+            if gone:
+                obs = {"skipped": ENDED_SKIP}
+            elif step.get("new_game"):
                 # E09 T3b (batch TWN-1's games 2 and 3): the game stopped and the map started
                 # anew as at the batch's start (a new game, not a load: its draws made again);
                 # `record` and `note` as an end-turn step's.
@@ -6449,7 +6534,7 @@ def batch(recipe_path, map_path=None, out=None):
                 # player's turn of the game's day n (from 1; month, week and day: 28 a month);
                 # the messages of every turn passed kept.
                 first = COLOURS.index(recipe["players"][0].lower())
-                while step.get("to_day") and not (
+                while step.get("to_day") and not obs.get("ended") and not (
                         obs["player"] == first and absolute_day(mem) == int(step["to_day"])):
                     if absolute_day(mem) > int(step["to_day"]):
                         raise RuntimeError(f"`to_day = {step['to_day']}`: day "
@@ -6635,6 +6720,7 @@ def batch(recipe_path, map_path=None, out=None):
                 field: ([[obs["skipped"]]] if field.startswith("row:") else obs["skipped"])
                 if obs.get("skipped") else record_value(obs, field, what, mem)
                 for field, what in step.get("record", {}).items()})
+            over = bool(obs.get("ended")) or (over and not step.get("new_game"))
             steps.append(obs)
             log.write(json.dumps(obs) + "\n")
             log.flush()
@@ -6667,11 +6753,11 @@ def batch(recipe_path, map_path=None, out=None):
                             else f"{values[key]}; {got}"
                     continue
                 values[(encounter, field)] = got
-            for note in oddities(obs, step.get("expect", {})):
+            for note in ([] if gone else oddities(obs, step.get("expect", {}))):
                 notes.setdefault(step["encounter"], []).append(note)
             # E08 T32b2: `note` reads like `record`, under "anything odd" unless it reads `none`
             # (batch E4: a worn artifact, the starting bonus's trap).
-            for label, what in ({} if quiet else step.get("note", {})).items():
+            for label, what in ({} if quiet or gone else step.get("note", {})).items():
                 if (got := value(obs, what, mem)) != "none":
                     notes.setdefault(step["encounter"], []).append(f"{label}: {got}")
     finally:

@@ -1268,6 +1268,18 @@ crest), before the days' box; a capture opens the new owner's town screen; a hum
 its own turn keeps its map until End Turn; the computer's siege comes with GENRLTXT 48 (`%s's %s
 is under attack!`) first.
 
+**The goals' moments** (E10 T11, batch GAM-2; survey `docs/rules/surveys/E10-conditions.md` §1.3,
+§8). An End Turn, a new turn's boxes (`dismiss`) and a `town` step (no hero) end on the won or lost
+screen as a walk does (`scenario_over`: the end flag 0x6972B8 set and the map gone for
+`ENDED_QUIET` s): `ended` reads `result 1 (the display: <out>/ended.xwd)`, the boxes before it in
+`end_messages` (End Turn) or `messages`; once the flag is set only a message box's OK is clicked,
+never the shell's screens'. The steps after the end, up to a `new_game` step, are not played:
+their fields read `not played: the scenario ended` (`ENDED_SKIP`), so a recipe plays every
+reading's road and the one the game took shows where it ended. Observed (GAM-2a): a garrison
+hero is off its player's hero list (`heroes:red` `0`, `player:red` `heroes 0`); the creatures
+goal's box at the turn's end is GENRLTXT 277, the mines goal's GENRLTXT 291 (after the
+Lighthouse's ADVEVENT 69).
+
 **The town's trades** (E09 T54, batch TWN-6; survey `docs/rules/surveys/E09-trades.md` §2 to
 §6). A town screen's `building = <id>` clicks where the status line (item 151) names the
 building (its faction's names; the centre, then a grid 8 pixels apart from the middle out: the

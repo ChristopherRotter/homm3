@@ -285,5 +285,28 @@ class Templates(unittest.TestCase):
         self.assertEqual(values, {})
 
 
+class Requirements(unittest.TestCase):
+    """E10 T11 (batch GAM-2c): a `[[require]]`'s monster aggression, met within its bounds."""
+
+    def test_the_aggression_s_bounds(self):
+        meets = h3adv.aggression_meets
+        self.assertTrue(meets({"aggression": 5}, [5, 7]))
+        self.assertTrue(meets({"aggression": 7}, [5, 7]))
+        self.assertFalse(meets({"aggression": 4}, [5, 7]))
+        self.assertFalse(meets({"aggression": 8}, [5, 7]))
+        self.assertTrue(meets({"aggression": -4}, [-4, -4]))
+        self.assertFalse(meets(None, [1, 10]))
+
+    def test_unmet_names_the_monster(self):
+        tiles = {(14, 16, 0): {"aggression": 3}}
+        mem = SimpleNamespace(monster=lambda x, y, z=0: tiles.get((x, y, z)))
+        need = {"monster": [14, 16], "aggression": [5, 7], "what": "the Peasants 5 to 7"}
+        self.assertEqual(h3adv.unmet({"require": [need]}, mem), ["the Peasants 5 to 7"])
+        tiles[(14, 16, 0)]["aggression"] = 6
+        self.assertEqual(h3adv.unmet({"require": [need]}, mem), [])
+        with self.assertRaises(ValueError):
+            h3adv.unmet({"require": [{**need, "bank": {}}]}, mem)
+
+
 if __name__ == "__main__":
     unittest.main()

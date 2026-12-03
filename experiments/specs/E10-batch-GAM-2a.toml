@@ -1,0 +1,122 @@
+# Experiment batch GAM-2, part a (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-1): the creatures goal (code 1) and a garrison
+# hero's army; in SoD on Easy, hot seat (Red and Blue human). Parts b to e: `E10-batch-GAM-2b.toml`
+# … `-2e.toml` (the goals a human meets by its own act). Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe (§1.3, §1.4); VCMI's is VCMI 1.7.5 as the
+# survey summarises it (§6). The rules it bears on: GAM-VIC-003 (the moments), GAM-VIC-005 (goal
+# 1, each army once in the engine: A-60 fixed), GAM-VIC-015 (the verdict).
+#
+# | row     | settles            | the reading                            | otherwise                   |
+# | GAM-2-1 | A-60, D-86 (a      | the count over the current player's    | VCMI (D-86): each army once |
+# |         | garrison hero's    | heroes plus each town's shown army: a  | (10 < 15): no win at the    |
+# |         | army twice)        | garrison hero's 10 Pikemen counted     | move nor at the turn's end; |
+# |         |                    | twice (20 >= 15): won at the move's    | the game goes on            |
+# |         |                    | check if the hero list holds the       |                             |
+# |         |                    | garrison hero, else at the turn's end  |                             |
+#
+# The survey's row moves "N - k" into a garrison "holding k more"; a garrison holding Pikemen
+# would make the count N at the visit already (both readings: won at the visit), so the garrison
+# here is empty and the goal N = 15 lies between the hero's 10 and their double: only a second
+# count of the same army reaches it. **The control** (day 2): five Pikemen hired into the garrison
+# hero's army (15): the turn's end's test then meets the goal with the army counted once, so a
+# day 1 without a win is the count's, not a test that never runs.
+#
+# **The map** (36 x 36, grass). Red's Castle RT (entrance (12, 14); its garrison explicitly empty;
+# the Village Hall and the Guardhouse built). Red's GAM-2-1 (ten Pikemen, nothing else) at (12, 17), three
+# steps south of RT's gate. Blue's Rampart BT (entrance (28, 30)) and Blue's hero GAM-2-1b (Wood
+# Elves, no Pikeman anywhere of Blue's) at (30, 33): Blue has a hero so that the starting bonus
+# Gold is offered as to Red (batch GAM-1a's trap). The special victory: 15 Pikemen (the standard
+# victory not allowed, not for the computers).
+
+[map]
+name = "E10 batch GAM-2a"
+description = "Engine-generated experiment map (E10, batch GAM-2, part a): the creatures goal and a garrison hero. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2a.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above, and the scenario information's victory with the conditions above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2a.toml`, E10 T11): a player's record (game +0x20AD0 + 0x168 x colour: the heroes +0x1, the towns +0x3E, the human flag +0xE2) and its hero list, a town's garrison and garrison hero (+0xC), a hero's army, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "creatures"
+creature = "Pikeman"
+amount = 15
+
+[[map.town]]  # RT: Red's, its garrison empty
+entrance = [12, 14]
+faction = "castle"
+owner = "red"
+garrison = []
+buildings = ["dwelling 1"]
+
+[[map.town]]  # BT: Blue's, far off
+entrance = [28, 30]
+faction = "rampart"
+owner = "blue"
+
+# --- GAM-2-1: a garrison hero's army counted twice ---------------------------------------------------
+
+[[encounter]]
+id = "GAM-2-1"
+title = "The creatures goal and a garrison hero's army: counted once or twice (A-60, D-86)"
+questions = ["GAM-2-1", "A-60", "D-86", "GAM-VIC-005"]
+procedure = [
+    "Red's turn, day 1: note Red's record and hero list, RT's garrison and garrison hero, GAM-2-1's army, and whether the scenario ended.",
+    "GAM-2-1 at (12, 17) walks onto RT's entrance (12, 14) (the town screen: a town's visit). Note whether the scenario ended at the visit (a won box, the won screen).",
+    "In the town screen move GAM-2-1 into the garrison row (its portrait below, then the garrison's above). Note RT's garrison hero and garrison, Red's record and hero list, every box, and whether the scenario ended. Close the town screen; note again.",
+    "If the scenario has not ended: End Turn. Note every box of the turn's end and whether the scenario ended (a won box, the won screen) before Blue's turn.",
+    "Blue's turn, day 1: End Turn; note every box and whether the scenario ended.",
+    "Red's turn, day 2 (the control): open RT from the town list, its Guardhouse: hire five Pikemen (they join the garrison hero's army). Note GAM-2-1's army, the boxes and whether the scenario ended; close the town screen and note it again.",
+    "End Turn: note every box of the turn's end and whether the scenario ended (its result, the screen).",
+]
+record = [
+    { field = "before: Red's record and hero list; RT's garrison and garrison hero; GAM-2-1's army; ended?" },
+    { field = "the visit (GAM-2-1 on RT's gate): the boxes; ended?" },
+    { field = "after the move into the garrison (the town screen): RT's garrison hero and garrison; Red's record and hero list; the boxes; ended?" },
+    { field = "the town screen closed: the boxes; ended? (its result, the screen)" },
+    { field = "End Turn (if played): the turn's end's boxes; ended? (its result, the screen); whose turn next" },
+    { field = "Blue's End Turn (day 1): the boxes; ended?" },
+    { field = "day 2, five Pikemen hired: GAM-2-1's army; RT's garrison hero; the boxes; ended? (the town screen closed)" },
+    { field = "Red's End Turn (day 2): the boxes; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: `scenario_condition_test` 0x5F1B10, called at the turn's end, after a
+  battle, an event, a visit and a town's visit; the count over the current player's heroes plus
+  each of its towns' shown army, the upgrade not counted): at the visit GAM-2-1 is RT's visitor,
+  RT shows its own (empty) garrison: 10 < 15, **no win at the visit**. Once GAM-2-1 is the
+  garrison hero, RT's shown army is GAM-2-1's: if Red's hero list still holds GAM-2-1 (the
+  survey's A-60 assumes it: the heroes +0x1 count 1), the count is 10 + 10 = 20 >= 15: **won**,
+  at the first test after the move (a town's visit's end when the screen closes, if that is a
+  moment; else **at the turn's end**): the goal's box (its GENRLTXT, E27's table) then the won
+  screen (result 1). If the hero list drops a garrison hero, the count is 10: no win.
+- **VCMI 1.7.5** (D-86): each army once: 10 < 15, no win at the move nor at the turn's end; play
+  goes on to Blue's turn.
+- **The control** (both, if day 1 did not end the game): fifteen Pikemen in the garrison hero's
+  army, no win at the hire (no test there), **won at Red's day-2 End Turn** (counted once: 15;
+  twice: 30).
+- **The engine** (GAM-VIC-005, A-60 fixed as recommended): each army once, VCMI's outcome.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-1b"
+owner = "blue"
+at = [30, 33]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 5]]
