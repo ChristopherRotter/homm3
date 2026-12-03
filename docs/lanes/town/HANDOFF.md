@@ -14,7 +14,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **T68b** the Pond (TWN-PND-001, decision 261), **T68c** the Lighthouse (TWN-LHT-001,
   `TWN-QUIRK-24`, decision 262). **Next T69** (the Lookout's reveal, the Cover, the Necromancy's
   towns part; cut at its start), then T70 to T72 (design §138, `QUEUE.md`). In the inbox: E18's counts rows (CT-66 to CT-85, with the current
-  work), the hygiene seeds (`hygienic_town`), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
+  work), AI-Q47's faithful quirk, E10's sources, MCL-Q67,
   E14 T1c2's. Waiting elsewhere: `TWN-STUB-8` (the battle lane's inbox), `-13`, `-2`, `-16`,
   `-17`, `-18`.
 - **Open pull requests:** T68c's **#1345** (`town/e09-t68c`, `cross-lane`): watch it until it merges.
@@ -32,7 +32,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Shared: core ruleset hash v53 (`faithful` 0x4d623c166cba313d since T65), pack format v53, the
   quirk registry's 74 positions (`TWN-QUIRK-24` at 73). Increment 7 plans encoding v27 (T70;
   design §135).
-- **Ids** (next): questions `TWN-Q42`; decisions 263; quirks `TWN-QUIRK-28` (`-26` reserved for
+- **Ids** (next): questions `TWN-Q42`; decisions 264; quirks `TWN-QUIRK-28` (`-26` reserved for
   T70; `-24`, `-25`, `-27` entered); stubs
   `TWN-STUB-25` (`-23` reserved for T70; `-24` registered by T68a); experiment batch `TWN-8`; disputes `TD-37`; quirk
   candidates `T-34`. ADR-0028 is the lane's; no drafts open; every TWN-GLD rule `verified` but
@@ -53,8 +53,8 @@ passed; CI's run on `master`). 14 files staged from the PC at the start. Decisio
 Built: `h3_towns::has_lighthouse`, the towns' sea points in the `Merchants` block (a field of its
 own cost the forks, a trap), counted by `town::lighthouse` at the new game, a build and a capture,
 read by `lighthouse_points`; adventure state v32, the goldens re-recorded (hash lines only).
-TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI's first run failed on an rmg property case
-`master` fails too (the rmg lane's inbox); `master` merged, run again. No sub-agents.
+TWN-LHT-001 `verified`, `TWN-QUIRK-24` entered. CI: an rmg property case `master` fails too (the
+rmg lane's inbox), then the hygiene guild flake, fixed (decision 263: `guildless`). No sub-agents.
 
 ### 2026-12-02 — T68b: the Mystic Pond
 

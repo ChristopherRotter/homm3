@@ -8083,3 +8083,10 @@ from the PC at the start (the executable, the four LODs, the text tables, the ma
   line: the rmg lane's inbox). `master` merged again (E24 M5 T9b, E10 T10b1b's moments: its goal
   test beside the towns' count in `build_told`, E27 M5 T3b); E10 T10b1b's three new goldens
   re-recorded for v32 (version and final hash only), the others unchanged.
+- **The hygiene flake** (decision 263): CI's second run failed on `h3-map`'s
+  `a_viewer_learns_nothing_it_cannot_see` (`cc 26ad2e4e…`), the town lane's known inbox item: a seen
+  town's Mage Guild spells, drawn at the build from the towns' stream, differ between the two games
+  (the other seed, an unseen town's change). The test's map now has no guild (`view.rs`'
+  `guildless`: the five levels forbidden in every town, a standard set as its custom equal, no
+  event's guild); the four seeds of the inbox's notes and CI's added to
+  `proptest-regressions/tests/view.txt`; the inbox's two notes archived.

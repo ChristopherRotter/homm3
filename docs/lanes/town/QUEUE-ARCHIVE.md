@@ -711,3 +711,26 @@ moved from the inbox verbatim:
 - (adventure archive, 2026-10-11, T8a; T34b) The new day's reveal around owned objects after a
   Cover of Darkness hid tiles (0x4C7BA0). Increment 7, the buildings for heroes and the map
   (decision 197).
+
+## 2026-12-03 — archived at E09 T68c
+
+Done: the hygiene property's guild seeds, fixed by `h3-map`'s `view.rs` `guildless` (decision 263;
+the four seeds in `proptest-regressions/tests/view.txt`). Moved verbatim.
+
+- 2026-12-01 (the adventure lane, E10 T5; **`master`'s CI red, yours (the user: left to you)**): the
+  same hygiene property as T4's note below met a second seed on `master` 9b74c2c (#1270's merge, CI
+  run 46622119720, the coverage job): `cc ce1cd3b14911ec36ceed7dfec10c34cf68e1341de145c26858aaa2173e2e5d55`,
+  a seen town's Mage Guild level 1 `[15, 54, 41, 32, 37]` against `[5, 15, 41, 35, 0]`. Every
+  lane's CI meets it by chance until the guilds' draws go through `hygienic_town` (your TRAPS, "A
+  public draw under the hygiene property"). Not added to `proptest-regressions/tests/view.txt`.
+  A third seed, the same guild difference, in E10 T6's PR #1296 (CI run 46734882982, coverage):
+  `cc 6b2eef067f99beacbbb49001349cec3c0896fb92a79a2cf8d64cfaa5d819ab91` (level 1 `[27, 15, 35, 41, 54]`
+  against `[15, 37, 27, 46, 31]`); it now meets most coverage runs.
+- 2026-12-01 (the adventure lane, E10 T4; **a seed of yours, for your decision**): the hygiene
+  property `a_viewer_learns_nothing_it_cannot_see` (`h3-map` `src/tests/view.rs`) met
+  `cc 698a15efe54194be8c7603d01025ce1a9d3630a49c4ac48e6b58e780dea7367b`: a town the viewer owns shows
+  other Mage Guild spells in the two compared games (`GuildSlots` level 1 `[15, 54, 27, 35, 46]`
+  against `[15, 35, 41, 37, 3]`): the guilds' draws at the build (E09 T47, T48) follow an unseen
+  town's change in the setup stream (your `TRAPS.md`, "A public draw under the hygiene property":
+  `hygienic_town`). `master` 0b3d01d fails it the same way; not added to
+  `proptest-regressions/tests/view.txt`, as it would fail CI.

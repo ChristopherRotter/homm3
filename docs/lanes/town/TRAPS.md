@@ -213,7 +213,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   dwelling's type, since E09 T18b2a an owned town's buildings: a standard set with a Fort draws
   its level-2 dwelling) must have one outcome in its plans; and the towns' draws come first in the
   setup stream (design §14), so an unseen town's change (owner, garrison, removal) moves every
-  later draw. A new plan field that draws at the build goes through `hygienic_town`. The told
+  later draw. A new plan field that draws at the build goes through `hygienic_town`. The guilds'
+  draws (the towns' stream, at the build) show wherever a guild stands: since E09 T68c the hygiene
+  test's map has none (`guildless`: the five levels forbidden, a standard set as its custom
+  equal, no event's guild); a new seeded draw a viewer sees after a build goes the same way. The told
   views (`views_move_as_the_events_say`) vary nothing and play the plans' towns as drawn.
 - **What the build picks from an object's surroundings shows later** (E09 T9b2b, a gap of
   `master`'s): `vary` keeps the inputs of such a pick, a Shipyard's boat tile (ADV-SHY-001: its
