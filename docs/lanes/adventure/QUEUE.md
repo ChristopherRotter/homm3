@@ -4,22 +4,13 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 49 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole), the next 50; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T10c — the score, the experiment's spec, the replays** (round 5; §32, §35)
-
-- `GameState::score` (GAM-SCO-001, -002; A-63 accepted, `ADV-QUIRK-67`), `grail_finder`
-  (`ADV-STUB-23`), `GameObservation::score` and its wire (`cross-lane`); `h3-experiment`'s map spec
-  with the conditions (`cross-lane`, decision 42; the writer writes them since T10b1a, decision
-  47); the shipped maps' end replays re-recorded where a condition changes their end, every golden replay rehashed
-  (skill `homm3-rerecord-replays`).
-- **Depends on:** T10b2 merged (its pull request open). **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 50 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole, T10b2 whole, T10c whole), the next 51; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T11 — batch GAM-2** (round 6; §37; needs the PC and the capture harness)
 
 - Rows GAM-2-1 to -9 and -11 (survey §8, design note §37), two runs each; GAM-2-10 the original's
   half alone; scored, a row against its reading opening a fix task before the audit.
-- **Depends on:** T10c merged. **Status:** queued.
+- **Depends on:** T10c merged (#its pull request). **Status:** next; needs the PC.
 
 **E10 T12 — the audit of increment 2** (round 7; §38)
 

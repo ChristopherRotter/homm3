@@ -875,6 +875,19 @@ one team, plays on past its first End Turn; no other game ends there (h3-map's c
   `DAYS_WITHOUT_TOWN`: no rule of play reads them (*agent's call*, not ruleset data).
 - `GameObservation::score` is the viewer's own; the env may read `GameState::score`.
 
+*As built (T10c, decision 50):* `GameState::score` and the formula in `state/score.rs`
+(`base`, `total`, `DIFFICULTY_SCORE_FACTORS` as numerators over powers of two, checked against the
+executable's `f32` bits; a property against the `f32` product computed exactly). *Agent's calls:*
+a defeated player of the winning team has no score (the original shows its win screen to a human
+still playing); a difficulty past the five scores with Normal's factor. The finder is a byte of
+the state (`NO_GRAIL_FINDER`, the original's −1): an `Option<PlayerId>` grew `GameState` from 600
+to 608 bytes (the fork gate, `TRAPS.md`), the byte stays in its padding. It is hashed only when
+set (the fixtures' switch's byte's bit 1, the id after it): v45's encoding extended, no golden
+replay moved. The wire (protocol v99): `wire::game::Score`, `GameObservation::score`, and
+`GameEvent::GameOver`'s `score`, which the engine's public `GameOver` does not carry: the session
+adds the viewer's own to its projection (`map::game::scored`), and the fold sets it with the
+result.
+
 ### 33. The events, the views and the wire
 
 - No new event: `GameOver { result }` carries the new reasons; nothing tells a latch.
@@ -925,6 +938,15 @@ Hall built, then End Turn), `-grail-s1` and `loss-time-s1`; the server lane's go
 neutral Sawmill beside Red's own), `goal-pickup-s1` (500 gold, the visit's end); `goal-upgrade-s1`
 re-recorded to end at its build (the same final hash); counts 149. The other replays moved no line
 (a standard game holds no rest).
+
+*As built (T10c, decision 50):* `h3-experiment`'s `[map.victory]` (`VictorySpec`: `goal` by
+`GOALS`, each goal's fields and no other, the flags `standard` and `computers`) and `[map.loss]`
+(`LossSpec`: `kind`, `at` or `days`), turned into `writer::Conditions` by
+`h3_experiment::conditions` (checked at the build, which also writes the template's
+"Conditions" line) and written by the CLI through `write_with_conditions`; the standard ones
+write the bytes as before. The shipped maps' three end replays (`original/`) stay as recorded:
+no condition changes their end (GAM-1-1's timeline, checked with the original data) and no hash
+moved, so none was re-recorded.
 
 ### 36. Versions, rule ids, quirks, stubs
 

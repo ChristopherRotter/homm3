@@ -394,6 +394,19 @@ only Red's); the battle log's entries read as empty strings this way. Batches 4a
   its type's skills or artifacts taken as 10; its towns 5, a Tower 20; its other owned objects 3).
   A worn Spell Scroll holds no spell in the format: a hero wears a scroll it picks up from a
   `[[map.scroll]]`.
+  **The scenario's conditions** (E10 T10c, batch GAM-2; survey `docs/rules/surveys/E10-conditions.md`
+  §1.1, §8): `[map.victory]` a special victory, `goal` with its fields, any other refused:
+  `artifact` (`artifact`), `creatures` (`creature`, `amount`), `resources` (`resource`,
+  `amount`), `upgrade` (`at`; `hall` "town hall", "city hall" or "capitol", `castle` "fort",
+  "citadel" or "castle", each the first by default), `grail` (`at`, or none: any town), `hero`,
+  `town`, `monster` (`at`), `dwellings`, `mines`, `transport` (`artifact`, `at`); `level` the
+  tile's, `standard` (the standard victory counts too) and `computers` (the goal counts for the
+  computers too), both false by default. `[map.loss]` a special loss: `kind` "town" or "hero"
+  (`at`) or "time" (`days`, lost on the first day past them). A town's tile is its entrance, a
+  hero's and a monster's their own tile; the game resolves them (GAM-VIC-001: a tile naming
+  nothing is refused when the map loads in the engine, dropped by the original's start for a hero
+  or a monster). None: the standard ones. The template's first lines name them, to be checked in
+  the scenario information.
 - `[[encounter]]`: `id` (also the hero's name in the game), `title`, `questions`, `level` (E08
   T22a1: 1 puts the encounter's heroes and opponent on the underground; the template says so),
   `procedure`

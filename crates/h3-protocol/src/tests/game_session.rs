@@ -21,7 +21,7 @@ use super::game_fold::{golden, one};
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
-use crate::map::game::{command, events, manifest, observe};
+use crate::map::game::{command, events, manifest, observe, scored};
 use crate::session::game::{
     GameEntry, GameJournal, GameOptions, GameOutbound, GameRestoreError, GameSession,
 };
@@ -427,7 +427,14 @@ fn the_golden_replays_run_through_the_session() {
                     &messages,
                     &mut next[player.index()],
                     echo,
-                    (events(&kept.events, Viewer::Player(player)), &kept.ended),
+                    // E10 T10c (v99): the viewer's score with the game's end.
+                    (
+                        scored(
+                            events(&kept.events, Viewer::Player(player)),
+                            shadow.score(player),
+                        ),
+                        &kept.ended,
+                    ),
                     &shadow,
                     rules,
                     player,

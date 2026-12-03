@@ -539,6 +539,10 @@ pub struct GameObservation {
     /// public, as the original's scenario information shows them to every player. No event
     /// changes them: the fold keeps the snapshot's.
     pub conditions: Conditions,
+    /// The viewer's score once the game is over, when it is a human player of the winning team
+    /// (GAM-SCO-001, -002; v99, E10 T10c): its own, never another player's; told with the end
+    /// (`GameEvent::GameOver`'s `score`).
+    pub score: Option<Score>,
 }
 
 /// A month's kind (GAM-CAL-003): drawn on each month's first day after the first.
@@ -621,6 +625,18 @@ pub struct GameResult {
     pub winner: Option<u8>,
     /// Why the game ended.
     pub why: EndReason,
+}
+
+/// A won game's score for one human player of the winning team (`h3_game::Score`, GAM-SCO-001,
+/// -002; v99, E10 T10c).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Score {
+    /// The base: 200 − (day + 10) / (the player's towns + 5), + 25 for the Grail's finder, + 25
+    /// for a conquest; negative after a long enough game.
+    pub base: i32,
+    /// The final score: the base times the difficulty's factor, truncated toward zero.
+    pub total: i32,
 }
 
 /// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's

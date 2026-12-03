@@ -42,6 +42,7 @@ mod records;
 mod rests;
 mod revisits;
 mod rewards;
+mod score;
 mod shipyards;
 mod state;
 mod system;

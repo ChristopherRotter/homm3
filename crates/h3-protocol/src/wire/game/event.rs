@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, Formation,
-    GameResult, HireSeen, HireTarget, MarketSeen, Month, UniversitySeen, Week,
+    GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill,
@@ -362,6 +362,9 @@ pub enum GameEvent {
     },
     GameOver {
         result: GameResult,
+        /// The viewer's score (GAM-SCO-001, -002; v99, E10 T10c): its own, which the session
+        /// adds to its projection (`map::game::scored`); none for a viewer without one.
+        score: Option<Score>,
     },
     // E10 T6a (v94): a human player's colour handed to the computer (GAM-END-008, public).
     PlayerHandedOver {
