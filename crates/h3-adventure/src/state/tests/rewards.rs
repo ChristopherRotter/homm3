@@ -373,7 +373,10 @@ fn a_chest_gives_its_artifact_or_the_choice_between_its_gold_and_the_experience(
         // An artifact the hero receives: given, the chest gone.
         let mut s = one(&rules, "t:chest", Holds::Nothing);
         draw(&mut s, 0, Resolved::Artifact(RING), &[]);
-        assert_eq!(visit(&rules, &mut s, &store(hero())), gives(&[add(RING)]));
+        assert_eq!(
+            visit(&rules, &mut s, &store(hero())),
+            gives(&[add(RING)]).visited_by(HERO)
+        );
         assert!(s.is_removed(0));
         // Gold: the choice, the experience the gold less 500 (no Learning); gone either way.
         let choice = |gold, experience| AdventureOutcome {
@@ -386,7 +389,7 @@ fn a_chest_gives_its_artifact_or_the_choice_between_its_gold_and_the_experience(
                     experience,
                 },
             }),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         };
         let mut s = one(&rules, "t:chest", Holds::Nothing);
         draw(&mut s, 0, Resolved::Nothing, &[(GOLD, 1500)]);
@@ -400,7 +403,7 @@ fn a_chest_gives_its_artifact_or_the_choice_between_its_gold_and_the_experience(
         if faithful {
             assert_eq!(outcome, choice(1000, 500));
         } else {
-            assert_eq!(outcome, gives(&[add(RING)]));
+            assert_eq!(outcome, gives(&[add(RING)]).visited_by(HERO));
         }
         // No room at all, or an artifact draw that found none: the 1 000 gold's choice; a hero
         // without details gets no experience.
@@ -471,7 +474,7 @@ fn a_choice_gives_what_its_pick_names() {
     // Marked: the next visit is refused.
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     // A School's: for its price, or left without a mark.
     let mut s = one(&rules, "t:school", Holds::Nothing);
@@ -506,24 +509,27 @@ fn an_artifact_or_a_scroll_is_picked_up_unless_the_hero_cannot_receive_it() {
             let mut s = one(&rules, k, Holds::Artifact(item));
             assert_eq!(
                 visit(&rules, &mut s, &store(hero())),
-                gives(&[HeroChange::AddArtifact(item)])
+                gives(&[HeroChange::AddArtifact(item)]).visited_by(HERO)
             );
             assert!(s.is_removed(0));
             // A full backpack refuses under the flag (the object stays), not without it.
             let mut s = one(&rules, k, Holds::Artifact(item));
             let outcome = visit(&rules, &mut s, &store(full(hero())));
-            assert_eq!(outcome == AdventureOutcome::default(), faithful, "{k}");
+            assert_eq!(outcome == AdventureOutcome::visited(HERO), faithful, "{k}");
             assert_eq!(s.is_removed(0), !faithful);
         }
         // A random artifact: its draw; one whose draw found none leaves the map, giving nothing.
         let mut s = one(&rules, "t:random_treasure", Holds::Nothing);
         draw(&mut s, 0, Resolved::Artifact(CHARM), &[]);
-        assert_eq!(visit(&rules, &mut s, &store(hero())), gives(&[add(CHARM)]));
+        assert_eq!(
+            visit(&rules, &mut s, &store(hero())),
+            gives(&[add(CHARM)]).visited_by(HERO)
+        );
         let mut s = one(&rules, "t:random_treasure", Holds::Nothing);
         draw(&mut s, 0, Resolved::Nothing, &[]);
         assert_eq!(
             visit(&rules, &mut s, &store(hero())),
-            AdventureOutcome::default()
+            AdventureOutcome::visited(HERO)
         );
         assert!(s.is_removed(0));
         // No room at all, in either profile; a hero without details receives nothing.
@@ -534,9 +540,9 @@ fn an_artifact_or_a_scroll_is_picked_up_unless_the_hero_cannot_receive_it() {
         };
         assert_eq!(
             visit(&rules, &mut s, &store(worn)),
-            AdventureOutcome::default()
+            AdventureOutcome::visited(HERO)
         );
-        assert_eq!(visit(&rules, &mut s, &[]), AdventureOutcome::default());
+        assert_eq!(visit(&rules, &mut s, &[]), AdventureOutcome::visited(HERO));
         assert!(!s.is_removed(0));
     }
 }
@@ -583,7 +589,7 @@ fn guards_ask_or_fight_and_a_win_gives_the_artifact() {
     let mut s2 = guarded(&rules, "t:artifact", RING.into(), true);
     assert_eq!(
         visit(&rules, &mut s2, &store(full(hero()))),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     // Lost: the guards' survivors stay; won: the hero gets it and it leaves the map.
     let left = [ArmyStack {
@@ -685,25 +691,28 @@ fn a_once_per_hero_gift_gives_once_and_marks_the_hero() {
     let mut s = one(&rules, "t:marletto", Holds::Nothing);
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        gives(&[HeroChange::GainPrimary([0, 1, 0, 0])])
+        gives(&[HeroChange::GainPrimary([0, 1, 0, 0])]).visited_by(HERO)
     );
     assert!(s.is_marked(HERO, 0) && !s.is_marked(HeroId::new(2), 0));
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     // The Learning Stone: 1 000 experience times the hero's Learning (none: 1 000); a hero
     // without details gets the mark and nothing.
     let mut s = one(&rules, "t:learning", Holds::Nothing);
-    assert_eq!(visit(&rules, &mut s, &store(hero())), experience(1000));
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        experience(1000).visited_by(HERO)
+    );
     let mut s = one(&rules, "t:learning", Holds::Nothing);
-    assert_eq!(visit(&rules, &mut s, &[]), experience(0));
+    assert_eq!(visit(&rules, &mut s, &[]), experience(0).visited_by(HERO));
     assert!(s.is_marked(HERO, 0));
     // The Library: refused below level 10 (no mark), given at 10.
     let mut s = one(&rules, "t:library", Holds::Nothing);
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert!(!s.is_marked(HERO, 0));
     let tenth = HeroDetails {
@@ -712,14 +721,17 @@ fn a_once_per_hero_gift_gives_once_and_marks_the_hero() {
     };
     assert_eq!(
         visit(&rules, &mut s, &store(tenth)),
-        gives(&[HeroChange::GainPrimary([2, 2, 2, 2])])
+        gives(&[HeroChange::GainPrimary([2, 2, 2, 2])]).visited_by(HERO)
     );
     // A free Tree: its level at once, without Learning (level 1 to 2: 1 000); nothing known to
     // tell of a free gift's one price, but a drawn price is known.
     let tree = type_of(&rules, "t:tree");
     let mut s = one(&rules, "t:tree", Holds::Nothing);
     draw(&mut s, 0, Resolved::Price(0), &[]);
-    assert_eq!(visit(&rules, &mut s, &store(hero())), experience(1000));
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        experience(1000).visited_by(HERO)
+    );
     assert!(s.knows(RED, 0) && !s.knows(BLUE, 0));
     assert_eq!(
         s.observe(&rules.0, &rules.1, RED).known,
@@ -810,13 +822,13 @@ fn a_shrine_teaches_its_spell_to_a_hero_who_can_learn_it() {
     // No spell book: refused, the spell known all the same; every visit.
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert!(s.knows(RED, 0));
     let book = with_book(hero());
     assert_eq!(
         visit(&rules, &mut s, &store(book.clone())),
-        gives(&[HeroChange::LearnSpell(GUST)])
+        gives(&[HeroChange::LearnSpell(GUST)]).visited_by(HERO)
     );
     let known = HeroDetails {
         spells: vec![GUST],
@@ -824,7 +836,7 @@ fn a_shrine_teaches_its_spell_to_a_hero_who_can_learn_it() {
     };
     assert_eq!(
         visit(&rules, &mut s, &store(known)),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert_eq!(
         s.observe(&rules.0, &rules.1, RED).known,
@@ -838,12 +850,12 @@ fn a_shrine_teaches_its_spell_to_a_hero_who_can_learn_it() {
     draw(&mut s, 0, Resolved::Spell(DOOM), &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(book.clone())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     draw(&mut s, 0, Resolved::Nothing, &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(book)),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert_eq!(
         s.observe(&rules.0, &rules.1, RED).known[0].known,
@@ -863,6 +875,7 @@ fn a_witch_hut_teaches_its_skill_at_basic() {
             skill: LOGISTICS,
             level: 1,
         }])
+        .visited_by(HERO)
     );
     // Known: refused, every visit; the skill known to the visitor's owner.
     let known = HeroDetails {
@@ -871,7 +884,7 @@ fn a_witch_hut_teaches_its_skill_at_basic() {
     };
     assert_eq!(
         visit(&rules, &mut s, &store(known)),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert_eq!(
         s.observe(&rules.0, &rules.1, RED).known[0].known,
@@ -880,7 +893,7 @@ fn a_witch_hut_teaches_its_skill_at_basic() {
     draw(&mut s, 0, Resolved::Nothing, &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert_eq!(
         s.observe(&rules.0, &rules.1, RED).known[0].known,
@@ -906,10 +919,14 @@ fn a_scholar_gives_its_gift_or_its_fallback_and_leaves() {
             skill: PATHFINDING,
             level: 1,
         }])
+        .visited_by(HERO)
     );
     assert!(s.is_removed(0));
     // A hero without details gets nothing; the Scholar leaves all the same.
-    assert_eq!(visit(&rules, &mut other, &[]), AdventureOutcome::default());
+    assert_eq!(
+        visit(&rules, &mut other, &[]),
+        AdventureOutcome::visited(HERO)
+    );
     assert!(other.is_removed(0));
 }
 
@@ -954,11 +971,14 @@ fn a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive(
     // The Corpse: its artifact, then emptied; known to its owner as emptied.
     let mut s = one(&rules, "t:corpse", Holds::Nothing);
     draw(&mut s, 0, Resolved::Artifact(RING), &[]);
-    assert_eq!(visit(&rules, &mut s, &store(hero())), gives(&[add(RING)]));
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        gives(&[add(RING)]).visited_by(HERO)
+    );
     assert!(s.is_emptied(0));
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     let known = KnownObject {
         object_type: corpse,
@@ -972,28 +992,31 @@ fn a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive(
     draw(&mut s, 0, Resolved::Artifact(RING), &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(full(hero()))),
-        gains(&[(GOLD, 1000)])
+        gains(&[(GOLD, 1000)]).visited_by(HERO)
     );
     let mut s = one(&rules, "t:wagon", Holds::Nothing);
     draw(&mut s, 0, Resolved::Artifact(RING), &[(WOOD, 4)]);
     assert_eq!(
         visit(&rules, &mut s, &store(full(hero()))),
-        gains(&[(WOOD, 4)])
+        gains(&[(WOOD, 4)]).visited_by(HERO)
     );
     let mut s = one(&rules, "t:corpse", Holds::Nothing);
     draw(&mut s, 0, Resolved::Nothing, &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert!(s.is_emptied(0));
     // The Lean To: its resources to the owner, once.
     let mut s = one(&rules, "t:lean_to", Holds::Nothing);
     draw(&mut s, 0, Resolved::Nothing, &[(WOOD, 3)]);
-    assert_eq!(visit(&rules, &mut s, &store(hero())), gains(&[(WOOD, 3)]));
     assert_eq!(
         visit(&rules, &mut s, &store(hero())),
-        AdventureOutcome::default()
+        gains(&[(WOOD, 3)]).visited_by(HERO)
+    );
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        AdventureOutcome::visited(HERO)
     );
 }
 
@@ -1009,7 +1032,7 @@ fn a_fixed_entry_gives_its_resources_beside_its_artifact_and_a_lost_one_empties_
         visit(&rules, &mut s, &store(hero())),
         AdventureOutcome {
             gains: vec![(GOLD, 1000)],
-            ..gives(&[add(RING)])
+            ..gives(&[add(RING)]).visited_by(HERO)
         }
     );
     assert!(s.is_emptied(0));
@@ -1017,18 +1040,21 @@ fn a_fixed_entry_gives_its_resources_beside_its_artifact_and_a_lost_one_empties_
     draw(&mut s, 0, Resolved::Artifact(RING), &[(GOLD, 1000)]);
     assert_eq!(
         visit(&rules, &mut s, &store(full(hero()))),
-        gains(&[(GOLD, 1500)])
+        gains(&[(GOLD, 1500)]).visited_by(HERO)
     );
     let mut s = one(&rules, "t:castaway", Holds::Nothing);
     draw(&mut s, 0, Resolved::Artifact(RING), &[]);
     assert_eq!(
         visit(&rules, &mut s, &store(full(hero()))),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HERO)
     );
     assert!(s.is_emptied(0));
     let mut s = one(&rules, "t:castaway", Holds::Nothing);
     draw(&mut s, 0, Resolved::Artifact(RING), &[]);
-    assert_eq!(visit(&rules, &mut s, &store(hero())), gives(&[add(RING)]));
+    assert_eq!(
+        visit(&rules, &mut s, &store(hero())),
+        gives(&[add(RING)]).visited_by(HERO)
+    );
 }
 
 // covers: ADV-PIK-011, HER-ADV-008

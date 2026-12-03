@@ -283,7 +283,7 @@ fn an_attack_bank_marks_its_team_at_once_and_asks_unless_looted() {
         outcome,
         AdventureOutcome {
             offer: Some(fight.clone()),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
     let red = Viewers::NONE.with(RED);
@@ -311,7 +311,7 @@ fn an_attack_bank_marks_its_team_at_once_and_asks_unless_looted() {
     // Looted: told so, and no question.
     s.visits_mut().empty(0);
     let (outcome, events) = run(&rules, &mut s, &heroes, &revisit);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(events, [looted(&rules, "t:utopia")]);
     // Its view says it was visited, never that it is looted.
     assert_eq!(known(&rules, &s, RED), [visited]);
@@ -512,7 +512,7 @@ fn a_won_bank_gives_its_reward_after_the_levels_and_stays_looted() {
     assert_eq!((again, events.len()), (AdventureOutcome::default(), 0));
     // Its mark set anew with no hint (looted), then told so.
     let (outcome, events) = step(&rules, &mut s, &heroes);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     let mut expected = marked(&rules, ("t:utopia", AT), None, Viewers::NONE.with(RED));
     expected.push(looted(&rules, "t:utopia"));
     assert_eq!(events, expected);

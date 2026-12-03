@@ -592,7 +592,7 @@ fn a_town_of_the_heros_team_is_entered_and_ends_the_walk() {
             outcome,
             AdventureOutcome {
                 town_entered: Some(TownId::new(0)),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             }
         );
         assert_eq!(events.len(), 1);
@@ -637,7 +637,7 @@ fn an_undefended_town_of_another_player_or_none_is_entered_for_its_capture() {
             AdventureOutcome {
                 capture: Some(TownId::new(0)),
                 town_entered: Some(TownId::new(0)),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             }
         );
         assert_eq!(events.len(), 1);
@@ -689,7 +689,7 @@ fn a_town_its_garrison_defends_is_besieged_from_the_tile_before() {
                 outcome,
                 AdventureOutcome {
                     battle: Some(battle.clone()),
-                    ..AdventureOutcome::default()
+                    ..AdventureOutcome::visited(HERO)
                 }
             );
             let defender = match owner {
@@ -769,7 +769,7 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
                     outcome,
                     AdventureOutcome {
                         battle: Some(battle.clone()),
-                        ..AdventureOutcome::default()
+                        ..AdventureOutcome::visited(HERO)
                     }
                 );
                 assert_eq!(battle.defender, Defender::Hero(visitor.clone()));
@@ -826,7 +826,7 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
                     visitor: HERO,
                     visited: HeroId::new(2),
                 }),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HERO)
             }
         );
         assert_eq!(state.hero(HERO).unwrap().pos, Pos::new(4, 5, 0));
