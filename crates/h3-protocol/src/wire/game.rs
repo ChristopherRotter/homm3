@@ -1791,7 +1791,7 @@ pub struct Town {
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
 /// mage guild's shown spells, the Aurora's mark and the Mana Vortex's week flag, the guild
-/// window's.
+/// window's; since v97 (E09 T68b) its Mystic Pond's week, the Pond's description's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownBuildings {
@@ -1813,6 +1813,9 @@ pub struct TownBuildings {
     /// Its Mana Vortex's week flag (TWN-GLD-009), kept in every town; it matters only where a
     /// Mana Vortex stands.
     pub vortex: bool,
+    /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
+    /// the week's first day; none before its first week's draw and in a town without a Pond.
+    pub pond: Option<Amount>,
 }
 
 /// What a Portal of Summoning holds (TWN-GRO-007): a creature of one of its owner's dwellings.

@@ -125,7 +125,18 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions)
+#### AI-Q49 — The University's ninth skill paid for (E31 T3e, survey §5.5 #84; blocks nothing)
+
+`ai_university` 0x524ED0 tests the hero's skill count once, before its loop: a hero that learns
+its eighth skill at the Conflux's University (or the map's, increment 4) and still holds 2 000
+gold picks again, `ai_takes_new_secondary_skill` accepting the offered skill that ranks first
+among the unknown ones, and pays 2 000 gold for a ninth skill `hero_learn_secondary_skill`
+0x4E22D0 refuses silently, again until the gold falls below 2 000. The human's University
+(GAM-DEC-006, TWN-UNI-001) sells no skill without an open slot, so the port leaves the University
+there (CPU-TWN-021). Options: (a) **not reproduced** (recommended): the loss only hurts the
+computer and needs its own rule; recorded as a known difference; (b) a rule of the town lane's: a
+computer's purchase that pays for a refused skill, a flag on in `faithful`. For increment 3's
+checkpoint (T3g).
 
 ### Client lane (`CLT-Q<n>`)
 

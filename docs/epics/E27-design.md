@@ -1181,6 +1181,24 @@ Load, Main Menu, Quit; 68 for Restart) and the save's message (351); Return and 
   two loops at the close's millisecond), so the open's unread call (§4.1) likely stops them: play's
   sound, the map-client lane's inbox.
 
+### 4.10 What the recordings add (E27 M5 T3a, `opt-questions`, `opt-load`, `opt-quit`)
+
+- **The questions** (GENRLTXT 579, style 2, framed in the viewing player's colours) over the
+  dialog, the default cursor's arrow at the mouse; Cancel and Escape leave the dialog as it was,
+  by button or key (L, M, Q). Restart's (GENRLTXT 68) shows with the dialog gone: the map drawn
+  whole under it but the status bar's hint ("Adventure Options") kept, the box at (240, 204) to
+  (559, 395) with its shadow 8 pixels right and down; its Cancel and Escape are back to the map.
+- **Play's end** (Load's, Main Menu's and Quit's OK): the screen faded out before the next screen
+  (§5.3's 0x602C50 (1, 4, 0)): `opt-quit`'s `ending`, 100 ms after Enter, is the map with every
+  channel shifted down one bit (the fade's second step; nothing else of the screen changes but
+  the objects' animation). The main menu shows 110 ms later than a menu reached at once
+  (`opt-questions`' `main-menu`), Load Game's menu as soon as a menu at once (`opt-load`'s `menu`,
+  its `until` met at its first check); on Load Game's menu the arrow is another cursor's DEF than
+  the shell's (same shape and place, other colours: the adventure arrow kept after play, *to be
+  checked*). The fade and these shots: T3b (decision 97).
+- **The harness:** in two of `opt-questions`' three recordings its second run was 10 ms late from
+  its first in-play step on (the same pixels); the kept one's runs agreed.
+
 ## 5. The end of a scenario (M1 T1b3b, 2026-11-12)
 
 Read whole: `scenario_condition_met` 0x4F2CE0, `scenario_victory_test` 0x4F15E0,

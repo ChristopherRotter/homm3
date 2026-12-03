@@ -139,8 +139,8 @@ pub use h3_towns::{
 };
 /// What a Portal of Summoning holds and the number of a town's available creatures' indexes (E09
 /// T26b; `h3_towns`' types): a [`TownBuildingsView`]'s `portal` and `available`; since E09 T47b
-/// its `guild`'s slots.
-pub use h3_towns::{CREATURE_INDEXES, GuildSlots, Summoned};
+/// its `guild`'s slots; since E09 T68b its `pond`'s week.
+pub use h3_towns::{CREATURE_INDEXES, GuildSlots, PondDraw, Summoned};
 pub use legal::{
     default_answer, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves,
     legal_town_management, split_range,
@@ -232,5 +232,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// the game's result after the players (GAM-END-001 to -007). v44 (E10 T10a2, design note §24,
 /// §25): the scenario's conditions as the build settled them and their two latches after the
 /// fixtures' switch (GAM-VIC-001, -002); the build's draws leave out the victory's artifact of
-/// goals 0 and 10 (GAM-VIC-016).
-pub const GAME_STATE_HASH_VERSION: u32 = 44;
+/// goals 0 and 10 (GAM-VIC-016). v45 (E09 T68b, the town lane's, `cross-lane`; merged after v44,
+/// which it had taken): the store of towns' encoding v5, each town's Mystic Pond's week
+/// (`h3_towns::Town::pond`, TWN-PND-001; E09 design §126); the towns' stream's week draws the Ponds'
+/// after the Vortex flags.
+pub const GAME_STATE_HASH_VERSION: u32 = 45;

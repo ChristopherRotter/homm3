@@ -195,8 +195,8 @@ epic   = "E16"
 #
 # [[stub]]
 # id     = "CLT-STUB-18"
-# where  = "clients/crates/h3-client/src/in_play.rs::SystemOptions::input"
-# reason = "The system options' Load, Main Menu, Quit and Restart (E27 design section 4.2, 4.3: GENRLTXT 579, Restart's 68 inside the dialog, CLT-Q98; play's ends) show the client's notice over the dialog, its OK back to it, and end nothing (E27 M5 T2b1). Lifted at E27 M5 T3; play's ends (End::Load, MainMenu, Restart, Quit) are built"
+# where  = "clients/crates/h3-client/src/shell.rs::in_window"
+# reason = "Restart's OK (the system options' question, E27 M5 T3a) begins the scenario again as the shell's provisional restart does (E27 M5 T1a: the setup play hands back, a new seed), not as the original's restart (E27 design section 4.6: its loading screen and fade). Narrowed at E27 M5 T3a (the questions and the other ends built; until then the notice over the dialog); lifted at E27 M5 T3b"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---
@@ -376,7 +376,7 @@ epic   = "E09"
 [[stub]]
 id     = "TWN-STUB-24"
 where  = "crates/h3-game/src/town/income.rs::add_income"
-reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and, from T68b, the Mystic Pond's resource (TWN-PND-001) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
+reason = "The Treasury's gold (TWN-TRS-001; E09 T68a) and the Mystic Pond's resource (TWN-PND-001; E09 T68b) against the handicap and the computer's difficulty bonus (TD-33, E09 decision 244, survey E09-hero-buildings.md sections 4.1, 4.2 and 12): the original adds the Treasury's gold outside both (player_daily_income 0x4B8AF0 bypasses player_gold_income 0x4C7930's factors) and the Pond's resource inside (the bonus's loops over resources 0 to 5). The engine models neither the handicap nor the bonus yet (E10, E13): when they scale the day's income, the Treasury's part stays outside and the Pond's inside. Lifted with them"
 epic   = "E09"
 
 # --- ai (AI-STUB-<n>) ---
@@ -386,12 +386,6 @@ id     = "AI-STUB-1"
 where  = "crates/h3-battle/src/world.rs::determinized"
 reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other side's hidden spell obstacles again by their rule, but keeps their number and value: the cast is public, while the number of pits or mines and a mine's value follow the caster's mastery, which is private. A world should take them from the guessed hero's mastery (the cast's rule) instead; the twin tests vary only the hexes. Also kept: a random caster's last drawn spell for stacks other than the active one (Casts::last), which only the computer's cast choice reads, never a rule or a search. Moved to E25 at E06's last checkpoint (the user, 2026-10-27): it matters only to a search trained on its own choices. Two more gaps found by E06 T9b's review (the user, 2026-10-27: E25's, with this one), each against ADR-0025 point 12a.2 (its third, the magic limits recomputed with the guess, closed 2026-10-28: a world keeps what the battle forbids every caster, BAT-MAG-061, BAT-MAG-062): a world keeps the true other hero's morale and luck modifiers (`BattleState::modifiers`, BAT-HER-003: built from its private effects at the start), so two battles that differ only in its artifacts give different worlds; and without a guess (a scenario batch, a hero type outside the distribution) `public` only removes war-machine control, so the other side's commanded Ballista, tent or Catapult acts automatically in every world"
 epic   = "E25"
-
-[[stub]]
-id     = "AI-STUB-4"
-where  = "crates/h3-game/src/computer/turn.rs::hero_turn"
-reason = "The original's computer player (E31 T2a): a hero standing on a town's entrance at its turn's start visits the town first (ai_town_visit 0x5253D0, survey sections 1.3 step 1 and 3.3: the garrison and the swap, the recruits, the guild, the stock, the Blacksmith, the University, the book, the Grail); not ported until increment 3 (the towns): the hero goes on at once"
-epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-5"
@@ -512,7 +506,7 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-29"
 where  = "crates/h3-game/src/computer/armies/run.rs::Run::put"
-reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar is compared with the human's recruit by T3e, its caller (a rule row if it matters; E31)"
+reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar (no stack of its creature, no free slot) is dropped and the run ends since T3e, its caller (the town visit's recruits, CPU-TWN-017; counted by increment 5's whole games, a rule row if it matters; E31)"
 epic   = "E31"
 
 [[stub]]
@@ -525,4 +519,28 @@ epic   = "E31"
 id     = "AI-STUB-31"
 where  = "crates/h3-game/src/computer/build.rs::castle_value"
 reason = "The original's computer player (E31 T3c): the build choice's values read the scenario's victory condition: the Citadel's and the Castle's 5 000 000 when the condition is to upgrade this town (game +0x1F89C kind 3, its position) and the fort level it asks is not built (ai_build_castle_value 0x42B670), a hall's 5 000 000 from the hall level it asks (ai_build_hall_value 0x42B8B0, also where = build.rs::hall_value); the engine has no victory or loss conditions until E10 increment 2 (survey section 5.4)"
+epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-32"
+where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
+reason = "The original's computer player (E31 T3e): a hero carrying the Grail into a town that may build its building and has not builds it at once at the visit (ai_town_visit 0x5253D0 at 0x5253DD to 0x525447: hero_take_artifact, town_build_effects with the mark and the visit, victory_grail_test and scenario_condition_met), as the human's hall asks; the engine builds no Grail building yet (E09 increment 8)"
+epic   = "E09"
+
+[[stub]]
+id     = "AI-STUB-33"
+where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
+reason = "The original's computer player (E31 T3e): in an own town, ai_victory_town_hold 0x525200 (on Normal or above, with two heroes or more, the town not threatened, the victory condition to capture this town, a garrison hero weaker than the visitor, the visitor not the player's strongest) ends the visitor's moves, exchanges with the garrison hero and, without one, takes the garrison's better stacks and empties the garrison (survey section 3.3, quirk candidate (a)); the engine has no victory or loss conditions until E10 increment 2"
+epic   = "E10"
+
+[[stub]]
+id     = "AI-STUB-34"
+where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
+reason = "The original's computer player (E31 T3e): in an own town with points left, the upgrades of the hero's stacks whose upgraded dwelling stands (0x52555C to 0x5256A2) and the faction's building a hero visits once bought for its worth to the hero (the switch 0x5256E7: the Wall of Knowledge, the Order of Fire, the Academy, Valhalla, the Cage, the Magic University's own value) are not ported until E09 increment 7 is closed (the town's upgrade command, TownCommand::Upgrade, is its T70; the visits' gains, TWN-ONC-001, since its T67a)"
+epic   = "E09"
+
+[[stub]]
+id     = "AI-STUB-35"
+where  = "crates/h3-game/src/computer/visit.rs::Visit::next"
+reason = "The original's computer player (E31 T3e): in an own town with points left, the Artifact Merchants (ai_artifact_merchants_visit 0x5259E0 with ai_buy_stock_artifacts 0x524400) and above Easy with a garrison hero the artifact exchange both ways (ai_heroes_artifact_exchange 0x433FE0) are increment 3's T3f"
 epic   = "E31"

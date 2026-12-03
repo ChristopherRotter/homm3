@@ -1037,7 +1037,7 @@ fn fade_in(
 /// Sets the hardware cursor to the timeline's (`None`: the system's hidden over the window, as the
 /// cursor a walk hides), unless `set` holds it already; whether SDL made it (if not, the system's
 /// is hidden and `set` is `None`).
-fn hardware(
+pub(crate) fn hardware(
     win: &mut Window,
     painter: &mut Painter<'_>,
     set: &mut Option<([u32; 2], bool)>,
@@ -1870,20 +1870,13 @@ pub(crate) fn window(
                         break None;
                     }
                 };
-                if look.hardware() {
-                    hardware(
-                        &mut *win,
-                        &mut painter,
-                        &mut hw,
-                        Some(dialogs::arrow(OFF, false)),
-                    )?;
-                }
+                // The hardware cursor the dialog's from its first pass (E27 M5 T3a).
                 let map = dialogs::Map {
                     painter: &mut painter,
                     replay: &mut replay,
                     clock: &clock,
                     frame: look.frame,
-                    hardware: look.hardware(),
+                    hardware: look.hardware().then_some(&mut hw),
                     bugs: options.bugs,
                 };
                 // The dialog's samples first (E27 M5 T2b2: a press's, as play's own buttons'), the

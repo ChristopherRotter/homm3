@@ -18,8 +18,9 @@
 //! (`super::armies::join`, CPU-ARM-008); since T3c the middle's builds are one
 //! (`super::build::Builds`, CPU-TWN-010: each choice's payment, purchase and weights); since T3d
 //! the middle's hire (`super::hire::Hire`, CPU-TWN-013: the Tavern's build, the hire) and its
-//! allies' shares (`super::shares::Shares`, CPU-TWN-015: the market window's transfers); T3e (the
-//! visit) starts the others.
+//! allies' shares (`super::shares::Shares`, CPU-TWN-015: the market window's transfers); since T3e
+//! the town visit (`super::visit::Visit`, CPU-TWN-016: the exchange, the formation, the recruits'
+//! runs, the dwelling, the guild, the book, the war machines, the University, the opening).
 
 use alloc::vec::Vec;
 
@@ -37,9 +38,10 @@ use super::memory::{Reader, write_count};
 use super::shares::Shares;
 use super::start::Record;
 use super::trades::Payment;
+use super::visit::Visit;
 use crate::{
     Actor, Answer, GameCommand, GameRuleset, GameState, HireAnswer, Manage, MarketAnswer,
-    legal_management, legal_town_management, split_range,
+    UniversityAnswer, legal_management, legal_town_management, split_range,
 };
 
 /// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
@@ -80,6 +82,8 @@ pub(super) enum Routine {
     Hire(Hire),
     /// The middle's gifts to its allies (`ai_ally_resource_share` 0x429110; CPU-TWN-015).
     Shares(Shares),
+    /// A hero's town visit (`ai_town_visit` 0x5253D0; CPU-TWN-016).
+    Visit(Visit),
 }
 
 impl Errand {
@@ -115,6 +119,7 @@ impl Errand {
                 Routine::Build(builds) => builds.next(ctx, &mut self.queue),
                 Routine::Hire(hire) => hire.next(ctx, &mut self.queue),
                 Routine::Shares(shares) => shares.next(ctx, &mut self.queue),
+                Routine::Visit(visit) => visit.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -124,9 +129,9 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join, 4 the builds, 5 a hire, 6 the shares) and the routine (`Payment::encode`,
-    /// `Run::encode`, `Formation::encode`, `Join::encode`, `Builds::encode`, `Hire::encode`,
-    /// `Shares::encode`).
+    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit) and the routine
+    /// (`Payment::encode`, `Run::encode`, `Formation::encode`, `Join::encode`, `Builds::encode`,
+    /// `Hire::encode`, `Shares::encode`, `Visit::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -159,6 +164,10 @@ impl Errand {
                 out.push(6);
                 shares.encode(out);
             }
+            Routine::Visit(visit) => {
+                out.push(7);
+                visit.encode(out);
+            }
         }
     }
 
@@ -177,6 +186,7 @@ impl Errand {
             [4] => Routine::Build(Builds::decode(reader)?),
             [5] => Routine::Hire(Hire::decode(reader)?),
             [6] => Routine::Shares(Shares::decode(reader)?),
+            [7] => Routine::Visit(Visit::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })
@@ -269,6 +279,18 @@ pub(super) enum Step {
     Hire(TownId, u8),
     /// Gives so many of a resource to a player (`MarketAnswer::Transfer`).
     Transfer(ResourceId, u32, PlayerId),
+    /// Buys a spell book at a town's Mage Guild for its visitor (`TownCommand::BuySpellBook`).
+    Book(TownId),
+    /// Buys the war machine a town's building sells for its visitor (`TownCommand::BuyWarMachine`).
+    Machine(TownId, BuildingId),
+    /// Opens a town's Magic University for a hero (`TownCommand::University`).
+    University(TownId, HeroId),
+    /// Buys the University's skill of a slot (`UniversityAnswer::Buy`).
+    Learn(u8),
+    /// Leaves the University (`UniversityAnswer::Leave`).
+    Graduate,
+    /// Opens a town's screen: its buildings visited, its guild's spells learned (`TownCommand::Open`).
+    Open(TownId),
 }
 
 impl Step {
@@ -307,6 +329,18 @@ impl Step {
                     to,
                 }))
             }
+            Self::Book(town) => GameCommand::Town(TownCommand::BuySpellBook { town }),
+            Self::Machine(town, building) => {
+                GameCommand::Town(TownCommand::BuyWarMachine { town, building })
+            }
+            Self::University(town, hero) => {
+                GameCommand::Town(TownCommand::University { town, hero })
+            }
+            Self::Learn(slot) => {
+                GameCommand::Answer(Answer::University(UniversityAnswer::Buy(slot)))
+            }
+            Self::Graduate => GameCommand::Answer(Answer::University(UniversityAnswer::Leave)),
+            Self::Open(town) => GameCommand::Town(TownCommand::Open { town }),
         }
     }
 
@@ -362,14 +396,29 @@ impl Step {
             Self::CloseDialog => 10,
             Self::Hire(..) => 11,
             Self::Transfer(..) => 12,
+            Self::Book(_) => 13,
+            Self::Machine(..) => 14,
+            Self::University(..) => 15,
+            Self::Learn(_) => 16,
+            Self::Graduate => 17,
+            Self::Open(_) => 18,
         };
         out.push(tag);
         match self {
-            Self::Build(town, building) | Self::Recruit(town, building) => {
+            Self::Build(town, building)
+            | Self::Recruit(town, building)
+            | Self::Machine(town, building) => {
                 out.extend_from_slice(&town.raw().to_le_bytes());
                 out.push(building.raw());
             }
-            Self::Market(town) => out.extend_from_slice(&town.raw().to_le_bytes()),
+            Self::Market(town) | Self::Book(town) | Self::Open(town) => {
+                out.extend_from_slice(&town.raw().to_le_bytes());
+            }
+            Self::University(town, hero) => {
+                out.extend_from_slice(&town.raw().to_le_bytes());
+                out.extend_from_slice(&hero.raw().to_le_bytes());
+            }
+            Self::Learn(slot) => out.push(slot),
             Self::Trade(give, take, lots) => {
                 out.extend_from_slice(&give.raw().to_le_bytes());
                 out.extend_from_slice(&take.raw().to_le_bytes());
@@ -398,7 +447,7 @@ impl Step {
                 out.extend_from_slice(&amount.to_le_bytes());
                 out.push(to.raw());
             }
-            Self::Leave | Self::Close | Self::CloseDialog => {}
+            Self::Leave | Self::Close | Self::CloseDialog | Self::Graduate => {}
         }
     }
 
@@ -412,16 +461,21 @@ impl Step {
             BuildingId::from_index(raw.into())
         };
         let step = match tag {
-            0 | 4 => {
+            0 | 4 | 14 => {
                 let town = TownId::new(id(reader)?);
                 let building = building(reader)?;
-                if tag == 0 {
-                    Self::Build(town, building)
-                } else {
-                    Self::Recruit(town, building)
+                match tag {
+                    0 => Self::Build(town, building),
+                    4 => Self::Recruit(town, building),
+                    _ => Self::Machine(town, building),
                 }
             }
             1 => Self::Market(TownId::new(id(reader)?)),
+            13 => Self::Book(TownId::new(id(reader)?)),
+            18 => Self::Open(TownId::new(id(reader)?)),
+            15 => Self::University(TownId::new(id(reader)?), HeroId::new(id(reader)?)),
+            16 => Self::Learn(reader.take::<1>()?[0]),
+            17 => Self::Graduate,
             2 => Self::Trade(
                 ResourceId::from_raw(id(reader)?),
                 ResourceId::from_raw(id(reader)?),

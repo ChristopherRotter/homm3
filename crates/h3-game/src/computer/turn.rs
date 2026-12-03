@@ -17,10 +17,12 @@
 //! CPU-ARM-008). Since T3c the middle builds (`super::build`, CPU-TWN-010) and the turn's end keeps
 //! the day's marks for the next day (CPU-TWN-011); since T3d the middle is whole: after its builds
 //! the hire ([`Pass::Hire`], `super::hire`, CPU-TWN-012 to -014), then the weights and the gifts to
-//! the allies ([`Pass::Shares`], `super::shares`, CPU-TWN-015), each an errand.
+//! the allies ([`Pass::Shares`], `super::shares`, CPU-TWN-015), each an errand. Since T3e a hero's
+//! turn on its own town's entrance and a walk's move into its own town visit the town first
+//! (`super::visit`, CPU-TWN-016, an errand; [`visit`]), the hero's turn going on after it.
 //!
-//! What the frame calls and the engine or E31 has not built yet is stubbed: the town visit
-//! (`AI-STUB-4`, increment 3) and the patrol (`AI-STUB-5`: no patrol in the game state).
+//! What the frame calls and the engine or E31 has not built yet is stubbed: the patrol
+//! (`AI-STUB-5`: no patrol in the game state).
 
 use alloc::vec::Vec;
 
@@ -45,6 +47,7 @@ use super::spells;
 use super::start::{self, Record};
 use super::trace::{self, TraceEvent};
 use super::trades;
+use super::visit::Visit;
 use super::walk::{self, Ctx, Resumed, Walk};
 use crate::{GameCommand, GameRuleset, GameState};
 
@@ -105,18 +108,19 @@ pub(super) fn step(
                 plans: &mut *plans,
                 rng: &mut *rng,
             };
-            match walk.resume(&mut ctx) {
-                Resumed::Command(command) => return command,
+            let after = match walk.resume(&mut ctx) {
+                Resumed::Command(command) => Some(command),
+                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
                 Resumed::Over(hero) => {
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {
                         plans.trace(|plans| TraceEvent::WalkEnd(trace::hero(turn, plans, hero)));
                     });
-                    let after = on_map.and_then(|hero| garrison(state, rules, player, turn, hero));
-                    if let Some(command) = after {
-                        return command;
-                    }
+                    on_map.and_then(|hero| garrison(state, rules, player, turn, hero))
                 }
+            };
+            if let Some(command) = after {
+                return command;
             }
         }
         let pass = turn.pass;
@@ -129,10 +133,22 @@ pub(super) fn step(
             turn.marks.next = build::marks(state, player);
             return GameCommand::EndTurn;
         }
+        let visited = turn.visit.take().and_then(|(hero, alone)| {
+            let on_map = state.adventure().hero(hero);
+            on_map.map(|hero| (hero, alone, true))
+        });
+        if let Some(hero) = visited {
+            let frame = (&mut *turn, &mut *plans);
+            if let Some(command) = hero_turn(state, rules, player, frame, hero, rng) {
+                return command;
+            }
+            continue;
+        }
         match next_hero(state, rules, player, turn) {
             Pick::Hero(hero, alone) => {
                 let frame = (&mut *turn, &mut *plans);
-                if let Some(command) = hero_turn(state, rules, player, frame, (hero, alone), rng) {
+                let hero = (hero, alone, false);
+                if let Some(command) = hero_turn(state, rules, player, frame, hero, rng) {
                     return command;
                 }
             }
@@ -202,6 +218,7 @@ pub(super) fn start(
         pass: Pass::Start,
         flag: turn_flag(state, player),
         next: None,
+        visit: None,
         asleep: Vec::new(),
         record: last.map_or(
             Record {
@@ -262,6 +279,25 @@ fn fold(
     turn.pass = Pass::Hire;
     turn.errand = command.is_some().then_some(builds);
     command
+}
+
+/// The visit of `town` by `hero` (`ai_town_visit` 0x5253D0; CPU-TWN-016; `super::visit::Visit`)
+/// as the turn's errand, its first command; the hero's points left (the overlay's, CPU-WLK-011)
+/// read at its start: nothing in the visit spends them.
+// rule: CPU-TWN-016
+fn visit(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    turn: &mut Turn,
+    (hero, town): (HeroId, TownId),
+) -> Option<GameCommand> {
+    let moves = state
+        .adventure()
+        .hero(hero)
+        .is_some_and(|on_map| turn.points(on_map) > 0);
+    let routine = Routine::Visit(Visit::new(hero, town, moves));
+    begin(state, rules, player, turn, routine)
 }
 
 /// The middle's hire (`ai_turn_middle` 0x428DD0 at 0x428EA4, after its builds; CPU-TWN-012):
@@ -482,9 +518,11 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 }
 
 /// `hero`'s turn (`ai_hero_turn` 0x5261F0; survey §1.3; CPU-TRN-004), `alone` its alone flag:
-/// first a visit of the town on whose entrance it stands (`ai_town_visit` 0x5253D0, increment 3:
-/// `AI-STUB-4`) and the patrol of radius 0 that never moves (`AI-STUB-5`); then with points left
-/// (every hero picked has them until the visit spends points) the selection and the danger map
+/// first, unless `visited` (its turn going on after it), a visit of its own town on whose entrance
+/// it stands (`ai_town_visit` 0x5253D0 at 0x526262, at every pick; [`visit`], CPU-TWN-016): the
+/// visit's errand, the hero kept to go on ([`Turn::visit`]); and the patrol of radius 0 that never
+/// moves (`AI-STUB-5`); then with points left (the visit spends none, its victory town's hold is
+/// `AI-STUB-33`) the selection and the danger map
 /// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
 /// destination starts the walk, which the frame resumes, its garrison step after it; else the
 /// hero is done and [`garrison`]'s step.
@@ -494,15 +532,22 @@ fn hero_turn(
     rules: &GameRuleset,
     player: PlayerId,
     (turn, plans): (&mut Turn, &mut Plans),
-    (hero, alone): (&HeroOnMap, bool),
+    (hero, alone, visited): (&HeroOnMap, bool, bool),
     rng: &mut Rng,
 ) -> Option<GameCommand> {
-    let second = turn.pass == Pass::Second;
-    plans.trace(|plans| TraceEvent::HeroTurn {
-        hero: trace::hero(turn, plans, hero),
-        second,
-    });
-    // stub: AI-STUB-4
+    if !visited {
+        let second = turn.pass == Pass::Second;
+        plans.trace(|plans| TraceEvent::HeroTurn {
+            hero: trace::hero(turn, plans, hero),
+            second,
+        });
+        let entered = state.adventure().map().town_at(hero.pos);
+        let town = entered.filter(|&town| owner(state, town) == Some(player));
+        if let Some(town) = town {
+            turn.visit = Some((hero.id, alone));
+            return visit(state, rules, player, turn, (hero.id, town));
+        }
+    }
     // stub: AI-STUB-5
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
@@ -668,7 +713,7 @@ fn most_heroes(rules: &GameRuleset) -> u8 {
 }
 
 /// The owner of `town`, none for a neutral town.
-fn owner(state: &GameState, town: TownId) -> Option<PlayerId> {
+pub(super) fn owner(state: &GameState, town: TownId) -> Option<PlayerId> {
     let adventure = state.adventure();
     adventure
         .map()

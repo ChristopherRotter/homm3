@@ -7,7 +7,8 @@
 //! T18b2a the day's mark to every viewer and the buildings to the owner (TWN-VEW-004), and each
 //! viewer's changed views told ([`Told`], SRV-Q26: a server keeps a viewer's views by events).
 //! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`). Since E10
-//! T3c2 the buildings also to an ally's visitor's player while it visits ([`Visits`]).
+//! T3c2 the buildings also to an ally's visitor's player while it visits ([`Visits`]). Since E09
+//! T68b the Mystic Pond's week ([`TownBuildingsView::pond`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -15,7 +16,7 @@ use alloc::vec::Vec;
 use h3_adventure::{AdventureObservation, AdventureState, Pos, Viewers};
 use h3_content::{CreatureTypeId, FactionId, ResourceId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
-use h3_towns::{BuildingSet, CREATURE_INDEXES, GuildSlots, Summoned, TownRuleset, Towns};
+use h3_towns::{BuildingSet, CREATURE_INDEXES, GuildSlots, PondDraw, Summoned, TownRuleset, Towns};
 
 use super::command::ally_visitor;
 use crate::command::{GameEvent, Sink};
@@ -78,7 +79,8 @@ pub struct TownView {
 /// with the part (`h3_towns::Town::standing`). Since E09 T26b its available creatures and its
 /// Portal of Summoning (design §47: the town screen's, the owner's alone). Since E09 T47b its mage
 /// guild's shown spells, the Aurora's mark and the Mana Vortex's week flag (design §94: the guild
-/// window's, the owner's alone).
+/// window's, the owner's alone). Since E09 T68b its Mystic Pond's week (design §126, §133: the
+/// Pond's and the Fountain's descriptions, the owner's alone).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TownBuildingsView {
     /// Every building it has had, the superseded ones too (`h3_towns::Town::built`).
@@ -100,6 +102,11 @@ pub struct TownBuildingsView {
     /// Its Mana Vortex's week flag (`h3_towns::Town::vortex`, TWN-GLD-009), kept in every town as
     /// the original's; it matters only where a Mana Vortex stands.
     pub vortex: bool,
+    /// What its Mystic Pond drew this week (`h3_towns::Town::pond`, TWN-PND-001; E09 T68b): none
+    /// before its first week's draw and in a town without a Pond ever built (the original's
+    /// GENRLTXT 678, else 679 with the amount and the resource). Drawn on a week's first day,
+    /// paid that day; a capture's new owner sees the week's draw.
+    pub pond: Option<PondDraw>,
 }
 
 /// A town's garrison as a viewer sees it (TWN-VEW-002, -003; survey `E09-towns.md` §12.3,
@@ -277,6 +284,8 @@ impl<'a> Seer<'a> {
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),
                 vortex: record.vortex(),
+                // rule: TWN-PND-001
+                pond: record.pond(),
             }),
         })
     }

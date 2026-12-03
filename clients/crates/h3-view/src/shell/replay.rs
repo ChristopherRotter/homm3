@@ -55,7 +55,10 @@
 //! it to play there: every step then stops the replay with [`Stop::Play`], not taken, and the
 //! adapter plays it and the rest in play's headless loop on the same clock. An `until` for a
 //! screen of play's (a name the shell does not know: `adventure`) during the fade steps the clock
-//! to the black first. A load's play stays the client's notice (`CLT-STUB-13`, M5 T5).
+//! to the black first. A load's play stays the client's notice (`CLT-STUB-13`, M5 T5). Play's end
+//! by a request (E27 M5 T3a: the system options' Load, Main Menu and Quit) is the replay's again
+//! ([`Replay::play_ended`]): the shell's menu loop takes it at the adapter's clock and pointer, the
+//! steps after it played on the screen it opens.
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -71,7 +74,7 @@ use super::menu::{Did, Front, Menus};
 use super::samples::{Played, Samples};
 use super::scenario::Begun;
 use super::start::{Op, Start};
-use super::{Built, Ended, Game, Screen, Shell};
+use super::{Built, Ended, Game, PlayEnd, Request, Screen, Shell};
 use crate::message::{self, Open};
 use h3_ui::ui::Item;
 
@@ -631,6 +634,16 @@ impl Replay {
     #[must_use]
     pub const fn screen(&self) -> Screen {
         self.shell.screen()
+    }
+
+    /// Play's end taken (E27 M5 T3a): the adapter's play ended with `request` (the system
+    /// options' Load, Main Menu or Quit, design §4.3) at its clock `time` (ms; never before the
+    /// replay's) with the pointer at `pointer`; the replay goes on from there on the screen the
+    /// shell's menu loop takes the request to (Load Game's menu, the main menu, the end).
+    pub fn play_ended(&mut self, request: Request, time: u32, pointer: [i32; 2]) {
+        self.time = self.time.max(time);
+        self.pointer = pointer;
+        self.end(Ended::Play(PlayEnd::Request(request)));
     }
 
     /// Plays `step`, handing each moment to draw to `take` with the replay as it is then.

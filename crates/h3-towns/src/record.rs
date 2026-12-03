@@ -13,6 +13,7 @@ use h3_contracts::PlayerId;
 
 use crate::building::BuildingSet;
 use crate::guild::{GuildSlots, SpellSet};
+use crate::pond::PondDraw;
 use crate::ruleset::{MAX_CREATURE_LEVELS, TownRecord};
 
 /// A town's creature indexes (E09 design §40): index `level - 1` the level's creature, `level - 1 +
@@ -37,7 +38,7 @@ pub struct Summoned {
 /// faction's town record's buildings ([`TownRecord::buildings`]), whether it was built in today
 /// (the day's mark, E09 design §26), its available creatures by index and its Portal of
 /// Summoning's (E09 design §40), its mage guild's slots and its Mana Vortex's week flag (E09
-/// design §86).
+/// design §86), its Mystic Pond's week (E09 design §126).
 ///
 /// `built` is **every building ever built**, the superseded ones too (the original's every-built
 /// set +0x158; E09 survey §16.5); the buildings **standing** are derived from it
@@ -53,13 +54,15 @@ pub struct Town {
     portal: Option<Summoned>,
     guild: GuildSlots,
     vortex: bool,
+    pond: Option<PondDraw>,
 }
 
 impl Town {
     /// A town of `faction` with the buildings `built` ever built and `forbidden` forbidden, each
     /// a set over the faction's town record (the build's setup gives them, E09 T6c), not built in
     /// today, without available creatures, its Portal empty, its guild's slots empty (the game's
-    /// build draws them, [`Town::with_guild`]) and its Mana Vortex's flag set.
+    /// build draws them, [`Town::with_guild`]), its Mana Vortex's flag set and its Mystic Pond
+    /// without a draw (the original's `town_init` 0x5BDEE9: none until a week's first day).
     pub const fn new(faction: FactionId, built: BuildingSet, forbidden: BuildingSet) -> Self {
         Self {
             faction,
@@ -70,6 +73,7 @@ impl Town {
             portal: None,
             guild: GuildSlots::EMPTY,
             vortex: true,
+            pond: None,
         }
     }
 
@@ -86,6 +90,13 @@ impl Town {
     #[must_use]
     pub const fn with_vortex(&self, vortex: bool) -> Self {
         Self { vortex, ..*self }
+    }
+
+    /// The town with its Mystic Pond's week `pond`, the rest kept (the store's write on a week's
+    /// first day, [`crate::Towns::draw_ponds`]; TWN-PND-001, E09 design §126).
+    #[must_use]
+    pub const fn with_pond(&self, pond: Option<PondDraw>) -> Self {
+        Self { pond, ..*self }
     }
 
     /// The town with the buildings `built` ever built and the day's mark `built_today`, the rest
@@ -180,6 +191,13 @@ impl Town {
     /// §93): set from the build and at each week's start, cleared by the Vortex.
     pub const fn vortex(&self) -> bool {
         self.vortex
+    }
+
+    /// What its Mystic Pond drew this week (TWN-PND-001; E09 design §126): set on a week's first
+    /// day for a town with a Pond ever built, none for every other town and before the first
+    /// draw; kept through the week and a capture (the original's +0x34 and +0x38).
+    pub const fn pond(&self) -> Option<PondDraw> {
+        self.pond
     }
 
     /// The buildings standing: those ever built less every building an ever-built one supersedes
