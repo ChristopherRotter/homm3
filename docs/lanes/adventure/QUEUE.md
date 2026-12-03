@@ -4,21 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 47 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut), the next 48; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-**E10 T10b1b — the moments inside play, goals 8 and 9** (round 4; §26, §28; decision 47)
-
-- The moments T10b1a left (design note §26's "As read" and T10b1a's "As built"): `Visit` at a
-  visit's end (the move's step when it opens nothing, else the answer that closes its decision or
-  the settle of the battle it began; a town's at the entry, decision 46), `Event` after the
-  rewards, `Artifact` (`hero_give_artifact`'s set: the pickups, rewards and purchases, not the
-  battle's spoils, a meeting's swap or the start's gifts, §28), `Built(b)` (goals 3 and 4),
-  `DwellingOwner` (goal 8, GAM-VIC-012), `MineOwner` (goal 9 with the Lighthouses, D-85,
-  GAM-VIC-013: a new outcome flag); the outcome's `moments` (point 10's crossing, no adventure
-  state); goals 8 and 9's tests; measured at its first build on the hot sites (skill
-  `homm3-bench-regression`); a replay per goal kind met inside play (8, 9 and one visit's), the
-  goal maps' writer as T10b1a's (`goals_map.rs`, `writer::write_with_conditions`).
-- **Depends on:** T10b1a merged. **Status:** next.
+Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, ADV-Q62; increment 1 closed 2026-12-01, its decisions 8 to 32 in `E10-archive.md`; decisions 33 to 48 increment 2's (T8a, T8b, T10a's and T10a2's cuts, T10b1's readings, A-64, T10b1's cut, T10b1b whole), the next 49; the design notes `E10-design.md`: increment 1's §1 to §21, increment 2's §22 to §39). **E08 is done** (2026-11-27, T145: increments 1 to 15 closed; done tasks in `E08-log.md`, the chronicle of the rounds T1 to T145 in `QUEUE-ARCHIVE.md`). E10's increments are built as E08's (E10 decision 5): a survey, the ADR amendment drafts with the design note and the cut, the user's acceptance before the build, a batch for the readings at risk, the build in rounds, the audit. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 **E10 T10b2 — the goals of an event, the losses, the dismissal** (round 4; §29, §30, §34)
 
@@ -28,7 +14,7 @@ Epic: `docs/epics/E10-game-orchestration.md` (refined 2026-11-21 with the user, 
   (`ManageError::Critical`, `TWN-STUB-16` lifted, `cross-lane` in `town/leave.rs`, decision 40:
   tell the town lane's inbox at the start); `RetreatFacts::wanted` (`ADV-STUB-9`'s reason amended);
   the wire (`cross-lane`); a replay per event goal and loss.
-- **Depends on:** T10b1b merged. **Status:** queued.
+- **Depends on:** T10b1b merged (#?). **Status:** next.
 
 **E10 T10c — the score, the experiment's spec, the replays** (round 5; §32, §35)
 

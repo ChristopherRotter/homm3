@@ -992,3 +992,52 @@ and `h3-server`'s count.
   `bench-check` of both XL fork workloads (+1.64 %), `cargo check --workspace --all-targets`,
   `check-rules`, `check-docs`. Determinism and the original-data census ran on the first build
   (the packing changes no hash).
+
+### Increment 2, round 4: T10b1b, the moments inside play, goals 8 and 9 (2026-12-03, `adventure/e10-t10b1b`, `cross-lane`)
+
+**Baseline:** `master` 974aea3 (T10b1a's #1340, the town lane's #1338 with game state hash v45
+and the AI lane's #1339 merged; CI's run on `master`'s previous head in progress). The user's
+computer was connected at the start: staged `Heroes3.exe` (SHA-256 `aac39e8c…`, equal),
+`h3maped.exe`, the four LODs, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`. The
+setup's baseline passed every step up to coverage, then stopped (the disk; CI's run stands).
+**The user (decision 48)**, asked at the start: T10b1b whole (not the recommended cut into the
+builds and flags, then the visit's moments); the build's moment `cross-lane` in the town lane's
+`build_told`.
+
+- **Read first** (`scripts/exe.py`): the tests' callers: goal 3 `town_build_effects` 0x5BF0C9
+  (every build), goal 4 `town_grail_build` 0x5D31D3 and `ai_town_visit` 0x52543C (the Grail's
+  alone), goal 8 `set_dwelling_owner` 0x4C693B, goal 9 `set_mine_owner` 0x4C6792, goal 0
+  `hero_give_artifact` 0x4E3384; the walk's end visits whatever object its last step returned
+  (0x4080E9: a monster, a hero, a boat, a coast), a guard's attack (0x481900) none.
+- **Built, the adventure:** `Moments { visit, event }` on `AdventureOutcome` (the hero of an
+  object visit: every `visit`, a hero met or attacked, a boarding, a landing; never a guard's
+  attack; an event's record, `give_event`) and `flagged_mine` (a mine's visit, a Lighthouse's,
+  `give_won`'s mine). 82 of the adventure's outcome tests now expect the visit's moment
+  (`AdventureOutcome::visited`, `visited_by`, `mine_flagged`, test-only); the event and the
+  guard's no-moment asserted.
+- **Built, the game** (`state/goals.rs`): `Moment::Visit`, `Event`, `Artifact`,
+  `Built { town, building }`, `DwellingOwner`, `MineOwner`; `test_at` (the prologue shared with
+  `artifact_gained`, which has the core alone); `tests_visits`; goals 8 and 9
+  (`team_owns_every`, D-85: the Lighthouses); goal 2 no longer at every moment, goal 4 at the
+  Grail's build alone. `Rest::Tests { event }` (hash kind 5, v45 kept: no earlier state holds
+  one) held first in `settle_outcome` for a game whose goal is 1 or 2 and unlatched, so it runs
+  last of the visit's rests once no decision of its owner is open. `change_hero` tests the
+  artifact moment after an `AddArtifact` to an owned hero; the battle's spoils and the management
+  commands call `change_hero_untested`. `build_told` marks `Built` after `TownBuilt`
+  (`cross-lane`).
+- **Measured** at the first build against a `master` worktree (`bench-check`, callgrind):
+  `random-play-rewards-36` 1 105 108 762 Ir against 1 105 050 392 (+0.005 %),
+  `random-play-economy-36` +0.004 %, `random-play-dwellings-36` +0.001 %, `fork-xl-144` equal
+  (389 400 024). The design stood.
+- **Tests:** `h3-game`'s `tests/moments.rs` (a visit's test held below the chest's choice, met
+  at its close; one short; a game whose goal no visit meets holds nothing; an event's rewards; a
+  pickup's artifact at once, the untested change, an ownerless one, another goal; the mines with
+  a Lighthouse of the team, another's, none, an ally's; the dwellings; each moment's goals only),
+  `tests/goals.rs` (a build ends the game at once, the Grail's build alone, a standard game tests
+  nothing at every moment).
+- **The goal maps and replays** (`goals_map.rs`, `Step`): `e10-goal-dwellings-36.h3m`,
+  `-mines-36`, `-pickup-36` and their replays, each Orrin's one step onto (8, 9) on day 1;
+  `goal-upgrade-s1` re-recorded to end at its build (the same final hash); the other 145 replays
+  unchanged. The server lane's counts 149 (`h3-protocol`'s `game_fold`, `game_session`,
+  `h3-server`'s `record`); both lanes' tests pass.
+- **Residuals** (§39): a landing lost to its tile's guard still tests; an assembly tests nothing.
