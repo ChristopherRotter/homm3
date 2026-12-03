@@ -1050,3 +1050,136 @@ The user, 2026-11-19 (M3 T7's start):
     Q166 (b), Q167 (a), Q168 (a), Q169 (b, built with M5's Save), Q170 (a, its hand-over built),
     Q171 (a), Q172 (a); CLT-Q173: a save made under other rules or hash versions refused for now,
     its reason told, the saves to be reworked later to be independent of the engine's version.
+
+## Decisions 84 to 100 (moved 2026-12-03, M5 T4a)
+
+Moved out of `E27-game-shell.md` on 2026-12-03 (M5 T4a: the epic past its 35 KB aim), verbatim:
+the decisions of M5 T1 to T3 (84 to 100). Decisions 79 to 83 (M5 T0) and 101 on stay in the epic,
+with a pointer naming those M5 T4 on builds on.
+
+84. **T1 cut in three** (as recommended, after a measure of the code): T1a play's data hooks (the
+    scenario's end with its result, the restart's setup with the draws fixed, a loaded game's
+    entry), T1b the hosted dialogs' trait (the System Options button and its hotkey handing the
+    frame and the input to the shell's element over the running map, the settings in and out, a
+    stub element until T2), T1c the replay into play (the headless in-play loop, `drawn`'s in-play
+    shots, the masks, the map-client lane told). Not chosen: the whole API in one task; the trait
+    first.
+85. **Restart keeps the drawn starting hero too** (CLT-Q178 (a); design §4.6: the original's
+    restart copies each colour's faction and first hero back): the restart's setup fixes each
+    player's Random town and its starting hero's draw (the engine's pick, where the offer still
+    holds that type) as the first game drew them; the map's other draws new with the new seed.
+    Not chosen: the towns alone, as CLT-Q97 (a) was worded.
+
+The user, 2026-12-02 (M5 T1b's start):
+
+86. **T1b whole, `cross-lane` in `h3-map-view` too** (as recommended): the System Options button's
+    hook in the map-client lane's timeline (in play it asks the host for its dialog, as the
+    timeline asks it for a walk, End Turn or a battle; outside play the button stays unbuilt),
+    built by this lane with the label `cross-lane`, the map-client lane's inbox told; T1b in one
+    pull request. Not chosen: play's window catching the button and its hotkey itself; the hook
+    asked of the map-client lane and waited for; T1b cut in two.
+
+The user, 2026-12-02 (M5 T1c's start):
+
+87. **T1c cut in two** (as recommended, after a measure of the code): T1c1 the headless play (a
+    window with no display in the common `h3-sdl`, its clock and inputs the recipe's; the shell's
+    replay handing a begun game to play's own code at the loading screen's black; `drawn` listing
+    and recording the in-play shots), T1c2 the measure under Wine (the original's in-play frames,
+    a mask per shot where play's map cannot be the original's, the questions, the inboxes' T6c and
+    T6d, the map-client lane told). A small `cross-lane` touch of play's code allowed in T1c1,
+    the map-client lane's inbox told (none was needed). Not chosen: T1c whole; three parts.
+88. **The first box play does not show is passed over** (CLT-Q179 (a)): the map's timed events of
+    day 1 open a single game's first box in the original, which play does not show yet
+    (`MCL-STUB-8`); the replay passes over an OK's press that finds no box before play's first
+    input (no input given, the clock on by the input's step), listed as a `pass` line that
+    `drawn` prints; dropped when the map-client lane lifts `MCL-STUB-8`. Not chosen: a stop there
+    (no in-play shot before the stub's lift).
+
+The user, 2026-12-02 (M5 T1c2):
+
+89. **Play's map fades in at its start, built by this lane `cross-lane`** (CLT-Q180 (a)): the
+    original fades a single game's map in after the loading screen's black (whole 100 ms after
+    it, two 50-ms steps; its 180-ms redraws on a grid from Begin's time); play draws it whole at
+    the black, so every in-play shot is 100 ms early. Built in play's start (`h3-map-client`,
+    the label `cross-lane`) at T2's start, with play's start pointer (decision 90); the
+    map-client lane's inbox told. Not chosen: asked of the map-client lane; no fade, 100 ms early
+    taken as a match. *Corrected at T2a* (recorded `scr-start`): the redraws' grid runs from the
+    first box's close, which play passes over (`MCL-STUB-8`), not from Begin's time; play's runs
+    from the fade's end (the same in `opt-first`, its box closed there), and no grid was built.
+90. **Play's own differences to the map-client lane** (CLT-Q181 (a)): the cursor at the
+    harness's park until the first move (this lane's, with decision 89), Move Hero under a hot
+    seat's first cover, the cover's wait without sound: the map-client lane's inbox (2026-12-02).
+    Not chosen: this lane fixing all three when its tasks need them.
+
+The user, 2026-12-02 (M5 T2a):
+
+91. **T2 cut in two** (as recommended): T2a play's start (`cross-lane` in `h3-map-client`: the
+    map's fade in, the window's pointer; `opt-first`'s `map` exact at t700), T2b the system
+    options dialog (exact against `opt-first`, `opt-rows`, `opt-bars`; cut again at its start if
+    it is large). Not chosen: T2 whole; T2a with the dialog's rows, boxes and bars, the popups
+    and presses a T2c.
+
+The user, 2026-12-02 (M5 T2b's start, T2b1):
+
+92. **T2b cut in two** (as recommended): T2b1 the dialog drawn (its rows, boxes and bars on a
+    release, the no-sound box in the original's profile, Return and Escape, Save; the settings in
+    `settings.toml`, handed to play; exact against `opt-rows`, `opt-bars`, masked as `opt-first`'s
+    `map` and recorded again), T2b2 the held presses with their samples, the right press's
+    popups, `opt-first` whole and the recording in another colour than Red. Not chosen: three
+    parts (the bars a part of their own); T2b whole.
+93. **Play's own differences under the dialog fixed here, `cross-lane`** (CLT-Q182 (b)): the
+    arrow over the dialog the adventure cursor's (`mouse_set_cursor(0, 1)`: design §4.1's reading
+    corrected), the default cursor's under a box over it; at the dialog's close the screen drawn
+    whole (the status bar's hint hidden) with the arrow at the mouse, at the close's millisecond
+    (the timeline told it). The map-client lane's inbox told. Not chosen: the arrow here and the
+    hint to the map-client lane's inbox (recommended); both to its inbox, masked meanwhile.
+
+The user, 2026-12-03 (M5 T2b2's start and its first comparison):
+
+94. **T2b2 taken whole** (the user, not the recommended split: the presses, the popups and
+    `opt-first` first, the press samples over play and the other colour a T2b2b): the held
+    presses, the right press's popups, `opt-first` masked around the dialog and recorded again,
+    the press samples heard over play, a recipe in another colour than Red.
+95. **Play's host under a hosted dialog, `cross-lane`** (as recommended; decision 93's class):
+    the drawn arrow at an even x in the original's profile (its drawing bug, as play's own
+    cursor: `Rules::drawn_at`), no cursor while a help popup shows (`popup_run_held`,
+    `Dialog::hides_cursor`), the dialog's press samples played by play's audio as its own
+    buttons' press (`Dialog::sounds`, `Cue::Effect`). The map-client lane's inbox told. Not
+    chosen: the cursor here and the sound to the map-client lane's inbox; all three there, the
+    arrow masked meanwhile.
+
+The user, 2026-12-03 (M5 T3's start):
+
+96. **T3 cut in two** (as recommended): T3a the questions (GENRLTXT 579 for Load, Main Menu and
+    Quit by button and hotkey, OK, Cancel and Escape; Restart's 68 inside the dialog, the
+    original's order for the comparisons) and the three ends (Load Game's menu, the main menu,
+    the program's end), the hardware cursor under a box and a popup (`cross-lane` in play's host,
+    the user's consent; decision 93's class), exact against `opt-questions`, `opt-load` and
+    `opt-quit`; Restart's OK ends play with T1a's restart at once (a new seed, the drawn starts
+    kept), `CLT-STUB-18` narrowed to its loading screen and fade. T3b Restart's loading screen,
+    its fade and the hot-seat restart recorded (§6.4), exact against `opt-restart`. Not chosen: T3
+    whole; the questions alone first; Restart's OK the stub's notice until T3b.
+97. **Play's end fade to T3b** (as recommended; found at T3a's first measure): the original fades
+    the screen out after every end of play (§5.3's 0x602C50 (1, 4, 0), `screen_fade_out`: shifts
+    0, 1, 2 at 50 ms, then black) before the next screen; Restart's loading screen comes after the
+    same fade. T3a is exact against `opt-questions`' in-play shots (21 of 22) and `opt-load`'s
+    question; the fade and the three shots after play (`opt-questions`' `main-menu`, `opt-load`'s
+    `menu`, `opt-quit`'s `ending`) are T3b's. Not chosen: the fade in T3a.
+
+The user, 2026-12-03 (M5 T3b's start):
+
+98. **T3b taken whole** (the user, not the recommended cut into T3b1, the end fade and the three
+    shots after play, and T3b2, Restart's loading screen with the hot-seat restart recorded).
+99. **Play shows the close's redraw before an ending close, `cross-lane`** (as recommended;
+    decision 93's class): the original fades out the map as the close of the dialog that ended
+    play draws it whole (the hint hidden, its arrow over it unfaded), which play's timeline
+    already draws (`close_dialog`) but play returned without showing it; play now shows it once
+    before it returns (`h3_map_client::window`), and the shell fades the window's last frame
+    (`h3_sdl::Window::shown`, additive). The map-client lane's inbox told. Not chosen: the shell
+    keeping the map under the dialog itself (the hint and the map's draws its own).
+100. **The hint after a restart: the map-client lane's** (CLT-Q183 (a), as recommended; found
+    under Wine at T3b, §4.11): the original keeps the adventure screen's last hovered button across
+    a restart and shows no hint for it again; play's own (its mouse-over), to its inbox, the
+    map-client lane deciding (fixed, the original's for the comparisons only); `opt-restart`'s
+    `closed` masked at the status bar meanwhile. Not chosen: built here `cross-lane`; the client's
+    hint kept with the shot not exact.
