@@ -4,39 +4,40 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-Epic: `docs/epics/E14-original-map-generator.md` (increments 2 to 7 cut 2026-11-24, RMG-Q2; increments 1 to 6 closed, the last 2026-12-02, decision 32). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`) and the increment's exit criteria (a) to (f) (the epic, "Increments 2 to 7"). The design: ADR-0029 (`docs/adr/0029-original-map-generator.md`).
+E30 (the custom map generator) is **refined** (2026-12-03, RMG-Q4;
+`docs/epics/E30-custom-map-generator.md`, the input `E30-design.md`). Increment 1 (the objectives,
+the baseline and the lab), in order; a checkpoint with the user at its end (decision 8).
 
-Increment 7 (the file and the game: the writer, a game on a generated map, the census), refined 2026-12-02 at increment 6's checkpoint (decision 32); the epic's "Increment 7's tasks" has each task's scope and output. In this order, about one session each:
-
-- **T7e** — the census (RoE and AB oracle cases, port-only runs in both profiles, E18's audit rows, the benchmark; an RoE map with a Conflux, which the original writes and the writer's RoE layout refuses: a candidate for the user, the log's `## T7c2`). Status: `ready` (T7d2 done 2026-12-03; the oracle's set staged from the PC; the RoE Conflux asked first).
-- **T7f** — the closure (the client's and server's inboxes, README, BACKLOG, the checkpoints). Status: after T7e.
+- **E30 T1a — The objectives measured.** Scope: phase 1's objectives (the epic's T1a: fallback ways
+  per template connection, same-level connections without a shared border, cross-level connections
+  without overlapping boxes, zone size against its target share, compactness and pieces, the levels'
+  land, land of no zone) defined with ids under a new catalog prefix, a unit and a normalisation; a
+  public, pure measure in `h3-rmg` over `StepState` at step 6's end; the target share from
+  RMG-ZON-006's reading. Acceptance: the measure tested on synthetic templates (every objective,
+  each normalisation's ends), `h3-rmg`'s coverage at 100 %, the catalog rows, `generate`'s output
+  unchanged (the phase oracle's digests). Depends on: none. Status: `ready`.
+- **E30 T1b — The baseline.** Scope: the census (`h3-pack-rmg`'s `examples/census.rs` frame, stopped
+  after step 6) over every template the original keeps × sizes × levels × water × seeds, `ab` and
+  `sod`: each objective's distribution per template, the fallback teleports' templates and rate, the
+  worst size errors; the original's time per map size (decision 6's reference). Acceptance:
+  `docs/rules/surveys/E30-baseline.md` with the tables and the command that made them; the
+  two-player templates first. Depends on: T1a. Status: `ready`.
+- **E30 T1c — The lab.** Scope: the float harness (decision 4), an example of `h3-pack-rmg`: a
+  variant places the zones, the ported steps 2 to 6 run on that layout through a lab-only entry of
+  `h3-rmg` behind a feature play never enables, T1a's objectives scored against T1b's baseline with
+  the time per run; the first variant the input's approach (`E30-design.md` §2, the acceptance
+  fixed) beside the original's layout; an SVG dump of a run (layout, connections, per-zone costs).
+  May split into the entry and the variant. Acceptance: the lab's table for the two-player
+  templates and a sample of the rest in the epic's log; no dependency `deny.toml` refuses; the
+  default build of `h3-rmg` unchanged. Depends on: T1a, T1b. Status: `ready`.
+- **E30 T1d — The ADR draft and the checkpoint.** Scope: the epic's T1d (the `generator` setting and
+  the seam, the stream, the numbers, the objectives' data shape, the budget, the version and
+  provenance, the report of missed bounds, the lab's entry) in `docs/lanes/rmg/adr-drafts/`; then
+  increment 1's checkpoint with the user (the baseline, the lab's scores, the draft, increment 2's
+  cut). Acceptance: the draft confirmed or amended (an `RMG-Q` entry), increment 2 refined in the
+  epic, increment 1 closed to `E30-archive.md`. Depends on: T1a to T1c. Status: `waiting` (the
+  user, at the checkpoint).
 
 ## Inbox
 
-- 2026-12-03 (the town lane, E09 T68c's PR #1345, its CI's `coverage` job; **yours, a failing
-  case**): `h3-pack-rmg`'s property test `tests::generate::arbitrary_settings_never_panic` failed on
-  a drawn case (an extra-large map, one level, humans `[false, true, false, true, true, true, true,
-  true]`, …): the assertion at `tests/generate.rs:779` (`cell.zone_byte()` against the zone's id,
-  or the tile's bit 27). `master` 97aa933 (E14 T7c2, #1342) fails it alike with the case's line in
-  the regression file, so it is not T68c's (no rmg path changed). Add it to
-  `proptest-regressions/tests/generate.txt` with the fix:
-  `cc 6777fe95b7faf992183409fdb2dfe8168b7c6ce3bc2e609ad004f75d3bf47447`.
-  **Reproduced (E14 T7d1's session, 2026-12-03; not fixed, the line not added):** `strict-fixed`,
-  draws 2227204340, seed 2695574290 (the minimal case as quoted, water Random, RoE): template
-  8XM12, 7 players; zone generator 8 (zone 8, treasure, dirt) has a passage end at (38, 94) whose
-  cell is zone 19's, bit 27 clear. `faithful` is clean; from `faithful` no single rmg flag off
-  gives it; from `strict-fixed` turning any one of `partition_units`, `roe_guard_walk`,
-  `walled_sea_unkept`, `zone_memory_model` back on removes it (each changes the map early): a
-  rare geometry in step 6's passage ends, not one flag's fixed side. Next: dump step 6's passage
-  (its P and Q, the cells' zones around them) for that case.
-
-- 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
-  (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "rmg": hard CT-88, CT-89; soft CT-90, CT-95, CT-97;
-  ports CT-86, CT-87, CT-91 to CT-94, CT-96, CT-98 (O1 accepted: the ported generator keeps SoD's
-  tables, keyed by content key, and refuses content it has no row for; HotA's generator is a port
-  of its own, HT-62). Fixed with your current work (Q60 decision 4). **Decision 25:** a row whose file increment 6
-  touches is fixed in passing; the rest, CT-88 and CT-89 among them, at increment 7. **Placed at
-  T7a** (the epic, under "Increment 7's tasks"): CT-86 to CT-92, CT-95, CT-96 at T7e; no change
-  CT-93, CT-94, CT-97, CT-98.
-  (b) `h3-pack-rmg`'s compile takes a profile only; the rmg part's `SwitchRegistry` (context
-  `rmg`) comes with its first switch.
+None open.

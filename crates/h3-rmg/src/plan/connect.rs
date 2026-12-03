@@ -245,8 +245,8 @@ fn ring(cells: &mut Cells, [x, y, z]: [i32; 3], colour: u32) {
 
 /// The cell (x, y, z) beside a gate's Border Guard (`rmg_connection_by_gate` 0x542639 to
 /// 0x5427EE: only when it holds no object, `empty`) or around a monolith's
-/// (`rmg_monolith_border_guard` 0x542C52 to 0x542CBB: whatever it holds) marked with its pending
-/// colour ([`pend_guard`]). Written unchecked: off the map a fault ([`ObjectFault::Outside`],
+/// (`rmg_monolith_border_guard` 0x542C52 to 0x542CBB: whatever it holds as read, only when it
+/// holds no object with RMG-QUIRK-27 fixed) marked with its pending colour ([`pend_guard`]). Written unchecked: off the map a fault ([`ObjectFault::Outside`],
 /// RMG-QUIRK-4; the original's row or level wraps), nothing marked.
 fn pend_at(
     cells: &mut Cells,
@@ -1066,9 +1066,12 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
     /// to +0x18); 0, at the first of [`MONOLITH_STEPS`] around it of the anchor's zone byte and
     /// kept free (bit 27), else at (x, y + 1). One Border Guard there ([`Connect::border_guard`],
     /// the tent in zone generator `tent`'s zone); placed, the five cells of [`MONOLITH_STEPS`]
-    /// around the anchor marked with its pending colour whatever they hold ([`pend_at`]). The
-    /// five are read and written unchecked: off the map a fault ([`ObjectFault::Outside`],
-    /// RMG-QUIRK-4; the original's row wraps), passed. Whether a guard was placed.
+    /// around the anchor marked with its pending colour ([`pend_at`]): as read whatever they hold
+    /// (0x542C52 to 0x542CBB, the guard's own cell among them, so step 9's carve can place a
+    /// second guard there), with RMG-QUIRK-27's flag off (the colour set) only those holding no
+    /// object. The five are read and written unchecked: off the map a fault
+    /// ([`ObjectFault::Outside`], RMG-QUIRK-4; the original's row wraps), passed. Whether a guard
+    /// was placed.
     // rule: RMG-CON-019
     fn monolith_border_guard(&mut self, [x, y, z]: [i32; 3], tent: usize) -> bool {
         if let Err(zone) = join(self.stream, self.input.gens, self.input.objects, self.cells) {
@@ -1099,9 +1102,13 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
         let Some(colour) = self.border_guard(at, 1, tent) else {
             return false;
         };
+        // RMG-QUIRK-27 fixed (E14 T7e, agent decision): with the colour set the marks skip a
+        // cell holding an object (the guard's own among them), as the gates' and the land ring's
+        // do, so step 9's carve places no second Border Guard on the first's cell.
+        let empty = !self.input.keymaster_colour_unset;
         for [dx, dy] in MONOLITH_STEPS {
             let cell = [x.wrapping_add(dx), y.wrapping_add(dy), z];
-            pend_at(self.cells, self.input.objects, cell, colour, false);
+            pend_at(self.cells, self.input.objects, cell, colour, empty);
         }
         true
     }

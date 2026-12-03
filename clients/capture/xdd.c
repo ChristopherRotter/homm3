@@ -161,7 +161,17 @@
       x, y, z, size, the box; E14 T3c); at step 15's first call "past 15 <n> <bytes>": the n
       (0x30, fewer where its region ends) bytes just past the cells in hex, the cell the delta
       sites' x bound reads (RMG-QUIRK-2, E14 T6d1); last "end".
-      The ack's eighteenth field counts the hooks placed (22 with H3RMG).
+      The parameters (E14 T7e; ORACLE.md, "The versions and the town choices"), with or without
+      H3RMG: with H3RMGVERSION ("0" RoE, "1" AB, "2" SoD) or H3RMGTOWN ("<colour>:<town>",
+      comma-separated, colour 0 to 7, town -1 Random to 8 Conflux) set, random_map_generate's call
+      of rmg_run (0x586422) goes through rmg_thunk_jmp, which writes the version into the
+      parameters' +0x4C and each named colour's town into +0x8 + 4 x colour (rmg_parameters,
+      structs.toml; random_map_generate's frame, above the call) before rmg_run reads them. In
+      single play the version is always 2 (the scenario dialog's +0x1898, the slots' edition);
+      only the generator sees the change: the dialog's version and slots, the game's map_kind
+      and chosen towns stay the scenario screen's.
+      The ack's eighteenth field counts the hooks placed (22 with H3RMG, one more with
+      H3RMGVERSION or H3RMGTOWN).
   11. HotA under Wine (E34 M1 T1c; the runbook, "HotA"): in h3hota.exe only (the main module's
       file name), with or without H3CLOCK, before anything else. HotA.dll restores a patched code
       page with VirtualProtect(…, NULL) for the old protection; Windows fails that call
@@ -1407,6 +1417,7 @@ static void date_of(unsigned long s, SYSTEMTIME *t)
 #define RMG_GENERATE 17
 #define RMG_WRITE 18
 #define RMG_ZONE 19 /* a call of rmg_zone_generator_init: the memory record's zone line */
+#define RMG_PARAMS 20 /* random_map_generate's call of rmg_run: the parameters' hook (E14 T7e) */
 struct rmg_hook {
     DWORD call;   /* the call instruction */
     DWORD target; /* what it calls */
@@ -1436,8 +1447,16 @@ static const struct rmg_hook rmg_hooks[] = {
     {0x53BDA1, 0x5329E0u, RMG_ZONE, 0},       /* rmg_zones_lay_out: a template zone's */
     {0x53E149, 0x5329E0u, RMG_ZONE, 0},       /* rmg_level_zones_partition: the temporary */
     {0x53E45C, 0x5329E0u, RMG_ZONE, 0},       /* rmg_level_zones_partition: a water zone's */
+    /* Placed apart (rmg_params_place), with H3RMGVERSION or H3RMGTOWN only. */
+    {0x586422, 0x54C090u, RMG_PARAMS, 0},     /* random_map_generate: rmg_run */
 };
 #define RMG_HOOKS (sizeof rmg_hooks / sizeof *rmg_hooks)
+/* The parameters' hook (E14 T7e): the version H3RMGVERSION names (-1 unset) and each colour's
+   town choice H3RMGTOWN names (RMG_TOWN_UNSET unset), written into rmg_parameters. */
+#define RMG_TOWN_UNSET (-2)
+static long rmg_version = -1;
+static long rmg_town[8] = {RMG_TOWN_UNSET, RMG_TOWN_UNSET, RMG_TOWN_UNSET, RMG_TOWN_UNSET,
+                           RMG_TOWN_UNSET, RMG_TOWN_UNSET, RMG_TOWN_UNSET, RMG_TOWN_UNSET};
 /* rand's tail (0x617E70: the seed stored, then copied to eax), where rmg_rand_tail is entered. */
 #define RMG_RAND_TAIL 0x617E70u
 static const BYTE rmg_rand_tail_bytes[5] = {0x89, 0x48, 0x14, 0x8B, 0xC1};
@@ -1634,7 +1653,17 @@ __attribute__((used)) DWORD __cdecl rmg_pre(DWORD back, DWORD ecx, DWORD *args)
         rmg_open_hook[rmg_depth] = (int)(h - rmg_hooks);
         rmg_open_back[rmg_depth++] = back;
     }
-    if (h->what == RMG_SEED) {
+    if (h->what == RMG_PARAMS) {
+        /* rmg_run's this, rmg_parameters (structs.toml) in random_map_generate's frame, filled:
+           its towns +0x8 (i32 per colour) and its version +0x4C set as the variables name. */
+        BYTE *p = (BYTE *)ecx;
+        int c;
+        if (rmg_version >= 0)
+            *(long *)(p + 0x4C) = rmg_version;
+        for (c = 0; c < 8; c++)
+            if (rmg_town[c] != RMG_TOWN_UNSET)
+                *(long *)(p + 8 + 4 * c) = rmg_town[c];
+    } else if (h->what == RMG_SEED) {
         char path[MAX_PATH];
         if (rmg_log)
             fclose(rmg_log);
@@ -1828,13 +1857,64 @@ static int rmg_hook_all(void)
         BYTE *at = (BYTE *)h->call;
         DWORD rel;
         memcpy(&rel, at + 1, sizeof rel);
-        if (at[0] != 0xE8 || h->call + 5 + rel != h->target)
+        if (h->what == RMG_PARAMS || at[0] != 0xE8 || h->call + 5 + rel != h->target)
             continue;
         n += rmg_patch(h->call, 0xE8,
                        h->post ? (DWORD)rmg_thunk_call : (DWORD)rmg_thunk_jmp);
     }
     FlushInstructionCache(GetCurrentProcess(), NULL, 0);
     return n;
+}
+
+/* The parameters' hook (E14 T7e) from H3RMGVERSION ("0" RoE, "1" AB, "2" SoD) and H3RMGTOWN
+   ("<colour>:<town>", comma-separated; colour 0 to 7, town -1 to 8); returns 1 when placed (a
+   variable read and the call's bytes as the table says), else 0. */
+static int rmg_params_place(void)
+{
+    char v[96];
+    DWORD m;
+    int set = 0;
+    size_t i;
+    m = GetEnvironmentVariableA("H3RMGVERSION", v, sizeof v);
+    if (m > 0 && m < sizeof v) {
+        long k = strtol(v, NULL, 10);
+        if (k >= 0 && k <= 2) {
+            rmg_version = k;
+            set = 1;
+        }
+    }
+    m = GetEnvironmentVariableA("H3RMGTOWN", v, sizeof v);
+    if (m > 0 && m < sizeof v) {
+        char *s = v;
+        while (*s) {
+            char *end;
+            long c = strtol(s, &end, 10), t;
+            if (end == s || *end != ':')
+                break;
+            s = end + 1;
+            t = strtol(s, &end, 10);
+            if (end == s || c < 0 || c > 7 || t < -1 || t > 8)
+                break;
+            rmg_town[c] = t;
+            set = 1;
+            s = *end == ',' ? end + 1 : end;
+        }
+    }
+    if (!set)
+        return 0;
+    for (i = 0; i < RMG_HOOKS; i++) {
+        const struct rmg_hook *h = &rmg_hooks[i];
+        BYTE *at = (BYTE *)h->call;
+        DWORD rel;
+        memcpy(&rel, at + 1, sizeof rel);
+        if (h->what != RMG_PARAMS || at[0] != 0xE8 || h->call + 5 + rel != h->target)
+            continue;
+        if (rmg_patch(h->call, 0xE8, (DWORD)rmg_thunk_jmp)) {
+            FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* 12.: the computer player's trace. */
@@ -2265,6 +2345,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
         snprintf(rmg_dir, sizeof rmg_dir, "%s", dir);
         rmg_hooked = rmg_hook_all();
     }
+    rmg_hooked += rmg_params_place(); /* 10.: H3RMGVERSION, H3RMGTOWN (E14 T7e) */
     {
         char at[16];
         DWORD m = GetEnvironmentVariableA("H3FROZEN", at, sizeof at);

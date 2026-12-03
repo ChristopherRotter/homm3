@@ -5,32 +5,34 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
-M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T5 done 2026-12-03 (the cuts
-and decisions 79 to 108: the epic's status line and M5 table; this header's longer history moved to
+M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T5 and T6a done 2026-12-03 (the
+cuts and decisions 79 to 110: the epic's status line and M5 table; this header's longer history moved to
 `QUEUE-ARCHIVE.md`, 2026-12-03). The epic's M5 section has each task's full scope and recipes;
 the tasks in order. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81; play's
-  `End::Over` with the result since T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`,
-  2026-12-01). **Acceptance:**
-  exact against the after-play parts of `end-conquest`, `end-score-press`, `end-eleventh`,
-  `end-week`, `end-lost-week`, `end-lost-skip`; the score `CLT-STUB-16` until E10 increment 2.
-  Play's end fade before the screens after play is built (T3b, `Ending`; the replay's resume
-  takes no game over yet: `replay_play::requested`); play's last frame at the game over (its last
-  box's close) to be checked against the recordings.
+- **M5 T6b, the won screen, its score and the entry** (§5.5, §5.6, §5.3; decisions 80, 81,
+  109, 110; CLT-Q99, Q100, Q105, Q106). **Acceptance:** exact against the after-play parts of
+  `end-conquest`, `end-score-press` and `end-eleventh`: the won screen (`hsAnim` then `hsloop`,
+  Win Scenario looping, the score screen's ten texts over each frame), its end by a key or a
+  press, the entry (the name, OK and Enter, an empty name; CLT-Q100's client name in the
+  window), the new row written, High Scores with it in colour 8 and the eleventh row (CLT-Q99),
+  the fade to it. The score is the engine's (E10 T10c, the inbox's first entry:
+  `GameObservation::score`, the game over's `score`; no `CLT-STUB-16`); in the replay the end
+  facts give the original's values (extend T6a's `over:lost:<x>,<y>` to `over:won:…` with the
+  days, the base, the total and the difficulty: the poked state is not the engine's game).
+  T6a's path is in place: `play_ended` with `lost_by` (won: the main menu until this task),
+  `Replay::play_ended(PlayEnd)`, the passing over to the facts, the end fade.
   A hot seat's first box after its cover is not passed over (decision 88: a single game's first
-  input only), so the replay stops there (`end-score-press`, T3b's `opt-restart-hot`): extend
-  the pass-over (a question) or wait for `MCL-STUB-8`. The map-client lane's two cover fixes
-  (decision 90) are in (E24 M5 T9b: `end-score-press`'s `turn` exact); then masks as
-  `opt-first`'s `map`'s.
-  **Depends on:** T5b (done). **Status:** ready.
+  input only), so the replay stops there (`end-score-press`, before its pokes): extend the
+  pass-over (a question) or wait for `MCL-STUB-8`; then masks as T6a's `fade`.
+  **Depends on:** T6a (done). **Status:** ready.
 - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
   every recipe played again under Wine (the lines waiting on `MCL-STUB-8` named: `adv-begin`'s and
   `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s and `opt-restart`'s `map`; decision 107), M5 to the archive, the README's and BACKLOG's rows
-  (`shared/`). **Depends on:** T6. **Status:** waiting (T6).
+  (`shared/`). **Depends on:** T6b. **Status:** waiting (T6b).
 
 ## Inbox
 
@@ -48,6 +50,30 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   `the_stacks_the_mouse_enters_fidget_on_the_idle_steps`,
   `a_seat_s_turns_after_its_hero_s_cast_pair_as_the_engine_s` (`pointer.rs`).
 
+- 2026-12-03 (the rmg lane, E14 T7f, `rmg/e14-t7f`, E14 decision 39; **yours, when you plan it:
+  CLT-STUB-12, the shell's Begin with a random map**): E14 is done. The engine has the original's
+  random map generator, ported to give the same map per template table, choices and seed (ADR-0029;
+  the whole `.h3m` equal to the original's on the oracle's 32 cases), so CLT-STUB-12's premise (no
+  generator, E27's non-goals) no longer holds; its reason in `docs/stubs.toml` is yours to rewrite
+  when you plan the lift with the user. **The engine's path**, as `h3-cli`'s `rmg::generate` runs it
+  (`crates/h3-cli/src/rmg/mod.rs`): `h3_pack_rmg::compile_with_core` (each pack's `core.toml` with
+  its `rmg.toml`, in `packs/ab` and `packs/sod`, and the profile) gives the core and the rmg part;
+  `h3_rmg::resolve_random(&Choices, &mut CrtRand::new(seed))` draws the tab's Random choices;
+  `h3_rmg::generate(&core, &part, &settings, seed, &mut NoTrace)` the map;
+  `h3_map::generated::write` its uncompressed bytes and `h3_map::writer::gzip` the file, which the
+  game reads as any map file (`h3 adventure run --map` plays one). The client workspace would add
+  `h3-rmg` and `h3-pack-rmg` as path dependencies. Refusals are typed: `h3_rmg::SettingsError`
+  (choices outside the tab's ranges) and `GenerateError` (among them `NoTemplate`, the original's
+  code 3, and the original's crashes, RMG-QUIRK-3 and -4, errors in every profile). **The original's
+  Begin** (survey `docs/rules/surveys/E14-generator.md` §1.1 to §1.3): `random_map_generate`
+  0x5860E0 draws the Random choices from the game's own `rand` (a state no port reproduces,
+  RMG-SET-001: the port draws them from a seed); the generator seeds `srand` with `time()` in
+  seconds (0x536148); the format follows the setup's edition (+0x1898: 1 AB, 2 or 3 SoD, else RoE);
+  the map is written gzipped into `random_maps\`; a progress window runs during the generation; the
+  codes 1 to 3 show GENRLTXT rows 750 to 752 (the file not opened, not written, no fitting
+  template). An extra-large two-level map takes about 0.3 to 0.7 s in release
+  (`benches/rmg/generate-xl.toml`). Questions to the rmg lane's inbox.
+
 - 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
   `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
   hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:
@@ -63,7 +89,7 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   `cross-lane` pull request with the user's consent, or a note here).
 
 - 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
-  consent; **yours: the score for M5 T6, `CLT-STUB-16`**): the engine scores a won game
+  consent; **yours: the score for M5 T6b, no `CLT-STUB-16`**): the engine scores a won game
   (GAM-SCO-001, -002; E10 design note §32): `h3_game::GameState::score(player) -> Option<Score>`
   and `GameObservation::score` (`Score { base, total }`), for each human player of the winning
   team not defeated, none otherwise; the total exact on every difficulty (on Hard a base that is a

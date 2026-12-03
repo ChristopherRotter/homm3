@@ -1,5 +1,6 @@
 """Checks of h3rmg.py's phase oracle readers that need no game, no Wine and no display (E14
-T1b2, T3a): a log, dumps and a memory record written as xdd.c's section 10 writes them. From
+T1b2, T3a): a log, dumps and a memory record written as xdd.c's section 10 writes them; a case's
+version and town choices as the DLL's variables (E14 T7e). From
 clients/capture/: `python3 -m unittest test_h3rmg`."""
 
 import hashlib
@@ -138,6 +139,29 @@ class PhaseOracle(unittest.TestCase):
         self.assertEqual(h3rmg.compared(a, b), ("same; zone bytes DIFFER (1 zones)", True))
         self.assertEqual(h3rmg.compared(a, b, fresh=False),
                          ("same; zone bytes differ (1 zones)", False))
+
+
+class Parameters(unittest.TestCase):
+    """E14 T7e: a case's version and town choices as xdd.dll's H3RMGVERSION and H3RMGTOWN."""
+
+    def test_version_and_towns_as_the_dlls_variables(self):
+        self.assertEqual(h3rmg.parameters({"seed": 1}), {})
+        self.assertEqual(h3rmg.parameters({"version": "roe", "towns": "0:8"}),
+                         {"H3RMGVERSION": "0", "H3RMGTOWN": "0:8"})
+        self.assertEqual(h3rmg.parameters({"version": "ab", "towns": "1:-1,7:3"}),
+                         {"H3RMGVERSION": "1", "H3RMGTOWN": "1:-1,7:3"})
+        for bad in ({"version": "hota"}, {"towns": "8:1"}, {"towns": "0:9"}, {"towns": "0:8,"},
+                    {"towns": 8}):
+            with self.assertRaises(ValueError):
+                h3rmg.parameters(bad)
+
+    def test_the_corpus_cases_parse(self):
+        cases = h3rmg.tomllib.loads(h3rmg.CORPUS.read_text())["case"]
+        versions = [c.get("version", "sod") for c in cases]
+        self.assertEqual((versions.count("roe"), versions.count("ab")), (4, 3))
+        for case in cases:
+            h3rmg.validate(case)
+            h3rmg.parameters(case)
 
 
 if __name__ == "__main__":

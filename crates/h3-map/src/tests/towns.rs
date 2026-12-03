@@ -224,6 +224,49 @@ fn a_players_factions_are_its_allowed_towns_the_rules_have() {
 }
 
 // covers: TWN-SET-001
+/// E14 T7e (RMG-QUIRK-32): an RoE-format map's player whose main town is a Conflux town, which its
+/// eight bits cannot name (the original random map generator writes one from a colour's Conflux
+/// choice), has Conflux too: alone with no bit, beside its bits otherwise; a Castle or a random
+/// main town adds nothing, nor an AB or SoD map's Conflux (its ninth bit names it).
+#[test]
+fn an_roe_maps_conflux_main_town_adds_conflux() {
+    let conflux = faction(&SOD, "ab:conflux");
+    let castle = faction(&SOD, "base:castle");
+    let start = |v, subclass: (u32, u32), allowed| {
+        let mut m = town_map(v);
+        m.templates[0] = town_template(subclass.0, subclass.1);
+        let d = details(&mut m);
+        d.allowed_towns = allowed;
+        d.main_town = Some(MapMainTown {
+            generate_hero: true,
+            town_type: 0xFF,
+            pos: Pos { x: 4, y: 4, z: 0 },
+        });
+        let start = imported(&m).players[0].start;
+        (start.factions, start.choice)
+    };
+    let set = |factions: &[FactionId]| factions.iter().fold(FactionSet::EMPTY, |s, &f| s.with(f));
+    assert_eq!(
+        start(Version::RoE, (98, 8), 0),
+        (set(&[conflux]), Some(FactionChoice::Fixed(conflux)))
+    );
+    assert_eq!(
+        start(Version::RoE, (98, 8), 0x01),
+        (set(&[castle, conflux]), Some(FactionChoice::Random))
+    );
+    for (v, town) in [
+        (Version::RoE, (98, 0)),
+        (Version::RoE, (77, 0)),
+        (Version::Sod, (98, 8)),
+    ] {
+        assert_eq!(
+            start(v, town, 0x01),
+            (set(&[castle]), Some(FactionChoice::Fixed(castle)))
+        );
+    }
+}
+
+// covers: TWN-SET-001
 #[test]
 fn a_main_town_is_the_town_whose_entrance_the_header_names() {
     let mut m = town_map(Version::Sod);

@@ -22,6 +22,18 @@ properties (with the war machines' count, T61's note), the benchmarks, `--with-o
 
 ## Inbox
 
+- 2026-12-03 (the rmg lane, E14 T7e, `shared/e14-t7e`, `cross-lane` with the user's consent, E14
+  decision 36; **in your paths, for your review**): RMG-QUIRK-32 (`quirk.rmg.format_content`, on in
+  `faithful`): the original's generator writes a colour's Conflux choice into an RoE map as a
+  Conflux town (class 98, subclass 8), which RoE's eight allowed-town bits cannot name. (a)
+  `writer/town.rs`: the RoE layout's refusal "town in an RoE map" is lifted for the generator's
+  own layout only (`Layout::roe_conflux`); every other caller is still refused. (b)
+  `import/town.rs` `starts` and **TWN-SET-001**: an RoE map's player whose main town is a
+  Conflux town gets Conflux in its factions too (an agent decision, not a reading of the
+  original; E09 decision 14's all-eight-bits rule unchanged; tests in `h3-map`'s
+  `tests/towns.rs`). Change (b) freely if the town lane's reading of the original's setup says
+  otherwise; E14 T7e's RoE oracle case is the evidence it has.
+
 - 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
   consent, E10 decisions 40 and 49; **in your paths, for your review; one item for E09 increment
   7**): (1) `town/leave.rs`' `check_dismissal` takes the scenario's loss hero and refuses its

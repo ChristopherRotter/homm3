@@ -1705,3 +1705,129 @@ One session, no worker; no oracle run (the corpus's digests are committed).
   tables, a missing output directory); the humans and towns by colour.
 - **By hand:** `h3 rmg generate --out x.h3m --size s --seed 5` (Small Ring, 7 players and a
   computer as drawn) and `h3 adventure run --map x.h3m --days 3`: 1 454 commands, no failure.
+
+## T7e — the census (2026-12-03)
+
+- **Sandbox:** a new chat; #1351 (T7d2) merged before it began; GitHub's taken. Staged the
+  oracle's set from the PC (67 files and ERA's `CHANGELOG.md`, 58 sums checked); the scoped verify
+  with the original data passed every step it runs (coverage 522 s). The user: T7e whole, not cut,
+  by worker sub-agents one at a time (decision 36); one branch `shared/e14-t7e` (`cross-lane`: the
+  re-hash, the town lane's writer and import). The VM restarted once mid-census (files kept).
+- **The census tool** `h3-pack-rmg/examples/census.rs` (release; `--per`, `--start`, `--format`,
+  `--profile`, `--dump`): case k's choices drawn from k (size, levels, the humans, each colour's
+  town 0 to 8 or Random, the counts, water with Random, monsters, the Random choices' draws, a
+  seed below 2³¹), the same k in every format and profile; each case resolved, generated,
+  written, parsed, imported and a game set up, under `catch_unwind`. Two runs, k 0 to 800: **3 079
+  maps generated** in the six pairs, **no panic, no read or import failure**; 285 cases a pair
+  refused at the settings (the dialog's own refusals). Times (release, generate / whole case,
+  mean ms): S 25 / 30, M 114 / 129, L 293 / 328, XL 545 / 602 (the most 1 408).
+- **Its failures, each read** (the worker's code reading): `Rivers(Outside)` in `faithful` (k 45
+  SoD, 787 RoE): a Water Wheel's lower course icy and walled in its snow, the flood runs dry and
+  the original walks to the cell before the array (0x5492A7) and crashes: RMG-QUIRK-4's typed
+  error, as decided. `Positions { Exhausted }` (k 85, both profiles): four humans on 2SM2i(2),
+  RMG-QUIRK-4's typed error (the original clears the drawn template's index, 0x549A6B). Two
+  `strict-fixed` failures from its own fixed sides, repaired (the epic's agent decisions):
+  k 168, two Border Guards on one cell (step 6's monolith guard, 0x542B00, its marks
+  0x542C52–0x542CBB taking the guard's own cell; step 9's carve, 0x5408E0, a second guard there),
+  the import refused the map; k 446, three players on 2SM2i(2) with no phantom start 7, the
+  filter (RMG-TPL-005) counting unowned starts.
+- **Content beyond the format** (decision 36): the census's scan of every map (towns, creatures,
+  artifacts, heroes, spells, classes, dwellings, monolith channels against the format's limits)
+  found exactly one kind, a Conflux town (98/8) in an RoE map, always from a colour's Conflux
+  choice (172 and 171 RoE maps of 513, the census choosing Conflux freely; the generator's own
+  draws keep RoE's eight: `template.rs` clears Conflux's bit, `towns.rs::far` draws `% 8`).
+  **`quirk.rmg.format_content`** at position 78 (RMG-QUIRK-32): on, the choice as given and the
+  town written as the original's generator writes it (`writer::Layout::roe_conflux`, the
+  generator's layout only); off, an RoE map's Conflux choice Random (`Settings::towns_in_format`,
+  the scenario dialog's own rule, 0x58E700) and the writer's RoE layout refuses one. The property
+  test writes and reads back every map and scans `strict-fixed`'s (`beyond_format`).
+  `RMG_GENERATOR_VERSION` 2.
+- **The ledger's open candidates** (increments 3 and 4's, decision 11 and 19; the user one by one,
+  decisions 37 and 38): the edge walk's straight chord (survey §2.2 T3b, `rmg_zone_borders_draw`
+  0x53C390: the shortcut at 0x53C6F8 / 0x53C70B whenever x or y match, no edge test) seen twice
+  in 3 079 maps (k 411 RoE: a strip of 11 × 72 = 792 cells no fill reaches, water on a map
+  without water; k 393 AB and SoD: 7 cells without a zone): **`quirk.rmg.edge_walk_chord`** at
+  position 79 (RMG-QUIRK-33), off: the shortcut only where the shared x or y lies on the map's
+  edge. The pockets (T4c) **harmless-accepted**, RMG-QUIRK-34 (maps with pockets at step 9 13 to
+  50 a pair; objects placed in them by steps 10 to 15 26 to 73 a pair; 9 that no hero reaches in
+  all, e.g. k 337 AB: a Sea Chest in a closed 246-cell pocket). The whole frame (only a zone
+  alone on its level, the intended case) and the dropped point (never between two zones' points)
+  to "considered, not quirks". **The ledger has no open candidate.**
+- **The inbox's failing property-test case** (`cc 6777fe95…`, `strict-fixed`, 8XM12): the
+  original's own code, not a port bug: a shipyard's row below (step 6, 0x541E15, no zone test)
+  in a junction zone, whose reset (step 7, 0x5446A0) makes it an obstacle cell. **Not a quirk**
+  (decision 37): of about 24 000 shipyards in the census none lost its whole row, 2 to 5 a pair
+  lost one of three cells. The property test exempts a junction zone's cells; the case's line
+  is in the regression file.
+- **The re-hash:** `faithful`'s core hash `0x69e0e2d235178fc9` → `0x6b2b44bcc8ee8b09`
+  (`strict-fixed`'s `0x0bd901a144728cc7` unchanged: an off flag moves no hash); 145 replays (142
+  and `original/`'s 3) re-recorded from their commands, only the `ruleset_hash` line moved, the 7
+  `strict-fixed` ones unchanged; `h3-server`'s `record.rs` pin; both bot reports' `core` line;
+  the adventure, ai and server inboxes' T7c3 notes replaced; the town lane's inbox has the
+  writer's and import's change to review.
+- **The RoE and AB oracle cases:** the harness's hook (`xdd.c` section 10: `H3RMGVERSION`,
+  `H3RMGTOWN`, `random_map_generate`'s call of `rmg_run` 0x586422 through a thunk writing
+  `rmg_parameters` +0x4C and the colours' towns; the dialog and the game keep SoD), `h3rmg.py`'s
+  `version` and `towns`. Seven cases (RoE `s1-2p-roe`, `m2-4p-roe-dry`, `l1-3p-c2-roe-islands`,
+  `m1-2p-roe-conflux`; AB `s2-2p-ab-islands`, `m1-4p-t2-ab`, `xl1-4p-c2-ab-dry`): **all equal**
+  draw for draw, step by step and byte for byte (`head=`, `bytes=`, `h3m=`) at the first run; no
+  port change. The corpus tests take each case's format and town choice (32 cases). The Conflux
+  case: the original writes red's main town as 98/8 with red's allowed-towns byte 0, the port's
+  bytes identical; the game starts on it (no crash); with red's dialog slot Random the game takes
+  the faction from the header, none set: Castle (0x51362A), while a slot's own Conflux choice is
+  taken as given (0x58863E, read, not observed): the port's import follows the latter
+  (TWN-SET-001, the town lane's inbox).
+- **E18's counts-audit rows** (the epic's paragraph; survey `E18-extensions.md` §2 "rmg", each
+  row marked there): the part's compile now refuses a core past SoD's rows: more than 9 factions
+  (CT-86, -87, `RmgCompileError::Factions`), more than 10 terrains (CT-91, -92, `Terrains`,
+  `MAX_TERRAINS`), an `objects.txt` class of 232 or more (CT-96, `ObjectClass`), a monster line's
+  subclass 145 or more (CT-89, `Monster`), a template of more than 127 zones (CT-95, `Zones`,
+  `MAX_ZONES`); the guards' town of a creature by its faction's content key (CT-90, `FACTION_KEYS`
+  Castle 0 to Conflux 8: the faction's handle position had stood for it), so a faction past them
+  is unreachable (CT-88); a test each in `h3-pack-rmg`; SoD's tables, hashes and maps unchanged.
+  No change: CT-93, -94, -97, -98 (T7a).
+- **The bench workload** `benches/rmg/generate-xl` (the lane's first; `benches/rmg/` the lane's in
+  `lanes.toml`): `h3 rmg bench` (`generate`'s options without `--out`, `--maps`; packs compiled
+  once, map k with the seed plus k, no file) counted inside `h3_cli::rmg::bench::generation`: two
+  extra-large two-level maps with water on SoD's packs (seed 1 Newcomers, seed 2 6LM10),
+  **12 349 639 133 Ir**, a second check +0.00 %; about 1.0 s in release, 59 s under callgrind;
+  a third of it the obstacles' scoring (`obstacles::Fill::score`).
+- **Before the PR:** `master` merged (58 commits): its six new `faithful` replays (E10 T10b2,
+  T10c) re-recorded, their `ruleset_hash` line alone; the bot reports regenerate unchanged.
+
+## T7f — the closure: increment 7's checkpoint and E14's (2026-12-03)
+
+- **Sandbox:** a new chat; #1370 (T7e) had merged (f177c0d): GitHub's state taken. Docs only:
+  nothing staged from the PC, no oracle run; `xtask`'s doc gates run.
+- **Increment 7's exit** (the epic's (a) to (f)): (a) RMG-WRT-001 to -010 in the catalog,
+  implemented, each with a test (the catalog's 137 RMG rules all `implemented`); (b) the whole
+  uncompressed `.h3m` equal to the oracle's on the 25 SoD cases (T7c2) and the 7 RoE and AB cases
+  (T7e), the phase oracle's draws and cells unchanged; (c) RMG-QUIRK-16's flag and -21's
+  description (T7c3), -23's player block and game side (T7d1), -32's and -33's flags with both
+  sides tested and -34 accepted (T7e): the ledger's "Open" empty; (d) the property test writes and
+  reads back every map in both profiles (T7c2), the census's 3 079 port-only maps through the whole
+  pipeline without a panic (T7e); (e) WRT-007's settings +0xC read (T7a); (f) this checkpoint.
+  Beside them: a game set up on each of the 25 (T7d1), `h3 rmg generate` (T7d2), the bench
+  workload `generate-xl` (T7e). No RMG question, stub or quirk candidate open.
+- **The client lane's inbox** (the shell's Begin with a random map, CLT-STUB-12, whose premise,
+  no generator, no longer holds): the engine's path as `h3 rmg generate` runs it
+  (`h3_pack_rmg::compile_with_core`, `h3_rmg::resolve_random`, `h3_rmg::generate`,
+  `h3_map::generated::write`, `h3_map::writer::gzip`), the original's Begin (survey §1.1 to §1.3:
+  the Random choices from the game's own `rand`, the seed `time()`, the format by the edition,
+  `random_maps\`, the progress window, codes 1 to 3 as GENRLTXT rows 750 to 752), the typed
+  refusals, the time of an extra-large map.
+- **The server lane's inbox** (a game offered on a random map; it replaces the rmg lane's note of
+  2026-11-21): the same path beside `whole::MapOffer::load`; to settle with the user: how a replay
+  names a generated map (its bytes kept as a map file, or its provenance regenerated), who chooses
+  the settings, the seed a secret (RMG-WRT-010's description names it, and the seed with the
+  settings regenerates the whole map through the fog: `docs/06-security.md`, "Secrets stay on the
+  server"), the cost (about 0.3 to 0.7 s for an extra-large two-level map).
+- **The user** (decision 39): increment 7 closed and **E14 done**; the rmg lane refines **E30**
+  next, the user's existing generator project its input; the server note leaves the replay's form
+  to the server lane with the user.
+- **The epic file** cut to what a done epic keeps (E08's form): decisions 9 to 39, the increments'
+  section and increment 7's tasks moved verbatim to the archive, a closed increments' table added.
+- **README, BACKLOG, the global HANDOFF** (`shared/e14-t7f`): E14's row done (I1–I7), `h3-rmg`'s
+  line; BACKLOG's E14 done and E30 next, the ordering note; the rmg row.
+- **Still with other lanes, not E14's:** the town lane's review of the RoE Conflux import (its
+  inbox, T7e); the ai lane's slow `original_data` example (its inbox, 2026-12-01).
