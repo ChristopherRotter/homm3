@@ -4740,3 +4740,9 @@ stood for it). Kept whole (three objects; the user told it might be cut at the S
   (each its timeline copied in, then `--reuse`); about 2 minutes each.
 - **Asked:** MCL-Q93 (the Sirens' box under a level limit: the original prints the uncapped
   experience; play prints the engine's).
+- **Checks:** `drawn` (the engine's binaries built: the scripted games too) all the same but the
+  seven new (each recorded by `drawn --only <id> --record`); tests:
+  `the_spring_the_sirens_and_the_stables`, `what_a_record_s_visits_tell` (the new classes, a slot
+  not held), `a_visit_s_creatures_by_the_original_s_numbers` (the two new events numbered);
+  `check.sh` all gates (coverage 100 %: three paths that cannot run taken out) and the scoped
+  verify `--with-original-data` (exit 2, no failing step).
