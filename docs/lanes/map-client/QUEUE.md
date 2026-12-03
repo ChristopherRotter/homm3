@@ -71,6 +71,14 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the
+  user's consent; **for your hero screen, when you draw the dismissal**): **protocol v98**:
+  `wire::game::ManageReject::Critical {}`, the dismissal refused for the hero the scenario's loss
+  names (the original's hero screen disables its Dismiss button then, `hero_screen_refresh`
+  0x4E1A8E); the legal listing leaves it out. Six more goal maps (`fixtures/maps/e10-goal-hero-36`,
+  `-capture-36`, `-monster-36`, `-transport-36`, `e10-loss-town-36`, `-hero-36`) end on day 1 if a
+  hand test wants them.
+
 - 2026-12-03 (the town lane, E09 T68c, `town/e09-t68c`, PR #1345, `cross-lane`; **yours when it
   merges, with the original data**): the adventure state hash v32 (each player's towns' sea
   points) moves every game's state hash, so `h3-map-client`'s

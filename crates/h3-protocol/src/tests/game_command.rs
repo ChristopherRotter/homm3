@@ -367,6 +367,8 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::NotOnMap,
             ManageError::InTown,
             ManageError::LastHero,
+            // E10 T10b2 (v98).
+            ManageError::Critical,
         ]
         .map(E::Manage),
     );
@@ -613,6 +615,7 @@ fn manage_back(error: w::ManageReject) -> ManageError {
         w::ManageReject::NotOnMap {} => ManageError::NotOnMap,
         w::ManageReject::InTown {} => ManageError::InTown,
         w::ManageReject::LastHero {} => ManageError::LastHero,
+        w::ManageReject::Critical {} => ManageError::Critical,
     }
 }
 
@@ -819,14 +822,14 @@ fn every_rejection_maps_back_and_round_trips() {
     // `EmptyArmy`; E09 T38a1: `NoTavern`, `UnknownSlot`, `EmptySlot`; E09 T49b: `NoGuild`,
     // `NoHero`, `HasSpellBook`; E09 T58a1: `NoMarket`; E09 T59a: `NoWarMachine`,
     // `HasWarMachine`, `BoatSpotTaken`; E09 T59b1: `NoUniversity`, `NotTownHero`; E09 T59b2:
-    // `NoTransformer`, `NothingToTransform`), 3 of a
-    // dismissal's (E09 T38b2: `NotOnMap`, `InTown`, `LastHero`), 4 of a map Tavern's hire (E09 T39a), 13 of a market's (E08 T133b; E09 T58b:
+    // `NoTransformer`, `NothingToTransform`), 4 of a
+    // dismissal's (E09 T38b2: `NotOnMap`, `InTown`, `LastHero`; E10 T10b2: `Critical`), 4 of a map Tavern's hire (E09 T39a), 13 of a market's (E08 T133b; E09 T58b:
     // `Place` worn and in the backpack, `NotTradable`), 7 of an
     // Altar's (E08 T134a), 3 of a Hill Fort's (E08 T134b1), 18 of a cast's (E08 T142a: 7 of the
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone); E10 T3b1: a hire's `ReadOnly`, the
     // game's `AllyHero`; E10 T4: the game's `Defeated`, `GameOver`; E10 T6a: `NotHuman`.
-    assert_eq!(errors.len(), 185);
+    assert_eq!(errors.len(), 186);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {

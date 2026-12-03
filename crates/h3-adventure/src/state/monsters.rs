@@ -14,8 +14,8 @@ use h3_heroes::HeroDetails;
 use super::AdventureState;
 use crate::answer::{Answer, Temper, Wanderer};
 use crate::command::{
-    AdventureEvent, AdventureEventKind, AdventureOutcome, Defender, NoRoom, Offer, OfferKind, Sink,
-    Viewers,
+    AdventureEvent, AdventureEventKind, AdventureOutcome, Defender, Moments, NoRoom, Offer,
+    OfferKind, Sink, Viewers,
 };
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::Pos;
@@ -312,9 +312,11 @@ impl AdventureState {
         if !won {
             return AdventureOutcome::default();
         }
+        // rule: GAM-VIC-011
         AdventureOutcome {
             gains: treasure,
             hero: Self::treasure_artifact(core, heroes, hero, artifact),
+            moments: gone(index),
             ..AdventureOutcome::default()
         }
     }
@@ -344,9 +346,13 @@ impl AdventureState {
                     self.carry_out((core, part), offer.hero, monster, found)
                 })
                 .unwrap_or_default(),
+            // rule: GAM-VIC-011
             (OfferKind::Pursue, Some(index)) => {
                 self.take_object(core, (index, offer.object_type), sink);
-                AdventureOutcome::default()
+                AdventureOutcome {
+                    moments: gone(index),
+                    ..AdventureOutcome::default()
+                }
             }
             _ => AdventureOutcome::default(),
         }
@@ -399,9 +405,11 @@ impl AdventureState {
             .unwrap_or_default();
         let artifact = Self::treasure_artifact(core, heroes, offer.hero, artifact);
         self.take_object(core, (index, offer.object_type), sink);
+        // rule: GAM-VIC-011
         AdventureOutcome {
             gains,
             hero: artifact,
+            moments: gone(index),
             no_room: (!joined).then(|| NoRoom {
                 hero: offer.hero,
                 group: vec![ArmyStack {
@@ -422,5 +430,14 @@ impl AdventureState {
             .and_then(|index| self.wanderer(index).map(|monster| (index, monster)))
             .map(|(index, monster)| self.fight(part, offer.hero, index, monster))
             .unwrap_or_default()
+    }
+}
+
+/// The test moment of a wandering monster at object index `index` gone from the map by a hero of
+/// the outcome's player (E10 T10b2: [`Moments::monster`], goal 7's object).
+fn gone(index: usize) -> Moments {
+    Moments {
+        monster: u32::try_from(index).ok(),
+        ..Moments::default()
     }
 }

@@ -12,6 +12,14 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10b2, `adventure/e10-t10b2`, `cross-lane` with the user's
+  consent, E10 decision 49; **in your paths, mapped; for your review**): **protocol v98** (`lib.rs`'
+  line): `wire::game::ManageReject::Critical {}` (a dismissal of the hero the scenario's loss
+  condition names, GAM-LOS-002), `map::game::command`'s arm, `tests/game_command.rs` (186 errors).
+  Six golden adventure replays added (`goal-hero-s1`, `goal-capture-s1`, `goal-monster-s1`,
+  `goal-transport-s1`, `loss-town-s1`, `loss-hero-s1`, each ended on day 1): the counts 149 to 155
+  in `tests/game_fold.rs`, `tests/game_session.rs` and `h3-server`'s `tests/record.rs`.
+
 - 2026-12-03 (the adventure lane, E10 T10b1b, `adventure/e10-t10b1b`, `cross-lane` with the user's
   consent; **for your review; nothing to act on**): three golden adventure replays added
   (`goal-dwellings-s1`, `goal-mines-s1`, `goal-pickup-s1`, each ended by its goal on day 1) and
