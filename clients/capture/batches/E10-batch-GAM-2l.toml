@@ -1,0 +1,111 @@
+# E10 batch GAM-2, part l, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2l.toml as steps, on Hard, a single scenario (one player's name:
+# Red human, Blue the computer's), Red's starting bonus Gold; three games. Game 1: the Grail's place written under GAM-2-10 (`grail`,
+# E10 T11: h3mem.Mem.write_grail), D (the dig, hero_dig 0x40EC90), GAM-2-10f beats Blue's only
+# hero (auto combat): the conquest, the won screen; the `score` step passes the score screen
+# (dumped) and makes the high score's entry (the name Red), read from the game's table. Game 2:
+# the event's Grail, RT's hall clicked (the Grail's question answered yes), the conquest, the
+# score. Game 3: the date written to day 22 (`date`), the conquest, the score.
+#
+# The reads: `game:grail` (E10 T11: the Grail's place and presence, the finder 0x69950C, the
+# conquest flag 0x69951C), `score` (E10 T11: the entry's score, days and row), `date`,
+# `player:red`, `hero[<name>]:backpack`, `town:x,y:built`, `game:ended`, a walk's and a key's
+# `order`, `winner`, `ended`. The dig's boxes read `GENRLTXT:16` (identify's `%s the %s`): they
+# are GENRLTXT 59 with the artifact's name, then its description (ARTRAITS' last field).
+
+spec = "experiments/specs/E10-batch-GAM-2l.toml"
+players = ["Red"]
+difficulty = "hard"
+gold = true
+
+# --- game 1: the Grail dug up and kept -----------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10"
+grail = [12, 17]
+record = { "game 1, before: the Grail (place, present, finder, conquest); the date; Red's record" = ["text:the Grail: ", "game:grail", "text:date: ", "date", "text:red: ", "player:red"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10"
+key = "d"
+record = { "game 1, the dig: the boxes in order; the Grail's finder; GAM-2-10's backpack" = ["text:boxes: ", "order", "text:the Grail: ", "game:grail", "text:backpack: ", "hero[GAM-2-10]:backpack", "text:worn: ", "hero[GAM-2-10]:artifacts"] }
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10f"
+walk = [21, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "game 1, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:the Grail: ", "game:grail", "text:red: ", "player:red", "text:date: ", "date", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-10"
+score = "score-game1"
+record = { "game 1, the score: the high score's entry (score, days)" = "score" }
+
+# --- game 2: the Grail given by an event and built -----------------------------------------------------
+
+[[step]]
+encounter = "GAM-2-10"
+new_game = true
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10"
+walk = [12, 16]
+expect = { battle = false }
+record = { "game 2, the event: the boxes in order; GAM-2-10's backpack" = ["text:boxes: ", "order", "text:backpack: ", "hero[GAM-2-10]:backpack", "text:worn: ", "hero[GAM-2-10]:artifacts"] }
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10"
+walk = [12, 14]
+expect = { battle = false }
+[[step.actions]]
+building = 10
+opens = "message"
+answer = "yes"
+record = { "game 2, the Grail built: the boxes and questions in order; RT's buildings; GAM-2-10's backpack; the Grail's finder" = ["text:in the town: ", "order", "text:RT built: ", "town:12,14:built", "text:backpack: ", "hero[GAM-2-10]:backpack", "text:the Grail: ", "game:grail"] }
+[step.record]
+"+game 2, the Grail built: the boxes and questions in order; RT's buildings; GAM-2-10's backpack; the Grail's finder" = ["text:the walk's boxes: ", "order", "text:ended: ", "game:ended"]
+
+[[step]]
+encounter = "GAM-2-10"
+hero = "GAM-2-10f"
+walk = [21, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "game 2, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:the Grail: ", "game:grail", "text:red: ", "player:red", "text:date: ", "date", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-10"
+score = "score-game2"
+record = { "game 2, the score: the high score's entry (score, days)" = "score" }
+
+# --- game 3: GAM-2-9, day 22 -----------------------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-2-9"
+new_game = true
+
+[[step]]
+encounter = "GAM-2-9"
+hero = "GAM-2-10f"
+date = [1, 4, 1]
+record = { "game 3, before: the date; Red's record; the Grail and the conquest" = ["text:date: ", "date", "text:red: ", "player:red", "text:the Grail: ", "game:grail"] }
+
+[[step]]
+encounter = "GAM-2-9"
+hero = "GAM-2-10f"
+walk = [21, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "game 3, the battle: the winner; the boxes in order; the Grail and the conquest; Red's towns; the date; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:the Grail: ", "game:grail", "text:red: ", "player:red", "text:date: ", "date", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-9"
+score = "score-game3"
+record = { "game 3, the score: the high score's entry (score, days)" = "score" }

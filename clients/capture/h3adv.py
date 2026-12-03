@@ -86,6 +86,12 @@ explored_disc:x,y,r, movement_table, message_numbers and creature:upgrade (the R
 table); the town screen's bars' stacks, the step `screen = "kingdom"` (the Kingdom Overview), a
 step's `marks` write, and the observations message_gains, question_pictures, creature:dismiss,
 creature:offered and item:<id> (the README's "The town's upgrade and the Kingdom Overview").
+Since E10 T11 (batch GAM-2f to -2l): one player's name plays a single scenario, a `new_game`
+step's own `players`, `difficulty` and `gold`, the steps `info = "<name>"` (the scenario's
+information) and `score = "<name>"` (the score screen and the high score's entry), a step's
+`grail` write, `walk = "hero:<name>"`, and the observations game:conditions, game:grail, score,
+info:marks, info:texts, info:vtable and info:dump (the README's "The conditions, the scenario's
+information and the score").
 
 Library use: to_hot_seat, dismiss, end_turn, select, centre, hover, walk, observe,
 open_hero_screen, equip; since E08 T47a screen_kind, click_item, right_click, run_actions,
@@ -136,6 +142,8 @@ QUIET = 1.5  # seconds without a change: a walk or a visit is over
 AI_TURN_LIMIT = 240  # seconds a computer player's turn may take before the batch stops (E08 T90)
 STRANGE = 30  # seconds on an unknown screen without a dialog: the batch stops
 ENDED_QUIET = 3  # E10 T5a: seconds off the map once the scenario ended: the step ends there
+ENDED_SKIP = "not played: the scenario ended"  # E10 T11: the steps after the end (a new game's
+# step plays again)
 
 
 def stamp(spec_path):
@@ -173,17 +181,27 @@ def dismiss(game, quiet=1.5, limit=60.0, mem=None, events=None):
     turn's start) each message's record and pictures go into events["messages"] and
     events["message_pictures"] before its OK."""
     clicked, since, end = 0, time.monotonic(), time.monotonic() + limit
+    known = since  # E10 T11: the last time the map showed (scenario_over)
     while time.monotonic() < end:
         pix = game.settled()
         found = find_button(game, "ok", pix)
+        if found and events is not None and mem is not None and mem.scenario_end()[0] \
+                and screen_kind(mem) != "message":
+            found = None  # E10 T11: the shell's won or lost screen is not clicked
+        on_map = game.matches("adventure", pix)
+        if on_map:
+            known = time.monotonic()
         if found:
             if events is not None and mem.dialog():
                 events["messages"].append(message_record(mem))
                 events["message_pictures"].append(pictures_text(mem))
             click_button(game, "ok", found[0])
             clicked, since = clicked + 1, time.monotonic()
-        elif not game.matches("adventure", pix):
+        elif not on_map:
             since = time.monotonic()
+            # E10 T11 (batch GAM-2): a goal met at a turn's start ends the scenario there.
+            if events is not None and mem is not None and scenario_over(game, mem, events, known):
+                return clicked
         elif time.monotonic() - since >= quiet:
             return clicked
         time.sleep(0.1)
@@ -208,6 +226,14 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     false it stops on the scenario list before Begin (the caller begins)."""
     if duration is not None and duration not in range(DURATION_UNLIMITED + 1):
         raise ValueError(f"a turn duration from 0 to {DURATION_UNLIMITED}, not {duration!r}")
+    if len(names) == 1:
+        # E10 T11 (batch GAM-2f to -2l): one name plays a single scenario (the hot seat's OK
+        # waits for two names, E27 design §2.7): its human the first colour a human may play
+        # (red), the others the computer's; no turn box at its start.
+        if duration is not None or seed is not None or not begin:
+            raise ValueError("a single scenario takes no `duration`, `seed` or `begin`")
+        single_scenario(game, difficulty, gold)
+        return
     game.wait("main_menu", 90)
     game.click(640, 75, 1.0)  # New Game
     game.wait("new_game_menu")
@@ -241,6 +267,59 @@ def to_hot_seat(game, names, difficulty="normal", gold=False, seed=None, duratio
     dismiss(game)
 
 
+def single_scenario(game, difficulty, gold):
+    """E10 T11: New Game, Single Scenario, the scenario list's difficulty, with `gold` the human's
+    starting bonus Gold (its row, the first), Begin, the adventure map (h3drive.to_scenario's
+    clicks with the difficulty chosen)."""
+    game.wait("main_menu", 90)
+    game.click(640, 75, 1.0)  # New Game
+    game.wait("new_game_menu")
+    game.click(640, 75, 1.0)  # Single Scenario
+    game.wait("scenario_list")
+    x, y, step = DIFFICULTY_BUTTONS
+    game.click(x + step * h3mem.DIFFICULTIES.index(difficulty), y, 0.6)
+    if gold:
+        h3drive.gold_bonus(game, 1)
+    game.click(*BEGIN, 1.0)
+    game.move(*PARK)
+    game.wait("adventure_map", 60)
+    time.sleep(1.0)
+
+
+def scenario_over(game, mem, events, known):
+    """E10 T11 (batch GAM-2): the scenario's end outside a walk (an End Turn's, a turn start's, a
+    town step's), as a walk notes it (E10 T5a): the end flag 0x6972B8 set and the map gone for
+    ENDED_QUIET s since `known` (the last time it showed): the screen dumped (`ended.xwd`) and
+    events["ended"] noted (`result <n> (the display: …)`). Whether it ended."""
+    if time.monotonic() - known <= ENDED_QUIET or not mem.scenario_end()[0]:
+        return False
+    game.dump(game.out / "ended.xwd")
+    events["ended"] = f"result {mem.scenario_end()[1]} (the display: <out>/ended.xwd)"
+    return True
+
+
+def map_or_end(game, mem, events, limit=10.0):
+    """E10 T11 (batch GAM-2): after a screen closed outside a walk (a town step's): waits for the
+    adventure map; a box that comes is recorded (`messages`, `order`: pass_dialogs) and its OK
+    clicked; the scenario's end (scenario_over) ends the wait too. Whether it ended."""
+    end, known = time.monotonic() + limit, time.monotonic()
+    while time.monotonic() < end:
+        kind = screen_kind(mem)
+        if kind == "message":
+            pass_dialogs(game, mem, events, "no", None)
+            known = time.monotonic()
+            continue
+        if kind == "map" and game.matches("adventure", game.pixels()):
+            return False
+        if scenario_over(game, mem, events, known):
+            return True
+        time.sleep(0.1)
+    bad = game.out / "not-adventure.xwd"
+    game.dump(bad)
+    raise TimeoutError(f"neither the adventure map nor the scenario's end in {limit} s (the "
+                       f"display: {bad})")
+
+
 def end_turn(game, mem, events=None, battle=None):
     """Ends the current player's turn (key e) and passes the dialogs up to the next human's map;
     returns the new current player. With `events` (E08 T79b) the messages of the new turn's start
@@ -272,11 +351,22 @@ def end_turn(game, mem, events=None, battle=None):
     # computer's turn played inside, its colour never current): the date's change ends the wait.
     player, today = mem.current_player(), absolute_day(mem)
     game.key("e", 0.5)
-    end = time.monotonic() + 60
+    end, known = time.monotonic() + 60, time.monotonic()
     while mem.current_player() == player and absolute_day(mem) == today:
         if time.monotonic() > end:
             raise TimeoutError("the turn did not end")
-        if ok(game.pixels()):
+        pix = game.pixels()
+        # E10 T11 (batch GAM-2): a goal met at the turn's end ends the scenario there: its boxes
+        # passed (`end_messages`), the won or lost screen noted (`ended`, scenario_over); once
+        # the end flag is set only a message box's OK is clicked (never the shell's screens').
+        if game.matches("adventure", pix) or in_battle(game, pix):
+            known = time.monotonic()
+        elif events is not None and scenario_over(game, mem, events, known):
+            return mem.current_player()
+        if events is not None and mem.scenario_end()[0] and screen_kind(mem) != "message":
+            time.sleep(0.02)
+            continue
+        if ok(pix):
             end = time.monotonic() + 60
         time.sleep(0.02)
     # E08 T90 (batch E10a's Tan): a computer player's turn is played by the game, which can take
@@ -1349,7 +1439,8 @@ def settle(game, mem, index, answer=None, battle=None, level_up="left", actions=
                 events["actions"] = run_actions(game, mem, index, actions)
                 close_left(game, mem, index)  # E09 T34: the guild and the tavern too
             events["town_screen_closed"] = close_town_screen(game, mem)
-            if events["town_screen_closed"] == "open":
+            # E10 T11: a goal met in the town screen ends the scenario there (the loop notes it).
+            if events["town_screen_closed"] == "open" and not mem.scenario_end()[0]:
                 game.dump(game.out / "town-screen.xwd")
                 raise RuntimeError("the town screen does not close (its item 30720, "
                                    f"TOWN_SCREEN_KEY; the display: {game.out / 'town-screen.xwd'})")
@@ -1753,6 +1844,163 @@ def off_tile(mem, name):
 OPTIONS_BUTTON, REPLAY_ITEM, OPTIONS_OK = 9, 5, 30722
 REPLAYING = 0x696A04
 REPLAY_LIMIT = 300  # seconds a replay may take before the batch stops
+
+
+# -- The scenario's information and the won scenario's score (E10 T11: batch GAM-2f to -2l) -------
+# I on the adventure map (adventure_key_down's case for the scan code 0x17, 0x4094CB; the same
+# as Adventure Options' item 3, adventure_options_run 0x41ABAC) runs the scenario's information
+# (0x513740: the modal dialog 0x567290 builds; its texts drawn as the scenario screen's,
+# E27 design §3.5). The won scenario's score screen (scenario_score_screen 0x4F3AB0, E27 §5.5)
+# ends at a left press; then the new entry's dialog (high_score_entry 0x4E91D0, vtable 0x63EBBC:
+# the name's edit 501, at most 40 characters, its text not an item string the harness reads;
+# Enter its OK) makes the entry in the scenarios' table (h3mem.Mem.newest_score).
+INFO_KEY, SCORE_ENTRY_VTABLE, SCORE_NAME_LIMIT = "i", 0x63EBBC, 40
+# The conditions' marks (E27 design §3.5: the victory's frame its code, 11 none; the loss's its
+# kind, 3 none).
+INFO_MARKS = ("scnrvict.def", "scnrloss.def")
+CONDITION_TEXTS = range(225, 236)  # GENRLTXT 225 to 235: the conditions' texts (234: "also")
+SCORE_PRESS = (60, 60)  # on the score screen, outside where the entry's dialog will stand
+
+
+def info_label(text, victories, losses, word_or, also=""):
+    """E10 T11: a text of the scenario's information as the records it was made of: a victory
+    text (vcdesc.txt's record n, `[VCDESC:n]`), a loss text (`[LCDESC:n]`), a special victory and
+    the standard joined by GENRLTXT 5 (`[VCDESC:6] [GENRLTXT:5] [VCDESC:0]`, E27 design §3.5);
+    a text ending in `also` (GENRLTXT 234, the standard allowed too: observed, run GAM-2g) its
+    head's label and `[GENRLTXT:234]`; a text one of the conditions' records formats
+    (CONDITION_TEXTS: GENRLTXT 230 with the hero's name); else h3lod.label's (the map's name
+    and description, the players' names: `[other: n characters]`). `victories` and `losses`
+    are the tables' texts by record."""
+    if h3lod.LABELLED.fullmatch(text):
+        return text  # numbers and punctuation
+    plain = " ".join(text.split())
+    if also and plain.endswith(also) and plain != also:
+        head = plain[:-len(also)].strip()
+        return f"{info_label(head, victories, losses, word_or)} [GENRLTXT:234]"
+
+    def one(part):
+        for name, rows in (("VCDESC", victories), ("LCDESC", losses)):
+            if part in rows:
+                return f"[{name}:{rows.index(part)}]"
+        return None
+
+    if (got := one(plain)) is not None:
+        return got
+    sep = f" {word_or} "
+    if word_or and sep in plain:
+        left, right = plain.split(sep, 1)
+        if one(left) and one(right):
+            return f"{one(left)} [GENRLTXT:5] {one(right)}"
+    found = [n for n in h3lod.matches("GENRLTXT.TXT", plain) if n.isdigit()
+             and int(n) in CONDITION_TEXTS]
+    if found:
+        return f"[GENRLTXT:{found[0]}]"
+    return h3lod.label(text)
+
+
+def scenario_info(game, mem, dump):
+    """A step `info = "<name>"` (E10 T11, batch GAM-2f's GAM-2-3): I pressed on the adventure map,
+    the scenario's information read while it shows (its vtable; the conditions' marks,
+    INFO_MARKS: the DEF and its frame; its texts labelled by info_label: observed under Wine,
+    run GAM-2f, the victory's text GENRLTXT 235 and the loss's 228 for the standard ones) and
+    the screen dumped (`<out>/<name>.xwd`, for an agent to look at), then closed by Enter
+    (Escape when it stays). Returns the observation."""
+    game.move(*PARK)
+    quiet_screen(game)
+    shown = mem.dialog()["at"]
+    game.key(INFO_KEY, 0.5)
+    wait_for(lambda: (mem.dialog() or {}).get("at") != shown, "the scenario's information", 5)
+    quiet_screen(game, 1.0)
+    info = mem.dialog()
+    tables = [[row[0].strip() for row in h3lod.table(n)] for n in ("VCDESC.TXT", "LCDESC.TXT")]
+    general = h3lod.table("GENRLTXT.TXT")
+    word_or, also = general[5][0].strip(), " ".join(general[234][0].split())
+    marks, texts = [], []
+    for item in mem.dialog_items():
+        if item["vtable"] == h3mem.PICTURE_VTABLE and item["def"]:
+            name = mem.c_string(item["def"] + h3mem.DEF_NAME, 13).lower()
+            if name in INFO_MARKS:
+                marks.append(f"{name} frame {item['frame']}")
+        elif item["text"] and item["text"].strip():
+            texts.append(info_label(item["text"], *tables, word_or, also))
+    path = game.out / f"{dump}.xwd"
+    game.dump(path)
+    for key in ("Return", "Escape"):
+        if (mem.dialog() or {}).get("at") == shown:
+            break
+        game.key(key, 1.0)
+    if (mem.dialog() or {}).get("at") != shown:
+        raise RuntimeError("the scenario's information does not close")
+    quiet_screen(game)
+    return {"info": {"vtable": f"{info['vtable']:#x}", "marks": marks, "texts": texts,
+                     "dump": f"<out>/{path.name}"},
+            "messages": [], "message_pictures": []}
+
+
+def score_step(game, mem, name, dump):
+    """A step `score = "<dump>"` after the won screen (E10 T11, batch GAM-2l): the score screen
+    dumped (`<out>/<dump>.xwd`), a left press, the new entry's dialog's name cleared and typed
+    (`name`: the step's `name`, default "Red"), Enter; the entry the game made then
+    (h3mem.Mem.newest_score: its row, the final score and the days). Returns the
+    observation."""
+    obs = {"score": True, "messages": [], "message_pictures": []}
+    path = game.out / f"{dump}.xwd"
+    game.dump(path)
+    obs["score_dump"] = str(path)
+    end = time.monotonic() + 30
+    while (mem.dialog() or {}).get("vtable") != SCORE_ENTRY_VTABLE:
+        if time.monotonic() > end:
+            raise TimeoutError("the high score's entry did not show")
+        game.click(*SCORE_PRESS, 0.3)
+        try:
+            wait_for(lambda: (mem.dialog() or {}).get("vtable") == SCORE_ENTRY_VTABLE, "", 5.0)
+        except TimeoutError:
+            pass
+    time.sleep(1.0)  # the clip stopped (E27 §5.5); no settle: a frame may still come
+    for _ in range(SCORE_NAME_LIMIT):
+        game.key("BackSpace", 0.02)
+    h3drive.run("xdotool", "type", "--delay", "50", name)
+    game.key("Return", 1.0)
+    wait_for(lambda: (mem.dialog() or {}).get("vtable") != SCORE_ENTRY_VTABLE,
+             "the high score's entry closed", 10.0)
+    obs["score_entry"] = mem.newest_score()
+    return obs
+
+
+def score_text(entry):
+    """E10 T11: the new high score entry (h3mem.Mem.newest_score) in one line: `score 285; days
+    22`, `none` while the game made none (its row, which the earlier entries of the run
+    directory's HiScore.dat decide, is the observation's only)."""
+    if entry is None:
+        return "none"
+    return f"score {entry['score']}; days {entry['days']}"
+
+
+def conditions_text(c, hero_name):
+    """E10 T11: the game's conditions (h3mem.decode_conditions) in one line: `victory 5 (standard 1,
+    computers 0, hero GAM-2-3b); met no; loss 255 (none)`; 255 the standard alone. `hero_name`
+    names a hero type."""
+    def colour(c):
+        return COLOURS[c] if 0 <= c < len(COLOURS) else str(c)
+
+    code, loss = c["victory"], c["loss"]
+    text = f"victory {code}" + (" (the standard alone)" if code == 255 else
+                                f" (standard {c['standard']}, computers {c['computers']}"
+                                + (f", hero {hero_name(c['hero'])}" if code == 5 else "") + ")")
+    text += f"; met {'by ' + colour(c['met_by']) if c['met'] else 'no'}"
+    text += f"; loss {loss}" + (" (none)" if loss == 255 else
+                                f" (hero {hero_name(c['loss_hero'])})" if loss == 1 else "")
+    if loss != 255:
+        text += f"; loss met {'by ' + colour(c['loss_met_by']) if c['loss_met'] else 'no'}"
+    return text
+
+
+def grail_text(g):
+    """E10 T11: the Grail's place, the finder and the conquest flag (h3mem.Mem.grail) in one line:
+    `at 12,17,0 (present 1); finder red; conquest 0`."""
+    finder = COLOURS[g["finder"]] if 0 <= g["finder"] < len(COLOURS) else "none"
+    return (f"at {','.join(map(str, g['tile']))} (present {g['exists']}); finder {finder}; "
+            f"conquest {g['conquest']}")
 
 
 def view_holds(corner, box):
@@ -2602,11 +2850,12 @@ def tile_name(tile):
 
 
 def own_texts(spec):
-    """The messages a spec's map shows that are its own (E08 T79b): its timed events' and
-    events' `message`s."""
+    """The messages a spec's map shows that are its own (E08 T79b): its timed events'
+    `message`s and its events' `text`s (`h3-experiment`'s fields; E10 T11: an event's own box
+    was labelled by the nearest GENRLTXT record while only `message` was read)."""
     found = tomllib.loads(Path(spec).read_text()).get("map", {})
-    return [e["message"] for kind in ("timed_event", "event") for e in found.get(kind, [])
-            if e.get("message")]
+    return [e.get("message") or e.get("text") for kind in ("timed_event", "event")
+            for e in found.get(kind, []) if e.get("message") or e.get("text")]
 
 
 def picture_text(mem, picture):
@@ -3610,12 +3859,15 @@ def town_step(game, mem, entrance, actions):
     done = run_actions(game, mem, None, actions)
     close_left(game, mem, None)
     closed = close_town_screen(game, mem)
-    if closed == "open":
+    if closed == "open" and not mem.scenario_end()[0]:
         raise RuntimeError("the town screen does not close")
-    game.wait("adventure", 10)
+    # E10 T11 (batch GAM-2): a box after the close recorded, or the scenario's end noted
+    # (`ended`), instead of the map.
+    map_or_end(game, mem, opened)
     return {"town": entrance, "actions": done, "town_screen": True, "town_screen_closed": closed,
             "screens": ["town"], "messages": opened["messages"], "message_pictures": [],
-            "message_gains": opened.get("message_gains", []), "order": opened.get("order", [])}
+            "message_gains": opened.get("message_gains", []), "order": opened.get("order", []),
+            **({"ended": opened["ended"]} if "ended" in opened else {})}
 
 
 # E09 T34: what a town screen's actions may leave open, closed in this order before the town
@@ -4294,6 +4546,14 @@ def bank_text(mem, x, y, z=0, part=None):
     return (f"record {fields['index']}; guards {fields['guards']}; resources "
             f"{fields['resources']}; creature {fields['creature']}; artifacts "
             f"{fields['artifacts']}; {fields['bits']}{under}")
+
+
+def aggression_meets(found, bounds):
+    """E10 T11 (batch GAM-2c): whether a monster's tile record (h3mem.Mem.monster: its
+    `aggression`, -4 to 10) lies within `bounds` = [lowest, highest], both included; no monster
+    never does."""
+    lowest, highest = bounds
+    return found is not None and lowest <= found["aggression"] <= highest
 
 
 def bank_meets(mem, tile, need):
@@ -5682,6 +5942,18 @@ def value(obs, what, mem):
     if what == "game:ended":
         ended, result = mem.scenario_end()
         return f"yes (result {result})" if ended else "no"
+    # E10 T11 (batch GAM-2f to -2k): the conditions as the game holds them, the Grail (its place,
+    # the finder, the conquest flag), a `score` step's entry, an `info` step's reads.
+    if what == "game:conditions":
+        return conditions_text(mem.conditions(), lambda t: (
+            mem.hero(t)["name"] if 0 <= t < h3mem.HERO_COUNT else str(t)))
+    if what == "game:grail":
+        return grail_text(mem.grail())
+    if what == "score":
+        return score_text(obs.get("score_entry")) if obs.get("score") else "not played"
+    if what in ("info:vtable", "info:marks", "info:texts", "info:dump"):
+        got = obs["info"][what[5:]]
+        return " / ".join(got) if isinstance(got, list) else got
     # E08 T110 (batch E12b): a Fountain of Fortune's tile word (`fountain:x,y`: the value, bits
     # 13 to 16 signed, and the team bits 5 to 12) and a Magic Spring's entrance (`spring:x,y`:
     # bit 6 full), each the tile's own word (h3mem.tile_word; under a hero standing there).
@@ -6095,9 +6367,12 @@ def expand(step, mem):
     `select` keeps some of the tiles, in the order the hero visits them (chosen_tiles), read when
     the step comes. A record's `row:<table>` field (E08 T68b) reads one table row per tile; a
     step without a walk reads its `note` at each tile too (E08 T68b: E8-6's chests at the
-    start)."""
+    start).
+
+    E10 T11 (batch GAM-2h): `walk = "hero:<name>"` walks onto that hero's tile as it stands when
+    the step comes (hero_target; a computer's hero that moved in its turn)."""
     if "each" not in step:
-        return [step]
+        return [hero_target(step, mem)]
     tiles = each_tiles(step["each"])
     rest = {k: v for k, v in step.items() if k not in ("each", "select")}
     if "walk" not in step:
@@ -6120,6 +6395,20 @@ def expand(step, mem):
     return [{**substitute(rest, x, y), "walk": [x, y]} for x, y in tiles]
 
 
+def hero_target(step, mem):
+    """E10 T11: a step whose `walk` is `hero:<name>` with that hero's tile (`[x, y]`, `[x, y, 1]`
+    underground) as the hero list holds it now; the step as it is when the hero is on no tile
+    (the scenario over: the step is not played)."""
+    walk = step.get("walk")
+    if not (isinstance(walk, str) and walk.startswith("hero:")):
+        return step
+    try:
+        x, y, z = mem.hero_named(walk[5:])["tile"]
+    except KeyError:
+        return step
+    return {**step, "walk": [x, y] + ([z] if z else [])}
+
+
 def unmet(recipe, mem):
     """The recipe's `[[require]]` entries the game does not meet (E08 T57, the spec's restart
     rule): each `{ each = {...}, holds = "artifact" }` needs one of its tiles' objects to hold
@@ -6133,8 +6422,17 @@ def unmet(recipe, mem):
             if not any(bank_meets(mem, t, need["bank"]) for t in need["any"]):
                 missing.append(need.get("what", f"{need['any']}: {need['bank']}"))
             continue
+        if "monster" in need:
+            # E10 T11 (batch GAM-2c): a monster's aggression in a range (its answer: a join for
+            # gold needs it above Sy + L + 1, survey E08-battles.md §3.2).
+            if set(need) - {"monster", "aggression", "what"}:
+                raise ValueError(f"`require = {need}`: monster, aggression and what")
+            if not aggression_meets(mem.monster(*[*need["monster"], 0][:3]), need["aggression"]):
+                missing.append(need.get("what", f"{need['monster']}: {need['aggression']}"))
+            continue
         if need.get("holds") != "artifact":
-            raise ValueError(f"`require = {need}`: only holds = \"artifact\" or a bank's")
+            raise ValueError(f"`require = {need}`: only holds = \"artifact\", a bank's or a "
+                             "monster's")
         if not any(held_artifact(mem.object_at(*t)) is not None for t in each_tiles(need["each"])):
             missing.append(need.get("what", str(need["each"])))
     return missing
@@ -6142,6 +6440,12 @@ def unmet(recipe, mem):
 
 RESTARTS = 20  # new games at most until the `require` entries are met
 STARTS_TEXT = [""]  # E08 T120: the starts the last start_game took, with each one's misses
+
+
+def new_game_recipe(recipe, step):
+    """E10 T11: the recipe a `new_game` step starts its game by: the recipe's, with the step's
+    own `players`, `difficulty` and `gold` over it."""
+    return {**recipe, **{k: step[k] for k in ("players", "difficulty", "gold") if k in step}}
 
 
 def start_game(game, map_path, recipe, restarts):
@@ -6269,7 +6573,11 @@ def prepare(mem, step):
     reserved, 0x40, as a map that allows no other: a type freed later is the only one a draw
     finds; survey E09-tavern.md §9's "a map with few free types"; a list of heroes' names leaves
     their types free). Since E09 T64 (batch TWN-7's TWN-7-1) `marks = { "<hero>" = [<town
-    index>, …] }` sets a hero's marks of the towns (+0x121) to exactly those ([] clears them)."""
+    index>, …] }` sets a hero's marks of the towns (+0x121) to exactly those ([] clears them).
+    Since E10 T11 (batch GAM-2k) `grail = [x, y]` places the Grail there (h3mem.Mem.write_grail:
+    a dig on that tile finds it)."""
+    if "grail" in step:
+        mem.write_grail(*[*step["grail"], 0][:3])
     for name, marks in step.get("marks", {}).items():
         mem.write_visited_towns(any_hero_named(mem, name)["index"], [int(m) for m in marks])
     for colour, amounts in step.get("resources", {}).items():
@@ -6386,11 +6694,17 @@ def batch(recipe_path, map_path=None, out=None):
         # The generator reads `mem` at each step's expansion (a closure over this function's
         # variable, not its value at the start): after a `new_game` step the next steps expand
         # with the new game's memory (E09 T3b).
+        over = False  # E10 T11: a step ended the scenario (`ended`); none plays until a new game
         for step in (s for step in recipe["step"] for s in expand(step, mem)):
+            # E10 T11 (batch GAM-2): after the scenario's end (the won or lost screen) the steps
+            # up to the next `new_game` are not played (their fields `not played: the scenario
+            # ended`): a reading that ends the game earlier than another leaves them unplayed.
+            # E10 T11 (batch GAM-2k): a `score` step plays only after the end (the score screen).
+            gone = over and not step.get("new_game") and not step.get("score")
             # E09 T23 (batch TWN-3): a step's forced draws (`rolls`, `roll`) and the date it
             # writes (`date = [month, week, day]`: game +0x1F63E) before it plays, and the draws
             # xdd.dll logs while it plays (`draws`); a new game's after it started.
-            if not step.get("new_game"):
+            if not step.get("new_game") and not gone:
                 force_draws(game, step.get("rolls"), step.get("roll"))
                 if "date" in step:
                     mem.write_date(*step["date"])
@@ -6398,13 +6712,31 @@ def batch(recipe_path, map_path=None, out=None):
             GAINS.clear()
             GAINS.update(primaries(mem))  # E09 T64: message_gains from the step's start
             drawn = len(logged_draws(game))
-            if step.get("new_game"):
+            if gone:
+                obs = {"skipped": ENDED_SKIP}
+            elif step.get("score"):
+                # E10 T11 (batch GAM-2k): the won scenario's score screen and the high score's
+                # entry (score_step); not played while the scenario goes on.
+                if "hero" in step:
+                    raise ValueError("a `score` step has no `hero`")
+                obs = (score_step(game, mem, step.get("name", "Red"), step["score"]) if over
+                       else {"skipped": "not played: the scenario did not end"})
+            elif "info" in step:
+                # E10 T11 (batch GAM-2f): the scenario's information (scenario_info).
+                if "hero" in step:
+                    raise ValueError("an `info` step has no `hero`")
+                obs = scenario_info(game, mem, step["info"])
+                obs["after"] = {"resources": {COLOURS[c]: mem.player(c)["resources"]
+                                              for c in range(8) if mem.player(c)["heroes"]}}
+            elif step.get("new_game"):
                 # E09 T3b (batch TWN-1's games 2 and 3): the game stopped and the map started
                 # anew as at the batch's start (a new game, not a load: its draws made again);
                 # `record` and `note` as an end-turn step's.
                 game.stop()
                 mem.file.close()
-                mem = start_game(game, map_path, recipe, restarts)
+                # E10 T11 (batch GAM-2h, -2i): a `new_game` step's own `players`, `difficulty`
+                # or `gold` start that game so (one name: a single scenario, to_hot_seat).
+                mem = start_game(game, map_path, new_game_recipe(recipe, step), restarts)
                 name_boats(recipe, mem)
                 force_draws(game, recipe.get("rolls"))
                 force_draws(game, step.get("rolls"), step.get("roll"))
@@ -6412,6 +6744,10 @@ def batch(recipe_path, map_path=None, out=None):
                     mem.write_date(*step["date"])
                 drawn = 0
                 obs = {"new_game": True, "player": mem.current_player()}
+                if {"players", "difficulty"} & set(step):
+                    started = new_game_recipe(recipe, step)
+                    obs["started"] = {"players": started["players"],
+                                      "difficulty": started.get("difficulty", "normal")}
                 obs["after"] = {"resources": {COLOURS[c]: mem.player(c)["resources"]
                                               for c in range(8) if mem.player(c)["heroes"]}}
             elif "save" in step or "load" in step:
@@ -6449,7 +6785,7 @@ def batch(recipe_path, map_path=None, out=None):
                 # player's turn of the game's day n (from 1; month, week and day: 28 a month);
                 # the messages of every turn passed kept.
                 first = COLOURS.index(recipe["players"][0].lower())
-                while step.get("to_day") and not (
+                while step.get("to_day") and not obs.get("ended") and not (
                         obs["player"] == first and absolute_day(mem) == int(step["to_day"])):
                     if absolute_day(mem) > int(step["to_day"]):
                         raise RuntimeError(f"`to_day = {step['to_day']}`: day "
@@ -6631,10 +6967,16 @@ def batch(recipe_path, map_path=None, out=None):
             # E08 T110 (batch E12a's E12-1): a step `skip_quietly = true` that is not played
             # records nothing (a branch of a row that rarely plays).
             quiet = obs.get("skipped") and step.get("skip_quietly")
-            obs["record"].update({} if quiet else {
-                field: ([[obs["skipped"]]] if field.startswith("row:") else obs["skipped"])
-                if obs.get("skipped") else record_value(obs, field, what, mem)
-                for field, what in step.get("record", {}).items()})
+            for field, got in ({} if quiet else {
+                    field: ([[obs["skipped"]]] if field.startswith("row:") else obs["skipped"])
+                    if obs.get("skipped") else record_value(obs, field, what, mem)
+                    for field, what in step.get("record", {}).items()}).items():
+                # E10 T11 (batch GAM-2e): a step's `+` field joins its actions' same field (read
+                # in the window, then after the screen closed), as the actions' join each other.
+                if field.startswith("+") and field in obs["record"] and not obs.get("skipped"):
+                    got = f"{obs['record'][field]}; {got}"
+                obs["record"][field] = got
+            over = bool(obs.get("ended")) or (over and not step.get("new_game"))
             steps.append(obs)
             log.write(json.dumps(obs) + "\n")
             log.flush()
@@ -6667,11 +7009,11 @@ def batch(recipe_path, map_path=None, out=None):
                             else f"{values[key]}; {got}"
                     continue
                 values[(encounter, field)] = got
-            for note in oddities(obs, step.get("expect", {})):
+            for note in ([] if gone else oddities(obs, step.get("expect", {}))):
                 notes.setdefault(step["encounter"], []).append(note)
             # E08 T32b2: `note` reads like `record`, under "anything odd" unless it reads `none`
             # (batch E4: a worn artifact, the starting bonus's trap).
-            for label, what in ({} if quiet else step.get("note", {})).items():
+            for label, what in ({} if quiet or gone else step.get("note", {})).items():
                 if (got := value(obs, what, mem)) != "none":
                     notes.setdefault(step["encounter"], []).append(f"{label}: {got}")
     finally:
@@ -6683,8 +7025,11 @@ def batch(recipe_path, map_path=None, out=None):
         again = again + played[:-1] if len(played) > 1 else again
     header = (f"> Played by the capture harness on {date.today().isoformat()} "
               f"(`clients/capture/h3adv.py batch {shown(recipe_path)}`): "
-              "the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; hot seat, "
-              f"difficulty {recipe.get('difficulty', 'normal').capitalize()}, the starting bonus "
+              "the same Complete 4.0 `Heroes3.exe` under Wine, without the HD mod; "
+              # E10 T11: one player's name plays a single scenario (to_hot_seat).
+              + ("a single scenario (Red human, the others the computer's), "
+                 if len(recipe["players"]) == 1 else "hot seat, ")
+              + f"difficulty {recipe.get('difficulty', 'normal').capitalize()}, the starting bonus "
               f"{'gold' if recipe.get('gold') else 'random'}, Show Route on; read from the game's "
               "memory."
               + (f" Started again {len(again)} time(s) for the recipe's `require` "
@@ -6696,6 +7041,11 @@ def batch(recipe_path, map_path=None, out=None):
               + (f" The map started anew {games} more time(s) by the recipe's `new_game` steps "
                  "(new games, no save loaded)."
                  if (games := sum(1 for s in steps if s.get("new_game"))) else "")
+              # E10 T11: a `new_game` step's own players or difficulty.
+              + "".join(f" Game {k + 2}: " + ("a single scenario" if len(g["players"]) == 1
+                                              else "hot seat") + f", {g['difficulty']}."
+                        for k, g in enumerate(s["started"] for s in steps if s.get("new_game")
+                                              and "started" in s))
               # E08 T139a: the saves and loads the recipe's steps made (batch E15c's save 2).
               + (" Saved and loaded again in the batch by the recipe's `save` and `load` steps ("
                  + ", ".join(f"{'saved' if 'save' in s else 'loaded'} {s.get('save', s.get('load'))}"

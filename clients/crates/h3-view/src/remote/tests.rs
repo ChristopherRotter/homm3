@@ -802,6 +802,71 @@ fn the_seat_sees_the_mana_within_its_bounds_whatever_the_server_sends() {
     assert_eq!(mana(&casts), [Some(0), Some(20)]);
 }
 
+/// A hero's cast starts no turn (E24 M5 T10c): the battle served for the same turn again after it
+/// counts the cast in the hero's casts this round (the panel's turns count it only at the next
+/// turn's start), so that the seat's pointer tells that turn from a new one
+/// (`h3_battle_client::pointer`'s pairing); a round's start resets them, a record opening
+/// mid-round keeps the snapshot's, a side without a hero has none, and many casts stay a `u8`.
+#[test]
+fn the_seat_sees_a_hero_s_cast_before_the_next_turn_starts() {
+    use crate::anim::tests::created::{SUMMON, spell};
+    use crate::anim::tests::{SWORDSMAN, at, snapshot};
+    use h3_protocol::wire::{Event, Hero, Observation, Side, Target};
+    let mut opening = snapshot(vec![at(0, Side::Attacker, SWORDSMAN, 86, false)]);
+    opening.sides[0].hero = Some(Hero {
+        hero_type: 0,
+        attack: 1,
+        defense: 1,
+        power: 1,
+        knowledge: 1,
+        mana: 20,
+        max_mana: 30,
+        casts: 0,
+        commands_ballista: false,
+        commands_tent: false,
+        commands_catapult: false,
+        spell_book: true,
+        sex: None,
+    });
+    let casts = |opening: &Observation, events: &[Event]| {
+        let none = crate::anim::Timeline::default();
+        let now = seen(opening, events, &none, 0, |_, _| 0);
+        now.sides.map(|side| side.hero.map(|h| h.casts))
+    };
+    let cast = spell(SUMMON, Target::None {});
+    let turn = Event::TurnStarted { stack: 0 };
+    let round = Event::RoundStarted { round: 2 };
+    assert_eq!(
+        casts(&opening, core::slice::from_ref(&turn)),
+        [Some(0), None]
+    );
+    assert_eq!(
+        casts(&opening, &[turn.clone(), cast.clone()]),
+        [Some(1), None]
+    );
+    assert_eq!(
+        casts(&opening, &[turn.clone(), cast.clone(), round, turn.clone()]),
+        [Some(0), None]
+    );
+    let mut mid_round = opening.clone();
+    if let Some(hero) = mid_round.sides[0].hero.as_mut() {
+        hero.casts = 1;
+    }
+    assert_eq!(
+        casts(&mid_round, core::slice::from_ref(&cast)),
+        [Some(2), None]
+    );
+    assert_eq!(casts(&opening, &vec![cast; 300]), [Some(u8::MAX), None]);
+    // A cast told of the side without a hero (a hostile server's): nothing counted.
+    let heroless = Event::SpellCast {
+        side: Side::Defender,
+        spell: SUMMON,
+        target: Target::None {},
+        second: Target::None {},
+    };
+    assert_eq!(casts(&opening, &[turn, heroless]), [Some(0), None]);
+}
+
 /// A query once the record is open (E17 M5 T6b1): its sequence number, its answer by that number.
 #[test]
 fn a_query_is_numbered_and_its_answer_kept() {

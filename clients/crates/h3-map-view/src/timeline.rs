@@ -4817,7 +4817,7 @@ impl Loop {
             .as_ref()
             .is_some_and(|b| b.told == Told::Week && !b.open.holds_mouse());
         if let (true, Some(Status::Date(date))) = (steps, self.kingdom.status.clone())
-            && let Some(status) = self.date_window(t, Some(date))
+            && let Some(status) = self.date_window(t, Some(date), true)
         {
             self.kingdom.status = Some(status.clone());
             Arc::make_mut(&mut self.drawn.kingdom).status = Some(status);
@@ -8484,7 +8484,12 @@ impl Loop {
                     Some(Status::Date(date)) if !force => Some(date),
                     _ => None,
                 };
-                (self.date_window(t, date), date.is_none())
+                // A forced build of the date's window already shown (a selection, a key's step)
+                // sounds the day again in the original's profile alone (MCL-Q90 (b), E24 M5
+                // T10a: a sound slip, fixed as the drawing's are).
+                let again = force && matches!(self.kingdom.status, Some(Status::Date(_)));
+                let sounds = !again || self.rules.bugs == Bugs::Original;
+                (self.date_window(t, date, sounds), date.is_none())
             }
             Some(next) => {
                 let built = next.is_some();
@@ -8514,8 +8519,8 @@ impl Loop {
     /// The date's window (E24 M3 T5b2, design §4.9): the one `shown` its frame stepped once the
     /// tables' step has passed since its last step and while it is short of its picture's last
     /// (`status_date_update` 0x4511A0: the frame drawn and its rectangle shown at once); else
-    /// built at its first frame (0x450DD0), the day's playing its sound.
-    fn date_window(&mut self, t: u32, shown: Option<DateStatus>) -> Option<Status> {
+    /// built at its first frame (0x450DD0), the day's playing its sound where it `sounds`.
+    fn date_window(&mut self, t: u32, shown: Option<DateStatus>, sounds: bool) -> Option<Status> {
         let shows = self.rules.date.shows(self.kingdom.date);
         if let Some(date) = shown {
             let next = date.frame.saturating_add(1);
@@ -8527,6 +8532,7 @@ impl Loop {
         }
         self.stepped = t;
         if !shows.week
+            && sounds
             && let Some(sound) = &mut self.sound
         {
             sound.effect(t, &self.rules.date.sound);

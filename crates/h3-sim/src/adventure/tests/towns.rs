@@ -682,3 +682,99 @@ fn a_transformation_action_names_its_town_by_the_entrance_and_the_stack_by_its_e
         assert_eq!(action::decode(state, rules, red, none), None, "{none:?}");
     }
 }
+
+/// A town's upgrade by its entrance and its army's slot's entry (E09 T70, encoding v27;
+/// TWN-UPG-001): red's random town on the town map made a Castle with its upgraded level-1
+/// dwelling (map slot 23) and ten Pikemen in its garrison's slot 2, Valeska (five Halberdiers,
+/// which no town upgrades) moved onto its entrance; the listed upgrade of the upper bar's
+/// Pikemen into Halberdiers encodes as the upper bar's [`TOWN_UPGRADE`] entry for slot 2 at the
+/// entrance, decodes back with the town's target and is legal by the masks; an upgrade named with
+/// another target encodes to the same action, which decodes to the town's; the visitor's
+/// Halberdiers, an empty slot, a tile that is no town's entrance and a building other than 0
+/// decode to nothing.
+#[test]
+fn an_upgrade_action_names_its_town_by_the_entrance_and_the_stack_by_its_entry() {
+    let rules = &*FAITHFUL;
+    let core = rules.core();
+    let castle = core.faction_by_key("base:castle").unwrap();
+    let pikeman = core.creature_by_key("base:pikeman").unwrap();
+    let halberdier = core.creature_by_key("base:halberdier").unwrap();
+    let plain = town_setup(rules, 1);
+    let probe = AdventureEnv::new(rules.clone(), plain.clone(), 173, 21)
+        .unwrap()
+        .endless();
+    let entrance = entrances(probe.state())[1];
+    let mut setup = (*plain).clone();
+    setup.towns[1].faction = h3_towns::TownFaction::Fixed(castle);
+    setup.towns[1].buildings = h3_towns::BuildingsSetup::Custom {
+        built: h3_towns::SlotSet::EMPTY.with(23),
+        forbidden: h3_towns::SlotSet::EMPTY,
+    };
+    setup.towns[1].garrison = Some(vec![h3_towns::GarrisonStack {
+        slot: 2,
+        creature: h3_towns::GarrisonCreature::Creature(pikeman),
+        count: 10,
+    }]);
+    let valeska = setup
+        .heroes
+        .iter_mut()
+        .find(|hero| hero.pos == Pos::new(11, 8, 0))
+        .unwrap();
+    valeska.pos = entrance;
+    let env = AdventureEnv::new(rules.clone(), Arc::new(setup), 173, 21)
+        .unwrap()
+        .endless();
+    let (state, red) = (env.state(), PlayerId::new(0));
+    let town = TownId::new(1);
+    let listed: Vec<GameCommand> = legal_commands(state, rules, Actor::Player(red))
+        .into_iter()
+        .filter(|command| matches!(command, GameCommand::Town(TownCommand::Upgrade { .. })))
+        .collect();
+    let upper = GameCommand::Town(TownCommand::Upgrade {
+        town,
+        army: h3_towns::TownArmy::Garrison,
+        slot: 2,
+        target: halberdier,
+    });
+    assert_eq!(listed, core::slice::from_ref(&upper));
+    let gate = town_tile(state, town).unwrap();
+    let action = Action::town_upgrade(gate, 1, 2);
+    assert_eq!(action::encode(state, rules, red, &upper), Some(action));
+    assert_eq!(action::decode(state, rules, red, action), Some(upper));
+    assert!(legal_by_masks(&env, Seat::Player(red), action));
+    // Another target: the same action, decoded to the town's.
+    let other = GameCommand::Town(TownCommand::Upgrade {
+        town,
+        army: h3_towns::TownArmy::Garrison,
+        slot: 2,
+        target: pikeman,
+    });
+    assert_eq!(action::encode(state, rules, red, &other), Some(action));
+    // The visitor's Halberdiers, an empty slot, another tile or building name nothing.
+    let hero = state.adventure().town_visitor(town).unwrap();
+    let first = state.adventure().hero(hero).unwrap().army[0].slot;
+    let count = u32::try_from(env.tile_count()).unwrap();
+    let elsewhere = (0..count).find(|&t| town_of(state, t).is_none()).unwrap();
+    for none in [
+        Action::town_upgrade(gate, 0, usize::from(first)),
+        Action::town_upgrade(gate, 1, 0),
+        Action::town_upgrade(elsewhere, 1, 2),
+        Action::Adventure(MapAction {
+            entry: TOWN_UPGRADE + ARMY_SLOTS + 2,
+            tile: gate,
+            building: 1,
+        }),
+    ] {
+        assert_eq!(action::decode(state, rules, red, none), None, "{none:?}");
+    }
+    // A town without a visitor: the visitor's entry names nothing.
+    let lone = (0..8)
+        .map(TownId::new)
+        .find(|&t| state.adventure().town_visitor(t).is_none())
+        .unwrap();
+    let lone_gate = town_tile(state, lone).unwrap();
+    assert_eq!(
+        action::decode(state, rules, red, Action::town_upgrade(lone_gate, 0, 0)),
+        None
+    );
+}

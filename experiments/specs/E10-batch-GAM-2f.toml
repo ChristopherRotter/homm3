@@ -1,0 +1,109 @@
+# Experiment batch GAM-2, part f (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-3): goal 5's start drop on a map with teams,
+# the drop's case; part g (`E10-batch-GAM-2g.toml`) the same map with the teams swapped, the
+# goal kept. A single scenario on Easy: Red the human, Blue the computer's (Blue must be no human:
+# a human Blue would hit the drop's test itself). Build: docs/experiments/README.md. Predictions
+# are for the agent who evaluates the results; the template never shows them. "The reading" is
+# the survey's code reading of Heroes3.exe (§1.2: victory_standard_set 0x4BF780 with 1, its goal 5
+# drop at 0x4BF98C); the fix is the survey's recommendation (A-59, the engine's GAM-VIC-002:
+# `ADV-QUIRK-63`). The rules it bears on: GAM-VIC-002 (the start's drops), GAM-VIC-009 (goal 5),
+# GAM-VIC-015 (the verdict).
+#
+# | row     | settles      | the reading                                | otherwise                    |
+# | GAM-2-3 | A-59 (goal   | Red (human) on team 1, the hero Blue's     | the owner's team (the fix,   |
+# |         | 5's drop     | (colour 1): Red's team byte equals the     | VCMI): Blue's team 0 holds   |
+# |         | compares a   | owner's colour number: the goal dropped at | no human: the goal kept, the |
+# |         | team with a  | the start (code 0xFF, the standard alone); | scenario information names   |
+# |         | colour)      | the scenario information the standard      | the hero; won at the battle  |
+# |         |              | victory's text; the hero beaten: nothing   | (GENRLTXT 253)               |
+#
+# **The control** is part g (Red on team 0, Blue on team 1: the team byte 0 is not 1; both
+# readings keep the goal and win at the battle). **The map** (36 x 36, grass). `teams =
+# [["blue"], ["red"]]`: Blue team 0, Red team 1. Red's Castle RT (entrance (8, 8)) and Red's
+# GAM-2-3 (ten Archangels) at (12, 17); Blue's GAM-2-3b (one Wood Elf), the goal's hero, at (14,
+# 17), two steps east, inside Red's sight; Blue's Rampart BT (entrance (28, 30)) keeps Blue in
+# the game when its hero is beaten (the standard victory, which goal 5 always allows, needs every
+# enemy beaten).
+
+[map]
+name = "E10 batch GAM-2f"
+description = "Engine-generated experiment map (E10, batch GAM-2, part f): the hero goal's start drop with teams. Single scenario, Red human, Blue the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+teams = [["blue"], ["red"]]
+instructions = [
+    "Copy `E10-batch-GAM-2f.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue is the computer's), difficulty **Easy**, Red's starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "A battle: auto combat. Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2f.toml`, E10 T11): the scenario's conditions as the game holds them (game +0x1F89C: the victory's code, 255 the standard alone, its flags, the hero's type; the loss), the teams (+0x1F879), the scenario information (I on the map), the players' records, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "hero"
+at = [14, 17]
+standard = true
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's, far off
+entrance = [28, 30]
+faction = "rampart"
+owner = "blue"
+
+# --- GAM-2-3: goal 5's start drop with teams ----------------------------------------------------------
+
+[[encounter]]
+id = "GAM-2-3"
+title = "The hero goal's start drop on a map with teams: Red on team 1, the hero Blue's (A-59)"
+questions = ["GAM-2-3", "A-59", "GAM-VIC-002", "GAM-VIC-009"]
+procedure = [
+    "Red's turn, day 1: note the teams, the scenario's conditions as the game holds them and the players' records.",
+    "Open the scenario information (I): note its victory and loss marks and texts; close it.",
+    "GAM-2-3 at (12, 17) steps onto Blue's GAM-2-3b at (14, 17): auto combat. Note the winner, every box after the battle in order, the conditions and whether the scenario ended (a won box, the won screen).",
+    "If the scenario has not ended: End Turn; Blue's turn is the computer's. Note every box and whether the scenario ended; on Red's day 2 note the conditions and Blue's record.",
+]
+record = [
+    { field = "before: the teams; the conditions; Red's and Blue's records; ended?" },
+    { field = "the scenario information: the conditions' marks; its texts (victory, loss)" },
+    { field = "the battle: the winner; the stacks at the end" },
+    { field = "after the battle: the boxes in order; the conditions; Blue's record; ended? (its result, the screen)" },
+    { field = "End Turn (if played): the boxes; ended?; Red's day 2: the conditions; Blue's record; the date" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.2, 1: `victory_standard_set` with 1 drops goal 5 when a human colour's
+  team byte equals the hero's owner's colour number, 0x4BF98C): Red (human) holds team byte 1,
+  GAM-2-3b's owner Blue is colour 1: **dropped** at the start: the conditions read `victory 255
+  (the standard alone)`; the scenario information shows the standard victory (its mark
+  `scnrvict.def` frame 11, none; its text GENRLTXT 235), no hero; the battle won by Red (GAM-2-3b
+  beaten, or fled):
+  **no box of goal 5, nothing ends** (Blue keeps BT); End Turn passes to Blue's computer turn
+  and back; nothing ends.
+- **The fix** (the owner's team: Blue's team 0 holds no human; VCMI's): the goal kept (`victory 5
+  (standard 1, …, hero GAM-2-3b)`), the information names the hero's goal (the mark's frame 5;
+  GENRLTXT 230 with the hero's name, 234 the standard also), **won at the battle**: GENRLTXT 253
+  and the won screen (result 1).
+- **The engine** (GAM-VIC-002, A-59 fixed): the fix's outcome.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 17]
+primary = [1, 1, 1, 1]
+army = [["Archangel", 10]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-3b"
+owner = "blue"
+at = [14, 17]
+primary = [1, 1, 1, 1]
+army = [["Wood Elf", 1]]

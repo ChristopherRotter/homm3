@@ -1,0 +1,65 @@
+# E10 batch GAM-2, part a, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2a.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold. Red's day 1: GAM-2-1 (ten Pikemen) walks into RT (a town's visit) and, in the
+# town screen, moves into the garrison row (`hero_in`, E09 T23), read before the screen closes;
+# then End Turn; Blue's End Turn; the control on Red's day 2: five Pikemen hired from the town
+# screen (`town`, the Guardhouse 30) into the garrison hero's army, End Turn. A check that ends
+# the scenario (the walk's, at the screen's close, or End Turn's: E10 T11) passes its boxes and
+# stops on the won screen (`ended`); the steps after it read `not played: the scenario ended`.
+#
+# The reads: `player:red` (the heroes +0x1, the towns, the days, out, human; E10 T5a), `heroes:red`
+# the player's hero list (its count and names; a garrison hero is off it), `town:x,y:<part>`
+# (`garrison`, `garrison_hero`, `standing`), `hero:slots`, `game:ended`, a walk's `order` and
+# `ended`, an end-turn step's `end_messages` and `ended`.
+
+spec = "experiments/specs/E10-batch-GAM-2a.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[step]]
+encounter = "GAM-2-1"
+hero = "GAM-2-1"
+record = { "before: Red's record and hero list; RT's garrison and garrison hero; GAM-2-1's army; ended?" = ["text:red: ", "player:red", "text:hero list: ", "heroes:red", "text:RT garrison: ", "town:12,14:garrison", "text:garrison hero: ", "town:12,14:garrison_hero", "text:GAM-2-1: ", "hero:slots", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-1"
+hero = "GAM-2-1"
+walk = [12, 14]
+expect = { battle = false }
+[[step.actions]]
+record = { "the visit (GAM-2-1 on RT's gate): the boxes; ended?" = ["text:boxes: ", "order", "text:standing: ", "town:12,14:standing", "text:ended: ", "game:ended"] }
+[[step.actions]]
+hero_in = true
+record = { "after the move into the garrison (the town screen): RT's garrison hero and garrison; Red's record and hero list; the boxes; ended?" = ["text:garrison hero: ", "town:12,14:garrison_hero", "text:garrison: ", "town:12,14:garrison", "text:standing: ", "town:12,14:standing", "text:red: ", "player:red", "text:hero list: ", "heroes:red", "text:messages: ", "messages", "text:ended: ", "game:ended"] }
+[step.record]
+"the town screen closed: the boxes; ended? (its result, the screen)" = ["text:boxes: ", "order", "text:ended: ", "game:ended", "text:the walk: ", "ended", "text:garrison hero: ", "town:12,14:garrison_hero", "text:hero list: ", "heroes:red"]
+
+[[step]]
+encounter = "GAM-2-1"
+end_turn = true
+record = { "End Turn (if played): the turn's end's boxes; ended? (its result, the screen); whose turn next" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:current: ", "current", "text:Blue's start: ", "messages"] }
+
+[[step]]
+encounter = "GAM-2-1"
+end_turn = true
+record = { "Blue's End Turn (day 1): the boxes; ended?" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:Red's day-2 start: ", "messages"] }
+
+[[step]]
+encounter = "GAM-2-1"
+town = [12, 14]
+[[step.actions]]
+building = 30
+[[step.actions]]
+amount = 5
+[[step.actions]]
+click = ["recruit"]
+record = { "day 2, five Pikemen hired: GAM-2-1's army; RT's garrison hero; the boxes; ended? (the town screen closed)" = ["text:GAM-2-1: ", "hero[GAM-2-1]:slots", "text:garrison hero: ", "town:12,14:garrison_hero", "text:ended (in the town): ", "game:ended"] }
+[step.record]
+"+day 2, five Pikemen hired: GAM-2-1's army; RT's garrison hero; the boxes; ended? (the town screen closed)" = ["text:boxes: ", "messages", "text:ended (closed): ", "game:ended", "text:the step: ", "ended"]
+
+[[step]]
+encounter = "GAM-2-1"
+end_turn = true
+record = { "Red's End Turn (day 2): the boxes; ended? (its result, the screen)" = ["text:boxes: ", "end_messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:current: ", "current"] }

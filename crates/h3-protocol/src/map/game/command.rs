@@ -105,11 +105,20 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                 // E09 T59b2 (v90).
                 EngineTown::Transform { town, army, slot } => TownCommand::Transform {
                     town: town.raw(),
-                    army: match army {
-                        EngineTownArmy::Visitor => TownArmy::Visitor {},
-                        EngineTownArmy::Garrison => TownArmy::Garrison {},
-                    },
+                    army: army_to_wire(army),
                     slot,
+                },
+                // E09 T70 (v101).
+                EngineTown::Upgrade {
+                    town,
+                    army,
+                    slot,
+                    target,
+                } => TownCommand::Upgrade {
+                    town: town.raw(),
+                    army: army_to_wire(army),
+                    slot,
+                    target: target.raw(),
                 },
             },
         },
@@ -433,11 +442,20 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 // E09 T59b2 (v90).
                 TownCommand::Transform { town, army, slot } => EngineTown::Transform {
                     town: TownId::new(town),
-                    army: match army {
-                        TownArmy::Visitor {} => EngineTownArmy::Visitor,
-                        TownArmy::Garrison {} => EngineTownArmy::Garrison,
-                    },
+                    army: army_to_engine(army),
                     slot,
+                },
+                // E09 T70 (v101).
+                TownCommand::Upgrade {
+                    town,
+                    army,
+                    slot,
+                    target,
+                } => EngineTown::Upgrade {
+                    town: TownId::new(town),
+                    army: army_to_engine(army),
+                    slot,
+                    target: CreatureTypeId::from_raw(target),
                 },
             })
         }
@@ -471,6 +489,22 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
 }
 
 /// A wire tile in the engine.
+/// A town's army on the wire (E09 T59b2, v90; since v101 an upgrade's too).
+const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
+    match army {
+        EngineTownArmy::Visitor => TownArmy::Visitor {},
+        EngineTownArmy::Garrison => TownArmy::Garrison {},
+    }
+}
+
+/// A town's army from the wire (E09 T59b2, v90; since v101 an upgrade's too).
+const fn army_to_engine(army: TownArmy) -> EngineTownArmy {
+    match army {
+        TownArmy::Visitor {} => EngineTownArmy::Visitor,
+        TownArmy::Garrison {} => EngineTownArmy::Garrison,
+    }
+}
+
 const fn pos_to_engine(p: Pos) -> h3_adventure::Pos {
     let Pos { x, y, level } = p;
     h3_adventure::Pos::new(x, y, level)
@@ -722,6 +756,8 @@ pub fn reject(error: GameCommandError) -> GameReject {
                 // E09 T59b2 (v90).
                 TownCommandError::NoTransformer => TownReject::NoTransformer {},
                 TownCommandError::NothingToTransform => TownReject::NothingToTransform {},
+                // E09 T70 (v101).
+                TownCommandError::NoUpgrade => TownReject::NoUpgrade {},
             },
         },
         E::Tavern(error) => GameReject::Tavern {

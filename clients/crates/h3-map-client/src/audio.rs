@@ -240,6 +240,8 @@ pub struct Player {
     /// effects'), and the music faded at the cover until a track is asked again.
     cover: Lane,
     faded: bool,
+    /// The comparisons' profile or the client's ([`music_follows_focus`]).
+    bugs: Bugs,
     /// The map's track asked for last (its `Cue::Music`'s or `Cue::Again`'s name), and the ambient
     /// slots' loops and volumes as a battle's hand-over found them (the manager's slots, +0x228,
     /// stand through the battle: E24 M5 T1c, design §5.24): a plain cut's return plays both
@@ -258,17 +260,18 @@ impl Player {
     /// filtered as `bugs` says) and the map's streams on its device: the step sound's and the
     /// ambient slots'.
     pub fn open(bugs: Bugs) -> Result<Self, String> {
-        Self::over(HostSound::open(bugs)?).map_err(|back| back.0)
+        Self::over(HostSound::open(bugs)?, bugs).map_err(|back| back.0)
     }
 
     /// The map's streams added on a host's sound lent to the map (E24 M5 T2b: the shell's, for
     /// play): the step sound's and the ambient slots', after the host's own; [`Player::release`]
-    /// removes them again.
+    /// removes them again. `bugs`: the comparisons' profile or the client's (a cover's fade
+    /// through a focus's change, [`music_follows_focus`]).
     ///
     /// # Errors
     /// SDL's when a stream cannot be added: the streams added so far removed, the host's sound
     /// handed back with it.
-    pub fn over(mut host: HostSound) -> Result<Self, Box<(String, HostSound)>> {
+    pub fn over(mut host: HostSound, bugs: Bugs) -> Result<Self, Box<(String, HostSound)>> {
         // The step's, the slots' and the first sound played once's, in that order (as `open` added
         // them before E24 M5 T2b), then the cover's (E24 M5 T5), then the other sounds played once
         // (E24 M5 T9b).
@@ -308,6 +311,7 @@ impl Player {
             started: None,
             cover,
             faded: false,
+            bugs,
             track: None,
             kept: Vec::new(),
             music_on: true,
@@ -442,7 +446,9 @@ impl Player {
             return;
         };
         library.collect(host, lines);
-        host.focus(on);
+        if music_follows_focus(on, self.faded, self.bugs) {
+            host.focus(on);
+        }
         let out = host.audio();
         for lane in [&mut self.step, &mut self.cover]
             .into_iter()
@@ -633,6 +639,20 @@ fn stop(out: &mut Audio, lane: &mut Lane) {
     }
 }
 
+/// Whether the focus's change `on` reaches the music (E24 M5 T10a, design §5.48): always in the
+/// original's profile; in the client's not a regain while a hot seat's cover holds the music
+/// faded (`faded`), which then comes back at the turn's start, when its track is asked. The
+/// original's cover (`music_fade_out` 0x59B010) waits for the music's thread (its lock +0xA8) to
+/// open the track the start asked before it (`adventure_view_enter` 0x4075BB), so a regain
+/// (`music_resume` 0x59AC00) asks that track again under the cover; play's fade comes at once,
+/// so a regain during the fade-out before it brought back the track fading (the shell's
+/// `MAINMENU` under the game's first cover, a focus's loss and regain at play's start on the
+/// user's Windows). A slip of the sound, fixed as the drawing's are (MCL-Q90's answer): the
+/// cover silent until its start, the original's for the comparisons only.
+const fn music_follows_focus(on: bool, faded: bool, bugs: Bugs) -> bool {
+    !(on && faded && matches!(bugs, Bugs::Fixed))
+}
+
 /// [`AHEAD_MS`] of samples at `rate` × `channels`.
 fn ahead(rate: u32, channels: u16) -> usize {
     let samples = u64::from(rate) * u64::from(channels) * AHEAD_MS / 1000;
@@ -649,6 +669,20 @@ mod tests {
         assert_eq!(ahead(MUSIC_RATE, MUSIC_CHANNELS), 88_200);
         assert!((gain(FULL) - 1.0).abs() < f32::EPSILON);
         assert!(gain(0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_cover_s_fade_holds_through_a_regained_focus_in_the_client_s_profile() {
+        // E24 M5 T10a (design §5.48): a regain under the cover leaves the music faded in the
+        // client's profile; the original's resumes it; a loss and a regain off the cover always
+        // reach the music.
+        for bugs in [Bugs::Fixed, Bugs::Original] {
+            assert!(music_follows_focus(false, true, bugs));
+            assert!(music_follows_focus(true, false, bugs));
+            assert!(music_follows_focus(false, false, bugs));
+        }
+        assert!(!music_follows_focus(true, true, Bugs::Fixed));
+        assert!(music_follows_focus(true, true, Bugs::Original));
     }
 
     #[test]

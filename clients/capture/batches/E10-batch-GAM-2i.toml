@@ -1,0 +1,56 @@
+# E10 batch GAM-2, part i, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2i.toml as steps, on Easy. Game 1 hot seat, Red and Blue human,
+# the starting bonus Gold: GAM-2-5 attacks the Archangels (auto combat) and is lost; End Turn while
+# Red's map stays (`only_if`). Game 2 (`new_game` with `players = ["Red"]`: a single scenario,
+# Blue the computer's): the same battle; the scenario should end there (`ended`).
+#
+# The reads: `game:conditions` (E10 T11: the loss's code, 255 none, its hero, met by whom),
+# `player:<colour>`, `current`, `game:ended`, a walk's `order`, `winner`, `ended`, an end-turn
+# step's `end_messages` and `messages`.
+
+spec = "experiments/specs/E10-batch-GAM-2i.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+# --- game 1: hot seat, two human teams ----------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-2-5"
+hero = "GAM-2-5"
+record = { "game 1, before: the conditions; Red's record; ended?" = ["text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-5"
+hero = "GAM-2-5"
+walk = [13, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "game 1, the battle: the winner; the boxes in order; the conditions; Red's record; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:current: ", "current", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-5"
+end_turn = true
+only_if = { current = "red" }
+record = { "game 1, End Turn (if played): the boxes; ended?; whose turn" = ["text:boxes: ", "end_messages", "text:the next turn: ", "messages", "text:ended: ", "game:ended", "text:the step: ", "ended", "text:current: ", "current"] }
+
+# --- game 2: a single scenario, one human ---------------------------------------------------------------
+
+[[step]]
+encounter = "GAM-2-5"
+new_game = true
+players = ["Red"]
+
+[[step]]
+encounter = "GAM-2-5"
+hero = "GAM-2-5"
+record = { "game 2, before: the conditions; Red's and Blue's records; ended?" = ["text:conditions: ", "game:conditions", "text:red: ", "player:red", "text:blue: ", "player:blue", "text:ended: ", "game:ended"] }
+
+[[step]]
+encounter = "GAM-2-5"
+hero = "GAM-2-5"
+walk = [13, 17]
+battle = "auto"
+expect = { battle = true }
+record = { "game 2, the battle: the winner; the boxes in order; the conditions; ended? (its result, the screen)" = ["text:winner: ", "winner", "text:boxes: ", "order", "text:conditions: ", "game:conditions", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }

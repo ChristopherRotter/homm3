@@ -1,0 +1,47 @@
+# E10 batch GAM-2, part c, played by the capture harness (E10 T11; h3adv.py batch): the procedure of
+# experiments/specs/E10-batch-GAM-2c.toml as steps, on Easy, hot seat, Red and Blue human, the
+# starting bonus Gold. Game 1: GAM-2-6 walks onto the friendly Peasants, the offer to join for gold
+# answered yes; the walk ends on the won screen (`ended`). Game 2 (`new_game`, E09 T3b: the map
+# started anew): the offer refused, the flight's question ("pursue them?") answered no.
+#
+# Each start's draw is checked: the Peasants' aggression must lie from 5 to 7 (the join for gold's
+# window at Sy 0, L 3), else the map starts again (`[[require]]`'s `monster`, E10 T11; at most 20
+# starts). The reads: `monster:x,y` and `aggression:x,y` (the tile word, E17 H1), a walk's `order`
+# (the questions and boxes in order) and `ended`, `hero:slots`, `treasury:red`, `game:ended`.
+
+spec = "experiments/specs/E10-batch-GAM-2c.toml"
+players = ["Red", "Blue"]
+difficulty = "easy"
+gold = true
+
+[[require]]
+what = "the Peasants' aggression 5 to 7 (a join for gold)"
+monster = [14, 16]
+aggression = [5, 7]
+
+[[step]]
+encounter = "GAM-2-6"
+hero = "GAM-2-6"
+record = { "game 1, before: the monster (creature, count, aggression); GAM-2-6's army; Red's gold; ended?" = ["text:monster: ", "monster:14,16", "text:aggression: ", "aggression:14,16", "text:GAM-2-6: ", "hero:slots", "text:treasury: ", "treasury:red", "text:ended: ", "game:ended"] }
+note = { "the game's version; the difficulty" = ["map_kind", "difficulty"] }
+
+[[step]]
+encounter = "GAM-2-6"
+hero = "GAM-2-6"
+walk = [14, 16]
+answer = { "join for gold" = "yes" }
+expect = { battle = false }
+record = { "game 1, the join for gold: the questions and boxes in order; GAM-2-6's army; Red's gold; the monster's tile; ended? (its result, the screen)" = ["text:order: ", "order", "text:GAM-2-6: ", "hero:slots", "text:treasury: ", "treasury:red", "text:monster: ", "monster:14,16", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }
+
+[[step]]
+encounter = "GAM-2-6"
+new_game = true
+record = { "game 2, before: the monster (creature, count, aggression); GAM-2-6's army; Red's gold; ended?" = ["text:monster: ", "monster:14,16", "text:aggression: ", "aggression:14,16", "text:GAM-2-6: ", "hero[GAM-2-6]:slots", "text:treasury: ", "treasury:red", "text:ended: ", "game:ended"] }
+
+[[step]]
+encounter = "GAM-2-6"
+hero = "GAM-2-6"
+walk = [14, 16]
+answer = { "join for gold" = "no", flee = "no" }
+expect = { battle = false }
+record = { "game 2, the flight: the questions and boxes in order; GAM-2-6's army and tile; the monster's tile; ended? (its result, the screen)" = ["text:order: ", "order", "text:GAM-2-6: ", "hero:slots", "text:tile: ", "hero:tile", "text:monster: ", "monster:14,16", "text:ended: ", "game:ended", "text:the walk: ", "ended"] }

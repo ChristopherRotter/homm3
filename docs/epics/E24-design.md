@@ -6967,3 +6967,73 @@ test").
   class and subclass known. A recording's live part writes no scopes and its finds no marks: as
   before. Not followed until the next view: a once-mark a battle in the view drops, an asked
   object's mark (its answer sets it), a Keymaster's Tent's key.
+
+### 5.47 A seat's turn after its hero's cast (M5 T10c)
+
+The second hand test's part 3 (cut by the user as "a dead stack drawn alive", 2026-12-03).
+
+- **What the seat reads.** A battle hosted in play is a seat (`h3_battle_client::game_seat`): no
+  engine runs there, and each turn the game serves is the battle `h3_view::remote::seen` folds
+  from the seat's record (`Battle::serve_turn`). The pointer reads each turn of the timeline from
+  the served turn it pairs with (`pointer::pair`), skipping the turn a hero's cast leaves: the
+  cast starts no turn, so the same stack's turn is served again, told apart by the heroes' casts
+  this round (`cast_left`). A turn that pairs with none reads the opening's battle with no legal
+  commands.
+- **Found** (the record `m5b-out/Judgement Day.player-1.jsonl`, its battle replayed as the seat
+  grows it): `seen` took the heroes' casts from the panel's turns, which fold them only at a
+  turn's start; the turn served again after Blue's Shield (n68) still counted none, so the
+  pairing stopped there and every later turn of Blue's read the opening's battle: the cursor
+  refused everywhere (no legal command), the army info window showed the opening's 4 Beholders,
+  and the mouse over their hex (the Troglodytes' attack from 137) marked them, so
+  `Timeline::enter` stood their corpse up. The engine's events, the timeline's counts and deaths
+  were right throughout; the battle's own presses went on from the served turn, which is why the
+  game went on. The stuck cursor T10b took for the drawn cursor's was this too.
+- **Built** (`cross-lane`, the client lane's crates, the user's consent): `seen` folds the heroes'
+  casts this round through every event (the snapshot's, 0 at each round's start, one more at each
+  hero's cast); `Timeline::enter` skips a stack its pose shows dead by then (a corpse is no stack
+  `battle_mouse_stack` marks: a stale mark stands nothing up). A server's seat had the same fault
+  (E17 M5 T6b1's `seen`): fixed with it. The seat's spell book now sees the round's cast, as a
+  battle fought here does.
+
+### 5.48 Play's sounds of the second hand test (M5 T10a)
+
+The second hand test's sounds (cut by the user as one task, 2026-12-03): the shell's music under
+the game's first cover (part 1), MCL-Q90 answered (part 1g), the music under the day's sound in
+the original (part 4c).
+
+- **The menu's music under the first cover.** Read: `game_main`'s play (`play_run` 0x4EFC58)
+  stops the effects only (`effects_stop_all` 0x4EFC7B), never the music; in a hot seat the
+  adventure manager's start asks the terrain's track (`adventure_view_enter` 0x4075BB) and then
+  covers the first turn (`covered_view_new_week` 0x40769D), whose `music_fade_out` 0x59B010 holds
+  the music's lock (+0xA8) that the request's thread holds while it fades `MainMenu` out and opens
+  the terrain's track: the cover fades the terrain's track, never the menu's, and a focus regained
+  after it (`music_resume` 0x59AC00) asks the terrain's track again. Play cues the same (the
+  map's start's `Cue::Music` at 0, then the cover's `Cue::Fade`), and the music's model, run on
+  that sequence, fades the menu's track out and holds the terrain's silent; but play's fade comes
+  at once, and a focus regained while the menu's track still fades out brings it back
+  (`music_resume`'s rule, the track playing asked again, the one pending replaced). The kit's log
+  (`m5b.txt`) shows a focus's loss and regain as the first lines of every view the shell starts
+  (parts 1 and 2), none in part 3's first view (its own window): play's start in the shell's
+  window gives the user's Windows a blip, after which `MAINMENU` played on until the start asked
+  the terrain's track at the OK. Not reproduced here (no Windows). **Built:** in the client's
+  profile a regain under a cover leaves the music faded (`audio::music_follows_focus`): it comes
+  back at the turn's start, its track asked; the cover's sound and the effects follow the focus as
+  before. The original's profile resumes it (the original's regain after its cover's lock: the
+  terrain's track under the cover; play's: the track fading). The blip's cause is the shell's
+  window's (the client lane's inbox).
+- **MCL-Q90 (b).** A forced build of the date's window already shown (a hero's or a town's
+  selection, a key's step: `status_window_choose` from 0x41800B, 0x4174BC, 0x4090FE) sounds
+  `newday.wav` again in the original's profile only (`Loop::choose`: `date_window`'s `sounds`);
+  in the client's the window is built again silent. A turn's start and a cover build it with its
+  sound as before. The comparisons run in the original's profile: nothing recorded moves.
+- **The music under the day's sound (part 4c), read again:** nothing in the day's or the week's
+  sound lowers the music (§5.42's reading stands: `play_sound_async` only services the stream).
+  What the user heard fade in a single game is, inferred (not recorded), the computers' turns
+  between the human's days:
+  each starts its own music (`next_player_turn` 0x4C7542, `AITheme0` to `2`), the terrain's track
+  fading out under it, and the human's start asks the terrain's track again, `AITheme` fading out:
+  the music falls and comes back around the new day's sound while the computers think. Play asks
+  the same tracks (`Sound::computer`), but its computers' turns end at once (`MCL-STUB-5`), so
+  the terrain's track comes back where its fade began (MCL-Q12's fix) after an instant's dip. In
+  the hot seat the cover's fade is play's as the original's. **Built:** nothing; it comes with the
+  computers' turns (E31 increment 2, `MCL-STUB-5`'s note).

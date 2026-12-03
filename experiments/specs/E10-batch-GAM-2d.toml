@@ -1,0 +1,112 @@
+# Experiment batch GAM-2, part d (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-7): the transport goal (code 10): a hero holding
+# the artifact in the town without a visit, then its entry. SoD on Easy, hot seat (Red and Blue
+# human). Parts: a to e (`E10-batch-GAM-2a.toml` …). Build: docs/experiments/README.md. Predictions
+# are for the agent who evaluates the results; the template never shows them. "The reading" is the
+# survey's code reading of Heroes3.exe (§1.3); VCMI's is VCMI 1.7.5 as the survey summarises it
+# (§6). The rules it bears on: GAM-VIC-003 (the moments), GAM-VIC-014 (goal 10: the artifact
+# carried into the player's own town), GAM-VIC-016 (the artifact banned from random draws),
+# GAM-VIC-015 (the verdict).
+#
+# | row     | settles              | the reading                           | otherwise                   |
+# | GAM-2-7 | D-90 (the transport's| `victory_town_visit_test` 0x5F2860 at | VCMI 1.7.5 (D-90): at any   |
+# |         | moment)              | a hero's visit of the town (or Town   | check while the hero holding|
+# |         |                      | Portal's arrival) only: the hero in   | it is in the town (garrison |
+# |         |                      | the town holding it from the start:   | or visitor): won at the     |
+# |         |                      | no win through two turns' ends; it    | first check (day 1, at the  |
+# |         |                      | steps out and back in: won at the     | latest Red's turn's end)    |
+# |         |                      | entry                                 |                             |
+#
+# **The variant** (the survey's row buys the artifact at the Artifact Merchants while in the town):
+# the victory's artifact is banned from every random draw (survey §1.2, `hero_pool_init` 0x4C4EF4;
+# GAM-VIC-016), so no Merchants' stock offers it. The nearest variant that settles D-90: the hero
+# stands in the town holding the artifact without having visited it (placed on the entrance by
+# the map: the town's visitor at the start), so only VCMI's "any check while in the town" can
+# meet the goal before it leaves and enters again.
+#
+# **The map** (36 x 36, grass). Red's Castle RT (entrance (12, 14)), the condition's town. Red's
+# GAM-2-7 (ten Pikemen, Centaurs Axe worn in the right hand) on RT's entrance (12, 14).
+# Blue's Castle BT (entrance (28, 30)) and Blue's hero GAM-2-7b at (31, 33) far off (no Centaur's
+# Axe). The special victory: transport the Centaurs Axe to RT (the standard victory not allowed,
+# not for the computers).
+
+[map]
+name = "E10 batch GAM-2d"
+description = "Engine-generated experiment map (E10, batch GAM-2, part d): the transport goal's moment. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2d.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above, and the scenario information's victory with the conditions above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2d.toml`, E10 T11): a town's visitor and garrison hero, a hero's tile and worn artifacts, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on. A step: click the target once (the path's marks show), then again (the hero goes).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "transport"
+artifact = "Centaurs Axe"
+at = [12, 14]
+
+[[map.town]]  # RT: Red's, the condition's town
+entrance = [12, 14]
+faction = "castle"
+owner = "red"
+
+[[map.town]]  # BT: Blue's
+entrance = [28, 30]
+faction = "castle"
+owner = "blue"
+
+# --- GAM-2-7: in the town without a visit, then the entry -------------------------------------------
+
+[[encounter]]
+id = "GAM-2-7"
+title = "The transport goal's moment: the visit only, or any check while in the town (D-90)"
+questions = ["GAM-2-7", "D-90", "GAM-VIC-014"]
+procedure = [
+    "Red's turn, day 1: note RT's visitor and garrison hero, GAM-2-7's tile and worn artifacts, and whether the scenario ended. End Turn: note every box and whether the scenario ended.",
+    "Blue's turn, day 1: End Turn: note every box and whether the scenario ended.",
+    "Red's turn, day 2: note the boxes of the turn's start and whether the scenario ended.",
+    "GAM-2-7 walks one step south, to (12, 15) (out of the town): note the boxes and whether the scenario ended.",
+    "GAM-2-7 walks back onto RT's entrance (12, 14) (the town's visit): note the boxes in order, the town screen, and whether the scenario ended (its result, the screen).",
+]
+record = [
+    { field = "before: RT's visitor and garrison hero; GAM-2-7's tile and worn artifacts; ended?" },
+    { field = "Red's End Turn (day 1): the boxes; ended?" },
+    { field = "Blue's End Turn (day 1): the boxes; ended?" },
+    { field = "Red's day-2 start: the boxes; ended?" },
+    { field = "out of the town (12, 15): the boxes; ended?" },
+    { field = "back in (the visit): the boxes in order; the town screen; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: `victory_town_visit_test` 0x5F2860, called at a hero's visit of a town,
+  own or after its capture, and at Town Portal's arrival; met when the visit's tile is the
+  condition's and the hero holds the artifact): the hero placed on the entrance has made no
+  visit: **no win on day 1, at either End Turn, nor at Red's day-2 start**; the step out, no win;
+  **the step back in: won at the entry** (the goal's box, code 10's GENRLTXT in E27's table, and
+  the won screen, result 1), before or instead of the town screen.
+- **VCMI 1.7.5** (D-90): the goal tested at any check while the hero holding the artifact is in
+  the town (garrison or visitor): **won at the first check**, on Red's day 1 (at the latest its
+  turn's end); the later steps are never played.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [12, 14]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+artifacts = { "right hand" = "Centaurs Axe" }
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-2-7b"
+owner = "blue"
+at = [31, 33]
+primary = [1, 1, 1, 1]
+army = [["Archer", 5]]

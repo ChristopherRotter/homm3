@@ -1,0 +1,116 @@
+# Experiment batch GAM-2, part h (E10 T11; design note docs/epics/E10-design.md §37, survey
+# docs/rules/surveys/E10-conditions.md §8 row GAM-2-4): goal 5's hero beaten by a computer that
+# is not the viewing player's team, then the conquest. A single scenario on Easy: Red the human,
+# Blue and Tan the computer's, no teams. Build: docs/experiments/README.md. Predictions are for the
+# agent who evaluates the results; the template never shows them. "The reading" is the survey's
+# code reading of Heroes3.exe (§1.3: goal 5's battles; §1.4: the verdict counts code 5 only for the
+# viewing player's team; the standard victory, which goal 5 always has, decides); the fix is the
+# survey's recommendation (A-62, the engine's GAM-VIC-015: `ADV-QUIRK-66`). The rules it bears on:
+# GAM-VIC-009 (goal 5), GAM-VIC-015 (the verdict), GAM-END-004 (the conquest).
+#
+# | row     | settles      | the reading                                | otherwise                    |
+# | GAM-2-4 | A-62 (goal 5 | Blue (computer) beats Tan's named hero in  | the met goal counted for     |
+# |         | counts only  | its turn (a quick battle; the goal met by  | Blue's team: the game ends   |
+# |         | for the      | Blue): nothing (the viewing player Red is  | at Tan's hero's defeat, lost |
+# |         | viewing      | not Blue's team); the last enemy out:      | for Red (a box of the goal)  |
+# |         | team)        | GENRLTXT 660, the won screen (conquest)    |                              |
+#
+# **The variant** (the survey's row has Red beat every enemy itself): Red's hero cannot reach the
+# computers, so that Blue's planning sees no danger (survey E31-computer-player.md §1.9: a danger
+# map of the enemies that would beat it) and goes for Tan's hero; neither computer owns a town, so
+# Tan is out at its hero's defeat and Blue at the end of its days without a town (the players'
+# +0x3D, 7): the last enemy out by the days, the same verdict (no enemy left, the standard
+# victory). **The map** (36 x 36, grass). A rock box (19, 12) to (27, 20) holding the one-row
+# corridor (20, 16) to (26, 16): Tan's GAM-2-4t (one Peasant), the goal's hero, at (22, 16);
+# Blue's GAM-2-4b (ten Swordsmen) at (24, 16), one free tile between them. Red's Castle RT
+# (entrance (8, 8), its garrison ten Pikemen) and Red's GAM-2-4 (one Pikeman) at (8, 11), outside.
+
+[map]
+name = "E10 batch GAM-2h"
+description = "Engine-generated experiment map (E10, batch GAM-2, part h): the hero goal's hero beaten by a computer, then the conquest. Single scenario, Red human, Blue and Tan the computer, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2h.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map as a single scenario: *New Game → Single Scenario*, Red human (Blue and Tan are the computer's), difficulty **Easy**, Red's starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2h.toml`, E10 T11): the scenario's conditions as the game holds them (game +0x1F89C: the victory's code, its flags, the hero's type, met and by whom), the players' records (the heroes +0x1, the towns +0x3E, the days without a town +0x3D, out of the game), a hero's tile and army, the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left; a town's entrance is the tile its gate stands on.",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "hero"
+at = [22, 16]
+standard = true
+
+[[map.patch]]  # the rock box
+terrain = "rock"
+from = [19, 12]
+to = [27, 20]
+
+[[map.patch]]  # its corridor
+terrain = "grass"
+from = [20, 16]
+to = [26, 16]
+
+[[map.town]]  # RT: Red's
+entrance = [8, 8]
+faction = "castle"
+owner = "red"
+garrison = [["Pikeman", 10]]
+
+# --- GAM-2-4: the hero beaten by a computer of another team, then the conquest ------------------------
+
+[[encounter]]
+id = "GAM-2-4"
+title = "The hero goal's hero beaten by a computer of another team, then the conquest (A-62)"
+questions = ["GAM-2-4", "A-62", "GAM-VIC-009", "GAM-VIC-015"]
+procedure = [
+    "Red's turn, day 1: note the conditions and the three players' records; End Turn. Blue's and Tan's turns are the computer's.",
+    "Red's day 2: note every box of the computers' turns, Tan's and Blue's records, GAM-2-4t's tile (or that it is gone), GAM-2-4b's tile and army, the conditions, and whether the scenario ended.",
+    "End Turn day after day until the scenario ends (at most to day 10): note every box and the day it ended on, its result and screen.",
+]
+record = [
+    { field = "before: the conditions; Red's, Blue's and Tan's records; ended?" },
+    { field = "day 1's End Turn: the boxes; Red's day 2: Tan's record; GAM-2-4t; Blue's record; GAM-2-4b's tile and army; the conditions; ended?" },
+    { field = "the days after: the boxes; Blue's and Tan's records; ended? (its result, the screen); the date" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: after a quick battle between two computers the attacker's colour for
+  the defender's hero; §1.4: the verdict counts code 5 only for the viewing player's team):
+  Blue beats GAM-2-4t on day 1 (Tan out: no hero, no town); the conditions read `met by blue`
+  (or cleared) and **nothing ends** at Red's day 2 (no box of goal 5, no lost screen); Blue,
+  without a town, is out once its days run out (day 8), **then GENRLTXT 660 and the won screen**
+  (result 1, the standard victory by conquest).
+- **Otherwise** (a goal met by any colour ends the game, the others losing): the game ends at
+  Tan's hero's defeat, lost for Red (result 0), the goal's box first.
+- **The fix** (A-62 fixed: the defeat counts for the winner's team when it holds a human, a
+  computer's never) and the engine (GAM-VIC-015): the reading's outcome.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [8, 11]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 1]]
+[[encounter.also]]
+type = "Ivor"
+specialty = "creature Wood Elf"
+name = "GAM-2-4b"
+owner = "blue"
+at = [24, 16]
+primary = [1, 1, 1, 1]
+army = [["Swordsman", 10]]
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-2-4t"
+owner = "tan"
+at = [22, 16]
+primary = [1, 1, 1, 1]
+army = [["Peasant", 1]]

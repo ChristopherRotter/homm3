@@ -8,12 +8,13 @@
 //! machine, launches the boat, opens the University or transforms the stack (ADR-0028 point 6,
 //! as a build's).
 
-use h3_content::{ArtifactTypeId, CreatureTypeId, FactionId, ResourceId, Ruleset, SkillId};
+use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId, Ruleset, SkillId};
 
 use crate::building::{BuildingId, BuildingSet};
 use crate::command::TownCommandError;
 use crate::record::Town;
 use crate::ruleset::{ServiceRoles, TownParams, TownRecord, TownRuleset};
+use crate::upgrade::{TownUpgrades, upgrades_of};
 
 /// What a building sells as a war machine (TWN-SMT-001; design §110): the machine's artifact and
 /// its price.
@@ -97,18 +98,24 @@ pub struct ServiceOffers<'a> {
     pub university: Option<UniversitySale<'a>>,
     /// The Transformer, where one stands (E09 T59b2).
     pub transformer: Option<TransformerSale<'a>>,
+    /// What the town upgrades ([`crate::town_upgrades`]'s; E09 T70).
+    pub upgrades: TownUpgrades<'a>,
 }
 
-/// [`war_machine_buildings`], [`check_boat`], [`check_university`] and [`check_transformer`] of
-/// `town` at once (TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001; E09 T59a, T59b1, T59b2,
-/// design §115: the legal listing's question to the town part): the same answers, the record's
-/// derived roles and the town's superseded buildings read once.
-// rule: TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001
+/// [`war_machine_buildings`], [`check_boat`], [`check_university`], [`check_transformer`] and
+/// since E09 T70 [`crate::town_upgrades`] of `town` at once (TWN-SMT-001, TWN-SHY-001,
+/// TWN-UNI-001, TWN-TRF-001, TWN-UPG-001; E09 T59a, T59b1, T59b2, T70, design §115: the legal
+/// listing's question to the town part): the same answers, the record's derived roles and the
+/// town's superseded buildings read once.
+// rule: TWN-SMT-001, TWN-SHY-001, TWN-UNI-001, TWN-TRF-001, TWN-UPG-001
 pub fn service_offers<'a>(town: &Town, part: &'a TownRuleset) -> ServiceOffers<'a> {
-    let read = part.town_with_service_roles(town.faction());
-    let roles = read.map_or(ServiceRoles::default(), |(_, roles)| roles);
-    let standing = read.map_or(BuildingSet::EMPTY, |(record, roles)| {
+    let read = part.town_with_offer_roles(town.faction());
+    let roles = read.map_or(ServiceRoles::default(), |(_, roles, _)| roles);
+    let standing = read.map_or(BuildingSet::EMPTY, |(record, roles, _)| {
         standing(town, record, roles, roles.read())
+    });
+    let upgrades = read.map_or(TownUpgrades::NONE, |(record, _, upgrades)| {
+        upgrades_of(record, upgrades, town.built())
     });
     let params = part.params();
     let boat = params
@@ -131,19 +138,23 @@ pub fn service_offers<'a>(town: &Town, part: &'a TownRuleset) -> ServiceOffers<'
         boat,
         university,
         transformer,
+        upgrades,
     }
 }
 
-/// Whether `faction`'s record has a building of role `transformer` (TWN-TRF-001; E09 T59b2,
-/// design §115): the legal listing's first test of a town whose armies a transformation may name
-/// without a hero there (the town's garrison), the record's derived roles alone, before
+/// Whether a service may name `town`'s garrison without a hero there (E09 T59b2, design §115;
+/// since E09 T70 the upgrade's too): its record has a building of role `transformer`
+/// (TWN-TRF-001), or the town ever built an upgraded dwelling (TWN-UPG-001). The legal listing's
+/// first test of a town without a hero or a boat spot, the record's derived roles alone, before
 /// [`service_offers`] (`bench-check`'s `legal-towns-36`: the town part asked of every owned town
 /// with a garrison cost more).
-// rule: TWN-TRF-001
+// rule: TWN-TRF-001, TWN-UPG-001
 #[must_use]
-pub fn may_transform(faction: FactionId, part: &TownRuleset) -> bool {
-    part.town_with_service_roles(faction)
-        .is_some_and(|(_, roles)| !roles.transformer.is_empty())
+pub fn serves_garrison(town: &Town, part: &TownRuleset) -> bool {
+    part.town_with_offer_roles(town.faction())
+        .is_some_and(|(_, roles, upgrades)| {
+            !roles.transformer.is_empty() || town.built().intersects(upgrades.any)
+        })
 }
 
 /// The town part's test of a war machine's purchase at `building` of `town` (TWN-SMT-001; E09

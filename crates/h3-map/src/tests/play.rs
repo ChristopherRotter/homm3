@@ -3973,12 +3973,15 @@ fn visit_town(
     // boat (TWN-SHY-001) in another, each in a Swap's or a Leave's place, so that heroes carry the
     // machines into battles and boats lie on the towns' spots.
     // E09 T59b1: a listed University (TWN-UNI-001) in a third, its answers settled as a map
-    // University's. E09 T59b2: a listed transformation (TWN-TRF-001) in a fourth.
+    // University's. E09 T59b2: a listed transformation (TWN-TRF-001) in a fourth. E09 T70: a
+    // listed upgrade (TWN-UPG-001) in a fifth.
     let service = legal.iter().find(|c| match c {
         GameCommand::Town(TownCommand::BuyWarMachine { .. }) => n % 16 == 11,
         GameCommand::Town(TownCommand::BuildBoat { .. }) => n % 16 == 9,
         GameCommand::Town(TownCommand::University { .. }) => n % 16 == 1,
         GameCommand::Town(TownCommand::Transform { .. }) => n % 16 == 3,
+        // E09 T70: a listed upgrade (TWN-UPG-001) in an `Enter`'s place of sixteen.
+        GameCommand::Town(TownCommand::Upgrade { .. }) => n % 16 == 12,
         _ => false,
     });
     if let Some(service) = service {
@@ -7015,7 +7018,8 @@ fn check_build_boat(
 /// of each tavern slot and one past them, then (E09 T49a2) its opening, then (E09 T49b) a spell
 /// book's purchase, then (E09 T58a2) its market window, then (E09 T59a) a war machine's purchase
 /// at each building selling one, at the first building and at one past the record, and its boat,
-/// then (E09 T28a) the three hero moves.
+/// then (E09 T59b1) its University, (E09 T59b2) its transformations, (E09 T70) its upgrades, then
+/// (E09 T28a) the three hero moves.
 fn town_builds<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -7088,6 +7092,39 @@ fn town_builds<'a>(
                 .into_iter()
                 .map(move |slot| TownCommand::Transform { town, army, slot })
         });
+        // E09 T70: its upgrades (TWN-UPG-001): each army's slots that hold a stack, the visitor's
+        // (any player's) first, then the upper bar's, then one past the army's slots; the target
+        // the upgrade of the level whose base the stack's creature is in the town's faction's
+        // record (whether its upgraded dwelling stands is `apply`'s to check), else the creature
+        // itself (refused).
+        let targeted = |army: &[h3_contracts::ArmyStack]| -> Vec<(u8, CreatureTypeId)> {
+            army.iter()
+                .map(|s| {
+                    let level =
+                        faction.and_then(|r| r.creatures.iter().find(|l| l.base == s.creature));
+                    (s.slot, level.and_then(|l| l.upgrade).unwrap_or(s.creature))
+                })
+                .chain([(most, CreatureTypeId::from_raw(0))])
+                .collect()
+        };
+        let upgrades = [
+            (h3_towns::TownArmy::Visitor, targeted(visiting)),
+            (
+                h3_towns::TownArmy::Garrison,
+                targeted(adventure.upper_bar(town)),
+            ),
+        ]
+        .into_iter()
+        .flat_map(move |(army, slots)| {
+            slots
+                .into_iter()
+                .map(move |(slot, target)| TownCommand::Upgrade {
+                    town,
+                    army,
+                    slot,
+                    target,
+                })
+        });
         // E09 T28a: the hero moves between the town's bars (TWN-ROW-002 to -004).
         let rows = [
             TownHeroChange::Enter,
@@ -7105,6 +7142,7 @@ fn town_builds<'a>(
             .chain(boat)
             .chain(universities)
             .chain(transforms)
+            .chain(upgrades)
             .chain(rows)
             .map(move |command| (town, GameCommand::Town(command)))
     })
@@ -8015,6 +8053,158 @@ fn check_town_transform(
     Ok(())
 }
 
+/// A listed upgrade (E09 T70; TWN-UPG-001), by an independent reading: the army `actor`'s (the
+/// upper bar of its own town, the army of its hero on the town's entrance), a stack in `slot`,
+/// its creature the base of a level of the town's faction's record whose upgrade is `target` and
+/// one of whose upgraded dwellings the town ever built; the price each resource of the target's
+/// core cost above the creature's, times the count, paid first (`ResourcePaid` in the cost's
+/// order), then the stack's creature replaced in place, its count kept (`StackChanged`); every
+/// other army, the towns and the other resources unchanged.
+/// The upgrade's price by an independent reading of the core's costs (E09 T70; TWN-UPG-001):
+/// each resource of `target`'s cost above `creature`'s, times `count`, in the target's order, the
+/// resources at 0 left out.
+fn upgrade_cost(
+    rules: &GameRuleset,
+    (creature, target): (CreatureTypeId, CreatureTypeId),
+    count: u32,
+) -> Vec<(ResourceId, u32)> {
+    let core = rules.core();
+    let cost = |c: CreatureTypeId| core.creature(c).map(|i| i.cost.clone()).unwrap_or_default();
+    let base = cost(creature);
+    cost(target)
+        .into_iter()
+        .filter_map(|(r, each)| {
+            let less = base.iter().find(|&&(b, _)| b == r).map_or(0, |&(_, n)| n);
+            let more = u64::from(each.saturating_sub(less)) * u64::from(count);
+            (more > 0).then(|| (r, u32::try_from(more).unwrap()))
+        })
+        .collect()
+}
+
+fn check_town_upgrade(
+    (state, probe): (&GameState, &GameState),
+    rules: &GameRuleset,
+    (actor, town): (PlayerId, TownId),
+    (army, slot, target): (h3_towns::TownArmy, u8, CreatureTypeId),
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let (was, now) = (state.adventure(), probe.adventure());
+    let index = was.map().town_object(town).unwrap();
+    let record = state.towns().get(town).unwrap();
+    let faction = rules.towns().town(record.faction()).unwrap();
+    let hero = match army {
+        h3_towns::TownArmy::Visitor => {
+            let visitor = was.town_visitor(town);
+            prop_assert!(
+                visitor.is_some_and(|h| was.hero(h).is_some_and(|on| on.owner == actor)),
+                "no visitor of {:?} at {:?}",
+                actor,
+                town
+            );
+            visitor
+        }
+        h3_towns::TownArmy::Garrison => {
+            prop_assert_eq!(was.owner(index), Some(actor));
+            was.town_hero(town).map(|on| on.id)
+        }
+    };
+    let stacks = |adventure: &AdventureState| -> Vec<h3_contracts::ArmyStack> {
+        match hero {
+            Some(hero) => adventure
+                .hero(hero)
+                .or_else(|| adventure.town_hero(town).filter(|on| on.id == hero))
+                .map(|on| on.army.clone())
+                .unwrap_or_default(),
+            None => adventure.town_garrison(index).unwrap_or_default().to_vec(),
+        }
+    };
+    let (before, after) = (stacks(was), stacks(now));
+    let old = before.iter().find(|s| s.slot == slot).copied();
+    prop_assert!(old.is_some(), "no stack in {:?}'s slot {}", army, slot);
+    let old = old.unwrap();
+    let level = faction
+        .creatures
+        .iter()
+        .position(|l| l.base == old.creature)
+        .and_then(|at| u8::try_from(at + 1).ok());
+    prop_assert!(
+        level.is_some(),
+        "{:?} is no base of {:?}",
+        old.creature,
+        town
+    );
+    prop_assert_eq!(
+        faction.creatures[usize::from(level.unwrap() - 1)].upgrade,
+        Some(target)
+    );
+    let dwelling = record.built().iter().any(|b| {
+        faction.building(b).is_some_and(|b| {
+            b.roles
+                .dwelling
+                .is_some_and(|d| d.upgraded && Some(d.level) == level)
+        })
+    });
+    prop_assert!(
+        dwelling,
+        "no upgraded dwelling of level {:?} in {:?}",
+        level,
+        town
+    );
+    let price = upgrade_cost(rules, (old.creature, target), old.count);
+    let paid: Vec<GameEvent> = price
+        .iter()
+        .map(|&(resource, amount)| GameEvent::ResourcePaid {
+            player: actor,
+            resource,
+            amount,
+        })
+        .collect();
+    prop_assert_eq!(&events[..paid.len()], &paid[..]);
+    let mut treasury = state.treasury(actor).unwrap().to_vec();
+    for &(r, amount) in &price {
+        treasury[r.index()] -= amount;
+    }
+    prop_assert_eq!(probe.treasury(actor).unwrap(), &treasury[..]);
+    let expected: Vec<_> = before
+        .iter()
+        .map(|s| {
+            if s.slot == slot {
+                h3_contracts::ArmyStack {
+                    creature: target,
+                    ..*s
+                }
+            } else {
+                *s
+            }
+        })
+        .collect();
+    prop_assert_eq!(&after, &expected);
+    let changed = GameEvent::StackChanged {
+        player: actor,
+        at: ArmySlot {
+            army: hero.map_or(ArmyRef::Garrison(town), ArmyRef::Hero),
+            slot,
+        },
+        stack: expected.iter().find(|s| s.slot == slot).copied(),
+    };
+    prop_assert_eq!(events.get(paid.len()), Some(&changed));
+    prop_assert_eq!(probe.towns().get(town), state.towns().get(town));
+    // Every other army on the map unchanged.
+    for on in was.heroes() {
+        if Some(on.id) != hero {
+            prop_assert_eq!(now.hero(on.id).map(|h| &h.army), Some(&on.army));
+        }
+    }
+    let visitor = matches!(army, h3_towns::TownArmy::Visitor);
+    for place in 0..state.towns().len() {
+        let other = town_id(place);
+        if other != town || visitor {
+            prop_assert_eq!(now.upper_bar(other), was.upper_bar(other));
+        }
+    }
+    Ok(())
+}
+
 fn check_town_builds(
     state: &GameState,
     rules: &GameRuleset,
@@ -8164,6 +8354,15 @@ fn check_town_builds(
             // and the part's table.
             GameCommand::Town(TownCommand::Transform { army, slot, .. }) => {
                 check_town_transform((state, &probe), rules, (actor, town), (army, slot), &events)?;
+                continue;
+            }
+            // E09 T70: a listed upgrade, by an independent reading of the town's armies, its
+            // record's levels and upgraded dwellings and the core's costs.
+            GameCommand::Town(TownCommand::Upgrade {
+                army, slot, target, ..
+            }) => {
+                let read = (army, slot, target);
+                check_town_upgrade((state, &probe), rules, (actor, town), read, &events)?;
                 continue;
             }
             _ => return Err(fail(format!("{command:?}"))),
@@ -9228,6 +9427,30 @@ fn check_conservation(
             .map(|info| &info.cost),
         _ => None,
     };
+    // E09 T70: an upgrade's, the target's cost above the stack's creature's times its count
+    // (TWN-UPG-001).
+    let upgrade = match *command {
+        GameCommand::Town(TownCommand::Upgrade {
+            town,
+            army,
+            slot,
+            target,
+        }) => {
+            let adventure = before.adventure();
+            let stacks = match army {
+                h3_towns::TownArmy::Visitor => adventure
+                    .town_visitor(town)
+                    .and_then(|hero| adventure.hero(hero))
+                    .map_or(&[][..], |on| &on.army[..]),
+                h3_towns::TownArmy::Garrison => adventure.upper_bar(town),
+            };
+            stacks
+                .iter()
+                .find(|s| s.slot == slot)
+                .map(|s| upgrade_cost(rules, (s.creature, target), s.count))
+        }
+        _ => None,
+    };
     // E09 T38a2: a town's hire pays the part's price (TWN-TAV-003); (E09 T40b) a map Tavern's too
     // (GAM-DEC-010); (E09 T49b) a spell book's purchase its own (TWN-GLD-007).
     let hire = match *command {
@@ -9286,6 +9509,7 @@ fn check_conservation(
                             || answered
                             || boat.is_some()
                             || build.is_some()
+                            || upgrade.is_some()
                             || hire.is_some(),
                         "{:?} without an offer",
                         event
@@ -9311,6 +9535,8 @@ fn check_conservation(
         } else if let Some(price) = boat.filter(|_| !paid.is_empty()) {
             prop_assert_eq!(&paid[..], &price[..]);
         } else if let Some(price) = build.filter(|_| !paid.is_empty()) {
+            prop_assert_eq!(&paid[..], &price[..]);
+        } else if let Some(price) = upgrade.as_ref().filter(|_| !paid.is_empty()) {
             prop_assert_eq!(&paid[..], &price[..]);
         } else if let Some(price) = hire.filter(|_| !paid.is_empty()) {
             prop_assert_eq!(&paid[..], &price[..]);
@@ -11333,6 +11559,13 @@ fn check_guild_refusals(
                 town,
                 army: h3_towns::TownArmy::Garrison,
                 slot: 0,
+            },
+            // E09 T70 (TWN-UPG-001).
+            TownCommand::Upgrade {
+                town,
+                army: h3_towns::TownArmy::Garrison,
+                slot: 0,
+                target: CreatureTypeId::from_raw(0),
             },
         ];
         for command in commands.map(GameCommand::Town) {

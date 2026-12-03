@@ -1,0 +1,114 @@
+# Experiment batch GAM-2, part e (E10 T11; design note docs/epics/E10-design.md §37 and decision 36,
+# row GAM-2-11, not in the survey's §8): the resources goal (code 2) reached by a Marketplace trade:
+# spent below it before End Turn, then reached again and kept. SoD on Easy, hot seat (Red and Blue
+# human). Parts: a to e (`E10-batch-GAM-2a.toml` …). Build: docs/experiments/README.md.
+# Predictions are for the agent who evaluates the results; the template never shows them. "The
+# reading" is the survey's code reading of Heroes3.exe (docs/rules/surveys/E10-conditions.md §1.3);
+# the rules it bears on: GAM-VIC-003 (the moments: decision 36, the original's), GAM-VIC-006 (goal
+# 2), GAM-VIC-015 (the verdict).
+#
+# | row      | settles             | the reading                          | otherwise                   |
+# | GAM-2-11 | decision 36 (the    | `victory_resources_test` 0x5F1C80 at | every goal tested at every  |
+# |          | moments: tested     | the turn's end, a human's turn start,| check (decision 36's road   |
+# |          | only where the      | the new day, an event, a visit; a    | not taken; VCMI checks after|
+# |          | original calls the  | trade is none: day 1, 31 wood by the | each action): won at the    |
+# |          | test)               | trade, 26 after the Tavern: no win   | day-1 trade (31 >= 31)      |
+# |          |                     | at the trade nor at End Turn; day 2, |                             |
+# |          |                     | 31 by the trade, kept: no win at the |                             |
+# |          |                     | trade, won at Red's turn's end       |                             |
+#
+# **The numbers**: Easy gives a human 30 wood (packs/base/adventure.toml, `human`); the goal is 31
+# wood, so no turn start meets it. Day 1: the Marketplace gives Red one wood for gold (31), then
+# the Tavern (500 gold and 5 wood, the Castle's) takes it to 26 before End Turn. Day 2: five wood
+# bought (31) and kept until End Turn. No mine or Resource Silo gives wood; Blue keeps its 30.
+#
+# **The map** (36 x 36, grass). Red's Castle RT (entrance (12, 14); the Village Hall and the
+# Marketplace built, no Tavern), opened from the town list (no visit). Red's hero GAM-2-11 at
+# (6, 20) (it never moves; a human with a hero is offered the starting bonus Gold: batch GAM-1a's
+# trap). Blue's Castle BT (entrance (28, 30)) and Blue's hero GAM-2-11b at (31, 33) far off. The
+# special victory: accumulate 31 wood (the standard victory not allowed, not for the computers).
+
+[map]
+name = "E10 batch GAM-2e"
+description = "Engine-generated experiment map (E10, batch GAM-2, part e): the resources goal and a Marketplace trade. Hot seat, Red and Blue human, difficulty Easy; follow the results template."
+size = 36
+terrain = "grass"
+difficulty = "easy"
+instructions = [
+    "Copy `E10-batch-GAM-2e.h3m` into `D:\\Heroes3\\HoMM 3 Complete\\Maps`.",
+    "Use the HD launcher with plain HD (HD+ off).",
+    "Start the map in hot seat: *New Game → Multiplayer → Hot Seat*, Red and Blue both human, difficulty **Easy**, both players' starting bonus Gold. Before you start it, compare the stamp at the start of the map's description with the stamp above, and the scenario information's victory with the conditions above.",
+    "Every message box is noted (its text's record or, played by hand, its words) and closed with its OK.",
+    "The records are the game's screens and memory (the capture harness, `clients/capture/batches/E10-batch-GAM-2e.toml`, E10 T11): the players' treasuries (player +0x9C), the trade window's state (its pair, rate and amount), the scenario's end (0x6972B8, its result 0x699510), the message boxes' texts as the records they were written from.",
+    "Tiles are (column, row) from 0 at the top left. A town is opened from the town list (no hero visits it).",
+    "Fill in this file (anything unexpected goes into the encounter's last line) and keep it in the repo.",
+]
+
+[map.victory]
+goal = "resources"
+resource = "wood"
+amount = 31
+
+[[map.town]]  # RT: Red's, with a Marketplace
+entrance = [12, 14]
+faction = "castle"
+owner = "red"
+buildings = ["marketplace"]
+
+[[map.town]]  # BT: Blue's
+entrance = [28, 30]
+faction = "castle"
+owner = "blue"
+
+# --- GAM-2-11: the amount reached by a trade, spent; reached again and kept --------------------------
+
+[[encounter]]
+id = "GAM-2-11"
+title = "The resources goal reached by a trade: spent before End Turn, then kept (decision 36)"
+questions = ["GAM-2-11", "GAM-VIC-003", "GAM-VIC-006"]
+procedure = [
+    "Red's turn, day 1: note Red's and Blue's treasuries and whether the scenario ended.",
+    "Open RT (12, 14) from the town list, its Marketplace: give gold, want wood, one wood; Trade. Note the rate, Red's wood and gold, the boxes and whether the scenario ended; close the window and the town screen and note it again.",
+    "Open RT again: the hall, the Tavern, Build. Note Red's wood and gold, the boxes and whether the scenario ended; close the town screen.",
+    "End Turn: note every box of the turn's end and whether the scenario ended. Blue's turn: End Turn, the same notes.",
+    "Red's turn, day 2: note the turn start's boxes, Red's wood and whether the scenario ended.",
+    "Open RT, its Marketplace: give gold, want wood, five wood; Trade. Note Red's wood and gold, the boxes and whether the scenario ended; close the window and the town screen and note it again.",
+    "End Turn: note every box of the turn's end and whether the scenario ended (its result, the screen).",
+]
+record = [
+    { field = "before: Red's and Blue's treasuries; ended?" },
+    { field = "day 1, the trade: the rate; Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" },
+    { field = "day 1, the Tavern built: Red's wood and gold; the boxes; ended?" },
+    { field = "Red's End Turn (day 1): the boxes; ended?" },
+    { field = "Blue's End Turn (day 1): the boxes; ended?" },
+    { field = "Red's day-2 start: the boxes; Red's wood; ended?" },
+    { field = "day 2, the trade: Red's wood and gold; the boxes; ended? (in the window; the town screen closed)" },
+    { field = "Red's End Turn (day 2): the boxes; ended? (its result, the screen)" },
+    { field = "anything odd" },
+]
+predictions = """
+- **The reading** (§1.3: `victory_resources_test` 0x5F1C80, called at the turn's end, a human's
+  turn start, the new day (its check only then), an event and a visit; met when the current
+  player's stock is at least the amount; decision 36: tested only there): **day 1: no win at the
+  trade** (31 wood, no test), 26 after the Tavern, **no win at Red's End Turn** (26 < 31) nor at
+  Blue's (30 < 31) nor at Red's day-2 start (26); **day 2: no win at the trade** (31), **won at
+  Red's End Turn** (the goal's box, code 2's GENRLTXT in E27's table, then the won screen,
+  result 1).
+- **Every goal tested at every check** (the road decision 36 did not take; VCMI 1.7.5 checks the
+  conditions after each action): **won at the day-1 trade** (31 >= 31), the rest never played.
+"""
+[encounter.hero]
+type = "Orrin"
+specialty = "skill Archery"
+owner = "red"
+at = [6, 20]
+primary = [1, 1, 1, 1]
+army = [["Pikeman", 10]]
+[[encounter.also]]
+type = "Valeska"
+specialty = "creature Archer"
+name = "GAM-2-11b"
+owner = "blue"
+at = [31, 33]
+primary = [1, 1, 1, 1]
+army = [["Archer", 5]]

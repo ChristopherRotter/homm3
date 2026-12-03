@@ -181,8 +181,8 @@ fn tiles_and_actions_encode_as_documented() {
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 36, 0)), None);
     assert_eq!(tile_index(state, h3_adventure::Pos::new(0, 0, 2)), None);
     assert_eq!(tile_pos(state, 36 * 36 * 2), None);
-    assert_eq!(ACTION_ENCODING_VERSION, 26);
-    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 187));
+    assert_eq!(ACTION_ENCODING_VERSION, 27);
+    assert_eq!((ACCEPT, DECLINE, BUILD_BOAT, ENTRY_COUNT), (9, 10, 17, 201));
     // E09 T59a (v24): a town's two war machines' purchases by their buildings' places, then its
     // boat, after the artifact sale.
     assert_eq!((WAR_MACHINE, WAR_MACHINES, TOWN_BOAT), (168, 2, 170));
@@ -220,6 +220,23 @@ fn tiles_and_actions_encode_as_documented() {
             Action::map(179, 9),
             Action::map(180, 9),
             Action::map(186, 9)
+        ]
+    );
+    // E09 T70 (v27): a town's upgrades, the visitor's army's seven slots, then the upper bar's,
+    // after the transformations.
+    assert_eq!(TOWN_UPGRADE, 187);
+    assert_eq!(
+        [
+            Action::town_upgrade(9, 0, 0),
+            Action::town_upgrade(9, 0, 6),
+            Action::town_upgrade(9, 1, 0),
+            Action::town_upgrade(9, 1, 6)
+        ],
+        [
+            Action::map(187, 9),
+            Action::map(193, 9),
+            Action::map(194, 9),
+            Action::map(200, 9)
         ]
     );
     // E09 T58b (v23): a town's artifact sale after the window, the worn positions 0 to 13, then
@@ -710,7 +727,8 @@ fn check_build_boat(
 /// listed purchases of its building's place ([`machine_place`]) and [`TOWN_BOAT`]'s with the
 /// listed boats (E09 T59a), a [`TOWN_UNIVERSITY`] entry's with the listed openings for its
 /// student, the town's visitor or garrison hero (E09 T59b1), a [`TOWN_TRANSFORM`] entry's with the
-/// listed transformations of its army and slot (E09 T59b2).
+/// listed transformations of its army and slot (E09 T59b2), a [`TOWN_UPGRADE`] entry's with the
+/// listed upgrades of its army and slot (E09 T70).
 fn check_town_heroes(
     env: &AdventureEnv,
     (player, entry): (PlayerId, usize),
@@ -763,6 +781,16 @@ fn check_town_heroes(
                     h3_towns::TownArmy::Garrison => 1,
                 };
                 let k = TOWN_TRANSFORM + a * ARMY_SLOTS + usize::from(slot);
+                (k == entry).then(|| town_tile(state, town))?
+            }
+            GameCommand::Town(TownCommand::Upgrade {
+                town, army, slot, ..
+            }) => {
+                let a = match army {
+                    h3_towns::TownArmy::Visitor => 0,
+                    h3_towns::TownArmy::Garrison => 1,
+                };
+                let k = TOWN_UPGRADE + a * ARMY_SLOTS + usize::from(slot);
                 (k == entry).then(|| town_tile(state, town))?
             }
             _ => None,

@@ -365,7 +365,8 @@ impl GameState {
                         .sum::<u64>()
                 };
                 let adventure = &self.adventure;
-                // A-60 fixed (`ADV-QUIRK-64`): a garrison hero's army once, in its town's bar.
+                // A garrison hero's army once, in its town's bar: the original's too (a garrison
+                // hero leaves its player's hero list; batch GAM-2 row 1 refuted A-60, E10 T11).
                 let total = (adventure.heroes().iter())
                     .filter(|hero| hero.owner == player)
                     .map(|hero| held(&hero.army))
