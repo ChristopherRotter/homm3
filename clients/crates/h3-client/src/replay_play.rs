@@ -29,10 +29,12 @@
 //!   with no probes, one that does not show in its wait, the harness's own steps but a poke of a
 //!   setting, the client's notice in place of a dialog (`CLT-STUB-17`: a shot, a
 //!   clip, an `until` or an input but a move under it, as under the shell's stubs), play's end
-//!   before the recipe's by a restart or the game over (the screens after play, M5 T3b and T6).
-//! - **What goes on in the shell** (E27 M5 T3a): play's end before the recipe's by a request (the
-//!   system options' Load, Main Menu, Quit) is the shell's replay's again ([`Played::resume`]): at
-//!   the clock its last input left (the input's step after it) with the pointer there.
+//!   before the recipe's by the game over (the screens after play, M5 T6).
+//! - **What goes on in the shell** (E27 M5 T3a, T3b): play's end before the recipe's by a request
+//!   (the system options' Load, Main Menu, Quit, Restart) is the shell's replay's again
+//!   ([`Played::resume`]): play's end at the window's clock with its last frame (the shell fades
+//!   it out), the replay's clock where the last input left it (the input's step after it) with
+//!   the pointer there, a restart's setup.
 //! - **Passed over** (the user, decision 88): the original's first box of a single game (the
 //!   map's timed events of day 1, which play does not show yet: `MCL-STUB-8`), its OK's press
 //!   finding no box before play's first input: no input given, the clock moved on as by the
@@ -745,20 +747,26 @@ pub struct Start {
 }
 
 /// Where the shell's replay goes on after play ended by a request (E27 M5 T3a): the request, the
-/// recipe's clock (ms) and the pointer, the next step's index.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// recipe's clock (ms) and the pointer, the next step's index; play's end at the window's clock
+/// (ms) and its last frame (`0x00RRGGBB`, E27 M5 T3b: the shell fades it out); a restart's setup.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Resume {
     pub request: Request,
     pub time: u32,
     pub pointer: [i32; 2],
     pub next: usize,
+    pub at: u32,
+    pub frame: Vec<u32>,
+    pub restart: Option<Box<h3_game::GameSetup>>,
 }
 
-/// What the replay's play gave: the listing's lines, and where the shell's replay goes on.
+/// What the replay's play gave: the listing's lines, and where the shell's replay goes on; the
+/// game's seed (E27 M5 T3b: a restart's is the next).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Played {
     pub lines: Vec<String>,
     pub resume: Option<Resume>,
+    pub seed: u64,
 }
 
 /// The viewer's steps from `first` on (`steps`, each with its text) played in play over `game`
@@ -808,33 +816,44 @@ pub(crate) fn played(
         (Ok(_), None) if run.done => {}
         (Ok(end), None) => match requested(&end) {
             Some(request) => {
+                let ms = |ns: u64| u32::try_from(ns / MS).unwrap_or(u32::MAX);
                 let (ns, pointer) = run.after.unwrap_or((win.ticks_ns(), from.pointer));
-                let time = u32::try_from(ns.max(win.ticks_ns()) / MS).unwrap_or(u32::MAX);
                 resume = Some(Resume {
                     request,
-                    time,
+                    time: ms(ns.max(win.ticks_ns())),
                     pointer,
                     next,
+                    at: ms(win.ticks_ns()),
+                    frame: win.shown().to_vec(),
+                    restart: match end {
+                        End::Restart(setup) => Some(setup),
+                        _ => None,
+                    },
                 });
             }
             None => lines.push(format!(
-                "stop {next} play-ended {} (the screens after play: M5 T3b, T6)",
+                "stop {next} play-ended {} (the screens after play: M5 T6)",
                 ended(&end)
             )),
         },
         (Err(e), None) => lines.push(format!("stop {next} play refused: {e}")),
     }
-    Played { lines, resume }
+    Played {
+        lines,
+        resume,
+        seed: REPLAY_SEED,
+    }
 }
 
 /// The request of play's `end` the shell's replay goes on with (E27 M5 T3a: Load Game's menu,
-/// the main menu, the end); none for a restart or the game over (M5 T3b, T6).
+/// the main menu, the end; T3b: the restart); none for the game over (M5 T6).
 const fn requested(end: &End) -> Option<Request> {
     match end {
         End::Load => Some(Request::LoadGame),
         End::MainMenu => Some(Request::MainMenu),
         End::Quit => Some(Request::Quit),
-        End::Restart(_) | End::Over(_) => None,
+        End::Restart(_) => Some(Request::Restart),
+        End::Over(_) => None,
     }
 }
 

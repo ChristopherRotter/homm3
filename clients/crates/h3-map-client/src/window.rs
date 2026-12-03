@@ -1903,6 +1903,23 @@ pub(crate) fn window(
                 break 'run;
             }
             if let Some(e) = end_of {
+                // The close's whole redraw shown before play ends (E27 M5 T3b, decision 99,
+                // `cross-lane`): the original draws the screen at the dialog's close, then its
+                // window manager fades it out (0x602C50 (1, 4, 0), E27 design §5.3), which the
+                // host does from the window's last frame (`h3_sdl::Window::shown`).
+                if let Some((ms, _)) = closing {
+                    let change = replay.at(ms).map_err(unplayable)?;
+                    if look.hardware()
+                        && !hardware(&mut *win, &mut painter, &mut hw, Some(change.cursor))?
+                    {
+                        lines.push("hardware cursor: SDL could not make it; drawn instead".into());
+                        look.hardware = false;
+                    }
+                    let f = Frame::of(&mut painter, change, look, (&*win, &mut maker))?;
+                    // Whole: the dialog's frames showed over the map's last.
+                    texture.held = None;
+                    texture.show(&mut *win, &painter, &f, false)?;
+                }
                 lines.push(format!("{t} ms: the host's dialog ends play: {e:?}"));
                 end = e;
                 break 'run;

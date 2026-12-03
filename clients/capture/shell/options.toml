@@ -237,23 +237,65 @@ steps = [
 
 [[recipe]]
 id = "opt-restart"
-what = "§4.3, §4.6: Restart's OK: the fade to the loading screen (its bar's steps are drawn in real time: not kept), the map again with its first message"
+what = "§4.3, §4.6: Restart's OK: the fade to the loading screen (its bar's steps are drawn in real time: not kept), the map again with its first message (E27 M5 T3b: the question masked as `opt-questions`' `restart-question`, the fade as `opt-first`'s `map`, the restarted map with the masks a new seed's draws need; `map`'s box is the day's event play does not show yet, MCL-STUB-8)"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
-  "key:o", "click:455,437", "point:ok", "shot:question", "press:ok", "clip:fade:90:10", "step:10", "wait:8", "until:adventure", "shot:map",
+  "key:o", "click:455,437", "point:ok",
+  "mask:225,130,381,204", "mask:225,204,240,296", "mask:422,147,436,159", "mask:115,178,186,232",
+  "mask:129,240,179,264", "mask:115,270,122,280", "mask:208,346,240,392", "mask:343,396,384,424",
+  "mask:380,427,427,464", "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516",
+  "mask:285,579,345,593",
+  "shot:question", "press:ok", "unmask",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "clip:fade:90:10", "step:10", "wait:8", "until:adventure", "unmask",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,192,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,338,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "shot:map",
   "press:ok", "move:700,300", "shot:closed",
 ]
 
 [[recipe]]
+id = "opt-restart-hot"
+what = "§4.6, §6.4: a hot seat's restart (Ann Red, Bob Blue, two computers; E27 M5 T3b): Restart's OK in Ann's first turn, the fade, the loading screen, the game begun again (its cover, its first message)"
+maps = ["Arrogance.h3m"]
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
+  "type:Ann", "click:578,157", "check:hotseat_names", "key:Tab", "type:Bob",
+  "click:345,450", "move:790,300", "until:scenario_list", "click:497,555",
+  "until:turn_dialog|adventure", "key:Return", "until:adventure", "press:ok", "move:700,300",
+  "key:o", "click:455,437", "point:ok", "shot:question", "press:ok", "clip:fade:90:10", "step:10",
+  "wait:8", "until:turn_dialog|adventure", "shot:turn", "key:Return", "until:adventure", "shot:map",
+  "press:ok", "move:700,300", "shot:closed",
+]
+
+[[recipe]]
+id = "opt-restart-hint"
+what = "TEMPORARY (E27 M5 T3b's check, not kept): the restart with System Options hovered last before it"
+maps = ["Arrogance.h3m"]
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
+  "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:725,305",
+  "shot:hovered", "key:o", "click:455,437", "point:ok", "press:ok", "step:200", "wait:8", "until:adventure",
+  "press:ok", "move:700,300", "shot:closed", "move:725,305", "shot:system",
+]
+
+[[recipe]]
 id = "opt-quit"
-what = "§4.3: Quit's OK by Enter: the screen as the game ends"
+what = "§4.3, §5.3: Quit's OK by Enter: the screen as the game ends, the fade's second step (E27 M5 T3b: the map as the dialog's close draws it, the arrow over it unfaded; masked as `opt-first`'s `map`)"
 maps = ["Arrogance.h3m"]
 steps = [
   "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,65",
   "until:scenario_list", "settle:8", "click:497,555", "until:adventure", "press:ok", "move:700,300",
-  "key:o", "key:q", "key:Return", "shot:ending",
+  "key:o", "key:q", "key:Return",
+  "mask:225,130,381,296", "mask:422,147,436,159", "mask:115,178,186,232", "mask:129,240,179,264",
+  "mask:115,270,122,280", "mask:208,346,256,392", "mask:343,371,384,424", "mask:380,427,427,464",
+  "mask:618,213,672,243", "mask:748,213,794,243", "mask:617,402,777,516", "mask:285,579,345,593",
+  "shot:ending",
 ]
 
 [[recipe]]
