@@ -26,6 +26,12 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   T18b1): `h3-map`'s property tests (`play.rs`' `as_move`, `view.rs`' told views), `h3-sim`'s
   action entries, `h3-files`' replay words; the scoped verify builds `h3-map`'s tests only in its
   clippy and coverage steps. Run `cargo check --workspace --all-targets` right after adding one.
+- **A new field of `AdventureState` costs every fork** (E09 T68c): even an empty
+  `Option<Arc<…>>` cost `fork-dwellings-xl-144` +0.54 % (21 Ir a fork: the larger state's
+  `memcpy`, its drop and the env's fork), over the +2 % gate with `master` already at +1.64 %
+  (the fork workloads stood at +1.5 to +1.9 % on `master`, 2026-12-03). Keep new per-game
+  adventure state in the town lane's always-present block (`town/merchants.rs`' `Merchants`, as
+  the towns' sea points) or measure every `fork-*` workload against `master` first.
 - **New code in `h3-adventure`'s `state::draws` slows the reach loops** (E09 T57, as E08
   T124b1's banks; the adventure lane's `TRAPS.md`, the codegen units): the pool's marks and
   restart there cost `Reach::search` +10 % on the same games (`reach-xl-144` +6.6 %, every

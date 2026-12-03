@@ -81,6 +81,7 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 259. **T67b whole, one pull request** (the user at T67b's start, `AskUserQuestion`; recommended): the import's refusal (map import v31), the fallback in the adventure's visitor (`AdventureState::visits_town` in `town_visitor`, `besieges`, `town_visit`) and the Thieves' Guild's tie, `cross-lane`. Not chosen: T67b1 (the tie and the refusal) now and T67b2 (the fallback) later; the fallback first.
 260. **T67c, then T68 in three, T68a this session** (the user at T67c's start, `AskUserQuestion`; recommended): T67c the view oracles' waiting level-ups in its own pull request; T68a the Treasury (no state version) in a second; T68b the Pond (the town state v5, its view, the replays re-recorded) and T68c the Lighthouse (the adventure state v32) later, each its own. Not chosen: T67c alone; T67c with the Treasury and the Pond.
 261. **T68b whole, one pull request** (the user at T68b's start, `AskUserQuestion`; recommended): the Pond's week in the town record (the town state hash v5, the game state hash v44, v45 after E10 T10a2a took v44), its draw and payment, the owner's view and the wire (protocol v95, v97 after the adventure lane took v95 and v96), the goldens re-recorded, `cross-lane`; T68c the next session. Not chosen: T68b1 (the state, the draw, the payment) and T68b2 (the view and the wire); T68b with T68c.
+262. **T68c whole, one pull request** (the user at T68c's start, `AskUserQuestion`; recommended): each player's towns' sea points in the adventure state (the adventure state hash v32), counted by the game at the new game, a build and a capture by `TWN-QUIRK-24`'s profile and read with the map's Lighthouses, `TWN-QUIRK-24`'s ledger entry, the goldens re-recorded, `cross-lane`; T69 the next session. Not chosen: T68c then T69a (the Lookout's reveal at the build) in a second pull request; T68c1 (the state, the reads, the hash) and T68c2 (the game's counts and the profile), two re-recordings.
 
 ### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
 
@@ -95,7 +96,8 @@ Refined with the user on 2026-12-01 (T61; `TWN-Q38`, asked at T61's start with a
 - **T67c** the view oracles' waiting level-ups (T67a's two level-ups of one player in one command). Done 2026-12-02 (decision 260; `E09-log.md`; no rule or version).
 - **T68a** the Treasury. Done 2026-12-02 (decision 260; `E09-log.md`; TWN-TRS-001 `verified`; `TWN-QUIRK-27` entered, `TWN-STUB-24` registered).
 - **T68b** the Pond. Done 2026-12-02 (decision 261; `E09-log.md`; TWN-PND-001 `verified`; town state hash v5, game state hash v45, protocol v97).
-- **T68c** the Lighthouse (decision 260). **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
+- **T68c** the Lighthouse. Done 2026-12-03 (decision 262; `E09-log.md`; TWN-LHT-001 `verified`; `TWN-QUIRK-24` entered; adventure state hash v32).
+- **T69** the Lookout's reveal, the Cover, the Necromancy's towns part. **T70** the upgrade. **T71** the map, the replays, the census, the benchmarks. **T72** the audit (design note §138; decision 251).
 
 ## Risks
 
