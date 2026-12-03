@@ -2283,7 +2283,11 @@ impl<'a> Painter<'a> {
                     ) else {
                         continue;
                     };
-                    let find = find.full(full);
+                    // Since E24 M5 T9c1 an Idol's day and the Library's hero's standing.
+                    let find = find
+                        .full(full)
+                        .on_day(self.live.kingdom.date.day)
+                        .standing(facts.standing);
                     let first = match find.told(art, texts) {
                         Some(told) => vec![(self.told(&told)?, Gain::default())],
                         None => Vec::new(),

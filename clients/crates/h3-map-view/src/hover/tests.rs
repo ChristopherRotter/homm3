@@ -1,4 +1,5 @@
 use super::*;
+use alloc::format;
 use alloc::string::ToString;
 use alloc::vec;
 
@@ -145,6 +146,10 @@ fn the_facts_read_from_the_live_parts_table() {
         let value: toml::Value = toml::from_str(text).unwrap();
         Facts::read(&value, objects, 3, 8, 1)
     };
+    // The selected hero's standing (E24 M5 T9c1): none left out, else as written.
+    assert_eq!(f.standing, None);
+    let standing = read(&format!("{FACTS}standing = 7\n"), 12);
+    assert_eq!(standing.map(|f| f.standing), Some(Some(7)));
     // The counts: words and armies per object, ids per hero, a row per level's row of the size.
     assert!(read(FACTS, 11).is_none());
     assert!(read(&FACTS.replace("[[16, 0], [20, 1], ", "["), 12).is_none());

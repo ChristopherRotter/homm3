@@ -89,8 +89,10 @@ const RANDOM_ARTIFACT: u32 = 65;
 const RANDOM_RELIC: u32 = 69;
 /// A Learning Stone's.
 const STONE: u32 = 100;
-/// A Star Axis's.
-const AXIS: u32 = 61;
+/// The Idol of Fortune's (E24 M5 T9c1).
+const IDOL: u32 = 38;
+/// The Library of Enlightenment's (E24 M5 T9c1).
+const LIBRARY: u32 = 41;
 /// A Windmill's.
 const WINDMILL: u32 = 112;
 /// The Arena's.
@@ -716,11 +718,46 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             flag: None,
         })
     };
+    // A primary-skill object (E24 M5 T9c1: the Mercenary Camp, the Marletto Tower, the Star Axis,
+    // the Garden of Revelation): its skill gained, or visited (`NothingGained`, MCL-Q42: the
+    // engine tells none yet).
+    if let Some(skill) = Find::primary(class) {
+        return (visited || gained.skills != [0; 4]).then_some(Told::Find {
+            find: Find::Primary {
+                skill,
+                visited: !gained.skills.iter().any(|&s| s > 0),
+            },
+            gain: gained,
+            taken,
+            flag: None,
+        });
+    }
     match class {
         TEMPLE if visited => find(Find::Temple { visited: true }),
         TEMPLE if gained.morale != [0; 2] => find(Find::Temple { visited: false }),
-        AXIS if visited => find(Find::Axis { visited: true }),
-        AXIS if gained.skills != [0; 4] => find(Find::Axis { visited: false }),
+        // The Library of Enlightenment (E24 M5 T9c1): its four skills gained, or visited
+        // (MCL-Q42, as a primary-skill object's); its refusal by the level the engine tells as
+        // nothing (MCL-Q42's).
+        LIBRARY if gained.skills != [0; 4] => find(Find::Library {
+            visited: false,
+            refused: false,
+        }),
+        LIBRARY if visited => find(Find::Library {
+            visited: true,
+            refused: false,
+        }),
+        // An Idol of Fortune (E24 M5 T9c1): its once-mark's luck or morale gained, its pictures
+        // by what it gave; else visited.
+        IDOL if gained.luck != 0 || gained.morale != [0; 2] => find(Find::Idol {
+            visited: false,
+            luck: gained.luck > 0,
+            morale: gained.morale[0] > 0,
+        }),
+        IDOL if visited => find(Find::Idol {
+            visited: true,
+            luck: false,
+            morale: false,
+        }),
         OBSERVATORY | PILLAR if revealed => find(Find::Observatory {
             fire: class == PILLAR,
         }),
@@ -773,8 +810,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
         // `crate::asks`' *Not built*), told as nothing.
         DWELLINGS => None,
-        // stub: MCL-STUB-17 (a bonus or primary-skill object's box: no find built for its class,
-        // the Idol of Fortune's, the Mercenary Camp's; live its gain alone, `laid_live`)
+        // stub: MCL-STUB-17 (a bonus visitable's box: no find built for its class, T9c2's and
+        // T9c3's; live its gain alone, `laid_live`)
         _ => None,
     }
 }

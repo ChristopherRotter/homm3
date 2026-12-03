@@ -3000,13 +3000,103 @@ fn what_a_record_s_visits_tell() {
     };
     assert_eq!(
         find(found(61, vec![primary([0, 0, 1, 0])])),
-        Some((Find::Axis { visited: false }, power, false))
+        Some((
+            Find::Primary {
+                skill: 2,
+                visited: false
+            },
+            power,
+            false
+        ))
     );
     assert_eq!(
         find(found(61, vec![visited.clone()])).map(|f| f.0),
-        Some(Find::Axis { visited: true })
+        Some(Find::Primary {
+            skill: 2,
+            visited: true
+        })
     );
     assert_eq!(found(61, Vec::new()), None);
+    // E24 M5 T9c1: the Mercenary Camp, the Marletto Tower and the Garden of Revelation as the
+    // Star Axis (their skill gained, or visited: MCL-Q42's event); the Library's four gained, or
+    // visited (its refusal tells nothing); the Idol's luck, morale or both by its mark, or
+    // visited.
+    for (class, skill, gained) in [
+        (51, 0, [1, 0, 0, 0]),
+        (23, 1, [0, 1, 0, 0]),
+        (32, 3, [0, 0, 0, 1]),
+    ] {
+        assert_eq!(
+            find(found(class, vec![primary(gained)])).map(|f| (f.0, f.1.skills)),
+            Some((
+                Find::Primary {
+                    skill,
+                    visited: false
+                },
+                gained.map(|g| i8::try_from(g).unwrap())
+            ))
+        );
+        assert_eq!(
+            find(found(class, vec![visited.clone()])).map(|f| f.0),
+            Some(Find::Primary {
+                skill,
+                visited: true
+            })
+        );
+        assert_eq!(found(class, Vec::new()), None);
+    }
+    assert_eq!(
+        find(found(41, vec![primary([2, 2, 2, 2])])).map(|f| (f.0, f.1.skills)),
+        Some((
+            Find::Library {
+                visited: false,
+                refused: false
+            },
+            [2; 4]
+        ))
+    );
+    assert_eq!(
+        find(found(41, vec![visited.clone()])).map(|f| f.0),
+        Some(Find::Library {
+            visited: true,
+            refused: false
+        })
+    );
+    assert_eq!(found(41, Vec::new()), None);
+    let idol = |morale, luck| {
+        adventure(AdventureEvent::OnceMarkChanged {
+            hero: 0,
+            bonus: VisitBonus {
+                mark: 4,
+                morale,
+                luck,
+            },
+            held: true,
+        })
+    };
+    for (morale, luck) in [(0, 1), (1, 0), (1, 1)] {
+        assert_eq!(
+            find(found(38, vec![idol(morale, luck)])).map(|f| (f.0, f.1.morale, f.1.luck)),
+            Some((
+                Find::Idol {
+                    visited: false,
+                    luck: luck > 0,
+                    morale: morale > 0
+                },
+                [morale; 2],
+                luck
+            ))
+        );
+    }
+    assert_eq!(
+        find(found(38, vec![visited.clone()])).map(|f| f.0),
+        Some(Find::Idol {
+            visited: true,
+            luck: false,
+            morale: false
+        })
+    );
+    assert_eq!(found(38, Vec::new()), None);
     assert_eq!(
         find(found(100, vec![experience.clone()])).map(|f| (f.0, f.1.experience)),
         Some((Find::Stone { visited: false }, 1000))

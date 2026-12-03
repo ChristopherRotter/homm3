@@ -13,6 +13,10 @@ fn texts() -> Catalogue {
         r#""plus": "+{{amount}} {{name}}", "spell-points": "Spell Points", "#,
         r#""windmill": "MILL", "windmill-empty": "MILL0", "stone": "STONE", "#,
         r#""stone-visited": "STONE0", "axis": "AXIS", "axis-visited": "AXIS0", "#,
+        r#""camp": "CAMP", "camp-visited": "CAMP0", "marletto": "TOWER+", "#,
+        r#""marletto-visited": "TOWER0", "garden": "GARDEN", "garden-visited": "GARDEN0", "#,
+        r#""library": "LIBRARY", "library-visited": "LIBRARY0", "#,
+        r#""library-refused": "LIBRARY NO", "idol": "IDOL", "idol-visited": "IDOL0", "#,
         r#""temple": "TEMPLE", "temple-visited": "TEMPLE0", "#,
         r#""witch-hut": "HUT: {{skill}}", "witch-hut-known": "HUT KNOWN: {{skill}}", "#,
         r#""witch-hut-full": "HUT FULL: {{skill}}", "pile": "Some {{resource}} lies here.", "#,
@@ -204,7 +208,36 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
     );
     assert_eq!(
         Find::of([61, 0], None, None, None, sign),
-        Some(Find::Axis { visited: false })
+        Some(Find::Primary {
+            skill: 2,
+            visited: false
+        })
+    );
+    // E24 M5 T9c1: the other primary-skill objects by their skill, the Library admitted, the
+    // Idol on the week's first day.
+    for (class, skill) in [(51, 0), (23, 1), (32, 3)] {
+        assert_eq!(
+            Find::of([class, 0], None, visited, None, sign),
+            Some(Find::Primary {
+                skill,
+                visited: true
+            })
+        );
+    }
+    assert_eq!(
+        Find::of([41, 0], None, None, None, sign),
+        Some(Find::Library {
+            visited: false,
+            refused: false
+        })
+    );
+    assert_eq!(
+        Find::of([38, 0], None, visited, None, sign),
+        Some(Find::Idol {
+            visited: true,
+            luck: true,
+            morale: false
+        })
     );
     assert_eq!(
         Find::of([96, 0], None, visited, None, sign),
@@ -301,7 +334,10 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
             full: true
         }
     );
-    let axis = Find::Axis { visited: false };
+    let axis = Find::Primary {
+        skill: 2,
+        visited: false,
+    };
     assert_eq!(axis.clone().full(true), axis);
 }
 
@@ -555,7 +591,10 @@ fn each_finds_box_and_its_visited_one() {
     let stone = Find::Stone { visited: false };
     assert_eq!(told(&stone), told_text("STONE", &[(17, 1000)]));
     assert_eq!(told(&stone.visited()), told_text("STONE0", &[]));
-    let axis = Find::Axis { visited: false };
+    let axis = Find::Primary {
+        skill: 2,
+        visited: false,
+    };
     assert_eq!(told(&axis), told_text("AXIS", &[(33, 1)]));
     assert_eq!(told(&axis.visited()), told_text("AXIS0", &[]));
     let temple = Find::Temple { visited: false };
@@ -657,10 +696,22 @@ fn what_a_visit_gives_the_panels() {
     };
     assert_eq!(lost.gain(&art), Gain::default());
     assert_eq!(
-        Find::Axis { visited: false }.gain(&art).skills,
+        Find::Primary {
+            skill: 2,
+            visited: false
+        }
+        .gain(&art)
+        .skills,
         [0, 0, 1, 0]
     );
-    assert_eq!(Find::Axis { visited: true }.gain(&art), Gain::default());
+    assert_eq!(
+        Find::Primary {
+            skill: 2,
+            visited: true
+        }
+        .gain(&art),
+        Gain::default()
+    );
     assert_eq!(Find::Temple { visited: false }.gain(&art).morale, [1, 2]);
     // The Learning Stone's experience (E24 M4 T2c: its levels' dialogs after its box).
     assert_eq!(
@@ -764,4 +815,97 @@ fn a_banks_win_lists_its_reward() {
         bank_won(&one, &texts).0.text,
         "Beat the creatures: 1 Halberdier."
     );
+}
+
+#[test]
+fn the_primary_skill_objects_the_library_and_the_idol() {
+    // E24 M5 T9c1 (design §5.43): the Mercenary Camp's, the Marletto Tower's and the Garden of
+    // Revelation's boxes as the Star Axis' (`visit_marletto_tower` 0x4A2050's code): +1 of their
+    // skill's picture (31 + the skill), the visited box alone; the skill gained.
+    let art = art();
+    for (skill, given, again) in [
+        (0, "CAMP", "CAMP0"),
+        (1, "TOWER+", "TOWER0"),
+        (3, "GARDEN", "GARDEN0"),
+    ] {
+        let find = Find::Primary {
+            skill,
+            visited: false,
+        };
+        assert_eq!(told(&find), told_text(given, &[(31 + u32::from(skill), 1)]));
+        assert_eq!(told(&find.visited()), told_text(again, &[]));
+        let mut skills = [0; 4];
+        skills[usize::from(skill)] = 1;
+        assert_eq!(find.gain(&art).skills, skills);
+        assert_eq!(find.visited().gain(&art), Gain::default());
+    }
+    assert_eq!(Find::primary(61), Some(2));
+    assert_eq!(Find::primary(96), None);
+
+    // The Library: admitted (66, no picture, +2 each), then visited (67); refused below 10
+    // (68, not marked: refused again).
+    let library = Find::Library {
+        visited: false,
+        refused: false,
+    };
+    assert_eq!(told(&library), told_text("LIBRARY", &[]));
+    assert_eq!(library.gain(&art).skills, [2; 4]);
+    assert_eq!(told(&library.visited()), told_text("LIBRARY0", &[]));
+    assert_eq!(library.visited().gain(&art), Gain::default());
+    let refused = library.clone().standing(Some(9));
+    assert_eq!(
+        refused,
+        Find::Library {
+            visited: false,
+            refused: true
+        }
+    );
+    assert_eq!(told(&refused), told_text("LIBRARY NO", &[]));
+    assert_eq!(refused.visited(), refused);
+    assert_eq!(refused.gain(&art), Gain::default());
+    assert_eq!(library.clone().standing(Some(10)), library);
+    assert_eq!(library.clone().standing(None), library);
+    // Visited is tested first, whatever the level.
+    let marked = Find::Library {
+        visited: true,
+        refused: true,
+    };
+    assert_eq!(told(&marked), told_text("LIBRARY0", &[]));
+    // Another find keeps its facts.
+    let stone = Find::Stone { visited: false };
+    assert_eq!(stone.clone().standing(Some(1)), stone);
+    assert_eq!(stone.clone().on_day(2), stone);
+
+    // The Idol by the week's day: the luck (11) on odd days, the morale (14) on even ones, both
+    // on the seventh, the luck's first; visited (63) alone.
+    let idol = Find::Idol {
+        visited: false,
+        luck: true,
+        morale: false,
+    };
+    for (day, luck, morale, pictures) in [
+        (1, true, false, vec![(11, 0)]),
+        (2, false, true, vec![(14, 0)]),
+        (5, true, false, vec![(11, 0)]),
+        (6, false, true, vec![(14, 0)]),
+        (7, true, true, vec![(11, 0), (14, 0)]),
+    ] {
+        let dated = idol.clone().on_day(day);
+        assert_eq!(
+            dated,
+            Find::Idol {
+                visited: false,
+                luck,
+                morale
+            }
+        );
+        assert_eq!(told(&dated), told_text("IDOL", &pictures));
+        let gain = dated.gain(&art);
+        assert_eq!(
+            (gain.luck, gain.morale),
+            (i8::from(luck), [i8::from(morale); 2])
+        );
+        assert_eq!(told(&dated.visited()), told_text("IDOL0", &[]));
+        assert_eq!(dated.visited().gain(&art), Gain::default());
+    }
 }
