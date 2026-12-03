@@ -128,6 +128,85 @@ fn a_loaded_game_is_play_s_to_restore() {
     fs::remove_dir_all(install).unwrap();
 }
 
+/// E27 M5 T4b: play's game at Save (`HotSeat::saved`: its commands so far) recorded by the engine
+/// and replayed, saved with the begin's table and its draws, written and loaded as it stood; the
+/// humans still playing counted (the original's `.GM<n>`).
+#[test]
+fn play_s_game_at_save_is_recorded_written_and_loads_as_it_stood() {
+    use h3_map_client::hot_seat::HotSeat;
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let install = install("recorded");
+    let game = begun(&install, &rules);
+    let first = game.for_play(&install, 11);
+    let mut hot = HotSeat::start(&first, &rules).unwrap();
+    for _ in 0..2 {
+        hot.end_turn().unwrap();
+    }
+    let at_save = hot.saved(&first).unwrap();
+    assert_eq!(at_save.played.len(), 4);
+    let recorded = recorded(&at_save, &install, &rules).unwrap();
+    assert_eq!(recorded.file, DUEL);
+    assert_eq!(recorded.replay.commands, at_save.played);
+    assert_eq!(recorded.replay.checkpoint_every, CHECKPOINT_EVERY);
+    // Play's own record (its journal keeps no checkpoints) to the same end.
+    let hosts = hot.replay(&first).unwrap();
+    assert_eq!(
+        (recorded.replay.final_hash, recorded.replay.final_day),
+        (hosts.final_hash, hosts.final_day)
+    );
+    assert_eq!(recorded.replay.players, hosts.players);
+    assert_eq!(recorded.humans_playing(), 1);
+    let save = recorded.save("Day three", &at_save, (game.bonuses, game.handicaps));
+    assert_eq!(save.drawn, drawn(&at_save.setup, &recorded.state));
+    assert_eq!(
+        (save.name.as_str(), &save.names, save.duration),
+        ("Day three", &game.names, game.duration)
+    );
+    let path = install.join("Day three.GM1");
+    write_save(&path, &save).unwrap();
+    let loaded = load(&read_file(&path).unwrap(), &install, &rules).unwrap();
+    assert_eq!(loaded.game, game);
+    assert_eq!(loaded.state.state_hash(), recorded.state.state_hash());
+    assert_eq!((loaded.seed, &loaded.played), (11, &at_save.played));
+    // A map out of the installation's `Maps`, a missing one, a command the engine rejects.
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
+    let outside = h3_map_client::play::Game {
+        map: fixture.join(DUEL),
+        ..at_save.clone()
+    };
+    let refused = recorded_err(&outside, &install, &rules);
+    assert!(refused.contains("not a map of"), "{refused}");
+    let missing = h3_map_client::play::Game {
+        map: install.join(h3_battle_client::maps::MAPS).join("gone.h3m"),
+        ..at_save.clone()
+    };
+    assert!(recorded_err(&missing, &install, &rules).contains("gone.h3m"));
+    let mut rejected = at_save.clone();
+    rejected
+        .played
+        .push((Actor::Player(PlayerId::new(7)), GameCommand::EndTurn));
+    let refused = recorded_err(&rejected, &install, &rules);
+    assert!(refused.starts_with(DUEL), "{refused}");
+    fs::remove_dir_all(install).unwrap();
+}
+
+/// [`recorded`]'s refusal.
+fn recorded_err(game: &h3_map_client::play::Game, install: &Path, rules: &GameRuleset) -> String {
+    recorded(game, install, rules).map(|_| ()).unwrap_err()
+}
+
+/// E27 M5 T4b: a write that fails tells a drive's want of room apart (Save's GENRLTXT 709).
+#[test]
+fn a_save_s_write_tells_a_want_of_room_apart() {
+    let (save, _, install, _) = made("unwritten");
+    let unwritten = write_save(&install.join("no-folder/save.GM1"), &save).unwrap_err();
+    assert!(!unwritten.no_room && unwritten.message.contains("no-folder"));
+    assert!(no_room(std::io::ErrorKind::StorageFull));
+    assert!(no_room(std::io::ErrorKind::QuotaExceeded));
+    assert!(!no_room(std::io::ErrorKind::NotFound));
+    fs::remove_dir_all(install).unwrap();
+}
+
 /// A save is written as the engine's replay file and the client's table, read back the same,
 /// and loaded into the game it was made of: the setup rebuilt with its choices, the client's
 /// table, the state after its commands; the file written whole and read again.

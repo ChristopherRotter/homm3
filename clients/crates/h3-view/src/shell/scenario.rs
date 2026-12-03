@@ -1065,7 +1065,12 @@ impl Scenario {
     pub fn loading(mut self, begin: &str, offset: i32) -> Self {
         self.kept = String::from(KEPT_SAVE);
         self.set_load(String::from(begin), offset);
-        self.selecting()
+        let mut made = self.selecting();
+        // The kept save is a visit's (`scenario_last_save` 0x68333C, written by a select of the
+        // screen as it runs), not the making's: `NEWGAME` until the first visit (E27 M5 T4b:
+        // play's Save starts from it).
+        made.kept = String::from(KEPT_SAVE);
+        made
     }
 
     /// Whether it is the load mode's (E27 M4 T4b1).

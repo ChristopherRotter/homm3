@@ -438,9 +438,13 @@ fn the_load_mode_keeps_the_save_mode_s_save_and_a_new_game_s_screen_its_map() {
     let mut load = scenario(Bugs::Fixed).loading(&layout.scenario.load_begin, 0);
     load.keep_save("small.GM1");
     assert_eq!(load.kept(), "small.GM1");
+    // Made, the load mode keeps `NEWGAME` (a visit's select keeps a save, not the making's).
+    let made = scenario(Bugs::Fixed).loading(&layout.scenario.load_begin, 0);
+    assert_eq!(made.kept(), KEPT_SAVE);
     let mut new_game = scenario(Bugs::Fixed);
+    let map = String::from(new_game.kept());
     new_game.keep_save("small.GM1");
-    assert_eq!(new_game.kept(), KEPT_MAP);
+    assert_eq!(new_game.kept(), map);
 }
 
 #[test]

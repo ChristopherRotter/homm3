@@ -546,10 +546,9 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
         let loaded = crate::save::load(&save, &install, &rules).unwrap();
         assert_eq!(loaded.seed, game.seed);
         assert_eq!(loaded.game.setup, game.setup);
-        // The next opening lists it, the kept save selected: Save asks before overwriting.
+        // The next opening lists it, the kept save in the edit and selected: Save writes it again
+        // (no overwrite question in these texts), its box closed by Enter.
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
-        tap(dialog.as_mut(), Key::Return);
-        assert!(dialog.boxed() && dialog.closed().is_none());
         tap(dialog.as_mut(), Key::Return);
         assert!(dialog.boxed() && dialog.closed().is_none());
         tap(dialog.as_mut(), Key::Return);
