@@ -14,18 +14,20 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   top**): T1 to T9 done (the epic's M5 task line; design §5.22 to §5.45). **The second hand test**
   2026-12-03 (`m5b-notes.txt`; the log's "M5's second hand test") cut by the user into T10a to
   T10d; **T10b** (a battle's hidden cursor no longer taken for lost) and **T10d** (a visit's marks
-  the mouse-over's, `MCL-STUB-23` narrowed) **done** 2026-12-03 (design §5.46). **Next:** T10a
-  (play's sounds: the lent menu music under the first cover, MCL-Q90's fix, the music's fade under
-  the day's sound) and T10c (a dead stack drawn alive: the record in the user's
-  `clients/out/win/m5b-out/`), each cut with the user at its start; then a short third hand test,
-  M5 archived and the README's E24 row (a `shared/` PR).
+  the mouse-over's, `MCL-STUB-23` narrowed) **done** 2026-12-03 (design §5.46); **T10c** (a seat's
+  turn after its hero's cast paired again: the dead Beholders, the stuck cursor and the hover's 4
+  were one fault; a corpse never stood up by the mouse) **done** 2026-12-03 (design §5.47,
+  `cross-lane` in the client lane's `h3-view`). **Next:** T10a (play's sounds: the lent menu music
+  under the first cover, MCL-Q90's fix, the music's fade under the day's sound; kept whole by the
+  user, 2026-12-03); then a short third hand test (a hero's cast in a hosted battle among its
+  checks), M5 archived and the README's E24 row (a `shared/` PR).
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q74, Q76 to Q88, Q92, Q93 (none blocks;
   MCL-Q87 the walk's stop and MCL-Q88 the red path asked of the engine lanes, MCL-Q42 a refused
   visit's event (the Library's refusal, a Marletto Tower's visit again), MCL-Q83 a scripted
   computer, MCL-Q92 the Swan Pond's stale bar, MCL-Q93 the Sirens' box under a level limit).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`. Next ids **MCL-Q94**, **MCL-STUB-27**.
-- **Open pull requests** (2026-12-03): T10b and T10d #1368 (`map-client/e24-m5-t10b-t10d`). The review branches
+- **Open pull requests** (2026-12-03): T10c #PRNUM (`map-client/e24-m5-t10c`, `cross-lane`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for merging. Merged
   branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -51,6 +53,15 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-03, E24 M5 T10c** (the user's cut: T10c, then T10a, two pull requests; the fix
+  `cross-lane`, consented). GitHub's `master` was ahead of the PC (#1368 merged): its commits
+  won. The PC's originals, MP3s, shell videos and the second kit's files staged first; the setup's
+  baseline stopped after fmt, clippy and the doc tests (`master`'s CI green). The record replayed
+  headless and by a probe as the seat grows it: the timeline right, the served turns wrong after
+  Blue's Shield (`seen`'s casts); fixed in `h3-view`, tested in both crates, the probe on the
+  record clean. Checks: the three crates' tests with the originals, clippy, fmt, the scoped verify
+  (`check-lane --cross-lane`); #PRNUM. **In progress:** T10a next, on its own branch from `master`.
+
 - **2026-12-03, E24 M5 T10b and T10d** (the user's choice of the second hand test's cut).
   The PC's originals, MP3s, shell videos, `m5b-notes.txt`, `m5b.txt` and `m5b-out/` staged first;
   the VM restarted during the setup's baseline (`master`'s CI stood for it). The findings read and
@@ -65,12 +76,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   07fa306 for Windows, the kit's data and packs beside them; the zip put into the user's
   `clients/out/win/` and unpacked there through the PC's shell, attached to the chat too. The
   sheet's four parts check T9's fixes against the first test's findings. No code changed.
-
-- **2026-12-03, E24 M5 T9c3** (kept whole: three objects). GitHub's `master` was ahead of the
-  user's PC (T9c2's #1355 merged): its commits won. The PC's originals, MP3s, shell videos and
-  hand-test notes staged first (the PC left mid-session); the setup's baseline stopped
-  (`master`'s CI stood for it). Read the three handlers' boxes; built `Find::Spring`,
-  `Find::Sirens`, `Find::Stables` (Part A's facts from the word, the mana, the status window's
-  army and `CRTRAITS`' hit points; a record's slots against `Held::army`, new); seven sequences
-  recorded, every frame exact (about 2 minutes each). MCL-Q93 asked; `MCL-STUB-17` lifted.
-  Judgement Day holds none of the three: its window game unchanged.

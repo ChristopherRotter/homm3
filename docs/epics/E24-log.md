@@ -4860,5 +4860,6 @@ hot seat, Orrin's Shield then defends; the seat's served turns pair as the engin
 human): each fails without its fix (the pairing's `Itself` for the seven turns after the cast).
 The record's probe again with the fix: the turn after the cast counts it, every human turn pairs
 (only the Griffins' computer turns none), the Troglodytes' turn after n80 has the Beholders dead.
-Not committed: the record (the user's names, the protocol's version in its header). The client
-lane's inbox told. The third hand test looks at a cast in a seat's battle again.
+Not committed: the record (a whole game's, 120 KB, its header's protocol 98: a fixture would
+break at every protocol change); the in-process test stands for it. The client lane's inbox
+told. The third hand test looks at a cast in a seat's battle again.
