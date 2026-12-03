@@ -200,7 +200,7 @@ fn a_guarded_pile_asks_first_and_a_declined_question_changes_nothing() {
         outcome,
         AdventureOutcome {
             offer: Some(question()),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     // Visited from the neighbouring tile: the hero stays and pays the step.

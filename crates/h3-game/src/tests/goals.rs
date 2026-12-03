@@ -382,6 +382,68 @@ fn the_grail_goal_is_met_by_a_town_of_the_current_players_team() {
     assert_eq!(turn_end(&mut allied, &rules, RED), Some(BLUE));
 }
 
+// covers: GAM-VIC-007, GAM-VIC-008
+#[test]
+fn the_town_goals_are_tested_at_a_build_the_grail_goal_at_the_grails_alone() {
+    let rules = rules();
+    let upgrade = special(
+        Goal::Upgrade {
+            town: T0,
+            hall: 0,
+            fort: 0,
+        },
+        true,
+        false,
+    );
+    // The Fort stands; the Town Hall's build command meets the goal and ends the game at once.
+    let mut game0 = game(&rules, upgrade, Loss::Standard, |_| ());
+    build(&mut game0, &rules, T0, FORT);
+    game0.set_resource(RED, GOLD, 100_000);
+    let hall = BuildingId::from_index(TOWN_HALL).unwrap();
+    let command = GameCommand::Town(TownCommand::Build {
+        town: T0,
+        building: hall,
+    });
+    play(&mut game0, &rules, RED, command);
+    let why = EndReason::Goal {
+        goal: GoalKind::Upgrade,
+        player: RED,
+    };
+    assert_eq!(game0.result().map(|r| r.why), Some(why));
+    // The Grail's goal: only the Grail's build, or the turn's end.
+    let built = |building: usize| Moment::Built {
+        town: T0,
+        building: BuildingId::from_index(building).unwrap(),
+    };
+    let mut grail = game(
+        &rules,
+        special(Goal::Grail { town: None }, true, false),
+        Loss::Standard,
+        |_| (),
+    );
+    build(&mut grail, &rules, T0, GRAIL);
+    assert_eq!(
+        tested(&mut grail.clone(), &rules, built(TOWN_HALL), RED).0,
+        None
+    );
+    assert_eq!(
+        tested(&mut grail.clone(), &rules, Moment::Visit, RED).0,
+        None
+    );
+    assert_eq!(tested(&mut grail, &rules, built(GRAIL), RED).0, Some(RED));
+    // A build tests neither the state's other goals.
+    let rich = special(
+        Goal::Resources {
+            resource: GOLD,
+            amount: 1,
+        },
+        true,
+        false,
+    );
+    let mut other = game(&rules, rich, Loss::Standard, |_| ());
+    assert_eq!(tested(&mut other, &rules, built(TOWN_HALL), RED).0, None);
+}
+
 // covers: GAM-VIC-003
 #[test]
 fn a_human_turn_start_tests_only_the_resources_and_a_set_latch_stays() {
@@ -595,7 +657,23 @@ fn a_standard_game_tests_nothing() {
     let mut game = game(&rules, Victory::Standard, Loss::Standard, |_| ());
     game.set_resource(RED, GOLD, 1_000_000);
     let before = game.clone();
-    for moment in [Moment::TurnEnd, Moment::HumanTurnStart] {
+    let built = Moment::Built {
+        town: T0,
+        building: BuildingId::from_index(GRAIL).unwrap(),
+    };
+    let moments = [
+        Moment::TurnEnd,
+        Moment::HumanTurnStart,
+        Moment::Visit,
+        Moment::Event,
+        built,
+        Moment::DwellingOwner,
+        Moment::MineOwner,
+    ];
+    assert!(!game.tests_visits());
+    game.artifact_gained(rules.core(), RED);
+    assert_eq!(game, before);
+    for moment in moments {
         game.moment(&rules, moment, RED);
         // No block to write: a latch's write and its clearing change nothing either.
         game.set_latches(Some(RED), Some(RED));

@@ -164,7 +164,7 @@ fn a_factorys_step_asks_the_hire_question_of_its_machines_at_every_visit() {
     };
     let asked = AdventureOutcome {
         offer: Some(offer.clone()),
-        ..AdventureOutcome::default()
+        ..AdventureOutcome::visited(HERO)
     };
     assert_eq!(outcome, asked);
     // Entered: the move ends on the entrance; no mark, so nothing learnt or written.

@@ -870,7 +870,7 @@ fn a_chart_offers_its_reveal_once_per_player_and_type() {
     enter(&mut state, &rules, (RED, 1), p(1, 1));
     assert_eq!(
         enter(&mut state, &rules, (RED, 1), p(2, 1)),
-        AdventureOutcome::default()
+        AdventureOutcome::visited(HeroId::new(1))
     );
     let open = enter(&mut state, &rules, (BLUE, 2), p(13, 1))
         .offer
@@ -1141,7 +1141,7 @@ fn an_observatory_reveals_the_disk_around_it_at_every_visit() {
     let mut again = state.clone();
     move_hero(&mut again, &rules, RED, 1, &[p(9, 8)]).unwrap();
     let (events, outcome) = visit_by(&mut again, &rules, (RED, 1), &[p(8, 8)]);
-    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(1)));
     assert_eq!(
         events,
         [AdventureEvent {
@@ -1177,7 +1177,7 @@ fn a_tent_gives_its_key_to_its_visitor_s_owner_once() {
     };
     assert_eq!(
         (events, outcome),
-        (vec![gained], AdventureOutcome::default())
+        (vec![gained], AdventureOutcome::visited(HeroId::new(1)))
     );
     assert_eq!(gained.project(RED), Some(gained));
     assert_eq!(gained.project(BLUE), None);
@@ -1258,7 +1258,10 @@ fn a_border_guard_offers_its_key_s_holders_to_pass() {
     // Without the key: the hero visits the guard from (2, 0), pays the step and stays; nothing
     // else happens, and nothing is told.
     let (events, outcome) = visit_by(&mut state, &rules, (RED, 1), &[p(1, 0), p(2, 0), p(3, 0)]);
-    assert_eq!((events, outcome), (vec![], AdventureOutcome::default()));
+    assert_eq!(
+        (events, outcome),
+        (vec![], AdventureOutcome::visited(HeroId::new(1)))
+    );
     assert_eq!(hero(&state, 1), (p(2, 0), 1000 - 300));
     refused(
         &guard_world(&rules),
@@ -1380,7 +1383,10 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     // Without the key: the hero visits the gate from (2, 1), pays the step and stays; nothing
     // else happens, and nothing is told.
     let (events, outcome) = visit_by(&mut state, &rules, (RED, 1), &[p(1, 1), p(2, 1), p(3, 1)]);
-    assert_eq!((events, outcome), (vec![], AdventureOutcome::default()));
+    assert_eq!(
+        (events, outcome),
+        (vec![], AdventureOutcome::visited(HeroId::new(1)))
+    );
     assert_eq!(hero(&state, 1), (p(2, 1), 1000 - 300));
     refused(
         &gate_world(&rules),
@@ -1437,7 +1443,10 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     state = before;
     move_hero(&mut state, &rules, RED, 1, &[p(3, 0)]).unwrap();
     let (events, outcome) = visit_by(&mut state, &rules, (BLUE, 2), &[p(3, 1)]);
-    assert_eq!((events, outcome), (vec![], AdventureOutcome::default()));
+    assert_eq!(
+        (events, outcome),
+        (vec![], AdventureOutcome::visited(HeroId::new(2)))
+    );
     assert_eq!(hero(&state, 2), (p(4, 2), 1000 - 141));
     // The gate never leaves the map.
     assert!(!state.is_removed(0));
@@ -1510,7 +1519,7 @@ fn a_step_toward_another_players_hero_visits_it_and_starts_a_battle() {
                 attacker_ground: None,
                 town: None,
             }),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
     // The query lists the hero's tile with the points the visit leaves, its own hero's too (a
@@ -1574,7 +1583,7 @@ fn a_hero_visit_ends_the_move_and_an_own_hero_is_met() {
         outcome,
         AdventureOutcome {
             meeting: Some(meeting),
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
     assert_eq!(events.len(), 1);

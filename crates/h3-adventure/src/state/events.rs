@@ -102,8 +102,10 @@ impl AdventureState {
     /// The event at `index` gives its reward record to `hero` ([`Self::give_record`],
     /// ADV-RWD-001) and, with its removal flag, leaves the map, told to no player: none saw it
     /// (ADV-FOG-007). Without the flag it stays and fires again at every later entry; guards a
-    /// battle beat do not come back.
-    // rule: ADV-OBJ-007, ADV-RWD-001
+    /// battle beat do not come back. Since E10 T10b1b the outcome names the event's test moment
+    /// ([`crate::Moments::event`]: `event_fire` 0x4A0FD9, 0x4A0FF4 after its rewards; a lost
+    /// guards' battle gives no record, so no test).
+    // rule: ADV-OBJ-007, ADV-RWD-001, GAM-VIC-005, GAM-VIC-006
     pub(super) fn give_event<S: Sink>(
         &mut self,
         rules: Rules<'_>,
@@ -113,12 +115,13 @@ impl AdventureState {
     ) -> AdventureOutcome {
         let map = Arc::clone(&self.map);
         let event = map.objects()[index].event();
-        let outcome = event
+        let mut outcome = event
             .map(|event| self.give_record(rules, hero, &event.record, sink))
             .unwrap_or_default();
         if event.is_some_and(|event| event.remove) {
             self.remove_object(index);
         }
+        outcome.moments.event = event.map(|_| hero);
         outcome
     }
 

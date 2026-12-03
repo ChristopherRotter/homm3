@@ -134,7 +134,7 @@ impl AdventureState {
     /// another team's is flagged for the visitor's owner ([`Self::flag`]), no guards, no question.
     /// Its points count from the next sea maximum one of its owner's heroes takes
     /// ([`Self::lighthouse_points`]: a turn start in a boat, a boarding), not for a hero already
-    /// at sea today.
+    /// at sea today. Whether it flagged it ([`AdventureOutcome::flagged_mine`], E10 T10b1b).
     // rule: ADV-OWN-001, ADV-OWN-005
     pub(super) fn visit_lighthouse<S: Sink>(
         &mut self,
@@ -142,19 +142,20 @@ impl AdventureState {
         player: PlayerId,
         object: (usize, ObjectTypeId),
         sink: &mut S,
-    ) {
-        if !self
+    ) -> bool {
+        let flags = !self
             .owner(object.0)
-            .is_some_and(|owner| self.allied(owner, player))
-        {
+            .is_some_and(|owner| self.allied(owner, player));
+        if flags {
             self.flag(rules, object, player, sink);
         }
+        flags
     }
 
     /// The mine at object index `index`, of type `object_type`, fought for or flagged by
     /// `player`'s hero `hero` (ADV-MIN-002, E08 T84a; its question accepted, or a visit of a mine
     /// without guards): while its guards stand, their battle ([`Self::mine_battle`]); else the
-    /// flag ([`Self::flag`]).
+    /// flag ([`Self::flag`], [`AdventureOutcome::flagged_mine`]).
     // rule: ADV-MIN-002
     pub(super) fn fight_for_mine<S: Sink>(
         &mut self,
@@ -165,7 +166,10 @@ impl AdventureState {
     ) -> AdventureOutcome {
         if self.mine_guards(rules.1, object.0).is_empty() {
             self.flag(rules, object, player, sink);
-            return AdventureOutcome::default();
+            return AdventureOutcome {
+                flagged_mine: true,
+                ..AdventureOutcome::default()
+            };
         }
         self.mine_battle(rules.1, hero, object.0)
     }
@@ -259,17 +263,19 @@ impl AdventureState {
     /// The flag of the mine at object index `index`, of type `object_type`, its guards beaten by
     /// the hero `hero` (ADV-MIN-002, E08 T84a; [`Self::give_won`], after the winner's levels;
     /// since E08 T114a1 a map garrison's, ADV-GAR-002): flagged for the hero's owner. Nothing
-    /// when the hero is no longer on the map.
+    /// when the hero is no longer on the map. Whether it flagged it (E10 T10b1b).
     pub(super) fn flag_won<S: Sink>(
         &mut self,
         rules: (&Ruleset, &AdventureRuleset),
         hero: HeroId,
         object: (usize, ObjectTypeId),
         sink: &mut S,
-    ) {
-        if let Some(player) = self.hero(hero).map(|h| h.owner) {
+    ) -> bool {
+        let owner = self.hero(hero).map(|h| h.owner);
+        if let Some(player) = owner {
             self.flag(rules, object, player, sink);
         }
+        owner.is_some()
     }
 
     /// Writes the guards its owner's Leave Guards dialog left on the mine at object index `index`

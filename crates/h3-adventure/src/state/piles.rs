@@ -187,7 +187,8 @@ impl AdventureState {
 
     /// What a won battle against the guards of the object at `tile` gives the hero `hero` after
     /// the winner's levels (GAM-DEC-007, E08 T63b; [`AdventureOutcome::reward_after`]): a mine is
-    /// flagged for the hero's owner (ADV-MIN-002, E08 T84a: [`Self::flag_won`]); a guarded
+    /// flagged for the hero's owner (ADV-MIN-002, E08 T84a: [`Self::flag_won`]; since E10 T10b1b
+    /// told as [`AdventureOutcome::flagged_mine`]); a guarded
     /// pile, artifact or scroll is picked up ([`Self::pick_up`]: a pile's contents are the
     /// outcome's gains, an artifact or a scroll goes to the hero) or a box gives its record
     /// ([`Self::give_box`]), and it leaves the map, told to the players that see it there; a
@@ -220,8 +221,10 @@ impl AdventureState {
             return self.town_won(hero, town);
         }
         if let Some(mine) = self.mine_at(part, tile) {
-            self.flag_won((core, part), hero, mine, sink);
-            return AdventureOutcome::default();
+            return AdventureOutcome {
+                flagged_mine: self.flag_won((core, part), hero, mine, sink),
+                ..AdventureOutcome::default()
+            };
         }
         if let Some(garrison) = self.garrison_at(part, tile) {
             self.flag_won((core, part), hero, garrison, sink);

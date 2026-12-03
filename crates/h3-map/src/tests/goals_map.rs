@@ -1,20 +1,23 @@
-//! The goal maps committed under `fixtures/maps/` (E10 T10b1a; increment 2's design note
+//! The goal maps committed under `fixtures/maps/` (E10 T10b1a, T10b1b; increment 2's design note
 //! `E10-design.md` §35): one map, written by [`crate::writer`] with a special condition each
-//! (`write_with_conditions`), for
-//! a golden replay ended by its goal at the turn's moments (GAM-VIC-004 to -008) or by the time
-//! (GAM-LOS-003). Red (human, Castle) holds a town and Orrin, Blue (the computer's, Rampart) a
-//! town and a hero, each on its own team. The test checks that each committed file reads to the
+//! (`write_with_conditions`), for a golden replay ended by its goal at the turn's moments
+//! (GAM-VIC-004 to -008), at a moment inside play (a build, a flag, a visit's end; GAM-VIC-007,
+//! -012, -013, -006) or by the time (GAM-LOS-003). Red (human, Castle) holds a town and Orrin,
+//! Blue (the computer's, Rampart) a town and a hero, each on its own team. The test checks that each committed file reads to the
 //! map written here, imports with its conditions, and that the replay's commands end the game as
 //! the replay does. It rewrites the files when `H3_WRITE_FIXTURES` is set (a change invalidates
 //! the replays that name a map by content hash, ADV-Q2).
 
 use std::path::PathBuf;
 
+use super::dwellings::LINES as DWELLINGS;
+use super::economy_map::lines::MINES;
 use super::play::FAITHFUL;
 use super::towns_map::{entrance, town, with_army};
 use crate::writer as w;
 use crate::{Limits, import, read};
-use h3_contracts::{PlayerId, TownId};
+use h3_adventure::{AdventureCommand, Pos};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, EndReason, GameCommand, GameResult, GameState, Goal, GoalKind, Loss, Victory, apply,
 };
@@ -36,6 +39,23 @@ const TAVERN: u8 = 6;
 const GRAIL: u8 = 17;
 /// Red's starting gold at the normal difficulty (GAM-RES-002).
 const START_GOLD: i32 = 20_000;
+/// The tile north-east of Orrin where the visit fixtures' object is visited (its entrance, or a
+/// pile's tile).
+const VISITED: (u8, u8) = (8, 9);
+/// A gold pile's template (`Objects.txt`).
+const GOLD_PILE: &str = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+     100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+
+/// A step of a fixture's replay.
+#[derive(Debug, Clone, Copy)]
+enum Step {
+    /// The player's End Turn.
+    EndTurn(u8),
+    /// Red's build of the Town Hall in its Castle (`0 town build 0 10`).
+    Build,
+    /// Orrin's step onto [`VISITED`] (`0 move 0 8,9,0`), visiting the object there.
+    Visit,
+}
 
 /// A goal map: its file, the map's victory and loss, what it changes in [`map`], and its
 /// replay's end.
@@ -44,9 +64,8 @@ struct Fixture {
     victory: w::Victory,
     loss: w::Loss,
     edit: fn(&mut w::Map),
-    /// The commands in turn: each its player and whether it is red's build of the Town Hall in
-    /// its Castle (else an End Turn).
-    commands: &'static [(u8, bool)],
+    /// The commands in turn.
+    commands: &'static [Step],
     /// The day it ends, and why.
     end: (u32, EndReason),
 }
@@ -75,8 +94,8 @@ fn goal(goal: GoalKind) -> EndReason {
     EndReason::Goal { goal, player: RED }
 }
 
-/// The six maps and replays (`fixtures/replays/adventure/goal-*-s1`, `loss-time-s1`).
-fn fixtures() -> [Fixture; 6] {
+/// The nine maps and replays (`fixtures/replays/adventure/goal-*-s1`, `loss-time-s1`).
+fn fixtures() -> [Fixture; 9] {
     [
         // Orrin carries the Centaur's Axe: Red's first End Turn meets the goal.
         Fixture {
@@ -91,7 +110,7 @@ fn fixtures() -> [Fixture; 6] {
                     });
                 }
             },
-            commands: &[(0, false)],
+            commands: &[Step::EndTurn(0)],
             end: (1, goal(GoalKind::Artifact)),
         },
         // Orrin's ten Archangels and the Castle's five: fifteen at Red's first End Turn.
@@ -109,7 +128,7 @@ fn fixtures() -> [Fixture; 6] {
                     castle.garrison = Some(garrison);
                 }
             },
-            commands: &[(0, false)],
+            commands: &[Step::EndTurn(0)],
             end: (1, goal(GoalKind::Creatures)),
         },
         // One gold more than the start: Red's day-2 turn start after its income.
@@ -121,10 +140,11 @@ fn fixtures() -> [Fixture; 6] {
             }),
             loss: w::Loss::Standard,
             edit: |_| (),
-            commands: &[(0, false), (1, false)],
+            commands: &[Step::EndTurn(0), Step::EndTurn(1)],
             end: (2, goal(GoalKind::Resources)),
         },
-        // The Town Hall and the Fort: Red builds the Town Hall, then ends its turn.
+        // The Town Hall and the Fort: Red's build of the Town Hall meets it (T10b1b: at the
+        // build, `town_build_effects` 0x5BF0C9; T10b1a's replay ended at the End Turn after it).
         Fixture {
             name: "e10-goal-upgrade-36.h3m",
             victory: special(w::VictoryGoal::UpgradeTown {
@@ -134,7 +154,7 @@ fn fixtures() -> [Fixture; 6] {
             }),
             loss: w::Loss::Standard,
             edit: |_| (),
-            commands: &[(0, true), (0, false)],
+            commands: &[Step::Build],
             end: (1, goal(GoalKind::Upgrade)),
         },
         // The Castle stands with the Grail's building: Red's first End Turn.
@@ -153,7 +173,7 @@ fn fixtures() -> [Fixture; 6] {
                     castle.buildings = buildings(&[FORT, TAVERN, GRAIL]);
                 }
             },
-            commands: &[(0, false)],
+            commands: &[Step::EndTurn(0)],
             end: (1, goal(GoalKind::Grail)),
         },
         // One day: Red's day-2 turn start, past it.
@@ -162,10 +182,69 @@ fn fixtures() -> [Fixture; 6] {
             victory: w::Victory::Standard,
             loss: w::Loss::TimeExpires { days: 1 },
             edit: |_| (),
-            commands: &[(0, false), (1, false)],
+            commands: &[Step::EndTurn(0), Step::EndTurn(1)],
             end: (2, EndReason::TimeOut),
         },
+        // Red's Guardhouse far off, a neutral one entered north-east of Orrin: its flag meets the
+        // goal (T10b1b: `set_dwelling_owner` 0x4C693B).
+        Fixture {
+            name: "e10-goal-dwellings-36.h3m",
+            victory: special(w::VictoryGoal::FlagDwellings),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                let guardhouse = DWELLINGS[0];
+                map.objects.push(owned(guardhouse, (20, 20), Some(0)));
+                map.objects.push(owned(guardhouse, VISITED, None));
+            },
+            commands: &[Step::Visit],
+            end: (1, goal(GoalKind::Dwellings)),
+        },
+        // Red's Sawmill far off, a neutral one entered north-east of Orrin: its flag meets the
+        // goal (T10b1b: `set_mine_owner` 0x4C6792).
+        Fixture {
+            name: "e10-goal-mines-36.h3m",
+            victory: special(w::VictoryGoal::FlagMines),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                let sawmill = MINES[0];
+                map.objects.push(owned(sawmill, (21, 20), Some(0)));
+                // A mine is entered one column left of its position.
+                let (x, y) = VISITED;
+                map.objects.push(owned(sawmill, (x + 1, y), None));
+            },
+            commands: &[Step::Visit],
+            end: (1, goal(GoalKind::Mines)),
+        },
+        // A pile of 500 gold north-east of Orrin: its visit's end meets the goal on day 1
+        // (T10b1b: `visit_and_update` 0x4AAB9C), no End Turn.
+        Fixture {
+            name: "e10-goal-pickup-36.h3m",
+            victory: special(w::VictoryGoal::AccumulateResources {
+                resource: 6,
+                amount: START_GOLD + 500,
+            }),
+            loss: w::Loss::Standard,
+            edit: |map| {
+                map.objects.push(w::MapObject::Pile(w::Pile {
+                    tile: VISITED,
+                    template: w::ObjectTemplate::from_objects_txt(GOLD_PILE).unwrap(),
+                    amount: 500,
+                    guards: None,
+                }));
+            },
+            commands: &[Step::Visit],
+            end: (1, goal(GoalKind::Resources)),
+        },
     ]
+}
+
+/// An ownable object of the template `line` at `tile`, `owner`'s or neutral.
+fn owned(line: &str, tile: (u8, u8), owner: Option<u8>) -> w::MapObject {
+    w::MapObject::Owned(w::OwnedObject {
+        tile,
+        template: w::ObjectTemplate::from_objects_txt(line).unwrap(),
+        body: w::OwnedBody::Owner(owner),
+    })
 }
 
 /// A custom set of `bits` built, none forbidden.
@@ -225,6 +304,7 @@ fn map() -> w::Map {
 }
 
 // covers: GAM-VIC-004, GAM-VIC-005, GAM-VIC-006, GAM-VIC-007, GAM-VIC-008, GAM-LOS-003, GAM-VIC-015
+// covers: GAM-VIC-012, GAM-VIC-013
 #[test]
 fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/maps");
@@ -283,15 +363,29 @@ fn the_goal_maps_are_committed_as_written_and_end_by_their_conditions() {
             TOWN_HALL_INDEX,
             "the replay's `town build 0` index"
         );
+        // Orrin, the replay's `move 0`.
+        let orrin = (state.adventure().heroes().iter())
+            .find(|hero| hero.owner == RED)
+            .map(|hero| hero.id);
+        assert_eq!(orrin, Some(HeroId::new(0)), "{name}");
         let last = fixture.commands.len() - 1;
-        for (i, &(player, build)) in fixture.commands.iter().enumerate() {
-            let command = if build {
-                GameCommand::Town(TownCommand::Build {
-                    town: TownId::new(0),
-                    building: town_hall,
-                })
-            } else {
-                GameCommand::EndTurn
+        for (i, &step) in fixture.commands.iter().enumerate() {
+            let (player, command) = match step {
+                Step::EndTurn(player) => (player, GameCommand::EndTurn),
+                Step::Build => {
+                    let building = town_hall;
+                    let town = TownId::new(0);
+                    (0, GameCommand::Town(TownCommand::Build { town, building }))
+                }
+                Step::Visit => {
+                    let (x, y) = VISITED;
+                    let path = vec![Pos::new(x.into(), y.into(), 0)];
+                    let hero = HeroId::new(0);
+                    (
+                        0,
+                        GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }),
+                    )
+                }
             };
             let mut events = Vec::new();
             let actor = Actor::Player(PlayerId::new(player));

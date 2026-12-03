@@ -115,7 +115,7 @@ fn a_box_asks_first_and_its_record_is_given_then_it_leaves() {
             visit(&rules, &mut s, &heroes),
             AdventureOutcome {
                 offer: Some(open.clone()),
-                ..AdventureOutcome::default()
+                ..AdventureOutcome::visited(HeroId::new(1))
             }
         );
         let before = s.clone();

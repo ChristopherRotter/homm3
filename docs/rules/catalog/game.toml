@@ -1945,7 +1945,7 @@ id       = "GAM-VIC-004"
 title    = "Goal 0: a hero of the current player holds the artifact or every part of its set"
 context  = "game"
 status   = "implemented"
-summary  = "The artifact goal is met by the current player when one of its heroes (on the map, a town's visitor or a garrison hero) holds the artifact, worn or in its backpack, or, for a combination artifact, when one hero holds every part of its set (no shipped map's goal is a combination; the parts from the core's combinations). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, from T10b1b, at every artifact a hero gains by a rule (not the battle's spoils, a meeting's swap or the start's gifts). E10 T10b1a."
+summary  = "The artifact goal is met by the current player when one of its heroes (on the map, a town's visitor or a garrison hero) holds the artifact, worn or in its backpack, or, for a combination artifact, when one hero holds every part of its set (no shipped map's goal is a combination; the parts from the core's combinations). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, since T10b1b, at every artifact a rule adds to a hero of the player (a pickup, a reward, a purchase: `change_hero`'s `AddArtifact`), not the battle's spoils, a meeting's swap, the hero screen's (an assembly) or the start's gifts (`change_hero_untested`). E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -1962,7 +1962,7 @@ id       = "GAM-VIC-005"
 title    = "Goal 1: the creatures over the current player's armies, each army once"
 context  = "game"
 status   = "implemented"
-summary  = "The creatures goal is met by the current player when the count of the creature (its upgrade not counted) over its heroes on the map (a visitor's too) and its towns' upper bars (a garrison hero's army where one stands, else the town's garrison) reaches the goal's count: each army once (A-60 fixed, `ADV-QUIRK-64`, E10 decision 37: the original counts a garrison hero's army twice; D-86 as VCMI). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, from T10b1b, at a visit's end and an event. Batch GAM-2's row 1 confirms the reading. E10 T10b1a."
+summary  = "The creatures goal is met by the current player when the count of the creature (its upgrade not counted) over its heroes on the map (a visitor's too) and its towns' upper bars (a garrison hero's army where one stands, else the town's garrison) reaches the goal's count: each army once (A-60 fixed, `ADV-QUIRK-64`, E10 decision 37: the original counts a garrison hero's army twice; D-86 as VCMI). With the human test (GAM-VIC-003). Tested at the turn's end (T10b1a) and, since T10b1b, at an object visit's end and a map event's, once whatever they opened is over (a rest held below the visit's, GAM-DEC-007). Batch GAM-2's row 1 confirms the reading. E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -1986,7 +1986,7 @@ id       = "GAM-VIC-006"
 title    = "Goal 2: the current player's stock of the resource"
 context  = "game"
 status   = "implemented"
-summary  = "The resources goal is met by the current player when its treasury holds at least the goal's amount of the resource. With the human test (GAM-VIC-003). Tested at the turn's end and at a human's turn start before its check and the day's timed events (T10b1a: the turn start finds the day's income), and, from T10b1b, at a visit's end and an event. The original's new-day test never meets (A-64 accepted, `ADV-QUIRK-68`, E10 decision 46: no engine moment). E10 T10b1a."
+summary  = "The resources goal is met by the current player when its treasury holds at least the goal's amount of the resource. With the human test (GAM-VIC-003). Tested at the turn's end and at a human's turn start before its check and the day's timed events (T10b1a: the turn start finds the day's income), and, since T10b1b, at an object visit's end and a map event's, once whatever they opened is over (a rest held below the visit's, GAM-DEC-007: a market's trades count at its window's close; a town's screen's at the next moment, E10 decision 46). The original's new-day test never meets (A-64 accepted, `ADV-QUIRK-68`, E10 decision 46: no engine moment). E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -2003,7 +2003,7 @@ id       = "GAM-VIC-007"
 title    = "Goal 3: the town's hall and fort, met by the town's owner"
 context  = "game"
 status   = "implemented"
-summary  = "The upgrade goal is met when the condition's town has an owner and its every-built set holds the hall the code asks (0 the Town Hall, 1 the City Hall, 2 the Capitol: the town pack's buildings of hall level 2 to 4; a higher code never) and the fort (0 the Fort, 1 the Citadel, 2 the Castle: fort level 1 to 3), by the town's owner, a computer too (no human test, A-61 accepted). Tested at the turn's end (T10b1a) and, from T10b1b, at a building's build. *Agent's call*: the original's building ids (7 to 9, 11 to 13) read through the pack's roles, the same buildings in every faction. E10 T10b1a."
+summary  = "The upgrade goal is met when the condition's town has an owner and its every-built set holds the hall the code asks (0 the Town Hall, 1 the City Hall, 2 the Capitol: the town pack's buildings of hall level 2 to 4; a higher code never) and the fort (0 the Fort, 1 the Citadel, 2 the Castle: fort level 1 to 3), by the town's owner, a computer too (no human test, A-61 accepted). Tested at the turn's end (T10b1a) and, since T10b1b, at every building built, a command's or a town event's (`build_told`). *Agent's call*: the original's building ids (7 to 9, 11 to 13) read through the pack's roles, the same buildings in every faction. E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -2027,7 +2027,7 @@ id       = "GAM-VIC-008"
 title    = "Goal 4: the Grail's building in a town of the current player's team"
 context  = "game"
 status   = "implemented"
-summary  = "The Grail goal is met when a town of the current player's team (the condition's town, or any town for the file's any) has the Grail's building ever built (the town pack's `grail` role, the original's building 26), by that town's owner (no human test); with several, the owner of the lowest colour, then the first town (*agent's call*, the original's colours in order). Tested at the turn's end (T10b1a); met in play once E09's increment 8 builds the Grail (its build a `Built` moment, T10b1b). E10 T10b1a."
+summary  = "The Grail goal is met when a town of the current player's team (the condition's town, or any town for the file's any) has the Grail's building ever built (the town pack's `grail` role, the original's building 26), by that town's owner (no human test); with several, the owner of the lowest colour, then the first town (*agent's call*, the original's colours in order). Tested at the turn's end (T10b1a) and, since T10b1b, at the Grail's building's build (`build_told`; another building's build never tests it); met in play once E09's increment 8 builds the Grail. E10 T10b1a, T10b1b."
 
   [[rule.source]]
   kind       = "original-data"
@@ -2037,6 +2037,47 @@ summary  = "The Grail goal is met when a town of the current player's team (the 
   [[rule.source]]
   kind       = "design"
   ref        = "E10-design.md sections 26 to 31 (T8b; the moments as read before T10b1, decisions 45, 46; built by T10b1a, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-012"
+title    = "Goal 8: every dwelling owned by the current player's team"
+context  = "game"
+status   = "implemented"
+summary  = "The dwellings goal is met by the current player when every dwelling of the map (classes 17 and 20: the adventure part's `Dwelling` kind, a random dwelling as what it became) is owned by its team; an unowned one fails it. With the human test (GAM-VIC-003). Tested only at a dwelling's flag (the adventure's `flagged_dwelling`, `Moment::DwellingOwner`), so the map holds one. E10 T10b1b."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 1.3; docs/exe/map.toml): victory_dwellings_test 0x5F2600 (read whole, E10 T8a): every record of the dwellings' vector (classes 17 and 20) owned on the current player's team, an unowned one failing; its one caller set_dwelling_owner 0x4C693B"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 and 28 (T8b; built by T10b1b, decision 47)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-VIC-013"
+title    = "Goal 9: every mine and Lighthouse owned by the current player's team"
+context  = "game"
+status   = "implemented"
+summary  = "The mines goal is met by the current player when every mine, abandoned mine and Lighthouse of the map (the original's mines vector: classes 53, 220, 42; D-85 the original's, the wiki's) is owned by its team; an unowned one fails it. With the human test (GAM-VIC-003). Tested only at a mine's, an abandoned mine's or a Lighthouse's flag (the adventure's `flagged_mine`: a visit's, a mine's after its guards were beaten; `Moment::MineOwner`). Batch GAM-2's row 2 confirms the Lighthouses. E10 T10b1b."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md sections 1.3 and 6, D-85; docs/exe/map.toml): victory_mines_test 0x5F2720 (E10 T1a): every record of the mines' vector (mines, abandoned mines and Lighthouses) owned by a colour of the current player's team; its one caller set_mine_owner 0x4C6792, which writes the Lighthouses' owners too"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Victory and Loss Conditions: the Lighthouses count with the mines (survey E10-conditions.md section 6, D-85)"
+  url        = "https://heroes.thelazy.net/index.php/Victory_conditions"
+  retrieved  = "2026-12-02"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 26 and 28 (T8b; built by T10b1b, decision 47)"
   confidence = "high"
 
 [[rule]]

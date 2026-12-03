@@ -75,7 +75,7 @@ fn a_windmill_gives_its_contents_once_to_whoever_comes_first() {
         outcome,
         AdventureOutcome {
             gains: vec![(week.resource, week.amount)],
-            ..AdventureOutcome::default()
+            ..AdventureOutcome::visited(HERO)
         }
     );
     assert_eq!(events, [told(marked, RED)]);
