@@ -1475,6 +1475,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
 - **Found:** §5.5 #84 (state): the University's loop pays 2 000 gold for a ninth skill the hero
   cannot learn, until the gold falls below 2 000; the human's University refuses the purchase, so
   the port leaves (CPU-TWN-021). AI-Q49 asks the user at increment 3's checkpoint.
+- **Found by the sweep:** a walk's visit-here loop (T2j's code, reached because the visits change
+  the games): on Buried Treasure at difficulty 3, seed 4, hero 6 gives `Revisit` about 990 times
+  on day 7, a point each (the longest turn 1 027 commands, within its bound). Left for the lane's
+  inbox (before increment 5).
 - **Built** (`crates/h3-game/src/computer/`): `visit.rs` (CPU-TWN-016: `Visit`, its stages in the
   original's order, the stubs; CPU-TWN-017: the recruits' runs and `dwelling`; CPU-TWN-018:
   `guild`; CPU-TWN-019: `book`; CPU-TWN-020: `Visit::smith` and the machine after a smith's
@@ -1513,3 +1517,19 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   slot for slot; a walk's entry visiting before the bookkeeping; the frame's and the memory's tests
   follow the visit (the frame's tests with a hero on T0's entrance now see its formation and
   opening). Coverage of the touched files 100 % from `h3-game`'s own tests (`cargo llvm-cov`).
+- **The original-data sweep** in release (`h3-sim`'s example `original_data`, on the branch before
+  `master`'s E10 T10a2b merged in), in ten shards of 16 maps after a VM restart killed the whole
+  run: 800 games of the 160 shipped maps, difficulties 0 to 4, the five month maps to day 28:
+  28 350 turns, 1 192 413 commands (T3d's 1 215 717), 151 521 battle commands (23 744: the
+  visits' recruits make the armies fight more), the longest turn 1 027 (the visit-here loop
+  above; else 128), no refusal, stall or turn past its bound.
+- **The workload** `computer-turns-towns-36` in release: 1.41 s for 224 turns (T3d's 2.73 s),
+  7 524 commands (12 390), 252 battle commands (1 375), the longest turn 147 (109). Callgrind
+  33 811 595 119 to 20 839 299 653 Ir (−38.4 %): the games changed (fewer heroes walk and plan);
+  re-baselined naming that cause.
+- **Verify:** the scoped verify was not run (the VM restarted twice in the session, killing long
+  jobs); by hand on the merged branch: `h3-game`'s and `h3-sim`'s tests, clippy with `-D
+  warnings` on both, coverage of the touched files 100 % (`cargo llvm-cov -p h3-game`),
+  `check-rules`, `check-stubs`, `check-docs`, `check-exe-map`, `check-lane` (`ai` only). CI's full
+  verify on the pull request is the record.
+

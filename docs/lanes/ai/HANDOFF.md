@@ -82,8 +82,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 - A cloud clone; the PC's engine set staged at the start (the executable, the four LODs,
   `maps.tar`, `extracted.tar`; no Wine set). T3d was merged (#1333). The user took T3e whole over a
   proposed split. The setup's baseline duplicated CI's run on `master` and was stopped; the VM
-  restarted once mid-session (files kept). The main session read and built it; coverage of the
-  touched files 100 % with `cargo llvm-cov -p h3-game`. In progress at the end: see the log.
+  restarted twice (files kept, long jobs lost): the original-data sweep ran in ten shards, the
+  scoped verify was not run (the gates by hand, `E31-log.md` T3e; CI's run on the pull request is
+  the record). Found: AI-Q49 (§5.5 #84) and a walk's visit-here loop (the inbox).
 
 ### 2026-12-02 — E31 T3d: the hires, the gifts, the middle whole
 

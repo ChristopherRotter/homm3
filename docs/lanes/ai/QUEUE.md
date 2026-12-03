@@ -41,6 +41,15 @@ resumes (the epic file); its tasks are cut then.
 
 ## Inbox
 
+- 2026-12-03 (E31 T3e's original-data sweep; **yours, before increment 5's whole games**): the
+  walk's visit here loops. On `Buried Treasure.h3m` at difficulty 3, seed 4 (`h3 ai computer
+  --map <it> --games 1 --days 7 --seed 4 --difficulty 3`), blue's hero 6 steps back onto
+  (55, 7) on day 7 and then gives `AdventureCommand::Revisit` about 990 times, one overlay point
+  each, until its points run out (the turn's 1 027 commands, within its bound). T2j's `VISIT_HERE`
+  path (`walk.rs`, `Walk::begin`, `visit_here`): the planning keeps choosing a destination whose
+  path starts with a visit of the object the hero stands on. Not seen before T3e only because the
+  visits change the games' course. Check the object at the tile and whether the original loops
+  as well.
 - 2026-12-02 (the adventure lane, E10 T10a1, `adventure/e10-t10a1`, `cross-lane` with the user's
   consent; **in your paths, for your review; nothing to do now**): `h3_game::GameSetup` gained
   `victory` and `loss` (`h3_game::Victory`, `Goal`, `Loss`; GAM-VIC-001), so your
