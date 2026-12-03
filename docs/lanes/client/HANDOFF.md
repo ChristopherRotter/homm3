@@ -28,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   saves to be reworked later to be independent of the engine's version); the shell's recipes
   pinned to a time zone (`tz`); a disabled button takes no hotkey; the names decide who is human
   after a hot-seat load (CLT-Q160 (a)), a single load's current player alone (CLT-Q170 (a)). Open
-  pull request: M5 T3a's (`client/e27-m5-t3a`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
+  pull request: M5 T3a's **#1341** (`client/e27-m5-t3a`, `cross-lane`); watch it until it merges. E17 done (`E17-archive.md`, `E17-log.md`; its open
   threads: the epic's "Placed at the closure", the queue's inbox). Workspace `clients/`
   (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
@@ -63,7 +63,7 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-03, E27 M5 T3a (done; `client/e27-m5-t3a`, `cross-lane`).** The PC's 64 files staged
+- **2026-12-03, E27 M5 T3a (done; `client/e27-m5-t3a`, #1341, `cross-lane`).** The PC's 64 files staged
   first (sums checked). T3 cut in two by the user (decision 96); play's end fade moved to T3b at
   the first measure (decision 97). Built the questions and the ends, the replay going on after
   play (`Replay::play_ended`), the hardware cursor in play's host (the map-client lane's inbox
