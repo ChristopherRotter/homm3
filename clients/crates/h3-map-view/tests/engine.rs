@@ -2979,7 +2979,10 @@ fn what_a_visit_s_events_mark() {
     // A gain (the once-per-hero objects' marks come with none): marked.
     assert_eq!(marks(&find, &[]), visited);
     // Nothing given: not marked, but where an event marks it (a Windmill emptied after its mark).
-    assert_eq!(marks(&find, std::slice::from_ref(&nothing)), Marks::default());
+    assert_eq!(
+        marks(&find, std::slice::from_ref(&nothing)),
+        Marks::default()
+    );
     assert_eq!(marks(&find, &[nothing.clone(), dropped]), Marks::default());
     assert_eq!(marks(&find, &[nothing.clone(), timed]), visited);
     assert_eq!(
