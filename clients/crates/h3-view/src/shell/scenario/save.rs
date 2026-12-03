@@ -246,15 +246,14 @@ impl Scenario {
     /// [`Scenario::edit_key`]): in the original's profile by `scan`, every key but Escape, Tab and
     /// Enter; in the client's by `command`, the edit's own keys, Save's and Back's and the list's
     /// page keys the dialog's, any other key taken by the edit (its character typed through
-    /// [`Scenario::typed`]). Some(whether it changed) when the edit took it; none outside the save
-    /// mode.
+    /// [`Scenario::typed`]). Some(whether it changed) when the edit took it.
     pub(super) fn save_key(
-        &mut self,
+        saving: &mut Saving,
+        bugs: Bugs,
         scan: Option<Scan>,
         command: Option<Command>,
     ) -> Option<bool> {
-        let saving = self.saving.as_mut()?;
-        match self.bugs {
+        match bugs {
             Bugs::Original => saving.edit.key(scan?).then_some(true),
             Bugs::Fixed => match command {
                 Some(Command::Edit(caret)) => Some(saving.edit.caret_key(caret)),

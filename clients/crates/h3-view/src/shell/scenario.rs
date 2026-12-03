@@ -2822,13 +2822,11 @@ impl Scenario {
             {
                 self.ask_delete()
             }
-            // Up and Down move nothing in the save mode (0x587EAD, E27 M5 T4a).
-            (Over::Nothing, Some(Command::List(Scroll::Up | Scroll::Down)))
-                if self.saving.is_some() =>
-            {
-                Did::default()
-            }
             (Over::Nothing, Some(Command::List(scroll))) => {
+                // Up and Down move nothing in the save mode (0x587EAD, E27 M5 T4a).
+                if self.saving.is_some() && matches!(scroll, Scroll::Up | Scroll::Down) {
+                    return Did::default();
+                }
                 let list = !matches!(scroll, Scroll::Left | Scroll::Right);
                 // The description's bar steps at the key's release (E27 M3 T2c); in the client's
                 // profile it takes no list key while the list shows, Left and Right always
@@ -2857,8 +2855,8 @@ impl Scenario {
     /// changed) when the edit took it.
     fn edit_key(&mut self, scan: Option<Scan>, command: Option<Command>) -> Option<bool> {
         // The save mode's name's edit (E27 M5 T4a).
-        if self.saving.is_some() {
-            return self.save_key(scan, command);
+        if let Some(saving) = self.saving.as_mut() {
+            return Self::save_key(saving, self.bugs, scan, command);
         }
         let advanced = self.advanced.as_mut().filter(|a| a.editing())?;
         let shown = &mut self.shown;

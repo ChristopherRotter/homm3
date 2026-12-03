@@ -131,7 +131,7 @@ fn the_save_mode_opens_over_the_saves_with_the_kept_name() {
     assert!(!s.is_save());
     assert!(s.shown.state(NAME_STRIP).hidden && s.shown.state(NAME_EDIT).hidden);
     assert_eq!(edit(&s.draws("")), None);
-    assert_eq!(s.save_text(), None);
+    assert_eq!((s.save_text(), s.save_name()), (None, None));
 }
 
 #[test]
