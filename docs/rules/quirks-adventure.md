@@ -832,6 +832,19 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Regression test: `crates/h3-game/src/tests/goals.rs`, `a_hero_goal_counts_only_for_a_team_holding_a_human` (the latch set directly until T10b2 tests goal 5 in play)
 - Decided by / date: the user 2026-12-02 (E10 decision 38, ADV-Q66); recorded by E10 T10b1a (the verdict), its test in play by T10b2
 
+### ADV-QUIRK-67 — The score's Hard factor is below 1.3
+- Class: harmless, accepted (no flag; E10 decision 39; A-63)
+- Context / rules affected: game, GAM-SCO-002 (the final score)
+- Original behavior: `scenario_win_screen` 0x4F3F60 multiplies the base by `difficulty_score_factors` 0x67F558's `f32` 1.3, which is 10 905 190 / 2²³, a little below 1.3; the product is exact in the x87 and `crt_ftol` truncates it, so on Hard a base that is a multiple of 10 scores one nearer zero than 13 × base / 10 (200 → 259, −130 → −168). Easy's 0.8 and Very Hard's 1.6 are a little above theirs, which truncation hides.
+- Intended/expected behavior: the original's number: the engine multiplies by the `f32` factor exactly, as an integer over its power of two.
+- Impact: a won game's score on Hard is one point lower for a base that is a multiple of 10; the shell shows the original's number.
+- Community status: not documented (the wiki and the players' formula give 1.3 without rounding).
+- Sources: code reading, survey `E10-conditions.md` §3 and §6 (A-63); the factors read from `Heroes3.exe` at E10 T10c.
+- Flag: none (the original's arithmetic, harmless)
+- Defaults: the original's in every profile
+- Regression test: `crates/h3-game/src/tests/score.rs`, `the_total_is_the_base_times_the_difficultys_f32_factor_truncated` and the property `the_total_equals_the_f32_product`
+- Decided by / date: the user 2026-12-02 (E10 decision 39, ADV-Q66); recorded by E10 T10c
+
 ### ADV-QUIRK-68 — The new day's test of the resources goal never meets
 - Class: harmless, accepted (no flag; E10 decision 46; A-64)
 - Context / rules affected: game, GAM-VIC-006 (the special victory "accumulate a resource"), GAM-VIC-003 (the moments)

@@ -45,6 +45,17 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
+  consent; **yours: the score for M5 T6, `CLT-STUB-16`**): the engine scores a won game
+  (GAM-SCO-001, -002; E10 design note §32): `h3_game::GameState::score(player) -> Option<Score>`
+  and `GameObservation::score` (`Score { base, total }`), for each human player of the winning
+  team not defeated, none otherwise; the total exact on every difficulty (on Hard a base that is a
+  multiple of 10 scores 13·base/10 − 1, A-63). The Grail's + 25 waits for E09's dig
+  (`ADV-STUB-23`). On the wire **protocol v100**: `wire::game::Score`, `GameObservation::score`
+  and `GameEvent::GameOver { result, score }` (the viewer's own, the session's projection);
+  `h3-view`'s `game_record/tests.rs` snapshot gained `score: None`. CLT-Q105's day and difficulty
+  are the game's (`GameObservation::day`, the setup's difficulty).
+
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
   user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains
   `Goal { goal: GoalKind, player }` (the special goal met by `player`, its team `winner`; GENRLTXT

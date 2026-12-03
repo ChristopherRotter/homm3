@@ -12,6 +12,15 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
+  consent, E10 decision 42; **in your paths, for your review; nothing to do**): `h3-experiment`'s
+  map spec takes the scenario's conditions for batch GAM-2: `MapSpec::victory` (`[map.victory]`,
+  `VictorySpec`, the goals by `GOALS`) and `loss` (`[map.loss]`, `LossSpec`),
+  `h3_experiment::conditions` (checked by `build_only`, which writes a "Conditions" line into the
+  template), the CLI writing through `h3_map::writer::write_with_conditions` (the standard ones:
+  the same bytes as `write_in`); two tests; `docs/experiments/README.md`'s paragraph "The
+  scenario's conditions".
+
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
   Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;

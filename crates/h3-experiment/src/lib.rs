@@ -27,14 +27,14 @@ use std::fmt::Write as _;
 use h3_map::model::{Rewards, Stack};
 use h3_map::writer::{
     ABANDONED_MINE_OBJECT, ABANDONED_MINE_SUBCLASS, ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS,
-    AnyTown, BOAT_OBJECT, EVENT_OBJECT, Event, Format, GARRISON_OBJECT, Ground, Guards, Hero,
-    HeroArtifacts, MINE_OBJECT, MainTown, Map, MapObject, Message, Monster, ObjectTemplate,
-    OwnedBody, OwnedObject, PANDORA_OBJECT, PLAYERS, Patch, Pile, Plain, Player, Prison,
-    RANDOM_ARTIFACT_OBJECTS, RANDOM_DWELLING_BY_FACTION_OBJECT, RANDOM_DWELLING_BY_LEVEL_OBJECT,
-    RANDOM_DWELLING_OBJECT, RewardBody, RewardObject, Road, RoadKind, SCROLL_OBJECT,
-    SHRINE_OBJECTS, SIGN_OBJECTS, SUBTERRANEAN_GATE_OBJECT, TOWN_OBJECT, Teams, Terrain,
-    TimedEvent, Town, TownBuildings, TownSpells, Treasure, Underground, VERTICAL_GARRISON_OBJECT,
-    WHIRLPOOL_OBJECT, WITCH_HUT_OBJECT,
+    AnyTown, BOAT_OBJECT, Conditions, EVENT_OBJECT, Event, Format, GARRISON_OBJECT, Ground, Guards,
+    Hero, HeroArtifacts, Loss, MINE_OBJECT, MainTown, Map, MapObject, Message, Monster,
+    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, PLAYERS, Patch, Pile, Plain, Player,
+    Pos, Prison, RANDOM_ARTIFACT_OBJECTS, RANDOM_DWELLING_BY_FACTION_OBJECT,
+    RANDOM_DWELLING_BY_LEVEL_OBJECT, RANDOM_DWELLING_OBJECT, RewardBody, RewardObject, Road,
+    RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS, SIGN_OBJECTS, SUBTERRANEAN_GATE_OBJECT, TOWN_OBJECT,
+    Teams, Terrain, TimedEvent, Town, TownBuildings, TownSpells, Treasure, Underground,
+    VERTICAL_GARRISON_OBJECT, Victory, VictoryGoal, WHIRLPOOL_OBJECT, WITCH_HUT_OBJECT,
 };
 use serde::Deserialize;
 
@@ -316,6 +316,93 @@ pub struct MapSpec {
     /// E08 T138: batch E15's rows on the fog), checked when the map is built.
     #[serde(default)]
     pub hidden: Vec<HiddenSpec>,
+    /// The scenario's special victory (`[map.victory]`, E10 T10c: batch GAM-2, E10 decision 42);
+    /// none (the default): the standard victory.
+    #[serde(default)]
+    pub victory: Option<VictorySpec>,
+    /// The scenario's special loss (`[map.loss]`, E10 T10c); none (the default): the standard
+    /// loss alone.
+    #[serde(default)]
+    pub loss: Option<LossSpec>,
+}
+
+/// The scenario's special victory (E10 T10c; the format's codes 0 to 10, survey
+/// `docs/rules/surveys/E10-conditions.md` §1.1): the goal and the fields it takes, each other
+/// field refused. A tile is written as given and the game resolves it (GAM-VIC-001): a town's
+/// is its entrance, a hero's and a monster's its own tile.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VictorySpec {
+    /// [`GOALS`]: "artifact" (`artifact`), "creatures" (`creature`, `amount`), "resources"
+    /// (`resource`, `amount`), "upgrade" (`at`, `hall`, `castle`), "grail" (`at`, none: any
+    /// town), "hero" (`at`), "town" (`at`), "monster" (`at`), "dwellings", "mines" or
+    /// "transport" (`artifact`, `at`).
+    pub goal: String,
+    /// The artifact by `ARTRAITS.TXT` name.
+    #[serde(default)]
+    pub artifact: Option<String>,
+    /// The creature by name.
+    #[serde(default)]
+    pub creature: Option<String>,
+    /// The resource by name ([`RESOURCES`]).
+    #[serde(default)]
+    pub resource: Option<String>,
+    /// How many creatures or how much of the resource, at least 1.
+    #[serde(default)]
+    pub amount: Option<u32>,
+    /// The tile, `[column, row]`.
+    #[serde(default)]
+    pub at: Option<[u8; 2]>,
+    /// The tile's level: 0 the surface (the default), 1 the underground.
+    #[serde(default)]
+    pub level: u8,
+    /// The upgrade's hall: "town hall" (the default), "city hall" or "capitol".
+    #[serde(default)]
+    pub hall: Option<String>,
+    /// The upgrade's castle: "fort" (the default), "citadel" or "castle".
+    #[serde(default)]
+    pub castle: Option<String>,
+    /// The standard victory counts too (the editor's "Allow normal victory"; false, the
+    /// default).
+    #[serde(default)]
+    pub standard: bool,
+    /// The goal counts for the computers too (the editor's "Applies to computer"; false, the
+    /// default).
+    #[serde(default)]
+    pub computers: bool,
+}
+
+/// The special victories' goals by the format's code ([`VictorySpec::goal`]).
+pub const GOALS: [&str; 11] = [
+    "artifact",
+    "creatures",
+    "resources",
+    "upgrade",
+    "grail",
+    "hero",
+    "town",
+    "monster",
+    "dwellings",
+    "mines",
+    "transport",
+];
+
+/// The scenario's special loss (E10 T10c; the format's codes 0 to 2): "town" or "hero" at its
+/// tile (a town's entrance, a hero's tile), or "time" after `days`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LossSpec {
+    /// "town" (`at`), "hero" (`at`) or "time" (`days`).
+    pub kind: String,
+    /// The tile, `[column, row]`.
+    #[serde(default)]
+    pub at: Option<[u8; 2]>,
+    /// The tile's level: 0 the surface (the default), 1 the underground.
+    #[serde(default)]
+    pub level: u8,
+    /// The days, at least 1: lost on the first day past them.
+    #[serde(default)]
+    pub days: Option<u16>,
 }
 
 /// A prison with its prisoner (E08 T138: batch E15; survey `docs/rules/surveys/E08-spells.md`
@@ -1329,6 +1416,11 @@ pub fn build_only(
             "**Difficulty: {difficulty}.** Choose it in the scenario list before you start.\n"
         );
     }
+    // E10 T10c: the scenario's conditions, checked here so that a bad one fails the build.
+    conditions(spec, tables)?;
+    if let Some(line) = conditions_text(spec) {
+        let _ = writeln!(text, "{line}");
+    }
     if !spec.map.teams.is_empty() {
         let teams: Vec<String> = spec.map.teams.iter().map(|t| t.join(" and ")).collect();
         let _ = writeln!(
@@ -1720,6 +1812,177 @@ pub fn build_only(
         teams,
     };
     Ok((map, text))
+}
+
+/// The upgrade goal's halls and castles by the format's code ([`VictorySpec::hall`],
+/// [`VictorySpec::castle`]).
+const HALLS: [&str; 3] = ["town hall", "city hall", "capitol"];
+const CASTLES: [&str; 3] = ["fort", "citadel", "castle"];
+
+/// The scenario's conditions of `spec` (`[map.victory]`, `[map.loss]`; E10 T10c, batch GAM-2,
+/// E10 decision 42) as the writer takes them ([`h3_map::writer::write_with_conditions`]): the
+/// standard ones where the spec gives none. A tile is written as given (the game resolves it,
+/// GAM-VIC-001); the Grail's goal without a tile names any town.
+///
+/// # Errors
+/// An unknown goal, loss, hall or castle; a name the tables do not hold; a field the goal or the
+/// loss needs missing, or one it does not take; an amount or days of 0; a tile off the map or on
+/// an underground level the map does not have.
+pub fn conditions(spec: &Spec, tables: &Tables) -> Result<Conditions, String> {
+    let levels = 1 + u8::from(spec.map.underground.is_some());
+    let at = |what: &str, at: Option<[u8; 2]>, level: u8| {
+        let [x, y] = at.ok_or_else(|| format!("{what}: no `at`"))?;
+        if x >= spec.map.size || y >= spec.map.size || level >= levels {
+            return Err(format!("{what} at {:?}: off the map", [x, y]));
+        }
+        Ok(Pos { x, y, z: level })
+    };
+    let victory = match &spec.map.victory {
+        None => Victory::Standard,
+        Some(v) => {
+            let what = format!("victory `{}`", v.goal);
+            let code = (GOALS
+                .iter()
+                .position(|g| g.eq_ignore_ascii_case(v.goal.trim())))
+            .ok_or_else(|| format!("unknown {what}"))?;
+            let takes: &[&str] = match code {
+                0 => &["artifact"],
+                1 => &["creature", "amount"],
+                2 => &["resource", "amount"],
+                3 => &["at", "hall", "castle"],
+                4..=7 => &["at"],
+                8 | 9 => &[],
+                _ => &["artifact", "at"],
+            };
+            let given = [
+                ("artifact", v.artifact.is_some()),
+                ("creature", v.creature.is_some()),
+                ("resource", v.resource.is_some()),
+                ("amount", v.amount.is_some()),
+                ("at", v.at.is_some()),
+                ("hall", v.hall.is_some()),
+                ("castle", v.castle.is_some()),
+            ];
+            if let Some((field, _)) = given.iter().find(|(f, g)| *g && !takes.contains(f)) {
+                return Err(format!("{what} takes no `{field}`"));
+            }
+            let named = |field: &Option<String>, name: &str| {
+                field.clone().ok_or_else(|| format!("{what}: no `{name}`"))
+            };
+            let amount = || match v.amount {
+                Some(amount @ 1..) => i32::try_from(amount).map_err(|_| format!("{what}: amount")),
+                _ => Err(format!("{what}: an `amount` of at least 1")),
+            };
+            let level = |list: [&str; 3], given: &Option<String>| match given {
+                None => Ok(0),
+                Some(name) => lookup(&list.map(String::from), name, "level")
+                    .map(|code| code as u8)
+                    .map_err(|e| format!("{what}: {e}")),
+            };
+            let tile = || at(&what, v.at, v.level);
+            let goal = match code {
+                0 => VictoryGoal::AcquireArtifact {
+                    artifact: artifact_id(tables, &named(&v.artifact, "artifact")?)?,
+                },
+                1 => VictoryGoal::AccumulateCreatures {
+                    creature: lookup(
+                        &tables.creatures,
+                        &named(&v.creature, "creature")?,
+                        "creature",
+                    )? as u16,
+                    count: amount()?,
+                },
+                2 => VictoryGoal::AccumulateResources {
+                    resource: lookup(
+                        &RESOURCES.map(String::from),
+                        &named(&v.resource, "resource")?,
+                        "resource",
+                    )? as u8,
+                    amount: amount()?,
+                },
+                3 => VictoryGoal::UpgradeTown {
+                    pos: tile()?,
+                    hall: level(HALLS, &v.hall)?,
+                    castle: level(CASTLES, &v.castle)?,
+                },
+                4 => VictoryGoal::BuildGrail {
+                    pos: match v.at {
+                        None => Pos {
+                            x: 0xFF,
+                            y: 0xFF,
+                            z: 0xFF,
+                        },
+                        Some(_) => tile()?,
+                    },
+                },
+                5 => VictoryGoal::DefeatHero { pos: tile()? },
+                6 => VictoryGoal::CaptureTown { pos: tile()? },
+                7 => VictoryGoal::DefeatMonster { pos: tile()? },
+                8 => VictoryGoal::FlagDwellings,
+                9 => VictoryGoal::FlagMines,
+                _ => VictoryGoal::TransportArtifact {
+                    artifact: u8::try_from(artifact_id(tables, &named(&v.artifact, "artifact")?)?)
+                        .map_err(|_| {
+                            format!("{what}: an artifact the format's byte cannot hold")
+                        })?,
+                    pos: tile()?,
+                },
+            };
+            Victory::Special {
+                allow_standard: v.standard,
+                applies_to_ai: v.computers,
+                goal,
+            }
+        }
+    };
+    let loss = match &spec.map.loss {
+        None => Loss::Standard,
+        Some(l) => {
+            let what = format!("loss `{}`", l.kind);
+            let tile = || at(&what, l.at, l.level);
+            let kind = l.kind.trim().to_ascii_lowercase();
+            if (kind == "time") != l.at.is_none() || (kind == "time") != l.days.is_some() {
+                return Err(format!(
+                    "{what}: a town or a hero takes `at`, the time `days`"
+                ));
+            }
+            match (kind.as_str(), l.days) {
+                ("town", _) => Loss::LoseTown { pos: tile()? },
+                ("hero", _) => Loss::LoseHero { pos: tile()? },
+                ("time", Some(days @ 1..)) => Loss::TimeExpires { days },
+                ("time", _) => return Err(format!("{what}: `days` of at least 1")),
+                _ => return Err(format!("unknown {what} (town, hero or time)")),
+            }
+        }
+    };
+    Ok(Conditions { victory, loss })
+}
+
+/// The template's line for the scenario's conditions (E10 T10c): what the scenario information
+/// should show, so that a player checks it before playing.
+fn conditions_text(spec: &Spec) -> Option<String> {
+    let victory = spec.map.victory.as_ref().map(|v| {
+        let also = match (v.standard, v.computers) {
+            (true, true) => " (the standard victory too; computers too)",
+            (true, false) => " (the standard victory too)",
+            (false, true) => " (computers too)",
+            (false, false) => "",
+        };
+        let tile = v.at.map_or_else(String::new, |at| format!(" at {at:?}"));
+        format!("victory `{}`{tile}{also}", v.goal)
+    });
+    let loss = spec.map.loss.as_ref().map(|l| match (l.at, l.days) {
+        (Some(at), _) => format!("loss `{}` at {at:?}", l.kind),
+        (None, Some(days)) => format!("loss `{}` after {days} days", l.kind),
+        (None, None) => format!("loss `{}`", l.kind),
+    });
+    let parts: Vec<String> = victory.into_iter().chain(loss).collect();
+    (!parts.is_empty()).then(|| {
+        format!(
+            "**Conditions: {}.** Check them in the scenario information before you start.\n",
+            parts.join("; ")
+        )
+    })
 }
 
 /// The map's teams (E08 T89a): the spec's in its order, then each playing colour in none on a
@@ -6379,5 +6642,297 @@ mod tests {
         assert!(err.contains("off the map or the corners swapped"), "{err}");
         let err = fails("to = [25, 25]", "to = [25, 25]\n        player = \"pink\"");
         assert!(err.contains("(red, blue or tan)"), "{err}");
+    }
+
+    /// E10 T10c (batch GAM-2, E10 decision 42): `[map.victory]` and `[map.loss]` written into the
+    /// header as the reader reads them, each goal with its fields, the Grail's without a tile for
+    /// any town, the template's line; none: the standard ones and no line.
+    #[test]
+    fn writes_the_scenarios_conditions() {
+        let t = tables();
+        let with = |victory: &str, loss: &str| {
+            let text = DWELLINGS.replacen(
+                "teams = [[\"red\", \"blue\"]]",
+                &format!("teams = [[\"red\", \"blue\"]]\n{victory}\n{loss}"),
+                1,
+            );
+            parse(&text).expect("spec")
+        };
+        let read = |spec: &Spec| {
+            let (map, text) = build(spec, &t, "d.h3m").expect("build");
+            let conditions = conditions(spec, &t).expect("conditions");
+            let bytes = h3_map::writer::write_with_conditions(
+                &map,
+                &h3_map::writer::Extras::default(),
+                &h3_map::writer::Layout::default(),
+                Format::Sod,
+                conditions,
+            )
+            .expect("writes");
+            let raw = h3_map::parse(&bytes, &h3_map::Limits::default()).expect("reads back");
+            ((raw.victory, raw.loss), text)
+        };
+        let special = |goal| Victory::Special {
+            allow_standard: false,
+            applies_to_ai: false,
+            goal,
+        };
+        let pos = |x, y| Pos { x, y, z: 0 };
+        let goals = [
+            (
+                "goal = \"artifact\"\nartifact = \"Spell Book\"",
+                VictoryGoal::AcquireArtifact { artifact: 1 },
+            ),
+            (
+                "goal = \"creatures\"\ncreature = \"Archangel\"\namount = 5",
+                VictoryGoal::AccumulateCreatures {
+                    creature: 1,
+                    count: 5,
+                },
+            ),
+            (
+                "goal = \"Resources\"\nresource = \"gold\"\namount = 20000",
+                VictoryGoal::AccumulateResources {
+                    resource: 6,
+                    amount: 20_000,
+                },
+            ),
+            (
+                "goal = \"upgrade\"\nat = [8, 4]\nhall = \"capitol\"\ncastle = \"citadel\"",
+                VictoryGoal::UpgradeTown {
+                    pos: pos(8, 4),
+                    hall: 2,
+                    castle: 1,
+                },
+            ),
+            (
+                "goal = \"upgrade\"\nat = [8, 4]",
+                VictoryGoal::UpgradeTown {
+                    pos: pos(8, 4),
+                    hall: 0,
+                    castle: 0,
+                },
+            ),
+            (
+                "goal = \"grail\"",
+                VictoryGoal::BuildGrail {
+                    pos: Pos {
+                        x: 0xFF,
+                        y: 0xFF,
+                        z: 0xFF,
+                    },
+                },
+            ),
+            (
+                "goal = \"grail\"\nat = [8, 4]",
+                VictoryGoal::BuildGrail { pos: pos(8, 4) },
+            ),
+            (
+                "goal = \"hero\"\nat = [4, 30]",
+                VictoryGoal::DefeatHero { pos: pos(4, 30) },
+            ),
+            (
+                "goal = \"town\"\nat = [8, 4]",
+                VictoryGoal::CaptureTown { pos: pos(8, 4) },
+            ),
+            (
+                "goal = \"monster\"\nat = [9, 9]",
+                VictoryGoal::DefeatMonster { pos: pos(9, 9) },
+            ),
+            ("goal = \"dwellings\"", VictoryGoal::FlagDwellings),
+            ("goal = \"mines\"", VictoryGoal::FlagMines),
+            (
+                "goal = \"transport\"\nartifact = \"Ballista\"\nat = [8, 4]",
+                VictoryGoal::TransportArtifact {
+                    artifact: 0,
+                    pos: pos(8, 4),
+                },
+            ),
+        ];
+        for (goal, expected) in goals {
+            let spec = with(&format!("[map.victory]\n{goal}"), "");
+            assert_eq!(read(&spec).0, (special(expected), Loss::Standard), "{goal}");
+        }
+        let losses = [
+            (
+                "kind = \"town\"\nat = [8, 4]",
+                Loss::LoseTown { pos: pos(8, 4) },
+            ),
+            (
+                "kind = \"Hero\"\nat = [4, 30]",
+                Loss::LoseHero { pos: pos(4, 30) },
+            ),
+            ("kind = \"time\"\ndays = 84", Loss::TimeExpires { days: 84 }),
+        ];
+        for (loss, expected) in losses {
+            let spec = with("", &format!("[map.loss]\n{loss}"));
+            assert_eq!(read(&spec).0, (Victory::Standard, expected), "{loss}");
+        }
+        // Both, the flags and the template's line.
+        let spec = with(
+            "[map.victory]\ngoal = \"mines\"\nstandard = true\ncomputers = true",
+            "[map.loss]\nkind = \"time\"\ndays = 7",
+        );
+        let ((victory, loss), text) = read(&spec);
+        assert_eq!(
+            victory,
+            Victory::Special {
+                allow_standard: true,
+                applies_to_ai: true,
+                goal: VictoryGoal::FlagMines,
+            }
+        );
+        assert_eq!(loss, Loss::TimeExpires { days: 7 });
+        assert!(
+            text.contains(
+                "**Conditions: victory `mines` (the standard victory too; computers too); loss \
+                 `time` after 7 days.**"
+            ),
+            "{text}"
+        );
+        let line = |victory: &str, loss: &str| {
+            let spec = with(victory, loss);
+            let text = read(&spec).1;
+            text.lines()
+                .find(|l| l.starts_with("**Conditions"))
+                .map(String::from)
+        };
+        assert_eq!(
+            line(
+                "[map.victory]\ngoal = \"town\"\nat = [8, 4]\nstandard = true",
+                ""
+            )
+            .as_deref(),
+            Some(
+                "**Conditions: victory `town` at [8, 4] (the standard victory too).** Check them \
+                 in the scenario information before you start."
+            )
+        );
+        assert_eq!(
+            line(
+                "[map.victory]\ngoal = \"mines\"\ncomputers = true",
+                "[map.loss]\nkind = \"hero\"\nat = [4, 30]"
+            )
+            .as_deref(),
+            Some(
+                "**Conditions: victory `mines` (computers too); loss `hero` at [4, 30].** Check \
+                 them in the scenario information before you start."
+            )
+        );
+        // None: the standard ones, no line.
+        assert_eq!(
+            read(&with("", "")),
+            ((Victory::Standard, Loss::Standard), read(&with("", "")).1)
+        );
+        assert_eq!(line("", ""), None);
+    }
+
+    #[test]
+    fn rejects_mistakes_in_the_scenarios_conditions() {
+        let t = tables();
+        let fails = |victory: &str, loss: &str| {
+            let text = DWELLINGS.replacen(
+                "teams = [[\"red\", \"blue\"]]",
+                &format!("{victory}\n{loss}"),
+                1,
+            );
+            let spec = parse(&text).expect("spec");
+            let err = conditions(&spec, &t).expect_err(victory);
+            assert_eq!(build(&spec, &t, "d.h3m").expect_err(victory), err);
+            err
+        };
+        let victory = |goal: &str| fails(&format!("[map.victory]\n{goal}"), "");
+        let loss = |kind: &str| fails("", &format!("[map.loss]\n{kind}"));
+        let cases = [
+            (victory("goal = \"riches\""), "unknown victory `riches`"),
+            (
+                victory("goal = \"mines\"\nat = [1, 1]"),
+                "victory `mines` takes no `at`",
+            ),
+            (
+                victory("goal = \"artifact\"\nresource = \"gold\""),
+                "victory `artifact` takes no `resource`",
+            ),
+            (
+                victory("goal = \"artifact\""),
+                "victory `artifact`: no `artifact`",
+            ),
+            (
+                victory("goal = \"artifact\"\nartifact = \"Grail\""),
+                "unknown artifact `Grail`",
+            ),
+            (
+                victory("goal = \"creatures\"\ncreature = \"Pikeman\""),
+                "victory `creatures`: an `amount` of at least 1",
+            ),
+            (
+                victory("goal = \"resources\"\nresource = \"gold\"\namount = 0"),
+                "victory `resources`: an `amount` of at least 1",
+            ),
+            (
+                victory("goal = \"resources\"\nresource = \"gold\"\namount = 3000000000"),
+                "victory `resources`: amount",
+            ),
+            (
+                victory("goal = \"resources\"\nresource = \"jewels\"\namount = 1"),
+                "unknown resource `jewels`",
+            ),
+            (
+                victory("goal = \"creatures\"\namount = 1"),
+                "victory `creatures`: no `creature`",
+            ),
+            (
+                victory("goal = \"resources\"\namount = 1"),
+                "victory `resources`: no `resource`",
+            ),
+            (victory("goal = \"hero\""), "victory `hero`: no `at`"),
+            (
+                victory("goal = \"town\"\nat = [36, 4]"),
+                "victory `town` at [36, 4]: off the map",
+            ),
+            (
+                victory("goal = \"town\"\nat = [4, 36]"),
+                "victory `town` at [4, 36]: off the map",
+            ),
+            (
+                victory("goal = \"monster\"\nat = [4, 4]\nlevel = 1"),
+                "victory `monster` at [4, 4]: off the map",
+            ),
+            (
+                victory("goal = \"upgrade\"\nat = [8, 4]\nhall = \"palace\""),
+                "victory `upgrade`: unknown level `palace`",
+            ),
+            (
+                victory("goal = \"transport\"\nartifact = \"Spell Book\""),
+                "victory `transport`: no `at`",
+            ),
+            (
+                loss("kind = \"town\""),
+                "loss `town`: a town or a hero takes `at`",
+            ),
+            (
+                loss("kind = \"time\"\nat = [1, 1]\ndays = 3"),
+                "loss `time`: a town or a hero takes `at`",
+            ),
+            (
+                loss("kind = \"hero\"\nat = [1, 1]\ndays = 3"),
+                "the time `days`",
+            ),
+            (
+                loss("kind = \"time\"\ndays = 0"),
+                "loss `time`: `days` of at least 1",
+            ),
+            (
+                loss("kind = \"river\"\nat = [1, 1]"),
+                "unknown loss `river` (town, hero or time)",
+            ),
+            (
+                loss("kind = \"hero\"\nat = [40, 1]"),
+                "loss `hero` at [40, 1]: off the map",
+            ),
+        ];
+        for (err, expected) in cases {
+            assert!(err.contains(expected), "{err} / {expected}");
+        }
     }
 }
