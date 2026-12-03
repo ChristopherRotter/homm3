@@ -19,6 +19,17 @@ The ecosystem talk of 2026-10-13 (E16 "Later", BACKLOG E21 and E22) waits; mDNS 
   town's upgrade; the army's mapping now `army_to_wire` / `army_to_engine`, shared with
   `Transform`) and `TownReject::NoUpgrade` (187 rejections); no new event (the price is
   `ResourcePaid`, the stack `StackChanged`); the replay format v34 (the goldens' `format` lines).
+- 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
+  consent, E10 decision 50; **in your paths, mapped; for your review**): **protocol v100**
+  (`lib.rs`' line, after the town lane's v99): `wire::game::Score { base, total }` (GAM-SCO-001, -002), `GameObservation::
+  score` (the viewer's own) and `GameEvent::GameOver { result, score }`. The engine's
+  `GameOver` is public and carries no score, so `map::game::events` maps it with `score: None`
+  and the new `map::game::scored(events, score)` sets the viewer's own; the session's `tell` adds
+  `state.score(player)` for each viewer (`session/game.rs`), the fold sets `score` with `result`.
+  Tests: `tests/game_event.rs` (`the_viewers_score_is_told_with_the_games_end`), the fold's part
+  "the end" and its golden run (`scored` as the session), `tests/game_session.rs`' expected
+  events, `tests/game.rs`' observation with a score. No golden replay added (counts 155).
+
 - 2026-12-03 (the town lane, E09 T69b, `town/e09-t69b`, `cross-lane` with the user's consent,
   E09 decision 266; **in your paths, for your review**): protocol v99: `AdventureEvent::TilesHidden
   { count }` (a team's lost tiles at a Cover of Darkness's hide, to its players; folded as

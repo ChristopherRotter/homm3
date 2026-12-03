@@ -470,6 +470,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
                 victory: Victory::Standard {},
                 loss: Loss::Standard {},
             },
+            score: None,
         },
     }
 }

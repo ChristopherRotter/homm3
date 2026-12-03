@@ -17,7 +17,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{BitGrid, GameRuleset, GameSetup, GameState, Viewer, apply};
 use h3_sim::adventure::replay::Replay;
 
-use crate::map::game::{events, observe, reveal};
+use crate::map::game::{events, observe, reveal, scored};
 use crate::wire::WireU64;
 use crate::wire::game::*;
 
@@ -142,11 +142,13 @@ const PARTS: &[Part] = &[
         agree: |a, b| (&a.players, &a.turn_group) == (&b.players, &b.turn_group),
     },
     // E10 T4 (v92): the viewer's days without a town and the game's result (each player's defeat
-    // is among the turns').
+    // is among the turns'); E10 T10c (v100): the viewer's score, told with the result.
     Part {
         name: "the end",
         stubs: &[],
-        agree: |a, b| (a.days_without_town, a.result) == (b.days_without_town, b.result),
+        agree: |a, b| {
+            (a.days_without_town, a.result, a.score) == (b.days_without_town, b.result, b.score)
+        },
     },
     // E10 T10a2b (v95): the scenario's conditions, which no command changes.
     Part {
@@ -553,7 +555,9 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
             let mut told = Vec::new();
             apply(&mut state, rules, *actor, command.clone(), &mut told).unwrap();
             for ((&viewer, view), grid) in viewers.iter().zip(&mut views).zip(&mut grids) {
-                let told = events(&told, viewer);
+                // E10 T10c (v100): the viewer's score with the end, as the session tells it.
+                let Viewer::Player(player) = viewer;
+                let told = scored(events(&told, viewer), state.score(player));
                 for event in &told {
                     view.fold(event);
                 }
@@ -950,8 +954,12 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
         winner: Some(0),
         why: EndReason::Conquest,
     };
-    fold(&mut v, &[GameEvent::GameOver { result }]);
-    assert_eq!(v.result, Some(result));
+    let score = Some(Score {
+        base: 223,
+        total: 178,
+    });
+    fold(&mut v, &[GameEvent::GameOver { result, score }]);
+    assert_eq!((v.result, v.score), (Some(result), score));
     assert!(v.players.iter().all(|p| !p.acting));
     assert_eq!(
         (&v.decision, &v.battle, &v.turn_group),

@@ -2229,3 +2229,51 @@ summary  = "The time loss is met at a human player's turn start (before its chec
   kind       = "design"
   ref        = "E10-design.md sections 26 and 30 (T8b; built by T10b1a, decision 47)"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-SCO-001"
+title    = "A won game's base score"
+context  = "game"
+status   = "implemented"
+summary  = "Once the game is over, each human player of the winning team not defeated has a base score: 200 - (day + 10) / (its own towns at the end + 5), the division toward zero, the day from 1; + 25 when it is the Grail's finder (the human whose dig found it last; never set until E09's increment 8, ADV-STUB-23); + 25 when the game ended by conquest. A long game gives a negative base. No score for a loss, the time, a computer, a defeated player or another team. Not state: it follows from the ended game (GameState::score, the observation's viewer's own). E10 T10c."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 3; docs/exe/map.toml): scenario_base_score 0x4F3E30 (read whole, E27 M1 T1b3b): 200 - (days + 10) / (the screen player's towns + 5), + 25 when grail_finder 0x69950C is the viewing player (set by a human current player's dig, 0x40EFF3), + 25 with victory_by_conquest 0x69951C"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "community"
+  ref        = "The formula as players give it: 200 - (days + 10) / (towns + 5), + 25 for defeating all enemies, + 25 for the Grail (not built), times the difficulty's 0.8, 1, 1.3, 1.6 or 2; no rounding stated"
+  url        = "https://heroes3wog.net/the-formula-to-calculate-scores-in-heroes-3-scenarios"
+  retrieved  = "2026-12-03"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 32 and 35 (T8b; built by T10c, decision 50)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-SCO-002"
+title    = "The final score: the base times the difficulty's f32 factor, truncated"
+context  = "game"
+status   = "implemented"
+summary  = "The final score is the base times the game's difficulty's factor, truncated toward zero: the original's f32 0.8, 1.0, 1.3, 1.6, 2.0, exactly 13 421 773 / 2^24, 1, 10 905 190 / 2^23, 13 421 773 / 2^23, 2 (an i64 product divided toward zero; no float). On Hard a base that is a multiple of 10 scores one nearer zero than 13 x base / 10 (200 -> 259, -130 -> -168; A-63 accepted, ADV-QUIRK-67). A difficulty past the original's five scores with Normal's factor. E10 T10c."
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E10-conditions.md section 3; docs/exe/map.toml): scenario_win_screen 0x4F3F60 (read whole, E27 M1 T1b3b): the base as an f32 times difficulty_score_factors 0x67F558 in the x87, truncated by crt_ftol; the table's five f32 read from the executable at E10 T10c (0x3F4CCCCD, 0x3F800000, 0x3FA66666, 0x3FCCCCCD, 0x40000000)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "community"
+  ref        = "A player's 74-day game on a map of 16 towns at Impossible scored 442 = (200 - 84 / 21 + 25) x 2, the towns the player's own"
+  url        = "https://forums.beamdog.com/discussion/37276/baldur-039-s-gate-meets-heroes-of-might-and-magic-3/p9"
+  retrieved  = "2026-12-03"
+  confidence = "low"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E10-design.md sections 32 and 35 (T8b; A-63 accepted at ADV-Q66; built by T10c, decision 50)"
+  confidence = "high"

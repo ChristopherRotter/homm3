@@ -345,6 +345,11 @@ pub mod wire;
 /// `GameReveal::lost` (`wire::game::LostView`: the heroes, objects, empty boats, towns and map
 /// garrisons a viewer saw and no longer sees, which the fold drops: a lost tile as one never
 /// explored).
+/// v100 (E10 T10c, the adventure lane's, `cross-lane`; E10's increment 2's design note §32, §33;
+/// merged after v99, which it had taken):
+/// a won game's score (GAM-SCO-001, -002), `wire::game::Score` (the base and the total),
+/// `GameObservation::score` and `GameEvent::GameOver`'s `score` (the viewer's own, which the
+/// session adds to its projection: `map::game::scored`), folded with the result.
 /// v101 (E09 T70, the town lane's, `cross-lane`; E09's increment 7's design note §131, §134;
 /// after E10 T10c's v100, #1366): the town's creature upgrade, `TownCommand::Upgrade` (a town,
 /// the army by `TownArmy`, its slot and the target creature, checked against the town's) and its

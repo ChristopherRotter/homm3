@@ -5,26 +5,14 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell** (refined 2026-11-12, M0, with the user: `docs/epics/E27-game-shell.md`).
-M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T4 and T5a done 2026-12-03 (the cuts
-and decisions 79 to 106: the epic's status line and M5 table; this header's longer history moved to
+M1 to M4 closed; **M5 (in play) refined 2026-12-01**, T1 to T5 done 2026-12-03 (the cuts
+and decisions 79 to 108: the epic's status line and M5 table; this header's longer history moved to
 `QUEUE-ARCHIVE.md`, 2026-12-03). The epic's M5 section has each task's full scope and recipes;
 the tasks in order. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
-- **M5 T5b, the in-play maps' comparisons** (decision 105; T5a's record: `E27-log.md`, "M5
-  T5a"). **Acceptance:** exact: `scn-load`'s `load` clip and `map` (the loaded `small.GM1`,
-  Arrogance on its first day), and the begins' in-play shots drawn since T5a: `adv-begin`'s and
-  `scn-begin-filter`'s `load` clip and `map`, `adv-hotseat-begin`'s `map` (its `load` and `turn`
-  exact). Each clip has the original's frame count and times already; they differ by the
-  engine's draws against the original's (the heroes' portraits, armies and stats, the towns, the
-  objects' random phases): measure the original's frames under Wine, mask as `opt-first`'s
-  `map` (TRAPS, "The shell's viewer side": every animated object, the clip of the map's
-  animation on both sides; a clip's fade-in frames take the same masks), re-record the four
-  recipes (`scn-load`'s makers first, two runs alike), then `drawn --record`; play's own
-  differences into the map-client lane's inbox (decision 90's way). **Depends on:** T5a
-  (done). **Status:** ready.
 - **M5 T6, the end of a scenario after play** (§5.3 to §5.6; decisions 80, 81; play's
   `End::Over` with the result since T1a; the end facts of E10 T4 and T6a in `QUEUE-ARCHIVE.md`,
   2026-12-01). **Acceptance:**
@@ -38,12 +26,24 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   the pass-over (a question) or wait for `MCL-STUB-8`. The map-client lane's two cover fixes
   (decision 90) are in (E24 M5 T9b: `end-score-press`'s `turn` exact); then masks as
   `opt-first`'s `map`'s.
-  **Depends on:** T5b. **Status:** waiting (T5b).
+  **Depends on:** T5b (done). **Status:** ready.
 - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,
-  every recipe played again under Wine, M5 to the archive, the README's and BACKLOG's rows
+  every recipe played again under Wine (the lines waiting on `MCL-STUB-8` named: `adv-begin`'s and
+  `scn-begin-filter`'s `load` and `map`, `adv-hotseat-begin`'s and `opt-restart`'s `map`; decision 107), M5 to the archive, the README's and BACKLOG's rows
   (`shared/`). **Depends on:** T6. **Status:** waiting (T6).
 
 ## Inbox
+
+- 2026-12-03 (the adventure lane, E10 T10c, `adventure/e10-t10c`, `cross-lane` with the user's
+  consent; **yours: the score for M5 T6, `CLT-STUB-16`**): the engine scores a won game
+  (GAM-SCO-001, -002; E10 design note §32): `h3_game::GameState::score(player) -> Option<Score>`
+  and `GameObservation::score` (`Score { base, total }`), for each human player of the winning
+  team not defeated, none otherwise; the total exact on every difficulty (on Hard a base that is a
+  multiple of 10 scores 13·base/10 − 1, A-63). The Grail's + 25 waits for E09's dig
+  (`ADV-STUB-23`). On the wire **protocol v100**: `wire::game::Score`, `GameObservation::score`
+  and `GameEvent::GameOver { result, score }` (the viewer's own, the session's projection);
+  `h3-view`'s `game_record/tests.rs` snapshot gained `score: None`. CLT-Q105's day and difficulty
+  are the game's (`GameObservation::day`, the setup's difficulty).
 
 - 2026-12-03 (the adventure lane, E10 T10b1a, `adventure/e10-t10b1a`, `cross-lane` with the
   user's consent; **for your end screens**): **protocol v96**: `wire::game::EndReason` gains
